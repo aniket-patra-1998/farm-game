@@ -9,8 +9,10 @@ PKG="${2:-com.example.farmgame.debug}"
 adb install -r "$APK"
 adb shell "run-as $PKG sh -c 'mkdir -p files; touch files/ad_check; ls files'"   # (one string: run inside run-as)
 adb logcat -c
+adb logcat -v time > game.log 2>&1 &   # (kept as it comes: the phone's own log is a small ring, soon overwritten)
+LOGCAT=$!
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null
-seen() { adb logcat -d -s godot:I | grep -q "ADCHECK $1"; }
+seen() { grep -q "ADCHECK $1" game.log; }
 wait_for() {   # $1: the words, $2: seconds
   t=0
   while [ $t -lt "$2" ]; do seen "$1" && return 0; sleep 3; t=$((t + 3)); done
@@ -48,7 +50,8 @@ for which in rescue gift; do
     note "FAIL the $which ad never played"
   fi
 done
-adb logcat -d -s godot:I | grep "ADCHECK" > ad-check.log
+kill $LOGCAT 2>/dev/null
+grep "ADCHECK" game.log > ad-check.log
 { printf "$result"; echo "--- the game's ad log ---"; cat ad-check.log
-  echo "--- the game's last lines ---"; adb logcat -d | grep -iE "godot|admob|ads|consent|ump" | tail -40; } | tee ad-check.txt
+  echo "--- the game's last lines ---"; grep -E "godot|Ads|UserMessaging|FATAL|AndroidRuntime" game.log | tail -60; } | tee ad-check.txt
 grep -q "^FAIL" ad-check.txt && exit 1 || exit 0
