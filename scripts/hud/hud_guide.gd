@@ -34,7 +34,7 @@ func _init(owner: FarmHud) -> void:
 
 ## Whether the guided start is on: its chain open on this farm.
 static func guiding() -> bool:
-	return Game.goals.active() and Game.goals.chain_step.has(CHAIN) and \
+	return Game.goals.active() and Game.goals.chain_step.has(CHAIN) and not Game.player.guide_skipped and \
 		bool(Game.goals.chain_of(CHAIN).get("guided", false))
 
 
@@ -62,11 +62,25 @@ func build(root: Control, _y: float) -> void:
 	var head := HBoxContainer.new()
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(head)
-	var who := BookPanel.text(UiTheme.tidy(HudGoals.giver_of(CHAIN)), UiTheme.CAPTION, UiTheme.color("accent_text"))
+	var who := BookPanel.text(UiTheme.tidy(HudGoals.giver_of(CHAIN)), UiTheme.CAPTION, UiTheme.color("accent"))
 	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(who)
 	_count = BookPanel.text("", UiTheme.CAPTION, BookPanel.SOFT)
 	head.add_child(_count)
+	# Skip (tester, 28 Nov: "keep an option to skip the tutorial"): a second tap ends the guided start; its goals
+	# stay, as ordinary goals in the goals menu.
+	var skip := LinkButton.new()
+	skip.name = "GuideSkip"   # not-ui (a node's name)
+	skip.text = tr("GUIDE_SKIP")
+	skip.add_theme_font_size_override("font_size", int(UiTheme.font(UiTheme.CAPTION)))
+	skip.add_theme_color_override("font_color", BookPanel.SOFT)
+	skip.underline = LinkButton.UNDERLINE_MODE_ALWAYS
+	skip.pressed.connect(func() -> void:
+		if skip.text != tr("GUIDE_SKIP_SURE"):
+			skip.text = tr("GUIDE_SKIP_SURE")
+			return
+		skip_guide())
+	head.add_child(skip)
 	_say = BookPanel.text("", UiTheme.HEADING)
 	_say.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_say.custom_minimum_size.x = UiTheme.size("guide_strip_width")
@@ -139,11 +153,21 @@ static func _after_intro() -> bool:
 	return Game.player.introduced or Game.in_showcase()
 
 
+## Ends the guided start for good (Skip): Maple's bubble and arrow go; the goals stay as ordinary goals.
+func skip_guide() -> void:
+	Game.player.guide_skipped = true
+	Game.queue_save()
+	_clear_arrows()
+	refresh()
+	hud.goals.update()   # (the goal faces show every goal again)
+	Game.goals_changed.emit()
+
+
 func _watch() -> void:
 	if not guiding() or not _after_intro():
 		return
-	var now := "%s %s %s" % [hud.book.is_open(), hud.sheet != null and hud.sheet.is_open(),
-		hud.grid != null and hud.grid.placing.is_empty()]
+	var now := "%s %s %s %s" % [hud.book.is_open(), hud.sheet != null and hud.sheet.is_open(),
+		hud.grid != null and hud.grid.placing.is_empty(), Game.player.queue.is_empty()]
 	if now != _scene:
 		_scene = now
 		_clear_arrows()   # (what it pointed at was in what just opened or closed)
@@ -155,6 +179,9 @@ func _watch() -> void:
 func _point_again() -> void:
 	if not _after_intro() or Time.get_ticks_msec() < GuideArrow.rest_until:
 		return
+	if not Game.player.queue.is_empty():
+		return   # (the farmer is still walking to work just asked for: it counts when done; pointing at more grass
+		#           meanwhile had a tester plowing plot after plot, 28 Nov)
 	if guiding() and Game.goals.is_done(KEY) and _shown_done == -1:
 		refresh()   # (a Well done that waited for a panel or a placing to finish)
 		return
@@ -289,6 +316,10 @@ func _spot_allowed() -> bool:
 		return false
 	if hud.grid != null and (not hud.grid.placing.is_empty() or hud.grid.carrying_soon != ""):
 		return false
+	var steps: Array = Game.goals.chain_of(CHAIN).get("steps", [])
+	var step := int(Game.goals.chain_step.get(CHAIN, 0))
+	if step >= steps.size() or not bool((steps[step] as Dictionary).get("spot", false)):
+		return false   # (the dark only on the first steps, as Hay Day's: after them, the arrow alone, never in the way)
 	return not Game.modal_open or _covered()
 
 

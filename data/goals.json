@@ -5,8 +5,8 @@
     "buy": "market", "build": "market", "own": "market"},
   "chains": [
     {"id": "welcome", "giver": "Maple", "new_farm": true, "guided": true, "steps": [
-      {"say": "GOAL_SAY_WELCOME_1", "learn": "GUIDE_LEARN_1", "tasks": [{"do": "harvest", "what": "", "n": 2}], "reward": {"coins": 20, "xp": 5}},
-      {"say": "GOAL_SAY_WELCOME_2", "learn": "GUIDE_LEARN_2", "tasks": [{"do": "plow", "what": "", "n": 2}, {"do": "plant", "what": "strawberries", "n": 2}],
+      {"say": "GOAL_SAY_WELCOME_1", "learn": "GUIDE_LEARN_1", "spot": true, "tasks": [{"do": "harvest", "what": "", "n": 2}], "reward": {"coins": 20, "xp": 5}},
+      {"say": "GOAL_SAY_WELCOME_2", "learn": "GUIDE_LEARN_2", "spot": true, "tasks": [{"do": "plow", "what": "", "n": 2}, {"do": "plant", "what": "strawberries", "n": 2}],
         "reward": {"seeds": "starter_seeds", "coins": 30, "xp": 5}},
       {"say": "GOAL_SAY_WELCOME_3", "learn": "GUIDE_LEARN_3", "tasks": [{"do": "plant", "what": "starter_seeds", "n": 1}, {"do": "harvest", "what": "starter_seeds", "n": 1}],
         "reward": {"place": "chicken", "ready": true, "xp": 10}},

@@ -296,3 +296,29 @@ func test_668_the_guided_start_runs_a_step_at_a_time_with_real_taps() -> void:
 	AdOffers.ads_ready = Callable()
 	main.queue_free()
 	await get_tree().process_frame
+
+
+func test_672_the_guided_start_can_be_skipped() -> void:
+	# (Tester, 28 Nov: "keep an option to skip the tutorial".) Skip asks once more, then ends the guided start for
+	# good; its goals stay as ordinary goals.
+	Game.reset_game()
+	Game.player.introduced = true
+	var main := MAIN_SCENE.instantiate()
+	add_child(main)
+	for i in 5:
+		await get_tree().process_frame
+	var hud: FarmHud = main.get("hud")
+	_check(HudGuide.guiding(), "a new farm starts guided")
+	var skip: LinkButton = hud.guide.strip.find_child("GuideSkip", true, false)
+	_check(skip != null, "Maple's bubble has Skip")
+	skip.pressed.emit()
+	_check(HudGuide.guiding(), "the first tap only asks")
+	skip.pressed.emit()
+	_check(not HudGuide.guiding() and not hud.guide.strip.visible, "the second ends the guide")
+	_check(Game.goals.chain_step.has(HudGuide.CHAIN), "its goals stay")
+	var saved := {}
+	Game.player.save_to(saved)
+	Game.player.load_from(saved)
+	_check(Game.player.guide_skipped, "and it stays skipped after a reload")
+	main.queue_free()
+	await get_tree().process_frame
