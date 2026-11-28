@@ -98,7 +98,8 @@ func _show(lvl: int) -> void:
 	Game.modal_open = true
 	_level_label.text = str(lvl)
 	_reward_label.text = UiTheme.tidy(tr("COINS_GEM") % [Game.level_reward(lvl), Balance.i("economy.gems_per_level")])
-	for child in _unlocks.get_children():
+	for child in _unlocks.get_children():   # (taken out now: a picture of the last level-up, still there until the
+		_unlocks.remove_child(child)         #  frame's end, sat at the row's far end and held its height, 28 Nov)
 		child.queue_free()
 	# What's new, as pictures (its name on a long press): the pictures say it faster than a list of names.
 	var ids := Game.unlock_ids_at(lvl)

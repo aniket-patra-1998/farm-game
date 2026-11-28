@@ -61,6 +61,7 @@ func build(root: Control, _y: float) -> void:
 	row.add_child(col)
 	var head := HBoxContainer.new()
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_theme_constant_override("separation", int(UiTheme.size("row_gap")))   # (the count clear of Skip)
 	col.add_child(head)
 	var who := BookPanel.text(UiTheme.tidy(HudGoals.giver_of(CHAIN)), UiTheme.CAPTION, UiTheme.color("accent"))
 	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL

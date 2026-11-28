@@ -2,8 +2,9 @@ class_name CardFace
 extends BaseButton
 ## One card of a CardList, light enough for thousands of items: a single node that draws itself (its picture, its
 ## mastery stars, its name, a line and its price), reused for whatever item scrolls into its place (`show_face`).
-## No box round it (the modern look: the item on the paper, a soft highlight only while pressed), no shine; the
-## price is its coin, gem or lock and a bold number. Only that small icon is a child (the sticker icon).
+## Each card is a framed tile, as Hay Day's and Township's shops are (owner, 29 Nov: "borders around each icon"):
+## a white rounded face with a warm edge and a soft drop, a pale one when locked, darker while pressed; the price is
+## its coin, gem or lock and a bold number. Only that small icon is a child (the sticker icon).
 ## A face is a Dictionary: name, line (and line_colour, a theme colour), badge ([icon kind, words, short]) or bar
 ## ([share, words]: a pill filled that far) or neither, locked, stars ([earned, progress] or empty), long (words for
 ## a long press), buyable (kept as meta for tests and the panel). In the picture's place a card may show a ring
@@ -19,10 +20,12 @@ const ICON_INSET := 8.0   # the badge's icon is this much smaller than the badge
 const PRICE_GAP := 0.2    # between the price's icon and its number, of the price's height
 const STARS_WIDE := 3.4   # the stars' width, in stars (MasteryStars)
 const LINE_JOIN := " · "  # between the parts of a card's line
+const TILE_DROP_ALPHA := 0.9   # the tile's drop below it: its edge colour, nearly solid
 
 static var _badge: StyleBoxFlat
 static var _gold: StyleBoxFlat   # a progress pill's fill
 static var _soft: StyleBoxFlat   # the highlight while pressed
+static var _tiles := {}          # "normal" / "locked" / "pressed" -> the tile's box
 
 var id := ""
 var face: Dictionary = {}
@@ -90,8 +93,9 @@ func _draw() -> void:
 	var locked := bool(face.get("locked", false))
 	var mode := get_draw_mode()
 	var state := "pressed" if mode in [DRAW_PRESSED, DRAW_HOVER_PRESSED] else ("hover" if mode == DRAW_HOVER else "normal")
-	if state != "normal":
-		draw_style_box(_highlight(), Rect2(Vector2.ZERO, size))   # (only while touched: no box at rest)
+	var drop := UiTheme.size("tile_drop")
+	draw_style_box(_tile("pressed" if state != "normal" else ("locked" if locked else "normal")),
+		Rect2(Vector2.ZERO, size - Vector2(0, drop)))
 	var font := get_theme_default_font()
 	var pad := UiTheme.size("card_pad")
 	var inside := size.x - 2.0 * pad
@@ -235,6 +239,8 @@ func _draw_badge(_font: Font, y: float) -> void:
 	var high := UiTheme.size("badge_height")
 	var icon_side := high if kind != "" else 0.0
 	var gap := high * PRICE_GAP if kind != "" else 0.0
+	# (never cut mid-word inside the tile: "880 · toda"; its least part goes first, the long press says it all)
+	words = fitted_line(bold, words, size.x - icon_side - gap - 2.0 * UiTheme.size("card_pad"), px)
 	var words_wide := bold.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 	var x := maxf(0.0, (size.x - icon_side - gap - words_wide) / 2.0)
 	_icon.visible = kind != ""
@@ -273,8 +279,25 @@ static func _badge_box() -> StyleBoxFlat:
 	return _badge
 
 
+## A card's tile: its face (white, pale when locked, darker while pressed), its warm edge and its soft drop below.
+static func _tile(kind: String) -> StyleBoxFlat:
+	if not _tiles.has(kind):
+		var box := StyleBoxFlat.new()
+		box.bg_color = UiTheme.color({"normal": "card_face", "locked": "tile_locked", "pressed": "divider"}[kind])
+		box.border_color = UiTheme.color("card_edge")
+		box.set_border_width_all(int(UiTheme.size("tile_border")))
+		box.set_corner_radius_all(int(UiTheme.size("tile_radius")))
+		box.shadow_color = Color(UiTheme.color("card_edge"), TILE_DROP_ALPHA)
+		box.shadow_offset = Vector2(0, UiTheme.size("tile_drop"))
+		box.shadow_size = 1
+		box.anti_aliasing = true
+		_tiles[kind] = box
+	return _tiles[kind]
+
+
 ## Lets go of the looks kept in statics (Game, on quit), so none is still held when the engine shuts down.
 static func release_statics() -> void:
+	_tiles.clear()
 	_badge = null
 	_gold = null
 	_soft = null
