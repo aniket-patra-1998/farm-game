@@ -496,10 +496,20 @@ func _point_farm(kind: String, fallback: String) -> bool:
 		var grid := hud.grid
 		var at := _top_of(spot)
 		GuideArrow.point(hud, GuideArrow.at_farm(grid, at))
+		_say_when_ready(int(spot.get("uid", -1)))
 		return true
 	if hud.tools.buttons.has(fallback):
 		GuideArrow.point(hud, GuideArrow.at_control(hud.tools.buttons[fallback]))
 	return false
+
+
+## Show me at a thing with nothing to take yet (a chicken laid today) also says when it will have: pointed at
+## alone, tapping it did nothing and read as broken (days player, 28 Nov).
+func _say_when_ready(uid: int) -> void:
+	var obj := Game.object_by_uid(uid) if uid >= 0 else {}
+	if obj.is_empty() or Game.has_ready(obj) or Game.seconds_until_ready(obj) <= 0:
+		return
+	hud.show_message(tr("STATE_READY_IN") % FarmGrid.format_duration(Game.seconds_until_ready(obj)))
 
 
 ## The guided start's arrow at `id`'s card in whatever list is open (the Seeds, the Market), or at the first card

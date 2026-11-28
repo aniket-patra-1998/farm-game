@@ -23,6 +23,7 @@ const ITEM_SPOT := "item:"   # not-ui (spots_of: the things of one id)
 const TAP_REACH: Array[Vector2] = [Vector2.ZERO, Vector2(0, 18), Vector2(0, -12), Vector2(16, 0), Vector2(-16, 0)]
 const TAPPABLE_TRIES := 24   # nearest spots tried for one a tap reaches (each a pick against the farm's things)
 const FILE_WAIT_MOST := 10.0   # seconds a thing to carry waits for its file to be read (then it is built anyway)
+const READY_SAY_AFTER := 0.4   # seconds of waiting for a thing's file before the player is told
 const MAX := GameState.MAX_SIZE # plots are indexed on the full-size grid
 const TILE_W := 128.0
 const TILE_H := 64.0
@@ -743,6 +744,15 @@ static func nearest_spot(spots: Array[Dictionary], from: Vector2) -> Dictionary:
 	return best
 
 
+## A wait for a thing's file past a moment says so ("Getting it ready…"), once: a silent wait read as a frozen
+## game (28 Nov). Returns whether it has been said.
+func _tell_getting_ready(waited: float, told: bool) -> bool:
+	if not told and waited > READY_SAY_AFTER:
+		info.emit(tr("GETTING_READY"))
+		return true
+	return told
+
+
 ## The nearest spot to `from` that a tap reaches: an empty plot hidden behind a thing (the Hay Bale in front of
 ## the grass the arrow chose, 28 Nov) is passed over, since a tap there opens the thing. Things' own spots count.
 func nearest_tappable(spots: Array[Dictionary], from: Vector2) -> Dictionary:
@@ -907,9 +917,11 @@ func start_placing(item_id: String, uid := -1, held := false) -> bool:
 func _carry_when_read(item_id: String, uid: int, held := false) -> void:
 	var waited := 0.0
 	carrying_soon = item_id
+	var told := false
 	while not AssetRegistry.file_ready(item_id) and waited < FILE_WAIT_MOST:
 		await get_tree().process_frame
 		waited += get_process_delta_time()
+		told = _tell_getting_ready(waited, told)
 	carrying_soon = ""
 	if is_inside_tree():
 		placement.start(item_id, uid, held)
@@ -920,9 +932,11 @@ func start_placing_stored(index: int) -> void:
 	var id := str(Game.storage.stored[index]["id"]) if index >= 0 and index < Game.storage.stored.size() else ""
 	var waited := 0.0
 	carrying_soon = id
+	var told := false
 	while id != "" and not AssetRegistry.file_ready(id) and waited < FILE_WAIT_MOST:   # (as start_placing)
 		await get_tree().process_frame
 		waited += get_process_delta_time()
+		told = _tell_getting_ready(waited, told)
 	carrying_soon = ""
 	placement.start_stored(index)
 

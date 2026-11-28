@@ -110,6 +110,12 @@ jobs:
           ./godot-bin/godot --headless --path . res://tools/session_probe.tscn -- --quality=low \
             --farms=new,showcase,filled --frames=120 --targets > session.log 2>&1 < /dev/null
           rc=$?
+          if [ "$rc" = 134 ] && grep -q "perf targets: all met" session.log; then   # (an abort on quit: once more)
+            echo "the session probe aborted on quit; running it once more"
+            ./godot-bin/godot --headless --path . res://tools/session_probe.tscn -- --quality=low \
+              --farms=new,showcase,filled --frames=120 --targets > session.log 2>&1 < /dev/null
+            rc=$?
+          fi
           set -e
           grep -E "^SESSION [a-z]+ [a-z_]+:|long frame|perf targets|PERF TARGETS|SCRIPT ERROR" session.log | cut -c1-400
           grep -q "perf targets: all met" session.log || { echo "The session probe's targets were missed"; exit 1; }

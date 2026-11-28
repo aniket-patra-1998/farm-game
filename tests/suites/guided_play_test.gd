@@ -6,7 +6,14 @@ extends TestSuite
 ##   GUIDE_SHOTS=/tmp/shots xvfb-run -s "-screen 0 1600x720x24" godot --rendering-method gl_compatibility \
 ##     --resolution 1600x720 --path . res://tests/run_tests.tscn -- --only=guided_play
 
+const FLAT_TURNS := 8   # turns with nothing moving before the days player waits an hour
+
 var gaps: Array[String] = []
+var _was := ""
+var _turn := 0
+var _flat := 0
+var _last_act := ""
+var _act_repeats := 0
 
 
 func _tap(screen_canvas: Vector2, hold := 0.0, drag_to := Vector2.INF) -> void:
@@ -168,10 +175,177 @@ func test_669_a_player_who_only_follows_the_arrow_finishes_the_guided_start() ->
 		% [gaps])
 	print("END guiding ", HudGuide.guiding(), " step ", int(Game.goals.chain_step.get(HudGuide.CHAIN, -1)) + 1,
 		" minute ", Game.skipped / 60, " level ", Game.level(), " coins ", Game.coins)
+	var days := int(OS.get_environment("PLAY_DAYS"))
+	if days > 0 and not HudGuide.guiding():
+		await _play_days(days, hud, grid, cam, view)
 	for g in gaps:
 		print("GAPLIST ", g)
 	main.queue_free()
 	await get_tree().process_frame
+
+
+## After the guided start (PLAY_DAYS=<n>: too long for every push): a player who opens his goals, taps Show me
+## and follows the arrow, collects what is done and waits when there is nothing to do, for n days. Every place
+## where Show me or the arrow leaves him with nothing to tap is a gap; each day's level, coins and goals print.
+func _play_days(days: int, hud: FarmHud, grid: FarmGrid, cam: FarmCamera, view: Rect2) -> void:
+	var start := Game.skipped
+	var done_goals := 0
+	var tried := {}   # goal key -> times Show me was tried with no arrow
+	var day := 0
+	for it in 4000:
+		if Game.skipped - start >= days * 86400:
+			break
+		var d := (Game.skipped - start) / 86400
+		if d != day:
+			day = d
+			print("DAY ", day, " level ", Game.level(), " coins ", Game.coins, " goals done ", done_goals,
+				" open ", Game.goals.open_keys())
+		_shot("d%d_%04d" % [day + 1, it])
+		# Nothing moved for a while (pointed at a thing not ready yet, as Show me then says): a player waits.
+		var now := "%s %d %d %d" % [Game.goals.open_keys().map(func(k: String) -> Array: return Game.goals.progress_of(k)),
+			Game.coins, Game.xp, Game.objects.size()]
+		if now == _was:
+			_flat += 1
+			if _flat >= FLAT_TURNS:
+				Game.debug_skip(3600)
+				_flat = 0
+		else:
+			_was = now
+			_flat = 0
+		if await _close_popups(hud, view):
+			continue
+		var target := _arrow_target(hud)
+		if hud.book.visible or (hud.sheet != null and hud.sheet.is_open()):
+			if target != Vector2.INF and view.has_point(target):
+				await _tap(target + Vector2(0, 14))
+			else:
+				if hud.book.visible:
+					hud.book.close_panel()
+				else:
+					hud.sheet.call("close")
+			await get_tree().create_timer(0.5).timeout
+			continue
+		if grid.carrying_soon != "":
+			await get_tree().create_timer(0.3).timeout
+			continue
+		if not grid.placing.is_empty():
+			await _place(grid, cam)
+			continue
+		if target != Vector2.INF:
+			if not view.grow(-20).has_point(target):
+				cam.snap(grid.get_canvas_transform().affine_inverse() * target, cam.target_zoom)
+				await get_tree().process_frame
+				continue
+			_act("arrow %s" % [_top_task(hud)])
+			await _tap(target + Vector2(0, 14))
+			await get_tree().create_timer(0.4).timeout
+			continue
+		if not Game.player.queue.is_empty():
+			await get_tree().create_timer(0.5).timeout
+			continue
+		# Nothing pointed at: the goals, as a player opens them.
+		var acted := false
+		var keys := Game.goals.open_keys()
+		_turn += 1   # (each goal in turn, as a player works on all of them, not the first only)
+		keys = keys.slice(_turn % maxi(keys.size(), 1)) + keys.slice(0, _turn % maxi(keys.size(), 1))
+		for key: String in keys:
+			if Game.goals.is_done(key):
+				hud.goals.collect(key)   # (the Collect button's own call)
+				done_goals += 1
+				print("  collected ", key)
+				acted = true
+				break
+			if int(tried.get(key, 0)) >= 3:
+				continue
+			hud.goals.show_goal(key)
+			await get_tree().create_timer(0.6).timeout
+			var shows := hud.book.find_children("ShowMe", "Button", true, false).filter(
+				func(b: Node) -> bool: return (b as Button).is_visible_in_tree() and not (b as Button).disabled)
+			if shows.is_empty():
+				hud.book.close_panel()
+				tried[key] = int(tried.get(key, 0)) + 1
+				continue
+			_act("show me %s %s" % [key, Game.goals.progress_of(key)])
+			await _tap((shows[0] as Control).get_global_rect().get_center())
+			await get_tree().create_timer(HudGuide.POINT_EVERY).timeout
+			if _arrow_target(hud) == Vector2.INF and not hud.book.visible and grid.placing.is_empty():
+				tried[key] = int(tried.get(key, 0)) + 1
+				if tried[key] == 3:
+					_gap("day %d: Show me on %s (%s %s) never shows where to go" % [day + 1, key,
+						Game.goals.tasks_of(key), Game.goals.progress_of(key)])
+				continue
+			acted = true
+			break
+		if not acted:
+			tried.clear()   # (time passes: things ripen, money comes; try every goal again)
+			Game.debug_skip(1800)
+			await get_tree().create_timer(0.3).timeout
+	print("DAYS END level ", Game.level(), " coins ", Game.coins, " goals done ", done_goals)
+
+
+
+
+## Prints what the player does, a repeat counted instead of printed.
+func _act(what: String) -> void:
+	if what == _last_act:
+		_act_repeats += 1
+		if _act_repeats % 20 == 0:
+			print("  ...", what, " x", _act_repeats)
+			if _act_repeats >= 200:
+				_gap("the same again and again: " + what)
+		return
+	_last_act = what
+	_act_repeats = 0
+	print("  ", what)
+
+
+func _top_task(hud: FarmHud) -> String:
+	var keys := Game.goals.open_keys()
+	return "%s %s" % [keys.slice(0, 3), "" if keys.is_empty() else str(Game.goals.progress_of(keys[0]))]
+
+
+func _arrow_target(hud: FarmHud) -> Vector2:
+	for a in hud.find_children("*", "GuideArrow", true, false):
+		if (a as GuideArrow).target.is_valid():
+			return (a as GuideArrow).target.call()
+	return Vector2.INF
+
+
+## A level-up card or a reveal up: closed by its own button. Whether one was.
+func _close_popups(hud: FarmHud, view: Rect2) -> bool:
+	var pops := get_tree().root.find_children("*", "LevelUpPopup", true, false)
+	pops.append_array(get_tree().root.find_children("*", "RevealCard", true, false))
+	pops = pops.filter(func(pp: Node) -> bool: return (pp as Control).is_visible_in_tree() and UiFx.is_open(pp))
+	if pops.is_empty() and not (Game.modal_open and not hud.book.visible):
+		return false
+	for pp in pops:
+		for c in pp.find_children("*", "Button", true, false):
+			if (c as Button).is_visible_in_tree():
+				await _tap((c as Button).get_global_rect().get_center())
+				await get_tree().create_timer(0.8).timeout
+				return true
+	await _tap(view.get_center())
+	await get_tree().create_timer(0.8).timeout
+	return true
+
+
+## The thing in hand put down on the first free spot (the finger on the tile Placement centres it on).
+func _place(grid: FarmGrid, cam: FarmCamera) -> void:
+	var id := str(grid.placing.get("item", ""))
+	for r in Game.farm_size:
+		for c in Game.farm_size:
+			if Game.can_place(id, r, c):
+				var fp := Game.footprint(id)
+				var cs := grid.corners_of(r + int(fp.y / 2.0), c + int(fp.x / 2.0), 1, 1)
+				var mid: Vector2 = (cs[0] + cs[2]) / 2.0
+				cam.snap(grid.to_global(mid), cam.target_zoom)
+				await get_tree().process_frame
+				await get_tree().process_frame
+				await _tap(grid.to_screen(mid))
+				await get_tree().create_timer(0.5).timeout
+				return
+	_gap("no room on the farm for %s" % id)
+	grid.cancel_placing()
 
 
 ## With GUIDE_SHOTS=<dir> set (and a renderer), a picture of every turn: how the guided start looks to a player.
