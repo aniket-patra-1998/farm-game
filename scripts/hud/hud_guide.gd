@@ -76,6 +76,7 @@ func build(root: Control, _y: float) -> void:
 	_pips.add_theme_constant_override("separation", int(UiTheme.size("pip_gap")))
 	col.add_child(_pips)
 	GuideArrow.spot_allowed = _spot_allowed
+	strip.tree_exiting.connect(func() -> void: GuideArrow.spot_allowed = Callable())   # (no call into a gone HUD)
 	_hear_book.call_deferred()
 	strip.gui_input.connect(func(e: InputEvent) -> void:   # (a tap on the strip: Show me, on the release)
 		if e is InputEventMouseButton and not e.pressed and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:

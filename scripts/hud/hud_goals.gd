@@ -631,6 +631,7 @@ class GoalFace:
 
 	var share := 0.0
 	var done := false
+	var _down := false
 
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_STOP
@@ -638,8 +639,6 @@ class GoalFace:
 			var dot := UiKit.count_badge(self)
 			dot.text = "!"   # not-ui (a sign, not a word)
 			dot.get_parent().name = "Done"   # not-ui (a node's name)
-
-	var _down := false
 
 	# A tap is a press and its release on the face, as a Button's (the release, not the press, opens the goal:
 	# opened on the press, the rest of that tap, and on a phone its mouse twin, landed on the new card and its
