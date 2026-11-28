@@ -95,6 +95,7 @@ static var basic_parts: Array[String] = []
 static var part_ids: Array[String] = []
 static var part_names := {}
 
+var updates: UpdateCheck            # a newer APK for testers (Android, not from Play): null elsewhere
 var crops := {}                    # id -> crop dictionary from data/catalog/crops.json
 var crop_order: Array[String] = [] # display order
 var coins := Balance.i("economy.start_coins")
@@ -277,6 +278,7 @@ func _ready() -> void:
 		Analytics.begin(self)   # (play statistics: data/analytics.json, nothing sent without its keys)
 		CrashWatch.begin()   # (whether the last session crashed, and its log kept: docs/CRASHES.md)
 		AdOffers.begin_ads(self)   # (the ad player, Android only: docs/ADS.md)
+		updates = UpdateCheck.begin(self)   # (a newer test build offered, never in Play's copy)
 		PurchaseSystem.begin_store(self)   # (Google Play Billing, Android only: docs/PURCHASES.md)
 		ReviewAsk.begin(self)   # (Google Play's in-app review after a happy level-up, Android only)
 		var packs := AssetPacks.begin(self)

@@ -1,0 +1,1 @@
+{"_doc": "This build's number (CI writes the run's number before exporting; 0 outside CI): UpdateCheck compares it with the release's version.json.", "build": 0}

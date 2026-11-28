@@ -1512,3 +1512,22 @@ func test_671_settings_offer_the_ad_privacy_choices_where_the_law_asks() -> void
 		.begins_with("ca-app-pub-3940256099942544/"), "a debug build plays only Google's test ads")
 	hud.queue_free()
 	await get_tree().process_frame
+
+
+func test_673_testers_are_offered_a_newer_build_never_an_older_or_unknown_one() -> void:
+	_check(UpdateCheck.is_newer(120, 118), "a newer build is offered")
+	_check(not UpdateCheck.is_newer(118, 118) and not UpdateCheck.is_newer(117, 118), "never the same or older")
+	_check(not UpdateCheck.is_newer(120, 0), "never from a build of unknown number (made outside CI)")
+	_eq(UpdateCheck.begin(self), null, "nothing off Android (and in Play's copy: installed_by_play)")
+	_check(UpdateCheck.installed_by_play(), "where the installer can't be read, treated as Play's: no offer")
+	var hud := FarmHud.new()
+	add_child(hud)
+	await get_tree().process_frame
+	Game.reset_game()
+	Game.goals.chain_step.erase(HudGuide.CHAIN)
+	hud.offer_update("https://example.com/x.apk")
+	await get_tree().process_frame
+	_check(hud.book.visible and hud.book.find_child("UpdateNow", true, false) != null, "the card offers Update")
+	hud.book.close_panel()
+	hud.queue_free()
+	await get_tree().process_frame

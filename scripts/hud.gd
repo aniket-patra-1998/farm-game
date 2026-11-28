@@ -15,6 +15,7 @@ const REST_FADE := 1.4     # seconds the interface takes to fade away over an id
 const WAKE_FADE := 0.2     # ..and to come back at a touch
 const AWAY_WAIT := 0.5     # seconds between looks for a panel to close before the away card shows
 const TOAST_SECONDS := 1.8 # seconds a message stays before it fades (FloatText.FADE_TIME)
+const UPDATE_LOOK_SECONDS := 5.0   # how often a waiting update offer looks for the farm to be free
 const TOAST_BELOW := 44.0  # px a message sits below the placing words' row (both at once overlapped, 28 Nov)
 
 const WOOD := Color("#7a4f2c")
@@ -416,6 +417,24 @@ func _build_toast(root: Control) -> void:
 
 
 # ---------------------------------------------------------------- updates
+
+
+## A newer test build (UpdateCheck): a short card offers it once the farm is free (no panel, no guided step),
+## its Update opening the APK, which Android installs over this one with the farm kept.
+func offer_update(url: String) -> void:
+	while Game.modal_open or HudGuide.guiding():
+		await get_tree().create_timer(UPDATE_LOOK_SECONDS).timeout
+		if not is_inside_tree():
+			return
+	book.open_panel(tr("UPDATE_READY"), func(content: VBoxContainer) -> void:
+		content.add_child(BookPanel.text(tr("UPDATE_READY_SAYS"), UiTheme.BODY))
+		var go := UiKit.primary(panel_button(tr("UPDATE_NOW")))
+		go.name = "UpdateNow"   # not-ui (a node's name)
+		go.size_flags_horizontal = Control.SIZE_SHRINK_END
+		go.pressed.connect(func() -> void:
+			OS.shell_open(url)
+			book.close_panel())
+		content.add_child(go), BookPanel.Shape.LIST, true)
 
 
 func show_message(text: String) -> void:

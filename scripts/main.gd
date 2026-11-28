@@ -57,6 +57,8 @@ func _ready() -> void:
 	Display.apply()   # full screen if chosen (a computer opens maximised: project.godot's window mode)
 	sky = SkyLayer.new()
 	add_child(sky)
+	if Game.updates != null:
+		Game.updates.newer.connect(func(url: String) -> void: hud.offer_update(url))   # (testers' APK: a new build)
 
 	light = CanvasModulate.new()
 	add_child(light)

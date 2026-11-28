@@ -161,6 +161,15 @@ jobs:
           PY2
           echo "GameAnalytics keys are in this build"
 
+      - name: Number this build (UpdateCheck offers testers a newer one)
+        run: |
+          python3 - "${{ github.run_number }}" <<'PY'
+          import json, sys
+          d = json.load(open("data/build.json"))
+          d["build"] = int(sys.argv[1])
+          json.dump(d, open("data/build.json", "w"), indent=1)
+          PY
+
       - name: Export the debug APK
         env:
           GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ github.workspace }}/debug.keystore
@@ -308,8 +317,11 @@ jobs:
           fi
           gh release upload apk-latest build/farm-game-debug.apk build/farm-game-benchmark.apk \
             build/farm-game-benchmark-plain.apk --clobber
+          # The build's number, last, so a tester's game offers it only once its APKs are up (UpdateCheck).
+          echo '{"build": ${{ github.run_number }}}' > build/version.json
           # The player APK (the Play bundle as one installable file: no debug tools), when the upload key made one.
           if [ -s build/barnlight-player.apk ]; then gh release upload apk-latest build/barnlight-player.apk --clobber; fi
+          gh release upload apk-latest build/version.json --clobber
 
   # The player APK started on an Android emulator (x86_64, which runs our ARM build through Android's own
   # translation): does it open, and if not, the phone's log says why (artifact player-start-log). docs/CRASHES.md.
