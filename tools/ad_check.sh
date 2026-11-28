@@ -53,5 +53,7 @@ done
 kill $LOGCAT 2>/dev/null
 grep "ADCHECK" game.log > ad-check.log
 { printf "$result"; echo "--- the game's ad log ---"; cat ad-check.log
+  echo "--- why it died, if it did ---"
+  grep -E "FATAL|AndroidRuntime|Caused by|Fatal signal|F DEBUG|F/DEBUG|SIGSEGV|SIGABRT|#[0-9]+ pc|has died|E/godot|SCRIPT ERROR" game.log | head -80
   echo "--- the game's last lines ---"; grep -E "godot|Ads|UserMessaging|FATAL|AndroidRuntime" game.log | tail -60; } | tee ad-check.txt
 grep -q "^FAIL" ad-check.txt && exit 1 || exit 0
