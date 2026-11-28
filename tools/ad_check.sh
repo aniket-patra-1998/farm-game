@@ -7,7 +7,7 @@
 APK="${1:-farm-game-debug.apk}"
 PKG="${2:-com.example.farmgame.debug}"
 adb install -r "$APK"
-adb shell run-as "$PKG" sh -c 'mkdir -p files && touch files/ad_check'
+adb shell "run-as $PKG sh -c 'mkdir -p files; touch files/ad_check; ls files'"   # (one string: run inside run-as)
 adb logcat -c
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null
 seen() { adb logcat -d -s godot:I | grep -q "ADCHECK $1"; }
@@ -49,5 +49,6 @@ for which in rescue gift; do
   fi
 done
 adb logcat -d -s godot:I | grep "ADCHECK" > ad-check.log
-{ printf "$result"; echo "--- the game's ad log ---"; cat ad-check.log; } | tee ad-check.txt
+{ printf "$result"; echo "--- the game's ad log ---"; cat ad-check.log
+  echo "--- the game's last lines ---"; adb logcat -d | grep -iE "godot|admob|ads|consent|ump" | tail -40; } | tee ad-check.txt
 grep -q "^FAIL" ad-check.txt && exit 1 || exit 0
