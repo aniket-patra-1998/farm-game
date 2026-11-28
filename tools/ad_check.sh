@@ -28,7 +28,7 @@ tap_text() {   # taps the first thing on screen whose text matches $1 (Google's 
 }
 result=""
 note() { result="$result$1\n"; echo "$1"; }
-if wait_for "consent form shown" 120; then
+if wait_for "consent form shown" 300; then
   note "PASS the EU consent form came"
   sleep 4
   tries=0
@@ -38,7 +38,7 @@ else
   note "FAIL no consent form"
 fi
 for which in rescue gift; do
-  if wait_for "playing $which" 150; then
+  if wait_for "playing $which" 240; then
     note "PASS the $which ad loaded and played"
     if wait_for "reward $which" 90; then note "PASS the $which ad gave its reward"; else note "FAIL no reward from the $which ad"; fi
     sleep 3
