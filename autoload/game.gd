@@ -359,6 +359,7 @@ func _exit_tree() -> void:
 	Instancer.clear()   # the shared looks live in statics: let them go before the engine reports leaks
 	if self != Game:   # (a test's own GameState leaving: the shared caches stay for the next test)
 		return
+	finish_saving()   # (a save still being written on its thread when the game quits: done before the engine goes)
 	ItemIcons.release_statics()
 	UiSvg.release_statics()
 	UiKit.release_statics()
