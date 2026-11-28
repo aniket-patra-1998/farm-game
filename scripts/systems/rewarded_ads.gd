@@ -79,6 +79,8 @@ func play(on_reward: Callable, short := false) -> void:
 
 
 func ask_consent() -> void:
+	if OS.is_debug_build():   # (the ad check's first line: whether it found its flag, and where it looked)
+		print("ADCHECK flag %s in %s" % [_check, OS.get_user_data_dir()])   # not-ui (the ad check's log)
 	var info := UserMessagingPlatform.consent_information
 	var asking := ConsentRequestParameters.new()
 	if _check:   # (the check plays a player in the EU: the form must come)
