@@ -167,6 +167,11 @@ func about_card() -> PanelContainer:
 			PlayerSettings.keep(Analytics.SETTINGS[0], {Analytics.SETTINGS[1]: on})
 			if Analytics.shared != null:
 				Analytics.shared.start())))   # (on: starts; off: stops sending at once)
+	if AdOffers.privacy_choices_needed():   # (the EU, the UK: Google's rule for its ad consent)
+		var choices := hud.panel_button(tr("PRIVACY_CHOICES"))
+		choices.name = "PrivacyChoices"   # not-ui (a node's name)
+		choices.pressed.connect(func() -> void: AdOffers.show_privacy_choices(func() -> void: pass))
+		inner.add_child(BookPanel.row(tr("PRIVACY_CHOICES_ROW"), choices))
 	var open := hud.panel_button(tr("LICENCES"))
 	open.pressed.connect(func() -> void: hud.book.open_panel(tr("LICENCES"), build_licences, BookPanel.Shape.LIST))
 	inner.add_child(BookPanel.row(tr("LICENCES_ROW"), open))

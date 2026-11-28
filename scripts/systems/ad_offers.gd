@@ -18,6 +18,7 @@ const BOX := "mystery_box"   # not-ui (a prize kind this file adds: a Mystery Bo
 
 static var ads_ready := Callable()   # tests: stands in for the player's loaded()
 static var player: Node              # the ad player (rewarded_ads.gd), on Android only
+static var privacy_needed := Callable()   # tests: stands in for the player's privacy_required()
 
 var day := 0          # the day the counts below are for
 var watched := 0      # ads watched today
@@ -40,6 +41,19 @@ static func begin_ads(game: GameState) -> void:
 	player.set("config", game.read_json(CONFIG))
 	game.add_child(player)
 	player.call("ask_consent")   # not-ui
+
+
+## Whether Settings offers "Privacy choices" (the ad consent's own form, where the law asks for one).
+static func privacy_choices_needed() -> bool:
+	if privacy_needed.is_valid():
+		return bool(privacy_needed.call())
+	return player != null and bool(player.call("privacy_required"))   # not-ui
+
+
+## Opens Google's form to change the ad choices; `done` runs when it closes.
+static func show_privacy_choices(done: Callable) -> void:
+	if player != null:
+		player.call("show_privacy", done)   # not-ui
 
 
 func load_data() -> void:

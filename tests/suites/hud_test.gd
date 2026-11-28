@@ -1490,3 +1490,25 @@ func test_627_settings_show_the_licences_their_parts_ask_for() -> void:
 			continue
 		_check(str(presets.get_value(section, "include_filter")).contains(HudSettings.FONT_LICENCE.trim_prefix("res://")),
 			"%s ships the font's licence" % section)
+
+
+func test_671_settings_offer_the_ad_privacy_choices_where_the_law_asks() -> void:
+	# (Google's rule for its consent form: where it is required (the EU, the UK), the player can change the ad
+	# choices from the game; elsewhere there is no such row.)
+	var hud := FarmHud.new()
+	add_child(hud)
+	await get_tree().process_frame
+	var was: Callable = AdOffers.privacy_needed
+	AdOffers.privacy_needed = func() -> bool: return false
+	var card: Control = hud.settings.about_card()
+	_check(card.find_child("PrivacyChoices", true, false) == null, "no Privacy choices where none are asked for")
+	card.free()
+	AdOffers.privacy_needed = func() -> bool: return true
+	card = hud.settings.about_card()
+	_check(card.find_child("PrivacyChoices", true, false) != null, "Privacy choices where the law asks")
+	card.free()
+	AdOffers.privacy_needed = was
+	_check(load("res://scripts/systems/rewarded_ads.gd").get_script_constant_map()["TEST_UNITS"]["android_unit"] \
+		.begins_with("ca-app-pub-3940256099942544/"), "a debug build plays only Google's test ads")
+	hud.queue_free()
+	await get_tree().process_frame

@@ -22,6 +22,15 @@ Owner, 27 Nov: ads should feel like a choice, not a chore, and the helpers stay 
 - **Ids.** Google's test app id (the plugin's default, project setting admob/general/android/app_id) and
   test rewarded unit until the AdMob account exists; then put the real ones in project settings and
   data/ads.json, and set up the consent message in AdMob (Privacy & messaging).
+- **Safe testing (28 Nov).** A debug build always loads Google's test units (`rewarded_ads.gd` TEST_UNITS), so the
+  test app can never play a real ad; the player build plays data/ads.json's. Add your own phone under AdMob →
+  Settings → Test devices before opening the player build: playing your own real ads gets accounts suspended.
+- **Privacy choices (28 Nov).** Where Google's consent form is required (the EU, the UK), Settings → About shows
+  "Privacy choices", which opens Google's form again (its rule). A loaded ad is dropped and loaded again after
+  55 minutes (they expire in an hour), so an offer never shows an ad that won't play.
+- **The ad check.** Actions → Start check, `check: ads`, with a phone build's run id: the debug build on an emulator
+  plays a player in the EU (`user://ad_check`), agrees to Google's consent form, then plays the rescue's ad and the
+  gift's ad and waits for each reward (tools/ad_check.sh; the game logs each step as "ADCHECK ...").
 - **app-ads.txt.** Put the AdMob publisher id in data/ads.json `publisher_id`: CI then serves app-ads.txt at
   https://farm-game-packs.pages.dev/app-ads.txt; name that site as the developer website on the Play page.
 - **Two formats (27 Nov).** A rescue plays the rewarded ad (`android_unit`); the gift ladder plays the shorter

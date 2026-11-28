@@ -16,6 +16,9 @@ on:
       build:
         description: "player (the Play build) or debug (the test app)"
         default: "player"
+      check:
+        description: "start (does it open) or ads (debug build: the EU consent form and each ad, tools/ad_check.sh)"
+        default: "start"
 permissions:
   contents: read
   actions: read
@@ -27,7 +30,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: ${{ inputs.build == 'debug' && 'farm-game-debug-apk' || 'barnlight-player-apk' }}
+          name: ${{ (inputs.build == 'debug' || inputs.check == 'ads') && 'farm-game-debug-apk' || 'barnlight-player-apk' }}
           run-id: ${{ inputs.run_id }}
           github-token: ${{ github.token }}
       - name: Let the emulator use the machine's virtualisation
@@ -42,4 +45,7 @@ jobs:
           target: google_apis
           ram-size: ${{ inputs.ram }}
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: sh tools/start_check.sh ${{ inputs.build == 'debug' && 'farm-game-debug.apk com.example.farmgame.debug' || 'barnlight-player.apk com.aniketpatra.barnlight' }} && cat start-check.txt >> "$GITHUB_STEP_SUMMARY"
+          script: >-
+            if [ "${{ inputs.check }}" = "ads" ]; then sh tools/ad_check.sh farm-game-debug.apk com.example.farmgame.debug;
+            r=$?; cat ad-check.txt >> "$GITHUB_STEP_SUMMARY"; exit $r; fi;
+            sh tools/start_check.sh ${{ inputs.build == 'debug' && 'farm-game-debug.apk com.example.farmgame.debug' || 'barnlight-player.apk com.aniketpatra.barnlight' }} && cat start-check.txt >> "$GITHUB_STEP_SUMMARY"
