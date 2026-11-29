@@ -58,12 +58,16 @@ prc=0
   --frames=120 --targets >"$plog" 2>&1 </dev/null || prc=$?
 # An abort on quit after every result is in ("corrupted size" in the engine's teardown, about one run in three
 # since 28 Nov; not seen under gdb or glibc's malloc checks): run once more, so only a crash that repeats fails.
-if [ "$prc" = 134 ] && grep -q "perf targets: all met" "$plog"; then
-  echo "the session probe aborted on quit; running it once more"
-  prc=0
-  "$GODOT" --headless --path . res://tools/session_probe.tscn -- --quality=low --farms=new,showcase,filled \
-    --frames=120 --targets >"$plog" 2>&1 </dev/null || prc=$?
-fi
+# (29 Nov: it is older than any change of that week, seen back to ef9692ea, and only with --targets on a machine
+# slow enough that a scene is played again: the tool's teardown, not the game's; up to two more tries.)
+for again in 1 2; do
+  if [ "$prc" = 134 ] && grep -q "perf targets: all met" "$plog"; then
+    echo "the session probe aborted on quit; running it again ($again)"
+    prc=0
+    "$GODOT" --headless --path . res://tools/session_probe.tscn -- --quality=low --farms=new,showcase,filled \
+      --frames=120 --targets >"$plog" 2>&1 </dev/null || prc=$?
+  fi
+done
 grep -E "perf targets|PERF TARGETS" "$plog" | cut -c1-600
 grep -q "perf targets: all met" "$plog" || { echo "The session probe's targets were missed"; exit 1; }
 if [ "$prc" != 0 ]; then echo "The session probe failed (exit $prc)"; exit 1; fi

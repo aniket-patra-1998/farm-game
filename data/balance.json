@@ -455,6 +455,10 @@
    "v": 3,
    "note": "Gems for an Unwither when none are left."
   },
+  "free_unwithers_most": {
+   "v": 2,
+   "note": "One Unwither is given a day while a farm holds fewer than this (owner's pick 2B, 29 Nov)."
+  },
   "fresh_farm_clear_seconds": {
    "v": 1800,
    "note": "a new farm starts in fair weather for this long"
@@ -560,6 +564,10 @@
   "max_ripe_window": {
    "v": 172800,
    "note": "A ripe crop stays ripe at most this long (2 days)."
+  },
+  "ripe_window_mult": {
+   "v": 2,
+   "note": "A crop stays ripe this many times its window (min/max above): twice since 29 Nov, so a return is a harvest (owner's pick 2B)."
   }
  },
  "blooms": {

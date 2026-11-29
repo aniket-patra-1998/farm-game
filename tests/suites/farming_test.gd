@@ -67,7 +67,7 @@ func test_02_plow_plant_grow_wither() -> void:
 	_eq(g.field.phase(i), GameState.Phase.GROWING, "growing after planting")
 	_skip(g, 4 * 3600)
 	_eq(g.field.phase(i), GameState.Phase.RIPE, "ripe after 4 h")
-	_skip(g, 4 * 3600)
+	_skip(g, 4 * 3600 * Balance.i("crops.ripe_window_mult"))   # (the window, twice since 29 Nov)
 	_eq(g.field.phase(i), GameState.Phase.WITHERED, "withered after the ripe window")
 	_check(g.field.harvest(i).is_empty(), "withered crops can't be harvested")
 	_done(g)
@@ -117,7 +117,7 @@ func test_05_unwither_revives_withered_crops() -> void:
 	var i := _free(g)
 	g.field.plow(i)
 	g.field.plant(i, "strawberries")
-	_skip(g, 9 * 3600)
+	_skip(g, 9 * 3600 + 4 * 3600 * (Balance.i("crops.ripe_window_mult") - 1))   # (the longer window)
 	_eq(g.field.phase(i), GameState.Phase.WITHERED, "withered")
 	var held := g.unwithers
 	_check(g.use_unwither(), "use unwither")
@@ -396,3 +396,28 @@ func test_596_neighbours_send_a_few_things_a_day_not_dozens() -> void:
 	_check(g.social.inbox.size() <= 3 * Balance.i("social.mail_per_day"), "a few a day: %d" % g.social.inbox.size())
 	_check(g.social.inbox.size() <= Balance.i("social.inbox_limit"), "never past the limit")
 	_done(g)
+
+
+func test_674_a_return_is_a_harvest_clear_withered_and_a_free_unwither_a_day() -> void:
+	# (Owner's pick 2B, 29 Nov: crops stay ripe twice as long, the away card clears withered plots in one tap, and
+	# one Unwither comes a day while a farm holds fewer than economy.free_unwithers_most.)
+	var g := _farm()
+	var i := _free(g)
+	g.field.plow(i)
+	g.field.plant(i, "strawberries")
+	_skip(g, 4 * 3600 + 4 * 3600 * Balance.i("crops.ripe_window_mult") + 60)
+	_eq(g.field.phase(i), GameState.Phase.WITHERED, "withered after its (longer) window")
+	var coins := g.coins
+	_check(g.clear_withered() >= 1 and g.withered_count() == 0, "Clear clears them all (the farm's first crops too)")
+	_eq(g.field.phase(i), GameState.Phase.PLOWED, "plowed and ready to plant")
+	_eq(g.coins, coins, "for nothing")
+	g.unwithers = 0
+	g.unwither_day = -1
+	g.check_rescue()
+	_eq(g.unwithers, 1, "a free Unwither today")
+	g.check_rescue()
+	_eq(g.unwithers, 1, "one a day")
+	g.unwithers = Balance.i("economy.free_unwithers_most")
+	g.unwither_day = -1
+	g.check_rescue()
+	_eq(g.unwithers, Balance.i("economy.free_unwithers_most"), "never more than the most kept")

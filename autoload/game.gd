@@ -105,6 +105,7 @@ var plots: Array[Dictionary] = []  # MAX_SIZE * MAX_SIZE entries, row-major
 var farm_size := START_SIZE        # usable width and depth in tiles
 var unwithers := Balance.i("economy.start_unwithers")   # Unwither items held
 var rescued := false   # a rescue was given and no harvest since: the next waits for one (no free-coins loop)
+var unwither_day := -1  # the day the last free Unwither was given (_daily_unwither)
 var rescued_day := -1  # the day of the last rescue: a farm still stuck the next day is rescued again (never locked)
 var keep_clock := false   # a new game keeps debug_time_offset (the play bot starts every farm on one date)
 var born_day := -1     # the day this farm began (a young farm's daily help counts from it)
@@ -1214,6 +1215,34 @@ func revive_withered() -> void:
 	queue_save()
 
 
+## Every withered plot cleared and plowed, free, ready to plant again (the away card's Clear: a return should be
+## a harvest, not a repair job; owner's pick 2B, 29 Nov). Returns how many.
+func clear_withered() -> int:
+	var n := 0
+	for r in farm_size:
+		for c in farm_size:
+			var i := index_of(r, c)
+			if field.phase(i) == Phase.WITHERED:
+				plots[i] = {"state": "plowed"}
+				n += 1
+	if n > 0:
+		message.emit(tr("CLEARED_WITHERED") % n)
+		plot_changed.emit(-1)
+		_tiles_changed.clear()
+		queue_save()
+	return n
+
+
+## One Unwither a day, kept up to `economy.free_unwithers_most` (owner's pick 2B, 29 Nov): withering stays (and the
+## Revive ad with it) but a returning player can always save one field.
+func _daily_unwither() -> void:
+	if unwither_day == day_number():
+		return
+	unwither_day = day_number()
+	if unwithers < Balance.i("economy.free_unwithers_most"):
+		add_unwithers(1)
+
+
 func add_unwithers(n: int) -> void:
 	unwithers += n
 	inventory_changed.emit()
@@ -1235,6 +1264,7 @@ func cheapest_seed_cost() -> int:
 ## growing or ripe gets enough coins to plant again, so the farm can never get stuck.
 func check_rescue() -> void:
 	_help_young_farm()
+	_daily_unwither()
 	if coins >= coins_to_plant():
 		return
 	if any_plot_in(Phase.GROWING) or any_plot_in(Phase.RIPE):
@@ -1486,6 +1516,7 @@ func _new_game() -> void:
 	unwithers = Balance.i("economy.start_unwithers")
 	rescued = false
 	rescued_day = -1
+	unwither_day = -1
 	fertilize_alls = 0
 	absence_items = []
 	absence_note = ""

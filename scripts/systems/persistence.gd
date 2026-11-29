@@ -63,6 +63,7 @@ func snapshot() -> Dictionary:
 		"unwithers": game.unwithers,
 		"rescued": game.rescued,
 		"rescued_day": game.rescued_day,
+		"unwither_day": game.unwither_day,
 		"born_day": game.born_day,
 		"helped_day": game.helped_day,
 		"fertilize_alls": game.fertilize_alls,
@@ -177,6 +178,7 @@ func load_save() -> bool:
 	game.unwithers = int(data.get("unwithers", Balance.i("economy.start_unwithers")))
 	game.rescued = bool(data.get("rescued", false))
 	game.rescued_day = int(data.get("rescued_day", game.day_number() if game.rescued else -1))
+	game.unwither_day = int(data.get("unwither_day", game.day_number()))   # (an old save: its first gift tomorrow)
 	# (a farm saved before 19 Nov is taken as grown: no young-farm help for it)
 	game.born_day = int(data.get("born_day", game.day_number() - Balance.i("economy.young_farm_days")))
 	game.helped_day = int(data.get("helped_day", -1))

@@ -118,6 +118,15 @@ func _row(item: Dictionary) -> Button:
 	go.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	line.add_child(go)
 	var kind := str(item["kind"])
+	if kind == "withered":   # (one tap clears them all, plowed and ready to plant: owner's pick 2B, 29 Nov)
+		go.visible = false
+		var clear := UiKit.primary(hud.panel_button(tr("CLEAR_WITHERED")))
+		clear.name = "ClearWithered"   # not-ui (a node's name)
+		clear.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		clear.pressed.connect(func() -> void:
+			Game.clear_withered()
+			b.queue_free())
+		line.add_child(clear)
 	b.pressed.connect(func() -> void:
 		Feedback.moment("tap")
 		if hud.go_to.is_valid():
