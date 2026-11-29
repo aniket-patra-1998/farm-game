@@ -378,7 +378,10 @@ static func show_of(task: Dictionary) -> Dictionary:
 			return {"farm": kind}
 		"tool":
 			return {"tool": part[1] if part.size() > 1 else ""}
-		"market":
+		"market":   # (land and "any building" open the Buildings tab, where both are sold)
+			var verb := str(task.get("do", ""))
+			if what == GoalSystem.ANY and verb in ["expand", "build"]:   # not-ui (verbs)
+				return {"market": "building"}   # not-ui (a kind)
 			return {"market": what}
 		"seeds":
 			return {"seeds": what}

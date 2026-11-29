@@ -1533,3 +1533,26 @@ func test_673_testers_are_offered_a_newer_build_never_an_older_or_unknown_one() 
 	hud.book.close_panel()
 	hud.queue_free()
 	await get_tree().process_frame
+
+
+func test_675_the_market_says_what_to_save_for() -> void:
+	# (Owner's pick 3A, 29 Nov: coins piled up with nothing asked of them.) The cheapest building or land step
+	# unlocked at this level that can't be afforded yet, over each tab, a tap opening it.
+	Game.reset_game()
+	Game.player.introduced = true
+	Game.goals.chain_step.erase(HudGuide.CHAIN)
+	var main := MAIN_SCENE.instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	var hud: FarmHud = main.get("hud")
+	Game.xp = Game.xp_for_level(8)   # (buildings and land unlocked by then)
+	Game.coins = 10
+	var t: Dictionary = hud.market.save_target()
+	_check(not t.is_empty() and int(t["coins"]) > Game.coins, "a target above what the farm has")
+	hud.show_market()
+	await get_tree().process_frame
+	_check(hud.book.page().find_child("SaveFor", true, false) != null, "the tab shows it")
+	Game.coins = 100000000
+	_check(hud.market.save_target().is_empty(), "nothing to save for when everything can be bought")
+	main.queue_free()
+	await get_tree().process_frame

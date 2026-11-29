@@ -58,11 +58,70 @@ func tabs() -> Array:
 	_limited_kind = ""   # (the Market opens with the Limited shelf at its front)
 	return [[tr("MARKET_FARMING"), func(content: VBoxContainer) -> void: _build_chipped(content, FARMING),
 			"seeds"],   # not-ui (an icon)
-		[tr("ANIMALS"), func(content: VBoxContainer) -> void: build_shelf(content, "animal"), "item:cow"],   # not-ui
-		[tr("BUILDINGS"), func(content: VBoxContainer) -> void: build_shelf(content, "building"), "barn"],   # not-ui
+		[tr("ANIMALS"), func(content: VBoxContainer) -> void:
+			_save_strip(content)
+			build_shelf(content, "animal"), "item:cow"],   # not-ui
+		[tr("BUILDINGS"), func(content: VBoxContainer) -> void:
+			_save_strip(content)
+			build_shelf(content, "building"), "barn"],   # not-ui
 		[tr("MARKET_DECOR"), func(content: VBoxContainer) -> void: _build_chipped(content, DECOR),
 			"ribbon"],   # not-ui (an icon)
 		[tr("GEM_SHOP"), build_gems, "gem"]]   # (last: the gem meter's + opens it, docs/PURCHASES.md)   # not-ui
+
+
+## What to save for (owner's pick 3A, 29 Nov: coins piled up with nothing asked of them): the cheapest building or
+## land step unlocked at this level that the player can't afford yet. {id, name, coins, picture} or {}.
+func save_target() -> Dictionary:
+	var best := {}
+	for tab: Array in BUILDING_TABS:
+		for id in building_section(str(tab[0])):
+			var it := Game.item_data(id)
+			if int(it.get("unlock_level", 99)) > Game.level() or Game.objects.any(
+					func(o: Dictionary) -> bool: return str(o["id"]) == id):
+				continue
+			var coins := int(Game.buildings.price_of(id).get("coins", 0))
+			if coins > Game.coins and (best.is_empty() or coins < int(best["coins"])):
+				best = {"id": id, "name": str(it["name"]), "coins": coins, "picture": ItemIcons.of(id)}
+	var step := Game.land.next_expansion()
+	if not step.is_empty() and int(step.get("level", 99)) <= Game.level():
+		var land := int(step.get("coins", 0))
+		if land > Game.coins and (best.is_empty() or land < int(best["coins"])):
+			best = {"id": "building", "name": tr("MORE_LAND"), "coins": land, "picture": null}   # not-ui (its tab)
+	return best
+
+
+## The "Saving for" strip over a tab: the target's picture, name and coins so far of its price; a tap opens it.
+func _save_strip(content: VBoxContainer) -> void:
+	var t := save_target()
+	if t.is_empty():
+		return
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
+	if t["picture"] is Texture2D:
+		var pic := TextureRect.new()
+		pic.texture = t["picture"]
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		pic.custom_minimum_size = Vector2.ONE * UiTheme.size("goal_reward_icon") * 2.0
+		row.add_child(pic)
+	var words := VBoxContainer.new()
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.add_child(BookPanel.text(UiTheme.tidy(tr("SAVING_FOR") % t["name"]), UiTheme.HEADING))
+	var bar := ProgressBar.new()
+	bar.show_percentage = false
+	bar.max_value = float(t["coins"])
+	bar.value = float(Game.coins)
+	bar.custom_minimum_size.y = UiTheme.size("pip_h") * 2.0
+	words.add_child(bar)
+	words.add_child(BookPanel.text(UiTheme.tidy(tr("SAVED_OF") % [UiTheme.number(Game.coins),
+		UiTheme.number(int(t["coins"]))]), UiTheme.CAPTION, BookPanel.SOFT))
+	row.add_child(words)
+	var go := hud.panel_button(tr("SAVE_LOOK"))
+	go.name = "SaveFor"   # not-ui (a node's name)
+	go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	go.pressed.connect(func() -> void: hud.show_market_for(str(t["id"])))
+	row.add_child(go)
+	content.add_child(BookPanel.card_frame(row))
 
 
 ## A tab of several shelves (`chips`: [[kind, name key]]): a row of chips over the one shown (`_chip[tab]`), a tap
@@ -72,6 +131,7 @@ func _build_chipped(content: VBoxContainer, chips: Array) -> void:
 		return str(c[0]) != LIMITED or not shelf_items(LIMITED).is_empty())   # (no limited things: no such chip)
 	var tab := str(chips[0][0])
 	var now := str(_chip.get(tab, chips[0][0] if tab != "seed" else "tree"))   # (Farming opens on trees, as FarmVille)
+	_save_strip(content)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
 	content.add_child(row)

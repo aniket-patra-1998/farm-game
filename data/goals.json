@@ -1,8 +1,8 @@
 {
-  "_about": "Goals (docs/PLAYER_EXPERIENCE.md Part 1), read by GoalSystem. chains: the neighbours' story chains ({id, giver, after, level, locked?, steps: [{say, tasks, reward}]}); daily: today's jobs ({count, swap, bonus, templates: [{do, what, n: [low, high], weight, level}]}); projects: long goals ({id, level, stages: [{tasks, reward?}], reward}). A task is {do, what, n}: `do` a verb of data/events.json or a state verb (level, own); `what` an item or crop id, a kind (animal, tree, crop...), \"\" for anything, or for daily jobs a pick (@crop_unlocked, @crop_quick: one that ripens within goals.daily_crop_hours, @animal_owned, @tree_owned, @building_owned, @recipe_known); a template's needs (an id or a kind) keeps it until the farm has one; a template's per_owned caps its n at what the farm's own things give in a day (GoalSystem.per_day_of). A chain step's `say` and a project's `name` are locale keys. show: where a task's Show me goes, by verb (tool:<id>, seeds, market, farm:<kind of spot> or farm:item for the task's own thing; HudGoals). Rewards: coins, xp, gems, item or place (to the Barn or inbox), box (a Mystery Box), parts ({material id: n}, to the materials), unlock_chain. A `find` task with sure: true makes the next harvest a find while it is open (once per goal: the broken Tractor's first find, which brings out Collections). A chain with new_farm (Welcome) opens on a brand-new farm (a farm saved before it skips it); a reward `seeds` gives one plot of gift seeds (Starter Seeds), `ready` with `place` makes the gift ready to harvest at once, and a task with `ready` makes the thing it counts as bought come ready (the first tree). daily.level: the level today's jobs start at. The six neighbours' chains follow each other in two lines (Barley, Poppy, Hazel; Maple, Clover, Rusty), so at most two are open with today's jobs; projects: rebuilding the broken Tractor (from level 2; materials from harvests, its first find guaranteed, the Tractor at the end), the orchard, the coop of rare breeds.",
+  "_about": "Goals (docs/PLAYER_EXPERIENCE.md Part 1), read by GoalSystem. chains: the neighbours' story chains ({id, giver, after, level, locked?, steps: [{say, tasks, reward}]}); daily: today's jobs ({count, swap, bonus, templates: [{do, what, n: [low, high], weight, level}]}); projects: long goals ({id, level, stages: [{tasks, reward?}], reward}). A task is {do, what, n}: `do` a verb of data/events.json or a state verb (level, own); `what` an item or crop id, a kind (animal, tree, crop...), \"\" for anything, or for daily jobs a pick (@crop_unlocked, @crop_quick: one that ripens within goals.daily_crop_hours, @animal_owned, @tree_owned, @building_owned, @recipe_known); a template's needs (an id or a kind) keeps it until the farm has one; a template's per_owned caps its n at what the farm's own things give in a day (GoalSystem.per_day_of). A chain step's `say` and a project's `name` are locale keys. show: where a task's Show me goes, by verb (tool:<id>, seeds, market, farm:<kind of spot> or farm:item for the task's own thing; HudGoals). Rewards: coins, xp, gems, item or place (to the Barn or inbox), box (a Mystery Box), parts ({material id: n}, to the materials), unlock_chain. A `find` task with sure: true makes the next harvest a find while it is open (once per goal: the broken Tractor's first find, which brings out Collections). A chain with new_farm (Welcome) opens on a brand-new farm (a farm saved before it skips it); a reward `seeds` gives one plot of gift seeds (Starter Seeds), `ready` with `place` makes the gift ready to harvest at once, and a task with `ready` makes the thing it counts as bought come ready (the first tree). daily.level: the level today's jobs start at. The neighbours' chains each open at their level after Welcome (since 29 Nov: one waiting on animals or trees held every later story, and a player following his goals stalled at level 5-6), with today's jobs beside them; projects: rebuilding the broken Tractor (from level 2; materials from harvests, its first find guaranteed, the Tractor at the end), the orchard, the coop of rare breeds.",
   "show": {"plow": "tool:plow", "plant": "seeds", "harvest": "farm:ripe", "repair": "farm:item", "claim": "farm:item:mailbox", "take_out": "farm:item:barn", "move": "farm:item", "find": "farm:ripe", "earn": "farm:ripe", "fertilize": "tool:fertilize",
     "collect": "farm:item", "feed": "farm:item", "upgrade": "farm:item", "start_craft": "farm:item", "craft": "farm:item",
-    "buy": "market", "build": "market", "own": "market"},
+    "buy": "market", "build": "market", "expand": "market", "own": "market"},
   "chains": [
     {"id": "welcome", "giver": "Maple", "new_farm": true, "guided": true, "steps": [
       {"say": "GOAL_SAY_WELCOME_1", "learn": "GUIDE_LEARN_1", "spot": true, "tasks": [{"do": "harvest", "what": "", "n": 2}], "reward": {"coins": 20, "xp": 5}},
@@ -28,20 +28,25 @@
         "reward": {"coins": 100, "xp": 20}},
       {"say": "GOAL_SAY_BARLEY_2", "tasks": [{"do": "buy", "what": "cow", "n": 1}, {"do": "collect", "what": "cow", "n": 1}],
         "reward": {"coins": 150, "xp": 30, "item": "hay_bale"}},
-      {"say": "GOAL_SAY_BARLEY_3", "tasks": [{"do": "collect", "what": "animal", "n": 12}],
+      {"say": "GOAL_SAY_BARLEY_3", "tasks": [{"do": "collect", "what": "animal", "n": 6}, {"do": "harvest", "what": "", "n": 15}],
         "reward": {"coins": 250, "xp": 40}},
       {"say": "GOAL_SAY_BARLEY_4", "tasks": [{"do": "own", "what": "chicken_coop", "n": 1}],
-        "reward": {"coins": 400, "xp": 60, "item": "brown_chicken"}}
+        "reward": {"coins": 400, "xp": 60, "item": "brown_chicken"}},
+      {"say": "GOAL_SAY_BARLEY_5", "tasks": [{"do": "expand", "what": "", "n": 1}],
+        "reward": {"coins": 300, "xp": 60}},
+      {"say": "GOAL_SAY_BARLEY_6", "tasks": [{"do": "plant", "what": "", "n": 30}, {"do": "harvest", "what": "", "n": 30}],
+        "reward": {"coins": 250, "xp": 50, "item": "bench"}}
     ]},
     {"id": "maple_orchard", "giver": "Maple", "after": ["welcome"], "level": 4, "steps": [
       {"say": "GOAL_SAY_MAPLE_1", "tasks": [{"do": "buy", "what": "plum_tree", "n": 1}, {"do": "collect", "what": "apple_tree", "n": 2}],
         "reward": {"coins": 120, "xp": 25}},
-      {"say": "GOAL_SAY_MAPLE_2", "tasks": [{"do": "buy", "what": "lemon_tree", "n": 1}, {"do": "collect", "what": "tree", "n": 6}],
+      {"say": "GOAL_SAY_MAPLE_2", "tasks": [{"do": "buy", "what": "lemon_tree", "n": 1}, {"do": "collect", "what": "tree", "n": 3},
+        {"do": "harvest", "what": "", "n": 15}],
         "reward": {"coins": 200, "xp": 40}},
       {"say": "GOAL_SAY_MAPLE_3", "tasks": [{"do": "own", "what": "tree", "n": 6}],
         "reward": {"coins": 300, "xp": 60, "item": "cherry_tree"}}
     ]},
-    {"id": "poppy_decor", "giver": "Poppy", "after": ["barley_coop"], "level": 5, "steps": [
+    {"id": "poppy_decor", "giver": "Poppy", "after": ["welcome"], "level": 5, "steps": [
       {"say": "GOAL_SAY_POPPY_1", "tasks": [{"do": "buy", "what": "flower_bed", "n": 2}],
         "reward": {"coins": 80, "xp": 15}},
       {"say": "GOAL_SAY_POPPY_2", "tasks": [{"do": "buy", "what": "white_picket_fence", "n": 4}, {"do": "buy", "what": "bench", "n": 1}],
@@ -51,7 +56,7 @@
       {"say": "GOAL_SAY_POPPY_4", "tasks": [{"do": "own", "what": "decor", "n": 12}],
         "reward": {"coins": 250, "xp": 50, "item": "birdhouse"}}
     ]},
-    {"id": "clover_bees", "giver": "Clover", "after": ["maple_orchard"], "level": 7, "steps": [
+    {"id": "clover_bees", "giver": "Clover", "after": ["welcome"], "level": 7, "steps": [
       {"say": "GOAL_SAY_CLOVER_1", "tasks": [{"do": "buy", "what": "rose_bloom", "n": 2}],
         "reward": {"coins": 150, "xp": 30}},
       {"say": "GOAL_SAY_CLOVER_2", "tasks": [{"do": "collect", "what": "bloom", "n": 2}],
@@ -59,7 +64,7 @@
       {"say": "GOAL_SAY_CLOVER_3", "tasks": [{"do": "buy", "what": "tulip_bloom", "n": 1}, {"do": "own", "what": "bloom", "n": 4}],
         "reward": {"coins": 300, "xp": 60, "item": "beehive"}}
     ]},
-    {"id": "hazel_baker", "giver": "Hazel", "after": ["poppy_decor"], "level": 8, "steps": [
+    {"id": "hazel_baker", "giver": "Hazel", "after": ["welcome"], "level": 8, "steps": [
       {"say": "GOAL_SAY_HAZEL_1", "tasks": [{"do": "harvest", "what": "wheat", "n": 12}, {"do": "harvest", "what": "strawberries", "n": 12}],
         "reward": {"coins": 150, "xp": 30}},
       {"say": "GOAL_SAY_HAZEL_2", "tasks": [{"do": "harvest", "what": "pumpkins", "n": 8}],
@@ -67,7 +72,7 @@
       {"say": "GOAL_SAY_HAZEL_3", "tasks": [{"do": "harvest", "what": "raspberries", "n": 10}],
         "reward": {"coins": 400, "xp": 80, "box": "mystery_box"}}
     ]},
-    {"id": "rusty_tractor", "giver": "Rusty", "after": ["clover_bees"], "level": 10, "steps": [
+    {"id": "rusty_tractor", "giver": "Rusty", "after": ["welcome"], "level": 10, "steps": [
       {"say": "GOAL_SAY_RUSTY_1", "tasks": [{"do": "harvest", "what": "", "n": 40}],
         "reward": {"coins": 300, "xp": 40}},
       {"say": "GOAL_SAY_RUSTY_2", "tasks": [{"do": "level", "what": "", "n": 12}],
