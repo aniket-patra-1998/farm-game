@@ -95,16 +95,19 @@ func _ready() -> void:
 	var world_env := WorldEnvironment.new()
 	world_env.environment = environment
 	add_child(world_env)
+	StartMarks.mark("w_env")   # not-ui (the start, finer: the 3D world's light and air)
 	_apply_quality()
 	Quality.notifier.emitted.connect(_apply_quality)
 	ground = Ground3D.new()
 	add_child(ground)
+	StartMarks.mark("w_ground")   # not-ui
 	plots = Plots3D.new()
 	add_child(plots)
 	clock = CropClock.new()   # (the clock everything that grows goes by)
 	add_child(clock)
 	crops = PaintedCrops.new()
 	add_child(crops)
+	StartMarks.mark("w_crops")   # not-ui
 	glints = Glints3D.new()   # (over ripe plots that hold a find)
 	add_child(glints)
 	objects = Objects3D.new()
@@ -116,12 +119,14 @@ func _ready() -> void:
 		# from before the first thing is drawn.
 		AssetPacks.shared.arrived.connect(objects.remake, CONNECT_DEFERRED)
 	add_child(objects)
+	StartMarks.mark("w_objects")   # not-ui
 	farmer = Farmer3D.new()
 	add_child(farmer)
 	add_child(AmbientLife.new())
 	trees = TreeLife.new()
 	trees.objects = objects
 	add_child(trees)
+	StartMarks.mark("w_life")   # not-ui
 	add_child(SleepMarks.new())   # (a "z z z" at every sleeping animal's nose)
 	add_child(SurfaceWeather.new())
 	var trails := Trails.new()

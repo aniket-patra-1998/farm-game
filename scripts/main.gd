@@ -65,6 +65,7 @@ func _ready() -> void:
 
 	grid = FarmGrid.new()
 	add_child(grid)
+	StartMarks.mark("grid")   # not-ui (the start, finer: the 2D farm and its layers)
 
 	shadows = CloudShadows.new()
 	shadows.grid = grid
@@ -100,6 +101,7 @@ func _ready() -> void:
 		return grid.get_bounds().grow_individual(pad, pad / 2.0, pad, pad / 2.0)
 	add_child(camera)
 	camera.make_current()
+	StartMarks.mark("layers")   # not-ui (weather, night, camera)
 	if Farm3D.enabled():
 		_use_3d()
 	StartMarks.mark("world")   # not-ui (the farm's layers and its 3D world made)
