@@ -21,6 +21,7 @@ const PRICE_GAP := 0.2    # between the price's icon and its number, of the pric
 const STARS_WIDE := 3.4   # the stars' width, in stars (MasteryStars)
 const LINE_JOIN := " · "  # between the parts of a card's line
 const TILE_DROP_ALPHA := 0.9   # the tile's drop below it: its edge colour, nearly solid
+const RING_PICTURE_INSET := 0.2   # a set's picture inside its ring: this share of the ring in from each side
 
 static var _badge: StyleBoxFlat
 static var _gold: StyleBoxFlat   # a progress pill's fill
@@ -132,7 +133,12 @@ func _draw() -> void:
 	var spot := Rect2((size.x - pic_side) / 2.0, y, pic_side, pic_side)
 	if _big != null:
 		_big.visible = face.has("icon")
-	if face.has("ring"):
+	if face.has("ring") and face.get("ring_picture") is Texture2D:
+		# A set's own picture in its ring, its count on it (owner, 28-29 Nov: "where are the collection icons?").
+		ProgressRing.paint(self, spot, float(face["ring"][0]), "", font)
+		var inner := spot.grow(-spot.size.x * RING_PICTURE_INSET)
+		draw_texture_rect(face["ring_picture"], inner, false)
+	elif face.has("ring"):
 		ProgressRing.paint(self, spot, float(face["ring"][0]), str(face["ring"][1]), font)
 	elif face.has("icon"):
 		_show_big(spot)

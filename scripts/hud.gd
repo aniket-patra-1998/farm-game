@@ -566,7 +566,7 @@ func show_settings() -> void:
 
 
 func show_market() -> void:
-	book.open_tabs(tr("MARKET"), market.tabs(), 1)   # (the first shelf after Seeds: trees, as FarmVille opened)
+	book.open_tabs(tr("MARKET"), market.tabs(), 0)   # (Farming, on its trees, as FarmVille opened)
 
 
 ## The Market on its Gems page (the gem meter's +).

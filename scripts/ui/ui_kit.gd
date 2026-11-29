@@ -343,7 +343,9 @@ static func name_bubble(control: Control, words: String) -> void:
 
 
 ## A tab of a panel (the Market's shelves): wooden when not shown, cream when it is.
-static func tab_button(words: String, on: bool) -> Button:
+## `picture`: "" for words only, a UiIcon kind ("seeds", "barn", "gem"...) or "item:<id>" for an item's picture,
+## drawn before the words (the Market's tabs, owner's pick A of 29 Nov: a tab reads at a glance).
+static func tab_button(words: String, on: bool, picture := "") -> Button:
 	var b := Button.new()
 	b.text = words
 	b.focus_mode = Control.FOCUS_NONE
@@ -354,13 +356,58 @@ static func tab_button(words: String, on: bool) -> Button:
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = face.lightened(0.12) if state == "hover" and not on else face   # (pills on paper, no frame)
 		sb.set_corner_radius_all(int(UiTheme.size("tab_height") / 2.0))
-		sb.content_margin_left = UiTheme.size("tab_pad")
+		sb.content_margin_left = UiTheme.size("tab_pad") + (_tab_picture_room() if picture != "" else 0.0)
 		sb.content_margin_right = UiTheme.size("tab_pad")
 		b.add_theme_stylebox_override(state, sb)
+	if picture != "":
+		var px := UiTheme.size("tab_icon")
+		var pic: Control
+		if picture.begins_with("item:"):   # not-ui
+			var tex := TextureRect.new()
+			tex.texture = ItemIcons.of(picture.trim_prefix("item:"))   # not-ui
+			tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			pic = tex
+		else:
+			pic = UiIcon.make(picture, px)
+		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pic.custom_minimum_size = Vector2(px, px)
+		pic.anchor_top = 0.5   # (held at the button's left, its middle, whatever the button's size)
+		pic.anchor_bottom = 0.5
+		pic.offset_left = UiTheme.size("tab_pad") * 0.7
+		pic.offset_right = pic.offset_left + px
+		pic.offset_top = -px / 2.0
+		pic.offset_bottom = px / 2.0
+		b.add_child(pic)
 	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
 		b.add_theme_color_override(state, UiTheme.color("tab_text_on" if on else "tab_text"))
 	UiFx.press_bounce(b)
 	return b
+
+
+## A chip inside a tab (the Market's Seeds / Trees / Flowers): smaller than a tab, green when on.
+static func chip_button(words: String, on: bool) -> Button:
+	var b := Button.new()
+	b.text = words
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size.y = UiTheme.size("chip_height")
+	b.add_theme_font_size_override("font_size", UiTheme.text_px("font_tab"))
+	for state in ["normal", "hover", "pressed", "hover_pressed"]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = UiTheme.color("done" if on else "track")
+		sb.set_corner_radius_all(int(UiTheme.size("chip_height") / 2.0))
+		sb.content_margin_left = UiTheme.size("tab_pad")
+		sb.content_margin_right = UiTheme.size("tab_pad")
+		b.add_theme_stylebox_override(state, sb)
+	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(state, UiTheme.color("accent_text" if on else "tab_text"))
+	UiFx.press_bounce(b)
+	return b
+
+
+## The room a tab's picture takes before its words.
+static func _tab_picture_room() -> float:
+	return UiTheme.size("tab_icon") + UiTheme.size("tab_pad") * 0.3
 
 
 ## What a home, a store or a recipe holds, FarmVille's way: each thing as its picture with its count on it and its

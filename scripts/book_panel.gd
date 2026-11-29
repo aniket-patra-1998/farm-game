@@ -237,7 +237,7 @@ func _build_tab_bar() -> void:
 		c.queue_free()
 	_tab_bar.visible = not _tabs.is_empty()
 	for k in _tabs.size():
-		var b := UiKit.tab_button(str(_tabs[k][0]), k == _tab)
+		var b := UiKit.tab_button(str(_tabs[k][0]), k == _tab, str(_tabs[k][2]) if (_tabs[k] as Array).size() > 2 else "")
 		var index := k
 		b.pressed.connect(func() -> void: show_tab(index))
 		_tab_bar.add_child(b)

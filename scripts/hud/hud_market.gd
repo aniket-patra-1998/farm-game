@@ -9,6 +9,11 @@ const SHELVES := [["tree", "TREES"], ["bloom", "BLOOMS"], ["animal", "ANIMALS"],
 ## The Limited shelf is not a kind of item: the limited animals and trees (LimitedSystem) have it to themselves,
 ## last (owner, 20 Nov), and are not on their kinds' own shelves.
 const LIMITED := "limited"   # not-ui
+const FARMING := [["seed", "SEED_LIST"], ["tree", "TREES"], ["bloom", "BLOOMS"]]   # not-ui (Farming's chips)
+const DECOR := [["decor", "DECORATIONS"], [LIMITED, "LIMITED"]]   # not-ui (Decor's chips)
+## Where each kind is sold: [tab, chip] (tab_for).
+const TAB_OF := {"seed": [0, "seed"], "tree": [0, "tree"], "bloom": [0, "bloom"], "animal": [1, ""],   # not-ui
+	"building": [2, ""], "vehicle": [2, ""], "decor": [3, "decor"], LIMITED: [3, LIMITED]}   # not-ui
 const LIMITED_KINDS := [["animal", "ANIMALS"], ["tree", "TREES"]]   # the Limited shelf's sections, in order
 ## The Gems page's pack names, by data/store.json's product ids.
 const PACK_NAMES := {"starter_pack": "STORE_STARTER_PACK", "gems_small": "STORE_GEMS_SMALL",
@@ -22,6 +27,7 @@ var hud: FarmHud
 var _shelves := {}    # kind -> the ids for sale on that shelf, worked out once at load (the catalog doesn't change)
 var _sections := {}   # building tab -> its ids
 var _shelf_names := {}   # id -> the shelf it is on (a search result says it)
+var _chip := {}          # a chipped tab's first kind -> the chip shown on it
 var _limited_kind := ""  # the plain kind whose varieties the Limited shelf shows ("": its front, a card a kind)
 
 
@@ -45,16 +51,45 @@ func _init(owner: FarmHud) -> void:
 ## The Market's shelves, FarmVille's way: Seeds, then one shelf per kind of item as a grid of cards. The Mystery
 ## Box opens the Decorations shelf and more land closes the Buildings shelf (no Specials tab of its own). Each
 ## shelf is a tab of the book.
+## Five picture tabs (owner's pick A, 29 Nov, Hay Day's way; there were nine): Farming (seeds, trees and flowers
+## behind chips), Animals, Buildings (vehicles and land among them), Decor (its decorations and, behind a chip, the
+## limited things) and Gems. [name, builder, picture] each (BookPanel.open_tabs).
 func tabs() -> Array:
 	_limited_kind = ""   # (the Market opens with the Limited shelf at its front)
-	var out: Array = [[tr("SEED_LIST"), hud.seeds.build_seeds]]
-	for shelf: Array in SHELVES:
-		var kind := str(shelf[0])
-		if kind == LIMITED and shelf_items(kind).is_empty():
-			continue   # (a release without limited things has no such tab)
-		out.append([tr(str(shelf[1])), func(content: VBoxContainer) -> void: build_shelf(content, kind)])
-	out.append([tr("GEM_SHOP"), build_gems])   # (last: the gem meter's + opens it, docs/PURCHASES.md)
-	return out
+	return [[tr("MARKET_FARMING"), func(content: VBoxContainer) -> void: _build_chipped(content, FARMING),
+			"seeds"],   # not-ui (an icon)
+		[tr("ANIMALS"), func(content: VBoxContainer) -> void: build_shelf(content, "animal"), "item:cow"],   # not-ui
+		[tr("BUILDINGS"), func(content: VBoxContainer) -> void: build_shelf(content, "building"), "barn"],   # not-ui
+		[tr("MARKET_DECOR"), func(content: VBoxContainer) -> void: _build_chipped(content, DECOR),
+			"ribbon"],   # not-ui (an icon)
+		[tr("GEM_SHOP"), build_gems, "gem"]]   # (last: the gem meter's + opens it, docs/PURCHASES.md)   # not-ui
+
+
+## A tab of several shelves (`chips`: [[kind, name key]]): a row of chips over the one shown (`_chip[tab]`), a tap
+## on a chip showing that shelf in place.
+func _build_chipped(content: VBoxContainer, chips: Array) -> void:
+	var shown := chips.filter(func(c: Array) -> bool:
+		return str(c[0]) != LIMITED or not shelf_items(LIMITED).is_empty())   # (no limited things: no such chip)
+	var tab := str(chips[0][0])
+	var now := str(_chip.get(tab, chips[0][0] if tab != "seed" else "tree"))   # (Farming opens on trees, as FarmVille)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
+	content.add_child(row)
+	for c: Array in shown:
+		var kind := str(c[0])
+		var chip := UiKit.chip_button(tr(str(c[1])), kind == now)
+		chip.name = "Chip_" + kind   # not-ui (a node's name)
+		chip.pressed.connect(func() -> void:
+			_chip[tab] = kind
+			for n in content.get_children():
+				content.remove_child(n)
+				n.queue_free()
+			_build_chipped(content, chips))
+		row.add_child(chip)
+	if now == "seed":
+		hud.seeds.build_seeds(content)
+	else:
+		build_shelf(content, now)
 
 
 ## The Gems page: the starter pack (until bought) and the three gem packs, each with what it gives and Play's own
@@ -82,14 +117,10 @@ func tab_for(id: String) -> int:
 	var kind := LIMITED if on_limited_shelf(id) else (d.kind if d != null else id)
 	if Game.limited.is_limited(id):
 		_limited_kind = _plain_kind(id)   # (the shelf opens on that kind's varieties)
-	var tab := 0
-	for shelf: Array in SHELVES:
-		if str(shelf[0]) == LIMITED and shelf_items(LIMITED).is_empty():
-			continue
-		tab += 1
-		if str(shelf[0]) == kind:
-			return tab
-	return 1
+	var where: Array = TAB_OF.get(kind, [0, "tree"])
+	if str(where[1]) != "":
+		_chip["seed" if int(where[0]) == 0 else "decor"] = str(where[1])   # not-ui (the chipped tabs' keys)
+	return int(where[0])
 
 
 ## Everything of one kind for sale, as a grid of cards (its picture, name, a line about it, its price), under a
@@ -119,6 +150,10 @@ func build_shelf(content: VBoxContainer, kind: String) -> void:
 				continue
 			content.add_child(BookPanel.text(tr(str(section[1])), int(UiTheme.design("font_section")), BookPanel.HEAD))
 			lists.append(_add_list(content, ids, tell))
+		# The vehicles among the buildings (they had a tab of their own until 29 Nov).
+		if not shelf_items("vehicle").is_empty():
+			content.add_child(BookPanel.text(tr("VEHICLES"), int(UiTheme.design("font_section")), BookPanel.HEAD))
+			lists.append(_add_list(content, shelf_items("vehicle"), tell))
 		# More land, after the buildings: it is a farm's biggest building job.
 		content.add_child(BookPanel.text(tr("LAND"), int(UiTheme.design("font_section")), BookPanel.HEAD))
 		singles.append([_single(content), land_card])

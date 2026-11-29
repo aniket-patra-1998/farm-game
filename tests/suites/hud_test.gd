@@ -145,8 +145,8 @@ func test_149_the_market_shelves_are_tabs_of_item_cards() -> void:
 	var book: BookPanel = hud.get("book")
 	hud.show_market()
 	var tabs: Array = book.get("_tabs")
-	# (The Mystery Box opens Decorations and land closes Buildings: no Specials tab. Gems is last: PurchaseSystem.)
-	_eq(tabs.size(), HudMarket.SHELVES.size() + 2, "Seeds, a shelf per kind, and Gems last")
+	# (Owner's pick A, 29 Nov: Farming, Animals, Buildings, Decor, Gems; Gems last: PurchaseSystem.)
+	_eq(tabs.size(), 5, "five tabs, Gems last")
 	# Every building for sale is in exactly one section, every other item on its kind's shelf: counted from
 	# the catalog's classes, not from the Market's own lists.
 	var sections := {}
@@ -167,9 +167,9 @@ func test_149_the_market_shelves_are_tabs_of_item_cards() -> void:
 		want[shelf] = int(want.get(shelf, 0)) + 1
 		if shelf == "building":
 			_eq(int(sections.get(id, 0)), 1, "%s is in exactly one section of the Buildings shelf" % id)
-	for k in range(1, HudMarket.SHELVES.size() + 1):
-		book.show_tab(k)
-		var kind := str(HudMarket.SHELVES[k - 1][0])
+	for kind: String in ["tree", "bloom", "animal", "building", "decor", HudMarket.LIMITED]:
+		hud.show_market_for(kind)   # (the tab and chip that sell this kind)
+		await get_tree().process_frame
 		var cards := 0
 		var lists := book.page().find_children("*", "CardList", true, false)
 		for list: CardList in lists:
@@ -182,6 +182,8 @@ func test_149_the_market_shelves_are_tabs_of_item_cards() -> void:
 			for first in kinds:
 				under += hud.market.limited_of_kind(hud.market._plain_kind(first)).size()
 			_eq(under, int(want.get(kind, 0)), "and everything it sells is a landmark or under a kind's card")
+		elif kind == "building":   # (the vehicles a section of the Buildings tab since 29 Nov)
+			_eq(cards, int(want.get(kind, 0)) + int(want.get("vehicle", 0)), "the Buildings tab: buildings and vehicles")
 		else:
 			_eq(cards, int(want.get(kind, 0)), "the %s shelf has a card for each" % kind)
 		if kind == "animal":
@@ -190,10 +192,10 @@ func test_149_the_market_shelves_are_tabs_of_item_cards() -> void:
 				limited += 1 if Game.limited.is_limited(id) else 0
 			_eq(limited, 0, "the limited animals are on the Limited shelf and no other (%s)" % kind)
 		if kind == "building":
-			_eq(lists.size(), filled, "a grid under a heading for each section that has buildings")
+			_eq(lists.size(), filled + 1, "a grid under a heading for each section that has buildings, and vehicles")
 	var placed := []
 	hud.place_requested.connect(func(id: String) -> void: placed.append(id))
-	book.show_tab(HudMarket.SHELVES.find(["decor", "DECORATIONS"]) + 1)
+	hud.show_market_for("decor")
 	await get_tree().process_frame
 	var shelf: CardList = book.page().find_children("*", "CardList", true, false)[0]
 	_check(not shelf.shown().is_empty() and shelf.shown().size() <= shelf.ids.size(),

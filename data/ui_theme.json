@@ -128,6 +128,8 @@
     "toggle_size": 48,
     "slider_groove": 12,
     "tab_pad": 14,
+    "tab_icon": 26,
+    "chip_height": 44,
     "panel_icon": 96,
     "font_section": 18,
     "badge_border": 2,

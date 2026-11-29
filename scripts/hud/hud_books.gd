@@ -47,9 +47,12 @@ func set_face(coll_id: String) -> Dictionary:
 		var family := coll_id.trim_prefix(FINDS)
 		var kinds := (Game.finds.families[family].get("kinds", []) as Array).size()
 		var distinct := Game.finds.distinct(family)
+		var first_kind: Array = Game.finds.families[family].get("kinds", [])
 		return {
 			"name": str(Game.finds.families[family]["name"]),
 			"ring": [float(distinct) / maxf(kinds, 1.0), "%d/%d" % [distinct, kinds]],   # not-ui
+			"ring_picture": ItemIcons.of(str(first_kind[0])) if not first_kind.is_empty() else null,
+			"count": "%d/%d" % [distinct, kinds],   # not-ui
 			"line": tr("FINDS_FOUND_IN_ALL") % Game.finds.total(family),
 		}
 	var coll := _set_of(coll_id)
@@ -60,9 +63,22 @@ func set_face(coll_id: String) -> Dictionary:
 	return {
 		"name": str(coll["name"]),
 		"ring": [float(held) / maxf(items.size(), 1.0), "%d/%d" % [held, items.size()]],   # not-ui
+		"ring_picture": _set_picture(coll),
+		"count": "%d/%d" % [held, items.size()],   # not-ui
 		"line": tr("SLOT_READY") if Game.collectibles.can_trade_in(coll) else "",
 		"line_colour": BookPanel.GOOD,
 	}
+
+
+## A set's picture in its ring: the first crop it is found on, else the first thing it pays (orchard, barnyard).
+static func _set_picture(coll: Dictionary) -> Texture2D:
+	var crops: Array = coll.get("crops", [])
+	if not crops.is_empty():
+		return ItemIcons.of(str(crops[0]))
+	for prize: Array in coll.get("rewards", []):
+		if str(prize[0]) == "item" and not Game.item_data(str(prize[1])).is_empty():   # not-ui
+			return ItemIcons.of(str(prize[1]))
+	return null
 
 
 ## A family of finds opened from Collections: its card, and where they live (or wait).
@@ -176,6 +192,7 @@ func ribbon_face(ribbon_id: String) -> Dictionary:
 			face["long"] = tr("COMPLETE") % [value, r["what"]]
 		else:   # (not started too: "0 / 25", so every ribbon in the row has the same shape; owner, 19 Nov)
 			var goal := int(thresholds[earned])
-			face["bar"] = [float(mini(value, goal)) / goal, "%d / %d" % [mini(value, goal), goal]]   # not-ui
+			var so_far := "%s / %s" % [UiTheme.number(mini(value, goal)), UiTheme.number(goal)]   # not-ui (10k / 100k)
+			face["bar"] = [float(mini(value, goal)) / goal, so_far]
 		return face
 	return {}
