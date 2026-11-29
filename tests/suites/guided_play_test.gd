@@ -178,6 +178,9 @@ func test_669_a_player_who_only_follows_the_arrow_finishes_the_guided_start() ->
 	var days := int(OS.get_environment("PLAY_DAYS"))
 	if days > 0 and not HudGuide.guiding():
 		await _play_days(days, hud, grid, cam, view)
+	var to_level := int(OS.get_environment("PLAY_TO_LEVEL"))
+	if to_level > 0 and not HudGuide.guiding():
+		await _play_visits(to_level, int(OS.get_environment("PLAY_VISITS")), hud, grid, cam, view)
 	for g in gaps:
 		print("GAPLIST ", g)
 	main.queue_free()
@@ -302,6 +305,116 @@ func _act(what: String) -> void:
 func _top_task(hud: FarmHud) -> String:
 	var keys := Game.goals.open_keys()
 	return "%s %s" % [keys.slice(0, 3), "" if keys.is_empty() else str(Game.goals.progress_of(keys[0]))]
+
+
+## Visits until `to_level` (PLAY_TO_LEVEL, PLAY_VISITS a day: 3 engaged, 1 casual): each visit the player
+## plays until nothing moves, then leaves until the next; on day 4 he is away two days. Each visit starts with what
+## he finds (RETURN: ripe, withered, hungry, rusted, worn, inbox) and ends with what it took (VISIT: minutes of
+## play, level, coins, goals done), so waits and penalties show as numbers.
+func _play_visits(to_level: int, visits: int, hud: FarmHud, grid: FarmGrid, cam: FarmCamera, view: Rect2) -> void:
+	visits = maxi(visits, 1)
+	var start := Game.skipped
+	var away_done := false
+	var visit := 0
+	while Game.level() < to_level and visit < 200:
+		visit += 1
+		var day := (Game.skipped - start) / 86400
+		print("RETURN day %d visit %d: %s" % [day + 1, visit, _what_he_finds()])
+		var turns := 0
+		var coins_at := Game.coins
+		_flat = 0
+		_was = ""
+		while turns < 400:
+			turns += 1
+			var moved := await _visit_turn(hud, grid, cam, view)
+			if not moved and _flat >= FLAT_TURNS:
+				break
+		print("VISIT day %d: %d turns, level %d, coins %d (%+d), open goals %s" % [day + 1, turns, Game.level(),
+			Game.coins, Game.coins - coins_at, Game.goals.open_keys()])
+		var gap := 86400 / visits
+		if not away_done and day >= 3:
+			gap = 2 * 86400 + gap   # (two days away)
+			away_done = true
+			print("AWAY two days")
+		Game.debug_skip(gap)
+		await get_tree().create_timer(0.5).timeout
+	print("REACHED level %d on day %d after %d visits" % [Game.level(), (Game.skipped - start) / 86400 + 1, visit])
+
+
+## What a returning player finds on his farm.
+func _what_he_finds() -> String:
+	var ripe := 0
+	var hungry := 0
+	var rusted := 0
+	var worn := 0
+	for o: Dictionary in Game.objects:
+		if Game.has_ready(o):
+			ripe += 1
+		if Game.feeds.is_hungry(o):
+			hungry += 1
+		if Game.rust.is_on() and Game.rust.needs_repair(str(o["id"])):
+			rusted += 1
+		if Game.wear.is_on() and Game.wear.wears(o) and Game.wear.level_of(o) > 0:
+			worn += 1
+	return "ready %d, withered %d, hungry %d, rusted %d, worn %d, inbox %d, coins %d" % [ripe,
+		Game.withered_count(), hungry, rusted, worn, Game.social.inbox.size(), Game.coins]
+
+
+## One turn of a visit: closes a card, puts down what is in hand, follows the arrow, or opens a goal and taps its
+## Show me (the days player's own turn). Returns whether something moved (goals, coins, XP, things on the farm).
+func _visit_turn(hud: FarmHud, grid: FarmGrid, cam: FarmCamera, view: Rect2) -> bool:
+	var before := "%s %d %d %d" % [Game.goals.open_keys().map(func(k: String) -> Array: return Game.goals.progress_of(k)),
+		Game.coins, Game.xp, Game.objects.size()]
+	if await _close_popups(hud, view):
+		return true
+	var target := _arrow_target(hud)
+	if hud.book.visible or (hud.sheet != null and hud.sheet.is_open()):
+		if target != Vector2.INF and view.has_point(target):
+			await _tap(target + Vector2(0, 14))
+		elif hud.book.visible:
+			hud.book.close_panel()
+		else:
+			hud.sheet.call("close")
+		await get_tree().create_timer(0.5).timeout
+	elif grid.carrying_soon != "" or not Game.player.queue.is_empty():
+		await get_tree().create_timer(0.4).timeout
+	elif not grid.placing.is_empty():
+		await _place(grid, cam)
+	elif target != Vector2.INF:
+		if not view.grow(-20).has_point(target):
+			cam.snap(grid.get_canvas_transform().affine_inverse() * target, cam.target_zoom)
+			await get_tree().process_frame
+		else:
+			await _tap(target + Vector2(0, 14))
+			await get_tree().create_timer(0.4).timeout
+	else:
+		await _goal_turn(hud, grid)
+	var after := "%s %d %d %d" % [Game.goals.open_keys().map(func(k: String) -> Array: return Game.goals.progress_of(k)),
+		Game.coins, Game.xp, Game.objects.size()]
+	_flat = 0 if after != before else _flat + 1
+	return after != before
+
+
+## Opens the next goal in turn: collects it if done, else taps its Show me.
+func _goal_turn(hud: FarmHud, grid: FarmGrid) -> void:
+	var keys := Game.goals.open_keys()
+	if keys.is_empty():
+		return
+	_turn += 1
+	var key: String = keys[_turn % keys.size()]
+	if Game.goals.is_done(key):
+		hud.goals.collect(key)
+		print("  collected ", key)
+		return
+	hud.goals.show_goal(key)
+	await get_tree().create_timer(0.6).timeout
+	var shows := hud.book.find_children("ShowMe", "Button", true, false).filter(
+		func(b: Node) -> bool: return (b as Button).is_visible_in_tree() and not (b as Button).disabled)
+	if shows.is_empty():
+		hud.book.close_panel()
+		return
+	await _tap((shows[0] as Control).get_global_rect().get_center())
+	await get_tree().create_timer(HudGuide.POINT_EVERY).timeout
 
 
 func _arrow_target(hud: FarmHud) -> Vector2:
