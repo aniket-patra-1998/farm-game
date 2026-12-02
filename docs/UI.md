@@ -20,6 +20,10 @@ One look for everything the player reads or presses, taken from the building she
 - **Items:** white cards with a light edge (`CardFace`, "card_face"), contents as picture tiles with counts
   (`UiKit.count_row`), progress as a light track with the accent fill (paper theme's ProgressBar).
 - **Text:** never a letter a line (`PanelText`), sizes through `UiTheme.font`, never under the smallest.
+  Where body text would fall under the floor (a phone: 14 dp), the whole type scale is lifted together
+  (`UiTheme.font_for`), so caption, body, heading, title and display keep their steps (2 Dec). Panel titles
+  are the title role; button words body (`UiKit.paper_theme`); a card's name shrinks to fit, at least 12 dp,
+  then ends in "…" (`CardFace.fitted_px`). `UiTheme.pretend(scale, least)` draws the interface as a phone.
 - **Motion:** every surface opens and closes in one motion (`UiFx.open` / `close`, `open_with` for its own look):
   it fades in, grows from 0.94 and rises 8 px into place in 0.22 s, eased out; it closes the same way back in
   0.16 s, eased in, and is hidden only then (`is_open` is whether it is up; a closing one takes no taps). Either
@@ -29,7 +33,7 @@ One look for everything the player reads or presses, taken from the building she
 ## Decisions (agreed)
 - Neighbour bar: no neighbours yet, so the bottom strip stays a placeholder (a quick bar of tools, our own touch).
 - Currency: coins and gems. Gems get FarmVille's Farm Cash treatment (a bar with a "+").
-- Font: Godot's default; no font files bundled.
+- Font: Poppins (project setting `theme/custom_font`).
 - Icons: drawn in code (coin, gem, star, eye, speaker, note, magnifier, camera, arrow, ribbon), sharp at any size.
 - Orientation: landscape only for now. Portrait is an open item (see docs/OPEN_ITEMS.md).
 

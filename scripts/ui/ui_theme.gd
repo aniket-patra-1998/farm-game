@@ -9,7 +9,7 @@ const MIN_FONT := 14   # no text smaller than this many units..
 const MIN_FONT_DP := 14.0   # ..nor, on a phone, than this many dp (Android's density-independent pixels)
 ## Where the smallest text lifts a size, each step of the type scale above body stays this many units above the
 ## one below, so a heading, title and display still read larger than body on a phone (all drew at the floor).
-const TYPE_FLOOR_STEP := 2
+const TYPE_FLOOR_STEP := 2   # (kept for old notes: the ladder now lifts whole, `font_for`)
 const DATA := "res://data/ui_theme.json"
 
 const BOLD := preload("res://fonts/Poppins-BoldTab.ttf")   # not-ui (its digits one width: tools/make_tabular_font.py)
@@ -140,14 +140,14 @@ static func on_scale(design_px: float) -> float:
 	return best
 
 
-## `font`'s sum on its own: `design_px` at `ui_scale` and `share`, never under `least`, and a step of the type
-## scale above body never under the step below it lifted (TYPE_FLOOR_STEP), so the hierarchy survives the floor.
+## `font`'s sum on its own: `design_px` at `ui_scale` and `share`, and where body text would fall under `least`
+## (a phone's 14 dp) the whole type scale lifted together until body reads at `least`, so headings, titles and
+## big moments keep their steps above it (a floor under each size alone left a phone's caption, body, heading and
+## title a point or two apart, 2 Dec). Never under `least`.
 static func font_for(design_px: float, ui_scale: float, share: float, least := MIN_FONT) -> int:
-	var floor_px := least
-	for step: float in TYPE_SCALE:
-		if step > BODY and step <= design_px:
-			floor_px += TYPE_FLOOR_STEP
-	return maxi(int(round(design_px * ui_scale * share)), floor_px)
+	var px := design_px * ui_scale * share
+	px *= maxf(1.0, float(least) / maxf(BODY * ui_scale * share, 0.01))
+	return maxi(int(round(px)), least)
 
 
 ## A text size from the theme's sizes (`key`, already scaled), never under `min_font`: the one way the interface's
@@ -199,6 +199,12 @@ static func scale_for(short: float, tool: float, px_per_unit: float, dpi: float,
 ## Works the scale out again (the window was resized or the phone turned).
 static func rescale() -> void:
 	_scale = 0.0
+
+
+## Draws the interface as a given screen would (`ui_scale`, smallest text `least`): tools picture a phone with it.
+static func pretend(ui_scale: float, least: int) -> void:
+	_scale = ui_scale
+	_least = least
 
 
 ## The glow behind an icon of `kind` drawn `px` across (data/ui_theme.json "glow", the owner's pick C): blue-white

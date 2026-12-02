@@ -10,6 +10,7 @@ extends BaseButton
 ## a long press), buyable (kept as meta for tests and the panel). In the picture's place a card may show a ring
 ## (`ring`: [share, words], a collection's progress) or a sticker icon (`icon`: [kind, tint, faded], a ribbon).
 
+const NAME_LEAST := 0.86   # a card's name may shrink to fit to this share of the floor (12 dp of 14 on a phone)
 const SLIVER := 4.0   # the least a pill's fill shows (px), once anything is done
 const LEAD_RADIUS := 3   # the rounding of a filling pill's leading edge (px)
 const TIDIED := ["line", "long", "count"]   # a face's words whose numbers are written short (a name has none)
@@ -103,9 +104,10 @@ func _draw() -> void:
 	var pic_side := UiTheme.size("card_icon")
 	var stars: Array = face.get("stars", [])
 	var stars_high := UiTheme.size("mastery_star") + MasteryStars.BAR_GAP + UiTheme.size("mastery_bar")
-	var name_px := UiTheme.text_px("font_card")
 	var line_px := UiTheme.text_px("font_card_small")
 	var name := str(face.get("name", ""))
+	var name_px := fitted_px(font, name, inside, UiTheme.text_px("font_card"))
+	name = fitted_name(font, name, inside, name_px)
 	var line := str(face.get("line", ""))
 	var name_high := font.get_multiline_string_size(name, HORIZONTAL_ALIGNMENT_CENTER, inside, name_px, NAME_LINES).y
 	var badge_high := UiTheme.size("badge_height") if face.has("badge") or face.has("bar") else 0.0
@@ -166,6 +168,32 @@ func _draw() -> void:
 		_draw_bar(font, y)
 	elif face.has("badge"):
 		_draw_badge(font, y)
+
+
+## The size `name` is drawn at on a card `wide` px inside: `px`, or smaller until its longest word fits whole
+## ("Strawberries" was cut to "Strawber" on a phone, 2 Dec), never under NAME_LEAST of the screen's floor.
+static func fitted_px(font: Font, name: String, wide: float, px: int) -> int:
+	var longest := ""
+	for word in name.split(" "):
+		if word.length() > longest.length():
+			longest = word
+	var least := int(ceil(UiTheme.min_font() * NAME_LEAST))
+	while px > least and font.get_string_size(longest, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > wide:
+		px -= 1
+	return px
+
+
+## `name` as a card shows it at `px`: whole, or its too-long word cut with "…" (never cut mid-letter by the edge).
+static func fitted_name(font: Font, name: String, wide: float, px: int) -> String:
+	var words := name.split(" ")
+	for i in words.size():
+		var w := words[i]
+		if font.get_string_size(w, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x <= wide:
+			continue
+		while w.length() > 1 and font.get_string_size(w + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > wide:
+			w = w.left(-1)
+		words[i] = w + "…"
+	return " ".join(words)
 
 
 ## A card's line as it fits `wide` px: whole, or with its last " · " parts left off (they come least important

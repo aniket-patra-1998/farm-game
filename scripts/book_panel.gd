@@ -99,7 +99,7 @@ func _ready() -> void:
 	var header := HBoxContainer.new()
 	col.add_child(header)
 	_title = Label.new()
-	_title.add_theme_font_size_override("font_size", UiTheme.text_px("font_book_title"))
+	_title.add_theme_font_size_override("font_size", UiTheme.font(UiTheme.TITLE))   # (a panel's title)
 	_title.set_meta(&"title", true)   # (the one text larger than a heading: tests/suites/menus_test.gd)
 	_title.add_theme_color_override("font_color", INK)
 	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL

@@ -57,7 +57,8 @@ static func paper_theme() -> Theme:
 		t.set_stylebox("background", "ProgressBar", track)
 		t.set_stylebox("fill", "ProgressBar", fill)
 		_paper_theme = t
-	return _paper_theme
+	_paper_theme.default_font_size = UiTheme.font(UiTheme.BODY)   # (a button's words are body text, never the
+	return _paper_theme                                           #  engine's 16 under a phone's floor, 2 Dec)
 
 
 ## The close button of every panel and sheet: the same round cross everywhere.

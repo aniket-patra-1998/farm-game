@@ -152,7 +152,7 @@ func _draw_stall() -> void:
 	_frame.draw_rect(sign.grow(4.0), WOOD_DARK)
 	_frame.draw_rect(sign, WOOD_DARK.lightened(0.08))
 	var f := UiTheme.bold()
-	var px := UiTheme.text_px("font_moment")
+	var px := mini(UiTheme.font(UiTheme.TITLE), int(SIGN.y * 0.62))   # (a title, inside its sign)
 	var tw := f.get_string_size(_sign_words, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 	_frame.draw_string(f, Vector2(view.x / 2.0 - tw / 2.0, sign.get_center().y + px * 0.35), _sign_words,
 		HORIZONTAL_ALIGNMENT_LEFT, -1, px, SIGN_TEXT)
@@ -314,25 +314,32 @@ func _front() -> void:
 	grid.add_theme_constant_override("v_separation", int(CARD_GAP))
 	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var w := (_body.size.x - 3.0 * CARD_GAP) / 4.0
-	var saving: bool = not hud.market.save_target().is_empty()   # (the "Saving for" strip under the tiles)
-	var strip_h: float = UiTheme.size("goal_reward_icon") * 2.0 + 2.0 * CARD_GAP if saving else 0.0
-	var h := (_body.size.y - UiTheme.size("toggle_size") - 2.0 * CARD_GAP - strip_h) / 2.0
+	var strip := VBoxContainer.new()   # (the "Saving for" strip under the tiles, measured first: its words
+	hud.market.save_strip(strip)       #  grow with a phone's text)
+	_body.add_child(strip)
+	var f := UiTheme.bold()   # (its height from its lines: a wrapping label has no width to measure by yet)
+	var strip_h: float = 0.0
+	if strip.get_child_count() > 0:
+		strip_h = f.get_height(UiTheme.font(UiTheme.HEADING)) + f.get_height(UiTheme.font(UiTheme.CAPTION)) \
+			+ UiTheme.size("pip_h") * 2.0 + 3.0 * CARD_GAP
+	var top_h: float = maxf(UiTheme.size("toggle_size"), field.get_combined_minimum_size().y)   # (the top row)
+	var h := (_body.size.y - top_h - 2.0 * CARD_GAP - strip_h) / 2.0
 	for row: Array in PAGES:
 		var p := str(row[0])
 		if p == HudMarket.LIMITED and ids_of(p).is_empty():
 			continue
 		grid.add_child(_tile(p, tr(str(row[1])), str(row[2]), Vector2(w, h)))
 	_body.add_child(grid)
-	if saving:
-		var strip := VBoxContainer.new()
-		hud.market.save_strip(strip)
-		_body.add_child(strip)
+	_body.move_child(strip, -1)
 
 
 func _tile(p: String, title: String, picture: String, at: Vector2) -> Control:
 	var b := _card_button(at, false, false)
 	var col := _stack(b)
-	col.add_child(_stage(picture, minf(at.x, at.y) * 0.56, false))
+	var f := UiTheme.bold()   # (the picture takes what the title and its line leave: they grow on a phone)
+	var words_h := f.get_height(UiTheme.font(UiTheme.TITLE)) + f.get_height(UiTheme.font(UiTheme.BODY))
+	col.add_child(_stage(picture, clampf(at.y - words_h - 3.0 * CARD_GAP, at.y * 0.3, minf(at.x, at.y) * 0.56),
+		false))
 	col.add_child(_words(title, UiTheme.TITLE, BookPanel.INK))
 	if p != GEMS:
 		var ids := ids_of(p)

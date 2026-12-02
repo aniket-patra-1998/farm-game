@@ -5,6 +5,13 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Main, 2 Dec (late): text sizes on a phone (docs/UI.md "Text")
+- `UiTheme.font_for` lifts the whole type ladder to a phone's 14 dp floor (headings and titles were a point or
+  two over body); panel titles on the title role; stall and moment buttons got body text (engine 16 before);
+  card names shrink to fit then "…"; the stall's tiles fit their words. Test: ui_kit_test 342.
+- Not done: a layout test at phone size (`UiTheme.pretend(1.0, 24)` over menus_test 380); numbers' placement
+  panel by panel; seed cards are narrow for long names on a phone.
+
 ## Main, 2 Dec (evening): the Market as a market stall (docs/MARKET.md)
 - `scripts/hud/market_stall.gd` (MarketStall) replaces the Market book: tiles, a rail and tall cards, the detail
   card and Buy, search, the guide's arrow; FarmHud's show_market / show_gems / show_market_for open it.

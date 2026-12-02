@@ -116,7 +116,7 @@ func save_strip(content: VBoxContainer) -> void:
 	words.add_child(BookPanel.text(UiTheme.tidy(tr("SAVED_OF") % [UiTheme.number(Game.coins),
 		UiTheme.number(int(t["coins"]))]), UiTheme.CAPTION, BookPanel.SOFT))
 	row.add_child(words)
-	var go := hud.panel_button(tr("SAVE_LOOK"))
+	var go := UiKit.primary(hud.panel_button(tr("SAVE_LOOK")))
 	go.name = "SaveFor"   # not-ui (a node's name)
 	go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	go.pressed.connect(func() -> void: hud.show_market_for(str(t["id"])))
