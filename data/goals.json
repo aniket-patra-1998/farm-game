@@ -85,7 +85,10 @@
     ]}
   ],
   "daily": {
-    "count": 3,
+    "count": 4,
+    "tiers": ["easy", "medium", "medium", "hard"],
+    "tier_scale": {"easy": 0.6, "medium": 1.0, "hard": 1.6},
+    "points": {"easy": 10, "medium": 15, "hard": 25},
     "level": 3,
     "swap": 1,
     "bonus": {"box": "mystery_box", "gems_every": 3},
@@ -107,6 +110,18 @@
       {"do": "sell_good", "what": "@recipe_known", "n": [1, 2], "weight": 1}
     ]
   },
+  "weekly": {"level": 5, "count": 7, "days": 5, "points": 40, "chests": [
+    {"at": 3, "reward": {"coins": 1500, "parts": {"bricks": 3, "nails": 3, "boards": 3}}},
+    {"at": 5, "reward": {"coins": 3000, "box": "mystery_box", "gems": 3}},
+    {"at": 7, "reward": {"coins": 6000, "gems": 7, "parts": {"bricks": 5, "nails": 5, "boards": 5}}}]},
+  "pass": {"level": 5, "tiers": 30, "tier_points": 100, "story_points": 10, "premium_gems": 250, "grow": 1.3,
+    "free": [{"coins": 300}, {"parts": {"bricks": 2, "nails": 2, "boards": 2}}, {"fertilizer": 2}, {"coins": 500}, {"gems": 1}],
+    "premium": [{"gems": 2}, {"coins": 1000}, {"box": "mystery_box"}, {"parts": {"bricks": 4, "nails": 4, "boards": 4}}, {"unwither": 2}],
+    "themes": [
+      {"name": "PASS_THEME_HARVEST", "free_item": "hot_air_balloon", "premium_item": "galaxy_cow"},
+      {"name": "PASS_THEME_ORCHARD", "free_item": "gazebo", "premium_item": "rainbow_sheep"},
+      {"name": "PASS_THEME_MEADOW", "free_item": "fountain", "premium_item": "galaxy_horse"},
+      {"name": "PASS_THEME_FESTIVAL", "free_item": "clock_tower", "premium_item": "golden_pig"}]},
   "projects": [
     {"id": "tractor", "say": "GOAL_PROJECT_TRACTOR_SAY", "name": "GOAL_PROJECT_TRACTOR", "level": 2, "stages": [
       {"tasks": [{"do": "harvest", "what": "", "n": 6}, {"do": "find", "what": "", "n": 1, "sure": true}],

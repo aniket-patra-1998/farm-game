@@ -92,6 +92,7 @@ func give_drop(drop: Dictionary) -> Dictionary:
 			if is_bird:
 				game.record("see_bird", item)
 			game.collections_changed.emit()
+			game.collectibles.announce(item)
 			var item_name := str(game.collectibles.item_names.get(item, item))
 			out["name"] = item_name
 			out["collection"] = str(coll.get("name", ""))

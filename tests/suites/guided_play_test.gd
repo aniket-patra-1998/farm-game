@@ -86,6 +86,9 @@ func test_669_a_player_who_only_follows_the_arrow_finishes_the_guided_start() ->
 		var pops := get_tree().root.find_children("*", "LevelUpPopup", true, false)
 		pops.append_array(get_tree().root.find_children("*", "RevealCard", true, false))
 		pops = pops.filter(func(pp: Node) -> bool: return (pp as Control).is_visible_in_tree() and UiFx.is_open(pp))
+		for card: Node in [hud.moments, hud.login]:   # (a moment's card or the login board: its button, as a player)
+			if card != null and (card.get_child(0) as Control).visible:
+				pops.append(card)
 		if not pops.is_empty() or (Game.modal_open and not hud.book.visible):   # (a level-up card or a reveal)
 			var shut := false
 			var btns := []
@@ -431,6 +434,9 @@ func _close_popups(hud: FarmHud, view: Rect2) -> bool:
 	var pops := get_tree().root.find_children("*", "LevelUpPopup", true, false)
 	pops.append_array(get_tree().root.find_children("*", "RevealCard", true, false))
 	pops = pops.filter(func(pp: Node) -> bool: return (pp as Control).is_visible_in_tree() and UiFx.is_open(pp))
+	for card: Node in [hud.moments, hud.login]:   # (a moment's card or the login board: its button, as a player)
+		if card != null and (card.get_child(0) as Control).visible:
+			pops.append(card)
 	if pops.is_empty() and not (Game.modal_open and not hud.book.visible):
 		return false
 	for pp in pops:

@@ -173,8 +173,9 @@ func add(family: String, kind: Dictionary) -> Dictionary:
 		said += " " + tr("FIND_WAITS_FOR_HOME") % [game.item_data(home)["name"],
 			int(game.item_data(home).get("unlock_level", 1))]
 	var first := int(owned[id]) == 1   # (a kind never found before: a card of its own, docs/QUESTS.md moments)
-	game.tell({"big": first, "picture": id, "title": tr("MOMENT_FOUND") % kind["name"] if first else said,
-		"words": said if first else ""})
+	game.tell({"big": first, "picture": id, "title": tr("MOMENT_CONGRATS") if first else str(kind["name"]),
+		"name": str(kind["name"]), "count": 1, "words": said, "merge": "find:" + id,
+		"sound": "find_" + str(kind.get("rarity", "common")) if first else "collect_soft"})
 	if str(families[family].get("grant", "")) == "queen_bee":
 		game.bees.receive_queen()
 	_claim_if_complete(family)

@@ -562,3 +562,39 @@ func test_677_starter_scenery_is_not_counted_as_the_players_own() -> void:
 	_check(bool((first["tasks"] as Array)[0].get("ready", false)), "Barley's hens come ready to collect")
 	_done(g)
 
+
+
+## (docs/QUESTS.md, owner's picks 2 Dec.) Four daily tasks by tier, seven weekly ones, and every collected task
+## filling the Farm Pass: a tier is claimed once, premium only once bought, rewards given exactly once.
+func test_683_daily_tiers_weekly_tasks_and_the_farm_pass() -> void:
+	var g := _farm()
+	g.xp = g.xp_for_level(12)
+	g.goals.daily_day = 0
+	g.goals.weekly_week = 0
+	g.goals.refresh()
+	_eq(g.goals.daily_jobs.size(), 4, "four tasks today")
+	_eq(g.goals.daily_jobs.map(func(j: Dictionary) -> String: return str(j.get("tier", ""))),
+		["easy", "medium", "medium", "hard"], "one easy, two medium, one hard")
+	_check(g.goals.weekly_jobs.size() >= 5, "this week's tasks (%d)" % g.goals.weekly_jobs.size())
+	_check(int(g.goals.weekly_jobs[0]["n"]) >= int(g.goals.daily_jobs[0]["n"]), "a week asks more than a day")
+	var key := "daily:0"
+	var job: Dictionary = g.goals.daily_jobs[0]
+	g.goals.progress[key] = [int(job["n"])]
+	var before := g.farm_pass.points
+	_check(not g.goals.claim(key).is_empty(), "the easy task collected")
+	_eq(g.farm_pass.points - before, int(g.goals.daily_data["points"]["easy"]), "its pass points")
+	_check(g.goals.claim(key).is_empty(), "and only once")
+	g.farm_pass.points = g.farm_pass.tier_points() * 2
+	var coins := g.coins
+	var r := g.farm_pass.claim(1, false)
+	_check(not r.is_empty(), "tier 1's free reward")
+	_check(g.farm_pass.claim(1, false).is_empty(), "claimed once only")
+	_check(g.farm_pass.claim(1, true).is_empty(), "no premium reward before Premium")
+	_check(g.farm_pass.claim(3, false).is_empty(), "nor a tier not reached")
+	if r.has("coins"):
+		_eq(g.coins - coins, int(r["coins"]), "the coins it said")
+	g.gems = int(g.farm_pass.data["premium_gems"])
+	_check(g.farm_pass.buy_premium() and g.gems == 0, "Premium for its gems")
+	_check(not g.farm_pass.claim(1, true).is_empty(), "then tier 1's premium reward")
+	_eq(g.farm_pass.waiting(), 2, "tier 2 waits on both tracks")
+	_done(g)

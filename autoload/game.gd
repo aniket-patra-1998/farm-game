@@ -181,6 +181,7 @@ var collecting: CollectSystem   # collecting what is ready (Game.collect)
 var shop: ShopSystem               # buying and selling what stands on the farm
 var helpers: HelperSystem          # using a farmhand, arborist or gardener
 var goals: GoalSystem              # story chains, today's jobs, farm projects (data/goals.json)
+var farm_pass: FarmPass            # the monthly pass: tiers filled by quest points (docs/QUESTS.md)
 var persistence: Persistence          # saving and loading (not in `systems`: it has no state of its own)
 
 var systems: Array[GameSystem] = []   # all of the above, for load_data/reset/save_to/load_from
@@ -258,10 +259,11 @@ func _init() -> void:
 	shop = ShopSystem.new(self)
 	helpers = HelperSystem.new(self)
 	goals = GoalSystem.new(self)
+	farm_pass = FarmPass.new(self)
 	persistence = Persistence.new(self)
 	systems = [field, drops, collectibles, shed, ribbons, land, specials, mystery, daily, storage, bees, links, pigpen,
 		vehicles, strays, crafting, homes, buildings, mastery, player, nurture, raising, finds, feeds, adjacency, boosts,
-		social, collecting, shop, helpers, vip, rust, wear, rolls, goals, limited,
+		social, collecting, shop, helpers, vip, rust, wear, rolls, goals, farm_pass, limited,
 		offers, weather_fx, purchases]
 	StartMarks.mark("made")   # not-ui (the systems made)
 

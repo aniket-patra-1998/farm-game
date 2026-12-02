@@ -1128,6 +1128,14 @@
    "v": 10,
    "note": "coins a collected daily job pays for each thing it asked for (Harvest 10 Strawberries pays 100)"
   },
+  "weekly_coins_per": {
+   "v": 8,
+   "note": "coins a collected weekly task pays for each thing it asked for (docs/QUESTS.md)"
+  },
+  "weekly_xp": {
+   "v": 25,
+   "note": "XP a collected weekly task pays"
+  },
   "daily_xp": {
    "v": 5,
    "note": "XP a collected daily job pays"

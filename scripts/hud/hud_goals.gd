@@ -11,7 +11,11 @@ const FACES := 3                 # at most this many faces (never in the way)
 const FACE_INSET := 0.18         # the picture inside the ring, as a share of the face
 const RING_INSET := 0.04         # the ring's way in from the face's edge, as a share of the face
 ## The sheet's tabs: which goals each shows (the key's part before ":") and its words.
-const TABS := [["chain", "GOALS_STORY"], ["daily", "GOALS_TODAY"], ["project", "GOALS_PROJECTS"]]
+const TABS := [["chain", "GOALS_STORY"], ["daily", "GOALS_TODAY"], ["weekly", "GOALS_WEEK"], ["pass", "GOALS_PASS"]]
+const TIER_WORDS := {"easy": "GOAL_TIER_EASY", "medium": "GOAL_TIER_MEDIUM", "hard": "GOAL_TIER_HARD"}
+const CLAIMED_FADE := 0.55      # a pass tier already claimed, faded behind its tick
+const PASS_TILE := 72.0          # a pass tier's reward tile (px)
+const PASS_ICONS := {"box": "gift", "gems": "gem", "coins": "coin", "fertilizer": "fertilizer", "unwither": "unwither"}
 const DAILY_ICON := "calendar"
 const PROJECT_ICON := "barn"     # a project with no thing for its reward
 const TILE_LINES := 2   # a task tile's words: up to two lines
@@ -107,6 +111,8 @@ static func share_of(key: String) -> float:
 ## The tab a goal is on.
 static func tab_of(key: String) -> int:
 	var kind := key.split(":")[0]
+	if kind == "project":   # (the farm's projects are part of its story)
+		return 0
 	for k in TABS.size():
 		if TABS[k][0] == kind:
 			return k
@@ -139,17 +145,175 @@ func tabs() -> Array:
 
 ## One tab: its open goals as cards, or a word that there are none yet.
 func build_tab(content: VBoxContainer, kind: String) -> void:
+	if kind == "pass":
+		build_pass(content)
+		return
 	var keys: Array[String] = []
 	for key in Game.goals.open_keys():
-		if key.begins_with(kind + ":"):
+		if key.begins_with(kind + ":") or (kind == "chain" and key.begins_with("project:")):
 			keys.append(key)
 	if kind == "daily":
-		content.add_child(BookPanel.text(tr("GOALS_TODAY_BONUS"), UiTheme.BODY, BookPanel.SOFT))
+		var done := Game.goals.daily_claimed.count(true)
+		content.add_child(BookPanel.text(UiTheme.tidy(tr("GOALS_TODAY_HEAD") % [done, Game.goals.daily_jobs.size(),
+			FarmGrid.format_duration(_to_midnight())]), UiTheme.BODY, BookPanel.SOFT))
+	elif kind == "weekly":
+		var got := Game.goals.weekly_claimed.count(true)
+		content.add_child(BookPanel.text(UiTheme.tidy(tr("GOALS_WEEK_HEAD") % [got, Game.goals.weekly_jobs.size(),
+			FarmGrid.format_duration(_to_midnight() + 86400 * (6 - posmod(Game.day_number() + 3, 7)))]),
+			UiTheme.BODY, BookPanel.SOFT))
 	if keys.is_empty():
 		content.add_child(BookPanel.info(tr("GOALS_NONE_" + kind.to_upper()), tr("GOALS_NONE_INFO"),
 			UiTheme.BODY, BookPanel.SOFT))
 	for key in keys:
 		content.add_child(BookPanel.card_frame(card(key)))
+
+
+## Seconds to the player's midnight (today's tasks are new then).
+static func _to_midnight() -> int:
+	var t := Time.get_time_dict_from_system()
+	return 86400 - (int(t["hour"]) * 3600 + int(t["minute"]) * 60 + int(t["second"]))
+
+
+## The Pass tab (FarmPass): the month's theme, the tier reached and the points to the next, the premium track's
+## state, and the tiers in a row to scroll, the free reward above, the premium below, each claimed with a tap.
+func build_pass(content: VBoxContainer) -> void:
+	var fp := Game.farm_pass
+	fp.turn()
+	if not fp.open():
+		content.add_child(BookPanel.info(tr("PASS_LOCKED") % int(fp.data.get("level", 1)), tr("GOALS_NONE_INFO"),
+			UiTheme.BODY, BookPanel.SOFT))
+		return
+	var head := BookPanel.text(UiTheme.tidy(tr("PASS_HEAD") % [tr(str(fp.theme().get("name", "PASS_THEME_HARVEST"))),
+		fp.reached(), fp.tiers(), FarmPass.days_left()]), UiTheme.HEADING)
+	content.add_child(head)
+	var bar_row := HBoxContainer.new()
+	bar_row.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
+	var bar := UiKit.thin_bar(fp.points % fp.tier_points(), fp.tier_points())
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar_row.add_child(bar)
+	bar_row.add_child(BookPanel.text(UiTheme.tidy(tr("PASS_POINTS") % [fp.points % fp.tier_points(),
+		fp.tier_points()]), UiTheme.BODY, BookPanel.SOFT))
+	content.add_child(bar_row)
+	if not fp.premium:
+		var buy := UiKit.primary(Button.new())
+		buy.text = UiTheme.tidy(tr("PASS_UNLOCK") % int(fp.data.get("premium_gems", 0)))
+		buy.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		buy.disabled = Game.gems < int(fp.data.get("premium_gems", 0))
+		buy.pressed.connect(func() -> void:
+			if fp.buy_premium():
+				Feedback.moment("level_up_soft")
+				hud.refresh_panels())
+		content.add_child(buy)
+	var scroll := ScrollContainer.new()
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size.y = PASS_TILE * 2.0 + UiTheme.size("row_gap") * 6.0
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
+	scroll.add_child(row)
+	for t in range(1, fp.tiers() + 1):
+		row.add_child(_tier_column(t))
+	content.add_child(scroll)
+	content.add_child(BookPanel.text(tr("PASS_HOW"), UiTheme.BODY, BookPanel.SOFT))
+	# (open on the first tier still to claim, or the next to reach)
+	var first := fp.reached() + 1
+	for t in range(1, fp.reached() + 1):
+		if fp.can_claim(t, false) or fp.can_claim(t, true):
+			first = t
+			break
+	scroll.ready.connect(func() -> void:
+		scroll.scroll_horizontal = int(maxi(0, first - 2) * (PASS_TILE + UiTheme.size("hud_gap")))) 
+
+
+func _tier_column(t: int) -> Control:
+	var fp := Game.farm_pass
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", int(UiTheme.size("hud_gap") * 0.5))
+	var n := BookPanel.text(str(t), UiTheme.HEADING, BookPanel.INK if t <= fp.reached() else BookPanel.SOFT)
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(n)
+	for on_premium: bool in [false, true]:
+		col.add_child(_tier_tile(t, on_premium))
+	return col
+
+
+func _tier_tile(t: int, on_premium: bool) -> Control:
+	var fp := Game.farm_pass
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2.ONE * PASS_TILE
+	var claimed := (fp.claimed_premium if on_premium else fp.claimed_free).has(t)
+	var ready := fp.can_claim(t, on_premium)
+	var face := UiKit.card_box("count_tile" if t <= fp.reached() else "tile_locked")
+	if ready:
+		face.border_color = UiTheme.color("accent")
+		face.set_border_width_all(3)
+	elif on_premium:
+		face.border_color = UiTheme.color("glow_gold")
+		face.set_border_width_all(2)
+	for st in ["normal", "hover", "pressed", "disabled"]:
+		b.add_theme_stylebox_override(st, face)
+	b.add_child(_tier_face(fp.reward_of(t, on_premium)))
+	if claimed:
+		var tick := BookPanel.text(tr("LOGIN_TICK"), int(PASS_TILE * 0.5), UiTheme.color("done"))
+		tick.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		tick.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tick.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		b.add_child(tick)
+	elif on_premium and not fp.premium:
+		var lock := UiIcon.make("lock", PASS_TILE * 0.32)
+		lock.position = Vector2(PASS_TILE - lock.custom_minimum_size.x - 4, 4)
+		b.add_child(lock)
+	b.modulate = Color(1, 1, 1, CLAIMED_FADE if claimed else (1.0 if t <= fp.reached() or on_premium else 0.75))
+	b.disabled = not ready
+	b.pressed.connect(func() -> void:
+		var got := fp.claim(t, on_premium)
+		if not got.is_empty():
+			Game.tell({"big": t == fp.tiers(), "picture": str(got.get("item", "ui:ribbon")),
+				"title": tr("PASS_TIER") % t, "gains": got})
+			hud.refresh_panels())
+	return b
+
+
+## A pass tier's face: its reward's picture (an interface icon, or the thing itself) and how many.
+static func _tier_face(r: Dictionary) -> Control:
+	var col := VBoxContainer.new()
+	col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", 0)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pic: Control = null
+	var amount := ""
+	for k: String in PASS_ICONS:
+		if r.has(k):
+			pic = UiIcon.make(str(PASS_ICONS[k]), PASS_TILE * 0.5)
+			amount = "" if k == "box" else UiTheme.number(int(r[k]))
+			break
+	if pic == null and r.has("parts"):
+		var n := 0
+		for m: String in r["parts"]:
+			n += int(r["parts"][m])
+		var tex := TextureRect.new()
+		tex.texture = ItemIcons.of(str((r["parts"] as Dictionary).keys()[0]))
+		pic = tex
+		amount = str(n)
+	if pic == null and r.has("item"):
+		var tex := TextureRect.new()
+		tex.texture = ItemIcons.of(str(r["item"]))
+		pic = tex
+	if pic is TextureRect:
+		(pic as TextureRect).expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		(pic as TextureRect).stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		pic.custom_minimum_size = Vector2.ONE * PASS_TILE * 0.55
+	if pic != null:
+		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		col.add_child(UiKit.centered(pic))
+	if amount != "":
+		var words := BookPanel.text(amount, UiTheme.BODY)
+		words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		words.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		col.add_child(words)
+	return col
 
 
 ## A goal's card: who asks (their picture, name and words), each task as a word bar with Show me, and Collect
@@ -621,6 +785,16 @@ static func title_of(key: String) -> String:
 			return giver_of(part[1])
 		"project":
 			return TranslationServer.translate(str(Game.goals.project_of(part[1]).get("name", "")))
+	if part[0] == "daily":
+		var i := int(part[1])
+		var jobs: Array = Game.goals.daily_jobs
+		var tier := str((jobs[i] as Dictionary).get("tier", "")) if i >= 0 and i < jobs.size() else ""
+		if TIER_WORDS.has(tier):
+			return TranslationServer.translate(str(TIER_WORDS[tier])) + "  ·  " + \
+				TranslationServer.translate("PASS_PLUS") % Game.goals.points_of(key)
+	if part[0] == "weekly":
+		return TranslationServer.translate("GOAL_WEEK_JOB") + "  ·  " + \
+			TranslationServer.translate("PASS_PLUS") % Game.goals.points_of(key)
 	return TranslationServer.translate("GOAL_TODAY_JOB")
 
 

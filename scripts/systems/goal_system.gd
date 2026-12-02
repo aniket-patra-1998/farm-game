@@ -30,6 +30,11 @@ var daily_jobs: Array = []      # today's jobs: [{do, what, n}]
 var daily_claimed: Array = []   # which of them were collected
 var daily_swaps := 0            # swaps used today
 var daily_bonus_given := false
+var weekly_data := {}           # data: {level, count, days, points, chests: [{at, reward}]}
+var weekly_week := 0            # the week this week's tasks were made for (0: never)
+var weekly_jobs: Array = []     # this week's tasks: [{do, what, n}]
+var weekly_claimed: Array = []
+var weekly_chests: Array = []   # the chests (by `at`) given this week
 var seeds := {}                 # seeds a goal gave (Starter Seeds): crop id -> how many plots' worth are held
 var reveal_data := {}           # data/reveal.json: {after, buttons: {button -> {verbs, level, inbox}}}
 var revealed: Array[String] = []   # listed buttons this farm has been shown (they stay)
@@ -56,6 +61,7 @@ func load_data() -> void:
 func use_data(d: Dictionary) -> void:
 	chains = d.get("chains", [])
 	daily_data = d.get("daily", {})
+	weekly_data = d.get("weekly", {})
 	projects = d.get("projects", [])
 	show_data = d.get("show", {})
 	_chain_by_id.clear()
@@ -78,6 +84,10 @@ func reset() -> void:
 	daily_claimed = []
 	daily_swaps = 0
 	daily_bonus_given = false
+	weekly_week = 0
+	weekly_jobs = []
+	weekly_claimed = []
+	weekly_chests = []
 	seeds = {}
 	revealed = []
 	sure_spent = []
@@ -108,6 +118,8 @@ func save_to(data: Dictionary) -> void:
 	data["goal_progress"] = progress.duplicate(true)
 	data["goal_daily"] = {"day": daily_day, "jobs": daily_jobs.duplicate(true), "claimed": daily_claimed.duplicate(),
 		"swaps": daily_swaps, "bonus": daily_bonus_given}
+	data["goal_weekly"] = {"week": weekly_week, "jobs": weekly_jobs.duplicate(true), "claimed": weekly_claimed.duplicate(),
+		"chests": weekly_chests.duplicate()}
 	data["goal_seeds"] = seeds.duplicate()
 	data["goal_revealed"] = revealed.duplicate()
 	data["goal_sure_spent"] = sure_spent.duplicate()
@@ -155,6 +167,20 @@ func load_from(data: Dictionary) -> void:
 			daily_claimed.append(typeof(claimed) == TYPE_ARRAY and i < (claimed as Array).size() and bool(claimed[i]))
 		daily_swaps = maxi(0, int(dd.get("swaps", 0)))
 		daily_bonus_given = bool(dd.get("bonus", false))
+		for j in daily_jobs.size():   # (a job saved before tiers: medium)
+			var saved: Array = dd.get("jobs", [])
+			daily_jobs[j]["tier"] = str((saved[j] as Dictionary).get("tier", "medium")) if j < saved.size() else "medium"
+	var wd: Variant = data.get("goal_weekly", {})
+	if typeof(wd) == TYPE_DICTIONARY:
+		weekly_week = maxi(0, int(wd.get("week", 0)))
+		for j: Variant in wd.get("jobs", []):
+			if typeof(j) == TYPE_DICTIONARY and (j as Dictionary).has("do"):
+				weekly_jobs.append({"do": str(j["do"]), "what": str(j.get("what", ANY)), "n": maxi(1, int(j.get("n", 1)))})
+		var wc: Variant = wd.get("claimed", [])
+		for i in weekly_jobs.size():
+			weekly_claimed.append(typeof(wc) == TYPE_ARRAY and i < (wc as Array).size() and bool(wc[i]))
+		for a: Variant in wd.get("chests", []):
+			weekly_chests.append(int(a))
 
 
 ## A new farm's showcase: today's jobs with one done and waiting, and the first chain open, half way.
@@ -221,6 +247,9 @@ func refresh() -> void:
 	if game.level() >= int(daily_data.get("level", 1)) and game.day_turned(daily_day):
 		make_daily_jobs()
 		changed = true
+	if game.level() >= int(weekly_data.get("level", 1)) and not weekly_data.is_empty() and weekly_week != week_number():
+		make_weekly_jobs()
+		changed = true
 	if changed:
 		game.goals_changed.emit()
 
@@ -257,6 +286,9 @@ func open_keys() -> Array[String]:
 	for i in daily_jobs.size():
 		if not daily_claimed[i]:
 			out.append("daily:%d" % i)
+	for i in weekly_jobs.size():
+		if not weekly_claimed[i]:
+			out.append("weekly:%d" % i)
 	for p: Dictionary in projects:
 		if project_stage.has(str(p["id"])):
 			out.append("project:" + str(p["id"]))
@@ -291,6 +323,9 @@ func tasks_of(key: String) -> Array:
 		"daily":
 			var i := int(part[1])
 			return [daily_jobs[i]] if i >= 0 and i < daily_jobs.size() else []
+		"weekly":
+			var i := int(part[1])
+			return [weekly_jobs[i]] if i >= 0 and i < weekly_jobs.size() else []
 	return []
 
 
@@ -318,6 +353,10 @@ func is_done(key: String) -> bool:
 	if key.begins_with("daily:"):
 		var i := int(key.get_slice(":", 1))
 		if i < 0 or i >= daily_claimed.size() or daily_claimed[i]:
+			return false
+	if key.begins_with("weekly:"):
+		var w := int(key.get_slice(":", 1))
+		if w < 0 or w >= weekly_claimed.size() or weekly_claimed[w]:
 			return false
 	var p := progress_of(key)
 	if p.is_empty():
@@ -356,7 +395,7 @@ func _take(key: String) -> void:
 	progress[key] = []
 	progress[key].resize(tasks.size())
 	progress[key].fill(0)
-	if key.begins_with("daily:"):
+	if key.begins_with("daily:") or key.begins_with("weekly:"):
 		return
 	_age_recent()
 	for t in tasks.size():
@@ -462,8 +501,9 @@ func claim(key: String) -> Dictionary:
 		return {}
 	var part := key.split(":", true, 1)
 	var reward := {}
-	if part[0] != "daily":
+	if part[0] != "daily" and part[0] != "weekly":
 		_spend_recent(key)
+	var points := points_of(key)
 	match part[0]:
 		"chain":
 			reward = _claim_chain(part[1])
@@ -471,7 +511,10 @@ func claim(key: String) -> Dictionary:
 			reward = _claim_project(part[1])
 		"daily":
 			reward = _claim_daily(int(part[1]))
+		"weekly":
+			reward = _claim_weekly(int(part[1]))
 	give(reward)
+	game.farm_pass.add_points(points)
 	refresh()
 	game.goals_changed.emit()
 	game.queue_save()
@@ -502,7 +545,68 @@ func reward_of(key: String) -> Dictionary:
 				return {}
 			return {"coins": Balance.i("goals.daily_coins_per") * int(daily_jobs[i]["n"]),
 				"xp": Balance.i("goals.daily_xp")}
+		"weekly":
+			var w := int(part[1])
+			if w < 0 or w >= weekly_jobs.size():
+				return {}
+			return {"coins": Balance.i("goals.weekly_coins_per") * int(weekly_jobs[w]["n"]),
+				"xp": Balance.i("goals.weekly_xp")}
 	return {}
+
+
+## The pass points goal `key` gives when collected (FarmPass): a story step or project stage, a daily task by its
+## tier, a weekly task (data/goals.json `pass`, `daily.points`, `weekly.points`).
+func points_of(key: String) -> int:
+	var part := key.split(":", true, 1)
+	match part[0]:
+		"daily":
+			var i := int(part[1])
+			var tier := str(daily_jobs[i].get("tier", "medium")) if i >= 0 and i < daily_jobs.size() else "medium"
+			return int((daily_data.get("points", {}) as Dictionary).get(tier, 0))
+		"weekly":
+			return int(weekly_data.get("points", 0))
+	return int(game.farm_pass.data.get("story_points", 0))
+
+
+func _claim_weekly(i: int) -> Dictionary:
+	weekly_claimed[i] = true
+	var reward := reward_of("weekly:%d" % i)
+	var done := weekly_claimed.count(true)
+	for chest: Dictionary in weekly_data.get("chests", []):   # (chests at 3, 5 and 7 collected: added to this one)
+		var at := int(chest.get("at", 0))
+		if done >= at and not weekly_chests.has(at):
+			weekly_chests.append(at)
+			for k: String in chest.get("reward", {}):
+				var v: Variant = chest["reward"][k]
+				reward[k] = v if typeof(v) != TYPE_INT and typeof(v) != TYPE_FLOAT else int(reward.get(k, 0)) + int(v)
+	return reward
+
+
+## This week's number (weeks begin on Monday, the player's own days: GameState.day_number counts from a Thursday).
+func week_number() -> int:
+	return floori((game.day_number() + 3) / 7.0) + 1
+
+
+## Makes this week's tasks: `count` picks from the daily templates, each asking `days` days' worth.
+func make_weekly_jobs() -> void:
+	_gives_by_id = _gives_today()
+	weekly_week = week_number()
+	weekly_jobs = []
+	weekly_chests = []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([weekly_week, game.level(), "week"])
+	var days := float(weekly_data.get("days", 5))
+	for i in int(weekly_data.get("count", 7)):
+		var job := _pick_job(rng, weekly_jobs, days, days)
+		if job.is_empty():
+			break
+		weekly_jobs.append(job)
+	weekly_claimed = []
+	weekly_claimed.resize(weekly_jobs.size())
+	weekly_claimed.fill(false)
+	for i in weekly_jobs.size():
+		_take("weekly:%d" % i)
+	_gives_by_id = {}
 
 
 func _claim_chain(id: String) -> Dictionary:
@@ -590,10 +694,14 @@ func make_daily_jobs() -> void:
 	daily_bonus_given = false
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([daily_day, game.level()])
-	for i in int(daily_data.get("count", 3)):
-		var job := _pick_job(rng, daily_jobs)
+	var tiers: Array = daily_data.get("tiers", [])
+	for i in (tiers.size() if not tiers.is_empty() else int(daily_data.get("count", 3))):
+		var tier := str(tiers[i]) if i < tiers.size() else "medium"
+		var scale := float((daily_data.get("tier_scale", {}) as Dictionary).get(tier, 1.0))
+		var job := _pick_job(rng, daily_jobs, scale)
 		if job.is_empty():
 			break
+		job["tier"] = tier
 		daily_jobs.append(job)
 	daily_claimed = []
 	daily_claimed.resize(daily_jobs.size())
@@ -610,10 +718,12 @@ func swap_daily(i: int) -> bool:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([daily_day, game.level(), "swap", i])
 	_gives_by_id = _gives_today()
-	var job := _pick_job(rng, daily_jobs)
+	var tier := str(daily_jobs[i].get("tier", "medium"))
+	var job := _pick_job(rng, daily_jobs, float((daily_data.get("tier_scale", {}) as Dictionary).get(tier, 1.0)))
 	_gives_by_id = {}
 	if job.is_empty():
 		return false
+	job["tier"] = tier
 	daily_jobs[i] = job
 	daily_swaps += 1
 	_take("daily:%d" % i)
@@ -622,7 +732,9 @@ func swap_daily(i: int) -> bool:
 	return true
 
 
-func _pick_job(rng: RandomNumberGenerator, taken: Array) -> Dictionary:
+## A job from the daily templates, not one of `taken`: its size from the template's range by level, times `scale`
+## (a tier's, or a week's), never more than the farm can do in `days` days.
+func _pick_job(rng: RandomNumberGenerator, taken: Array, scale := 1.0, days := 1.0) -> Dictionary:
 	var options := []
 	var weights := PackedFloat32Array()
 	for t: Dictionary in daily_data.get("templates", []):
@@ -646,9 +758,10 @@ func _pick_job(rng: RandomNumberGenerator, taken: Array) -> Dictionary:
 	if typeof(n) == TYPE_ARRAY:
 		var share := clampf(float(game.level()) / maxf(1.0, Balance.f("goals.daily_full_level")), 0.0, 1.0)
 		size = roundi(lerpf(float(n[0]), float(n[1]), share))
+	size = roundi(size * scale)
 	if t.get("per_owned", false):
-		size = mini(size, per_day_of(str(o[1])))
-	if str(t["do"]) in ["plant", "harvest"] and game.crops.has(str(o[1])):
+		size = mini(size, roundi(per_day_of(str(o[1])) * days))
+	if str(t["do"]) in ["plant", "harvest"] and game.crops.has(str(o[1])) and days <= 1.0:
 		size = mini(size, affordable_plots(str(o[1])))
 	return {"do": str(t["do"]), "what": o[1], "n": maxi(1, size)}
 

@@ -12,6 +12,8 @@ var collection_of_crop := {}       # crop id -> collection dictionary
 var bird_collection := {}          # the collection whose items are birds
 var item_names := {}               # item id -> display name
 var item_rarity := {}               # item id -> "common", "uncommon" or "rare"
+var item_looks := {}                # item id -> its drawn look (ThingIcon), for its card
+var item_collection := {}           # item id -> its collection's name
 var last_found := ""                # the item the last roll off a plot found (Game.collect reads it for its burst)
 var owned := {}                    # item id -> count held
 
@@ -35,6 +37,8 @@ func load_data() -> void:
 		for item in coll["items"]:
 			item_names[item["id"]] = item["name"]
 			item_rarity[item["id"]] = str(item.get("rarity", "common"))
+			item_looks[item["id"]] = item.get("look", [])
+			item_collection[item["id"]] = str(coll.get("name", ""))
 
 
 func reset() -> void:
@@ -121,15 +125,11 @@ func trade_in(coll_id: String) -> bool:
 		game.add_xp(int(reward["xp"]))
 		var prize := game.mystery.give_prize(reward["prize"])
 		coll_levels[coll_id] = int(coll_levels.get(coll_id, 0)) + 1
-		game.message.emit(
-			tr("LEVEL_COINS_XP_AND") % [
-				coll["name"],
-				lvl,
-				int(reward["coins"]),
-				int(reward["xp"]),
-				prize
-			]
-		)
+		var first_item: Array = coll.get("items", [])
+		game.tell({"big": true, "title": tr("MOMENT_CONGRATS"), "name": str(coll["name"]),
+			"look": (first_item[0] as Dictionary).get("look", []) if not first_item.is_empty() else [],
+			"words": tr("LEVEL_COINS_XP_AND") % [coll["name"], lvl, int(reward["coins"]), int(reward["xp"]), prize],
+			"gains": {"coins": int(reward["coins"]), "xp": int(reward["xp"])}})
 		game.record("trade_collection", coll_id)
 		game.collections_changed.emit()
 		game.queue_save()
@@ -145,6 +145,7 @@ func roll_collectible(coll: Dictionary, chance: float, index := -1) -> String:
 	var item_id := pick_item(coll)
 	owned[item_id] = int(owned.get(item_id, 0)) + 1
 	game.collections_changed.emit()
+	announce(item_id)
 	var text: String = tr("FOUND") + str(item_names[item_id])
 	if index >= 0:
 		game.found.emit(index, text, rarity_of(item_id))
@@ -152,6 +153,19 @@ func roll_collectible(coll: Dictionary, chance: float, index := -1) -> String:
 		game.message.emit(tr("COLLECTION") % [text, coll["name"]])
 		last_found = item_id   # (found on a thing: its collect says where, Game.collect)
 	return item_names[item_id]
+
+
+## A collection's item found (one more held): told as a card (HudMoments). The first ever of it, or a rare one,
+## is the congratulations card in the middle; one seen before slides up small, the same ones in a swipe as one
+## card with their count. The item is already held: the card only tells it (never gives it again).
+func announce(item_id: String) -> void:
+	var first := int(owned.get(item_id, 0)) == 1
+	var big := first or rarity_of(item_id) == "rare"
+	var coll := str(item_collection.get(item_id, ""))
+	game.tell({"big": big, "title": tr("MOMENT_CONGRATS") if big else str(item_names.get(item_id, item_id)),
+		"name": str(item_names.get(item_id, item_id)), "count": 1, "look": item_looks.get(item_id, []),
+		"words": tr("MOMENT_COLLECTION_ITEM") % coll if coll != "" else "", "merge": "coll:" + item_id,
+		"sound": "find_" + rarity_of(item_id) if big else "collect_soft"})
 
 
 ## How rare a collection's item is ("common", "uncommon", "rare").

@@ -8,8 +8,10 @@ extends Control
 ## one (a first or second star) slides up at the bottom with its picture and gains, and goes by itself. Moments
 ## wait their turn: one card at a time, and none over a panel, the level-up or a reveal.
 ##
-## A card: {big, title, words, picture (an item id, or "ui:<icon kind>"), gains: {coins, xp, gems, parts: {..},
-## item}}. Sounds go through Feedback.
+## A card: {big, title, name, count, words, picture (an item id, or "ui:<icon kind>"), look (a drawn thing's look,
+## ThingIcon: a collection's item), gains: {coins, xp, gems, parts: {..}, item}, merge}. `name` and `count` sit
+## under the picture ("Ladybug Pin  x2"); cards with the same `merge` waiting their turn are one card with their
+## counts added (a swipe that finds three of a thing shows one card). Sounds go through Feedback.
 
 const DIM := 0.45              # how dark the farm goes behind a big card
 const PICTURE := 132.0         # a big card's picture (px at the game's scale)..
@@ -39,8 +41,11 @@ var _picture: TextureRect
 var _icon_holder: CenterContainer
 var _title: PanelContainer
 var _words: Label
+var _name: Label               # the thing's name and how many, under its picture
+var _thing: Control            # a drawn thing's picture (ThingIcon), in place of _picture
 var _gains: HBoxContainer
 var _collect: Button
+var _later: Button             # a card that asks something (adopt this stray?) can be left for later
 var _small: PanelContainer     # the small card
 var _small_pic: TextureRect
 var _small_title: Label
@@ -60,10 +65,32 @@ func _init(owner: FarmHud) -> void:
 	_build_small()
 
 
-## Queues a moment (Game.moment); it shows when nothing else is up.
+## Queues a moment (Game.moment); it shows when nothing else is up. One like a card already waiting (its
+## `merge`) adds its count to that one; one like the small card up now adds to it there.
 func tell(card: Dictionary) -> void:
+	var key := str(card.get("merge", ""))
+	if key != "":
+		for waiting: Dictionary in _queue:
+			if str(waiting.get("merge", "")) == key and bool(waiting.get("big", false)) == bool(card.get("big", false)):
+				waiting["count"] = int(waiting.get("count", 1)) + int(card.get("count", 1))
+				return
+		var small_up := not bool(_showing.get("big", false)) and UiFx.is_open(_small)
+		if str(_showing.get("merge", "")) == key and small_up and not bool(card.get("big", false)):
+			_showing["count"] = int(_showing.get("count", 1)) + int(card.get("count", 1))
+			_small_title.text = UiTheme.tidy(_named(_showing))
+			_small_left = SMALL_STAY
+			return
 	_queue.append(card)
 	_next()
+
+
+## A card's name with how many ("Ladybug Pin  x3"), or its title when it names nothing.
+func _named(card: Dictionary) -> String:
+	var name := str(card.get("name", ""))
+	if name == "":
+		return str(card.get("title", ""))
+	var n := int(card.get("count", 1))
+	return name if n <= 1 else tr("MOMENT_COUNT") % [name, n]
 
 
 func busy() -> bool:
@@ -143,6 +170,9 @@ func _build_big() -> void:
 	_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_icon_holder.add_child(_picture)
+	_name = BookPanel.text("", UiTheme.TITLE)
+	_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(_name)
 	_words = BookPanel.text("", UiTheme.BODY)
 	_words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -159,11 +189,24 @@ func _build_big() -> void:
 	_collect.focus_mode = Control.FOCUS_NONE
 	UiFx.press_bounce(_collect)
 	_collect.pressed.connect(_collect_big)
-	col.add_child(_collect)
+	_later = Button.new()
+	_later.text = tr("MOMENT_LATER")
+	_later.focus_mode = Control.FOCUS_NONE
+	_later.custom_minimum_size = Vector2(UiTheme.size("button_size") * 2.2, UiTheme.size("button_size"))
+	_later.pressed.connect(_close_big)
+	var buttons := HBoxContainer.new()
+	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	buttons.add_theme_constant_override("separation", int(UiTheme.size("row_gap")))
+	buttons.add_child(_later)
+	buttons.add_child(_collect)
+	col.add_child(buttons)
 
 
 func _show_big(card: Dictionary) -> void:
 	(_title.get_meta("label") as Label).text = UiTheme.tidy(str(card.get("title", "")))
+	_name.text = UiTheme.tidy(str(card.get("name", "")) if not card.has("count") else tr("MOMENT_COUNT") % [
+		str(card["name"]), int(card["count"])])   # (a find says how many, one too; a visitor just its name)
+	_name.visible = _name.text != ""
 	_words.text = UiTheme.tidy(str(card.get("words", "")))
 	_words.visible = _words.text != ""
 	_set_picture(card)
@@ -176,6 +219,9 @@ func _show_big(card: Dictionary) -> void:
 		_pop(tile, 0.25 + k * GAIN_STAGGER)
 		k += 1
 	_gains.visible = k > 0
+	var act: Dictionary = card.get("action", {})   # ({words, do}: what the card's button does, Collect else)
+	_collect.text = str(act.get("words", tr("MOMENT_COLLECT")))
+	_later.visible = not act.is_empty()
 	Game.modal_open = true
 	_dim.visible = true
 	UiFx.open(_dim, _card, null, true)
@@ -192,6 +238,13 @@ func _collect_big() -> void:
 	var gains: Dictionary = _showing.get("gains", {})
 	if fly.is_valid():
 		fly.call(_gains.get_global_rect().get_center(), int(gains.get("coins", 0)), int(gains.get("xp", 0)))
+	var act: Dictionary = _showing.get("action", {})
+	if act.has("do"):
+		(act["do"] as Callable).call.call_deferred()   # (after this card goes: what it does may tell its own)
+	_close_big()
+
+
+func _close_big() -> void:
 	Game.modal_open = false
 	UiFx.close(_dim, func() -> void:
 		_dim.visible = false
@@ -265,9 +318,18 @@ func _build_small() -> void:
 
 
 func _show_small(card: Dictionary) -> void:
-	(_small_pic as TextureRect).texture = _picture_of(str(card.get("picture", "")))
-	_small_title.text = UiTheme.tidy(str(card.get("title", "")))
-	_small_line.text = UiTheme.tidy(gains_line(card.get("gains", {})))
+	var look: Array = card.get("look", [])
+	var tile := _small_pic.get_parent()
+	for c in tile.get_children():
+		if c != _small_pic:
+			c.queue_free()
+	_small_pic.visible = look.is_empty()
+	_small_pic.texture = _picture_of(str(card.get("picture", ""))) if look.is_empty() else null
+	if not look.is_empty():
+		tile.add_child(ThingIcon.of(look, UiTheme.size("count_tile") * 0.8))
+	_small_title.text = UiTheme.tidy(_named(card))
+	var line := gains_line(card.get("gains", {}))
+	_small_line.text = UiTheme.tidy(line if line != "" else str(card.get("words", "")))
 	_small_line.visible = _small_line.text != ""
 	_small_left = SMALL_STAY
 	var view := get_viewport_rect().size
@@ -296,7 +358,16 @@ func _process(delta: float) -> void:
 
 
 func _set_picture(card: Dictionary) -> void:
-	_picture.texture = _picture_of(str(card.get("picture", "")))
+	if _thing != null:
+		_thing.queue_free()
+		_thing = null
+	var look: Array = card.get("look", [])
+	_picture.visible = look.is_empty()
+	if look.is_empty():
+		_picture.texture = _picture_of(str(card.get("picture", "")))
+		return
+	_thing = ThingIcon.of(look, PICTURE)   # (a collection's item: drawn, as its page in Collections draws it)
+	_icon_holder.add_child(_thing)
 
 
 ## The picture for a card: an item's (ItemIcons, its 3D model drawn), or an interface icon ("ui:<kind>").

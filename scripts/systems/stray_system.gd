@@ -110,9 +110,19 @@ func _spawn_stray() -> bool:
 		{"uid": game.next_uid, "id": animal_id, "row": spot.x, "col": spot.y, "t": game.now(), "stray": true}
 	)
 	game.next_uid += 1
-	game.message.emit(
-		tr("A_LONELY_WANDERED_ONTO_YOUR_FARM") % game.item_data(animal_id)["name"].to_lower()
-	)
+	var uid := game.next_uid - 1
+	var feeds := game.feeds.enabled()
+	# (FarmVille's "A lonely cow wandered onto your farm!" with Adopt: here a card with its picture, and Adopt
+	# feeds it, which adopts it after strays.adopt_feeds feedings, docs/AUDIT.md part 4.)
+	game.tell({"big": true, "picture": animal_id, "title": tr("STRAY_CARD_TITLE"),
+		"name": str(game.item_data(animal_id)["name"]),
+		"words": tr("A_LONELY_WANDERED_ONTO_YOUR_FARM") % game.item_data(animal_id)["name"].to_lower(),
+		"action": {"words": tr("STRAY_FEED_TO_ADOPT") if feeds else tr("STRAY_ADOPT"), "do": func() -> void:
+			var r := feed_stray(uid)
+			if r == "STRAY_NO_FEED":
+				game.message.emit(tr("STRAY_NO_FEED"))
+			elif r == "fed":
+				game.message.emit(tr("STRAY_FED") % [int(game.object_by_uid(uid).get("fed_n", 0)), feeds_needed()])}})
 	# Said where it stands, like every find: a lost animal (never sold, only adopted) is rare.
 	var lost: bool = game.items[animal_id].get("lost", false) or game.items[animal_id].get("stray_only", false)
 	game.found_on.emit(game.next_uid - 1, tr("STRAY_HERE") % str(game.item_data(animal_id)["name"]),
@@ -173,6 +183,9 @@ func adopt_stray(uid: int) -> bool:
 	o["t"] = game.now() # starts producing from today
 	game.add_xp(Balance.i("strays.stray_adopt_xp"))
 	game.record("adopt", str(o["id"]))
-	game.message.emit(tr("YOU_ADOPTED_THE_IT_S_PART") % game.item_data(o["id"])["name"].to_lower())
+	game.tell({"big": true, "picture": str(o["id"]), "title": tr("STRAY_ADOPTED_TITLE"),
+		"name": str(game.item_data(o["id"])["name"]),
+		"words": tr("YOU_ADOPTED_THE_IT_S_PART") % game.item_data(o["id"])["name"].to_lower(),
+		"gains": {"xp": Balance.i("strays.stray_adopt_xp")}})
 	game.objects_updated(uid)
 	return true

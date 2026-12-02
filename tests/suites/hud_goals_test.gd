@@ -36,7 +36,7 @@ func test_465_every_task_has_its_words_and_a_real_show_me() -> void:
 		if part[0] == "tool":
 			var tools := HudTools.TOOLS.map(func(e: Array) -> String: return str(e[0]))
 			_check(part.size() > 1 and part[1] in tools, "show's %s names a tool (%s)" % [verb, how])
-	for k in ["GOALS", "GOAL_COLLECT", "GOAL_SWAP", "GOALS_NONE_INFO", "GOALS_TODAY_BONUS"]:
+	for k in ["GOALS", "GOAL_COLLECT", "GOAL_SWAP", "GOALS_NONE_INFO", "GOALS_TODAY_HEAD"]:
 		_check(tr(k) != k, "%s has its words" % k)
 	for t: Array in HudGoals.TABS:
 		_check(tr(str(t[1])) != str(t[1]), "the %s tab has its words" % t[0])
@@ -182,9 +182,12 @@ func test_664_a_find_with_no_home_yet_says_where_it_is_and_shows_in_collections(
 	Game.reset_game()
 	var said := []
 	var hear := func(m: String) -> void: said.append(m)
+	var see := func(card: Dictionary) -> void: said.append(str(card.get("title", "")) + " " + str(card.get("words", "")))
 	Game.message.connect(hear)
+	Game.moment.connect(see)   # (a find is told as a card where cards are shown: HudMoments)
 	Game.finds.add("gopher", Game.finds.pick("gopher"))
 	Game.message.disconnect(hear)
+	Game.moment.disconnect(see)
 	_check(said.size() == 1 and str(said[0]).contains(str(Game.item_data("gopher_garden")["name"])),
 		"the message names the home it waits for: %s" % [said])
 	var main := MAIN_SCENE.instantiate()
