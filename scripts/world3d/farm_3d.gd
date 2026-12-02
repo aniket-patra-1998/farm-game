@@ -45,6 +45,7 @@ var plots: Plots3D
 var crops: PaintedCrops
 var glints: Glints3D
 var objects: Objects3D
+var outline: Outline3D   # the line of light round the homes that can take what is carried
 var trees: TreeLife
 var farmer: Farmer3D
 var _grade_warmth := -1.0
@@ -121,6 +122,8 @@ func _ready() -> void:
 		# from before the first thing is drawn.
 		AssetPacks.shared.arrived.connect(objects.remake, CONNECT_DEFERRED)
 	add_child(objects)
+	outline = Outline3D.new()
+	add_child(outline)
 	StartMarks.mark("w_objects")   # not-ui
 	farmer = Farmer3D.new()
 	add_child(farmer)
@@ -152,6 +155,7 @@ func _ready() -> void:
 		grid.ready_things = func() -> int: return objects.ready_shown
 		grid.hatcher = func(young: int, grown: int, then: Callable) -> void: objects.hatch(young, grown, then)
 		grid.outliner = func(uid: int) -> PackedVector2Array: return objects.outline_of(uid)
+		grid.silhouettes = true   # (the homes that fit are lit here: _show_fitting_homes)
 		grid.object_poked.connect(_poked)
 		grid.plants_popped.connect(crops.pop)
 		grid.collected.connect(objects.celebrate)
@@ -242,6 +246,7 @@ func _process_timed(_delta: float) -> void:
 		return
 	var centre := grid.to_local(camera_2d.get_screen_center_position())
 	IsoProjection.aim(camera, centre, camera_2d.zoom.x, get_viewport().get_visible_rect().size.y)
+	_show_fitting_homes()
 	if _fog_warm > 0 and LoadingCover.covering > 0:
 		environment.fog_enabled = true   # (drawn with fog these frames, whatever the weather says)
 		_fog_warm -= 1
@@ -255,6 +260,25 @@ func _process_timed(_delta: float) -> void:
 	environment.adjustment_brightness = 1.0 + lightning.flash * FLASH_BRIGHT
 	if _ambient > 0.0:   # (once the day's light is set)
 		environment.ambient_light_energy = _ambient + lightning.flash * FLASH_AMBIENT
+
+
+## The homes that can take what is carried (FarmGrid.fitting_homes: HousingSystem's verdicts) get a line of light
+## round their own shapes (Outline3D), the one under the finger a little more; none when nothing is carried.
+func _show_fitting_homes() -> void:
+	var models := {}
+	for uid in grid.fitting_homes():
+		var model := objects.model_of(uid)
+		if model != null:
+			models[uid] = model
+	var hot := Rect2()
+	var under := int(grid.placing.get("home", -1)) if not models.is_empty() else -1
+	if models.has(under):
+		var to_view := grid.get_global_transform_with_canvas()
+		var full := get_viewport().get_visible_rect().size
+		for at in objects.outline_of(under):
+			var seen := (to_view * at) / full
+			hot = Rect2(seen, Vector2.ZERO) if hot == Rect2() else hot.expand(seen)
+	outline.show_round(models, objects.yarded, camera, hot)
 
 
 ## The fog begins past the farm's far corner as the camera sees it, and thickens over the land beyond.

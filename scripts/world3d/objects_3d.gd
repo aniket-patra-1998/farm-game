@@ -1686,6 +1686,23 @@ func pick_rust(camera: Camera3D, screen_pos: Vector2) -> String:
 	return _rust_marks.pick(camera, screen_pos)
 
 
+## The model standing for a thing on the farm (null while it has none).
+func model_of(uid: int) -> Node3D:
+	var v: Dictionary = _views.get(uid, {})
+	return (v.get("node") as Node3D) if not v.is_empty() else null
+
+
+## Whether a building's fenced yard is part of its shape (Outline3D: the line then goes round the yard too).
+func yarded(uid: int) -> bool:
+	var o := Game.object_by_uid(uid)
+	if o.is_empty() or not Game.is_building_item(str(o["id"])):
+		return false
+	for f: Dictionary in BuildingSpec.spec(str(o["id"]), Game.look_level(o)).get("features", []):
+		if str(f.get("type", "")) == "yard":   # not-ui
+			return true
+	return false
+
+
 ## The outline of a thing on screen, in the farm grid's space: the hull of its parts' boxes as the camera sees
 ## them (built once per view, since the parts don't change until it is rebuilt). Empty if it has no view.
 func outline_of(uid: int) -> PackedVector2Array:

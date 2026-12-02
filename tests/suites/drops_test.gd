@@ -113,3 +113,62 @@ func _touch(pos: Vector2, released: bool) -> InputEventScreenTouch:
 	e.pressed = not released
 	e.position = pos
 	return e
+
+
+## The homes that can take what is carried are lit round their own shapes (Outline3D), and only those: the
+## verdicts are HousingSystem's. Needs real frames and the real scene, so the runner awaits it.
+func test_680_only_the_homes_that_fit_are_lit_round_their_own_shape() -> void:
+	Game.saving_enabled = false
+	Game.reset_game()
+	Game.set_objects([])
+	var main := MAIN_SCENE.instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	var grid: FarmGrid = main.get("grid")
+	var world: Farm3D = main.get("world_3d")
+	Game.set_objects([])
+	Game.add_object({"uid": 9301, "id": "cow_shed", "row": 1, "col": 1, "t": Game.now(), "level": 1, "inside": {}})
+	Game.add_object({"uid": 9302, "id": "chicken_coop", "row": 1, "col": 7, "t": Game.now(), "level": 1, "inside": {}})
+	Game.add_object({"uid": 9303, "id": "cow_shed", "row": 7, "col": 1, "t": Game.now(), "level": 1, "inside": {}})
+	Game.add_object({"uid": 9304, "id": "cow", "row": 6, "col": 7, "t": Game.now()})
+	Game.add_object({"uid": 9305, "id": "chicken", "row": 6, "col": 9, "t": Game.now()})
+	var full := Game.object_by_uid(9303)
+	full["inside"] = {"cow": Game.capacity(full)}
+	for i in 240:   # (the models arrive over a few frames)
+		if world.objects.model_of(9301) != null and world.objects.model_of(9302) != null \
+				and world.objects.model_of(9303) != null:
+			break
+		await get_tree().process_frame
+	var lit := func(uid: int) -> int:
+		var n := 0
+		for part in Outline3D.shape_of(world.objects.model_of(uid), true):
+			n += 1 if part.layers & Outline3D.LAYER != 0 else 0
+		return n
+	_eq(world.outline.picked().size(), 0, "nothing carried: nothing lit")
+	grid.start_placing("cow", 9304)
+	_eq(grid.fitting_homes(), [9301] as Array[int], "a cow in hand: the dairy with room, not the coop, not the full dairy")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_eq(world.outline.picked(), [9301] as Array[int], "the line is round that dairy alone")
+	_check(lit.call(9301) > 0, "its parts are on the line's layer")
+	_eq(lit.call(9302) + lit.call(9303), 0, "the coop's and the full dairy's are not")
+	var shape := Outline3D.shape_of(world.objects.model_of(9301), false)
+	_check(shape.size() > 0 and shape.all(func(part: GeometryInstance3D) -> bool:
+		return part.get_aabb().size.y > Outline3D.FLAT), "a shape without its yard has no flat ground in it")
+	_check(shape.all(func(part: GeometryInstance3D) -> bool:
+		return not str(part.get_path()).contains(Outline3D.SKIP_UNDER)), "nor the frame of its next size")
+	_check(world.objects.yarded(9301), "a dairy's yard is part of its shape")
+	# Another thing in hand: the homes lit change with it.
+	grid.cancel_placing()
+	grid.start_placing("chicken", 9305)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_eq(world.outline.picked(), [9302] as Array[int], "a chicken in hand: the coop alone")
+	_eq(lit.call(9301), 0, "the dairy is let go of")
+	# Put down or cancelled: nothing stays lit.
+	grid.cancel_placing()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_eq(world.outline.picked().size(), 0, "cancelled: nothing lit")
+	_eq(lit.call(9302), 0, "and no part left on the layer")
+	main.queue_free()

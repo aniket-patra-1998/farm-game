@@ -5,6 +5,15 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## 2 Dec: homes that fit lit round their own shape (branch storage-outline, on item-icons)
+- Owner: the box round a target building "is not the desired presentation"; light only what can store the thing.
+- Which homes: unchanged, `HousingSystem.fit` through `Placement.refresh_homes`; `FarmGrid.fitting_homes()` keeps the FITS ones.
+- How: `Outline3D` (scripts/world3d/outline_3d.gd) puts those buildings on render layer 1<<11, a second camera draws only
+  them into a half-size mask, shaders/outline_mask.gdshader draws the line just outside the shapes. Rests when none.
+- A building's shape leaves out its contents (BuildingFill), the next-size frame, night light pools, and flat ground unless it has a yard.
+- Test 680 (drops). Not done: the layout-bonus glow (`_draw_layout_bonus`) is still a footprint diamond; the mask's cost is
+  not measured on a phone (a second small 3D pass while something is carried); the 2D fallback keeps the old hull line.
+
 ## 2 Dec: drawn item pictures (branch item-icons)
 - Owner: the pictures in shops, crafting, "basically everything" are awful. Picked style B "bold sticker" from a sheet of three.
 - Every catalog item (641) now has art/icons/items/<id>.svg, made by `python3 tools/make_item_icons.py` (needs rsvg-convert);
