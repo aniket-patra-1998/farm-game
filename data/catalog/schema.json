@@ -334,7 +334,7 @@
         "sizes": {
           "type": "list<size>",
           "required": true,
-          "doc": "One record per size, smallest first: capacity (what it holds), name (shown; defaults to the building's), and what reaching it from the size before takes: materials, or for a crafting building's stars, coins and recipe_stars (or gems instead)."
+          "doc": "One record per size, smallest first: capacity (what it holds), name (shown; defaults to the building's), and what reaching it from the size before takes: materials, or for a crafting building's stars, coins and recipe_stars (or gems instead); requires: the level and mastery it asks first (Requirements)."
         },
         "tab": {
           "type": "enum",
@@ -408,7 +408,7 @@
         },
         "requires": {
           "type": "map",
-          "doc": "What it needs before it can be bought, beyond its level (scripts/systems/requirements.gd): finds {family: n}, owned {building: n}, mastery {crop: stars}."
+          "doc": "What it needs before it can be bought, beyond its level (scripts/systems/requirements.gd): finds {family: n}, owned {building: n}, mastery {id: stars}, stars {group: n}. A size record may have its own requires (with level) for growing to it (docs/PROGRESSION.md)."
         },
         "home_of": {
           "type": "string",

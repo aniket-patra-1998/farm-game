@@ -5,6 +5,11 @@ check a change: the `barnlight-verify` skill (.claude/skills/). Keep this file s
 each session and move what it replaces to the top of NEXT_ARCHIVE.md.
 
 ## Now (2 Dec)
+- Progression (docs/PROGRESSION.md, 2 Dec): one `requires` record for items, building sizes and land steps
+  (level, stars on a group or a home's animals, owned, mastery); homes grow once their animals have 3 stars,
+  crafting stars need levels (gems never skip a need), land from 18x18 needs mastery stars and costs 1 day of
+  income early to about a week late; stars pay materials, sizes and land pay XP. The sim prints PROGRESSION and
+  "upgrades waiting"; tests/suites/progression_test.gd checks no need is a dead end.
 - Done 28-29 Nov on main: the guided start as a spotlight (Skip, arrow waits for the farmer), Market in five picture
   tabs with framed tiles and "Saving for", Collections pictures, a return made a harvest (ripe twice as long,
   Clear withered, a free Unwither a day), stories open by level (no stall at level 5-6), the APK offers testers

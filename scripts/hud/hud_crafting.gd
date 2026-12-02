@@ -111,6 +111,7 @@ func build_make(content: VBoxContainer) -> void:
 	var up := BookPanel.card()
 	up.add_child(BookPanel.text(tr("NEXT_STAR_COINS_AND_RECIPE_MASTERY") % [UiTheme.number(int(cost["coins"])),
 		int(cost["recipe_stars"]), Game.crafting.building_recipe_stars(o["id"]), int(cost["gems"])], UiTheme.HEADING))
+	BookPanel.needs_list(up, Requirements.needs(Game, Game.buildings.next_size_needs(o)))
 	var row := HFlowContainer.new()
 	row.add_theme_constant_override("h_separation", int(UiTheme.size("hud_gap")))
 	for with_gems: bool in [false, true]:

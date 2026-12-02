@@ -22,7 +22,7 @@ tablets. Principle: first pure FarmVille, then our own touch, clearly marked.
   PACKS.md (files fetched when first needed), ADS.md (rewarded ads), PURCHASES.md (gem packs), STORE.md (the store listing's pictures), NEXT.md (handoff between sessions), POLISH.md (the polish loop: vision and
   guardrails), ART_POLISH.md (its art and UX run), FIRST_HOUR_RUN.md (the first hour and goals build),
   PERF_RUN.md (the loading and performance build), WOW_RUN.md (the wow build), WORLD.md (the rules every
-  thing obeys: weather, night, weight).
+  thing obeys: weather, night, weight), PROGRESSION.md (level, mastery, upgrades and land: what needs what).
 
 ## Rules
 - Before every push `tools/precheck.sh <godot>` passes (the pre-push hook runs it: set it up once per clone

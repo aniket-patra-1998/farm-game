@@ -170,6 +170,7 @@ func test_82_stars_mastery_and_the_farmers_market() -> void:
 	var g := _farm()
 	var uid := _crafting_building(g, "winery")
 	var o := g.object_by_uid(uid)
+	_needs_met(g, g.object_by_uid(uid))
 	_check(not g.crafting.can_add_star(uid, false), "no recipe stars yet")
 	g.crafting.crafted = {"apple_cider": 15, "sweet_saki": 15, "strawberry_cranberry_juice": 5}
 	_eq(g.crafting.recipe_stars("apple_cider"), 2, "15 crafts: 2 mastery stars")
@@ -183,6 +184,7 @@ func test_82_stars_mastery_and_the_farmers_market() -> void:
 	_eq(g.crafting.free_slots(o), 3, "3 slots")
 	_check(g.crafting.recipe_unlocked(o, "berry_wine"), "2-star recipes unlocked")
 	g.gems = 25
+	_needs_met(g, o)   # (the 3-Star's level: gems skip coins and recipe stars, never the level)
 	_check(g.crafting.add_star(uid, true), "3 stars for gems")
 	_eq(g.gems, 0, "25 gems")
 	# The Farmers Market sells this building's crops, 3 bushels each, new every day.

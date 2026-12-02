@@ -81,6 +81,7 @@
   "producer_points_slow": {"v": [3, 9, 18], "note": "for one ready less often"},
   "star_coins": {"v": [100, 300, 1000], "note": "coins each mastery star pays"},
   "star_xp": {"v": [10, 30, 100], "note": "XP each mastery star pays"},
+  "star_parts": {"v": [2, 4, 6], "note": "building materials each star pays (1st, 2nd, 3rd), whichever of bricks, nails and boards the farm holds least of first: farming well is how homes grow (docs/PROGRESSION.md)"},
   "fertilized_points": {"v": 2, "note": "mastery points a fertilized crop's harvest counts for (a plain one counts 1)"}
  },
  "strays": {
@@ -1074,6 +1075,10 @@
   "size_coins": {
    "v": 0.5,
    "note": "a building's second size costs this share of its price in coins (its materials too); each size on, step_growth times more"
+  },
+  "size_xp": {
+   "v": 75,
+   "note": "XP for growing a building a size or a crafting star, times the new size's number less one (a Huge home 75, a 4-Star building 225): one more way to level (docs/PROGRESSION.md)"
   }
  },
  "rust": {

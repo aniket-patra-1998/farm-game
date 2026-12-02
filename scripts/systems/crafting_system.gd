@@ -409,6 +409,8 @@ func can_add_star(uid: int, with_gems: bool) -> bool:
 	var cost := star_cost(obj)
 	if cost.is_empty():
 		return false
+	if not Requirements.first_unmet_of(game, game.buildings.next_size_needs(obj)).is_empty():
+		return false   # (its level: gems skip the coins and recipe stars, never the farm's level)
 	if with_gems:
 		return game.gems >= int(cost["gems"])
 	return game.coins >= int(cost["coins"]) and building_recipe_stars(obj["id"]) >= int(cost["recipe_stars"])
@@ -424,6 +426,7 @@ func add_star(uid: int, with_gems: bool) -> bool:
 	else:
 		game.spend(int(cost["coins"]))
 	obj["level"] = game.level_of(obj) + 1
+	game.add_xp(LandSystem.size_xp(game.level_of(obj)))
 	game.message.emit(
 		tr("YOUR_NOW_HAS_STARS_A_NEW") % [
 			game.item_data(obj["id"])["name"],

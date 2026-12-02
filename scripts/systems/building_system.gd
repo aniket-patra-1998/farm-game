@@ -199,12 +199,24 @@ func can_expand(b: Dictionary) -> Verdict:
 	var need := game.land.expansion_needs(b)
 	if need.is_empty():
 		return Verdict.new(Why.BIGGEST, tr("FULLY_EXPANDED"))
+	var unmet := Requirements.first_unmet_of(game, next_size_needs(b))
+	if not unmet.is_empty():
+		return Verdict.new(Why.REQUIRES, tr("NEEDS_X") % unmet["text"], tr("NEEDS_SHORT"))
 	var short := missing(need)
 	if not short.is_empty():
 		return Verdict.new(Why.MATERIALS, tr("MATERIALS_SHORT") % describe(short))
 	if game.coins < game.land.expansion_coins(b):
 		return Verdict.new(Why.COINS, tr("NOT_ENOUGH_COINS_TO_EXPAND"))
 	return yes()
+
+
+## What a building's next size or star asks for beyond its price (its size record's `requires`: a level,
+## mastery stars; docs/PROGRESSION.md), {} at full size.
+func next_size_needs(b: Dictionary) -> Dictionary:
+	var def := game.building_def(str(b.get("id", "")))
+	if def == null or game.level_of(b) >= def.sizes().size():
+		return {}
+	return def.size(game.level_of(b) + 1).get("requires", {})
 
 
 ## Can it be sold? Not the Barn or Farmhouse, nor a home with anyone inside.

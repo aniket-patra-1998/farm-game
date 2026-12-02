@@ -56,6 +56,12 @@
                 "bricks": 10,
                 "nails": 10,
                 "boards": 10
+              },
+              "requires": {
+                "level": 8,
+                "stars": {
+                  "chicken_coop": 3
+                }
               }
             }
           ],
@@ -101,6 +107,12 @@
                 "bricks": 10,
                 "nails": 10,
                 "boards": 10
+              },
+              "requires": {
+                "level": 9,
+                "stars": {
+                  "duck_pond": 3
+                }
               }
             }
           ],
@@ -150,6 +162,12 @@
                 "bricks": 10,
                 "nails": 10,
                 "boards": 10
+              },
+              "requires": {
+                "level": 10,
+                "stars": {
+                  "cow_shed": 3
+                }
               }
             }
           ],
@@ -196,6 +214,12 @@
                 "bricks": 10,
                 "nails": 10,
                 "boards": 10
+              },
+              "requires": {
+                "level": 11,
+                "stars": {
+                  "sheep_pen": 3
+                }
               }
             }
           ],
@@ -231,6 +255,12 @@
                 "bricks": 10,
                 "nails": 10,
                 "boards": 10
+              },
+              "requires": {
+                "level": 13,
+                "stars": {
+                  "goat_pen": 3
+                }
               }
             }
           ],
@@ -266,6 +296,12 @@
                 "bricks": 10,
                 "nails": 10,
                 "boards": 10
+              },
+              "requires": {
+                "level": 12,
+                "stars": {
+                  "rabbit_hutch": 3
+                }
               }
             }
           ],
@@ -311,6 +347,12 @@
                 "bricks": 10,
                 "nails": 10,
                 "boards": 10
+              },
+              "requires": {
+                "level": 20,
+                "stars": {
+                  "pig_pen": 3
+                }
               }
             }
           ],
@@ -364,6 +406,12 @@
                 "boards": 10,
                 "harnesses": 10,
                 "horseshoes": 10
+              },
+              "requires": {
+                "level": 16,
+                "stars": {
+                  "horse_stable": 3
+                }
               }
             }
           ],
@@ -484,6 +532,12 @@
                 "boards": 10,
                 "bottles": 10,
                 "blankets": 10
+              },
+              "requires": {
+                "level": 12,
+                "stars": {
+                  "animals": 6
+                }
               }
             }
           ],
@@ -522,6 +576,12 @@
                 "bricks": 10,
                 "nails": 10,
                 "boards": 10
+              },
+              "requires": {
+                "level": 12,
+                "stars": {
+                  "trees": 4
+                }
               }
             }
           ],
@@ -555,6 +615,12 @@
                 "flower_ties": 10,
                 "garden_edging": 10,
                 "trellises": 10
+              },
+              "requires": {
+                "level": 14,
+                "stars": {
+                  "flowers": 4
+                }
               }
             }
           ],
@@ -601,6 +667,15 @@
                 "bricks": 10,
                 "nails": 10,
                 "boards": 10
+              },
+              "requires": {
+                "level": 10,
+                "owned": {
+                  "bloom_garden": 1
+                },
+                "stars": {
+                  "flowers": 2
+                }
               }
             }
           ],
@@ -652,21 +727,30 @@
               "name": "2-Star Bakery",
               "coins": 50000,
               "recipe_stars": 6,
-              "gems": 15
+              "gems": 15,
+              "requires": {
+                "level": 28
+              }
             },
             {
               "capacity": 4,
               "name": "3-Star Bakery",
               "coins": 150000,
               "recipe_stars": 18,
-              "gems": 25
+              "gems": 25,
+              "requires": {
+                "level": 33
+              }
             },
             {
               "capacity": 5,
               "name": "4-Star Bakery",
               "coins": 1000000,
               "recipe_stars": 32,
-              "gems": 60
+              "gems": 60,
+              "requires": {
+                "level": 40
+              }
             }
           ],
           "type": "crafting"
@@ -694,21 +778,30 @@
               "name": "2-Star Winery",
               "coins": 50000,
               "recipe_stars": 6,
-              "gems": 15
+              "gems": 15,
+              "requires": {
+                "level": 28
+              }
             },
             {
               "capacity": 4,
               "name": "3-Star Winery",
               "coins": 150000,
               "recipe_stars": 18,
-              "gems": 25
+              "gems": 25,
+              "requires": {
+                "level": 33
+              }
             },
             {
               "capacity": 5,
               "name": "4-Star Winery",
               "coins": 1000000,
               "recipe_stars": 32,
-              "gems": 60
+              "gems": 60,
+              "requires": {
+                "level": 40
+              }
             }
           ],
           "type": "crafting"
@@ -736,21 +829,30 @@
               "name": "2-Star Spa",
               "coins": 50000,
               "recipe_stars": 6,
-              "gems": 15
+              "gems": 15,
+              "requires": {
+                "level": 28
+              }
             },
             {
               "capacity": 4,
               "name": "3-Star Spa",
               "coins": 150000,
               "recipe_stars": 18,
-              "gems": 25
+              "gems": 25,
+              "requires": {
+                "level": 33
+              }
             },
             {
               "capacity": 5,
               "name": "4-Star Spa",
               "coins": 1000000,
               "recipe_stars": 32,
-              "gems": 60
+              "gems": 60,
+              "requires": {
+                "level": 40
+              }
             }
           ],
           "type": "crafting"
@@ -788,24 +890,38 @@
               "name": "2-Star Feed Mill",
               "coins": 50000,
               "recipe_stars": 6,
-              "gems": 15
+              "gems": 15,
+              "requires": {
+                "level": 31
+              }
             },
             {
               "capacity": 4,
               "name": "3-Star Feed Mill",
               "coins": 150000,
               "recipe_stars": 18,
-              "gems": 25
+              "gems": 25,
+              "requires": {
+                "level": 36
+              }
             },
             {
               "capacity": 5,
               "name": "4-Star Feed Mill",
               "coins": 1000000,
               "recipe_stars": 32,
-              "gems": 60
+              "gems": 60,
+              "requires": {
+                "level": 43
+              }
             }
           ],
-          "type": "crafting"
+          "type": "crafting",
+          "requires": {
+            "owned": {
+              "chicken_coop": 1
+            }
+          }
         }
       ],
       "defaults": {

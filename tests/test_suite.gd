@@ -127,6 +127,21 @@ func _all_materials(g: GameState, n: int) -> void:
 
 
 
+## Meets what building `o`'s next size asks beyond its price (docs/PROGRESSION.md): its level, and three stars
+## on as many things of each group as it takes. Tests about something else use it before growing a building.
+func _needs_met(g: GameState, o: Dictionary) -> void:
+	var req := g.buildings.next_size_needs(o)
+	g.xp = maxi(g.xp, g.xp_for_level(int(req.get("level", 1))))
+	for group: String in req.get("stars", {}):
+		for id: String in g.crop_order + g.item_order:
+			if g.mastery.stars_in(group) >= int(req["stars"][group]):
+				break
+			if g.mastery.in_group(id, group):
+				g.mastery.points[id] = int(g.mastery.thresholds(id)[-1])
+	for id: String in req.get("mastery", {}):
+		g.mastery.points[id] = int(g.mastery.thresholds(id)[int(req["mastery"][id]) - 1])
+
+
 func _count(g: GameState, item_id: String) -> int:
 	var n := 0
 	for o in g.objects:

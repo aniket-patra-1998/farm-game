@@ -12,6 +12,7 @@ extends GameSystem
 
 ## The tables are data (data/balance.json, mastery): the points per star and what each star pays.
 const DAY := 86400
+const STAR_PARTS := ["bricks", "nails", "boards"]   # what a star pays (Balance mastery.star_parts)
 
 var points := {}                       # item or crop id -> mastery points
 
@@ -81,6 +82,36 @@ func masterable(id: String) -> bool:
 	return game.crops.has(id) or ["tree", "animal", "bloom"].has(str(game.item_data(id).get("kind", "")))
 
 
+## Is `id` one of `group`'s, for counting stars in a group (Requirements' "stars")? Groups: "all", "crops" (not
+## flowers), "flowers" (flower crops and blooms), "trees", "animals", or a building's id (the animals it holds).
+func in_group(id: String, group: String) -> bool:
+	if not masterable(id):
+		return false
+	var kind := str(game.item_data(id).get("kind", ""))
+	match group:
+		"all":
+			return true
+		"crops":
+			return game.crops.has(id) and not bool(game.crops[id].get("flower", false))
+		"flowers":
+			return kind == "bloom" or (game.crops.has(id) and bool(game.crops[id].get("flower", false)))
+		"trees":
+			return kind == "tree"
+		"animals":
+			return kind == "animal"
+	var home := game.building_def(group)
+	return home != null and home.holds().has(id)
+
+
+## Every star earned on a group's items (see in_group).
+func stars_in(group: String) -> int:
+	var n := 0
+	for id: String in points:
+		if in_group(id, group):
+			n += stars(id)
+	return n
+
+
 ## The showcase: what is harvested at every count of stars in turn, from none to mastered, so each crop's
 ## mastered look and the mastery sheet's stars are all seen.
 func showcase() -> void:
@@ -118,7 +149,9 @@ func add(id: String, count: int) -> int:
 func award_star(id: String, star: int) -> void:
 	game.add_coins(int(Balance.a("mastery.star_coins")[star - 1]))
 	game.add_xp(int(Balance.a("mastery.star_xp")[star - 1]))
-	game.message.emit(tr("MASTERY_STAR") % [name_of(id), star])
+	var parts := int(Balance.a("mastery.star_parts")[star - 1])
+	_give_parts(parts)
+	game.message.emit(tr("MASTERY_STAR") % [name_of(id), star] + " " + tr("MASTERY_STAR_PARTS") % parts)
 	game.record("master", id)
 	if star != 3:
 		return
@@ -132,6 +165,18 @@ func award_star(id: String, star: int) -> void:
 	var went := game.storage.welcome("mastery_sign", {"crop": id})
 	game.message.emit(tr("MASTERED_A_MASTERY_SIGN_IS_WAITING") % name_of(id) + " "
 		+ tr("ARRIVED_IN_BARN" if went == BarnStorage.BARN else "ARRIVED_IN_INBOX"))
+
+
+## A star's building materials, one at a time to whichever of the generic three the farm holds least of.
+func _give_parts(n: int) -> void:
+	for i in n:
+		var least := ""
+		for m: String in STAR_PARTS:
+			if least == "" or int(game.parts.get(m, 0)) < int(game.parts.get(least, 0)):
+				least = m
+		game.parts[least] = int(game.parts.get(least, 0)) + 1
+	if n > 0:
+		game.inventory_changed.emit()
 
 
 ## What a mastery sign or message calls the item.

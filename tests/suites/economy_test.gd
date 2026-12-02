@@ -125,6 +125,8 @@ func test_26_parts_drop_from_harvests() -> void:
 	var held := 0
 	for p in GameState.part_ids:
 		held += int(g.parts[p])
+	for star in g.mastery.stars("strawberries"):   # (a mastery star pays materials too: docs/PROGRESSION.md)
+		held -= int(Balance.a("mastery.star_parts")[star])
 	_eq(held, found, "every reported part was added")
 	# 8% of 200 harvests is 16; allow a wide margin for randomness.
 	_check(found >= 5 and found <= 35, "part rate near 8%% (got %d of 200)" % found)

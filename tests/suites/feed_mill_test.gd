@@ -9,6 +9,7 @@ func _mill_farm() -> Array:
 	g.xp = g.xp_for_level(60)   # the mill unlocks past the FarmVille cottages
 	g.objects = g.objects.filter(func(o): return g.kind_of(o) != "animal")
 	g.rebuild_occupancy()
+	_check(g.place_somewhere("chicken_coop"), "a coop first (the mill's need: docs/PROGRESSION.md)")
 	_check(g.buy_and_place("feed_mill", 8, 8), "the mill is placed")
 	return [g, int(g.object_at(g.index_of(8, 8))["uid"])]
 

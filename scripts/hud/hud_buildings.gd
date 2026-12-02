@@ -438,6 +438,7 @@ func add_expansion_card(content: VBoxContainer, o: Dictionary, uid: int) -> void
 	var card := BookPanel.card()
 	card.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
 	card.add_child(BookPanel.text(tr("EXPAND_TO_HOLDS") % [next_name, int(next["capacity"])], UiTheme.BODY))
+	BookPanel.needs_list(card, Requirements.needs(Game, next.get("requires", {})))
 	for m in need:
 		var have := int(Game.parts.get(m, 0))
 		var done := have >= int(need[m])

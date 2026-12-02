@@ -134,12 +134,19 @@ func upgrade_building(uid: int) -> bool:
 	for m in need:
 		game.parts[m] = int(game.parts[m]) - int(need[m])
 	b["level"] = game.level_of(b) + 1
+	game.add_xp(size_xp(game.level_of(b)))
 	game.message.emit(tr("NOW_HOLDS") % [game.size_name(b), game.capacity(b)])
 	game.record("upgrade", str(b["id"]))
 	game.building_upgraded.emit(uid, game.level_of(b))
 	game.inventory_changed.emit()
 	game.objects_updated(uid)
 	return true
+
+
+## The XP a building's new size (or a crafting building's new star) pays: upgrade.size_xp for each size past
+## the first.
+static func size_xp(size: int) -> int:
+	return Balance.i("upgrade.size_xp") * maxi(0, size - 1)
 
 
 ## The next expansion step, or {} when the farm is at full size.
@@ -152,17 +159,34 @@ func next_expansion() -> Dictionary:
 
 func can_expand_with_coins() -> bool:
 	var step := next_expansion()
-	return not step.is_empty() and game.level() >= int(step["level"]) and game.coins >= int(step["coins"])
+	return not step.is_empty() and step_ready(step) and game.coins >= int(step["coins"])
 
 
-## Every step needs its level, bought with coins or gems: gems skip the coins, never the level (land is the
-## farm's size, and bought early it let a payer level two or three times as fast).
+## What a land step asks for beyond its price: its level, and any `requires` it has (mastery stars from the
+## middle game on: a bigger farm is earned by farming well, not by coins alone; docs/PROGRESSION.md).
+func step_requires(step: Dictionary) -> Dictionary:
+	var out := {"level": int(step.get("level", 1))}
+	out.merge(step.get("requires", {}))
+	return out
+
+
+## Is every need of a land step met (its price aside)?
+func step_ready(step: Dictionary) -> bool:
+	return Requirements.first_unmet_of(game, step_requires(step)).is_empty()
+
+
+## Every step needs its level and its needs, bought with coins or gems: gems skip the coins, never the needs
+## (land is the farm's size, and bought early it let a payer level two or three times as fast).
 func expand(use_gems: bool) -> bool:
 	var step := next_expansion()
 	if step.is_empty():
 		return false
 	if game.level() < int(step["level"]):
 		game.message.emit(tr("REACH_LEVEL_TO_EXPAND") % int(step["level"]))
+		return false
+	var unmet := Requirements.first_unmet_of(game, step_requires(step))
+	if not unmet.is_empty():
+		game.message.emit(tr("NEEDS_X") % unmet["text"])
 		return false
 	if use_gems:
 		if not game.spend_gems(int(step["gems"])):
@@ -173,6 +197,7 @@ func expand(use_gems: bool) -> bool:
 			game.message.emit(tr("NOT_ENOUGH_COINS_TO_EXPAND"))
 			return false
 	game.farm_size = int(step["size"])
+	game.add_xp(int(step.get("xp", 0)))
 	game.message.emit(tr("YOUR_FARM_GREW_TO_X") % [game.farm_size, game.farm_size])
 	game.record("expand", str(game.farm_size))
 	game.farm_expanded.emit(game.farm_size)

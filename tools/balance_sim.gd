@@ -97,6 +97,11 @@ var _want_plant := {}     # crops a goal asks to plant (planted even when no vis
 var _want := {}           # crop id -> plots a goal still wants planted with it (this visit)
 var _market_days := 0     # days measured against Part 4's Market targets (a day the bot came and earned)
 var _want_days := 0       # of those, days the Market held 1 to 3 things costing 1 to 3 visits of income
+var _prog := []            # progression: each land step and building size, when and at what level (PROGRESSION)
+var _sizes_seen := {}       # building uid -> its size last day
+var _farm_seen := 0
+var _income := []           # coins earned each day (a step's price in days of income)
+var _stars_marks := {}      # day -> mastery stars by group that evening (days 7, 14, 30, 60...)
 var _per_visit := 0.0     # yesterday's income per visit (the builder's sense of what a thing costs)
 var _last_wants := []    # what the Market held on the last day measured (market_wants)
 var _stuck_days := 0      # days that ended unable to plant: too few coins for seeds and nothing growing
@@ -277,12 +282,14 @@ func _play() -> void:
 		for lvl in range(2, game.level() + 1):
 			if not _level_day.has(lvl):
 				_level_day[lvl] = day + 1
+		_note_progress(day, earned)
 	print("elapsed game days: %.1f (away %d)" % [(game.now() - start) / 86400.0, _away_days])
 	var marks := []
 	for lvl: int in _level_day:
 		if lvl % 5 == 0 or lvl == 2:
 			marks.append("L%d on day %d" % [lvl, _level_day[lvl]])
 	print("level pace: %s" % ", ".join(PackedStringArray(marks)))
+	_print_progress()
 	var crops := []
 	for id: String in _by_crop:
 		crops.append("%s x%d" % [id, _by_crop[id]])
@@ -394,7 +401,7 @@ func spendable() -> int:
 		if not price.has("gems") and game.buildings.can_buy(id).why in [BuildingSystem.Why.OK, BuildingSystem.Why.COINS]:
 			total += int(price.get("coins", 0))
 	var step := game.land.next_expansion()
-	if not step.is_empty() and game.level() >= int(step["level"]) and not step.has("gems_only"):
+	if not step.is_empty() and game.land.step_ready(step) and not step.has("gems_only"):
 		total += int(step.get("coins", 0))
 	for o in game.objects:
 		if game.is_building_item(str(o["id"])) and not game.under_construction(o):
@@ -427,7 +434,7 @@ func market_wants(per_visit: float) -> Array:
 		if why == BuildingSystem.Why.OK or why == BuildingSystem.Why.COINS:
 			out.append(id)
 	var step := game.land.next_expansion()
-	if not step.is_empty() and game.level() >= int(step["level"]) and not step.has("gems_only"):
+	if not step.is_empty() and game.land.step_ready(step) and not step.has("gems_only"):
 		var land := float(step.get("coins", 0))
 		if land >= low and land <= high:
 			out.append("land")
@@ -437,7 +444,8 @@ func market_wants(per_visit: float) -> Array:
 		if not game.is_building_item(str(o["id"])) or game.under_construction(o):
 			continue
 		var size := float(game.land.expansion_coins(o))
-		if size >= low and size <= high:
+		var size_ready := Requirements.first_unmet_of(game, game.buildings.next_size_needs(o)).is_empty()
+		if size_ready and size >= low and size <= high:
 			out.append("size:" + str(o["id"]))
 		if game.crafting.is_crafting(o):
 			var star := float(game.crafting.star_cost(o).get("coins", 0))
@@ -1363,3 +1371,53 @@ func _weather_table() -> void:
 		print(
 			"%-7s %s | spell %.1f, longest %d" % [season, ", ".join(PackedStringArray(parts)), 20000.0 / runs, longest]
 		)
+
+
+## The day's progression (docs/PROGRESSION.md): a land step or a building's new size, with the day, the level
+## and what it cost in days of the week's income; mastery stars by group on the marked days.
+func _note_progress(day: int, earned: int) -> void:
+	_income.append(maxi(0, earned))
+	var week := _income.slice(maxi(0, _income.size() - 7))
+	var per_day := maxf(1.0, float(week.reduce(func(a: int, b: int) -> int: return a + b, 0)) / week.size())
+	if _farm_seen > 0 and game.farm_size != _farm_seen:
+		var step := {}
+		for st in game.land.expansion_steps:
+			if int(st["size"]) == game.farm_size:
+				step = st
+		_prog.append("d%d L%d land %d (%s coins, %.1f days)" % [day + 1, game.level(), game.farm_size,
+			UiTheme.number(int(step.get("coins", 0))), int(step.get("coins", 0)) / per_day])
+	_farm_seen = game.farm_size
+	for o in game.objects:
+		if not game.is_building_item(str(o["id"])):
+			continue
+		var uid := int(o["uid"])
+		var size := game.level_of(o)
+		if _sizes_seen.has(uid) and size > int(_sizes_seen[uid]):
+			_prog.append("d%d L%d %s size %d" % [day + 1, game.level(), str(o["id"]), size])
+		_sizes_seen[uid] = size
+	if day + 1 in [7, 14, 21, 30, 45, 60, 90]:
+		var by := []
+		for g: String in ["crops", "flowers", "trees", "animals"]:
+			by.append("%s %d" % [g, game.mastery.stars_in(g)])
+		_stars_marks[day + 1] = "d%d L%d %.0f/day: %s" % [day + 1, game.level(), per_day, ", ".join(
+			PackedStringArray(by))]
+
+
+func _print_progress() -> void:
+	print("PROGRESSION")
+	for line: String in _prog:
+		print("  " + line)
+	for d: int in _stars_marks:
+		print("  stars " + str(_stars_marks[d]))
+	var parts := []
+	for m: String in game.parts:
+		if int(game.parts[m]) > 0:
+			parts.append("%s %d" % [m, int(game.parts[m])])
+	print("  materials held: %s" % ", ".join(PackedStringArray(parts)))
+	var waiting := {}   # why each building that could still grow has not (the first unmet need, or what is short)
+	for o in game.objects:
+		if game.is_building_item(str(o["id"])) and not game.under_construction(o):
+			var v := game.buildings.can_expand(o)
+			if not v.ok() and v.why != BuildingSystem.Why.BIGGEST and v.why != BuildingSystem.Why.UNKNOWN:
+				waiting["%s: %s" % [o["id"], v.text]] = true
+	print("  upgrades waiting: %s" % "; ".join(PackedStringArray(waiting.keys())))

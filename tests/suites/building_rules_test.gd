@@ -71,6 +71,7 @@ func test_109_growing_a_building_and_buying_materials_with_gems() -> void:
 	g.land.add_materials(int(st["uid"]))
 	_check(not g.under_construction(st), "and the Stable is finished")
 	# The next size: materials short, then bought, then grown; and at the biggest, no more.
+	_needs_met(g, st)
 	var short := g.buildings.can_expand(st)
 	_eq(short.why, BuildingSystem.Why.MATERIALS, "growing needs its materials")
 	_check(short.text != "", "and says which")

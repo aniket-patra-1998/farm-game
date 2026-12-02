@@ -11,7 +11,7 @@ const DIR := "res://data/catalog"
 const NEVER_IN_MARKET := 99
 const RECIPE_STARS_MOST := 10   # recipes_of lists the stars up to this
 ## What a building size record may hold (schema type list<size>).
-const SIZE_KEYS := ["capacity", "name", "materials", "coins", "recipe_stars", "gems"]  # not-ui
+const SIZE_KEYS := ["capacity", "name", "materials", "coins", "recipe_stars", "gems", "requires"]  # not-ui
 
 const FREE_IN_MARKET := ["orchard", "nursery_barn"]  ## free in FarmVille too
 
@@ -308,7 +308,7 @@ static func _sizes_problem(v) -> String:
 		for k in s:
 			if not SIZE_KEYS.has(k):
 				return "has a size with an unknown key %s (one of %s)" % [k, SIZE_KEYS]
-			var number: bool = k != "name" and k != "materials"
+			var number: bool = k != "name" and k != "materials" and k != "requires"
 			if number and typeof(s[k]) != TYPE_INT and typeof(s[k]) != TYPE_FLOAT:
 				return "has a size whose %s should be a number" % k
 	return ""

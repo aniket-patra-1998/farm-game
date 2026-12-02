@@ -152,7 +152,7 @@ Holds animals, trees or vehicles; may be built from a frame and grown size by si
 | Field | Type | Default | Required | Meaning |
 |---|---|---|---|---|
 | `cycle_seconds` | int | 86400 |  | Time between collections. |
-| `sizes` | list<size> |  | yes | One record per size, smallest first: capacity (what it holds), name (shown; defaults to the building's), and what reaching it from the size before takes: materials, or for a crafting building's stars, coins and recipe_stars (or gems instead). |
+| `sizes` | list<size> |  | yes | One record per size, smallest first: capacity (what it holds), name (shown; defaults to the building's), and what reaching it from the size before takes: materials, or for a crafting building's stars, coins and recipe_stars (or gems instead); requires: the level and mastery it asks first (Requirements). |
 | `tab` | enum of animal, storage, crafting, decor |  | yes | Its Market section, as FarmVille sorted buildings: Animal, Storage, Crafting, Decorative. Required (a family's defaults may set it), so every new building chooses its section. |
 | `limit` | int | 2 |  | How many one farm may have. Two of each for now (BuildingDef.DEFAULT_LIMIT); the other kinds have theirs in BuildingSystem. |
 | `limit_group` | string |  |  | Buildings sharing a limit (FarmVille: 3 crafting buildings in all). |
@@ -163,7 +163,7 @@ Holds animals, trees or vehicles; may be built from a frame and grown size by si
 | `build_materials` | materials |  |  | If set, it arrives as a frame finished with these. |
 | `uses_materials` | list<string> → Material |  |  | Materials that start dropping once you own it. |
 | `special` | enum of mystery_eggs, calves, foals, lambs, truffles, nursery, beehive, saplings, garage, garden_shed, blooms, finds_home |  |  | Its FarmVille extra on each collection. |
-| `requires` | map |  |  | What it needs before it can be bought, beyond its level (scripts/systems/requirements.gd): finds {family: n}, owned {building: n}, mastery {crop: stars}. |
+| `requires` | map |  |  | What it needs before it can be bought, beyond its level (scripts/systems/requirements.gd): finds {family: n}, owned {building: n}, mastery {id: stars}, stars {group: n}. A size record may have its own requires (with level) for growing to it (docs/PROGRESSION.md). |
 | `home_of` | string |  |  | A finds family (data/finds.json) this building is the home of: its level follows how many have been found. |
 | `produces` | bool | true |  | false = never ready to collect (the Garage). |
 | `grows_into` | map → Animal |  |  | Nursery: baby id -> adult id. |

@@ -1,15 +1,15 @@
 {
-  "_note": "Land expansion steps. Coins need the level shown; gems expand right away at any level. size is the farm's width in tiles after the step.",
+  "_note": "Land expansion steps (docs/PROGRESSION.md). Every step needs its level and its requires (mastery stars from the middle game on: Requirements); coins buy it, or gems instead of the coins, never instead of the needs. xp: what the step pays. size is the farm's width in tiles after the step. Prices tuned with tools/balance_sim (PROGRESSION lines): the first two in about a day of income, later ones about a week.",
   "start_size": 12,
   "steps": [
-    {"size": 14, "level": 5,  "coins": 5000,    "gems": 10},
-    {"size": 16, "level": 10, "coins": 20000,   "gems": 20},
-    {"size": 18, "level": 15, "coins": 50000,   "gems": 35},
-    {"size": 20, "level": 20, "coins": 100000,  "gems": 50},
-    {"size": 22, "level": 20, "coins": 200000,  "gems": 75},
-    {"size": 24, "level": 30, "coins": 350000,  "gems": 100},
-    {"size": 26, "level": 40, "coins": 600000,  "gems": 150},
-    {"size": 28, "level": 50, "coins": 1000000, "gems": 200},
-    {"size": 30, "level": 60, "coins": 1500000, "gems": 250}
+    {"size": 14, "level": 5,  "coins": 5000,    "gems": 10,  "xp": 100},
+    {"size": 16, "level": 9,  "coins": 20000,   "gems": 20,  "xp": 200},
+    {"size": 18, "level": 14, "coins": 60000,   "gems": 35,  "xp": 400,  "requires": {"stars": {"all": 8}}},
+    {"size": 20, "level": 18, "coins": 150000,  "gems": 60,  "xp": 700,  "requires": {"stars": {"all": 15}}},
+    {"size": 22, "level": 22, "coins": 300000,  "gems": 90,  "xp": 1000, "requires": {"stars": {"all": 25}}},
+    {"size": 24, "level": 27, "coins": 500000,  "gems": 130, "xp": 1500, "requires": {"stars": {"all": 35}}},
+    {"size": 26, "level": 33, "coins": 800000,  "gems": 180, "xp": 2000, "requires": {"stars": {"all": 45}}},
+    {"size": 28, "level": 40, "coins": 1300000, "gems": 240, "xp": 2500, "requires": {"stars": {"all": 58}}},
+    {"size": 30, "level": 48, "coins": 2000000, "gems": 300, "xp": 3000, "requires": {"stars": {"all": 72}}}
   ]
 }

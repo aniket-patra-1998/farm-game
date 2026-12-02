@@ -83,7 +83,7 @@ func save_target() -> Dictionary:
 			if coins > Game.coins and (best.is_empty() or coins < int(best["coins"])):
 				best = {"id": id, "name": str(it["name"]), "coins": coins, "picture": ItemIcons.of(id)}
 	var step := Game.land.next_expansion()
-	if not step.is_empty() and int(step.get("level", 99)) <= Game.level():
+	if not step.is_empty() and Game.land.step_ready(step):
 		var land := int(step.get("coins", 0))
 		if land > Game.coins and (best.is_empty() or land < int(best["coins"])):
 			best = {"id": "building", "name": tr("MORE_LAND"), "coins": land, "picture": null}   # not-ui (its tab)
@@ -595,10 +595,17 @@ func land_card() -> Control:
 	var row := HFlowContainer.new()
 	row.add_theme_constant_override("h_separation", int(UiTheme.size("row_gap")))
 	row.add_theme_constant_override("v_separation", int(UiTheme.size("row_gap")))
-	if Game.level() < int(step["level"]):   # (coins or gems, every step needs its level: LandSystem.expand)
+	var needs := Requirements.needs(Game, Game.land.step_requires(step))
+	if needs.size() > 1:   # (more than its level: the list, ticked)
+		BookPanel.needs_list(inner, needs)
+	if Game.level() < int(step["level"]):   # (coins or gems, every step needs its needs: LandSystem.expand)
 		var wait := hud.panel_button(tr("REACH_LEVEL_TO_EXPAND") % int(step["level"]))
 		wait.disabled = true
 		row.add_child(wait)
+	elif not Game.land.step_ready(step):
+		var short := hud.panel_button(tr("NEEDS_SHORT"))
+		short.disabled = true
+		row.add_child(short)
 	else:
 		var with_coins := hud.panel_button(tr("EXPAND_COINS") % UiTheme.number(int(step["coins"])))
 		with_coins.disabled = Game.coins < int(step["coins"])

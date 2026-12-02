@@ -38,6 +38,7 @@ func test_11_shelter_fill_collect_upgrade() -> void:
 	_check(g.collect(uid).is_empty(), "not ready straight away")
 	_skip(g, 86400)
 	_eq(g.collect(uid)["coins"], 200, "5 chickens x 40 coins")
+	_needs_met(g, coop)
 	_check(not g.land.upgrade_building(uid), "can't expand without materials")
 	for m in GameState.basic_parts:
 		g.parts[m] = 10
@@ -282,6 +283,7 @@ func test_43_expansions_cost_materials_and_follow_farmville_sizes() -> void:
 	_all_materials(g, 1000)
 	g.land.add_materials(uid)
 	var sizes: Array[int] = [g.capacity(st)]
+	_needs_met(g, st)
 	while g.land.upgrade_building(uid):
 		sizes.append(g.capacity(st))
 	_eq(sizes, [20, 40] as Array[int], "a stable has two sizes: 20, then 40")

@@ -441,6 +441,14 @@ static func choice(options: Array, current: String, pick: Callable) -> HFlowCont
 
 ## A section of a panel: flat on the paper, no box round it, a thin line under it (our own look: fewer boxes in
 ## boxes).
+## A checklist of needs (Requirements.needs: what a size, a star or land asks for), each ticked when met.
+static func needs_list(into: Control, needs: Array[Dictionary]) -> void:
+	for n in needs:
+		var done: bool = n["ok"]
+		into.add_child(text(TranslationServer.translate("CHECK_DONE" if done else "CHECK_TODO") % n["text"],
+			UiTheme.HEADING, UiTheme.color("done") if done else INK))
+
+
 static func card_frame(inner: Control) -> PanelContainer:
 	var frame := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
