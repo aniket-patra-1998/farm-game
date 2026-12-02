@@ -5,6 +5,15 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## The Barn: one red barn from the first day, and half mended while broken (2 Dec, branch barn-repair)
+- Owner: "I really hate how the broken barn looks"; picked mid-repair of three; then: its look "completely
+  changed at max level", "the doors overlap with roof", "an ugly patch of land in front".
+- Broken (BuildingModel._broken): a canvas tarp roped over the roof, new pale boards and gaps still open, a
+  ladder on the side wall, a stack of boards and a paint can, doors a little open, the walls' paint faded.
+- data/building_models.json: the Barn is red with the later levels' roof from level 1 (it was bare planks to
+  level 3). DOOR_HEAD keeps every barn-style door under its eave; BuildingDress.PATH_REACH ends the worn earth
+  at a doorstep. Both touch other buildings' files too (44 .glb exported again). Not seen on a phone.
+
 ## A new farm laid out, and the first hour traced (2 Dec, branch starter-farm; owner: starter farm and first 30 minutes)
 - scripts/world/starter_farm.gd (`StarterFarm.SCENERY`): a lane from the farmhouse to the Barn, a rail round the
   animals' corner (the cow stands there now), flower beds by the farmhouse, a scarecrow by the field; each piece
