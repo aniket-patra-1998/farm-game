@@ -56,6 +56,12 @@ var _spin := 0.0
 var _waiting := false
 
 
+## A card up as the interface goes (a test's, or the game quitting) lets the farm go with it.
+func _exit_tree() -> void:
+	if _dim.visible:
+		Game.modal_open = false
+
+
 func _init(owner: FarmHud) -> void:
 	hud = owner
 	name = "Moments"   # not-ui
