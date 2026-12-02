@@ -5,6 +5,13 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Main, 2 Dec (late night, 3): rewards on cards; menus at a phone's text
+- Told on cards now (Game.tell): a neighbour helped, an egg or truffles found, golden harvests and collections, coins
+  in the Barn, a young farm's help, a young one found (big), a ribbon won (big, with its coins and XP).
+- menus_test 691: every menu swept again with a phone's text (UiTheme.pretend(1.0, 24)): all read whole.
+- Waiting on the owner: "feed and craft by dragging" sheet (Hay Day's feed tray, a recipe ring on the farm).
+- The PLAY_DAYS day-one player is too simple to judge a first day (one tap per Show me, gives up after three).
+
 ## Main, 2 Dec (late night, 2): fewer taps, second pass
 - Feeding: one-tap Feed (the best feed it likes, the effect last picked), "Feed all N hungry" with a farmhand, the
   full choice folded under "Choose another feed" (HudFeed).
