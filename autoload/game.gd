@@ -11,6 +11,7 @@ signal xp_changed(xp: int, level: int)
 signal leveled_up(level: int)
 signal plot_changed(index: int) # -1 means "everything changed"
 signal message(text: String)
+signal moment(card: Dictionary)   ## a moment told as a card (HudMoments): {big, title, words, picture, gains}
 signal away_recap(rows: Array, notes: Array)   # what happened while away, as rows that go to their things
 signal tutorial_changed(step: int)
 signal collections_changed
@@ -1385,6 +1386,15 @@ func record(verb: String, subject: String, n := 1) -> void:
 		return
 	ribbons.count(verb, subject, n)
 	did.emit(verb, subject, n)
+
+
+## Tells a moment (a find, a star, the farm grown...) as a card when the interface shows them (HudMoments), else as
+## words: {big, title, words, picture, gains} (owner, 2 Dec: rewards told in a box, never one line of words).
+func tell(card: Dictionary) -> void:
+	if moment.get_connections().is_empty():
+		message.emit(str(card.get("title", "")) + (" " + str(card["words"]) if str(card.get("words", "")) != "" else ""))
+		return
+	moment.emit(card)
 
 
 func add_xp(amount: int) -> void:

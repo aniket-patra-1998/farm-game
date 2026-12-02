@@ -147,18 +147,22 @@ func add(id: String, count: int) -> int:
 
 
 func award_star(id: String, star: int) -> void:
-	game.add_coins(int(Balance.a("mastery.star_coins")[star - 1]))
-	game.add_xp(int(Balance.a("mastery.star_xp")[star - 1]))
-	var parts := int(Balance.a("mastery.star_parts")[star - 1])
-	_give_parts(parts)
-	game.message.emit(tr("MASTERY_STAR") % [name_of(id), star] + " " + tr("MASTERY_STAR_PARTS") % parts)
+	var coins := int(Balance.a("mastery.star_coins")[star - 1])
+	var xp := int(Balance.a("mastery.star_xp")[star - 1])
+	game.add_coins(coins)
+	game.add_xp(xp)
+	var parts := _give_parts(int(Balance.a("mastery.star_parts")[star - 1]))
+	var mastered := star >= thresholds(id).size()
+	game.tell({"big": mastered, "picture": id,
+		"title": tr("MOMENT_MASTERED") % name_of(id) if mastered else tr("MASTERY_STAR") % [name_of(id), star],
+		"words": tr("MOMENT_MASTERED_SAYS") % name_of(id) if mastered else "",
+		"gains": {"coins": coins, "xp": xp, "parts": parts}})
 	game.record("master", id)
 	if star != 3:
 		return
 	# FarmVille's mastery sign, to show off on the farm (any mastered item).
 	if game.place_somewhere("mastery_sign"):
-		game.objects[-1]["crop"] = id
-		game.message.emit(tr("MASTERED_A_MASTERY_SIGN_WAS_PUT") % name_of(id))
+		game.objects[-1]["crop"] = id   # (the mastered card says it stands on the farm)
 		game.objects_updated(int(game.objects[-1]["uid"]))
 		return
 	# A farm with no free grass: it arrives like any new thing, never lost.
@@ -168,15 +172,18 @@ func award_star(id: String, star: int) -> void:
 
 
 ## A star's building materials, one at a time to whichever of the generic three the farm holds least of.
-func _give_parts(n: int) -> void:
+func _give_parts(n: int) -> Dictionary:
+	var given := {}
 	for i in n:
 		var least := ""
 		for m: String in STAR_PARTS:
 			if least == "" or int(game.parts.get(m, 0)) < int(game.parts.get(least, 0)):
 				least = m
 		game.parts[least] = int(game.parts.get(least, 0)) + 1
+		given[least] = int(given.get(least, 0)) + 1
 	if n > 0:
 		game.inventory_changed.emit()
+	return given
 
 
 ## What a mastery sign or message calls the item.

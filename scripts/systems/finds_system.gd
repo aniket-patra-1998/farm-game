@@ -172,7 +172,9 @@ func add(family: String, kind: Dictionary) -> Dictionary:
 	if home != "" and not _home_on_farm(home):   # (where it is: kept for its home, owner, 28 Nov)
 		said += " " + tr("FIND_WAITS_FOR_HOME") % [game.item_data(home)["name"],
 			int(game.item_data(home).get("unlock_level", 1))]
-	game.message.emit(said)
+	var first := int(owned[id]) == 1   # (a kind never found before: a card of its own, docs/QUESTS.md moments)
+	game.tell({"big": first, "picture": id, "title": tr("MOMENT_FOUND") % kind["name"] if first else said,
+		"words": said if first else ""})
 	if str(families[family].get("grant", "")) == "queen_bee":
 		game.bees.receive_queen()
 	_claim_if_complete(family)
@@ -225,7 +227,11 @@ func _claim_if_complete(family: String) -> void:
 	claimed[family] = true
 	game.add_coins(int(reward.get("coins", 0)))
 	game.add_xp(int(reward.get("xp", 0)))
-	game.message.emit(tr("FIND_COLLECTION_COMPLETE") % [families[family]["name"], int(reward.get("coins", 0))])
+	var kinds: Array = families[family].get("kinds", [])
+	game.tell({"big": true, "title": tr("MOMENT_COLLECTION") % families[family]["name"],
+		"words": tr("FIND_COLLECTION_COMPLETE") % [families[family]["name"], int(reward.get("coins", 0))],
+		"picture": str(kinds[0]["id"]) if not kinds.is_empty() else "ui:album",
+		"gains": {"coins": int(reward.get("coins", 0)), "xp": int(reward.get("xp", 0))}})
 
 
 ## Every home of the family is at the level the finds have reached (never lower, never past its biggest size).

@@ -1580,3 +1580,34 @@ func test_660_people_have_their_own_pictures() -> void:
 	var stranger := PortraitIcon.of({"skin": "#f1c7a1", "hair": "#6b4423", "style": "short"}, 44.0)
 	_check(stranger.picture == null, "a look that names no picture is drawn as a face")
 	stranger.free()
+
+
+## (Owner, 2 Dec: finds, stars and rewards were one line of words.) A moment is a card: a big one in the middle
+## over a dim, holding the farm until Collect; a small one at the bottom that goes by itself; one at a time.
+## With no interface (the simulator, rule tests), a moment is said in words as before.
+func test_681_moments_are_cards_one_at_a_time() -> void:
+	var g := _farm()
+	var said: Array[String] = []
+	g.message.connect(func(t: String) -> void: said.append(t))
+	g.tell({"big": true, "title": "Big", "words": "words"})
+	_eq(said, ["Big words"] as Array[String], "no cards shown: said in words")
+	_done(g)
+	var hud := FarmHud.new()
+	add_child(hud)
+	await get_tree().process_frame
+	Game.modal_open = false
+	Game.tell({"big": true, "picture": "cow", "title": "Cow mastered!", "words": "Three stars.",
+		"gains": {"coins": 1000, "xp": 100, "parts": {"bricks": 2}}})
+	Game.tell({"big": false, "picture": "chicken", "title": "Chicken mastery: star 1!", "gains": {"coins": 100}})
+	await get_tree().process_frame
+	_check(hud.moments.busy() and Game.modal_open, "the big card is up and holds the farm")
+	_eq(hud.moments.get("_gains").get_child_count(), 3, "coins, XP and bricks as tiles")
+	_eq(HudMoments.gains_line({"coins": 100, "xp": 10, "parts": {"bricks": 1, "nails": 1}}),
+		"+100 coins   +10 XP   +2 materials", "a small card's line")
+	hud.moments.call("_collect_big")
+	await get_tree().create_timer(0.6).timeout
+	_check(not Game.modal_open and (hud.moments.get("_small") as Control).visible, "then the small one comes up")
+	await get_tree().create_timer(HudMoments.SMALL_STAY + 0.8).timeout
+	_check(not hud.moments.busy(), "and goes by itself")
+	hud.queue_free()
+	await get_tree().process_frame

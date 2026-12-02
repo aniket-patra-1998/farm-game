@@ -114,6 +114,9 @@ func _ready() -> void:
 	fx.hud = hud
 	add_child(fx)
 	grid.fx = fx
+	hud.moments.fly = func(from: Vector2, coins: int, xp: int) -> void:
+		fx.coins(from, coins)
+		fx.xp(from, xp)
 
 	hud.camera = camera
 	hud.grid = grid

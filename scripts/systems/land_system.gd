@@ -135,7 +135,9 @@ func upgrade_building(uid: int) -> bool:
 		game.parts[m] = int(game.parts[m]) - int(need[m])
 	b["level"] = game.level_of(b) + 1
 	game.add_xp(size_xp(game.level_of(b)))
-	game.message.emit(tr("NOW_HOLDS") % [game.size_name(b), game.capacity(b)])
+	game.tell({"big": true, "picture": "%s%s%d" % [b["id"], ItemIcons.SIZED, game.level_of(b)],
+		"title": tr("MOMENT_GREW") % game.size_name(b),
+		"words": tr("NOW_HOLDS") % [game.size_name(b), game.capacity(b)], "gains": {"xp": size_xp(game.level_of(b))}})
 	game.record("upgrade", str(b["id"]))
 	game.building_upgraded.emit(uid, game.level_of(b))
 	game.inventory_changed.emit()
@@ -198,7 +200,8 @@ func expand(use_gems: bool) -> bool:
 			return false
 	game.farm_size = int(step["size"])
 	game.add_xp(int(step.get("xp", 0)))
-	game.message.emit(tr("YOUR_FARM_GREW_TO_X") % [game.farm_size, game.farm_size])
+	game.tell({"big": true, "picture": "ui:fit", "title": tr("MOMENT_LAND"),
+		"words": tr("YOUR_FARM_GREW_TO_X") % [game.farm_size, game.farm_size], "gains": {"xp": int(step.get("xp", 0))}})
 	game.record("expand", str(game.farm_size))
 	game.farm_expanded.emit(game.farm_size)
 	game.plot_changed.emit(-1)
