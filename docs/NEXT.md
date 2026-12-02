@@ -5,6 +5,19 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## A new farm laid out, and the first hour traced (2 Dec, branch starter-farm; owner: starter farm and first 30 minutes)
+- scripts/world/starter_farm.gd (`StarterFarm.SCENERY`): a lane from the farmhouse to the Barn, a rail round the
+  animals' corner (the cow stands there now), flower beds by the farmhouse, a scarecrow by the field; each piece
+  marked `starter`. Kept light: every piece is a tile that cannot be plowed. No shade tree (it broke test 669).
+- Paths are walked over (`DecorationDef.walked_on`, `PlayerSystem._walkable`): a lane was a wall. Test 678.
+- Goals: starter scenery is not counted by "own" tasks (Poppy's 12 decorations); Barley's first two hens come
+  ready. Tests 676, 677. Rule tests run on an open farm (`Game.starter_scenery = false` in the runner).
+- tools/balance_sim: `--first-hour --trace` lists each open goal's tasks at 10, 20, 30... minutes; the bot sells
+  a piece of starter scenery when a goal needs a tile and the farm is full.
+- Found, not changed (the economy's call): Welcome's 13 steps take the bot 9 minutes, and from minute 10 to 60
+  nothing can be finished: every open goal waits on a harvest (strawberries are 4 hours), an animal's day, or
+  coins only a harvest brings. A first crop of a few minutes would fill it.
+
 ## The guided start as a spotlight (28 Nov, main; owner's pick A of three)
 - GuideArrow is a spotlight while guiding (HudGuide sets GuideArrow.spot_allowed): the screen dims but for a
   circle (`guide_hole`) round the target, a gold ring pulses and a drawn hand taps. A tap outside does nothing and

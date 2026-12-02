@@ -1,6 +1,8 @@
 extends TestSuite
 ## Plowing, planting, growing, harvesting, withering, and levelling up.
 
+const FREE_TILES := 85   # of a new farm's 144: what its buildings, plots, animals and scenery must leave to plow
+
 
 func test_01_new_farm_starts_like_the_classic_opening() -> void:
 	var g := _farm()
@@ -23,6 +25,33 @@ func test_01_new_farm_starts_like_the_classic_opening() -> void:
 			_check(g.is_ready(o), "starter %s has its first collect waiting" % o["id"])
 	_check(g.storage.barn().get("broken", false), "the barn starts broken")
 	_check(not g.is_occupied(g.index_of(5, 4)), "no object on the starter crops")
+	_done(g)
+
+
+## A new farm is laid out as a farm someone lives on (StarterFarm; owner, 2 Dec: "thoughtfully designed... a clear
+## focal point... sufficiently spacious without making it look empty"): every piece of its scenery stands where
+## the layout says, on the farm and on nothing else, is marked as the farm's own start, and most of the land is
+## still free to plow (a fuller layout left the play bot no room for the tree a goal asked for).
+func test_676_a_new_farm_is_laid_out_and_leaves_room() -> void:
+	var g := _farm(false, true)
+	var marked := 0
+	for o: Dictionary in g.objects:
+		if bool(o.get(StarterFarm.MARK, false)):
+			marked += 1
+	_eq(marked, StarterFarm.SCENERY.size(), "every piece of the layout was placed (none fell on another)")
+	for piece: Array in StarterFarm.SCENERY:
+		var at := g.object_at(g.index_of(int(piece[1]), int(piece[2])))
+		_check(str(at.get("id", "")) == str(piece[0]) and g.on_farm(g.index_of(int(piece[1]), int(piece[2]))),
+			"%s stands at row %d, column %d" % piece)
+	_eq(str(g.object_at(g.index_of(StarterFarm.COW.x, StarterFarm.COW.y)).get("id", "")), "cow",
+		"the cow stands behind the rail")
+	var free := 0
+	for r in g.farm_size:
+		for c in g.farm_size:
+			var i := g.index_of(r, c)
+			if not g.is_occupied(i) and g.field.phase(i) == GameState.Phase.GRASS:
+				free += 1
+	_check(free >= FREE_TILES, "most of a new farm is free to plow (%d tiles, at least %d)" % [free, FREE_TILES])
 	_done(g)
 
 

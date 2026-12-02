@@ -545,3 +545,20 @@ func test_662_work_done_today_counts_for_a_goal_that_opens_later() -> void:
 	g.goals.save_to(data)
 	g.goals.load_from(data)
 	_eq(g.goals._recent_of({"do": "plow", "what": ""}), 4, "today's credit survives a save")
+
+
+## What a new farm starts with is not the player's doing: "have 12 decorations" (Poppy's story) counts the ones
+## they placed, not the lane, the rail and the rest of StarterFarm's scenery (which alone was more than 12); and
+## Barley's first two hens arrive ready, so his first step can be finished in the first session.
+func test_677_starter_scenery_is_not_counted_as_the_players_own() -> void:
+	var g := _farm(false, true)
+	_eq(g.goals.own_count("flower_bed"), 0, "the farmhouse's flower bed is the farm's start, not owned for a goal")
+	var before := g.goals.own_count("decor")
+	_check(before < StarterFarm.SCENERY.size(), "nor is the rest of the scenery (%d counted)" % before)
+	g.add_object({"uid": g.next_uid, "id": "flower_bed", "row": 11, "col": 11, "t": g.now()})
+	g.next_uid += 1
+	_eq(g.goals.own_count("decor"), before + 1, "a decoration the player places counts")
+	var first: Dictionary = (g.goals.chain_of("barley_coop")["steps"] as Array)[0]
+	_check(bool((first["tasks"] as Array)[0].get("ready", false)), "Barley's hens come ready to collect")
+	_done(g)
+

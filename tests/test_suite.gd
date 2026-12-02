@@ -65,10 +65,12 @@ func _eq(actual: Variant, expected: Variant, what: String) -> void:
 
 
 
-## A fresh farm: saving off, drops off, fixed random seed.
-func _farm(drops := false) -> GameState:
+## A fresh farm: saving off, drops off, fixed random seed; open lawn round its fixed pieces unless `scenery` (rule
+## tests place things on fixed tiles; the layout has its own tests, 676 and 677).
+func _farm(drops := false, scenery := false) -> GameState:
 	var g := GameState.new()
 	g.saving_enabled = false
+	g.starter_scenery = scenery
 	add_child(g)
 	g.drops_enabled = drops
 	g.rng.seed = 12345

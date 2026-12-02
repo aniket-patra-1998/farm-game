@@ -24,7 +24,7 @@
       {"say": "GOAL_SAY_WELCOME_8", "learn": "GUIDE_LEARN_8", "tasks": [{"do": "plant", "what": "wheat", "n": 1}], "reward": {"coins": 50, "xp": 10}}
     ]},
     {"id": "barley_coop", "giver": "Barley", "after": ["welcome"], "level": 3, "steps": [
-      {"say": "GOAL_SAY_BARLEY_1", "tasks": [{"do": "buy", "what": "chicken", "n": 2}, {"do": "collect", "what": "chicken", "n": 3}],
+      {"say": "GOAL_SAY_BARLEY_1", "tasks": [{"do": "buy", "what": "chicken", "n": 2, "ready": true}, {"do": "collect", "what": "chicken", "n": 3}],
         "reward": {"coins": 100, "xp": 20}},
       {"say": "GOAL_SAY_BARLEY_2", "tasks": [{"do": "buy", "what": "cow", "n": 1}, {"do": "collect", "what": "cow", "n": 1}],
         "reward": {"coins": 150, "xp": 30, "item": "hay_bale"}},

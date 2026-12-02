@@ -423,7 +423,8 @@ func _walk(delta: float) -> float:
 	return delta
 
 
-## The farm as somewhere to walk: every tile of it that nothing stands on (plots and crops are walked over).
+## The farm as somewhere to walk: every tile of it that nothing stands on (plots and crops are walked over, and
+## so is a path: a lane across the farm was a wall the farmer went all the way round, 2 Dec).
 func _walkable() -> AStarGrid2D:
 	if not _stale():
 		return _grid
@@ -433,12 +434,20 @@ func _walkable() -> AStarGrid2D:
 	_grid.update()
 	for r in GameState.MAX_SIZE:
 		for c in GameState.MAX_SIZE:
-			if not game.in_farm(r, c) or game.is_occupied(game.index_of(r, c)):
+			if not game.in_farm(r, c) or _stands_in_the_way(game.index_of(r, c)):
 				_grid.set_point_solid(Vector2i(c, r), true)
 	_grid_stale = false
 	_grid_layout = game.layout_revision
 	_grid_size = game.farm_size
 	return _grid
+
+
+## Whether something on tile `i` is walked round (anything but a path).
+func _stands_in_the_way(i: int) -> bool:
+	if not game.is_occupied(i):
+		return false
+	var d := game.catalog.get_def(str(game.object_at(i).get("id", "")))
+	return not (d is DecorationDef and (d as DecorationDef).walked_on())
 
 
 ## Has the farm changed since the walking grid was made? Its layout revision moves on whenever any tile's cover

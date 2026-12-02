@@ -135,6 +135,7 @@ var rng := RandomNumberGenerator.new()
 # Test hooks: tests turn saving off (or point it at a scratch file) and can switch off random drops.
 var saving_enabled := true
 var save_path := SAVE_PATH
+var starter_scenery := true   # a new farm gets StarterFarm's layout; rule tests place things on an open farm
 var drops_enabled := true
 
 # The subsystems (scripts/systems/): each owns its own state and rules, and reaches shared state
@@ -1535,7 +1536,8 @@ func _new_game() -> void:
 	_set_starter(6, 5, "wheat", t - int(wheat_grow / 2.0))
 	plots[index_of(7, 4)] = {"state": "plowed"}
 	plots[index_of(7, 5)] = {"state": "plowed"}
-	# Scenery, a few animals and a run-down barn, so the farm feels lived in from the start.
+	# Scenery, a few animals and a run-down barn, so the farm feels lived in from the start (StarterFarm lays
+	# the rest round them).
 	_add_starter_object("farmhouse", 0, 0)
 	_add_starter_object("barn", 0, 8, {"broken": true})
 	_add_starter_object(MAILBOX, MAILBOX_SPOT.x, MAILBOX_SPOT.y)
@@ -1544,7 +1546,10 @@ func _new_game() -> void:
 	# animal placed with a fresh timer stood a whole cycle, a day or more, before its first tap).
 	_add_starter_object("chicken", 9, 2, ready_now("chicken"))
 	_add_starter_object("chicken", 9, 3, ready_now("chicken"))
-	_add_starter_object("cow", 10, 6, ready_now("cow"))
+	_add_starter_object("cow", StarterFarm.COW.x, StarterFarm.COW.y, ready_now("cow"))
+	if starter_scenery:   # the lane, the rail, the flowers and the yard round them
+		for piece: Array in StarterFarm.SCENERY:
+			_add_starter_object(str(piece[0]), int(piece[1]), int(piece[2]), {StarterFarm.MARK: true})
 	parts = {}
 	for p in part_ids:
 		parts[p] = 0
