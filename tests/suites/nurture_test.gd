@@ -140,8 +140,11 @@ func test_123_mystery_bulbs_and_the_bloom_garden() -> void:
 	_eq(g.object_at(g.index_of(int(bulb["row"]), int(bulb["col"]))).get("id", ""), "lily_bloom",
 		"a lily grows where the bulb was")
 	# The Bloom Garden: built with its own materials; blooms in it never wither; harvests give Flower Food.
-	_check(g.buy_and_place("bloom_garden", 14, 14), "a Bloom Garden")
-	var garden := g.object_at(g.index_of(14, 14))
+	var spot := Vector2i(14, 14)   # (the first free spot from there: the bulb may stand on it)
+	while not g.buildings.can_place("bloom_garden", spot.x, spot.y).ok() and spot.y < g.farm_size:
+		spot.y += 1
+	_check(g.buy_and_place("bloom_garden", spot.x, spot.y), "a Bloom Garden")
+	var garden := g.object_at(g.index_of(spot.x, spot.y))
 	for m in ["flower_ties", "garden_edging", "trellises"]:
 		_check(g.item_data("bloom_garden")["build_materials"].has(m), "built with %s" % m)
 	_all_materials(g, 10)

@@ -9,19 +9,20 @@ func test_01_new_farm_starts_like_the_classic_opening() -> void:
 	_eq(g.coins, Balance.i("economy.start_coins"), "starting coins")
 	_eq(g.gems, Balance.i("economy.start_gems"), "starting gems")
 	_eq(g.farm_size, GameState.START_SIZE, "starting size")
-	_eq(g.field.phase(g.index_of(5, 4)), GameState.Phase.RIPE, "starter strawberries ripe")
-	_eq(g.field.phase(g.index_of(5, 5)), GameState.Phase.RIPE, "starter wheat ripe")
-	_eq(g.field.phase(g.index_of(6, 4)), GameState.Phase.GROWING, "half-grown plot growing")
-	_eq(g.field.phase(g.index_of(7, 4)), GameState.Phase.PLOWED, "plowed starter plot")
+	for c in GameState.STARTER_ROW:   # (owner, 2 Dec: a row to harvest with one drag, a row to plant)
+		_eq(g.field.phase(g.index_of(5, 4 + c)), GameState.Phase.RIPE, "starter strawberries ripe (%d)" % c)
+	for c in GameState.STARTER_PLOWED:
+		_eq(g.field.phase(g.index_of(6, 4 + c)), GameState.Phase.PLOWED, "plowed starter plot (%d)" % c)
+	_eq(g.field.phase(g.index_of(7, 4)), GameState.Phase.GROWING, "half-grown plot growing")
 	# The Welcome chain teaches a new farm (welcome_test 500); the three-step tutorial stays for farms without goals.
 	_eq(g.tutorial_step, GameState.Tutorial.DONE, "the old tutorial gives way to the Welcome chain")
 	_check(g.goals.chain_step.has("welcome"), "a new farm is on the Welcome chain")
 	var ids: Array = g.objects.map(func(o): return o["id"])
-	for want in ["farmhouse", "barn", "mailbox", "farm_stand", "cow"]:
+	for want in ["farmhouse", "barn", "mailbox", "farm_stand", "cow", "apple_tree"]:
 		_check(ids.has(want), "starter farm has a %s" % want)
-	_eq(ids.count("chicken"), 2, "two starter chickens")
+	_eq(ids.count("chicken"), 3, "three starter chickens (a row to collect with one drag)")
 	for o in g.objects:
-		if o["id"] in ["chicken", "cow"]:
+		if o["id"] in ["chicken", "cow", "apple_tree"]:
 			_check(g.is_ready(o), "starter %s has its first collect waiting" % o["id"])
 	_check(g.storage.barn().get("broken", false), "the barn starts broken")
 	_check(not g.is_occupied(g.index_of(5, 4)), "no object on the starter crops")
@@ -313,8 +314,8 @@ func test_576_the_old_tutorial_never_asks_for_what_is_not_there() -> void:
 	var g := _farm()
 	g.tutorial_step = GameState.Tutorial.HARVEST
 	_eq(g.tutorial_text(), tr("YOUR_FIRST_CROPS_ARE_READY_TAP"), "ripe starter crops: harvest them")
-	g.field.harvest(g.index_of(5, 4))
-	g.field.harvest(g.index_of(5, 5))
+	for c in GameState.STARTER_ROW:
+		g.field.harvest(g.index_of(5, 4 + c))
 	_check(not g.any_plot_in(GameState.Phase.RIPE), "nothing ripe now")
 	g.tutorial_step = GameState.Tutorial.HARVEST   # (an older save stuck on the step)
 	_eq(g.tutorial_text(), tr("CHOOSE_PLOW_THEN_TAP_A_GRASSY"), "nothing ripe: plow next")

@@ -43,7 +43,10 @@ const MAILBOX_SPOT := Vector2i(4, 0)   # its row and column on a new farm
 const WRECK := "wreck"   # not-ui: on the old Tractor a new farm starts with, broken until its project is done
 const WRECK_ID := "tractor"   # not-ui (the old Tractor's item id)
 const WRECK_PROJECT := "tractor"   # not-ui (the project that rebuilds it, data/goals.json "projects")
-const WRECK_SPOT := Vector2i(2, 6)   # in the yard between the farmhouse and the barn
+const WRECK_SPOT := Vector2i(2, 6)
+const STARTER_ROW := 6       # ripe Strawberries in a row on a new farm (the guided start's first drag)
+const STARTER_PLOWED := 4    # plowed plots under them, for the Starter Seeds
+const STARTER_TREE := Vector2i(4, 9)   # the Apple Tree full of fruit   # in the yard between the farmhouse and the barn
 const DAY_MARKER_SHIFT := 2 * 86400   # a clock step back from which day markers move with it (day_moved_back)
 const WET: Array[String] = ["rain", "storm"]               # the weather that waters the fields
 const FALLING: Array[String] = ["rain", "storm", "snow"]   # the weather the forecast speaks of
@@ -1552,17 +1555,18 @@ func _new_game() -> void:
 		system.reset()
 	for i in MAX_SIZE * MAX_SIZE:
 		plots.append({"state": "grass"})
-	# Starter farm, modelled on the classic opening: 2 plots ripe to harvest,
-	# 2 half-grown (a first-day safety net), 2 plowed and ready for seeds.
+	# Starter farm (owner, 2 Dec: enough ready to teach with): a row of ripe Strawberries to harvest with one drag,
+	# a row of plowed plots for the Starter Seeds, two half-grown plots (a first-day safety net), three hens with
+	# eggs and an Apple Tree full of fruit.
 	var t := now()
 	var berry_grow := int(crops["strawberries"]["grow_seconds"])
 	var wheat_grow := int(crops["wheat"]["grow_seconds"])
-	_set_starter(5, 4, "strawberries", t - berry_grow)
-	_set_starter(5, 5, "wheat", t - wheat_grow)
-	_set_starter(6, 4, "strawberries", t - int(berry_grow / 2.0))
-	_set_starter(6, 5, "wheat", t - int(wheat_grow / 2.0))
-	plots[index_of(7, 4)] = {"state": "plowed"}
-	plots[index_of(7, 5)] = {"state": "plowed"}
+	for c in STARTER_ROW:
+		_set_starter(5, 4 + c, "strawberries", t - berry_grow)
+		if c < STARTER_PLOWED:
+			plots[index_of(6, 4 + c)] = {"state": "plowed"}
+	_set_starter(7, 4, "strawberries", t - int(berry_grow / 2.0))
+	_set_starter(7, 5, "wheat", t - int(wheat_grow / 2.0))
 	# Scenery, a few animals and a run-down barn, so the farm feels lived in from the start (StarterFarm lays
 	# the rest round them).
 	_add_starter_object("farmhouse", 0, 0)
@@ -1575,6 +1579,8 @@ func _new_game() -> void:
 	# animal placed with a fresh timer stood a whole cycle, a day or more, before its first tap).
 	_add_starter_object("chicken", 9, 2, ready_now("chicken"))
 	_add_starter_object("chicken", 9, 3, ready_now("chicken"))
+	_add_starter_object("chicken", 8, 3, ready_now("chicken"))
+	_add_starter_object("apple_tree", STARTER_TREE.x, STARTER_TREE.y, ready_now("apple_tree"))
 	_add_starter_object("cow", StarterFarm.COW.x, StarterFarm.COW.y, ready_now("cow"))
 	if starter_scenery:   # the lane, the rail, the flowers and the yard round them
 		for piece: Array in StarterFarm.SCENERY:

@@ -120,6 +120,7 @@ func _screen_pos(grid: FarmGrid, i: int) -> Vector2:
 
 ## Needs real frames for input to arrive: the runner awaits it.
 func test_37_tap_farms_swipe_farms_and_hand_drag_moves_the_view() -> void:
+	Game.player.guide_skipped = true   # (the guided start frames its steps: these taps measure the view as it is)
 	var main = MAIN_SCENE.instantiate()
 	add_child(main)
 	await get_tree().process_frame

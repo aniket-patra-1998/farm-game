@@ -33,6 +33,7 @@ const SWIPE_HOLD := 0.15    # the share of it the hand rests at each end
 const HAND_TILT := -0.42    # radians the hand leans (its finger up and to the left)
 const HAND_SIZE := 1.5      # the hand's height, of the circle's radius
 const ARC_POINTS := 12      # points on each quarter of the circle's edge
+const CAPSULE_SHADER := "res://scripts/ui/capsule_dim.gdshader"   # the dim with a capsule of light cut out
 ## The hand as one outline in a 64 x 74 box, its fingertip at (25.5, 3): a glove pointing up.
 const HAND: Array[Vector2] = [Vector2(22, 8), Vector2(25.5, 3), Vector2(29, 8), Vector2(29, 32), Vector2(31, 21),
 	Vector2(34.5, 17), Vector2(38, 21), Vector2(38, 33), Vector2(40, 25), Vector2(43.5, 21), Vector2(47, 25),
@@ -115,6 +116,15 @@ func _process(delta: float) -> void:
 		if to != Vector2.INF and get_viewport_rect().has_point(to):
 			_spot = true
 			_hole = to + Vector2(0, hole_radius() * HOLE_DROP)
+	var drag: Vector2 = swipe_of.call() if _spot and swipe_of.is_valid() else Vector2.ZERO
+	var rect := _dim_rect()   # (the capsule's dim: a drag's light; a tap's circle is drawn by hand below)
+	rect.visible = drag != Vector2.ZERO
+	if rect.visible:
+		var m := rect.material as ShaderMaterial
+		m.set_shader_parameter("a", _hole)
+		m.set_shader_parameter("b", _hole + drag)
+		m.set_shader_parameter("radius", hole_radius())
+		m.set_shader_parameter("dim", DIM.a * clampf(_age / FADE_IN, 0.0, 1.0))
 	queue_redraw()
 
 
@@ -123,10 +133,17 @@ func _input(event: InputEvent) -> void:
 		return
 	if (event is InputEventScreenTouch or event is InputEventMouseButton) and event.is_pressed():
 		var at: Vector2 = event.position
-		if _spot and at.distance_to(_hole) > hole_radius():
+		if _spot and _outside(at):
 			get_viewport().set_input_as_handled()   # (outside the circle: this tap does nothing..)
 			rest_until = Time.get_ticks_msec() + REST_MS   # (..but the spotlight goes, and stays away a while)
 		queue_free()
+
+
+## Whether a touch at `at` falls outside the light (the circle, or the capsule along a drag).
+func _outside(at: Vector2) -> bool:
+	var drag: Vector2 = swipe_of.call() if swipe_of.is_valid() else Vector2.ZERO
+	var t := clampf((at - _hole).dot(drag) / maxf(drag.length_squared(), 0.0001), 0.0, 1.0)
+	return at.distance_to(_hole + drag * t) > hole_radius()
 
 
 ## The spotlight circle's radius, px.
@@ -199,6 +216,10 @@ static func _moved(shape: PackedVector2Array, by: Vector2) -> PackedVector2Array
 
 ## The dark with its soft circle, the ring round the circle and the hand tapping in it.
 func _draw_spot() -> void:
+	var drag0: Vector2 = swipe_of.call() if swipe_of.is_valid() else Vector2.ZERO
+	if drag0 != Vector2.ZERO:   # (a drag to teach: the light is a soft capsule along the whole row)
+		_draw_capsule(drag0)
+		return
 	var fade := clampf(_age / FADE_IN, 0.0, 1.0)
 	var dim := Color(DIM, DIM.a * fade)
 	var r := hole_radius()
@@ -226,6 +247,45 @@ func _draw_spot() -> void:
 	draw_arc(c, r + pulse + 6.0, 0.0, TAU, ARC_POINTS * 4, Color(gold, 0.35 * fade), 8.0, true)
 	draw_arc(c, r + pulse, 0.0, TAU, ARC_POINTS * 4, Color(gold, fade), 4.0, true)
 	_draw_hand(c, r, fade)
+
+
+## The spotlight for a drag (owner, 2 Dec: a tutorial that looks made, not cheap): the farm dims but for a soft-edged
+## capsule from the first thing to the last along `drag`, its gold rim breathing, and the hand drags along it.
+func _draw_capsule(drag: Vector2) -> void:
+	var fade := clampf(_age / FADE_IN, 0.0, 1.0)
+	var r := hole_radius()
+	var a := _hole
+	var b := _hole + drag
+	var gold := UiTheme.color("glow_gold")
+	var pulse := (sin(_age * BOB_SPEED) * 0.5 + 0.5) * RING_PULSE
+	var side := drag.normalized().orthogonal()
+	for ring: Array in [[r + pulse + 6.0, Color(gold, 0.35 * fade), 8.0], [r + pulse, Color(gold, fade), 4.0]]:
+		var rr: float = ring[0]
+		var col: Color = ring[1]
+		var w: float = ring[2]
+		draw_line(a + side * rr, b + side * rr, col, w, true)
+		draw_line(a - side * rr, b - side * rr, col, w, true)
+		var ang := drag.angle()   # (each end's half-circle faces away from the other end)
+		draw_arc(a, rr, ang + PI / 2.0, ang + PI * 1.5, ARC_POINTS * 2, col, w, true)
+		draw_arc(b, rr, ang - PI / 2.0, ang + PI / 2.0, ARC_POINTS * 2, col, w, true)
+	_draw_hand(a, r, fade)
+
+
+## The dim with a capsule cut out (a shader: soft edge, any length), made once and kept under the drawing.
+func _dim_rect() -> ColorRect:
+	var rect := get_node_or_null("Dim") as ColorRect   # not-ui (a node's name)
+	if rect != null:
+		return rect
+	rect = ColorRect.new()
+	rect.name = "Dim"   # not-ui
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	rect.show_behind_parent = true
+	var m := ShaderMaterial.new()
+	m.shader = load(CAPSULE_SHADER) as Shader
+	rect.material = m
+	add_child(rect)
+	return rect
 
 
 ## The hand, its fingertip at the circle's middle, tapping in and out.

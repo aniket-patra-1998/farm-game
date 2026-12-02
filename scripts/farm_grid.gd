@@ -23,6 +23,7 @@ signal collected(uid: int)                         # a building or animal was co
 
 const FIELD_TOOLS := ["plow", "plant", "harvest", "fertilize"]   # not-ui: the tools that go back to the hand
 const ITEM_SPOT := "item:"   # not-ui (spots_of: the things of one id)
+const READY_SPOT := "readyitem:"   # not-ui: the things of one id with something to take now (a collect task)
 const KIND_SPOT := "kind:"   # not-ui (spots_of: the things of one kind, and the homes animals live in)
 const TAP_REACH: Array[Vector2] = [Vector2.ZERO, Vector2(0, 18), Vector2(0, -12), Vector2(16, 0), Vector2(-16, 0)]
 const TAPPABLE_TRIES := 24   # nearest spots tried for one a tap reaches (each a pick against the farm's things)
@@ -788,6 +789,8 @@ func spots_of(kind: String) -> Array[Dictionary]:
 				is_it = Game.feeds.enabled() and Game.feeds.is_hungry(o)
 			"stray":
 				is_it = o.get("stray", false)
+			_ when kind.begins_with(READY_SPOT):   # ("readyitem:chicken": the hens with an egg now)
+				is_it = str(o["id"]) == kind.trim_prefix(READY_SPOT) and Game.is_ready(o)
 			_ when kind.begins_with(KIND_SPOT):   # ("kind:animal": any animal, at large or at home; any tree...)
 				var k := kind.trim_prefix(KIND_SPOT)
 				is_it = Game.kind_of(o) == k or (k == "animal" and Game.is_home(o)

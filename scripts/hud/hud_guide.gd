@@ -13,6 +13,7 @@ const CHAIN := "welcome"             # not-ui
 const POINT_EVERY := 2.5             # seconds between looks for whether the arrow should point again
 const BUBBLE_Z := 101                # above the spotlight (GuideArrow: z 100)
 const WATCH_EVERY := 0.25            # seconds between looks for a panel or sheet opening or closing
+const ROW_REACH := 3.2   # a taught drag reaches this many guide_swipe lengths along the row at most
 const DONE_PANEL := "GuideDone"      # not-ui (node names: tests find them)
 const READY_PANEL := "GuideReady"    # not-ui
 
@@ -25,6 +26,7 @@ var _shown_done := -1    # the step whose Well done card is up (or was: it is no
 var _was_guiding := false
 var _scene := ""         # what was open at the last watch (the book, a sheet, a thing in hand)
 var _pips: HBoxContainer # a pip a step: done, this one, to come
+var _framed := -1       # the step the view last went to (once a step)
 var _high := false       # the bubble moved up (the spotlight fell where it stands)
 
 
@@ -190,6 +192,7 @@ func _point_again() -> void:
 	if guiding() and Game.goals.is_done(KEY) and _shown_done == -1:
 		refresh()   # (a Well done that waited for a panel or a placing to finish)
 		return
+	_frame_step()
 	var arrows := hud.find_children("*", "GuideArrow", true, false)   # not-ui (a class name)
 	if not guiding() or not arrows.is_empty():
 		return
@@ -212,12 +215,29 @@ func _point_again() -> void:
 		return
 	if hud.grid != null and (not hud.grid.placing.is_empty() or hud.grid.carrying_soon != ""):
 		return   # (a thing in hand, or about to be: the arrow would send the player off to the Barn meanwhile)
+	var move := hud.bubble.find_child("Thing_move", true, false) as Control   # not-ui (a node name)
+	if str(current_task().get("do", "")) == "move" and move != null and move.is_visible_in_tree():
+		GuideArrow.point(hud, GuideArrow.at_control(move))   # (the bubble is up: its Move, the thing's own button)
+		return
 	var task := current_task()
 	if not task.is_empty():
 		hud.goals.point_only(task)
 
 
 ## A finger or the mouse down on the farm (a press, a drag or a hold under way): the card waits for it.
+## Once a step, the view goes to what it is about, close (Hay Day's opening: the camera frames each beat).
+func _frame_step() -> void:
+	var step := int(Game.goals.chain_step.get(CHAIN, -1))
+	if step == _framed or not guiding() or not hud.go_to.is_valid() or Game.modal_open:
+		return
+	_framed = step
+	var to := HudGoals.show_of(current_task())
+	var kind := str(to.get("farm", "plowed" if to.has("seeds") else ("grass" if str(to.get("tool", "")) == "plow"
+		else "")))
+	if kind != "":
+		hud.go_to.call(kind)
+
+
 func _busy() -> bool:
 	return Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 
@@ -337,7 +357,41 @@ func _swipe_of() -> Vector2:
 	var step := int(Game.goals.chain_step.get(CHAIN, 0))
 	if step >= steps.size() or not bool((steps[step] as Dictionary).get("swipe", false)):
 		return Vector2.ZERO
-	return Vector2(1.0, 0.5) * UiTheme.size("guide_swipe")
+	var along := _row_drag()
+	return along if along != Vector2.ZERO else Vector2(1.0, 0.5) * UiTheme.size("guide_swipe")
+
+
+## The drag the step teaches, on screen: from the thing the arrow is on to the farthest one of its kind near it
+## (the row of strawberries, the three hens), so the hand and the light follow the real row. ZERO if none.
+func _row_drag() -> Vector2:
+	if hud.grid == null:
+		return Vector2.ZERO
+	var arrows := hud.find_children("*", "GuideArrow", true, false)   # not-ui (a class name)
+	if arrows.is_empty() or not (arrows[0] as GuideArrow).target.is_valid():
+		return Vector2.ZERO
+	var from: Vector2 = (arrows[0] as GuideArrow).target.call()
+	if from == Vector2.INF:
+		return Vector2.ZERO
+	var task := current_task()
+	var to := HudGoals.show_of(task)
+	var kind := str(to.get("farm", "plowed" if to.has("seeds") else ("grass" if str(to.get("tool", "")) == "plow"
+		else "")))
+	if kind == "":
+		return Vector2.ZERO
+	var xf := hud.grid.get_global_transform_with_canvas()
+	var start := Vector2.INF
+	var points: Array[Vector2] = []
+	for s: Dictionary in hud.grid.spots_of(kind):
+		var p: Vector2 = xf * (s["at"] as Vector2)
+		points.append(p)
+		if start == Vector2.INF or p.distance_to(from) < start.distance_to(from):
+			start = p
+	var reach := UiTheme.size("guide_swipe") * ROW_REACH
+	var far := start
+	for p in points:
+		if p.distance_to(start) <= reach and p.distance_to(start) > far.distance_to(start):
+			far = p
+	return far - start
 
 
 func _clear_arrows() -> void:

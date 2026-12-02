@@ -690,7 +690,7 @@ func give(reward: Dictionary) -> void:
 		if not (eggs as Dictionary).is_empty():
 			game.inventory_changed.emit()
 	if reward.has("seeds") and game.crops.has(str(reward["seeds"])):
-		seeds[str(reward["seeds"])] = int(seeds.get(str(reward["seeds"]), 0)) + 1
+		seeds[str(reward["seeds"])] = int(seeds.get(str(reward["seeds"]), 0)) + int(reward.get("seeds_n", 1))
 	if reward.has("unlock_chain") and not unlocked.has(str(reward["unlock_chain"])):
 		unlocked.append(str(reward["unlock_chain"]))
 

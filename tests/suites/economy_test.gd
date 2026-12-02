@@ -378,8 +378,13 @@ func test_64_new_homes_rams_boars_lambs_piglets() -> void:
 	var pen := g.object_at(g.index_of(0, 4))
 	_check(g.buy_and_place("pig_pen", 8, 8), "Pig Pen")
 	var pigs := g.object_at(g.index_of(8, 8))
-	g.buy_and_place("nursery_barn", 4, 6)
-	var nursery := g.object_at(g.index_of(4, 6))
+	var spot := Vector2i(-1, -1)   # (the first free spot it fits: a new farm's crop rows took the old one)
+	for r in g.farm_size:
+		for c in g.farm_size:
+			if spot.x < 0 and g.buildings.can_place("nursery_barn", r, c).ok():
+				spot = Vector2i(r, c)
+	_check(spot.x >= 0 and g.buy_and_place("nursery_barn", spot.x, spot.y), "a Nursery Barn")
+	var nursery := g.object_at(g.index_of(spot.x, spot.y))
 	for id in ["sheep", "sheep", "llama", "alpaca", "ram"]:
 		g.place_somewhere(id)
 	_eq(g.homes.fill_building(int(pen["uid"])), 5, "sheep, llama, alpaca and the ram move in")

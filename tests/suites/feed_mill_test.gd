@@ -10,8 +10,13 @@ func _mill_farm() -> Array:
 	g.objects = g.objects.filter(func(o): return g.kind_of(o) != "animal")
 	g.rebuild_occupancy()
 	_check(g.place_somewhere("chicken_coop"), "a coop first (the mill's need: docs/PROGRESSION.md)")
-	_check(g.buy_and_place("feed_mill", 8, 8), "the mill is placed")
-	return [g, int(g.object_at(g.index_of(8, 8))["uid"])]
+	var at := Vector2i(-1, -1)   # (the first free spot it fits: a new farm's row of crops took the old one)
+	for r in range(8, g.farm_size):
+		for c in g.farm_size:
+			if at.x < 0 and g.buildings.can_place("feed_mill", r, c).ok():
+				at = Vector2i(r, c)
+	_check(at.x >= 0 and g.buy_and_place("feed_mill", at.x, at.y), "the mill is placed")
+	return [g, int(g.object_at(g.index_of(at.x, at.y)).get("uid", -1))]
 
 
 func test_179_every_feed_recipe_is_made_of_real_crops_and_feeds() -> void:

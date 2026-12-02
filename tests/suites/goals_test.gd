@@ -386,6 +386,9 @@ func test_514_a_job_waits_for_what_it_needs() -> void:
 	g.goals.load_data()
 	g.goals.reset()
 	g.add_xp(g.xp_for_level(12))
+	for o in g.objects.duplicate():   # (a new farm's Apple Tree: this asks about a farm with none)
+		if g.kind_of(o) == "tree":
+			g.remove_object(o)
 	_eq(g.goals.pick_candidates("@tree_owned"), [], "no tree, no tree to pick")
 	_check(g.place_somewhere("apple_tree"), "an apple tree on the farm")
 	_eq(g.goals.pick_candidates("@tree_owned"), ["apple_tree"], "the farm's own tree")

@@ -5,6 +5,16 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Main, 2 Dec (late night, 5): the guided start, made properly (owner's pick A, "the first ten minutes")
+- A new farm: a row of 6 ripe Strawberries (`GameState.STARTER_ROW`), 4 plowed plots under it, three hens with eggs,
+  an Apple Tree full of fruit (`STARTER_TREE`). The Welcome chain is 10 beats teaching the drags: harvest the row,
+  plant Starter Seeds from a plot (4 given: reward `seeds_n`), collect the hens, the tree, plow, the Barn, the Hay
+  Bale and its own Move button, a harvest by yourself, level 3 and the left buttons.
+- Spotlight on the first eight beats; a taught drag lights a soft capsule along the real row (capsule_dim.gdshader,
+  `HudGuide._row_drag`) with the hand dragging along it; the view frames each beat once (`HudGuide._frame_step`).
+- Collect tasks point at a thing that is ready (`FarmGrid.READY_SPOT`); quest tiles widen to their longest word.
+- Not done from the design: the just-in-time tips and "Replay the tutorial".
+
 ## Main, 2 Dec (late night, 4): story chains 4-6 steps; quest pay grows with the farm
 - maple_orchard, clover_bees and hazel_baker gained a step each (now 4); every chain is 4-6 (welcome is the guided
   start, 13).

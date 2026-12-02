@@ -412,8 +412,12 @@ func task_tile(task: Dictionary, at: Array) -> Control:
 	var have := mini(int(at[0]), int(at[1]))
 	var need := int(at[1])
 	var done := have >= need
-	var w := UiTheme.size("goal_tile_width")
 	var pad := UiTheme.size("card_pad")
+	var w := UiTheme.size("goal_tile_width")
+	var font := UiTheme.bold()   # (the bolder face: a little wider, so a word that fits here fits as drawn)
+	for word in task_words(task).split(" "):   # (wide enough for its longest word whole at this text size)
+		w = maxf(w, font.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, BookPanel.font_px(UiTheme.CAPTION)).x
+			+ pad * 3.0)
 	var tile := Button.new()
 	tile.focus_mode = Control.FOCUS_NONE
 	var sb := UiKit.card_box("card_face")
@@ -531,6 +535,8 @@ static func show_of(task: Dictionary) -> Dictionary:
 				if Game.name_of(what) == "":
 					return {}
 				kind = FarmGrid.ITEM_SPOT + what
+				if str(task.get("do", "")) == "collect":   # (to collect: one with something to take, else the nearest)
+					kind = FarmGrid.READY_SPOT + what
 			return {"farm": kind}
 		"tool":
 			return {"tool": part[1] if part.size() > 1 else ""}
@@ -590,6 +596,10 @@ func show_me(task: Dictionary) -> void:
 		var kind := str(to["farm"])
 		if _point_farm(kind, ""):
 			return
+		if kind.begins_with(FarmGrid.READY_SPOT):   # (none ready: the nearest, and when it will have something)
+			kind = FarmGrid.ITEM_SPOT + kind.trim_prefix(FarmGrid.READY_SPOT)
+			if _point_farm(kind, ""):
+				return
 		# Nothing of that kind on the farm yet: the step before it, so Show me never does nothing (28 Nov).
 		if kind == "ripe":   # (nothing ripe: what is growing, else plant, else plow)
 			if not _point_farm("growing", ""):
@@ -638,6 +648,8 @@ func point_only(task: Dictionary) -> bool:
 		var right_seed := crop == "" or hud.grid.selected_crop == crop   # (another seed in hand: pick this one first)
 		if hud.grid.tool == "plant" and right_seed and _point_near("plowed"):
 			return true
+		if hud.grid.tool == "hand" and _point_near("plowed"):   # (a tap on a plowed plot opens the seeds)
+			return true
 		button = hud.tools.buttons.get("plant" if _has_spot("plowed") else "plow")
 	elif to.has("building"):
 		if _point_near(FarmGrid.ITEM_SPOT + str(Game.object_by_uid(int(to["building"])).get("id", ""))):
@@ -647,6 +659,9 @@ func point_only(task: Dictionary) -> bool:
 	elif to.has("farm"):
 		var kind := str(to["farm"])
 		if _point_near(kind):
+			return true
+		if kind.begins_with(FarmGrid.READY_SPOT) and _point_near(FarmGrid.ITEM_SPOT + kind.trim_prefix(
+				FarmGrid.READY_SPOT)):
 			return true
 		if kind == "ripe" and _point_near("growing"):
 			return true

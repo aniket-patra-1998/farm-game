@@ -281,6 +281,7 @@ func test_97_taps_land_on_what_is_drawn_and_it_reacts() -> void:
 	Game.objects.append(cow)
 	Game.objects.append(dairy)
 	Game.rebuild_occupancy()
+	Game.player.guide_skipped = true   # (the guided start frames its steps: these taps measure the view as it is)
 	var main := MAIN_SCENE.instantiate()
 	add_child(main)
 	await get_tree().process_frame

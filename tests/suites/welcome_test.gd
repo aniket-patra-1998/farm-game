@@ -72,16 +72,14 @@ func test_502_barleys_chicken_and_the_first_apple_tree_come_ready() -> void:
 	_check(g.storage.place_from_storage(g.storage.stored.size() - 1, spot.x, spot.y), "and placed")
 	var placed: Dictionary = g.objects[g.objects.size() - 1]
 	_check(g.is_ready(placed), "its first egg is ready at once")
-	# The Welcome step that buys the first tree marks it ready.
-	g.goals.chain_step = {WELCOME: _step_with(g, "apple_tree")}
-	g.goals.progress.erase("chain:" + WELCOME)
+	# The starter Apple Tree is full of fruit for the guided start (owner, 2 Dec); one bought later grows as usual.
+	var trees: Array = g.objects.filter(func(o: Dictionary) -> bool: return str(o["id"]) == "apple_tree")
+	_check(trees.size() == 1 and g.is_ready(trees[0]), "the starter Apple Tree is full of fruit")
 	g.add_coins(1000)
 	g.xp = 200
 	var at := _free_spot(g, "apple_tree")
-	_check(g.buy_and_place("apple_tree", at.x, at.y), "the Apple Tree is bought")
-	_check(g.is_ready(g.objects[g.objects.size() - 1]), "its first fruit is ready at once")
-	_check(g.buy_and_place("apple_tree", _free_spot(g, "apple_tree").x, _free_spot(g, "apple_tree").y), "a second")
-	_check(not g.is_ready(g.objects[g.objects.size() - 1]), "a later tree grows as usual")
+	_check(g.buy_and_place("apple_tree", at.x, at.y), "another Apple Tree is bought")
+	_check(not g.is_ready(g.objects[g.objects.size() - 1]), "a bought tree grows as usual")
 	_done(g)
 
 
@@ -105,8 +103,6 @@ func test_503_the_bot_finishes_the_welcome_chain_in_the_first_hour() -> void:
 	sorted.sort()
 	_check(at == sorted, "one after another")
 	_check(int(hour["first_harvest"]) >= 0 and int(hour["first_harvest"]) <= 2, "the first harvest in minutes 0-2")
-	_check(int(hour["first_buy"]) >= 0 and at.size() > 4 and int(hour["first_buy"]) <= int(at[4]),
-		"the first purchase is the Apple Tree step's (minute %d)" % hour["first_buy"])
 	_check(int(hour["minute_of_level"].get(3, 99)) <= 60, "level 3 within the hour")
 	_check(int(hour["project_open"].get("tractor", 99)) <= 30, "the broken Tractor project open by minute 30 (%s)"
 		% [hour["project_open"]])
@@ -122,18 +118,18 @@ func test_504_a_new_farm_sees_the_buttons_as_goals_need_them() -> void:
 	for b: String in rules:
 		_check(not g.goals.shows(b), "%s waits on a new farm" % b)
 	_check(g.goals.reveal_now().is_empty(), "nothing shines at minute zero")
-	# Maple's second step asks to plow and plant: those tools appear, once, and stay.
-	g.goals.chain_step = {WELCOME: 1}
+	# Maple's planting step: Plant appears; her plowing step: the hoe. Once, and they stay.
+	g.goals.chain_step = {WELCOME: _step_doing(g, "plant")}
 	var fresh := g.goals.reveal_now()
-	_check(fresh.has("tool:plow") and fresh.has("tool:plant") and not fresh.has("menu:MARKET"), "%s appear" % [fresh])
-	g.goals.chain_step = {WELCOME: _step_with(g, "apple_tree")}
-	_check(Array(g.goals.reveal_now()) == ["menu:MARKET"], "the Market appears with the Apple Tree step")
+	_check(fresh.has("tool:plant") and not fresh.has("menu:MARKET"), "%s appear" % [fresh])
+	g.goals.chain_step = {WELCOME: _step_doing(g, "plow")}
+	_check(Array(g.goals.reveal_now()) == ["tool:plow"], "the hoe appears with the plowing step")
 	g.goals.chain_step = {WELCOME: 0}
-	_check(g.goals.shows("tool:plow") and g.goals.shows("menu:MARKET"), "a shown button stays")
+	_check(g.goals.shows("tool:plow") and g.goals.shows("tool:plant"), "a shown button stays")
 	var saved := {}
 	g.goals.save_to(saved)
 	g.goals.load_from(saved)
-	_check(g.goals.shows("menu:MARKET") and not g.goals.shows("menu:RIBBONS"), "what was shown is saved")
+	_check(g.goals.shows("tool:plow") and not g.goals.shows("menu:RIBBONS"), "what was shown is saved")
 	# Something in the inbox (Barley's chicken) shows the inbox; a level shows the rest.
 	g.goals.give({"place": "chicken", "ready": true})
 	_check(g.goals.shows("menu:INBOX"), "the inbox shows while a gift waits in it")
@@ -162,7 +158,7 @@ func test_505_the_hud_hides_what_waits_and_shines_what_appears() -> void:
 	var plow: Button = hud.tools.buttons["plow"]
 	_check(not market.visible and not plow.visible, "the Market and the hoe wait")
 	_check((hud.tools.buttons["harvest"] as Button).visible, "Harvest is there for Maple's first step")
-	Game.goals.chain_step = {WELCOME: 1}
+	Game.goals.chain_step = {WELCOME: _step_doing(Game, "plow")}
 	Game.goals_changed.emit()
 	_check(plow.visible and not market.visible, "the hoe appears with the step that plows")
 	await get_tree().process_frame
@@ -195,15 +191,6 @@ func _free_spot(g: GameState, id: String) -> Vector2i:
 			if g.can_place(id, r, c):
 				return Vector2i(r, c)
 	return Vector2i(-1, -1)
-
-
-func _step_with(g: GameState, what: String) -> int:
-	var steps: Array = g.goals.chain_of(WELCOME)["steps"]
-	for s in steps.size():
-		for t: Dictionary in steps[s]["tasks"]:
-			if str(t.get("what", "")) == what:
-				return s
-	return -1
 
 
 func test_522_the_broken_tractor_project_opens_at_level_2_and_its_first_harvest_brings_a_find() -> void:
@@ -276,7 +263,7 @@ func test_668_the_guided_start_runs_a_step_at_a_time_with_real_taps() -> void:
 	_check(not hud.ads.gift.visible, "no ads while it guides")
 	await get_tree().create_timer(HudGuide.POINT_EVERY + 0.3).timeout
 	_check(not hud.find_children("*", "GuideArrow", true, false).is_empty(), "the arrow points by itself")
-	Game.record("harvest", "strawberries", 2)   # (the step's work)
+	Game.record("harvest", "strawberries", GameState.STARTER_ROW)   # (the step's work: the row)
 	await get_tree().create_timer(0.6).timeout
 	_check(hud.book.visible and hud.book.find_child(HudGuide.DONE_PANEL, true, false) != null, "Well done opens")
 	var next := hud.book.find_child("GuideNext", true, false) as Control
@@ -324,3 +311,12 @@ func test_672_the_guided_start_can_be_skipped() -> void:
 	_check(Game.player.guide_skipped, "and it stays skipped after a reload")
 	main.queue_free()
 	await get_tree().process_frame
+
+
+func _step_doing(g: GameState, verb: String) -> int:
+	var steps: Array = g.goals.chain_of(WELCOME)["steps"]
+	for s in steps.size():
+		for t: Dictionary in steps[s]["tasks"]:
+			if str(t.get("do", "")) == verb:
+				return s
+	return -1
