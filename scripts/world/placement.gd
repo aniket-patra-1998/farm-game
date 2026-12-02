@@ -278,9 +278,20 @@ func input(event: InputEvent) -> void:
 				"-%d" % int(Game.item_data(state["item"])["cost"]),
 				"cost"
 			)
-		cancel()
+		if uid == -1 and from_storage < 0 and keeps_placing(str(state["item"])):
+			# Another stays in hand (owner's pick, 2 Dec, FarmVille's way: hay bales, flowers, lamps one after
+			# another); each is paid as it lands, and Done or a tap on the bar's cancel puts it away.
+			grid.placing_changed.emit(tr("PLACE_ANOTHER") % Game.name_of(str(state["item"])))
+			grid.queue_redraw()
+		else:
+			cancel()
 	else:
 		_refuse("")
+
+
+## Whether a bought `item` stays in hand after it lands: a decoration that can still be bought (coins, limits).
+static func keeps_placing(item: String) -> bool:
+	return str(Game.item_data(item).get("kind", "")) == "decor" and Game.buildings.can_buy(item).ok()
 
 
 ## Something lifted off the farm, or taken out of the Barn, has somewhere to go back to; a purchase doesn't (it

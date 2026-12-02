@@ -40,6 +40,7 @@ var hud: FarmHud
 var page := ""              # "" the front page, else a page of PAGES
 var section := ""           # the rail's pick ("" all)
 var can_buy_only := false
+var last_page := ""         # the page last looked at (the Market opens on it again)
 var query := ""             # what the search field holds ("" not searching)
 var field: LineEdit         # the search field (every page, the whole Market)
 var _index: SearchIndex
@@ -86,7 +87,7 @@ func is_open() -> bool:
 func open(to := "") -> void:
 	section = ""
 	can_buy_only = false
-	page = page_of(to) if to != "" else ""
+	page = page_of(to) if to != "" else last_page   # (Hay Day's shop: it opens where you left it; Back: the tiles)
 	query = ""
 	_close_detail()
 	hud.close_panels()
@@ -97,6 +98,23 @@ func open(to := "") -> void:
 	if to != "" and page_of(to) != to:   # (asked for a thing, a goal's Go: its card scrolled to and lit)
 		_spot_later(to)
 	Feedback.moment("tap")
+
+
+## Back: the detail card first, then a page back to the tiles, then the stall. Whether it was open.
+func back() -> bool:
+	if not is_open():
+		return false
+	if _detail != null:
+		_close_detail()
+	elif query != "":
+		search("")
+	elif page != "":
+		page = ""
+		section = ""
+		_fill()
+	else:
+		close()
+	return true
 
 
 func close() -> void:
@@ -207,6 +225,8 @@ func _fill() -> void:
 	top.add_child(shut)
 	_body.add_child(top)
 	_cards = {}
+	if page != GEMS:
+		last_page = page
 	if query != "":
 		_results()
 	elif page == "":

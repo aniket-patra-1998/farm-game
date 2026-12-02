@@ -5,6 +5,24 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Main, 2 Dec (late night, 2): fewer taps, second pass
+- Feeding: one-tap Feed (the best feed it likes, the effect last picked), "Feed all N hungry" with a farmhand, the
+  full choice folded under "Choose another feed" (HudFeed).
+- Crafting: tapping a recipe that can be made makes it (Township's); one that can't shows what it needs with Get.
+- The Market opens on the page last looked at (`MarketStall.last_page`); Back goes to the tiles.
+- Words that still sent players to the Store tool now say "tap it and press Store".
+
+## Main, 2 Dec (late night): fewer taps (owner's picks, the "fewer taps" page)
+- Back (Android's, Escape): `FarmHud.go_back` closes the top thing a press (card, daily board, away card, hub,
+  quests, Market page by page, panel, sheet, placing, tool); on the bare farm a second Back within 2 s leaves
+  (`Main._back`; `application/config/quit_on_go_back` off).
+- The hand drags: from a ripe crop it harvests (hand is a swipe tool), from a ready thing it collects every ready
+  thing crossed (`FarmGrid._gathering`).
+- A bought decoration stays in hand (`Placement.keeps_placing`); taking goods out starts the same recipe again
+  (Balance `crafting.repeat`); a field tool idle for `input.tool_rest` s, or tapped on a thing, gives back the hand.
+- The tap bubble carries Move, Turn, Store, Sell (asks once), and Clear plot on a plot; the bottom bar is five tools.
+- The daily board waits for the away card. Tests 689, 690.
+
 ## Loading pictures (2 Dec, branch loading-screens; owner: all three, random, each with its own life)
 - The loading cover (`LoadingCover`) shows a picture now, not a green page: the app icon's farm drawn wide, at
   dusk, dawn or night (`art/loading/*.png`, `tools/make_loading_art.py`, which reuses `tools/make_app_icon.py`;

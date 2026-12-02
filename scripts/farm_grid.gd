@@ -21,6 +21,7 @@ signal plants_popped(index: int, crop_id: String)  # a plot was harvested: its p
 signal collected(uid: int)                         # a building or animal was collected from
 
 
+const FIELD_TOOLS := ["plow", "plant", "harvest", "fertilize"]   # not-ui: the tools that go back to the hand
 const ITEM_SPOT := "item:"   # not-ui (spots_of: the things of one id)
 const KIND_SPOT := "kind:"   # not-ui (spots_of: the things of one kind, and the homes animals live in)
 const TAP_REACH: Array[Vector2] = [Vector2.ZERO, Vector2(0, 18), Vector2(0, -12), Vector2(16, 0), Vector2(-16, 0)]
@@ -122,6 +123,9 @@ var _press_msec := 0         # when the finger went down
 var _hold_spent := false     # this press has already tried to lift something
 var _pressing := false
 var _swiping := false        # this press farms every plot the finger crosses (a swipe tool, Balance `input.*`)
+var _gathering := false      # this press, by hand on a ready thing, collects every ready thing the finger crosses
+var _gathered := {}          # things this gathering drag has already collected (uid -> true)
+var _tool_used := 0          # when the tool in hand was last picked or used (msec)
 var _swiped := {}            # plots this swipe has already worked (index -> true)
 var _swipe_at := Vector2.ZERO   # where the swipe's finger was last seen (the path since is walked, no plot skipped)
 var _find_at := Vector2.INF  # where the last find was said, when, and how many were said there together
@@ -271,7 +275,16 @@ func redraw_world() -> void:
 
 
 
+## The hand back in hand (a field tool left idle, or tapped on a thing it can't work): the bar says so too.
+func back_to_hand() -> void:
+	if tool == "hand":
+		return
+	set_tool("hand", "")
+	tool_changed.emit("hand")
+
+
 func set_tool(tool_name: String, crop_id: String) -> void:
+	_tool_used = Time.get_ticks_msec()
 	tool = tool_name
 	selected_crop = crop_id
 	if tool_name == "plant":
@@ -623,6 +636,7 @@ func draw_plants_on(ci: CanvasItem, i: int) -> void:
 func cancel_paint() -> void:
 	_dragged = true
 	_swiping = false
+	_gathering = false
 	_touch_tile = -1
 
 
@@ -630,12 +644,12 @@ func cancel_paint() -> void:
 
 ## True once the current press has moved far enough to count as a drag on the farm.
 func is_dragging() -> bool:
-	return _pressing and _dragged and _press_on_farm and not _swiping
+	return _pressing and _dragged and _press_on_farm and not _swiping and not _gathering
 
 
 ## Whether the current press is farming plot after plot (the view stays put).
 func is_swiping() -> bool:
-	return _pressing and _swiping
+	return _pressing and (_swiping or _gathering)
 
 
 
@@ -669,6 +683,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			# Swipe to farm (our own touch, Balance `input.swipe_farm`): only from a plot the tool would work, so a
 			# drag anywhere else still pans.
 			_swiping = _touch_tile >= 0 and Balance.i("input.swipe_farm") == 1 and would_act(_touch_tile)
+			# The hand drags (owner's pick, 2 Dec, Hay Day's way): from a ready animal, tree or building, a drag
+			# collects every ready thing it crosses; from a ripe crop it harvests (the hand is a swipe tool).
+			_gathering = _press_on_farm and not _swiping and tool == "hand" and ready_under(touch.position) >= 0
+			_gathered.clear()
 			_swiped.clear()
 			_swipe_count = 0
 			_swipe_spent = false
@@ -680,17 +698,46 @@ func _unhandled_input(event: InputEvent) -> void:
 				_apply_at(touch.position)
 			_pressing = false
 			_swiping = false
+			_gathering = false
 			_touch_tile = -1
 	elif event is InputEventScreenDrag:
 		var drag := event as InputEventScreenDrag
 		if _pressing and drag.index == 0 and drag.position.distance_to(_press_pos) > DRAG_THRESHOLD:
 			if not _dragged and _swiping:
 				_swipe_over(_press_pos)   # (the plot it started on counts too)
+			if not _dragged and _gathering:
+				_gather_over(_press_pos)
 			_dragged = true
 			_touch_tile = -1
 		if _pressing and _swiping and _dragged and drag.index == 0:
 			_swipe_along(_swipe_at, drag.position)
 			_swipe_at = drag.position
+		if _pressing and _gathering and _dragged and drag.index == 0:
+			var step := maxf(SWIPE_STEP_MIN, TILE_H * get_canvas_transform().get_scale().y * 0.4)
+			var n := maxi(1, ceili(_swipe_at.distance_to(drag.position) / step))
+			for k in range(1, n + 1):
+				_gather_over(_swipe_at.lerp(drag.position, k / float(n)))
+			_swipe_at = drag.position
+
+
+## The ready thing (an animal, a tree, a building with something to take) under `screen_pos`, or -1.
+func ready_under(screen_pos: Vector2) -> int:
+	if not picker.is_valid():
+		return -1
+	var uid := int(picker.call(screen_pos))
+	var o := Game.object_by_uid(uid)
+	if o.is_empty() or GameState.NEVER_READY.has(Game.kind_of(o)) or not Game.is_ready(o):
+		return -1
+	return uid
+
+
+## A gathering drag over `screen_pos`: the ready thing there is collected, once a drag.
+func _gather_over(screen_pos: Vector2) -> void:
+	var uid := ready_under(screen_pos)
+	if uid < 0 or _gathered.has(uid):
+		return
+	_gathered[uid] = true
+	_act_on_object(Game.object_by_uid(uid), false)
 
 
 ## Swipe to farm (our own touch): every plot on the path from `from` to `to` on screen, walked in steps of
@@ -881,6 +928,12 @@ func plot_under(screen_pos: Vector2) -> int:
 ## it lifts off, follows the finger, and lets go where you release: onto the grass, into a home that takes it
 ## (a vehicle into the Garage, an animal into its pen), or the Barn. Release it where it was to put it back.
 func _process(_delta: float) -> void:
+	# A field tool left with nothing done for a while goes back to the hand (owner's pick, 2 Dec).
+	if FIELD_TOOLS.has(tool) and not _pressing and Game.player.queue.is_empty() and Balance.f("input.tool_rest") > 0.0 \
+			and Time.get_ticks_msec() - _tool_used > int(Balance.f("input.tool_rest") * 1000.0):
+		back_to_hand()
+	if _pressing:
+		_tool_used = Time.get_ticks_msec()
 	if not _pressing or _dragged or _hold_spent or not _press_on_farm or not placing.is_empty():
 		return
 	if Time.get_ticks_msec() - _press_msec < int(HOLD_TO_LIFT * 1000.0):
@@ -1570,6 +1623,8 @@ func offers_repair(obj: Dictionary) -> bool:
 func _act_on_object(obj: Dictionary, loud: bool) -> void:
 	var uid := int(obj["uid"])
 	var kind := Game.kind_of(obj)
+	if loud and FIELD_TOOLS.has(tool):   # (a field tool on a thing: the hand comes back and does it, FarmVille 2's way)
+		back_to_hand()
 	if tool == "sell" and loud:
 		_try_sell(obj)
 		return
@@ -1665,6 +1720,18 @@ func _act_on_object(obj: Dictionary, loud: bool) -> void:
 
 
 ## Sell needs two taps on the same thing, so a stray tap can't sell a building.
+## Sell from the thing's bubble: the same ask-again rule as the tool.
+func try_sell(obj: Dictionary) -> void:
+	_sell_pending = int(obj["uid"])   # (the bubble's Sell is the first tap: one more on it, or here, sells)
+	_sell_pending_until = Time.get_ticks_msec() + SELL_CONFIRM_MS
+	_try_sell(obj)
+
+
+## Clear from a plot's bubble.
+func try_clear(i: int) -> void:
+	_try_clear(i)
+
+
 func _try_sell(obj: Dictionary) -> void:
 	var uid := int(obj["uid"])
 	if not Game.can_sell(obj):
@@ -1720,10 +1787,10 @@ func _explain(i: int, ph: GameState.Phase) -> void:
 		GameState.Phase.GROWING:
 			var crop: Dictionary = Game.crops[Game.field.crop_at(i)]
 			tapped_info.emit(center_of(i) + Vector2(0, -BUBBLE_LIFT), str(crop["name"]),
-				tr("BUBBLE_READY_IN") % format_duration(Game.field.seconds_until_ripe(i)), -1)
+				tr("BUBBLE_READY_IN") % format_duration(Game.field.seconds_until_ripe(i)), -2 - i)
 		GameState.Phase.WITHERED:
 			tapped_info.emit(center_of(i) + Vector2(0, -BUBBLE_LIFT), str(Game.crops[Game.field.crop_at(i)]["name"]),
-				tr("BUBBLE_WITHERED"), -1)
+				tr("BUBBLE_WITHERED"), -2 - i)
 
 
 

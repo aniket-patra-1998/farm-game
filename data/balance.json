@@ -115,6 +115,10 @@
   }
  },
  "crafting": {
+  "repeat": {
+   "v": 1,
+   "note": "1: taking finished goods out of a building starts the same recipes again when it has what they need (Township's repeat: owner's pick, 2 Dec); 0: each is started by hand"
+  },
   "bushel_chance": {
    "v": 0.3,
    "note": "a harvest drops a bushel of its crop, once you own a crafting building (0.2 to 0.3, 20 Nov: with two slots the Bakery waited on bushels, 18 to 20 days to pay back)"
@@ -921,8 +925,13 @@
    "v": 1,
    "note": "1 swipe to farm on (our own touch, not FarmVille 2009, which farmed one click a plot and left many plots at once to the vehicles): a one-finger drag with a swipe tool works every plot it crosses; 0 off: every drag pans"
   },
+  "tool_rest": {
+   "v": 4.0,
+   "note": "seconds a field tool (plow, plant, harvest, fertilize) stays in hand with nothing done before the hand comes back (owner's pick, 2 Dec); 0 never"
+  },
   "swipe_tools": {
    "v": [
+    "hand",
     "plow",
     "plant",
     "harvest",

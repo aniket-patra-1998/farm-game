@@ -128,7 +128,7 @@ func test_669_a_player_who_only_follows_the_arrow_finishes_the_guided_start() ->
 			await get_tree().create_timer(0.5).timeout
 			continue
 		if hud.stall_up():   # (the Market: its card, then its Buy)
-			await get_tree().create_timer(0.3).timeout   # (a card scrolled into view settles)
+			await get_tree().create_timer(HudGuide.POINT_EVERY + 0.3).timeout   # (the guide looks again, then points)
 			if hud.find_children("*", "GuideArrow", true, false).size() > 0:
 				target = (hud.find_children("*", "GuideArrow", true, false)[0] as GuideArrow).target.call()
 			if target != Vector2.INF and view.has_point(target):
@@ -250,6 +250,9 @@ func _play_days(days: int, hud: FarmHud, grid: FarmGrid, cam: FarmCamera, view: 
 			continue
 		if not grid.placing.is_empty():
 			await _place(grid, cam)
+			continue
+		if bool(cam.get("_going")):   # (the view still on its way to what Show me found: a player waits for it)
+			await get_tree().create_timer(0.3).timeout
 			continue
 		if target != Vector2.INF:
 			if not view.grow(-20).has_point(target):

@@ -301,6 +301,7 @@ func finish_crafts(uid: int) -> int:
 	var goods_made := 0
 	var rich_made := 0                      # rich feed, to the Barn
 	var supplies_made: Array[String] = []   # Animal Feed, to the young ones' supplies: said by its own name
+	var finished: Array[String] = []        # the recipes taken out, in order (each may start again)
 	for slot in obj.get("slots", []):
 		if game.now() >= int(slot["done"]):
 			var rid: String = slot["r"]
@@ -315,6 +316,7 @@ func finish_crafts(uid: int) -> int:
 				goods[rid] = int(goods.get(rid, 0)) + 1
 				goods_made += 1
 			crafted[rid] = int(crafted.get(rid, 0)) + 1
+			finished.append(rid)
 			game.add_xp(_recipe(rid).xp())
 			game.record("craft", rid)
 			if recipe_stars(rid) > before:
@@ -329,6 +331,13 @@ func finish_crafts(uid: int) -> int:
 		game.message.emit(tr("FINISHED_FEED"))
 	for supply in supplies_made:
 		game.message.emit(tr("FINISHED_SUPPLY") % supply)
+	if n > 0 and Balance.i("crafting.repeat") == 1:   # (owner's pick, 2 Dec, Township's repeat: the same again)
+		var again: Array[String] = []
+		for rid in finished:
+			if start_craft(uid, rid) and not again.has(_recipe(rid).name):
+				again.append(_recipe(rid).name)
+		if not again.is_empty():
+			game.message.emit(tr("CRAFT_AGAIN") % ", ".join(again))
 	if n > 0:
 		game.inventory_changed.emit()
 		game.objects_updated(uid)
