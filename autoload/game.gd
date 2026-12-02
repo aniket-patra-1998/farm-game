@@ -40,6 +40,10 @@ enum Tutorial { HARVEST, PLOW, PLANT, DONE }
 
 const MAILBOX := "mailbox"   # not-ui (an item id: the inbox on the farm)
 const MAILBOX_SPOT := Vector2i(4, 0)   # its row and column on a new farm
+const WRECK := "wreck"   # not-ui: on the old Tractor a new farm starts with, broken until its project is done
+const WRECK_ID := "tractor"   # not-ui (the old Tractor's item id)
+const WRECK_PROJECT := "tractor"   # not-ui (the project that rebuilds it, data/goals.json "projects")
+const WRECK_SPOT := Vector2i(2, 6)   # in the yard between the farmhouse and the barn
 const DAY_MARKER_SHIFT := 2 * 86400   # a clock step back from which day markers move with it (day_moved_back)
 const WET: Array[String] = ["rain", "storm"]               # the weather that waters the fields
 const FALLING: Array[String] = ["rain", "storm", "snow"]   # the weather the forecast speaks of
@@ -370,6 +374,7 @@ func _exit_tree() -> void:
 	finish_saving()   # (a save still being written on its thread when the game quits: done before the engine goes)
 	ItemIcons.release_statics()
 	UiSvg.release_statics()
+	UiIcon.release_statics()
 	UiKit.release_statics()
 	CardFace.release_statics()
 	BuildingFill.release_statics()
@@ -1564,6 +1569,8 @@ func _new_game() -> void:
 	_add_starter_object("barn", 0, 8, {"broken": true})
 	_add_starter_object(MAILBOX, MAILBOX_SPOT.x, MAILBOX_SPOT.y)
 	_add_starter_object("farm_stand", 4, 1)
+	if starter_scenery:   # (a new player's farm: rule tests start on an open one)
+		_add_starter_object(WRECK_ID, WRECK_SPOT.x, WRECK_SPOT.y, {WRECK: true})
 	# The animals have their first collect waiting, so the first session also teaches collecting (a starter
 	# animal placed with a fresh timer stood a whole cycle, a day or more, before its first tap).
 	_add_starter_object("chicken", 9, 2, ready_now("chicken"))
@@ -1581,6 +1588,36 @@ func _new_game() -> void:
 	fertilizer_bags = 0
 	rebuild_occupancy()
 	save_game()
+
+
+## The old Tractor on a farm whose rebuild is not done and that has none (a farm begun before 2 Dec): at its spot
+## when that is free. Whether it was put there.
+func restore_wreck() -> bool:
+	if not starter_scenery or goals.projects_done.has(WRECK_PROJECT) or wreck_uid() >= 0:
+		return false
+	if not buildings.can_place(WRECK_ID, WRECK_SPOT.x, WRECK_SPOT.y).ok():
+		return false
+	_add_starter_object(WRECK_ID, WRECK_SPOT.x, WRECK_SPOT.y, {WRECK: true})
+	return true
+
+
+## The old Tractor's uid on the farm, or -1.
+func wreck_uid() -> int:
+	for o in objects:
+		if o.get(WRECK, false):
+			return int(o["uid"])
+	return -1
+
+
+## The old Tractor running again where it stands (its project done): whether there was one to mend.
+func mend_wreck() -> bool:
+	var o := object_by_uid(wreck_uid())
+	if o.is_empty():
+		return false
+	o.erase(WRECK)
+	vehicles.on_vehicle_bought()   # (its fuel, as a new one gets)
+	objects_updated(int(o["uid"]))
+	return true
 
 
 ## A farm that lost its mailbox (it could be sold before 28 Nov) gets it back after a load: at its own spot

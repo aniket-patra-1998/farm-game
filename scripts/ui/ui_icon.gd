@@ -564,3 +564,8 @@ func _draw_menu(light: Color) -> void:
 			_shape(teeth, UiTheme.color("metal").darkened(0.15))
 			_shape(_ring(0, 0, 0.3), light, false, false)
 			draw_arc(_c, _r * 0.3, 0.0, TAU, ROUND, UiTheme.color("icon_outline"), maxf(1.2, _s * 0.05), true)
+
+
+## Lets go of the glow's image at exit (Game: nothing held by a static outlives the renderer).
+static func release_statics() -> void:
+	_glow_tex = null

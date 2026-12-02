@@ -240,6 +240,16 @@ func show_recipe(about: VBoxContainer, uid: int, o: Dictionary) -> void:
 		var have := int(Game.crafting.bushels.get(c, 0))
 		need.append([c, "%d/%d" % [have, int(r.inputs()[c])], have < int(r.inputs()[c])])   # not-ui (have of need)
 	about.add_child(UiKit.count_row(need))
+	var gets := HFlowContainer.new()   # (each input short, with where it is had: its seeds, the building making it)
+	gets.add_theme_constant_override("h_separation", int(UiTheme.size("hud_gap")))
+	for c: String in r.inputs():
+		if int(Game.crafting.bushels.get(c, 0)) < int(r.inputs()[c]):
+			var go := UiKit.quiet_button(tr("CRAFT_GET") % Game.name_of(c) if Game.name_of(c) != ""
+				else tr("CRAFT_GET") % str(Game.crops.get(c, {}).get("name", c)), BookPanel.font_px(UiTheme.BODY))
+			go.pressed.connect(func() -> void: hud.get_thing(c))
+			gets.add_child(go)
+	if gets.get_child_count() > 0:
+		about.add_child(gets)
 	var row := HFlowContainer.new()
 	row.add_theme_constant_override("h_separation", int(UiTheme.size("hud_gap")))
 	about.add_child(row)

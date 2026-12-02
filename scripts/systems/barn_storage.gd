@@ -75,7 +75,9 @@ func repair_barn() -> bool:
 	var it := game.item_data("barn")
 	game.add_coins(int(it.get("repair_coins", 0)))
 	game.add_xp(int(it.get("repair_xp", 0)))
-	game.message.emit(tr("THE_BARN_IS_FIXED_USE_THE"))
+	game.tell({"big": true, "picture": "barn", "title": tr("MOMENT_FIXED") % game.name_of("barn"),
+		"words": tr("THE_BARN_IS_FIXED_USE_THE"),
+		"gains": {"coins": int(it.get("repair_coins", 0)), "xp": int(it.get("repair_xp", 0))}})
 	game.record("repair", "barn")
 	game.inventory_changed.emit()
 	game.objects_updated(int(b["uid"]))

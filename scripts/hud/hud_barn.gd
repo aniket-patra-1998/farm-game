@@ -79,8 +79,9 @@ func build_barn_repair(content: VBoxContainer) -> void:
 	fix.name = "RepairBarn"   # not-ui (a node's name: the guided start points at it)
 	fix.disabled = not Game.storage.can_repair_barn()
 	fix.pressed.connect(func() -> void:
-		if Game.storage.repair_barn():
-			hud.close_panels())   # (the Barn swells up mended on the farm: see it, not the panel)
+		if Game.storage.can_repair_barn():
+			hud.close_panels()   # (first: the Barn swells up mended on the farm, and its card says what it gave)
+			Game.storage.repair_barn())
 	content.add_child(fix)
 
 

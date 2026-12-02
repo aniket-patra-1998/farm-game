@@ -217,7 +217,10 @@ func finish_repairs() -> Array[String]:
 		if _repaired(id):
 			_bank(id)
 			done.append(id)
-			game.message.emit(tr("RUST_REPAIR_DONE") % str(game.item_data(id)["name"]))
+			var xp := Balance.i("fixed.vehicle_xp")   # (a fix is rewarded, with its card: owner, 2 Dec)
+			game.add_xp(xp)
+			game.tell({"picture": id, "title": tr("RUST_REPAIR_DONE") % str(game.item_data(id)["name"]),
+				"gains": {"xp": xp}, "merge": "fixed"})
 	if not done.is_empty():
 		game.objects_updated()
 		game.queue_save()

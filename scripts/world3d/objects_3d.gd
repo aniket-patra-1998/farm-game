@@ -1080,6 +1080,8 @@ static func shows_of(o: Dictionary) -> String:
 		return STAGE + str(Game.farmhouse_stage())
 	if Game.kind_of(o) == "vehicle":
 		var id := str(o["id"])   # (its rust shows in its paint, VehicleModel.build; in for repair, it is built again)
+		if o.get(Game.WRECK, false):
+			return RUST + str(Game.rust.max_level()) + Game.WRECK
 		return RUST + str(Game.rust.level(id)) + (REPAIRING if Game.rust.repairing(id) else "")
 	return str(o.get("crop", o.get("flower", "")))
 
@@ -1178,8 +1180,8 @@ func _build(o: Dictionary) -> Node3D:
 				if mask == 0:
 					turn = _tree_turn(o)
 			"vehicle":
-				node = SpaceFit.fit_model(VehicleModel.build(it, Game.under_construction(o), false,
-					Game.rust.level(str(o["id"]))), fp)
+				var rust := Game.rust.max_level() if o.get(Game.WRECK, false) else Game.rust.level(str(o["id"]))
+				node = SpaceFit.fit_model(VehicleModel.build(it, Game.under_construction(o), false, rust), fp)
 				node.visible = not Game.vehicles.is_running(str(o["id"]))   # (out at work: it is drawn driving)
 			"decor":
 				if Game.links.group_of(str(o["id"])) != "":

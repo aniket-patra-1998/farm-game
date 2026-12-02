@@ -58,7 +58,7 @@ static func yes() -> Verdict:
 func owned(id: String) -> int:
 	var n := 0
 	for o in game.objects:
-		if o["id"] == id:
+		if o["id"] == id and not o.get(game.WRECK, false):   # (the old Tractor is the farm's, not bought)
 			n += 1
 		n += int((o.get("inside", {}) as Dictionary).get(id, 0))
 	for o in game.storage.stored:
@@ -99,7 +99,7 @@ func trim_extra_vehicles() -> int:
 		while owned(id) > Balance.i("buildings.limit_vehicle"):
 			var loose: Dictionary = {}
 			for o in game.objects:
-				if o["id"] == id:
+				if o["id"] == id and not o.get(game.WRECK, false):
 					loose = o
 					break
 			if not loose.is_empty():
@@ -223,7 +223,7 @@ func next_size_needs(b: Dictionary) -> Dictionary:
 func can_sell(o: Dictionary) -> Verdict:
 	if o.is_empty() or o.get("stray", false):
 		return Verdict.new(Why.UNKNOWN, tr("THAT_CAN_T_BE_SOLD"))
-	if KEPT.has(str(o["id"])):
+	if KEPT.has(str(o["id"])) or o.get(game.WRECK, false):
 		return Verdict.new(Why.KEPT, tr("THAT_CAN_T_BE_SOLD"))
 	return yes()
 
@@ -306,6 +306,8 @@ func _crowds_neighbour(item_id: String, row: int, col: int, fp: Vector2i, ignore
 
 ## Can building `b` take one more `item_id` from `source` ({"uid"}, {"stored"}, {"buy"}: HousingSystem)?
 func can_move_in(b: Dictionary, item_id: String, source := {}) -> Verdict:
+	if source.get(game.WRECK, false):   # (the old Tractor stays where it fell till it is rebuilt)
+		return Verdict.new(Why.CANT_STORE, tr("WRECK_STAYS"))
 	var fit := game.homes.fit(b, item_id, source)
 	if fit == HousingSystem.Fit.FITS:
 		return yes()
@@ -314,6 +316,8 @@ func can_move_in(b: Dictionary, item_id: String, source := {}) -> Verdict:
 
 ## Can `o` be put away in the Barn? Trees, animals and scenery can, once the Barn is repaired (full: the inbox).
 func can_store(o: Dictionary) -> Verdict:
+	if o.get(game.WRECK, false):
+		return Verdict.new(Why.CANT_STORE, tr("WRECK_STAYS"))
 	if not game.storage.storable_kind(o):
 		return Verdict.new(Why.CANT_STORE, tr("THAT_CAN_T_GO_IN_THE"))
 	if not game.storage.barn_repaired():

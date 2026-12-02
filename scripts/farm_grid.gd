@@ -12,6 +12,7 @@ signal tapped_info(at: Vector2, title: String, line: String, uid: int)
 signal vehicle_seed_wanted(id: String)   # a planting vehicle tapped: the HUD asks for its seed, then puts it in hand
 signal tapped_rust(at: Vector2, id: String)   # a rusty vehicle's sign was tapped (`at` in the grid's space)
 signal plot_tray(at: Vector2, plot: int)   # a tap by hand on a plot wanting work: its tools beside it (HudTray)
+signal seeds_wanted(plot: int)   # a plowed plot tapped by hand: the Market's seeds open, and the pick plants it
 
 signal placing_changed(text: String)  # "" when placement ends
 signal tool_changed(tool: String)     # the tool in hand changed here, not from the tool panel (a vehicle tapped)
@@ -1448,6 +1449,10 @@ func _act(i: int, loud: bool) -> void:
 		_queue(job, loud)
 	elif loud and offers_tray(i):
 		plot_tray.emit(center_of(i) + Vector2(0, -BUBBLE_LIFT * 0.6), i)
+	elif loud and tool == "hand" and Game.field.phase(i) == GameState.Phase.PLOWED:   # (FarmVille: the Market opens)
+		seeds_wanted.emit(i)
+	elif loud and tool == "hand" and Game.field.phase(i) == GameState.Phase.WITHERED:   # (the multi-tool re-tills)
+		_queue({"kind": "plow", "plot": i}, true)
 	elif loud:
 		if tool == "fertilize" and Game.field.phase(i) == GameState.Phase.GROWING:
 			info.emit(tr("ALREADY_FERTILIZED_THIS_HARVEST_PAYS_MORE") % roundi(Balance.f("economy.fertilizer_bonus") * 100.0))
@@ -1455,6 +1460,11 @@ func _act(i: int, loud: bool) -> void:
 			info.emit(tr("FERTILIZE_GROWING_CROPS_FOR_MORE_COINS") % roundi(Balance.f("economy.fertilizer_bonus") * 100.0))
 		else:
 			_explain(i, Game.field.phase(i))
+
+
+## Works plot `i` with the tool in hand now, as a tap would (a seed picked for the plot that asked for it).
+func work_plot(i: int) -> void:
+	_act(i, true)
 
 
 ## Does a tap by hand on open plot `i` show the plot tray (Balance input.plot_tray): grass, withered or plowed.
@@ -1550,7 +1560,7 @@ func job_for(i: int) -> Dictionary:
 ## Whether a tap by hand on `obj` offers its repair first: a vehicle with rust on it, not in for a repair now, or
 ## a building worn out (docs/WEAR.md: it does nothing else until repaired).
 func offers_repair(obj: Dictionary) -> bool:
-	if tool != "hand":
+	if tool != "hand" or obj.get(Game.WRECK, false):
 		return false
 	if Game.kind_of(obj) == "vehicle":
 		return Game.rust.needs_repair(str(obj["id"]))
@@ -1576,6 +1586,11 @@ func _act_on_object(obj: Dictionary, loud: bool) -> void:
 			Feedback.moment("error")
 		return
 	if kind == "barn" and tool != "move":
+		if loud:
+			_poke(uid)
+			object_tapped.emit(uid)
+		return
+	if obj.get(Game.WRECK, false) and tool != "move":   # (the old Tractor: its rebuild's card)
 		if loud:
 			_poke(uid)
 			object_tapped.emit(uid)

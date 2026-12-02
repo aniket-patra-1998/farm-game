@@ -59,6 +59,7 @@ func snapshot() -> Dictionary:
 		"tutorial_step": game.tutorial_step,
 		"objects": game.objects,
 		"farm_size": game.farm_size,
+		"wreck_laid": true,   # (the old Tractor was given: a save without this key gets it once, restore_wreck)
 		"clear_until": game.clear_until,
 		"unwithers": game.unwithers,
 		"rescued": game.rescued,
@@ -235,6 +236,8 @@ func load_save() -> bool:
 		if game.kind_of(o) == "vehicle":
 			game.vehicles.on_vehicle_bought()
 			break
+	if not game.in_showcase() and not data.has("wreck_laid"):   # (a farm begun before 2 Dec, once)
+		game.restore_wreck()
 	if not game.in_showcase() and game.restore_mailbox():
 		var mnote := game.tr("MAILBOX_BACK")
 		game.absence_note = mnote if game.absence_note == "" else game.absence_note + "\n" + mnote

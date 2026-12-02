@@ -12,6 +12,7 @@ const FACE_INSET := 0.18         # the picture inside the ring, as a share of th
 const RING_INSET := 0.04         # the ring's way in from the face's edge, as a share of the face
 ## The sheet's tabs: which goals each shows (the key's part before ":") and its words.
 const TABS := [["chain", "GOALS_STORY"], ["daily", "GOALS_TODAY"], ["weekly", "GOALS_WEEK"], ["pass", "GOALS_PASS"]]
+const PASS_TAB := 3   # the Farm Pass tab (TABS)
 const TIER_WORDS := {"easy": "GOAL_TIER_EASY", "medium": "GOAL_TIER_MEDIUM", "hard": "GOAL_TIER_HARD"}
 const CLAIMED_FADE := 0.55      # a pass tier already claimed, faded behind its tick
 const PASS_TILE := 72.0          # a pass tier's reward tile (px)
@@ -56,7 +57,7 @@ func update() -> void:
 		return
 	var keys := faces()
 	var at := keys.map(func(k: String) -> Array: return [Game.goals.progress_of(k), Game.goals.is_done(k)])
-	column.visible = Game.goals.active() and not hud.interface_hidden
+	column.visible = Game.goals.active() and not hud.interface_hidden and HudGuide.guiding()   # (else: the doors)
 	if keys != _shown or at != _shown_at:
 		_shown = keys
 		_shown_at = at
@@ -577,13 +578,11 @@ func show_me(task: Dictionary) -> void:
 			hud.choose_seed(crop)
 			_point_farm("plowed", "plow")
 		else:
-			hud.show_seeds()
+			hud.show_market_for(crop)   # (its card lit on the Seeds page: what it waits for, a level)
 	elif to.has("building"):   # (the building that makes it: the view goes to it, and its sheet opens on the recipe)
 		var uid := int(to["building"])
 		_point_farm(FarmGrid.ITEM_SPOT + str(Game.object_by_uid(uid).get("id", "")), "")
-		if str(to.get("recipe", "")) != "" and hud.crafting != null:
-			hud.crafting.set("_recipe", str(to["recipe"]))
-		hud.show_building(uid)
+		hud.open_on(uid, str(to.get("recipe", "")))   # (its sheet, the recipe picked and lit in the list)
 	elif to.has("market"):
 		hud.show_market_for(str(to["market"]))
 		_point_card(str(to["market"]))
@@ -720,6 +719,11 @@ func point_at_card(id: String) -> bool:
 
 ## The arrow at `id`'s card in the open Market (its shelf scrolled to it), while that card shows it.
 func _point_card(id: String) -> void:
+	if hud.stall_up():   # (the stall scrolled to its card and lit it when it opened: MarketStall.spotlight)
+		var card := hud.stall().card_of(id)
+		if card != null:
+			GuideArrow.point(hud, GuideArrow.at_control(card))
+		return
 	var list: CardList = null
 	for c in hud.find_children("*", "CardList", true, false):   # not-ui (a class name)
 		if (c as CardList).is_visible_in_tree() and (c as CardList).bring_into_view(id):
@@ -735,6 +739,7 @@ func _point_card(id: String) -> void:
 
 ## Collects a finished goal: the reward, its sound, and a word of what came.
 func collect(key: String) -> void:
+	var title := title_of(key)   # (before the claim: a chain's next step has another name)
 	var reward := Game.goals.claim(key)
 	if reward.is_empty() and not Game.goals.open_keys().has(key):
 		Feedback.moment("collect")
@@ -742,7 +747,8 @@ func collect(key: String) -> void:
 	if reward.is_empty():
 		return
 	Feedback.moment("collect")
-	hud.show_message(reward_words(reward))
+	Game.tell({"title": tr("MOMENT_QUEST_DONE") % UiTheme.tidy(title), "gains": reward,
+		"words": reward_words(reward), "merge": "quest"})   # (its card, what it gave: owner, 2 Dec)
 
 
 ## A reward in words: "+60 coins · +10 XP · a Mystery Box".

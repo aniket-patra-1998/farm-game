@@ -286,7 +286,10 @@ func finish_repairs() -> Array[int]:
 	for uid in done:
 		var o := game.object_by_uid(uid)
 		if not o.is_empty():
-			game.message.emit(tr("WEAR_REPAIR_DONE") % game.name_of(str(o["id"])))
+			var xp := Balance.i("fixed.building_xp")   # (a fix is rewarded, with its card: owner, 2 Dec)
+			game.add_xp(xp)
+			game.tell({"picture": str(o["id"]), "title": tr("WEAR_REPAIR_DONE") % game.name_of(str(o["id"])),
+				"gains": {"xp": xp}, "merge": "fixed"})
 			game.objects_updated(uid)
 	if not done.is_empty():
 		game.queue_save()

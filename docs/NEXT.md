@@ -5,6 +5,43 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Main, 2 Dec (night, 5): the farm hub
+- `scripts/hud/hud_hub.gd` (HudHub): the player's card opens it, compact over the farm. Tabs Me (picture in its
+  frame, name, farm and level, the frames to wear, VIP / daily gift / Farm Pass cards opening their pages, the farm
+  in numbers from the ribbons' counters), Rewards (the VIP page), Trophies (ribbons, collections), Account
+  (settings). Frames: Balance `profile.frames` (a level, a VIP level, or the pass's last tier); the choice is saved
+  (`PlayerSystem.frame`). The card at the left shows the same framed face. Test 688.
+- Not done: more pictures to unlock (only the two farmers exist), sign-in/backup on Account.
+
+## Main, 2 Dec (night, 4): compact quests
+- `scripts/hud/hud_quests.gd` (HudQuests): the Quests door's pop-up beside the doors: chips Today, This week,
+  Story (Farm Pass opens its page), one row a quest (picture, first task not done, thin bar and count, coins and XP,
+  Go or Collect, Swap on a daily). Collecting a quest now shows its card with what it gave.
+- Fixed a leak the precheck caught: the Market's section rail was made and never added on one-section pages.
+
+## Main, 2 Dec (night, 3): the left doors and player card; every go lands on the thing
+- `scripts/hud/hud_doors.gd` (HudDoors): the player's card (picture, level, VIP; a tap opens the hub, for now the
+  VIP page) heads a column of doors: Daily gift (`HudLogin.view`, even once claimed), Quests (`show_quests`), Farm
+  Pass (days left), Free gift (while an ad can be watched). The goal faces show only during the guided start.
+- `scripts/ui/spotlight.gd` (Spotlight): finds a card by id in any open list or tagged control, scrolls to it and
+  lights it. `FarmHud.get_thing(id)` goes where a thing is had (seeds, the building making it on its recipe, the
+  Market). Used by quests' Go, Get on a recipe's missing input, a need's Go in the Market's detail. Test 687.
+- Next: compact quests pop-up, the farm hub (owner approved both, round two sheet).
+
+## Main, 2 Dec (night, 2): planting the FarmVille way; every Go lands on the thing
+- A tap by hand on a plowed plot opens the Market's Seeds page (`FarmGrid.seeds_wanted` -> `FarmHud.seeds_for_plot`);
+  one tap on a seed puts it in hand and plants that plot. A withered plot is re-tilled by hand. The plot tray is
+  off (Balance `input.plot_tray` 0). The Plant tool and a Seeder also open the Market's seeds. Test 686.
+- Gifted Starter Seeds come first on the Seeds page. A quest's Go to the Market scrolls to the card and lights it
+  (`MarketStall.spotlight`); a locked seed's Go lights its card.
+- Next (owner's picks, round two): left doors + player card, compact quests, the farm hub.
+
+## Main, 2 Dec (night): the old Tractor on the farm; every fix rewarded
+- A new farm has the old Tractor, broken (full rust look), in the yard (`GameState.WRECK_SPOT`); older farms get it
+  once on load (save key `wreck_laid`). It does not run, sell, store, go in a Garage or count as owned; tapping it
+  opens its project; the project's end mends it in place (`mend_wreck`) with a big card. Test 684.
+- Fixes pay with a card: a vehicle's or building's repair done gives XP (Balance `fixed.*`); the Barn mended,
+  a frame finished: big cards with what they gave. Test 685.
 ## 2 Dec: the collections' things drawn (branch collection-icons)
 - Owner, with the Milk Pail reward card: "this item's icon is still the old weird looking ones". They were the 110 collection
   items left out of the item pictures.

@@ -40,6 +40,9 @@ const LEVEL_SCRIPT := "res://scripts/level_up_popup.gd"   # the level-up celebra
 
 var top: HudTop
 var goals: HudGoals   # the goal faces under the coin meter and the goal sheet
+var doors: HudDoors   # the player's card and the feature doors at the left (owner's pick A, 2 Dec)
+var quests: HudQuests   # the compact quests pop-up beside the doors
+var hub: HudHub   # the farm hub the player's card opens
 var intro: HudIntro   # a brand-new farm's first screen (its name, farmer and region)
 var reveals: HudReveal   # the tools and menu buttons a new farm sees as goals need them
 var sheet   # a tapped home's sheet, a BuildingSheet (made when first needed, then kept; untyped, not named here)
@@ -83,6 +86,7 @@ var settings:
 var seeds:
 	get: return _panel(&"seeds")
 
+var _plant_at := -1        # the plowed plot whose tap opened the seeds (planted with the pick)
 var _stall: MarketStall   # the Market (made when first opened)
 var _seed_for := ""   # a planting vehicle waiting for its seed from the seed list ("" for the Plant tool)
 var _reveal: Variant   # (a RevealCard) the reveal of a mystery egg or box (made when first needed, then kept)
@@ -149,6 +153,7 @@ func _ready() -> void:
 	_root = root
 	_fit_safe_area()
 	get_viewport().size_changed.connect(_fit_safe_area)
+	doors = HudDoors.new(self)
 	top = HudTop.new(self)
 	top.build(root)
 	top.sky_tapped.connect(_sky_tapped)
@@ -177,11 +182,17 @@ func _ready() -> void:
 	Game.moment.connect(moments.tell)
 	login = HudLogin.new(self)
 	root.add_child(login)
+	quests = HudQuests.new(self)
+	root.add_child(quests)
+	hub = HudHub.new(self)
+	root.add_child(hub)
 	_build_placing_bar(root)
 	book = BookPanel.new()
 	root.add_child(book)
 	goals.build(root)   # (after the book: a goal change refreshes an open sheet)
 	root.move_child(goals.column, book.get_index())   # ..but drawn under it: an open panel covers the faces (owner)
+	doors.build(root)
+	root.move_child(doors.column, book.get_index())
 	# One window at a time: a panel opened from the HUD (Seeds, Market, the album...) puts a building's sheet away,
 	# as a sheet opening closes the panel (show_building); else the sheet stayed drawn over the panel.
 	book.opened.connect(func() -> void:
@@ -288,11 +299,18 @@ func _sky_tapped() -> void:
 	show_message("%s · %s" % [tr("SEASON_" + Game.season().to_upper()), tr(Game.weather()["name"])])
 
 
-## Opens the seed list (the Plant tool).
+## Opens the seeds: the Market's Seeds page (FarmVille's way: the Plant tool and a plowed plot both open it).
 func show_seeds() -> void:
 	_seed_for = ""
+	_plant_at = -1
 	tray.forget_seed()
-	book.open_panel(tr("SEED_LIST"), seeds.build_seeds)
+	stall().open(MarketStall.SEEDS)
+
+
+## A plowed plot tapped by hand (FarmGrid.seeds_wanted): the seeds open, and the one picked plants it.
+func seeds_for_plot(plot: int) -> void:
+	show_seeds()
+	_plant_at = plot
 
 
 ## A planting vehicle (a seeder, the combine) chosen: its seed is picked first, from the same list, and the vehicle
@@ -301,8 +319,8 @@ func show_seeds() -> void:
 func use_vehicle(vehicle_id: String) -> void:
 	var job := str(Game.item_data(vehicle_id).get("job", ""))
 	if job in ["plant", "all"]:
-		book.open_panel(tr("SEEDS_FOR") % str(Game.item_data(vehicle_id)["name"]), seeds.build_seeds)
-		_seed_for = vehicle_id   # (after the panel opens: the list's choice goes to the vehicle)
+		show_seeds()
+		_seed_for = vehicle_id   # (after the seeds open: the pick goes to the vehicle)
 		return
 	close_panels()
 	tool_selected.emit("vehicle", vehicle_id)
@@ -311,6 +329,8 @@ func use_vehicle(vehicle_id: String) -> void:
 ## A seed picked: it goes in hand, and the Plant tool lights; or, for a planting vehicle, it goes in the vehicle.
 func choose_seed(crop_id: String) -> void:
 	book.close_panel()
+	if stall_up():
+		_stall.close()
 	if _seed_for != "":
 		var vehicle := _seed_for
 		_seed_for = ""
@@ -322,6 +342,10 @@ func choose_seed(crop_id: String) -> void:
 		return
 	tool_selected.emit("plant", crop_id)
 	tools.show_tool("plant")
+	var at := _plant_at
+	_plant_at = -1
+	if at >= 0 and grid != null:
+		grid.work_plot(at)   # (the plot that asked is planted at once; the seed stays in hand for the rest)
 	show_message(tr("TAP_PLOWED_PLOTS_TO_PLANT") % Game.crops[crop_id]["name"])
 
 
@@ -608,6 +632,60 @@ func stall() -> MarketStall:
 
 
 ## The goal sheet (Story, Today, Projects).
+## Goes to where `id` is had, and lights it there (owner, 2 Dec: every "go" lands on the thing): a crop's seed on
+## the Market's Seeds page, a good at the building that makes it (its recipe lit), anything else on its Market
+## page. Whether there was somewhere to go.
+func get_thing(id: String) -> bool:
+	if id == "":
+		return false
+	if Game.crops.has(id):
+		show_market_for(id)
+		return true
+	if Game.catalog.get_def(id) is RecipeDef:
+		var at := HudGoals.craft_place(id)
+		if at.has("building"):
+			open_on(int(at["building"]), id)
+		else:
+			show_market_for(str(at["market"]))
+		return true
+	if Game.name_of(id) != "":
+		show_market_for(id)
+		return true
+	return false
+
+
+## Opens building `uid`'s sheet on `recipe`, lit in its list.
+func open_on(uid: int, recipe: String) -> void:
+	close_panels()
+	if crafting != null and recipe != "":
+		crafting.set("_recipe", recipe)
+	show_building(uid)
+	if recipe != "":
+		_light_in_sheet(recipe)
+
+
+func _light_in_sheet(id: String) -> void:
+	for i in 3:
+		await get_tree().process_frame   # (the sheet opens and fills first)
+	if sheet != null and sheet.is_open():
+		Spotlight.show(sheet, id)
+
+
+## The quests' door: the goal sheet on the tab with something to collect, else today's.
+func show_quests(key := "") -> void:
+	if key == "":
+		for k: String in Game.goals.open_keys():
+			if Game.goals.is_done(k):
+				key = k
+				break
+	quests.open(HudQuests.kind_of(key) if key != "" else "daily", key)
+
+
+## The player's card: the farm hub (who you are, VIP, the daily gift's week, the pass).
+func show_hub(to := "me") -> void:
+	hub.open(to)
+
+
 func show_goals(first := 0) -> void:
 	goals.show_goals(first)
 
@@ -624,6 +702,13 @@ func show_building_timed(uid: int) -> void:
 	var o := Game.object_by_uid(uid)
 	PerfReadout.note(str(o.get("id", "")))   # (a building opened)
 	if o.is_empty():
+		return
+	if o.get(Game.WRECK, false):   # (the old Tractor: what rebuilds it, or when that begins)
+		var key := "project:" + Game.WRECK_PROJECT
+		if Game.goals.open_keys().has(key):
+			goals.show_goal(key)
+		else:
+			show_message(tr("WRECK_LATER"))
 		return
 	var sheet_script: GDScript = load(SHEET_SCRIPT)
 	if sheet_script.suits(o):
@@ -668,6 +753,10 @@ func scroll_panels_to_top() -> void:
 
 ## Every panel and sheet away: something was taken in hand (to place, to drive), the farm comes back in view.
 func close_panels() -> void:
+	if quests != null and quests.visible:
+		quests.close()
+	if hub != null and hub.visible:
+		hub.close()
 	book.close_panel()
 	if _stall != null and _stall.is_open():
 		_stall.close()

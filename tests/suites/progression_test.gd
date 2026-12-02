@@ -217,3 +217,54 @@ func test_17_older_farms_keep_what_they_have() -> void:
 	_eq(h.buildings.can_expand(coop).why, BuildingSystem.Why.BIGGEST, "and is at its biggest")
 	h.queue_free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+## The old Tractor (owner, 2 Dec: "we have the tractor quest but no broken tractor on the farm"): a new farm
+## has it, broken, in the yard; it does not run, sell, store or count as bought; its project's end mends it where
+## it stands (no second one in the Barn), with its card; a farm begun before gets it back on load.
+func test_684_the_old_tractor_waits_on_the_farm_and_its_project_mends_it() -> void:
+	var g := _farm(false, true)
+	var uid := g.wreck_uid()
+	_check(uid >= 0, "a new farm has the old Tractor")
+	var o := g.object_by_uid(uid)
+	_eq(Vector2i(int(o["row"]), int(o["col"])), GameState.WRECK_SPOT, "in the yard")
+	_check(not g.vehicles.owned_vehicles().has("tractor"), "it does not run")
+	_check(not g.buildings.can_sell(o).ok() and not g.buildings.can_store(o).ok(), "it can't be sold or stored")
+	_eq(g.buildings.owned("tractor"), 0, "nor counts as one bought (a Tractor can still be bought)")
+	_eq(g.goals.own_count("tractor"), 0, "nor ticks 'own a Tractor'")
+	var cards: Array = []
+	g.moment.connect(func(c: Dictionary) -> void: cards.append(c))
+	var stored := g.storage.stored.size()
+	g.goals.give({"xp": 200, "item": "tractor"})
+	_eq(g.wreck_uid(), -1, "its project's end mends it")
+	_check(g.vehicles.owned_vehicles().has("tractor"), "and it runs where it stands")
+	_eq(g.storage.stored.size(), stored, "no second Tractor in the Barn")
+	_check(cards.any(func(c: Dictionary) -> bool: return str(c.get("title", "")) == tr("MOMENT_REBUILT")),
+		"a card says so")
+	g.remove_object(g.object_by_uid(uid))
+	_check(g.restore_wreck(), "a farm without it gets it back while the project is not done")
+	g.goals.projects_done.append(GameState.WRECK_PROJECT)
+	g.remove_object(g.object_by_uid(g.wreck_uid()))
+	_check(not g.restore_wreck(), "never once it is rebuilt")
+	_done(g)
+
+
+## Every fix is rewarded with its card (owner, 2 Dec): a vehicle's rust repair and a worn building's repair give
+## XP when done; the Barn mended and a frame finished say so on a big card with what they gave.
+func test_685_a_fix_pays_and_says_so() -> void:
+	var g := _farm()
+	var cards: Array = []
+	g.moment.connect(func(c: Dictionary) -> void: cards.append(c))
+	g.rust.vehicles["tractor"] = {"w": 0.0, "t": g.now(), "out": true, "fix": g.now() - 1}
+	var xp := g.xp
+	if g.rust.is_on():
+		g.rust.finish_repairs()
+		_eq(g.xp - xp, Balance.i("fixed.vehicle_xp"), "a vehicle's repair done gives XP")
+		_check(cards.any(func(c: Dictionary) -> bool: return c.has("gains")), "with its card")
+	var parts: Dictionary = g.storage.repair_needs()
+	for p in parts:
+		g.parts[p] = int(parts[p])
+	cards.clear()
+	if g.storage.repair_barn():
+		_check(cards.any(func(c: Dictionary) -> bool: return bool(c.get("big", false))), "the Barn mended: a big card")
+	_done(g)

@@ -914,8 +914,8 @@
  },
  "input": {
   "plot_tray": {
-   "v": 1,
-   "note": "1: a tap by hand on a plot that wants work shows the tool it wants beside it (Township's way), to tap or drag across the field, with a vehicle that does the job beside it; 0: the tap only says what to do"
+   "v": 0,
+   "note": "1: a tap by hand on a plot that wants work shows the tool it wants beside it (Township's way), to tap or drag across the field, with a vehicle that does the job beside it; 0: a plowed plot opens the Market's seeds and the pick plants it, a withered one is re-tilled (FarmVille's way: the owner's pick, 2 Dec, no icons popping up)"
   },
   "swipe_farm": {
    "v": 1,
@@ -1083,6 +1083,24 @@
   "size_xp": {
    "v": 75,
    "note": "XP for growing a building a size or a crafting star, times the new size's number less one (a Huge home 75, a 4-Star building 225): one more way to level (docs/PROGRESSION.md)"
+  }
+ },
+ "fixed": {
+  "vehicle_xp": {
+   "v": 25,
+   "note": "XP when a vehicle's rust repair is done (a fix is rewarded: owner, 2 Dec)"
+  },
+  "building_xp": {
+   "v": 25,
+   "note": "XP when a worn building's repair is done"
+  }
+ },
+ "profile": {
+  "frames": {
+   "v": [{"id": "wood", "color": "#c9a46a", "level": 1}, {"id": "sky", "color": "#7fb3d5", "level": 8},
+     {"id": "gold", "color": "#e2b93b", "level": 15}, {"id": "rose", "color": "#e06c8a", "level": 25},
+     {"id": "vip", "color": "#8a5cc4", "vip": 1}, {"id": "pass", "color": "#5fb7a4", "pass": true}],
+   "note": "the frames round the player's picture (HudHub): open at a level, a VIP level, or the Farm Pass's last tier"
   }
  },
  "rust": {
