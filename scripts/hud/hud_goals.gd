@@ -17,6 +17,8 @@ const PROJECT_ICON := "barn"     # a project with no thing for its reward
 const TILE_LINES := 2   # a task tile's words: up to two lines
 const VERB_ICONS := {"plow": "hoe", "plant": "seeds", "harvest": "basket", "fertilize": "fertilizer",
 	"level": "star", "buy": "market", "build": "market", "own": "market"}   # a task with no thing's picture
+## A task's `what` that names a kind, not a thing: Show me goes to the nearest of it.
+const KINDS := ["animal", "tree", "bloom", "decor", "building", "crafting", "vehicle"]
 const TOOL_SPOTS := {"plow": "grass", "fertilize": "growing"}   # Show me's arrow: where each tool is used
 
 var hud: FarmHud
@@ -369,10 +371,16 @@ static func show_of(task: Dictionary) -> Dictionary:
 		return {}
 	var part := how.split(":", true, 1)
 	match part[0]:
+		"craft":   # (a recipe: the building that makes it, docs/QUESTS.md)
+			return craft_place(what)
 		"farm":
 			var kind := part[1] if part.size() > 1 else ""
 			if kind == "item":
-				if what == GoalSystem.ANY or Game.name_of(what) == "":
+				if what == GoalSystem.ANY:
+					return {}
+				if KINDS.has(what):   # (any animal, any tree: the nearest one, at large or at home)
+					return {"farm": FarmGrid.KIND_SPOT + what}
+				if Game.name_of(what) == "":
 					return {}
 				kind = FarmGrid.ITEM_SPOT + what
 			return {"farm": kind}
@@ -386,6 +394,22 @@ static func show_of(task: Dictionary) -> Dictionary:
 		"seeds":
 			return {"seeds": what}
 	return {}
+
+
+## Where a recipe is made (craft, start_craft, sell_good): the farm's building that makes it, opened on it
+## ({building: uid, recipe}); with none on the farm, the Market on that building ({market: its id}); a task
+## naming no recipe: the farm's first crafting building, else the Market's crafting shelf.
+static func craft_place(recipe: String) -> Dictionary:
+	var maker := ""
+	if recipe != GoalSystem.ANY:
+		var d := Game.catalog.get_def(recipe)
+		if d is RecipeDef:
+			maker = (d as RecipeDef).building()
+	for o in Game.objects:
+		var id := str(o["id"])
+		if (id == maker or (maker == "" and Game.kind_of(o) == "crafting")) and not Game.under_construction(o):
+			return {"building": int(o["uid"]), "recipe": recipe if maker != "" else ""}
+	return {"market": maker if maker != "" else "crafting"}
 
 
 ## Show me: the tool in hand, the Seeds, the Market on the thing's shelf, or the view to its place, and then an
@@ -407,6 +431,12 @@ func show_me(task: Dictionary) -> void:
 			_point_farm("plowed", "plow")
 		else:
 			hud.show_seeds()
+	elif to.has("building"):   # (the building that makes it: the view goes to it, and its sheet opens on the recipe)
+		var uid := int(to["building"])
+		_point_farm(FarmGrid.ITEM_SPOT + str(Game.object_by_uid(uid).get("id", "")), "")
+		if str(to.get("recipe", "")) != "" and hud.crafting != null:
+			hud.crafting.set("_recipe", str(to["recipe"]))
+		hud.show_building(uid)
 	elif to.has("market"):
 		hud.show_market_for(str(to["market"]))
 		_point_card(str(to["market"]))
@@ -423,10 +453,12 @@ func show_me(task: Dictionary) -> void:
 					hud.tool_selected.emit("plow", "")
 					hud.tools.show_tool("plow")
 					_point_farm("grass", "plow")
-		elif kind.begins_with(FarmGrid.ITEM_SPOT):   # (the thing is not on the farm: its shelf in the Market)
-			var id := kind.trim_prefix(FarmGrid.ITEM_SPOT)
-			hud.show_market_for(id)
-			_point_card(id)
+		elif kind.begins_with(FarmGrid.ITEM_SPOT) or kind.begins_with(FarmGrid.KIND_SPOT):
+			# (none on the farm: the Market's card for it, or its kind's shelf, only where it is sold)
+			var id := kind.trim_prefix(FarmGrid.ITEM_SPOT).trim_prefix(FarmGrid.KIND_SPOT)
+			if KINDS.has(id) or Game.buildings.can_buy(id).why != BuildingSystem.Why.UNKNOWN:
+				hud.show_market_for(id)
+				_point_card(id)
 
 
 ## Where the arrow comes down on a spot (FarmGrid local): the top of what stands there, as tall as its 3D model
@@ -461,6 +493,9 @@ func point_only(task: Dictionary) -> bool:
 		if hud.grid.tool == "plant" and right_seed and _point_near("plowed"):
 			return true
 		button = hud.tools.buttons.get("plant" if _has_spot("plowed") else "plow")
+	elif to.has("building"):
+		if _point_near(FarmGrid.ITEM_SPOT + str(Game.object_by_uid(int(to["building"])).get("id", ""))):
+			return true
 	elif to.has("market"):
 		button = hud.side.buttons.get("MARKET")
 	elif to.has("farm"):

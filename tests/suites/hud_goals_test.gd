@@ -32,7 +32,7 @@ func test_465_every_task_has_its_words_and_a_real_show_me() -> void:
 		_check(verbs.has(verb) or verb in STATE_VERBS, "show's %s is a verb of data/events.json" % verb)
 		var how := str(d["show"][verb])
 		var part := how.split(":")
-		_check(part[0] in ["tool", "seeds", "market", "farm"], "show's %s goes somewhere known (%s)" % [verb, how])
+		_check(part[0] in ["tool", "seeds", "market", "farm", "craft"], "show's %s goes somewhere known (%s)" % [verb, how])
 		if part[0] == "tool":
 			var tools := HudTools.TOOLS.map(func(e: Array) -> String: return str(e[0]))
 			_check(part.size() > 1 and part[1] in tools, "show's %s names a tool (%s)" % [verb, how])
@@ -283,3 +283,50 @@ func _tap_at(at: Vector2) -> void:
 		e.position = tf * at
 		Input.parse_input_event(e)
 		await get_tree().process_frame
+
+
+## (Owner, 2 Dec: a crafting task's Show me opened the Market on nothing.) A recipe is shown at the building
+## that makes it, opened on that recipe; with none on the farm, the Market on that building; "any animal" at the
+## nearest animal; and every verb any goal uses goes somewhere (docs/QUESTS.md).
+func test_680_show_me_goes_where_the_task_is_done() -> void:
+	Game.saving_enabled = false
+	Game.reset_game()
+	var bread := ""
+	for r: RecipeDef in Game.catalog.recipes_of("bakery"):
+		bread = r.id
+		break
+	_check(bread != "", "the Bakery has a recipe")
+	_eq(HudGoals.show_of({"do": "craft", "what": bread}), {"market": "bakery"}, "no Bakery yet: the Market on one")
+	Game.xp = Game.xp_for_level(25)
+	Game.coins = 10000000
+	_check(Game.buy_and_place("bakery", 8, 8), "a Bakery")
+	var uid := int(Game.object_at(Game.index_of(8, 8))["uid"])
+	for verb in ["craft", "start_craft", "sell_good"]:
+		_eq(HudGoals.show_of({"do": verb, "what": bread}), {"building": uid, "recipe": bread},
+			"%s: at the Bakery, on its recipe" % verb)
+	_eq(HudGoals.show_of({"do": "craft", "what": ""}), {"building": uid, "recipe": ""}, "any recipe: the Bakery")
+	_eq(HudGoals.show_of({"do": "collect", "what": "animal"}), {"farm": "kind:animal"}, "any animal: the nearest")
+	var main := MAIN_SCENE.instantiate()
+	add_child(main)
+	for i in 5:
+		await get_tree().process_frame
+	var hud: FarmHud = main.get("hud")
+	hud.goals.show_me({"do": "craft", "what": bread})
+	await get_tree().process_frame
+	_eq(hud.building_uid, uid, "Show me opened the Bakery")
+	_eq(str(hud.crafting.get("_recipe")), bread, "on that recipe")
+	var data: Dictionary = DataFile.read(GoalSystem.DATA_PATH)
+	var verbs := {}
+	for c: Dictionary in data["chains"]:
+		for st: Dictionary in c["steps"]:
+			for t: Dictionary in st["tasks"]:
+				verbs[str(t["do"])] = true
+	for t: Dictionary in data["daily"]["templates"]:
+		verbs[str(t["do"])] = true
+	for verb: String in verbs:
+		if verb in ["level", "earn", "find"]:
+			continue   # (no place of their own: earned by farming anywhere)
+		_check((data["show"] as Dictionary).has(verb), "%s has a place to show" % verb)
+	main.queue_free()
+	await get_tree().process_frame
+	Game.reset_game()

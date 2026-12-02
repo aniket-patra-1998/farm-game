@@ -21,6 +21,7 @@ signal collected(uid: int)                         # a building or animal was co
 
 
 const ITEM_SPOT := "item:"   # not-ui (spots_of: the things of one id)
+const KIND_SPOT := "kind:"   # not-ui (spots_of: the things of one kind, and the homes animals live in)
 const TAP_REACH: Array[Vector2] = [Vector2.ZERO, Vector2(0, 18), Vector2(0, -12), Vector2(16, 0), Vector2(-16, 0)]
 const TAPPABLE_TRIES := 24   # nearest spots tried for one a tap reaches (each a pick against the farm's things)
 const FILE_WAIT_MOST := 10.0   # seconds a thing to carry waits for its file to be read (then it is built anyway)
@@ -724,6 +725,11 @@ func spots_of(kind: String) -> Array[Dictionary]:
 				is_it = Game.feeds.enabled() and Game.feeds.is_hungry(o)
 			"stray":
 				is_it = o.get("stray", false)
+			_ when kind.begins_with(KIND_SPOT):   # ("kind:animal": any animal, at large or at home; any tree...)
+				var k := kind.trim_prefix(KIND_SPOT)
+				is_it = Game.kind_of(o) == k or (k == "animal" and Game.is_home(o)
+					and not (o.get("inside", {}) as Dictionary).is_empty() and Game.building_def(str(o["id"])) != null
+					and not Game.building_def(str(o["id"])).holds().is_empty())
 			_:   # ("item:<id>": the things of one id, and the homes they live in: search's Show on farm)
 				var id := kind.trim_prefix(ITEM_SPOT)
 				is_it = kind.begins_with(ITEM_SPOT) and (str(o["id"]) == id
