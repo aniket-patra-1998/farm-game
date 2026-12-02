@@ -23,12 +23,18 @@ const CALM := 0.01
 ## The renderer, loaded by path when started (a frame after the first screen), so the start never compiles it.
 const MAKER := "res://scripts/ui/icon_maker.gd"
 const SIZED := "@"            # "cow_shed@3": the picture of a building at that size (see `sized`)
+## An item's drawn picture (tools/make_item_icons.py: the look the owner picked 2 Dec, "bold sticker"): a vector
+## file, drawn here at the screen's size. An item with one never has its model photographed.
+const DRAWN := "res://art/icons/items/%s.svg"
+const DRAWN_UNIT := 128.0     # the size a drawn picture's file gives itself: drawn `side() / DRAWN_UNIT` as large
+const DRAW_MS := 4            # drawing them stops after this much of a frame (one at least)
 
 static var shipping := false   # making the pictures that go into the game (tools/bake_icons.tscn)
 static var _shown: Node        # the maker (scripts/ui/icon_maker.gd), once started
 static var _side := 0          # this screen's picture size, worked out once
 static var _textures := {}    # item id -> ImageTexture (blank until made)
 static var _waiting: Array[String] = []
+static var _drawing: Array[String] = []   # items whose drawn picture is still to be drawn (`draw_some`)
 static var _saving: Array[int] = []   # pictures being written to disk off the main thread (task ids)
 static var _asked := {}       # item id -> the frame it was last asked for
 static var _on_disk := {}     # item id -> its files in the cache (listed once a session)
@@ -37,6 +43,9 @@ static var _on_disk := {}     # item id -> its files in the cache (listed once a
 ## The picture for `item_id`: from disk when it was made before, else a texture that is blank until its turn
 ## comes, then shows the item.
 static func of(item_id: String) -> Texture2D:
+	if not _textures.has(item_id) and FileAccess.file_exists(_drawn(item_id)):
+		_textures[item_id] = ImageTexture.create_from_image(Image.create(side(), side(), false, Image.FORMAT_RGBA8))
+		_drawing.append(item_id)
 	if not _textures.has(item_id):
 		var kept := Image.load_from_file(_file(item_id)) if FileAccess.file_exists(_file(item_id)) else null
 		if kept == null and not shipping and ResourceLoader.exists(_shipped(item_id)):
@@ -74,7 +83,27 @@ static func side() -> int:
 
 ## Whether `item_id`'s picture is drawn (from disk, or made this session): until then it is blank.
 static func is_made(item_id: String) -> bool:
-	return _textures.has(item_id) and not _waiting.has(item_id) and not _shown_making(item_id)
+	return _textures.has(item_id) and not _waiting.has(item_id) and not _drawing.has(item_id) \
+		and not _shown_making(item_id)
+
+
+## An item's drawn picture file (a building at any of its sizes has the building's own).
+static func _drawn(item_id: String) -> String:
+	return DRAWN % item_id.split(SIZED)[0]
+
+
+## Draws the drawn pictures that were asked for, the latest first (the cards on screen), for `DRAW_MS` of this
+## frame: the renderer calls it every frame, so opening a shelf never waits on its pictures.
+static func draw_some() -> void:
+	var started := Time.get_ticks_msec()
+	var drawn := 0
+	while not _drawing.is_empty() and (drawn == 0 or Time.get_ticks_msec() - started < DRAW_MS):
+		var id: String = _drawing.pop_back()
+		var img := Image.new()
+		if img.load_svg_from_string(FileAccess.get_file_as_string(_drawn(id)), side() / DRAWN_UNIT) == OK:
+			img.generate_mipmaps()
+			(_textures[id] as ImageTexture).set_image(img)
+		drawn += 1
 
 
 static func _shown_making(item_id: String) -> bool:
@@ -166,4 +195,5 @@ static func _model(id: String) -> Node3D:
 
 static func release_statics() -> void:
 	_finish_saves(true)
+	_drawing.clear()
 	_textures.clear()

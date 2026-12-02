@@ -92,6 +92,7 @@ func _process(_delta: float) -> void:
 
 
 func _process_timed(_delta: float) -> void:
+	ItemIcons.draw_some()
 	if DisplayServer.get_name() == "headless":
 		ItemIcons._waiting.clear()         # (nothing draws without a screen: the cards keep their blank pictures)
 		return

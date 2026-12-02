@@ -652,3 +652,24 @@ func test_609_a_thing_bought_waits_for_its_file_without_stopping_the_game() -> v
 	_check(AssetRegistry.file_ready("pretend_no_such_item"), "a thing with no file of its own never waits")
 	AssetRegistry.threaded = threaded
 	AssetRegistry.forget()
+
+
+func test_679_every_item_has_its_drawn_picture() -> void:
+	var missing: Array[String] = []
+	for id: String in Game.item_order:
+		if not FileAccess.file_exists(ItemIcons.DRAWN % id):
+			missing.append(id)
+	_eq(missing.size(), 0, "every item has a drawn picture (tools/make_item_icons.py), missing: %s"
+		% ", ".join(missing.slice(0, 5)))
+	ItemIcons._textures.erase("cow")
+	var tex := ItemIcons.of("cow") as ImageTexture
+	_check(not ItemIcons.is_made("cow"), "a drawn picture is blank until its turn")
+	ItemIcons.draw_some()
+	_check(ItemIcons.is_made("cow"), "..then drawn, inside a frame's budget")
+	_eq(tex.get_width(), ItemIcons.side(), "..at the screen's own picture size")
+	var img := Image.new()
+	_eq(img.load_svg_from_string(FileAccess.get_file_as_string(ItemIcons.DRAWN % "cow"), 1.0), OK, "its file reads")
+	var mid := int(ItemIcons.DRAWN_UNIT * 0.5)
+	_check(img.get_pixel(mid, mid).a > 0.5, "..as the cow itself, not a blank")
+	_eq(ItemIcons._drawn("cow_shed@3"), ItemIcons.DRAWN % "cow_shed",
+		"a building at any size shows the building's picture")
