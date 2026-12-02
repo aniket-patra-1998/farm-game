@@ -5,6 +5,15 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Crops and flowers brought into the farm's family (2 Dec, branch art-cohesion; owner: one art style)
+- Looked at the showcase as a whole on a 1600x720 screen: the painted crops and flowers were the loudest things
+  on the farm (shown 20% stronger than painted, and brighter than a tree's crown). `shaders/painted3d.gdshader`:
+  `vivid` 1.2 -> 0.94, `depth` 0.66 -> 0.6, and each plot leans a little warm or cool as trees do.
+- Left as they are, for the owner: the tree crowns (approved 26 Nov; `data/tree_shapes.json` `leaf_tone` is the
+  one knob), the oak and maple decorations (the same sprays at 1.25 size read as big shards), the limited trees'
+  rainbow of colours. tools/look_shot.tscn shows the guided start's strip and dark over the showcase: use
+  tools/store_shots.tscn (HUD hidden) for clean pictures until that is fixed.
+
 ## The Barn: one red barn from the first day, and half mended while broken (2 Dec, branch barn-repair)
 - Owner: "I really hate how the broken barn looks"; picked mid-repair of three; then: its look "completely
   changed at max level", "the doors overlap with roof", "an ugly patch of land in front".

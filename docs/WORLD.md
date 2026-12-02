@@ -146,6 +146,9 @@ never turns, so a flat picture facing it is the plant.
 - `PaintedCrops` turns a recipe into a texture on the device the first time it is shown, and draws one card to a
   plot, one draw to a picture. A card stands on its bed's nearest corner, so it covers its own bed and sits behind
   whatever stands in front of the plot.
+- `painted3d.gdshader` shows a picture a little under its painted strength (`vivid` 0.94) and as bright in the
+  sun as a tree's crown (`depth` 0.6), each plot leaning a little warm or cool of its own (`finish_lean`): at
+  `vivid` 1.2 the crops and flowers outshone the buildings, animals and trees (owner, 2 Dec).
 - `painted3d.gdshader` lights the whole card alike, as a tree's crown is, so it dims at night and darkens in rain;
   it bends in the wind from its foot.
 - Flowers are painted the same way (`PaintedBloom`, `art/painted/blooms`): one card to a flower, in bud until it
