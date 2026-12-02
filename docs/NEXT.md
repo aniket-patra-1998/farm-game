@@ -5,6 +5,14 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Main, 2 Dec (afternoon): moments as cards, login board, quests and Farm Pass, desktop build
+- HudMoments (Game.tell): big "Congratulations!" cards (first finds, collection items, mastered, land, homes grown,
+  strays with Feed to adopt) and small merged cards; HudLogin: the 7-day login board with VIP points (gentle).
+- Quests (docs/QUESTS.md): Today 4 tiered tasks, This week 7 + chests, Farm Pass (FarmPass: 30 tiers, free and
+  premium for 250 gems; a store product later). Show me goes to the crafting building / nearest kind.
+- Snow off (Balance weather.odds). Desktop player builds: desktop.yml -> release desktop-latest (Windows, macOS).
+- Not done: Story chains trimmed to 4-6 steps each; premium as a real purchase; rewards tuned with balance_sim.
+
 ## 2 Dec: homes that fit lit round their own shape (branch storage-outline, on item-icons)
 - Owner: the box round a target building "is not the desired presentation"; light only what can store the thing.
 - Which homes: unchanged, `HousingSystem.fit` through `Placement.refresh_homes`; `FarmGrid.fitting_homes()` keeps the FITS ones.
