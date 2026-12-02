@@ -28,7 +28,7 @@ const LOCK_SHADE := Color(0.55, 0.55, 0.55, 0.85)
 const SEEDS := "seed"       # not-ui (the seeds' page)
 const GEMS := "gems"        # not-ui (the gem packs' page)
 const LAND := "@land"       # not-ui (the land card among the buildings)
-const PAGE_KEY := "@page:"  # a front tile's key among the cards (the guide's arrow)
+const PAGE_KEY := "@page:"   # not-ui (a front tile's key among the cards, for the guide's arrow)
 const LAND_PICTURE := "white_picket_fence"   # more land, pictured by its fence
 const BOX := "@box"         # not-ui (the Mystery Box among the decorations)
 ## The front page's tiles: [page, title key, picture (an item id, or "ui:<icon>")].
@@ -289,8 +289,8 @@ func card_of(id: String) -> Control:
 		return _detail.find_child("MarketBuy", true, false) as Control   # not-ui (a node name)
 	var card: Control = (_cards.values()[0] if id == "" and not _cards.is_empty() else _cards.get(id)) as Control
 	if card == null and id != "" and query == "":   # (not on this page: its page's tile, or back to the tiles)
-		card = _cards.get(PAGE_KEY + page_of(id)) as Control if page == "" else find_child("MarketBack", true,
-			false) as Control   # not-ui (a node name)
+		var back := find_child("MarketBack", true, false) as Control   # not-ui (a node name)
+		card = _cards.get(PAGE_KEY + page_of(id)) as Control if page == "" else back
 	var scroll: ScrollContainer = null
 	if card != null:
 		scroll = card.get_parent().get_parent() as ScrollContainer
