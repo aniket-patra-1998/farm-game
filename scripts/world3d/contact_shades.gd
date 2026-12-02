@@ -7,6 +7,13 @@ extends MultiMeshInstance3D
 
 const CHUNK := 128               # the batch grows this many slots at a time
 const REACH := 500.0             # the batch is never culled: animals are anywhere on the farm
+const STRENGTH := 0.55           # the patch's darkness (contact3d's strength): enough that an animal standing on
+                                 # mid or low graphics, with no real shadow, reads as on the grass, not over it
+
+## Where the sun throws a shadow on the ground, per unit of height (Farm3D._aim_light: away from the sun, longer
+## as it sinks), and how strong its shadows are now (0 at night or under thick cloud): for sun shades.
+static var sun_cast := Vector3(0.0, 0.0, 0.6)
+static var sun_light := 1.0
 
 static var _batches := {}        # top node's instance id -> its ContactShades
 static var _material: ShaderMaterial
@@ -16,6 +23,7 @@ var _used := 0                   # slots ever handed out (the rest of the batch 
 var _top: Node3D                 # the farm's top 3D node: the batch lies in its space
 var _where: Array[Transform3D] = []   # each slot's place and strength as last put, kept here too (the engine's
 var _strength := PackedFloat32Array()  # copy can't be read back on every renderer, and growing clears it)
+var _sun := {}                   # slots holding a sun shade (their colour's red is 0)
 
 
 ## The batch for the farm `anchor` stands in (made on first use).
@@ -44,6 +52,7 @@ func _init() -> void:
 	if _material == null:
 		_material = ShaderMaterial.new()
 		_material.shader = load("res://shaders/contact3d.gdshader")
+		_material.set_shader_parameter("strength", STRENGTH)
 	var plane := PlaneMesh.new()
 	plane.size = Vector2.ONE           # each slot's transform stretches it to its animal
 	multimesh = MultiMesh.new()
@@ -72,8 +81,18 @@ func put(slot: int, where: Transform3D, strength: float) -> void:
 	var local := _top.global_transform.affine_inverse() * where
 	multimesh.set_instance_transform(slot, local)
 	multimesh.set_instance_color(slot, Color(1, 1, 1, strength))
+	_sun.erase(slot)
 	_where[slot] = local
 	_strength[slot] = strength
+
+
+## A sun shade in a slot (an animal's shadow where animals cast none: contact3d draws a red-less instance so):
+## `where` already stretched along the sun's way, `strength` 0..1.
+func put_sun(slot: int, where: Transform3D, strength: float) -> void:
+	put(slot, where, strength)
+	if slot >= 0 and slot < multimesh.instance_count:
+		multimesh.set_instance_color(slot, Color(0, 1, 1, strength))
+		_sun[slot] = true
 
 
 ## Where a slot's shade lies, in the farm's space, and how strong it is (0 when hidden or free).
@@ -110,7 +129,7 @@ func _grow() -> void:
 	_strength.resize(old + CHUNK)
 	for s in old:
 		multimesh.set_instance_transform(s, _where[s])
-		multimesh.set_instance_color(s, Color(1, 1, 1, _strength[s]))
+		multimesh.set_instance_color(s, Color(0.0 if _sun.has(s) else 1.0, 1, 1, _strength[s]))
 	for s in range(old, old + CHUNK):
 		_hide(s)
 

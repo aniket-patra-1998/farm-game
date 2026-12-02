@@ -27,6 +27,8 @@ const SUN_MIN_ELEVATION := deg_to_rad(9.0)
 const MOON_ELEVATION := deg_to_rad(40.0)
 const FILL_ELEVATION := deg_to_rad(35.0)
 const GRADE_STEP := 0.04         # the colour grade is rebuilt only when its warmth moves this much
+const SUN_CAST_MOST := 2.0      # an animal's sun shade is at most this many times its height long (a low sun)
+const SUN_FULL := 1.15          # the sun's energy on a clear day (set_daylight): its shadows at full strength
 const FILL_ENERGY := 0.32        # of the sun's: the sky's light into the shade
 
 var grid: FarmGrid
@@ -311,8 +313,9 @@ func set_daylight(hour: float, weather: Dictionary) -> void:
 		var elevation := lerpf(SUN_MIN_ELEVATION, SUN_MAX_ELEVATION, sin(s * PI))
 		_aim_light(s * PI, elevation)
 		sun.light_color = light_col.lerp(Color(1.0, 0.82, 0.62), pow(1.0 - sin(s * PI), 3.0) * 0.6)
-		sun.light_energy = (1.15 - 0.85 * cover) * (1.0 - dim) * (1.0 - dark)
+		sun.light_energy = (SUN_FULL - 0.85 * cover) * (1.0 - dim) * (1.0 - dark)
 		sun.shadow_opacity = clampf(1.0 - cover * 0.9, 0.15, 1.0)
+		ContactShades.sun_light = sun.shadow_opacity * clampf(sun.light_energy / SUN_FULL, 0.0, 1.0)
 	else:
 		# Moonlight: faint and blue, from high behind the farm.
 		var m := maxf(DayCycle.moon_progress(hour), 0.0)
@@ -320,6 +323,7 @@ func set_daylight(hour: float, weather: Dictionary) -> void:
 		sun.light_color = Color(0.62, 0.72, 1.0)
 		sun.light_energy = MOON_ENERGY * (1.0 - cover * 0.7)
 		sun.shadow_opacity = 0.5
+		ContactShades.sun_light = 0.0   # (the moon's shadows are faint: the contact patch holds animals down)
 	var top: Color = look["top"]
 	var horizon: Color = look["horizon"]
 	# The fill comes from opposite the sun, sky-coloured, so the shaded side of a building or a cow is
@@ -358,6 +362,9 @@ func set_daylight(hour: float, weather: Dictionary) -> void:
 ## PI to the left; so the morning sun throws shadows left, noon toward you, evening right.
 func _aim_light(arc: float, elevation: float) -> void:
 	_aim(sun, arc, elevation)
+	# (the way its shadows fall, for the animals' sun shades where they cast no real one: ContactShades)
+	var flat := Vector3(1, 0, -1).normalized() * cos(arc) + Vector3(-1, 0, -1).normalized() * sin(arc)
+	ContactShades.sun_cast = -flat * minf(1.0 / tan(maxf(elevation, SUN_MIN_ELEVATION)), SUN_CAST_MOST)
 
 
 func _aim(light: DirectionalLight3D, arc: float, elevation: float) -> void:

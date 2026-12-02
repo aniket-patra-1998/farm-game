@@ -31,9 +31,12 @@ const COMB := Color("#d8382f")
 const LEG_NAMES := ["hind_far", "fore_far", "hind_near", "fore_near"]
 
 const LEG_PHASES := [0.5, 0.75, 0.0, 0.25]      # the four-beat walk, as in QuadrupedArt
-const CONTACT_SPREAD := 1.25                    # the contact shade reaches this far past the body
+const CONTACT_SPREAD := 1.05                    # the contact shade reaches this far past the body
 
 const CONTACT_LIFT := 0.012                     # just above the grass, so it never flickers into it
+const SUN_HEIGHT := 0.6                         # of its body's height, the part whose shadow reaches (thin legs)
+const BODY_TALL := 1.6                          # its body's height, of _r.y, standing on its legs (_leg)
+const SUN_WIDTH := 0.95                         # its sun shade's width, of its body's half-length and half-width
 
 
 ## The animation budget: this many animals on screen are posed every frame; past it, each is posed every
@@ -110,6 +113,7 @@ var _contact_size := Vector2.ONE  # its size on the ground
 var _contact_strength := 1.0
 var _shades: ContactShades        # the farm's batch of shades, and this animal's slot in it
 var _shade_slot := -1
+var _sun_slot := -1               # its sun shade's slot (where animals cast no real shadow: Quality animal_shadows)
 var _eyes: Array[Node3D] = []    # (they blink)
 var _walk_speed := 1.0           # its walking speed, in units a second
 var _skeleton: Skeleton3D        # the whole animal is one skinned mesh on this (see _skin)
@@ -741,8 +745,31 @@ func _push_shade() -> void:
 		_shades = ContactShades.of(self)
 		_shade_slot = _shades.take()
 	var size := _contact.global_transform.basis.scaled(Vector3(_contact_size.x, 1.0, _contact_size.y))
-	_shades.put(_shade_slot, Transform3D(size, _contact.global_position),
-		_contact_strength if is_visible_in_tree() else 0.0)
+	var shown := is_visible_in_tree()
+	_shades.put(_shade_slot, Transform3D(size, _contact.global_position), _contact_strength if shown else 0.0)
+	_push_sun_shade(shown)
+
+
+## Where animals cast no real shadow (Quality animal_shadows off: mid and low, most phones), a shade on the
+## side away from the sun as long as the animal is tall at this hour (ContactShades.sun_cast), so it stands in
+## the same light as the trees and buildings beside it; none at night, under cloud, or with real shadows on.
+func _push_sun_shade(shown: bool) -> void:
+	var strength := ContactShades.sun_light * _contact_strength
+	if bool(Quality.value("animal_shadows")) or not shown or rig.type == "bug":
+		strength = 0.0
+	if _sun_slot < 0:
+		if strength <= 0.0:
+			return
+		_sun_slot = _shades.take()
+	var k := global_transform.basis.get_scale().x   # (a yard's smaller animals)
+	var tall := (_leg + _r.y * BODY_TALL) * k        # (its height: legs and body, rig-made or file-made alike)
+	var along := ContactShades.sun_cast * tall * SUN_HEIGHT
+	var reach := along.length()
+	var dir := along / reach if reach > 0.001 else Vector3.BACK
+	var side := Vector3(-dir.z, 0.0, dir.x)
+	var width := (_r.x + _r.z) * SUN_WIDTH * k   # (its body, from whichever side the sun is on)
+	var basis := Basis(dir * (width + reach), Vector3.UP, side * width)
+	_shades.put_sun(_sun_slot, Transform3D(basis, _contact.global_position + along * 0.5), strength)
 
 
 func _notification(what: int) -> void:
@@ -752,8 +779,11 @@ func _notification(what: int) -> void:
 		NOTIFICATION_EXIT_TREE:
 			if _shades != null and is_instance_valid(_shades):
 				_shades.give_back(_shade_slot)
+				if _sun_slot >= 0:
+					_shades.give_back(_sun_slot)
 			_shades = null
 			_shade_slot = -1
+			_sun_slot = -1
 
 
 

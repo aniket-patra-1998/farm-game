@@ -17,6 +17,9 @@ const NOON := 12.5
 const SETTLE_SECONDS := 300.0   # how long a held weather has lasted when the pictures are taken
 
 
+var _extra := []   # views asked for with --view
+
+
 func _ready() -> void:
 	var out := "res://ci_shots/look"
 	var level := ""
@@ -34,6 +37,11 @@ func _ready() -> void:
 			only = a.substr(8).split(",", false)
 		elif a.begins_with("--quality="):   # low, mid or high (default: this computer's choice)
 			level = a.substr(10)
+		elif a.begins_with("--view="):   # one more view, name:row:col:zoom (e.g. a close-up of animals)
+			var v := a.substr(7).split(":")
+			if v.size() == 4:
+				_extra.append([v[0], float(v[1]), float(v[2]), float(v[3])])
+				only.append(v[0])
 	var was_level := Quality.level()
 	if level != "":
 		Quality.choose(level)
@@ -59,6 +67,7 @@ func _ready() -> void:
 	var cam: FarmCamera = main.get("camera")
 	var grid: FarmGrid = main.get("grid")
 	var views: Array = VIEWS.duplicate()
+	views.append_array(_extra)
 	var run := _centre_of(func(o: Dictionary) -> bool: return ShowcaseFarm.RUN_IDS.has(str(o["id"])))
 	if run.x >= 0:
 		views.append(["fences", run.x, run.y, 1.4])
