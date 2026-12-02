@@ -71,7 +71,7 @@ func test_146_the_perf_readout_counts_frames_and_is_kept_switched() -> void:
 
 
 ## The HUD at the shapes phones and tablets come in: every part on screen, none on another, every button big
-## enough for a thumb, and the seven tools in FarmVille's order (no Move: hold lifts).
+## enough for a thumb, and the five tools in FarmVille's order (no Move: hold lifts; Store and Sell on the thing).
 func test_147_the_hud_fits_every_screen_shape_without_overlaps() -> void:
 	Game.saving_enabled = false
 	Game.reset_game()
@@ -82,7 +82,7 @@ func test_147_the_hud_fits_every_screen_shape_without_overlaps() -> void:
 	var ids: Array[String] = []
 	for t: Array in HudTools.TOOLS:
 		ids.append(str(t[0]))
-	_eq(ids, ["hand", "plow", "plant", "harvest", "fertilize", "store", "sell"], "the seven tools (hold lifts: no Move)")
+	_eq(ids, ["hand", "plow", "plant", "harvest", "fertilize"], "the five tools (Store and Sell on the thing; hold lifts)")
 	var window := get_tree().root
 	var was := window.size
 	for shape: Vector2i in [Vector2i(1280, 720), Vector2i(2340, 1080), Vector2i(1024, 768), Vector2i(2560, 1600)]:
@@ -1045,6 +1045,7 @@ func _lists_in(node: Node) -> Array:
 
 func test_373_the_crafting_menu_is_tabs_of_slots_recipe_cards_goods_and_a_pantry() -> void:
 	Game.saving_enabled = false
+	Balance.override("crafting.repeat", 0)   # (the menu by hand here; the repeat is crafting_test's)
 	Game.reset_game()
 	Game.coins = 1000000
 	Game.xp = Game.xp_for_level(30)
@@ -1156,6 +1157,7 @@ func test_373_the_crafting_menu_is_tabs_of_slots_recipe_cards_goods_and_a_pantry
 	stall.press(id)
 	_eq(int(Game.crafting.bushels.get(id, 0)), had + 1, "a tap buys one")
 	hud.sheet.close()
+	Balance.reload()
 	main.queue_free()
 
 
@@ -1704,5 +1706,56 @@ func test_688_the_players_card_opens_the_farm_hub() -> void:
 	_eq(str(data.get("frame", "")), str(later["id"]), "and kept in the save")
 	hud.hub.close()
 	Game.modal_open = false
+	main.queue_free()
+	await get_tree().process_frame
+
+
+## Fewer taps (owner's picks, 2 Dec): Back closes what is on top, one thing a press, and on the bare farm asks
+## again before leaving; a tapped thing's bubble carries Move, Turn, Store and Sell (Sell asks once); a field tool
+## left idle goes back to the hand, and one tapped on a thing becomes the hand.
+func test_689_back_the_things_buttons_and_the_hand_coming_back() -> void:
+	Game.saving_enabled = false
+	Game.reset_game()
+	Game.player.introduced = true
+	Game.player.guide_skipped = true
+	var main := MAIN_SCENE.instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	var hud: FarmHud = main.get("hud")
+	var grid: FarmGrid = main.get("grid")
+	if hud.login.is_open():
+		Game.modal_open = false
+		hud.login.queue_free()
+	hud.show_market_for("chicken")
+	hud.stall().show_detail("chicken")
+	_check(hud.go_back(), "Back closes the detail card")
+	_check(hud.stall_up() and hud.stall().page != "", "..leaving the page")
+	_check(hud.go_back() and hud.stall().page == "", "then the page goes back to the tiles")
+	_check(hud.go_back() and not hud.stall().is_open(), "then the Market closes")
+	hud.show_quests()
+	_check(hud.go_back() and not hud.quests.is_open(), "Back closes the quests")
+	grid.set_tool("plow", "")
+	_check(hud.go_back() and grid.tool == "hand", "Back puts a tool away")
+	_check(not hud.go_back(), "on the bare farm Back has nothing to close (Main asks again before leaving)")
+	var coop := {}
+	for o in Game.objects:
+		if Game.buildings.can_store(o).ok() and Game.buildings.can_sell(o).ok():
+			coop = o
+			break
+	if not coop.is_empty():
+		hud.bubble.show_at(Vector2.ZERO, "x", "", int(coop["uid"]))
+		var things: Dictionary = hud.bubble.get("_thing_buttons")
+		_check((things["store"] as Control).visible and (things["sell"] as Control).visible,
+			"a tapped thing's bubble offers Store and Sell")
+		var coins := Game.coins
+		(things["sell"] as Button).pressed.emit()
+		_eq(Game.coins, coins, "Sell asks once before selling")
+		(things["sell"] as Button).pressed.emit()
+		_check(Game.object_by_uid(int(coop["uid"])).is_empty(), "and sells on the second press")
+	grid.set_tool("fertilize", "")
+	grid.set("_tool_used", Time.get_ticks_msec() - int(Balance.f("input.tool_rest") * 1000.0) - 100)
+	await get_tree().process_frame
+	_eq(grid.tool, "hand", "a field tool left idle goes back to the hand")
+	_check(Balance.a("input.swipe_tools").has("hand"), "the hand drags too (ripe crops, ready things)")
 	main.queue_free()
 	await get_tree().process_frame

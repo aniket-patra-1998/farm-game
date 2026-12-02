@@ -25,6 +25,7 @@ const NIGHT_FROM := 0.6       # how dark it is (DayCycle's 0..1) when the animal
 const READY_ZOOM := 2.2       # going to a ready thing zooms in to at least this many times the whole-farm view
 const DAYLIGHT_EVERY := 0.1   # seconds between updates of the 3D sun, sky light and window glow
 
+const LEAVE_WINDOW := 2.0   # seconds a second Back has to come in to leave the game
 var grid: FarmGrid
 var camera: FarmCamera
 var hud: FarmHud
@@ -38,6 +39,7 @@ var weather_events: WeatherEvents
 var world_3d: Farm3D        # the farm in real 3D (project setting farm/world/use_3d), behind the 2D layers
 
 var _base_zoom := 1.0       # zoom that shows the whole farm (you can pull back a little past it)
+var _leave_asked := 0.0     # when Back on the bare farm last said "again to leave" (0: not lately)
 var _warm_at := 0         # frames into the weather warm-up under the first cover (-1: done)
 var _warm_was := ""       # the weather override before it
 var _last_input_msec := 0   # when the player last touched anything (0: not yet), for the idle view
@@ -424,7 +426,31 @@ func _process(_delta: float) -> void:
 
 # ---------------------------------------------------------------- zoom and move
 
+## Android's Back (and Escape): HUD.go_back closes what is on top; on the bare farm a second press within
+## LEAVE_WINDOW leaves the game, the first says so.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_back()
+
+
+func _back() -> void:
+	if hud.go_back():
+		_leave_asked = 0.0
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	if _leave_asked > 0.0 and now - _leave_asked < LEAVE_WINDOW:
+		Game.save_game()
+		get_tree().quit()
+		return
+	_leave_asked = now
+	hud.show_message(tr("BACK_AGAIN_TO_LEAVE"))
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"ui_cancel"):   # (Escape on a computer: the same as Back)
+		_back()
+		get_viewport().set_input_as_handled()
+		return
 	if Game.modal_open:
 		_touches.clear()
 		_mouse_panning = false

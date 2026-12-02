@@ -8,9 +8,9 @@ extends RefCounted
 ## (Fertilize All, Unwither, helpers) are used from the Barn, and a vehicle by tapping it, as in FarmVille.
 
 ## [tool id sent to the farm, icon, label key]
+## (Store and Sell are on the thing's own bubble now: owner's pick, 2 Dec, Hay Day's and Township's way.)
 const TOOLS := [["hand", "arrow", "TOOL_SELECT"], ["plow", "hoe", "TOOL_PLOW"], ["plant", "seeds", "TOOL_PLANT"],
-	["harvest", "basket", "TOOL_HARVEST"], ["fertilize", "fertilizer", "TOOL_FERTILISE"], ["store", "barn", "TOOL_STORE"],
-	["sell", "tag", "TOOL_SELL"]]
+	["harvest", "basket", "TOOL_HARVEST"], ["fertilize", "fertilizer", "TOOL_FERTILISE"]]
 const FIRST := "hand"            # in hand when the game opens: Select (tap to look and collect, hold to move)
 const LEARN_USES := 5            # a tool's name shows under it until it has been picked this many times
 const LEARNED := "learned"       # the player's settings section counting those picks (kept on the phone)

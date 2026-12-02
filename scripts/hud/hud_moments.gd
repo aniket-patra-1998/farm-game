@@ -99,6 +99,20 @@ func _named(card: Dictionary) -> String:
 	return name if n <= 1 else tr("MOMENT_COUNT") % [name, n]
 
 
+## Back on a card: a big one goes as its Later would (or its Collect when it has no other choice), a small one
+## goes at once. Whether there was a card.
+func back() -> bool:
+	if _showing.is_empty():
+		return false
+	if _dim != null and _dim.visible:
+		if (_showing.get("action", {}) as Dictionary).has("do"):
+			_close_big()
+		else:
+			_collect_big()
+		return true
+	return false
+
+
 func busy() -> bool:
 	return not _showing.is_empty()
 

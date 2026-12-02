@@ -110,6 +110,18 @@ func is_open() -> bool:
 	return _dim.visible
 
 
+## Back on the board: today's gift is claimed (as Claim would), or the board looked at closes. Whether it was up.
+func back() -> bool:
+	if not is_open() or UiFx.is_closing(_dim):
+		return false
+	if Game.daily.gift_waiting and not _claim.disabled:
+		claim()
+	elif not Game.daily.gift_waiting:
+		Game.modal_open = false
+		UiFx.close(_dim, func() -> void: _dim.visible = false)
+	return true
+
+
 ## The daily gift's door: the board, with today's gift to claim, or the week so far and when the next comes (a
 ## tap anywhere then closes it).
 func view() -> void:
@@ -132,7 +144,7 @@ func view() -> void:
 func open() -> void:
 	if not Game.daily.gift_waiting or is_open():
 		return
-	if Game.modal_open:
+	if Game.modal_open or hud.reading():   # (one thing at a time as the game opens: the away card first)
 		get_tree().create_timer(HudMoments.WAIT).timeout.connect(open)
 		return
 	_fill()

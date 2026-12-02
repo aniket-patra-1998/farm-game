@@ -25,6 +25,9 @@ var _takes: Label           # ..and how long it takes
 var _open: Button
 var _act: Button          # the one thing to do right here (Feed), done from the bubble itself
 var _rise := 0.0          # px still to rise as it comes in
+var _things: HBoxContainer  # what can be done with the thing itself: Move, Turn, Store, Sell (a plot: Clear)
+var _thing_buttons := {}    # "move", "turn", "store", "sell", "clear" -> its button
+var _sell_armed := -1       # the thing whose Sell was pressed once (the next press sells)
 
 
 func _init(owner: FarmHud) -> void:
@@ -66,7 +69,68 @@ func _init(owner: FarmHud) -> void:
 	buttons.add_child(_act)
 	buttons.add_child(_open)
 	col.add_child(buttons)
+	# The thing's own buttons (owner's pick, 2 Dec, Hay Day's and Township's way): no tool to pick first.
+	_things = HBoxContainer.new()
+	_things.alignment = BoxContainer.ALIGNMENT_CENTER
+	_things.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
+	for t: Array in [["move", "move", "BUBBLE_MOVE"], ["turn", "turn", "TURN"], ["store", "barn", "TOOL_STORE"],
+			["sell", "tag", "TOOL_SELL"], ["clear", "hoe", "BUBBLE_CLEAR"]]:
+		var key := str(t[0])
+		var a := FloatText.action(str(t[1]), tr(str(t[2])), UiTheme.size("toggle_size") * 0.8)
+		a.name = "Thing_" + key   # not-ui (a node's name)
+		a.pressed.connect(func() -> void: _do_thing(key))
+		_things.add_child(a)
+		_thing_buttons[key] = a
+	col.add_child(_things)
 	visible = false
+
+
+## What the thing's buttons show for the thing (or plot) tapped: each only where its verdict allows.
+func _show_things(uid: int) -> void:
+	for k: String in _thing_buttons:
+		(_thing_buttons[k] as Control).visible = false
+	if uid <= -2:   # (a plot: its key, -2 - its index)
+		(_thing_buttons["clear"] as Control).visible = Game.field.can_clear_plot(-2 - uid)
+	elif uid >= 0:
+		var o := Game.object_by_uid(uid)
+		if not o.is_empty() and not o.get("stray", false):
+			(_thing_buttons["move"] as Control).visible = Game.buildings.can_move(o).ok()
+			(_thing_buttons["turn"] as Control).visible = Game.buildings.can_move(o).ok()
+			(_thing_buttons["store"] as Control).visible = Game.buildings.can_store(o).ok()
+			(_thing_buttons["sell"] as Control).visible = Game.buildings.can_sell(o).ok()
+	_things.visible = _thing_buttons.values().any(func(c: Control) -> bool: return c.visible)
+
+
+func _do_thing(key: String) -> void:
+	var uid := _uid
+	var grid := hud.grid
+	if key == "sell" and _sell_armed != uid:   # (a sale asks once: the button's second press sells)
+		_sell_armed = uid
+		var o0 := Game.object_by_uid(uid)
+		_line.text = UiTheme.tidy(tr("BUBBLE_SELL_AGAIN") % UiTheme.number(Game.sell_value(o0)))
+		_line.visible = true
+		_left = SHOW_FOR_OFFER
+		Feedback.moment("tap")
+		return
+	_sell_armed = -1
+	close()
+	if grid == null:
+		return
+	if key == "clear":
+		grid.try_clear(-2 - uid)
+		return
+	var o := Game.object_by_uid(uid)
+	if o.is_empty():
+		return
+	match key:
+		"move":
+			grid.start_placing(str(o["id"]), uid)
+		"turn":
+			Feedback.moment("snap" if Game.rotate_object(uid) else "error")
+		"store":
+			Feedback.moment("place" if Game.storage.store_object(uid) else "error")
+		"sell":
+			grid.try_sell(o)
 
 
 ## Shows `title` and `line` over grid point `at`; `uid` the thing (-1: a plot), offering its panel when it has one.
@@ -75,6 +139,9 @@ func show_at(at: Vector2, title: String, line: String, uid: int) -> void:
 	_rusty = ""
 	var o := Game.object_by_uid(uid) if uid >= 0 else {}
 	_present(at, title, line, has_panel(o), action_of(o))
+	_sell_armed = -1
+	_show_things(uid)
+	reset_size()
 
 
 ## Offers the repair of rusty vehicle `id` over grid point `at` (its rust sign was tapped; docs/RUST.md): what it

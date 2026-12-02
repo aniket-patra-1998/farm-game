@@ -5,6 +5,17 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Main, 2 Dec (late night): fewer taps (owner's picks, the "fewer taps" page)
+- Back (Android's, Escape): `FarmHud.go_back` closes the top thing a press (card, daily board, away card, hub,
+  quests, Market page by page, panel, sheet, placing, tool); on the bare farm a second Back within 2 s leaves
+  (`Main._back`; `application/config/quit_on_go_back` off).
+- The hand drags: from a ripe crop it harvests (hand is a swipe tool), from a ready thing it collects every ready
+  thing crossed (`FarmGrid._gathering`).
+- A bought decoration stays in hand (`Placement.keeps_placing`); taking goods out starts the same recipe again
+  (Balance `crafting.repeat`); a field tool idle for `input.tool_rest` s, or tapped on a thing, gives back the hand.
+- The tap bubble carries Move, Turn, Store, Sell (asks once), and Clear plot on a plot; the bottom bar is five tools.
+- The daily board waits for the away card. Tests 689, 690.
+
 ## Main, 2 Dec (night, 5): the farm hub
 - `scripts/hud/hud_hub.gd` (HudHub): the player's card opens it, compact over the farm. Tabs Me (picture in its
   frame, name, farm and level, the frames to wear, VIP / daily gift / Farm Pass cards opening their pages, the farm

@@ -357,3 +357,21 @@ func test_530_every_good_is_worth_30_percent_more_than_its_ingredients() -> void
 			under.append("%s %d < %d" % [r.id, r.sell_price(cat, 0), roundi(r.worth(cat) * CRAFT_MARKUP_MIN)])
 	_eq(under, [], "every good pays at least 30% over its ingredients")
 	_check(cat.of_kind("recipe").size() > 0, "there are recipes")
+
+
+## Township's repeat (owner's pick, 2 Dec): taking finished goods out starts the same recipe again when the
+## pantry has what it needs; with nothing to make it from, the slot stays free.
+func test_690_taking_goods_out_starts_the_same_again() -> void:
+	var g := _farm()
+	var uid := _crafting_building(g)
+	g.crafting.bushels = {"pumpkins": 8, "wheat": 10}
+	_check(g.crafting.start_craft(uid, "pumpkin_bread"), "baking")
+	_skip(g, 3700)
+	_eq(g.crafting.finish_crafts(uid), 1, "one loaf out")
+	var slots: Array = g.object_by_uid(uid).get("slots", [])
+	_eq(slots.size(), 1, "and another started at once")
+	_eq(str(slots[0]["r"]) if not slots.is_empty() else "", "pumpkin_bread", "the same recipe")
+	_skip(g, 3700)
+	_eq(g.crafting.finish_crafts(uid), 1, "the second out")
+	_eq((g.object_by_uid(uid).get("slots", []) as Array).size(), 0, "none again: the pantry is short")
+	_done(g)

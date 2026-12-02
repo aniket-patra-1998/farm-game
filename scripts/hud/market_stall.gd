@@ -99,6 +99,23 @@ func open(to := "") -> void:
 	Feedback.moment("tap")
 
 
+## Back: the detail card first, then a page back to the tiles, then the stall. Whether it was open.
+func back() -> bool:
+	if not is_open():
+		return false
+	if _detail != null:
+		_close_detail()
+	elif query != "":
+		search("")
+	elif page != "":
+		page = ""
+		section = ""
+		_fill()
+	else:
+		close()
+	return true
+
+
 func close() -> void:
 	if not visible:
 		return
