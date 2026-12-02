@@ -9,6 +9,10 @@ variant gets its picture by itself; the kinds a template cannot tell apart are d
     python3 tools/make_item_icons.py                  every picture (needs rsvg-convert, to frame each one)
     python3 tools/make_item_icons.py --only cow,hedge
     python3 tools/make_item_icons.py --sheet /tmp/sheet.png [--kind Crop,Tree] [--v1]   a sheet to look over
+                                                      (--kind Thing: the collections' things)
+
+The collections' small things (ThingIcon) are drawn here too, art/icons/things/<shape>_<colour>_<accent>.svg, a file
+for each look in data/collections.json (tools/icon_art/things.py).
 """
 import glob
 import io
@@ -18,10 +22,12 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from icon_art import animals, goods, kit, places, plants  # noqa: E402
+from icon_art import animals, goods, kit, places, plants, things  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "art", "icons", "items")
+THINGS = os.path.join(ROOT, "art", "icons", "things")   # the collections' small things, a file a look (ThingIcon)
+THING = "thing:"     # an id with this in front is a collection item (in a sheet)
 PROBE = 4            # drawing units to one pixel when a picture is measured for its frame
 PROBE_PAD = 60       # how far outside the drawing's own box the measuring looks
 MARGIN = 0.03        # clear room round a picture, of its side
@@ -52,9 +58,14 @@ class World:
         self.items = catalog()
         self.trees = json.load(open(os.path.join(ROOT, "data", "tree_shapes.json")))["families"]
         self.models = json.load(open(os.path.join(ROOT, "data", "building_models.json")))["buildings"]
+        self.things = {i["id"]: i["look"] for c in json.load(open(os.path.join(ROOT, "data", "collections.json")))["collections"]
+                       for i in c["items"]}
         self._boxes = {}
 
     def draw(self, p, item_id):
+        if item_id.startswith(THING):
+            things.thing(p, self.things[item_id[len(THING):]])
+            return
         it = self.items[item_id]
         kind = it["kind"]
         if kind == "Crop":
@@ -138,7 +149,9 @@ def main():
     ids = list(world.items)
     if value("--only"):
         ids = value("--only").split(",")
-    if value("--kind"):
+    if value("--kind") == "Thing":
+        ids = [THING + i for i in world.things]
+    elif value("--kind"):
         ids = [i for i in ids if world.items[i]["kind"] in value("--kind").split(",")]
     if "--v1" in args:
         first = set(json.load(open(os.path.join(ROOT, "data", "v1.json")))["items"])
@@ -152,7 +165,16 @@ def main():
             f.write(picture(world, item_id))
         with open(os.path.join(OUT, item_id + ".svg.import"), "w") as f:
             f.write('[remap]\n\nimporter="keep"\n')   # (read as the file itself, drawn at the size it is shown)
-    print("%d pictures" % len(ids))
+    keep = '[remap]\n\nimporter="keep"\n'
+    if not value("--only"):
+        os.makedirs(THINGS, exist_ok=True)
+        for thing_id, look in world.things.items():
+            path = os.path.join(THINGS, things.file_name(look))
+            with open(path, "w") as f:
+                f.write(picture(world, THING + thing_id))
+            with open(path + ".import", "w") as f:
+                f.write(keep)
+    print("%d pictures, %d collection things" % (len(ids), 0 if value("--only") else len(world.things)))
 
 
 if __name__ == "__main__":

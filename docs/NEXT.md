@@ -5,6 +5,14 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## 2 Dec: the collections' things drawn (branch collection-icons)
+- Owner, with the Milk Pail reward card: "this item's icon is still the old weird looking ones". They were the 110 collection
+  items left out of the item pictures.
+- tools/icon_art/things.py draws all 76 shapes in the sticker look; `python3 tools/make_item_icons.py` now also writes
+  art/icons/things/<shape>_<colour>_<accent>.svg, a file a look. `ThingIcon` draws the file (`UiSvg.file`) and keeps its
+  code-drawn shape only for a look with no file. Test 684.
+- Not done: nothing seen on a phone; the reward card itself (rays, wording) is part of the interface polish still to pick.
+
 ## Main, 2 Dec (late): text sizes on a phone (docs/UI.md "Text")
 - `UiTheme.font_for` lifts the whole type ladder to a phone's 14 dp floor (headings and titles were a point or
   two over body); panel titles on the title role; stall and moment buttons got body text (engine 16 before);
