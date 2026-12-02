@@ -101,7 +101,11 @@ func build_make(content: VBoxContainer) -> void:
 	var recipes := CardList.make(ids, func(id: String) -> Dictionary: return recipe_face(o, id),
 		func(id: String) -> void:
 			_recipe = id
-			show_recipe(about, uid, o)
+			if Game.crafting.craft_problem(uid, id) == "" and Game.crafting.start_craft(uid, id):
+				Feedback.moment("tap")   # (Township's way: a recipe that can be made is made with one tap)
+				hud.refresh_panels()
+				return
+			show_recipe(about, uid, o)   # (one that can't: what it needs, with Get for each thing short)
 			hud.scroll_panels_to_top(), _view_width())
 	recipes.search_menu = "recipes"
 	content.add_child(recipes)

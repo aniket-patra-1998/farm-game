@@ -1114,13 +1114,7 @@ func test_373_the_crafting_menu_is_tabs_of_slots_recipe_cards_goods_and_a_pantry
 	(lists[1] as CardList).press("strawberry_shortcake")
 	for f in 3:
 		await get_tree().process_frame
-	seen = _words_on(page)
-	_check(seen["words"].has(hud.crafting.gives(Game.catalog.get_def("strawberry_shortcake") as RecipeDef)),
-		"tapping a recipe's card picks it: the strip tells about it")
-	makes = seen["buttons"].get(tr("MAKE_IT"), [])
-	_check(makes.size() == 1 and not (makes[0] as Button).disabled, "and it can be made")
-	(makes[0] as Button).pressed.emit()
-	_eq((o.get("slots", []) as Array).size(), 1, "Make starts it")
+	_eq((o.get("slots", []) as Array).size(), 1, "tapping a recipe that can be made makes it (one tap, Township's)")
 	_eq(str(o["slots"][0]["r"]), "strawberry_shortcake", "the recipe picked")
 	# Goods: each good a card; the one picked is sold or used; all sold at once.
 	tab_row.pick(1)

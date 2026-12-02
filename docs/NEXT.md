@@ -5,6 +5,13 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Main, 2 Dec (late night, 2): fewer taps, second pass
+- Feeding: one-tap Feed (the best feed it likes, the effect last picked), "Feed all N hungry" with a farmhand, the
+  full choice folded under "Choose another feed" (HudFeed).
+- Crafting: tapping a recipe that can be made makes it (Township's); one that can't shows what it needs with Get.
+- The Market opens on the page last looked at (`MarketStall.last_page`); Back goes to the tiles.
+- Words that still sent players to the Store tool now say "tap it and press Store".
+
 ## Main, 2 Dec (late night): fewer taps (owner's picks, the "fewer taps" page)
 - Back (Android's, Escape): `FarmHud.go_back` closes the top thing a press (card, daily board, away card, hub,
   quests, Market page by page, panel, sheet, placing, tool); on the bare farm a second Back within 2 s leaves
