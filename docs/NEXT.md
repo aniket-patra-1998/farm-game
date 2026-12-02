@@ -5,6 +5,13 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Main, 2 Dec (late night, 6): just-in-time tips (pick A, last part)
+- `scripts/hud/hud_tips.gd` (`HudTips`, made by FarmHud): past the guided start, the first craft, find, feed,
+  decoration, recipe start and fertilize each show one tip card (`TIP_*` strings), once (PlayerSettings
+  `tips_seen`); none while the guided start runs. Test hud 692.
+- Left out: "Replay the tutorial" (it would pay the chain's rewards again). Open: whether pick A also covers the
+  two drag sheets (feed tray drag, recipe ring on the farm); not built.
+
 ## Main, 2 Dec (late night, 5): the guided start, made properly (owner's pick A, "the first ten minutes")
 - A new farm: a row of 6 ripe Strawberries (`GameState.STARTER_ROW`), 4 plowed plots under it, three hens with eggs,
   an Apple Tree full of fruit (`STARTER_TREE`). The Welcome chain is 10 beats teaching the drags: harvest the row,

@@ -1753,3 +1753,32 @@ func test_689_back_the_things_buttons_and_the_hand_coming_back() -> void:
 	_check(Balance.a("input.swipe_tools").has("hand"), "the hand drags too (ripe crops, ready things)")
 	main.queue_free()
 	await get_tree().process_frame
+
+
+## Just-in-time tips (owner's pick A, 2 Dec): past the guided start, the first time a feature is met its tip card
+## comes, once; during the guided start none.
+func test_692_a_tip_the_first_time_a_feature_is_met() -> void:
+	Game.saving_enabled = false
+	Game.reset_game()
+	Game.player.introduced = true
+	PlayerSettings.keep(HudTips.SEEN, {"TIP_CRAFT": false})
+	var main := MAIN_SCENE.instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	var hud: FarmHud = main.get("hud")
+	var cards: Array = []
+	Game.moment.connect(func(c: Dictionary) -> void: cards.append(c))
+	Game.record("craft", "pumpkin_bread")
+	_eq(cards.size(), 0, "no tips while the guided start runs")
+	Game.goals.chain_step.erase(HudGuide.CHAIN)
+	Game.goals.chains_done.append(HudGuide.CHAIN)
+	Game.record("craft", "pumpkin_bread")
+	_check(cards.any(func(c: Dictionary) -> bool: return str(c.get("words", "")) == tr("TIP_CRAFT")), "its tip comes")
+	cards.clear()
+	Game.record("craft", "pumpkin_bread")
+	_eq(cards.filter(func(c: Dictionary) -> bool: return str(c.get("words", "")) == tr("TIP_CRAFT")).size(), 0,
+		"once only")
+	hud.moments.call("_close_big")
+	Game.modal_open = false
+	main.queue_free()
+	await get_tree().process_frame

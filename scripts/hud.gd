@@ -43,6 +43,7 @@ var goals: HudGoals   # the goal faces under the coin meter and the goal sheet
 var doors: HudDoors   # the player's card and the feature doors at the left (owner's pick A, 2 Dec)
 var quests: HudQuests   # the compact quests pop-up beside the doors
 var hub: HudHub   # the farm hub the player's card opens
+var tips: HudTips   # one short tip the first time a feature is met
 var intro: HudIntro   # a brand-new farm's first screen (its name, farmer and region)
 var reveals: HudReveal   # the tools and menu buttons a new farm sees as goals need them
 var sheet   # a tapped home's sheet, a BuildingSheet (made when first needed, then kept; untyped, not named here)
@@ -186,6 +187,7 @@ func _ready() -> void:
 	root.add_child(quests)
 	hub = HudHub.new(self)
 	root.add_child(hub)
+	tips = HudTips.new(self)
 	_build_placing_bar(root)
 	book = BookPanel.new()
 	root.add_child(book)
