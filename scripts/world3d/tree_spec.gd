@@ -6,7 +6,8 @@ extends RefCounted
 ## be built (a lone tree comes from its file, the woods from ModelStore), so the start does not compile them
 ## (docs/PERF_RUN.md, the start).
 
-const SWAY := 0.035                # how far a tree bends in the wind (paint3d sway, by height)
+const SWAY := 0.014                # how far a tree's leaves lean in the wind, by height (a light breeze; at 0.035,
+                                   # with the trunk bending too, the whole tree wobbled: owner, 2 Dec)
 const PATH := "res://data/tree_shapes.json"
 const BUILDER := "res://scripts/world3d/tree_model.gd"
 const BARK := Color("#8a6238")

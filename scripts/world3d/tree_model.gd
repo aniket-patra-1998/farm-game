@@ -97,11 +97,15 @@ const SPRAY_COVERED := 0.1    # on a side a neighbour stands by, sprays lower th
 const SPRAY_WIDE := 1.2       # a crown's radius, of its kind's `crown_r`..
 const SPRAY_SQUAT := 0.744    # ..and its half height, of that radius, on a round tree
 const SPRAY_ASPECT := 0.52    # the height to width a round tree's numbers come to (a taller kind: a taller crown)..
-const SPRAY_TALL := Vector2(0.72, 1.06)   # ..within this much squatter or taller than the round tree's
+const SPRAY_TALL := Vector2(0.72, 1.32)   # ..within this much squatter or taller than the round tree's (wide enough
+							# that an oval kind stands plainly taller than a round one; no squatter than before: test 131)
 const GROVE_SHADE := 0.4      # how much of a grove's shade a crown's paint takes (all of it painted it near black)
 const CROWN_SEAT := 0.78      # a crown's middle is this much of its half height above the trunk's top
-const SWELL := Vector3(0.1, 0.07, 0.06)   # a crown's own swells: broad ones round it, finer ones, and up it
-const SWELL_MOST := 1.2       # the furthest any of them pushes its skin out
+const SWELL := Vector3(0.17, 0.09, 0.06)   # a crown's own swells: broad ones round it, finer ones, and up it
+const SWELL_MOST := 1.3       # the furthest any of them pushes its skin out
+const UMBRELLA := Vector2(0.2, 0.45)    # an umbrella crown: this much wider above its middle, cut this much below
+const COLUMN := Vector2(0.74, 1.2)      # a columnar crown: its sides drawn in to this, its top and foot out to this
+const TEARDROP := Vector2(1.08, 0.4)    # a teardrop crown: this wide low down, narrowing by this much to its top
 const HANG_BELOW := 0.35      # a willow's sprays lower than this (of the crown's height) hang down..
 const HANG_LONGER := 1.5      # ..and are this much longer
 const WILLOW_SPRAYS := 40     # sprays on one of a willow's hanging masses
@@ -110,20 +114,23 @@ const CROWN_FRUIT := 0.62     # fruit on a leafy crown is this much of FRUIT_R: 
 const FRUIT_SIDES := 5        # a crown's fruit is dealt out over this many sides of it
 # A crown's paint: five flat tones of its leaf colour, deepest shade first (each a share of the colour's value and
 # saturation and a drift of its hue: shade leans blue-green, sun yellow-green), and the light that picks one.
-const TONE_VALUE: Array[float] = [0.74, 0.87, 1.0, 1.2, 1.44]
-const TONE_SATURATION: Array[float] = [1.05, 1.03, 1.0, 0.95, 0.85]
+# (2 Dec: the two sunlit tones both came to full brightness on any bright leaf, so a crown was one flat colour;
+# now shade is plainly darker and sunlight is paler, and a crown reads as a round thing.)
+const TONE_VALUE: Array[float] = [0.7, 0.86, 1.0, 1.15, 1.3]
+const TONE_SATURATION: Array[float] = [1.08, 1.05, 1.0, 0.86, 0.66]
 const TONE_HUE: Array[float] = [0.02, 0.01, 0.0, -0.015, -0.03]
 const TONE_EDGE := Vector2(0.43, 0.57)   # where between two tones one gives way to the next: nearly a hard step
 const LEAF_SEEN := 0.86                  # a crown's middle tone, of its kind's leaf colour in value..
 const LEAF_VALUE := Vector2(0.6, 0.8)    # ..kept within this (none near black: its edge read as black lines)..
 const DEEP_SHARE := 0.4                  # how much of a variety's `darken` its crown's paint takes (all of it: black)
 const LEAF_SATURATION_MAX := 0.82        # ..and no more saturated than this
-const SPRAY_LIGHT := 0.6      # how lit a spray is: this..
-const SPRAY_UP := 0.26        # ..more facing up..
-const SPRAY_SUN := 0.36       # ..more facing the sun..
+const SPRAY_LIGHT := 0.62     # how lit a spray is: this..
+const SPRAY_UP := 0.3         # ..more facing up..
+const SPRAY_SUN := 0.44       # ..more facing the sun..
 const SPRAY_VARY := 0.12      # ..each a little its own..
-const SPRAY_UNDER := 0.06     # ..a little less low on the crown..
-const SPRAY_DARKEST := 0.3    # ..and never less than this
+const SPRAY_UNDER := 0.16     # ..less low on the crown (its underside is in its own shade)..
+const LOBE_LIGHT := 0.13      # ..more on a swell's crest and less in the crease between two (the crown's clumps)..
+const SPRAY_DARKEST := 0.2    # ..and never less than this
 const SPRAY_STEM := -0.07     # within a leaf: its stem is darker by this, its shoulders lighter by..
 const SPRAY_EDGE := 0.02
 const SPRAY_TIP := 0.2        # ..and its tip lighter by this
@@ -237,7 +244,7 @@ static func build_at(parent: Node3D, base: Vector3, it: Dictionary, size := 1.0,
 		_fruit(t, crown, picked[1])
 	if variety.has("stars"):
 		_stars(t, crown, Color.html(str(variety["stars"])))
-	ModelKit.sway_all(root, SWAY)
+	ModelKit.sway_all(root, SWAY, false)   # (its leaves and fruit: the trunk stands still)
 	ModelKit.touch_all(root, str(it.get("touch", "")))
 	return root
 
@@ -379,15 +386,24 @@ static func _stems(t: Dictionary) -> void:
 # ---------------------------------------------------------------- crowns
 
 
+## The crown's own swells at `d` (a direction from its middle): 1 on a swell's crest .. -1 in the crease between two.
+static func _lobes(d: Vector3, ph: Vector3) -> float:
+	var around := atan2(d.z, d.x)
+	return (SWELL.x * sin(3.0 * around + ph.x) * (1.0 - d.y * d.y) + SWELL.y * sin(5.0 * around + ph.y + d.y * 3.0)
+		+ SWELL.z * sin(d.y * 5.0 + ph.z)) / (SWELL.x + SWELL.y + SWELL.z)
+
+
 ## How far out a crown's skin is along `d` (1: its plain ellipsoid): a few broad swells of this tree's own (`ph`:
 ## where they fall) and its kind's shape. One crown with an uneven outline, never separate balls (owner, 26 Nov).
 static func _swell(d: Vector3, ph: Vector3, sh: Dictionary) -> float:
-	var around := atan2(d.z, d.x)
-	var r := 1.0 + SWELL.x * sin(3.0 * around + ph.x) * (1.0 - d.y * d.y) \
-		+ SWELL.y * sin(5.0 * around + ph.y + d.y * 3.0) + SWELL.z * sin(d.y * 5.0 + ph.z)
+	var r := 1.0 + _lobes(d, ph) * (SWELL.x + SWELL.y + SWELL.z)
 	match str(sh.get("shape", "round")):
 		"teardrop":
-			r *= 1.08 - 0.4 * smoothstep(-0.2, 1.0, d.y)
+			r *= TEARDROP.x - TEARDROP.y * smoothstep(-0.2, 1.0, d.y)
+		"umbrella":   # a broad dome over a flat underside (cherry, fig, olive)
+			r *= 1.0 + UMBRELLA.x * smoothstep(-0.3, 0.4, d.y) - UMBRELLA.y * smoothstep(-0.2, -1.0, d.y)
+		"columnar":   # tall and narrow (avocado, jackfruit)
+			r *= lerpf(COLUMN.x, COLUMN.y, absf(d.y))
 		"layers":
 			r *= 1.0 + 0.1 * sin(d.y * 8.0 + 1.0)
 	match str(sh.get("form", "round")):
@@ -510,7 +526,7 @@ static func _sprayed(t: Dictionary, at: Vector3, radii: Vector3, count: int, lea
 		var side := n.cross(up).normalized()
 		var paint: Array = paints[posmod(floori(ang / TAU * HUE_PATCHES + y * 1.5 + ph.x), paints.size())]
 		var lit := maxf(SPRAY_LIGHT + SPRAY_UP * n.y + SPRAY_SUN * n.dot(sun) + rng.randf_range(-SPRAY_VARY, SPRAY_VARY)
-			- SPRAY_UNDER * smoothstep(0.3, -0.5, y) + lift, SPRAY_DARKEST)
+			- SPRAY_UNDER * smoothstep(0.3, -0.5, y) + LOBE_LIGHT * _lobes(d, ph) + lift, SPRAY_DARKEST)
 		for f in SPRAY_FAN:
 			# (a spray on the very top fans all the way round; one on the side fans up and out)
 			var a := TAU * f / SPRAY_FAN if n.y >= 0.9 \

@@ -1384,7 +1384,7 @@ static func pine(parent: Node3D, base: Vector3, size: float) -> void:
 		var skirt := ModelKit.cylinder(root, Vector3(0, y, 0), r, lerpf(0.46, 0.34, up) * size,
 			ModelKit.paint(PINE.darkened(0.16 * (1.0 - up)).lightened(0.06 * up)), 0.0, 8 + (k % 2))
 		skirt.rotation.y = k * 0.7
-	ModelKit.sway_all(root, TreeSpec.SWAY)  # bends in the wind like every tree
+	ModelKit.sway_all(root, TreeSpec.SWAY, false)  # its leaves lean in the wind like every tree's; its trunk stands
 
 
 # ---------------------------------------------------------------- placing

@@ -5,6 +5,18 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Trees with volume, leaves that stir, trunks that stand (2 Dec, branch tree-overhaul; owner: tree overhaul)
+- Why crowns were flat: both sunlit tones came to full brightness on any bright leaf (`minf(v * TONE_VALUE, 1)`),
+  so a crown was one colour. TreeModel: TONE_VALUE/TONE_SATURATION give real shade and paler sunlight; stronger
+  SPRAY_UP/SUN/UNDER; LOBE_LIGHT darkens the creases between a crown's swells (bigger SWELL); the `umbrella` and
+  `columnar` shapes data/tree_shapes.json named were never built into the sprayed crown and now are.
+- Orchards: data/crowding.json tree `swell` 0.1 -> 0 (a crowded crown no longer widens into its neighbours);
+  lit tops over shaded undersides are what part one crown from the next.
+- Sway: TreeSpec.SWAY 0.035 -> 0.014, the trunk stands (`ModelKit.sway_all(.., false)`), each leaf stirs on its
+  own beat (crown3d `rustle`). 46 tree files exported again.
+- Not done: silhouettes are still close at the playing zoom; growth stages, limited trees, night and rain were
+  not looked at; tests/look_refs.json not updated; not seen on a phone.
+
 ## Crops and flowers brought into the farm's family (2 Dec, branch art-cohesion; owner: one art style)
 - Looked at the showcase as a whole on a 1600x720 screen: the painted crops and flowers were the loudest things
   on the farm (shown 20% stronger than painted, and brighter than a tree's crown). `shaders/painted3d.gdshader`:
