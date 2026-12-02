@@ -186,15 +186,9 @@ func build_pass(content: VBoxContainer) -> void:
 	var head := BookPanel.text(UiTheme.tidy(tr("PASS_HEAD") % [tr(str(fp.theme().get("name", "PASS_THEME_HARVEST"))),
 		fp.reached(), fp.tiers(), FarmPass.days_left()]), UiTheme.HEADING)
 	content.add_child(head)
-	var bar_row := HBoxContainer.new()
-	bar_row.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
-	var bar := UiKit.thin_bar(fp.points % fp.tier_points(), fp.tier_points())
-	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	bar_row.add_child(bar)
-	bar_row.add_child(BookPanel.text(UiTheme.tidy(tr("PASS_POINTS") % [fp.points % fp.tier_points(),
+	content.add_child(BookPanel.text(UiTheme.tidy(tr("PASS_POINTS") % [fp.points % fp.tier_points(),
 		fp.tier_points()]), UiTheme.BODY, BookPanel.SOFT))
-	content.add_child(bar_row)
+	content.add_child(UiKit.thin_bar(fp.points % fp.tier_points(), fp.tier_points()))
 	if not fp.premium:
 		var buy := UiKit.primary(Button.new())
 		buy.text = UiTheme.tidy(tr("PASS_UNLOCK") % int(fp.data.get("premium_gems", 0)))
@@ -205,24 +199,13 @@ func build_pass(content: VBoxContainer) -> void:
 				Feedback.moment("level_up_soft")
 				hud.refresh_panels())
 		content.add_child(buy)
-	var scroll := ScrollContainer.new()
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.custom_minimum_size.y = PASS_TILE * 2.0 + UiTheme.size("row_gap") * 6.0
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
-	scroll.add_child(row)
-	for t in range(1, fp.tiers() + 1):
-		row.add_child(_tier_column(t))
-	content.add_child(scroll)
 	content.add_child(BookPanel.text(tr("PASS_HOW"), UiTheme.BODY, BookPanel.SOFT))
-	# (open on the first tier still to claim, or the next to reach)
-	var first := fp.reached() + 1
-	for t in range(1, fp.reached() + 1):
-		if fp.can_claim(t, false) or fp.can_claim(t, true):
-			first = t
-			break
-	scroll.ready.connect(func() -> void:
-		scroll.scroll_horizontal = int(maxi(0, first - 2) * (PASS_TILE + UiTheme.size("hud_gap")))) 
+	var rows := HFlowContainer.new()   # (the tiers in rows across the page, the sheet scrolling down them)
+	rows.add_theme_constant_override("h_separation", int(UiTheme.size("hud_gap")))
+	rows.add_theme_constant_override("v_separation", int(UiTheme.size("row_gap")))
+	for t in range(1, fp.tiers() + 1):
+		rows.add_child(_tier_column(t))
+	content.add_child(rows)
 
 
 func _tier_column(t: int) -> Control:
@@ -255,7 +238,7 @@ func _tier_tile(t: int, on_premium: bool) -> Control:
 		b.add_theme_stylebox_override(st, face)
 	b.add_child(_tier_face(fp.reward_of(t, on_premium)))
 	if claimed:
-		var tick := BookPanel.text(tr("LOGIN_TICK"), int(PASS_TILE * 0.5), UiTheme.color("done"))
+		var tick := BookPanel.text(tr("LOGIN_TICK"), UiTheme.HEADING, UiTheme.color("done"))
 		tick.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		tick.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		tick.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
