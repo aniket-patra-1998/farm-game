@@ -5,6 +5,15 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Water made calm (2 Dec, branch water-calm; owner: the ripples "look poor")
+- What was wrong: a bright pool blue under a sharp, warping net of light, a hard white foam line round a pond's
+  bank, blinking diamond glints, a glassy shine, and a thin pure white ring round every swimmer once a second.
+- shaders/water3d.gdshader: calmer colours with a gentler run from shallow to deep; the net replaced by two
+  broad slow swells of light (fewer sines a pixel than before); the bank pales and laps softly and is half
+  clear; glints fewer and breathing; less shine. shaders/ring3d.gdshader: a soft pale band that fades in and
+  dims at night. BuildingFill: a swimmer's ring every two seconds, wider and slower.
+- Rain rings, ice and the moon's glitter are as they were. Not looked at: rain, snow, night, a phone.
+
 ## Trees with volume, leaves that stir, trunks that stand (2 Dec, branch tree-overhaul; owner: tree overhaul)
 - Why crowns were flat: both sunlit tones came to full brightness on any bright leaf (`minf(v * TONE_VALUE, 1)`),
   so a crown was one colour. TreeModel: TONE_VALUE/TONE_SATURATION give real shade and paler sunlight; stronger
