@@ -63,14 +63,16 @@ func add_materials(uid: int) -> int:
 		b.erase("construction")
 		b["t"] = game.now()
 		var done_it := game.item_data(b["id"])
+		var how := tr("FINISHED_OPEN_IT_TO_MOVE_ANIMALS") % done_it["name"]
 		if done_it["kind"] == "vehicle":
-			game.message.emit(tr("BUILT_PICK_IT_IN_THE_TOOLBAR") % done_it["name"])
+			how = tr("BUILT_PICK_IT_IN_THE_TOOLBAR") % done_it["name"]
 		elif done_it.get("special", "") == "garage":
-			game.message.emit(tr("GARAGE_FINISHED_PARK_VEHICLES_INSIDE_AND"))
-		else:
-			game.message.emit(tr("FINISHED_OPEN_IT_TO_MOVE_ANIMALS") % done_it["name"])
-		if done_it.has("build_xp"):
-			game.add_xp(int(done_it["build_xp"]))
+			how = tr("GARAGE_FINISHED_PARK_VEHICLES_INSIDE_AND")
+		var xp := int(done_it.get("build_xp", 0))
+		if xp > 0:
+			game.add_xp(xp)
+		game.tell({"big": true, "picture": str(b["id"]), "title": tr("MOMENT_BUILT") % str(done_it["name"]),
+			"words": how, "gains": {"xp": xp} if xp > 0 else {}})   # (a frame finished: its card, owner 2 Dec)
 		game.record("build", str(b["id"]))
 		game.building_upgraded.emit(uid, 1)
 	else:

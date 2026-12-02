@@ -1085,6 +1085,16 @@
    "note": "XP for growing a building a size or a crafting star, times the new size's number less one (a Huge home 75, a 4-Star building 225): one more way to level (docs/PROGRESSION.md)"
   }
  },
+ "fixed": {
+  "vehicle_xp": {
+   "v": 25,
+   "note": "XP when a vehicle's rust repair is done (a fix is rewarded: owner, 2 Dec)"
+  },
+  "building_xp": {
+   "v": 25,
+   "note": "XP when a worn building's repair is done"
+  }
+ },
  "rust": {
   "level_days": {
    "v": 14,

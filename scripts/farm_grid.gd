@@ -1550,7 +1550,7 @@ func job_for(i: int) -> Dictionary:
 ## Whether a tap by hand on `obj` offers its repair first: a vehicle with rust on it, not in for a repair now, or
 ## a building worn out (docs/WEAR.md: it does nothing else until repaired).
 func offers_repair(obj: Dictionary) -> bool:
-	if tool != "hand":
+	if tool != "hand" or obj.get(Game.WRECK, false):
 		return false
 	if Game.kind_of(obj) == "vehicle":
 		return Game.rust.needs_repair(str(obj["id"]))
@@ -1576,6 +1576,11 @@ func _act_on_object(obj: Dictionary, loud: bool) -> void:
 			Feedback.moment("error")
 		return
 	if kind == "barn" and tool != "move":
+		if loud:
+			_poke(uid)
+			object_tapped.emit(uid)
+		return
+	if obj.get(Game.WRECK, false) and tool != "move":   # (the old Tractor: its rebuild's card)
 		if loud:
 			_poke(uid)
 			object_tapped.emit(uid)

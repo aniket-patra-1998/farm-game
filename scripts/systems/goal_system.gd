@@ -372,7 +372,8 @@ func own_count(what: String) -> int:
 	var n := 0
 	for o: Dictionary in game.objects:
 		# (Not the scenery a new farm starts with, StarterFarm: "have 12 decorations" asks for the player's own.)
-		if matches(what, str(o["id"])) and not bool(o.get(StarterFarm.MARK, false)):
+		if matches(what, str(o["id"])) and not bool(o.get(StarterFarm.MARK, false)) \
+				and not bool(o.get(game.WRECK, false)):   # (nor the old Tractor before it is rebuilt)
 			n += 1
 	return n
 
@@ -660,6 +661,10 @@ func give(reward: Dictionary) -> void:
 	if reward.has("gems"):
 		game.add_gems(int(reward["gems"]))
 	for f in ["item", "place"]:
+		if f == "item" and str(reward.get(f, "")) == game.WRECK_ID and game.mend_wreck():
+			game.tell({"big": true, "picture": game.WRECK_ID, "title": tr("MOMENT_REBUILT"),
+				"words": tr("MOMENT_REBUILT_SAYS"), "gains": {"xp": int(reward.get("xp", 0))}})
+			continue   # (the old Tractor rebuilt where it stands, not a second one in the Barn)
 		if reward.has(f):
 			game.storage.welcome(str(reward[f]), {"ready": true} if reward.get("ready", false) else {})
 	var parts: Variant = reward.get("parts", {})

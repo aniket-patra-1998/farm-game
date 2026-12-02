@@ -84,7 +84,8 @@ func roll_fuel_find(i: int) -> int:
 func owned_vehicles() -> Array[String]:
 	var out: Array[String] = []
 	for o in game.objects:
-		if game.kind_of(o) == "vehicle" and not game.under_construction(o) and not out.has(o["id"]):
+		if game.kind_of(o) == "vehicle" and not game.under_construction(o) and not out.has(o["id"]) \
+				and not o.get(game.WRECK, false):   # (the old Tractor does not run till it is rebuilt)
 			out.append(o["id"])
 		elif game.special_of(o) == "garage":
 			for id in o.get("inside", {}):

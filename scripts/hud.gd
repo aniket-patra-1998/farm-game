@@ -625,6 +625,13 @@ func show_building_timed(uid: int) -> void:
 	PerfReadout.note(str(o.get("id", "")))   # (a building opened)
 	if o.is_empty():
 		return
+	if o.get(Game.WRECK, false):   # (the old Tractor: what rebuilds it, or when that begins)
+		var key := "project:" + Game.WRECK_PROJECT
+		if Game.goals.open_keys().has(key):
+			goals.show_goal(key)
+		else:
+			show_message(tr("WRECK_LATER"))
+		return
 	var sheet_script: GDScript = load(SHEET_SCRIPT)
 	if sheet_script.suits(o):
 		# Every building (and an animal to feed, a young one, a bloom, a vehicle) opens as its sheet at the bottom,

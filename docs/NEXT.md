@@ -5,6 +5,13 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Main, 2 Dec (night): the old Tractor on the farm; every fix rewarded
+- A new farm has the old Tractor, broken (full rust look), in the yard (`GameState.WRECK_SPOT`); older farms get it
+  once on load (save key `wreck_laid`). It does not run, sell, store, go in a Garage or count as owned; tapping it
+  opens its project; the project's end mends it in place (`mend_wreck`) with a big card. Test 684.
+- Fixes pay with a card: a vehicle's or building's repair done gives XP (Balance `fixed.*`); the Barn mended,
+  a frame finished: big cards with what they gave. Test 685.
+
 ## Main, 2 Dec (late): text sizes on a phone (docs/UI.md "Text")
 - `UiTheme.font_for` lifts the whole type ladder to a phone's 14 dp floor (headings and titles were a point or
   two over body); panel titles on the title role; stall and moment buttons got body text (engine 16 before);
