@@ -139,14 +139,20 @@ def behind():
             'fill="url(#field)"/>', furrows]
 
 
-def in_front():
-    """The fence, the windmill, the tree, the barn with its lights, the animals and the near flowers."""
+def sails():
+    """The windmill's four sails, about its hub at 0, 0."""
+    return "".join('<path d="M-9 0 L-24 -150 L24 -150 L9 0 Z" transform="rotate(%d)"/>' % (k * 90 + 22)
+                   for k in range(4))
+
+
+def in_front(moving=True, sheep_x=200, pig_x=860):
+    """The fence, the windmill, the tree, the barn with its lights, the animals and the near flowers. Without
+    `moving`, the sails and the birds are left out (a loading picture draws those itself, turning and flying);
+    `sheep_x`, `pig_x`: where the two near animals stand."""
     fence = "".join('<rect x="%d" y="770" width="12" height="68"/>' % x for x in range(-FAR + 14, SIZE + FAR, 62))
     fence += "".join('<rect x="%d" y="%d" width="%d" height="8"/>' % (-FAR, y, SIZE + 2 * FAR) for y in (784, 808))
-    sails = "".join('<path d="M-9 0 L-24 -150 L24 -150 L9 0 Z" transform="rotate(%d)"/>' % (k * 90 + 22)
-                    for k in range(4))
     windmill = ('<path d="M72 838 L104 540 L136 540 L168 838 Z"/><g transform="translate(120 540)">%s'
-                '<circle r="15"/></g>' % sails)
+                '<circle r="15"/></g>' % (sails() if moving else ""))
     tree = ('<rect x="978" y="600" width="26" height="240"/><circle cx="990" cy="520" r="90"/>'
             '<circle cx="922" cy="575" r="66"/><circle cx="1050" cy="570" r="66"/><circle cx="992" cy="452" r="64"/>'
             '<circle cx="934" cy="500" r="58"/>')
@@ -167,8 +173,8 @@ def in_front():
              f'stroke="{DARK}" stroke-width="6" stroke-linecap="round"/>')
     return [dark(fence + windmill + tree + barn + put(cow(), 668, GROUND + 2, 0.73)
                  + put(horse(), 1018, GROUND + 2, 0.73, -1)), lights,
-            put(lit(sheep(), 1), 200, 958, 1.5), put(lit(pig(), 1), 860, 970, 1.4, -1), birds] + [
-                sunflower(*one) for one in SUNFLOWERS]
+            put(lit(sheep(), 1), sheep_x, 958, 1.5), put(lit(pig(), 1), pig_x, 970, 1.4, -1)] + (
+                [birds] if moving else []) + [sunflower(*one) for one in SUNFLOWERS]
 
 
 def drawing(layers):

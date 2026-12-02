@@ -1,10 +1,11 @@
 class_name LoadingCover
 extends CanvasLayer
 ## What the player sees while a farm is built and drawn (the game's first, and one opened in place: the showcase,
-## back to your own): the farm's name on the game's green, a soft pulsing word and how much is built, over
-## everything, until every thing stands (Objects3D.all_settled) and the frames that draw it have settled
-## (`SETTLE_FRAMES` in a row that are quick or steady: `settled_frame`; or `MOST_SECONDS` at the latest), then it
-## fades away. While it
+## back to your own): one of the loading pictures, alive (LoadingScene: the app icon's farm at dusk, dawn or
+## night), with the game's name over its sky and, on a plate, the farm's name, a soft pulsing word and a bar that
+## fills as the farm is built, over everything, until every thing stands (Objects3D.all_settled) and the frames
+## that draw it have settled (`SETTLE_FRAMES` in a row that are quick or steady: `settled_frame`; or
+## `MOST_SECONDS` at the latest), then it fades away. While it
 ## covers, the farm builds at full speed (Objects3D.COVERED_BUDGET_MS) and is not drawn until it stands (so the
 ## frames cost nothing but the cover); then, whole and in view, every material is drawn (its shaders made) under
 ## the cover: the farm appears whole, never thing by thing.
@@ -25,6 +26,7 @@ var _quick := 0
 var _last_ms := -1.0
 var _shown := 0.0
 var _word: Label
+var _bar: ProgressBar
 var _fading := false
 
 
@@ -47,23 +49,52 @@ func _build(farm_name: String) -> void:
 	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	back.mouse_filter = Control.MOUSE_FILTER_STOP   # (no taps reach the farm under it)
 	add_child(back)
+	back.add_child(LoadingScene.make())
+	var edge := UiTheme.size("loading_edge")
+	# The game's name over the sky.
+	var title := _words(tr("GAME_NAME"), "loading_game")
+	title.add_theme_color_override("font_outline_color", UiTheme.color("loading_ink"))
+	title.add_theme_constant_override("outline_size", int(UiTheme.size("loading_outline")))
+	title.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	title.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	title.offset_top = edge
+	back.add_child(title)
+	# The farm's name, how far along it is and a bar, on a dark plate: they read over any of the pictures.
+	var plate := PanelContainer.new()
+	var pad := int(UiTheme.size("loading_plate_pad"))
+	var look := StyleBoxFlat.new()
+	look.bg_color = UiTheme.color("loading_plate")
+	look.set_corner_radius_all(pad)
+	look.set_content_margin_all(pad)
+	plate.add_theme_stylebox_override("panel", look)
+	plate.custom_minimum_size.x = UiTheme.size("loading_plate_w")
+	plate.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	plate.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	plate.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	plate.offset_top = -edge
+	plate.offset_bottom = -edge
+	back.add_child(plate)
 	var col := VBoxContainer.new()
-	UiKit.centered(col)
-	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	back.add_child(col)
-	col.add_child(UiIcon.make("barn", UiTheme.size("loading_icon")))
-	(col.get_child(0) as Control).size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var name := Label.new()
-	name.text = farm_name
-	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name.add_theme_font_size_override("font_size", UiTheme.text_px("loading_title"))
-	name.add_theme_color_override("font_color", UiTheme.color("icon_light"))
-	col.add_child(name)
+	plate.add_child(col)
+	col.add_child(_words(farm_name, "loading_name"))
 	_word = Label.new()
 	_word.text = tr("LOADING_FARM")
 	_word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_word.add_theme_color_override("font_color", UiTheme.color("icon_light"))
 	col.add_child(_word)
+	_bar = UiKit.thin_bar(0.0, 1.0)
+	col.add_child(_bar)
+
+
+## A line of bold light words, centred, at the theme's size `role`.
+func _words(text: String, role: String) -> Label:
+	var words := Label.new()
+	words.text = text
+	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	words.add_theme_font_override("font", UiTheme.bold())
+	words.add_theme_font_size_override("font_size", UiTheme.text_px(role))
+	words.add_theme_color_override("font_color", UiTheme.color("icon_light"))
+	return words
 
 
 ## Whether a frame of `ms` (after one of `last_ms`; negative: none) says the farm is drawn and settled: quick
@@ -82,6 +113,7 @@ func _process(delta: float) -> void:
 		return
 	_word.modulate.a = 0.55 + 0.45 * sin(_shown * PULSE_RATE)
 	var built := Objects3D.progress_in(get_tree())
+	_bar.value = built
 	if _world != null:
 		# Drawing a farm half built is work nobody sees: while it builds, frames draw only the cover, so each
 		# gives its time to building. Built, it is drawn under the cover (its materials made) until frames settle.

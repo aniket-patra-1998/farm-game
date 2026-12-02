@@ -210,3 +210,30 @@ func test_554_a_slow_phone_s_steady_frames_lift_the_loading_cover() -> void:
 	_check(not LoadingCover.settled_frame(90.0, 400.0), "nor the frame right after it")
 	_check(LoadingCover.settled_frame(140.0, 145.0), "steady up to STEADY_MOST_MS")
 	_check(not LoadingCover.settled_frame(200.0, 200.0), "a phone slower than that waits for MOST_SECONDS")
+
+
+## The loading cover's pictures (data/loading_screens.json): three scenes, each with its picture in the size the
+## data says; one asked for by name is that one, one not named is one of them; and whatever the screen's shape
+## (a phone, a long phone, a tablet), the picture covers it with no bare edge.
+func test_686_the_loading_pictures_cover_any_screen() -> void:
+	var pic: Dictionary = LoadingScene.data()["picture"]
+	_eq(LoadingScene.names().size(), 3, "dusk, dawn and night")
+	for named: String in LoadingScene.names():
+		var spec: Dictionary = LoadingScene.data()["scenes"][named]
+		var tex := load(str(spec["file"])) as Texture2D
+		_check(tex != null, "%s has its picture" % named)
+		if tex != null:
+			_eq(tex.get_size(), Vector2(float(pic["width"]), float(pic["height"])), "%s: the picture's size" % named)
+		var scene := LoadingScene.make(named)
+		_eq(scene.scene_name, named, "asked for by name, it is %s" % named)
+		for screen: Vector2 in [Vector2(1280, 720), Vector2(1600, 720), Vector2(1720, 720), Vector2(960, 720)]:
+			var m := scene.fit(screen)
+			var from := m * Vector2(float(pic["left"]), 0.0)
+			var to := m * Vector2(float(pic["left"]) + float(pic["width"]), float(pic["height"]))
+			_check(from.x <= 0.01 and from.y <= 0.01 and to.x >= screen.x - 0.01 and to.y >= screen.y - 0.01,
+				"%s covers a %s screen (%s to %s)" % [named, str(screen), str(from), str(to)])
+		scene.free()
+	var any := LoadingScene.make()
+	_check(LoadingScene.names().has(any.scene_name), "not named, it is one of them")
+	any.free()
+	_check(load(str(LoadingScene.data()["sails"]["file"])) is Texture2D, "the windmill's sails have their image")

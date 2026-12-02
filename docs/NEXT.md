@@ -5,6 +5,18 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Loading pictures (2 Dec, branch loading-screens; owner: all three, random, each with its own life)
+- The loading cover (`LoadingCover`) shows a picture now, not a green page: the app icon's farm drawn wide, at
+  dusk, dawn or night (`art/loading/*.png`, `tools/make_loading_art.py`, which reuses `tools/make_app_icon.py`;
+  the icon itself is unchanged). One is picked at random each time the cover comes.
+- `LoadingScene` (scripts/ui/loading_scene.gd, data/loading_screens.json) draws what moves over it, by the clock:
+  sails turning and the barn's light breathing in all three; birds and first stars at dusk; a flock and mist at
+  dawn; twinkling stars, fireflies and a shooting star at night. The picture covers any screen shape.
+- Over it: the game's name (`GAME_NAME`), and on a dark plate the farm's name, the word and a bar (the kit's thin
+  bar) that fills as the farm is built. Theme: `loading_*`. Test 686.
+- Not done: not seen on a phone (motion under a real load, the picture's load time at the start); no tip line
+  (the owner did not ask; tips would need writing); the online gate still has the plain green page.
+
 ## Main, 2 Dec (night): the old Tractor on the farm; every fix rewarded
 - A new farm has the old Tractor, broken (full rust look), in the yard (`GameState.WRECK_SPOT`); older farms get it
   once on load (save key `wreck_laid`). It does not run, sell, store, go in a Garage or count as owned; tapping it

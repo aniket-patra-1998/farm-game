@@ -1,0 +1,13 @@
+{
+  "_doc": "The pictures behind the loading cover (LoadingScene; drawn by tools/make_loading_art.py): the app icon's farm, wide, at three hours. One of `scenes` is shown at random each time the cover comes (owner, 2 Dec: all three, each with its own life). Places are in the drawing's own units (the icon's: 1024 tall). `picture`: where its left edge is, its size, the point kept in the middle of the screen (`look_x`: a narrower screen loses the sides evenly) and `sky`: what flies or twinkles stays above this, clear of every roof and tree. `sails`: the windmill's, drawn turning about `hub` (`reach`: half the image's side; `turn`: radians a second). `light`: the barn's own light, breathing between `least` and `most` (`beat`: radians a second). `colours`: a star, a firefly's glow and its heart. A scene: its picture, its dark (`ink`: the sails and birds), how fast its sails turn (a share of `turn`), and what lives in it: `birds` (loose, crossing the sky), `flock` (flying together), `stars` (twinkling), `fireflies`, `shooting` (seconds between shooting stars), `mist` (its colour, drifting over the field).",
+  "picture": {"left": -600, "width": 2224, "height": 1024, "look_x": 512, "sky": 340},
+  "sails": {"file": "res://art/loading/sails.png", "hub": [120, 540], "reach": 172, "turn": 0.25},
+  "light": {"at": [470, 590], "reach": 270, "colour": "#ffc45a", "least": 0.05, "most": 0.3, "beat": 1.1},
+  "colours": {"star": "#ffffff", "firefly": "#ffe680", "firefly_heart": "#fff6b0"},
+  "scenes": {
+    "dusk": {"file": "res://art/loading/dusk.png", "ink": "#190d2c", "sails": 1.0, "birds": 3, "stars": 10},
+    "dawn": {"file": "res://art/loading/dawn.png", "ink": "#2c1e48", "sails": 1.3, "flock": 7, "mist": "#fff2e0"},
+    "night": {"file": "res://art/loading/night.png", "ink": "#0a0e22", "sails": 0.6, "stars": 46, "fireflies": 14,
+      "shooting": 6.0}
+  }
+}

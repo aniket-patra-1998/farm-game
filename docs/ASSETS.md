@@ -132,6 +132,9 @@ fails a change that breaks a budget.
 - **Item pictures** are rendered from the same assets by CI (`tools/bake_icons`), never on a phone.
 - **People's pictures** (`art/portraits`: the two farmers, the six neighbours) are drawn by
   `tools/make_portraits.py`; a look's `portrait` names one and `PortraitIcon` shows it.
+- **Loading pictures** (`art/loading`: the app icon's farm, wide, at dusk, dawn and night, and the windmill's
+  sails) are drawn by `tools/make_loading_art.py` from the icon's own drawing (`tools/make_app_icon.py`);
+  `data/loading_screens.json` lists them and what moves in each, and `LoadingScene` shows one at random.
 - **Sound**: recordings (`.ogg`) or recipes baked by CI; the registry maps sound ids the same way.
 
 ## 9. Checks in CI
