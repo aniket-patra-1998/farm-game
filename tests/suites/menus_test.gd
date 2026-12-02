@@ -525,3 +525,16 @@ func test_663_a_finger_dragged_on_a_card_scrolls_the_panel() -> void:
 	_check(sc.scroll_vertical > 0, "a drag up on a card scrolled it (%d)" % sc.scroll_vertical)
 	main.queue_free()
 	await get_tree().process_frame
+
+
+## The same sweep with a phone's type (owner, 2 Dec: "are the sizes dynamic?"): text at a 400-dpi phone's 14 dp
+## floor (24 units, the type scale lifted whole), every menu still reads whole on every screen.
+func test_691_every_menu_reads_whole_with_a_phones_text() -> void:
+	UiTheme.pretend(1.0, 24)
+	UiKit.release_statics()   # (the paper theme's size is made again at the phone's)
+	_check(UiTheme.font(UiTheme.BODY) >= 24 and UiTheme.font(UiTheme.TITLE) > UiTheme.font(UiTheme.BODY),
+		"a phone's text: body at the floor, titles over it (%d, %d)" % [UiTheme.font(UiTheme.BODY),
+		UiTheme.font(UiTheme.TITLE)])
+	await test_380_every_menu_reads_whole_on_every_screen()
+	UiTheme.rescale()
+	UiKit.release_statics()
