@@ -13,7 +13,8 @@ the hard rules and a short map; open the part of this file for the area you chan
   goals).
 - Systems: VIP.md (VIP and the Barn), RUST.md (vehicle rust), WEAR.md (building wear, upgrade prices), WATER.md,
   WEATHER.md, ANIMAL_SLEEP.md, LIMITED.md (limited animals and trees), FARMING_CORE.md, BALANCE.md (the numbers),
-  PROGRESSION.md (level, mastery, upgrades and land: what needs what).
+  PROGRESSION.md (level, mastery, upgrades and land: what needs what), QUESTS.md (stories, daily, weekly, the
+  monthly pass, where Go takes the player).
 - Shipping: PACKS.md (files fetched when first needed), ADS.md (rewarded ads), PURCHASES.md (gem packs),
   DEVICES.md, PERF_RUN.md (loading and performance), POLISH.md (the polish loop: vision and guardrails),
   WOW_RUN.md.
