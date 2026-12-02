@@ -1630,3 +1630,41 @@ func _no_other_interfaces() -> void:
 		(h if holder == self else holder).queue_free()   # (a farm scene goes whole: its parts reach its interface)
 	await get_tree().process_frame
 	Game.modal_open = false
+
+
+## The left doors and player card (owner's pick A, 2 Dec), and every "go" landing on the thing lit: the doors
+## show with their counts, the daily gift's door opens the board even once claimed, a Go into the Market lights the
+## asked-for card (far down the row too), and Get on an ingredient goes to its seeds.
+func test_687_doors_and_every_go_lands_on_the_thing() -> void:
+	Game.saving_enabled = false
+	Game.reset_game()
+	Game.player.introduced = true
+	Game.player.guide_skipped = true
+	var main := MAIN_SCENE.instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	var hud: FarmHud = main.get("hud")
+	if hud.login.is_open():
+		hud.login.claim()
+		await get_tree().create_timer(HudLogin.CLOSE_AFTER + 0.3).timeout
+	hud.doors.refresh()
+	_check(hud.doors.card != null and hud.doors.card.is_visible_in_tree(), "the player's card shows")
+	_check((hud.doors.doors["daily"] as Control).is_visible_in_tree(), "the daily gift's door shows")
+	_check((hud.doors.doors["quests"] as Control).is_visible_in_tree(), "the quests' door shows")
+	hud.login.view()
+	_check(hud.login.is_open(), "the daily door opens the board even once claimed")
+	Game.modal_open = false
+	hud.login.queue_free()
+	var last: String = hud.stall().ids_of("animal")[-1]
+	hud.show_market_for(last)
+	for i in 4:
+		await get_tree().process_frame
+	var card := Spotlight.find(hud.stall(), last)
+	_check(card != null and card.get_node_or_null(Spotlight.RING) != null, "a Go lights the asked-for card")
+	hud.stall().close()
+	_check(hud.get_thing("wheat") and hud.stall_up() and hud.stall().page == MarketStall.SEEDS,
+		"Get wheat goes to its seeds")
+	hud.stall().close()
+	Game.modal_open = false
+	main.queue_free()
+	await get_tree().process_frame

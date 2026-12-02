@@ -40,6 +40,7 @@ const LEVEL_SCRIPT := "res://scripts/level_up_popup.gd"   # the level-up celebra
 
 var top: HudTop
 var goals: HudGoals   # the goal faces under the coin meter and the goal sheet
+var doors: HudDoors   # the player's card and the feature doors at the left (owner's pick A, 2 Dec)
 var intro: HudIntro   # a brand-new farm's first screen (its name, farmer and region)
 var reveals: HudReveal   # the tools and menu buttons a new farm sees as goals need them
 var sheet   # a tapped home's sheet, a BuildingSheet (made when first needed, then kept; untyped, not named here)
@@ -150,6 +151,7 @@ func _ready() -> void:
 	_root = root
 	_fit_safe_area()
 	get_viewport().size_changed.connect(_fit_safe_area)
+	doors = HudDoors.new(self)
 	top = HudTop.new(self)
 	top.build(root)
 	top.sky_tapped.connect(_sky_tapped)
@@ -183,6 +185,8 @@ func _ready() -> void:
 	root.add_child(book)
 	goals.build(root)   # (after the book: a goal change refreshes an open sheet)
 	root.move_child(goals.column, book.get_index())   # ..but drawn under it: an open panel covers the faces (owner)
+	doors.build(root)
+	root.move_child(doors.column, book.get_index())
 	# One window at a time: a panel opened from the HUD (Seeds, Market, the album...) puts a building's sheet away,
 	# as a sheet opening closes the panel (show_building); else the sheet stayed drawn over the panel.
 	book.opened.connect(func() -> void:
@@ -622,6 +626,59 @@ func stall() -> MarketStall:
 
 
 ## The goal sheet (Story, Today, Projects).
+## Goes to where `id` is had, and lights it there (owner, 2 Dec: every "go" lands on the thing): a crop's seed on
+## the Market's Seeds page, a good at the building that makes it (its recipe lit), anything else on its Market
+## page. Whether there was somewhere to go.
+func get_thing(id: String) -> bool:
+	if id == "":
+		return false
+	if Game.crops.has(id):
+		show_market_for(id)
+		return true
+	if Game.catalog.get_def(id) is RecipeDef:
+		var at := HudGoals.craft_place(id)
+		if at.has("building"):
+			open_on(int(at["building"]), id)
+		else:
+			show_market_for(str(at["market"]))
+		return true
+	if Game.name_of(id) != "":
+		show_market_for(id)
+		return true
+	return false
+
+
+## Opens building `uid`'s sheet on `recipe`, lit in its list.
+func open_on(uid: int, recipe: String) -> void:
+	close_panels()
+	if crafting != null and recipe != "":
+		crafting.set("_recipe", recipe)
+	show_building(uid)
+	if recipe != "":
+		_light_in_sheet(recipe)
+
+
+func _light_in_sheet(id: String) -> void:
+	for i in 3:
+		await get_tree().process_frame   # (the sheet opens and fills first)
+	if sheet != null and sheet.is_open():
+		Spotlight.show(sheet, id)
+
+
+## The quests' door: the goal sheet on the tab with something to collect, else today's.
+func show_quests() -> void:
+	for key: String in Game.goals.open_keys():
+		if Game.goals.is_done(key):
+			show_goals(HudGoals.tab_of(key))
+			return
+	show_goals(1)
+
+
+## The player's card: the farm hub (who you are, VIP, the daily gift's week, the pass).
+func show_hub() -> void:
+	book.open_panel(tr("MY_FARMER"), barn.build_vip)
+
+
 func show_goals(first := 0) -> void:
 	goals.show_goals(first)
 

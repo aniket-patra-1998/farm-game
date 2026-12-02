@@ -95,7 +95,7 @@ func open(to := "") -> void:
 	_fill()
 	UiFx.open_with(self, UiFx.fade_look(self), true)
 	if to != "" and page_of(to) != to:   # (asked for a thing, a goal's Go: its card scrolled to and lit)
-		spotlight.call_deferred(to)
+		_spot_later(to)
 	Feedback.moment("tap")
 
 
@@ -306,29 +306,16 @@ func card_of(id: String) -> Control:
 	return card
 
 
+func _spot_later(id: String) -> void:
+	await get_tree().process_frame   # (laid out first: the row knows where each card stands)
+	if is_open():
+		spotlight(id)
+
+
 ## Scrolls `id`'s card (or the first card a kind or pick covers) into view and lights it a moment: every "Go"
 ## lands on the thing itself, never on a shelf to search (owner, 2 Dec). Whether there was a card.
 func spotlight(id: String) -> bool:
-	var card: Control = _cards.get(id) as Control
-	if card == null:
-		for k: String in _cards:
-			if not k.begins_with(PAGE_KEY) and Game.goals.matches(id, k):
-				card = _cards[k] as Control
-				break
-	if card == null:
-		return false
-	var scroll := card.get_parent().get_parent() as ScrollContainer
-	if scroll != null:
-		await get_tree().process_frame   # (laid out first: its place in the row is known)
-		if is_instance_valid(card):
-			scroll.ensure_control_visible(card)
-	if is_instance_valid(card):
-		var lit := UiKit.card_box("card_face")
-		lit.border_color = UiTheme.color("glow_gold")
-		lit.set_border_width_all(4)
-		card.add_theme_stylebox_override("normal", lit)
-		UiFx.pulse(card)
-	return true
+	return Spotlight.show(self, id, Game.goals.matches)
 
 
 ## What the stall shows now, in a word the guide compares (it points again when this changes).
@@ -536,6 +523,7 @@ func _tall_card(id: String, at: Vector2) -> Control:
 		else:
 			show_detail(id))
 	_cards[id] = b
+	Spotlight.tag(b, id)
 	return b
 
 
@@ -612,7 +600,20 @@ func show_detail(id: String) -> void:
 		col.add_child(a)
 	if MasteryStars.values(id).size() > 0:
 		col.add_child(MasteryStars.of(id))
-	BookPanel.needs_list(col, Requirements.list(Game, id))
+	for n: Dictionary in Requirements.list(Game, id):   # (each need not met, with Go: where to get it)
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
+		var done: bool = n["ok"]
+		var w := BookPanel.text(tr("CHECK_DONE" if done else "CHECK_TODO") % n["text"], UiTheme.HEADING,
+			UiTheme.color("done") if done else BookPanel.INK)
+		w.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.add_child(w)
+		var what := str(n.get("what", ""))
+		if not done and what != "" and (Game.name_of(what) != "" or Game.crops.has(what)):
+			var go := UiKit.quiet_button(tr("GOAL_GO"), BookPanel.font_px(UiTheme.BODY))
+			go.pressed.connect(func() -> void: hud.get_thing(what))
+			line.add_child(go)
+		col.add_child(line)
 	var why := str(face.get("why", ""))
 	if why != "":
 		var w := BookPanel.text(UiTheme.tidy(why), UiTheme.HEADING, UiTheme.color("price_short"))

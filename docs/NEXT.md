@@ -5,6 +5,15 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Main, 2 Dec (night, 3): the left doors and player card; every go lands on the thing
+- `scripts/hud/hud_doors.gd` (HudDoors): the player's card (picture, level, VIP; a tap opens the hub, for now the
+  VIP page) heads a column of doors: Daily gift (`HudLogin.view`, even once claimed), Quests (`show_quests`), Farm
+  Pass (days left), Free gift (while an ad can be watched). The goal faces show only during the guided start.
+- `scripts/ui/spotlight.gd` (Spotlight): finds a card by id in any open list or tagged control, scrolls to it and
+  lights it. `FarmHud.get_thing(id)` goes where a thing is had (seeds, the building making it on its recipe, the
+  Market). Used by quests' Go, Get on a recipe's missing input, a need's Go in the Market's detail. Test 687.
+- Next: compact quests pop-up, the farm hub (owner approved both, round two sheet).
+
 ## Main, 2 Dec (night, 2): planting the FarmVille way; every Go lands on the thing
 - A tap by hand on a plowed plot opens the Market's Seeds page (`FarmGrid.seeds_wanted` -> `FarmHud.seeds_for_plot`);
   one tap on a seed puts it in hand and plants that plot. A withered plot is re-tilled by hand. The plot tray is

@@ -45,6 +45,8 @@ static func needs(game: GameState, req: Dictionary) -> Array[Dictionary]:
 					have
 				),
 				"hint": TranslationServer.translate(HINTS[kind]),
+				"kind": kind,
+				"what": what,   # (the thing it names, "" for a level: a Go can take the player there)
 			})
 	return out
 
