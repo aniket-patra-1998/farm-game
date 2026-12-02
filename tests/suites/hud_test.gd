@@ -1668,3 +1668,41 @@ func test_687_doors_and_every_go_lands_on_the_thing() -> void:
 	Game.modal_open = false
 	main.queue_free()
 	await get_tree().process_frame
+
+
+## The farm hub (owner's pick, round two): the player's card opens it compact over the farm; its tabs fill; a frame
+## opens with the level and is worn and kept; one still locked says what opens it.
+func test_688_the_players_card_opens_the_farm_hub() -> void:
+	Game.saving_enabled = false
+	Game.reset_game()
+	Game.player.introduced = true
+	Game.player.guide_skipped = true
+	var main := MAIN_SCENE.instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	var hud: FarmHud = main.get("hud")
+	if hud.login.is_open():
+		Game.modal_open = false
+		hud.login.queue_free()
+	hud.doors.card.pressed.emit()
+	_check(hud.hub.is_open(), "the card opens the hub")
+	for k in ["rewards", "trophies", "account", "me"]:
+		hud.hub.tab = k
+		hud.hub.call("_fill")
+		_check((hud.hub.get("_page") as Control).get_child_count() > 0, "the %s tab has something in it" % k)
+	var frames := HudHub.frames()
+	_check(frames.size() >= 3, "frames to pick")
+	_eq(str(HudHub.frame_now()["id"]), str(frames[0]["id"]), "the first frame is worn at first")
+	var later: Dictionary = frames.filter(func(f: Dictionary) -> bool: return int(f.get("level", 0)) > 1)[0]
+	_check(not HudHub.frame_open(later), "a frame for a later level is locked")
+	Game.xp = Game.xp_for_level(int(later["level"]))
+	_check(HudHub.frame_open(later), "and opens at its level")
+	Game.player.frame = str(later["id"])
+	_eq(str(HudHub.frame_now()["id"]), str(later["id"]), "and is worn once picked")
+	var data := {}
+	Game.player.save_to(data)
+	_eq(str(data.get("frame", "")), str(later["id"]), "and kept in the save")
+	hud.hub.close()
+	Game.modal_open = false
+	main.queue_free()
+	await get_tree().process_frame

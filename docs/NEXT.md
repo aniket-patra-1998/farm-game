@@ -5,6 +5,14 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Main, 2 Dec (night, 5): the farm hub
+- `scripts/hud/hud_hub.gd` (HudHub): the player's card opens it, compact over the farm. Tabs Me (picture in its
+  frame, name, farm and level, the frames to wear, VIP / daily gift / Farm Pass cards opening their pages, the farm
+  in numbers from the ribbons' counters), Rewards (the VIP page), Trophies (ribbons, collections), Account
+  (settings). Frames: Balance `profile.frames` (a level, a VIP level, or the pass's last tier); the choice is saved
+  (`PlayerSystem.frame`). The card at the left shows the same framed face. Test 688.
+- Not done: more pictures to unlock (only the two farmers exist), sign-in/backup on Account.
+
 ## Main, 2 Dec (night, 4): compact quests
 - `scripts/hud/hud_quests.gd` (HudQuests): the Quests door's pop-up beside the doors: chips Today, This week,
   Story (Farm Pass opens its page), one row a quest (picture, first task not done, thin bar and count, coins and XP,

@@ -1095,6 +1095,14 @@
    "note": "XP when a worn building's repair is done"
   }
  },
+ "profile": {
+  "frames": {
+   "v": [{"id": "wood", "color": "#c9a46a", "level": 1}, {"id": "sky", "color": "#7fb3d5", "level": 8},
+     {"id": "gold", "color": "#e2b93b", "level": 15}, {"id": "rose", "color": "#e06c8a", "level": 25},
+     {"id": "vip", "color": "#8a5cc4", "vip": 1}, {"id": "pass", "color": "#5fb7a4", "pass": true}],
+   "note": "the frames round the player's picture (HudHub): open at a level, a VIP level, or the Farm Pass's last tier"
+  }
+ },
  "rust": {
   "level_days": {
    "v": 14,

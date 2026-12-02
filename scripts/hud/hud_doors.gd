@@ -16,6 +16,8 @@ var _badges := {}      # door key -> its count badge (a Label inside a dot)
 var _timers := {}      # door key -> its timer words
 var _vip: Label
 var _level: Label
+var _face_at: HBoxContainer   # the card's row (its first child the framed face, made again when it changes)
+var _face_key := ""
 
 
 func _init(owner: FarmHud) -> void:
@@ -36,9 +38,8 @@ func player_card() -> Button:
 	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	card.add_child(row)
 	var px := UiTheme.size("goal_face") * PORTRAIT
-	var face := PortraitIcon.of(Game.player.look, px)
-	face.name = "Face"   # not-ui
-	row.add_child(face)
+	_face_at = row
+	_put_face(px)
 	_level = BookPanel.text("", UiTheme.CAPTION, UiTheme.color("ink"))
 	_level.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_level.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -71,6 +72,18 @@ func player_card() -> Button:
 	card.pressed.connect(func() -> void: hud.show_hub())
 	UiFx.press_bounce(card)
 	return card
+
+
+func _put_face(px: float) -> void:
+	_face_key = "%s|%s" % [Game.player.look.get("body", ""), HudHub.frame_now().get("id", "")]
+	var face := HudHub.framed(px, HudHub.frame_now())
+	face.name = "Face"   # not-ui
+	var old := _face_at.get_node_or_null("Face")   # not-ui (a node name)
+	if old != null:
+		_face_at.remove_child(old)
+		old.queue_free()
+	_face_at.add_child(face)
+	_face_at.move_child(face, 0)
 
 
 ## The doors' column, under the top row at the left.
@@ -131,6 +144,8 @@ func refresh() -> void:
 		_level.text = UiTheme.tidy(tr("PLAYER_LEVEL") % Game.level())
 		_vip.visible = Game.vip.is_on() and Game.vip.level() > 0
 		_vip.text = UiTheme.tidy(tr("PLAYER_VIP") % Game.vip.level())
+		if _face_key != "%s|%s" % [Game.player.look.get("body", ""), HudHub.frame_now().get("id", "")]:
+			_put_face(UiTheme.size("goal_face") * PORTRAIT)   # (a new picture or frame picked)
 		var row := card.get_child(0) as Control   # (a button holds no size of its children: its row's, then)
 		card.custom_minimum_size = row.get_combined_minimum_size().max(Vector2(0, card.custom_minimum_size.y))
 	_show("daily", true, "!" if Game.daily.gift_waiting else "")
