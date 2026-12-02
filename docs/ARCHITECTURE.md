@@ -3,6 +3,21 @@
 The detailed map of the code, moved out of CLAUDE.md so a session reads only what it touches. CLAUDE.md keeps
 the hard rules and a short map; open the part of this file for the area you change.
 
+## Docs (open only the one for what you touch)
+- The line and the plan: V1.md (what the first release holds), AUDIT.md (every system against FarmVille, the
+  order of work), OPEN_ITEMS.md (open and parked), NEXT.md (handoff, newest first; older: NEXT_ARCHIVE.md).
+- Art and looks: ASSETS.md (how art is made and loaded), ART_BIBLE.md, ART_POLISH.md (what may be refined
+  directly), WORLD.md (the rules every thing obeys: weather, night, weight; painted crops), STORE.md (the store
+  listing's pictures, the app icon).
+- Interface and play: UI.md (the kit), PLAYER_EXPERIENCE.md, SEARCH.md, FIRST_HOUR_RUN.md (the first hour and
+  goals).
+- Systems: VIP.md (VIP and the Barn), RUST.md (vehicle rust), WEAR.md (building wear, upgrade prices), WATER.md,
+  WEATHER.md, ANIMAL_SLEEP.md, LIMITED.md (limited animals and trees), FARMING_CORE.md, BALANCE.md (the numbers).
+- Shipping: PACKS.md (files fetched when first needed), ADS.md (rewarded ads), PURCHASES.md (gem packs),
+  DEVICES.md, PERF_RUN.md (loading and performance), POLISH.md (the polish loop: vision and guardrails),
+  WOW_RUN.md.
+- Generated, never read whole: CATALOG.md (every item; grep it).
+
 ## Layout
 - `autoload/game.gd` (`Game`, class `GameState`): the shared core (coins, gems, XP, time, plots and crops,
   placed objects, mastery, tutorial), saving, and every signal. It owns one of each subsystem.

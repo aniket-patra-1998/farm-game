@@ -5,6 +5,18 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT="${1:-godot}"
+# The tree this run checks, files not yet committed included: a run that passes leaves it in .git/precheck-ok, and
+# the pre-push hook lets a push of that tree (or of it plus docs) straight through (tools/dev.sh full, status).
+tree_now() {
+	local idx
+	idx="$(mktemp)"
+	cp "$(git rev-parse --git-dir)/index" "$idx" 2>/dev/null || true
+	GIT_INDEX_FILE="$idx" git add -A >/dev/null 2>&1
+	GIT_INDEX_FILE="$idx" git write-tree
+	rm -f "$idx"
+}
+TREE="$(tree_now 2>/dev/null || true)"
+echo "PRECHECK TREE $TREE"
 if command -v gdlint >/dev/null; then
 	gdlint autoload scripts tests tools
 else
@@ -13,7 +25,10 @@ import pathlib, re, sys
 limits = dict(re.findall(r"^(max-line-length|max-file-lines):\s*(\d+)", open(".gdlintrc").read(), re.M))
 bad = []
 # What gdlint checks that a script can get wrong without noticing: the line and file limits, the order of
-# definitions at the top of a file, and the same resource loaded twice in one file.
+# definitions at the top of a file, the same resource loaded twice in one file, and a name that ends with an
+# underscore (in_, name_: gdlint's name rules refuse it, and it failed CI on main and two pull requests).
+NAMED = re.compile(r"\b(?:var|const|for)\s+([A-Za-z_]\w*)")
+ARGUMENT = re.compile(r"(?:^|,)\s*([A-Za-z_]\w*)\s*(?=[:=,]|$)")
 RANK = [("signal", 1), ("enum", 2), ("const", 3), ("static var", 4), ("@export", 5), ("var _", 6.5), ("var", 6), ("@onready", 7),
         ("static func", 8), ("func", 8), ("class ", 8)]
 for f in sorted(p for d in ("autoload", "scripts", "tests", "tools") for p in pathlib.Path(d).rglob("*.gd")):
@@ -23,6 +38,10 @@ for f in sorted(p for d in ("autoload", "scripts", "tests", "tools") for p in pa
     bad += [f"{f}:{n}: {len(l)} characters" for n, l in enumerate(lines, 1) if len(l) > int(limits["max-line-length"])]
     seen = 0
     for n, l in enumerate(lines, 1):
+        names = NAMED.findall(l)
+        if l.lstrip().startswith(("func ", "static func ")) and "(" in l and ")" in l:
+            names += ARGUMENT.findall(l[l.index("(") + 1:l.rindex(")")])
+        bad += [f"{f}:{n}: {x} ends with an underscore (gdlint's name rules)" for x in names if x.endswith("_")]
         for word, rank in RANK:
             if l.startswith(word):
                 if rank < seen:   # (public variables before private ones)
@@ -43,6 +62,7 @@ python3 tools/make_limited.py --check
 python3 tools/make_level_packs.py --check
 python3 tools/paint_plants.py --check
 python3 tools/strings_lint.py
+if [ "${PRECHECK_STOP:-}" = lint ]; then exit 0; fi   # (tools/dev.sh lint: the checks that need no engine)
 log="$(mktemp)"
 "$GODOT" --headless --path . --import >/dev/null 2>&1 || true
 rc=0
@@ -71,3 +91,5 @@ done
 grep -E "perf targets|PERF TARGETS" "$plog" | cut -c1-600
 grep -q "perf targets: all met" "$plog" || { echo "The session probe's targets were missed"; exit 1; }
 if [ "$prc" != 0 ]; then echo "The session probe failed (exit $prc)"; exit 1; fi
+# Passed, and nothing changed while it ran: this tree is good to push.
+if [ -n "$TREE" ] && [ "$(tree_now)" = "$TREE" ]; then echo "$TREE" >"$(git rev-parse --git-dir)/precheck-ok"; fi

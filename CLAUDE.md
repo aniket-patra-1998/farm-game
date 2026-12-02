@@ -1,4 +1,4 @@
-# Farm game: notes for contributors and reviewers
+# Barnlight (the farm game): notes for contributors and reviewers
 
 A single-player recreation of the original FarmVille (2009) in Godot 4.7 (GDScript) for Android phones and
 tablets. Principle: first pure FarmVille, then our own touch, clearly marked.
@@ -16,18 +16,25 @@ tablets. Principle: first pure FarmVille, then our own touch, clearly marked.
 - `autoload/sound.gd`, `autoload/feedback.gd`: sounds and the game's moments. `tests/suites/`: one `TestSuite`
   per area. `tools/`: precheck, generators, probes (perf, contact sheet, state sheet; `session_probe`: every scene
   of `ScenePlayer` timed, held to data/perf_targets.json in CI and the pre-push check).
-- Docs: V1.md (the first release's line), AUDIT.md (the plan), ASSETS.md and ART_BIBLE.md (art), UI.md,
-  WEATHER.md, SEARCH.md, PLAYER_EXPERIENCE.md, VIP.md (VIP and the Barn), RUST.md (vehicle rust), WEAR.md
-  (building wear, upgrade prices), WATER.md (water and what lives on it), ANIMAL_SLEEP.md (how each animal sleeps), LIMITED.md (limited animals and trees),
-  PACKS.md (files fetched when first needed), ADS.md (rewarded ads), PURCHASES.md (gem packs), STORE.md (the store listing's pictures), NEXT.md (handoff between sessions), POLISH.md (the polish loop: vision and
-  guardrails), ART_POLISH.md (its art and UX run), FIRST_HOUR_RUN.md (the first hour and goals build),
-  PERF_RUN.md (the loading and performance build), WOW_RUN.md (the wow build), WORLD.md (the rules every
-  thing obeys: weather, night, weight).
+- Docs: one per subject, listed with when to open each in docs/ARCHITECTURE.md ("Docs"). docs/NEXT.md is the
+  handoff between sessions (newest first), docs/OPEN_ITEMS.md the open list, docs/V1.md the first release's line.
+
+## Working here
+- Go from the task to the files by the map, grep, and read only the part you change: no tour of the repo, and
+  no whole-file reads of docs/NEXT.md, docs/CATALOG.md or the large scripts. In docs/NEXT.md read the section
+  list (`grep -n "^## " docs/NEXT.md`) and then the one section for your area.
+- `tools/dev.sh` is the one door to the checks (run it bare for the list): `lint` and `test <suite>` while
+  working, `full` then `status` before a push, `shot <scene>` for a picture, `regen` for the generated lists.
+- How and when, loaded only when needed (.claude/skills/<name>/SKILL.md): `check-change` (which checks a change
+  needs, tests, reading failures), `look-check` (pictures of the game, sheets of options), `ship-change`
+  (branch, commit, push, pull request, handoff).
+- Change only what the task needs; say what you did not check. A helper agent earns its cost only for wide,
+  independent searches: for a scoped task, grep by the map yourself.
 
 ## Rules
-- Before every push `tools/precheck.sh <godot>` passes (the pre-push hook runs it: set it up once per clone
-  with `git config core.hooksPath tools/hooks`). CI runs Tests on main pushes and PRs; docs-only changes skip
-  Tests, Screenshots, the phone build and the review.
+- Before every push `tools/precheck.sh <godot>` passes: `tools/dev.sh full` runs it and the pre-push hook lets
+  a tree it passed on straight through (once per clone: `tools/dev.sh setup`; never `--no-verify`). CI runs
+  Tests on main pushes and PRs; docs-only changes skip Tests, Screenshots, the phone build and the review.
 - docs/V1.md is the line for the first release; `Release.has(id)` / `Release.on(feature)` apply it, nothing
   is deleted, tests run with everything on. docs/AUDIT.md is the plan: apply each fix to every similar module.
 - Follow `REVIEW.md`. Numbers as named constants or data; item behaviour on catalog classes.
