@@ -314,8 +314,8 @@ func _front() -> void:
 	grid.add_theme_constant_override("v_separation", int(CARD_GAP))
 	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var w := (_body.size.x - 3.0 * CARD_GAP) / 4.0
-	var saving := not hud.market.save_target().is_empty()   # (the "Saving for" strip under the tiles)
-	var strip_h := UiTheme.size("goal_reward_icon") * 2.0 + 2.0 * CARD_GAP if saving else 0.0
+	var saving: bool = not hud.market.save_target().is_empty()   # (the "Saving for" strip under the tiles)
+	var strip_h: float = UiTheme.size("goal_reward_icon") * 2.0 + 2.0 * CARD_GAP if saving else 0.0
 	var h := (_body.size.y - UiTheme.size("toggle_size") - 2.0 * CARD_GAP - strip_h) / 2.0
 	for row: Array in PAGES:
 		var p := str(row[0])
