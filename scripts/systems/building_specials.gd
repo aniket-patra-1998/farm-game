@@ -89,7 +89,7 @@ func building_specials(b: Dictionary) -> Array[String]:
 			var colour := game.mystery.find_egg(b)
 			if colour != "":
 				var egg_name: String = game.mystery.egg_data["colours"][colour]["name"]
-				game.message.emit(tr("YOU_FOUND_A_OPEN_IT_FROM") % egg_name)
+				game.tell({"title": tr("YOU_FOUND_A_OPEN_IT_FROM") % egg_name, "picture": "ui:gift", "merge": "egg"})
 				game.found_on.emit(int(b["uid"]), tr("FOUND") + egg_name, "rare")
 		"calves":
 			if game.drops_enabled and game.rolls.roll("fertilizer", Balance.f("specials.fertilizer_chance")):

@@ -134,7 +134,8 @@ func claim(item_id: int, to_place := false) -> bool:
 		game.add_coins(Balance.i("social.help_coins"), true)
 		game.add_xp(Balance.i("social.help_xp"))
 		game.record("help", str(item.get("from", "")))
-		game.message.emit(tr("SOCIAL_HELPED") % Balance.i("social.help_coins"))
+		game.tell({"title": tr("SOCIAL_HELPED") % Balance.i("social.help_coins"), "merge": "help",
+			"gains": {"coins": Balance.i("social.help_coins"), "xp": Balance.i("social.help_xp")}})
 	else:
 		var got := grant(item["give"], to_place)
 		if got != "":

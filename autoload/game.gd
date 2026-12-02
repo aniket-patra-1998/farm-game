@@ -1297,7 +1297,7 @@ func check_rescue() -> void:
 	rescued = true
 	rescued_day = day_number()
 	add_coins(gift, false)
-	message.emit(tr("YOU_FOUND_COINS_IN_THE_BARN") % gift)
+	tell({"title": tr("YOU_FOUND_COINS_IN_THE_BARN") % gift, "picture": "barn", "gains": {"coins": gift}})
 
 
 ## A young farm (its first `economy.young_farm_days` days) that cannot afford to plow and plant
@@ -1314,7 +1314,7 @@ func _help_young_farm() -> void:
 	helped_day = today
 	var gift := need - coins
 	add_coins(gift, false)
-	message.emit(tr("YOUNG_FARM_HELP") % gift)
+	tell({"title": tr("YOUNG_FARM_HELP") % gift, "gains": {"coins": gift}})
 
 
 ## The coins the next planting needs: the cheapest seed, and the plow when no plot is plowed and waiting.

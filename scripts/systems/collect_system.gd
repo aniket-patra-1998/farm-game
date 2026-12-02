@@ -97,7 +97,8 @@ func collect(uid: int) -> Dictionary:
 		game.found_on.emit(uid, tr("FOUND") + coll_find, game.collectibles.rarity_of(game.collectibles.last_found))
 	if drop.get("type", "") == "golden":
 		game.record("golden_find", str(obj["id"]))
-		game.message.emit(tr("GOLDEN_COLLECTION_X_COINS") % Balance.i("economy.golden_coin_multiplier"))
+		game.tell({"title": tr("GOLDEN_COLLECTION_X_COINS") % Balance.i("economy.golden_coin_multiplier"),
+			"picture": str(obj["id"]), "merge": "golden"})
 	elif drop.get("type", "") == "bird":
 		game.message.emit(tr("A_LANDED_ON_YOUR_FARM_COLLECTION") % [drop["name"].to_lower(), drop["collection"]])
 	game.objects_updated(uid)

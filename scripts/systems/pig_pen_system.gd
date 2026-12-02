@@ -58,7 +58,7 @@ func collect_truffles(uid: int) -> int:
 	pen.erase("forage_until")
 	truffles += dug
 	game.record("dig_truffle", "truffle", dug)
-	game.message.emit(tr("YOUR_PIGS_FOUND_TRUFFLES") % dug)
+	game.tell({"title": tr("YOUR_PIGS_FOUND_TRUFFLES") % dug, "picture": "pig", "merge": "truffles"})
 	game.inventory_changed.emit()
 	game.objects_updated(uid)
 	return dug

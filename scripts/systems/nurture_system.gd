@@ -356,7 +356,7 @@ func _found(young_id: String, becomes: String, at_uid := -1) -> bool:
 	if at_uid >= 0:
 		game.found_on.emit(at_uid, tr("FOUND") + str(game.item_data(young_id)["name"]), "rare")
 	var went := game.storage.welcome(young_id, {"fed": 0, "becomes": becomes})   # (placed from there, then fed)
-	game.message.emit(game.storage.welcome_words("YOU_FOUND_A", young_id, went))
+	game.tell({"title": game.storage.welcome_words("YOU_FOUND_A", young_id, went), "picture": young_id, "big": true})
 	return true
 
 

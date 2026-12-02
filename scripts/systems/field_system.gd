@@ -332,9 +332,8 @@ func harvest(i: int) -> Dictionary:
 	game.record("harvest", crop_id)
 	if drop.get("type", "") == "golden":
 		game.record("golden_find", crop_id)
-		game.message.emit(
-			tr("GOLDEN_HARVEST_PAID_X_COINS") % [crop["name"], Balance.i("economy.golden_coin_multiplier")]
-		)
+		game.tell({"title": tr("GOLDEN_HARVEST_PAID_X_COINS") % [crop["name"],
+			Balance.i("economy.golden_coin_multiplier")], "picture": crop_id, "merge": "golden"})
 	elif drop.get("type", "") == "collectible":
 		game.message.emit(tr("YOU_FOUND_A_COLLECTION") % [drop["name"], drop["collection"]])
 	elif drop.get("type", "") == "bird":

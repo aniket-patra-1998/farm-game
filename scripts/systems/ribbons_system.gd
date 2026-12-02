@@ -84,8 +84,10 @@ func _check_ribbons(stat_name: String) -> void:
 			game.coins += int(ribbon_data["tier_reward_coins"][earned - 1])
 			game.coins_changed.emit(game.coins)
 			game.add_xp(int(ribbon_data["tier_reward_xp"][earned - 1]))
-			game.message.emit(tr("RIBBON_COINS") % [
-				tier_names[earned - 1], r["name"], int(ribbon_data["tier_reward_coins"][earned - 1])])
+			game.tell({"big": true, "picture": "ui:ribbon", "title": tr("RIBBON_COINS") % [
+				tier_names[earned - 1], r["name"], int(ribbon_data["tier_reward_coins"][earned - 1])],
+				"gains": {"coins": int(ribbon_data["tier_reward_coins"][earned - 1]),
+					"xp": int(ribbon_data["tier_reward_xp"][earned - 1])}})   # (a ribbon won: its card, owner 2 Dec)
 			game.ribbons_changed.emit()
 	game.queue_save()
 
