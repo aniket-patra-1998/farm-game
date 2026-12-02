@@ -5,6 +5,15 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## 2 Dec: drawn item pictures (branch item-icons)
+- Owner: the pictures in shops, crafting, "basically everything" are awful. Picked style B "bold sticker" from a sheet of three.
+- Every catalog item (641) now has art/icons/items/<id>.svg, made by `python3 tools/make_item_icons.py` (needs rsvg-convert);
+  drawings live in tools/icon_art/ (kit, plants, animals, goods, places), driven by catalog kind/family/shape/colours.
+- `ItemIcons.of` uses the drawn file when there is one (drawn a few a frame); the 3D-photo path stays as the fallback.
+- `card_icon` 80 → 92. Test 679 holds every item to a drawn picture: after a catalog change run the tool.
+- Not done: the 110 collection items (`ThingIcon`, still shapes in two colours); tools/bake_icons now has little to bake;
+  nothing seen on a phone; weaker drawings to revisit: rabbit hutch, stone wall, harness, watermelon.
+
 ## Main, 2 Dec: progression, the plot tray, animals grounded, PRs 36-42 merged
 - Progression (docs/PROGRESSION.md): one `requires` record for items, building sizes and land steps (level, stars
   on a group or a home's animals, owned, mastery); homes grow once their animals have 3 stars, crafting stars
