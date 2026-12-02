@@ -465,7 +465,7 @@ func test_675_the_plot_tray_offers_the_tool_a_plot_wants() -> void:
 			grass = i
 			break
 	_check(grass >= 0, "a grass plot")
-	_check(grid.offers_tray(grass), "a tap by hand on grass offers the tray")
+	_check(not grid.offers_tray(grass), "the tray is off (owner, 2 Dec: a plowed plot opens the Market's seeds)")
 	var tools := grid.tray_tools(grass)
 	_eq(str(tools[0]["tool"]), "plow", "grass wants the hoe")
 	grid.tray_begin("plow", "", Vector2.ZERO)
@@ -483,5 +483,33 @@ func test_675_the_plot_tray_offers_the_tool_a_plot_wants() -> void:
 	_eq(str(grid.tray_tools(grass)[0]["crop"]), "", "none in hand yet: picking one comes first")
 	grid.last_crop = "strawberries"
 	_eq(str(grid.tray_tools(grass)[0]["crop"]), "strawberries", "the last seed, ready to plant")
+	grid.free()
+	Game.reset_game()
+
+
+## FarmVille's planting (owner, 2 Dec: "planting should just open the market"): a tap by hand on a plowed plot asks
+## for seeds (the HUD opens the Market's Seeds page); a withered one is re-tilled by hand; nothing pops up.
+func test_686_a_plowed_plot_tapped_by_hand_asks_for_seeds() -> void:
+	Game.saving_enabled = false
+	Game.reset_game()
+	var grid := FarmGrid.new()
+	grid.tool = "hand"
+	var asked: Array = []
+	grid.seeds_wanted.connect(func(p: int) -> void: asked.append(p))
+	var spot := -1
+	for i in Game.farm_size * Game.farm_size:
+		if Game.on_farm(i) and Game.object_at(i).is_empty() and Game.field.phase(i) == GameState.Phase.GRASS:
+			spot = i
+			break
+	Game.field.plow(spot)
+	_check(spot >= 0 and Game.field.phase(spot) == GameState.Phase.PLOWED, "a plowed plot")
+	grid.work_plot(spot)
+	_eq(asked, [spot], "it asks for seeds for that plot")
+	_eq(grid.find_children("*", "HudTray", true, false).size(), 0, "and nothing pops up on the field")
+	grid.tool = "plant"
+	grid.selected_crop = "strawberries"
+	grid.work_plot(spot)
+	_check(Game.player.queued_plots().has(spot), "with a seed in hand the same tap plants")
+	Game.player.clear_queue()
 	grid.free()
 	Game.reset_game()

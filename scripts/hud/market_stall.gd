@@ -94,6 +94,8 @@ func open(to := "") -> void:
 	_lay_out()
 	_fill()
 	UiFx.open_with(self, UiFx.fade_look(self), true)
+	if to != "" and page_of(to) != to:   # (asked for a thing, a goal's Go: its card scrolled to and lit)
+		_spot_later(to)
 	Feedback.moment("tap")
 
 
@@ -288,6 +290,11 @@ func card_of(id: String) -> Control:
 	if _detail != null:
 		return _detail.find_child("MarketBuy", true, false) as Control   # not-ui (a node name)
 	var card: Control = (_cards.values()[0] if id == "" and not _cards.is_empty() else _cards.get(id)) as Control
+	if card == null and id != "":   # (a kind or a pick, "starter_seeds": the first card it covers here)
+		for k: String in _cards:
+			if not k.begins_with(PAGE_KEY) and Game.goals.matches(id, k):
+				card = _cards[k] as Control
+				break
 	if card == null and id != "" and query == "":   # (not on this page: its page's tile, or back to the tiles)
 		var back := find_child("MarketBack", true, false) as Control   # not-ui (a node name)
 		card = _cards.get(PAGE_KEY + page_of(id)) as Control if page == "" else back
@@ -297,6 +304,18 @@ func card_of(id: String) -> Control:
 	if scroll != null:
 		scroll.ensure_control_visible.call_deferred(card)
 	return card
+
+
+func _spot_later(id: String) -> void:
+	await get_tree().process_frame   # (laid out first: the row knows where each card stands)
+	if is_open():
+		spotlight(id)
+
+
+## Scrolls `id`'s card (or the first card a kind or pick covers) into view and lights it a moment: every "Go"
+## lands on the thing itself, never on a shelf to search (owner, 2 Dec). Whether there was a card.
+func spotlight(id: String) -> bool:
+	return Spotlight.show(self, id, Game.goals.matches)
 
 
 ## What the stall shows now, in a word the guide compares (it points again when this changes).
@@ -367,7 +386,10 @@ func ids_of(p: String) -> Array[String]:
 	var out: Array[String] = []
 	match p:
 		SEEDS:
-			out = hud.seeds.shelf()
+			out = hud.seeds.gifts()   # (seeds a goal gave, Starter Seeds, first while any are held)
+			for id in hud.seeds.shelf():
+				if not out.has(id):
+					out.append(id)
 		"building":
 			out.append(LAND)
 			for s: Array in HudMarket.BUILDING_TABS:
@@ -413,14 +435,14 @@ func _category() -> void:
 	row.add_theme_constant_override("separation", int(CARD_GAP))
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_body.add_child(row)
-	var rail_scroll := ScrollContainer.new()
-	rail_scroll.custom_minimum_size.x = RAIL_W
-	rail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	var rail := VBoxContainer.new()
-	rail.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
-	rail_scroll.add_child(rail)
 	var parts := sections_of(page)
-	if parts.size() > 1:
+	if parts.size() > 1:   # (made only when shown: a scroll box made and never added outlives the game, 2 Dec)
+		var rail_scroll := ScrollContainer.new()
+		rail_scroll.custom_minimum_size.x = RAIL_W
+		rail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		var rail := VBoxContainer.new()
+		rail.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
+		rail_scroll.add_child(rail)
 		row.add_child(rail_scroll)
 		for s: Array in parts:
 			var key := str(s[0])
@@ -495,8 +517,13 @@ func _tall_card(id: String, at: Vector2) -> Control:
 			else ["", tr("MARKET_LAND_FULL")], step.is_empty()))
 	if not special and int(_data(id).get("unlock_level", 0)) == Game.level() and not locked:
 		_badge(b, "!")
-	b.pressed.connect(func() -> void: show_detail(id))
+	b.pressed.connect(func() -> void:
+		if Game.crops.has(id) and bool(_face(id).get("buyable", false)):
+			_buy(id)   # (a seed: one tap and it is in hand, FarmVille's way; a locked one still says why)
+		else:
+			show_detail(id))
 	_cards[id] = b
+	Spotlight.tag(b, id)
 	return b
 
 
@@ -573,7 +600,20 @@ func show_detail(id: String) -> void:
 		col.add_child(a)
 	if MasteryStars.values(id).size() > 0:
 		col.add_child(MasteryStars.of(id))
-	BookPanel.needs_list(col, Requirements.list(Game, id))
+	for n: Dictionary in Requirements.list(Game, id):   # (each need not met, with Go: where to get it)
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
+		var done: bool = n["ok"]
+		var w := BookPanel.text(tr("CHECK_DONE" if done else "CHECK_TODO") % n["text"], UiTheme.HEADING,
+			UiTheme.color("done") if done else BookPanel.INK)
+		w.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.add_child(w)
+		var what := str(n.get("what", ""))
+		if not done and what != "" and (Game.name_of(what) != "" or Game.crops.has(what)):
+			var go := UiKit.quiet_button(tr("GOAL_GO"), BookPanel.font_px(UiTheme.BODY))
+			go.pressed.connect(func() -> void: hud.get_thing(what))
+			line.add_child(go)
+		col.add_child(line)
 	var why := str(face.get("why", ""))
 	if why != "":
 		var w := BookPanel.text(UiTheme.tidy(why), UiTheme.HEADING, UiTheme.color("price_short"))

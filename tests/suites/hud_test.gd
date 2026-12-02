@@ -118,10 +118,9 @@ func test_148_plant_asks_for_a_seed_and_the_eye_hides_the_interface() -> void:
 	var hud: FarmHud = main.get("hud")
 	var grid: FarmGrid = main.get("grid")
 	(hud.tools.buttons["plant"] as Button).pressed.emit()
-	var book: BookPanel = hud.get("book")
-	_check(book.is_open(), "Plant opens the seed list")
+	_check(hud.stall_up() and hud.stall().page == MarketStall.SEEDS, "Plant opens the Market's seeds")
 	hud.choose_seed("strawberries")
-	_check(not book.is_open(), "picking a seed closes it")
+	_check(not hud.stall_up(), "picking a seed closes it")
 	_eq(grid.tool, "plant", "and the plant tool is in hand")
 	_eq(grid.selected_crop, "strawberries", "with that seed")
 	_check((hud.tools.buttons["plant"] as Button).button_pressed, "Plant is lit")
@@ -476,9 +475,9 @@ func test_354_a_home_opens_as_a_sheet_that_is_kept_and_only_refilled() -> void:
 	_check(after.size() > 0 and after[0] == before[0] and after[-1] == before[-1], "the very same ones")
 	# One window at a time: a panel opened from the HUD puts the sheet away (it was drawn over the panel).
 	hud.show_seeds()
-	_check((hud.get("book") as BookPanel).visible, "Seeds opens over a home's sheet")
+	_check(hud.stall_up(), "Seeds opens over a home's sheet")
 	_check(not hud.sheet.is_open(), "and the sheet goes")
-	(hud.get("book") as BookPanel).close_panel()   # (Game.modal_open is shared with the next test)
+	hud.stall().close()   # (Game.modal_open is shared with the next test)
 	# A card's line too wide for it leaves off its last parts whole, never cut mid-word ("4h · 53 coins ·").
 	var f := ThemeDB.fallback_font
 	var short := "4h · 53 coins"   # not-ui
@@ -1389,7 +1388,7 @@ func test_578_a_planting_vehicle_asks_for_its_seed_first() -> void:
 	var grid: FarmGrid = main.get("grid")
 	grid.last_crop = ""
 	hud.use_vehicle("combine")
-	_check(hud.book.is_open(), "the seed list opens for the combine")
+	_check(hud.stall_up(), "the seeds open for the combine")
 	hud.choose_seed("wheat")
 	_eq(grid.tool, "vehicle", "the combine is in hand")
 	_eq(grid.selected_crop, "combine", "..the combine itself")
@@ -1631,3 +1630,79 @@ func _no_other_interfaces() -> void:
 		(h if holder == self else holder).queue_free()   # (a farm scene goes whole: its parts reach its interface)
 	await get_tree().process_frame
 	Game.modal_open = false
+
+
+## The left doors and player card (owner's pick A, 2 Dec), and every "go" landing on the thing lit: the doors
+## show with their counts, the daily gift's door opens the board even once claimed, a Go into the Market lights the
+## asked-for card (far down the row too), and Get on an ingredient goes to its seeds.
+func test_687_doors_and_every_go_lands_on_the_thing() -> void:
+	Game.saving_enabled = false
+	Game.reset_game()
+	Game.player.introduced = true
+	Game.player.guide_skipped = true
+	var main := MAIN_SCENE.instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	var hud: FarmHud = main.get("hud")
+	if hud.login.is_open():
+		hud.login.claim()
+		await get_tree().create_timer(HudLogin.CLOSE_AFTER + 0.3).timeout
+	hud.doors.refresh()
+	_check(hud.doors.card != null and hud.doors.card.is_visible_in_tree(), "the player's card shows")
+	_check((hud.doors.doors["daily"] as Control).is_visible_in_tree(), "the daily gift's door shows")
+	_check((hud.doors.doors["quests"] as Control).is_visible_in_tree(), "the quests' door shows")
+	hud.login.view()
+	_check(hud.login.is_open(), "the daily door opens the board even once claimed")
+	Game.modal_open = false
+	hud.login.queue_free()
+	var last: String = hud.stall().ids_of("animal")[-1]
+	hud.show_market_for(last)
+	for i in 4:
+		await get_tree().process_frame
+	var card := Spotlight.find(hud.stall(), last)
+	_check(card != null and card.get_node_or_null(Spotlight.RING) != null, "a Go lights the asked-for card")
+	hud.stall().close()
+	_check(hud.get_thing("wheat") and hud.stall_up() and hud.stall().page == MarketStall.SEEDS,
+		"Get wheat goes to its seeds")
+	hud.stall().close()
+	Game.modal_open = false
+	main.queue_free()
+	await get_tree().process_frame
+
+
+## The farm hub (owner's pick, round two): the player's card opens it compact over the farm; its tabs fill; a frame
+## opens with the level and is worn and kept; one still locked says what opens it.
+func test_688_the_players_card_opens_the_farm_hub() -> void:
+	Game.saving_enabled = false
+	Game.reset_game()
+	Game.player.introduced = true
+	Game.player.guide_skipped = true
+	var main := MAIN_SCENE.instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	var hud: FarmHud = main.get("hud")
+	if hud.login.is_open():
+		Game.modal_open = false
+		hud.login.queue_free()
+	hud.doors.card.pressed.emit()
+	_check(hud.hub.is_open(), "the card opens the hub")
+	for k in ["rewards", "trophies", "account", "me"]:
+		hud.hub.tab = k
+		hud.hub.call("_fill")
+		_check((hud.hub.get("_page") as Control).get_child_count() > 0, "the %s tab has something in it" % k)
+	var frames := HudHub.frames()
+	_check(frames.size() >= 3, "frames to pick")
+	_eq(str(HudHub.frame_now()["id"]), str(frames[0]["id"]), "the first frame is worn at first")
+	var later: Dictionary = frames.filter(func(f: Dictionary) -> bool: return int(f.get("level", 0)) > 1)[0]
+	_check(not HudHub.frame_open(later), "a frame for a later level is locked")
+	Game.xp = Game.xp_for_level(int(later["level"]))
+	_check(HudHub.frame_open(later), "and opens at its level")
+	Game.player.frame = str(later["id"])
+	_eq(str(HudHub.frame_now()["id"]), str(later["id"]), "and is worn once picked")
+	var data := {}
+	Game.player.save_to(data)
+	_eq(str(data.get("frame", "")), str(later["id"]), "and kept in the save")
+	hud.hub.close()
+	Game.modal_open = false
+	main.queue_free()
+	await get_tree().process_frame

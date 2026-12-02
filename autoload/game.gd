@@ -374,6 +374,7 @@ func _exit_tree() -> void:
 	finish_saving()   # (a save still being written on its thread when the game quits: done before the engine goes)
 	ItemIcons.release_statics()
 	UiSvg.release_statics()
+	UiIcon.release_statics()
 	UiKit.release_statics()
 	CardFace.release_statics()
 	BuildingFill.release_statics()

@@ -673,3 +673,18 @@ func test_679_every_item_has_its_drawn_picture() -> void:
 	_check(img.get_pixel(mid, mid).a > 0.5, "..as the cow itself, not a blank")
 	_eq(ItemIcons._drawn("cow_shed@3"), ItemIcons.DRAWN % "cow_shed",
 		"a building at any size shows the building's picture")
+
+
+func test_684_every_collection_thing_has_its_drawn_picture() -> void:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/collections.json"))
+	var missing: Array[String] = []
+	for set_def: Dictionary in data["collections"]:
+		for item: Dictionary in set_def["items"]:
+			if not FileAccess.file_exists(ThingIcon.drawn_path(item["look"])):
+				missing.append(str(item["id"]))
+	_eq(missing.size(), 0, "every collection item has a drawn picture (tools/make_item_icons.py), missing: %s"
+		% ", ".join(missing.slice(0, 5)))
+	var pail := ThingIcon.of(data["collections"][0]["items"][0]["look"], 64.0)
+	_check(UiSvg.file(pail._file, 64.0) != null, "a look's file draws")
+	_eq(ThingIcon.drawn_path(["jar"]), "", "a look too short to name a file has none (the drawn shape stands in)")
+	pail.free()

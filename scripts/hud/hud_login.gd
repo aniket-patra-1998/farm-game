@@ -47,6 +47,11 @@ func _init(owner: FarmHud) -> void:
 	_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	_dim.visible = false
+	_dim.gui_input.connect(func(e: InputEvent) -> void:   # (looking only, nothing to claim: a tap closes it)
+		if e is InputEventMouseButton and not e.pressed and not Game.daily.gift_waiting and _claim.disabled \
+				and is_open() and not UiFx.is_closing(_dim):
+			Game.modal_open = false
+			UiFx.close(_dim, func() -> void: _dim.visible = false))
 	add_child(_dim)
 	var middle := CenterContainer.new()
 	middle.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -103,6 +108,24 @@ func _ready() -> void:
 
 func is_open() -> bool:
 	return _dim.visible
+
+
+## The daily gift's door: the board, with today's gift to claim, or the week so far and when the next comes (a
+## tap anywhere then closes it).
+func view() -> void:
+	if Game.daily.gift_waiting:
+		open()
+		return
+	if is_open():
+		return
+	_fill()
+	_claim.text = tr("LOGIN_TOMORROW") % (Game.daily.login_day % DailySystem.CALENDAR + 1)
+	_claim.disabled = true
+	if _pulse != null:
+		_pulse.kill()
+	Game.modal_open = true
+	_dim.visible = true
+	UiFx.open(_dim, _card, null, true)
 
 
 ## Shows the board for today's gift (waits while something else holds the screen).

@@ -11,6 +11,10 @@ const SHAPES: Array[String] = ["apple", "badge", "ball", "basket", "bell", "bird
 	"pail", "peeler", "picker", "pot", "pouch", "quilt", "rattle", "ribbon", "ristra", "rose", "sack", "saw", "scale",
 	"scoop", "shears", "sickle", "spindle", "splat", "spool", "tag", "thimble", "tin", "top", "tray", "trowel", "tube",
 	"vase", "whisk"]
+## A look's drawn picture (tools/make_item_icons.py, tools/icon_art/things.py: the item pictures' own "bold
+## sticker" look, owner 2 Dec: the shapes drawn here in code "are still the old weird looking ones"): the file is
+## named by the look itself, so a look with no file still falls back to the shape drawn below.
+const DRAWN := "res://art/icons/things/%s_%s_%s.svg"
 const WOOD := Color("#a8743f")
 const STEEL := Color("#b7c0c7")
 const LEAF := Color("#5c9a3e")
@@ -18,6 +22,7 @@ const LEAF := Color("#5c9a3e")
 var shape := "jar"
 var colour := Color("#c89a5a")
 var accent := Color("#c0392b")
+var _file := ""   # the look's drawn picture, when it has one
 
 
 ## The picture for `look` ([shape, colour, accent]) at `px` across.
@@ -27,14 +32,26 @@ static func of(look: Array, px: float) -> ThingIcon:
 	t.shape = str(look[0]) if look.size() > 0 else "jar"
 	t.colour = Color.html(str(look[1])) if look.size() > 1 else t.colour
 	t.accent = Color.html(str(look[2])) if look.size() > 2 else t.accent
+	t._file = drawn_path(look)
 	t.custom_minimum_size = Vector2(px, px)
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return t
 
 
+## The file holding the drawn picture of `look` ([shape, colour, accent]); "" for a look too short to name one.
+static func drawn_path(look: Array) -> String:
+	if look.size() < 3:
+		return ""
+	return DRAWN % [str(look[0]), str(look[1]).trim_prefix("#").to_lower(), str(look[2]).trim_prefix("#").to_lower()]
+
+
 func _draw() -> void:
 	_s = minf(size.x, size.y)
 	if _s <= 0.0:
+		return
+	var drawn := UiSvg.file(_file, _s) if _file != "" else null
+	if drawn != null:
+		draw_texture_rect(drawn, Rect2((size - Vector2(_s, _s)) / 2.0, Vector2(_s, _s)), false)
 		return
 	_c = size / 2.0
 	_r = _s / 2.0 * 0.86

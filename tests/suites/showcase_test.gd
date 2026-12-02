@@ -215,7 +215,7 @@ func test_554_a_slow_phone_s_steady_frames_lift_the_loading_cover() -> void:
 ## The loading cover's pictures (data/loading_screens.json): three scenes, each with its picture in the size the
 ## data says; one asked for by name is that one, one not named is one of them; and whatever the screen's shape
 ## (a phone, a long phone, a tablet), the picture covers it with no bare edge.
-func test_686_the_loading_pictures_cover_any_screen() -> void:
+func test_689_the_loading_pictures_cover_any_screen() -> void:
 	var pic: Dictionary = LoadingScene.data()["picture"]
 	_eq(LoadingScene.names().size(), 3, "dusk, dawn and night")
 	for named: String in LoadingScene.names():
