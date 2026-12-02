@@ -94,6 +94,8 @@ func open(to := "") -> void:
 	_lay_out()
 	_fill()
 	UiFx.open_with(self, UiFx.fade_look(self), true)
+	if to != "" and page_of(to) != to:   # (asked for a thing, a goal's Go: its card scrolled to and lit)
+		spotlight.call_deferred(to)
 	Feedback.moment("tap")
 
 
@@ -288,6 +290,11 @@ func card_of(id: String) -> Control:
 	if _detail != null:
 		return _detail.find_child("MarketBuy", true, false) as Control   # not-ui (a node name)
 	var card: Control = (_cards.values()[0] if id == "" and not _cards.is_empty() else _cards.get(id)) as Control
+	if card == null and id != "":   # (a kind or a pick, "starter_seeds": the first card it covers here)
+		for k: String in _cards:
+			if not k.begins_with(PAGE_KEY) and Game.goals.matches(id, k):
+				card = _cards[k] as Control
+				break
 	if card == null and id != "" and query == "":   # (not on this page: its page's tile, or back to the tiles)
 		var back := find_child("MarketBack", true, false) as Control   # not-ui (a node name)
 		card = _cards.get(PAGE_KEY + page_of(id)) as Control if page == "" else back
@@ -297,6 +304,31 @@ func card_of(id: String) -> Control:
 	if scroll != null:
 		scroll.ensure_control_visible.call_deferred(card)
 	return card
+
+
+## Scrolls `id`'s card (or the first card a kind or pick covers) into view and lights it a moment: every "Go"
+## lands on the thing itself, never on a shelf to search (owner, 2 Dec). Whether there was a card.
+func spotlight(id: String) -> bool:
+	var card: Control = _cards.get(id) as Control
+	if card == null:
+		for k: String in _cards:
+			if not k.begins_with(PAGE_KEY) and Game.goals.matches(id, k):
+				card = _cards[k] as Control
+				break
+	if card == null:
+		return false
+	var scroll := card.get_parent().get_parent() as ScrollContainer
+	if scroll != null:
+		await get_tree().process_frame   # (laid out first: its place in the row is known)
+		if is_instance_valid(card):
+			scroll.ensure_control_visible(card)
+	if is_instance_valid(card):
+		var lit := UiKit.card_box("card_face")
+		lit.border_color = UiTheme.color("glow_gold")
+		lit.set_border_width_all(4)
+		card.add_theme_stylebox_override("normal", lit)
+		UiFx.pulse(card)
+	return true
 
 
 ## What the stall shows now, in a word the guide compares (it points again when this changes).
@@ -367,7 +399,10 @@ func ids_of(p: String) -> Array[String]:
 	var out: Array[String] = []
 	match p:
 		SEEDS:
-			out = hud.seeds.shelf()
+			out = hud.seeds.gifts()   # (seeds a goal gave, Starter Seeds, first while any are held)
+			for id in hud.seeds.shelf():
+				if not out.has(id):
+					out.append(id)
 		"building":
 			out.append(LAND)
 			for s: Array in HudMarket.BUILDING_TABS:
@@ -495,7 +530,11 @@ func _tall_card(id: String, at: Vector2) -> Control:
 			else ["", tr("MARKET_LAND_FULL")], step.is_empty()))
 	if not special and int(_data(id).get("unlock_level", 0)) == Game.level() and not locked:
 		_badge(b, "!")
-	b.pressed.connect(func() -> void: show_detail(id))
+	b.pressed.connect(func() -> void:
+		if Game.crops.has(id) and bool(_face(id).get("buyable", false)):
+			_buy(id)   # (a seed: one tap and it is in hand, FarmVille's way; a locked one still says why)
+		else:
+			show_detail(id))
 	_cards[id] = b
 	return b
 

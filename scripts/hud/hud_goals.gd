@@ -577,7 +577,7 @@ func show_me(task: Dictionary) -> void:
 			hud.choose_seed(crop)
 			_point_farm("plowed", "plow")
 		else:
-			hud.show_seeds()
+			hud.show_market_for(crop)   # (its card lit on the Seeds page: what it waits for, a level)
 	elif to.has("building"):   # (the building that makes it: the view goes to it, and its sheet opens on the recipe)
 		var uid := int(to["building"])
 		_point_farm(FarmGrid.ITEM_SPOT + str(Game.object_by_uid(uid).get("id", "")), "")
@@ -720,6 +720,11 @@ func point_at_card(id: String) -> bool:
 
 ## The arrow at `id`'s card in the open Market (its shelf scrolled to it), while that card shows it.
 func _point_card(id: String) -> void:
+	if hud.stall_up():   # (the stall scrolled to its card and lit it when it opened: MarketStall.spotlight)
+		var card := hud.stall().card_of(id)
+		if card != null:
+			GuideArrow.point(hud, GuideArrow.at_control(card))
+		return
 	var list: CardList = null
 	for c in hud.find_children("*", "CardList", true, false):   # not-ui (a class name)
 		if (c as CardList).is_visible_in_tree() and (c as CardList).bring_into_view(id):

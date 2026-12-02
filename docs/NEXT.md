@@ -5,6 +5,14 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Main, 2 Dec (night, 2): planting the FarmVille way; every Go lands on the thing
+- A tap by hand on a plowed plot opens the Market's Seeds page (`FarmGrid.seeds_wanted` -> `FarmHud.seeds_for_plot`);
+  one tap on a seed puts it in hand and plants that plot. A withered plot is re-tilled by hand. The plot tray is
+  off (Balance `input.plot_tray` 0). The Plant tool and a Seeder also open the Market's seeds. Test 686.
+- Gifted Starter Seeds come first on the Seeds page. A quest's Go to the Market scrolls to the card and lights it
+  (`MarketStall.spotlight`); a locked seed's Go lights its card.
+- Next (owner's picks, round two): left doors + player card, compact quests, the farm hub.
+
 ## Main, 2 Dec (night): the old Tractor on the farm; every fix rewarded
 - A new farm has the old Tractor, broken (full rust look), in the yard (`GameState.WRECK_SPOT`); older farms get it
   once on load (save key `wreck_laid`). It does not run, sell, store, go in a Garage or count as owned; tapping it

@@ -914,8 +914,8 @@
  },
  "input": {
   "plot_tray": {
-   "v": 1,
-   "note": "1: a tap by hand on a plot that wants work shows the tool it wants beside it (Township's way), to tap or drag across the field, with a vehicle that does the job beside it; 0: the tap only says what to do"
+   "v": 0,
+   "note": "1: a tap by hand on a plot that wants work shows the tool it wants beside it (Township's way), to tap or drag across the field, with a vehicle that does the job beside it; 0: a plowed plot opens the Market's seeds and the pick plants it, a withered one is re-tilled (FarmVille's way: the owner's pick, 2 Dec, no icons popping up)"
   },
   "swipe_farm": {
    "v": 1,

@@ -118,10 +118,9 @@ func test_148_plant_asks_for_a_seed_and_the_eye_hides_the_interface() -> void:
 	var hud: FarmHud = main.get("hud")
 	var grid: FarmGrid = main.get("grid")
 	(hud.tools.buttons["plant"] as Button).pressed.emit()
-	var book: BookPanel = hud.get("book")
-	_check(book.is_open(), "Plant opens the seed list")
+	_check(hud.stall_up() and hud.stall().page == MarketStall.SEEDS, "Plant opens the Market's seeds")
 	hud.choose_seed("strawberries")
-	_check(not book.is_open(), "picking a seed closes it")
+	_check(not hud.stall_up(), "picking a seed closes it")
 	_eq(grid.tool, "plant", "and the plant tool is in hand")
 	_eq(grid.selected_crop, "strawberries", "with that seed")
 	_check((hud.tools.buttons["plant"] as Button).button_pressed, "Plant is lit")
@@ -476,9 +475,9 @@ func test_354_a_home_opens_as_a_sheet_that_is_kept_and_only_refilled() -> void:
 	_check(after.size() > 0 and after[0] == before[0] and after[-1] == before[-1], "the very same ones")
 	# One window at a time: a panel opened from the HUD puts the sheet away (it was drawn over the panel).
 	hud.show_seeds()
-	_check((hud.get("book") as BookPanel).visible, "Seeds opens over a home's sheet")
+	_check(hud.stall_up(), "Seeds opens over a home's sheet")
 	_check(not hud.sheet.is_open(), "and the sheet goes")
-	(hud.get("book") as BookPanel).close_panel()   # (Game.modal_open is shared with the next test)
+	hud.stall().close()   # (Game.modal_open is shared with the next test)
 	# A card's line too wide for it leaves off its last parts whole, never cut mid-word ("4h · 53 coins ·").
 	var f := ThemeDB.fallback_font
 	var short := "4h · 53 coins"   # not-ui
@@ -1389,7 +1388,7 @@ func test_578_a_planting_vehicle_asks_for_its_seed_first() -> void:
 	var grid: FarmGrid = main.get("grid")
 	grid.last_crop = ""
 	hud.use_vehicle("combine")
-	_check(hud.book.is_open(), "the seed list opens for the combine")
+	_check(hud.stall_up(), "the seeds open for the combine")
 	hud.choose_seed("wheat")
 	_eq(grid.tool, "vehicle", "the combine is in hand")
 	_eq(grid.selected_crop, "combine", "..the combine itself")

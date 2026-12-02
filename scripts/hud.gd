@@ -83,6 +83,7 @@ var settings:
 var seeds:
 	get: return _panel(&"seeds")
 
+var _plant_at := -1        # the plowed plot whose tap opened the seeds (planted with the pick)
 var _stall: MarketStall   # the Market (made when first opened)
 var _seed_for := ""   # a planting vehicle waiting for its seed from the seed list ("" for the Plant tool)
 var _reveal: Variant   # (a RevealCard) the reveal of a mystery egg or box (made when first needed, then kept)
@@ -288,11 +289,18 @@ func _sky_tapped() -> void:
 	show_message("%s · %s" % [tr("SEASON_" + Game.season().to_upper()), tr(Game.weather()["name"])])
 
 
-## Opens the seed list (the Plant tool).
+## Opens the seeds: the Market's Seeds page (FarmVille's way: the Plant tool and a plowed plot both open it).
 func show_seeds() -> void:
 	_seed_for = ""
+	_plant_at = -1
 	tray.forget_seed()
-	book.open_panel(tr("SEED_LIST"), seeds.build_seeds)
+	stall().open(MarketStall.SEEDS)
+
+
+## A plowed plot tapped by hand (FarmGrid.seeds_wanted): the seeds open, and the one picked plants it.
+func seeds_for_plot(plot: int) -> void:
+	show_seeds()
+	_plant_at = plot
 
 
 ## A planting vehicle (a seeder, the combine) chosen: its seed is picked first, from the same list, and the vehicle
@@ -301,8 +309,8 @@ func show_seeds() -> void:
 func use_vehicle(vehicle_id: String) -> void:
 	var job := str(Game.item_data(vehicle_id).get("job", ""))
 	if job in ["plant", "all"]:
-		book.open_panel(tr("SEEDS_FOR") % str(Game.item_data(vehicle_id)["name"]), seeds.build_seeds)
-		_seed_for = vehicle_id   # (after the panel opens: the list's choice goes to the vehicle)
+		show_seeds()
+		_seed_for = vehicle_id   # (after the seeds open: the pick goes to the vehicle)
 		return
 	close_panels()
 	tool_selected.emit("vehicle", vehicle_id)
@@ -311,6 +319,8 @@ func use_vehicle(vehicle_id: String) -> void:
 ## A seed picked: it goes in hand, and the Plant tool lights; or, for a planting vehicle, it goes in the vehicle.
 func choose_seed(crop_id: String) -> void:
 	book.close_panel()
+	if stall_up():
+		_stall.close()
 	if _seed_for != "":
 		var vehicle := _seed_for
 		_seed_for = ""
@@ -322,6 +332,10 @@ func choose_seed(crop_id: String) -> void:
 		return
 	tool_selected.emit("plant", crop_id)
 	tools.show_tool("plant")
+	var at := _plant_at
+	_plant_at = -1
+	if at >= 0 and grid != null:
+		grid.work_plot(at)   # (the plot that asked is planted at once; the seed stays in hand for the rest)
 	show_message(tr("TAP_PLOWED_PLOTS_TO_PLANT") % Game.crops[crop_id]["name"])
 
 
