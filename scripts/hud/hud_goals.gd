@@ -700,6 +700,11 @@ func _say_when_ready(uid: int) -> void:
 ## The guided start's arrow at `id`'s card in whatever list is open (the Seeds, the Market), or at the first card
 ## when the step takes any (`id` ""). Whether one was found.
 func point_at_card(id: String) -> bool:
+	if hud.stall_up():
+		var card := hud.stall().card_of(id)
+		if card != null:
+			GuideArrow.point(hud, GuideArrow.at_control(card))
+		return card != null
 	for c in hud.find_children("*", "CardList", true, false):   # not-ui (a class name)
 		var list := c as CardList
 		if not list.is_visible_in_tree() or list.ids.is_empty():

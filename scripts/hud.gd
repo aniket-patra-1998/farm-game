@@ -594,6 +594,11 @@ func show_market_for(id: String) -> void:
 
 
 ## The market stall (MarketStall), made when first opened.
+## Whether the Market stall is up (without making it).
+func stall_up() -> bool:
+	return _stall != null and _stall.is_open()
+
+
 func stall() -> MarketStall:
 	if _stall == null:
 		_stall = MarketStall.new(self)

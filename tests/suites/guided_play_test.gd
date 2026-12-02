@@ -88,7 +88,7 @@ func test_669_a_player_who_only_follows_the_arrow_finishes_the_guided_start() ->
 		pops = pops.filter(func(pp: Node) -> bool: return (pp as Control).is_visible_in_tree() and UiFx.is_open(pp))
 		for card: Node in _cards():   # (a moment's card or the login board: its button, as a player)
 			pops.append(card)
-		if not pops.is_empty() or (Game.modal_open and not hud.book.visible):   # (a level-up card or a reveal)
+		if not pops.is_empty() or (Game.modal_open and not hud.book.visible and not hud.stall_up()):   # (a card)
 			var shut := false
 			var btns := []
 			for pp in pops:
@@ -125,6 +125,19 @@ func test_669_a_player_who_only_follows_the_arrow_finishes_the_guided_start() ->
 			_gap("step %d: a panel (%s) is open and nothing points in it (task %s, lists %s)" % [step + 1,
 				hud.book.get("_title").text, hud.guide.current_task(), ids])
 			hud.book.close_panel()
+			await get_tree().create_timer(0.5).timeout
+			continue
+		if hud.stall_up():   # (the Market: its card, then its Buy)
+			await get_tree().create_timer(0.3).timeout   # (a card scrolled into view settles)
+			if hud.find_children("*", "GuideArrow", true, false).size() > 0:
+				target = (hud.find_children("*", "GuideArrow", true, false)[0] as GuideArrow).target.call()
+			if target != Vector2.INF and view.has_point(target):
+				await _tap(target + Vector2(0, 14))
+				await get_tree().create_timer(0.5).timeout
+				continue
+			_gap("step %d: the Market is open and nothing points in it (task %s)" % [step + 1,
+				hud.guide.current_task()])
+			hud.stall().close()
 			await get_tree().create_timer(0.5).timeout
 			continue
 		if hud.sheet != null and hud.sheet.is_open():

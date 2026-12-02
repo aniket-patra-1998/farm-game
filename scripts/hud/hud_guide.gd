@@ -170,8 +170,9 @@ func skip_guide() -> void:
 func _watch() -> void:
 	if not guiding() or not _after_intro():
 		return
-	var now := "%s %s %s %s" % [hud.book.is_open(), hud.sheet != null and hud.sheet.is_open(),
-		hud.grid != null and hud.grid.placing.is_empty(), Game.player.queue.is_empty()]
+	var now := "%s %s %s %s %s" % [hud.book.is_open(), hud.sheet != null and hud.sheet.is_open(),
+		hud.grid != null and hud.grid.placing.is_empty(), Game.player.queue.is_empty(),
+		hud.stall().scene_word() if hud.stall_up() else ""]
 	if now != _scene:
 		_scene = now
 		_clear_arrows()   # (what it pointed at was in what just opened or closed)
@@ -192,7 +193,7 @@ func _point_again() -> void:
 	var arrows := hud.find_children("*", "GuideArrow", true, false)   # not-ui (a class name)
 	if not guiding() or not arrows.is_empty():
 		return
-	var sheet_up: bool = hud.sheet != null and hud.sheet.is_open()
+	var sheet_up: bool = (hud.sheet != null and hud.sheet.is_open()) or hud.stall_up()
 	if Game.modal_open and not hud.book.is_open() and not sheet_up:   # (a level-up card or a reveal: it first)
 		return
 	if hud.book.is_open() or sheet_up:   # (a list or a building open for this step: the arrow at what to tap)
@@ -311,7 +312,7 @@ func _dodge() -> void:
 
 ## Whether a panel or a building's sheet is up (the bubble steps aside: the spotlight and hand show the way there).
 func _covered() -> bool:
-	return hud.book.is_open() or (hud.sheet != null and hud.sheet.is_open())
+	return hud.book.is_open() or (hud.sheet != null and hud.sheet.is_open()) or hud.stall_up()
 
 
 ## Whether the arrow may be a spotlight now: guiding, nothing in hand, no other card (a level-up) over the farm.

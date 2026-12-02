@@ -68,23 +68,20 @@ func test_388_menus_get_a_search_field_and_the_market_searches_every_shelf() -> 
 	hud.call("show_market")
 	for f in 4:
 		await get_tree().process_frame
-	var bars := hud.book.find_children("*", "SearchBar", true, false)
-	_check(bars.size() == 1, "the Market's shelf has one search field (%d)" % bars.size())
-	if not bars.is_empty():
-		var bar: SearchBar = bars[0]
-		bar.search("coop")
-		await get_tree().process_frame
-		await get_tree().process_frame
-		_check("chicken_coop" in bar.list.ids, "searching a shelf finds things on another (the coop)")
-		_check(str(bar.list.face("chicken_coop").get("line", "")) != "", "and says its shelf, or its own line")
-		bar.search("strawbery")
-		await get_tree().process_frame
-		await get_tree().process_frame
-		_check(bar.list.ids.any(func(id: String) -> bool: return Game.crops.has(id)),
-			"seeds are found from any shelf, one typo and all")
-		bar.search("")
-		await get_tree().process_frame
-		_eq(bar.list.ids, bar.list.all_ids, "clearing shows the shelf again")
+	var stall := hud.stall()
+	_check(stall.field != null and stall.field.name == "MarketSearch", "the Market has a search field")
+	stall.search("coop")
+	await get_tree().process_frame
+	_check("chicken_coop" in stall.found(), "searching finds things on any page (the coop)")
+	_check(stall.card_of("chicken_coop") != null, "and shows its card")
+	stall.search("strawbery")
+	await get_tree().process_frame
+	_check(stall.found().any(func(id: String) -> bool: return Game.crops.has(id)),
+		"seeds are found from the whole Market, one typo and all")
+	stall.search("")
+	await get_tree().process_frame
+	_check(stall.found().is_empty() and stall.query == "", "clearing shows the page again")
+	stall.close()
 	hud.book.close_panel()
 	Game.modal_open = false
 	main.queue_free()

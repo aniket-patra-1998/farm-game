@@ -25,6 +25,11 @@ the one path it is today (FarmHud.place_requested -> placing; gems through the s
   Nothing is bought by a tap on a card.
 - Seeds keep the seed list's own rules (pick a seed to plant), shown on the same tall cards; Land and the
   Mystery Box are cards on the Buildings and Decorations pages; Gems shows the packs as cards.
+- **Search:** a paper search pill at the top searches the whole Market (one typo forgiven, SearchIndex) and
+  shows the matches as tall cards; clearing goes back to the page. Gems without a store on the device says so
+  under a large gem.
+- **Guide:** the guided start's arrow points at the page's tile on the front page, at the card on its page, and
+  at Buy when the detail is open (`MarketStall.card_of`).
 
 ## Not changed
 Catalogue, prices, unlocks, requirements, limits, deals, the gem store's purchase flow, placing, saves.

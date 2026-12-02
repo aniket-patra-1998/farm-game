@@ -5,6 +5,14 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Main, 2 Dec (evening): the Market as a market stall (docs/MARKET.md)
+- `scripts/hud/market_stall.gd` (MarketStall) replaces the Market book: tiles, a rail and tall cards, the detail
+  card and Buy, search, the guide's arrow; FarmHud's show_market / show_gems / show_market_for open it.
+- Buying still goes through placing (`place_requested`) and `choose_seed`; prices and rules untouched.
+- Tests: search_test 388 and guided_play_test 669 now drive the stall. Not seen on a phone; gem packs with a real
+  store (Play billing) not seen.
+- Next: fonts, number placement and text sizes across the interface (the owner's AAA polish ask).
+
 ## Main, 2 Dec (afternoon): moments as cards, login board, quests and Farm Pass, desktop build
 - HudMoments (Game.tell): big "Congratulations!" cards (first finds, collection items, mastered, land, homes grown,
   strays with Feed to adopt) and small merged cards; HudLogin: the 7-day login board with VIP points (gentle).

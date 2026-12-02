@@ -28,6 +28,7 @@ const LOCK_SHADE := Color(0.55, 0.55, 0.55, 0.85)
 const SEEDS := "seed"       # not-ui (the seeds' page)
 const GEMS := "gems"        # not-ui (the gem packs' page)
 const LAND := "@land"       # not-ui (the land card among the buildings)
+const PAGE_KEY := "@page:"  # a front tile's key among the cards (the guide's arrow)
 const LAND_PICTURE := "white_picket_fence"   # more land, pictured by its fence
 const BOX := "@box"         # not-ui (the Mystery Box among the decorations)
 ## The front page's tiles: [page, title key, picture (an item id, or "ui:<icon>")].
@@ -39,6 +40,10 @@ var hud: FarmHud
 var page := ""              # "" the front page, else a page of PAGES
 var section := ""           # the rail's pick ("" all)
 var can_buy_only := false
+var query := ""             # what the search field holds ("" not searching)
+var field: LineEdit         # the search field (every page, the whole Market)
+var _index: SearchIndex
+var _cards := {}            # id -> its card on the page now (the guide's arrow points at it)
 var _frame: Control
 var _body: VBoxContainer
 var _sign_words := ""
@@ -82,9 +87,10 @@ func open(to := "") -> void:
 	section = ""
 	can_buy_only = false
 	page = page_of(to) if to != "" else ""
+	query = ""
+	_close_detail()
 	hud.close_panels()
 	Game.modal_open = true
-	visible = true
 	_lay_out()
 	_fill()
 	UiFx.open_with(self, UiFx.fade_look(self), true)
@@ -175,12 +181,41 @@ func _fill() -> void:
 	var fill2 := Control.new()
 	fill2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(fill2)
+	field = LineEdit.new()
+	field.name = "MarketSearch"   # not-ui (a node's name)
+	field.placeholder_text = tr("SEARCH_HINT")
+	field.text = query
+	field.clear_button_enabled = true
+	field.custom_minimum_size = Vector2(RAIL_W * 1.6, UiTheme.size("panel_button_height"))
+	var pill := StyleBoxFlat.new()   # (the paper pill of every search field: SearchBar)
+	pill.bg_color = UiTheme.color("paper").lightened(0.4)
+	pill.border_color = UiTheme.color("card_edge")
+	pill.set_border_width_all(1)
+	pill.set_corner_radius_all(int(UiTheme.size("panel_button_height")))
+	pill.content_margin_left = UiTheme.size("panel_button_height") * 0.4
+	for look in ["normal", "focus"]:
+		field.add_theme_stylebox_override(look, pill)
+	field.add_theme_font_size_override("font_size", BookPanel.font_px(UiTheme.BODY))
+	field.add_theme_color_override("font_color", UiTheme.color("ink"))
+	field.add_theme_color_override("font_placeholder_color", BookPanel.SOFT)
+	field.text_changed.connect(search)
+	top.add_child(field)
 	var shut := UiKit.close_button()
 	shut.pressed.connect(close)
 	top.add_child(shut)
 	_body.add_child(top)
-	if page == "":
+	_cards = {}
+	if query != "":
+		_results()
+	elif page == "":
 		_front()
+	elif page == GEMS and not Game.purchases.open():   # (no store on this device: said plainly, not a bare line)
+		var none := VBoxContainer.new()
+		none.alignment = BoxContainer.ALIGNMENT_CENTER
+		none.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		none.add_child(_stage("ui:gem", _body.size.y * 0.4, false))
+		none.add_child(_words(tr("STORE_UNAVAILABLE"), UiTheme.HEADING, BookPanel.SOFT))
+		_body.add_child(none)
 	elif page == GEMS:
 		var packs := VBoxContainer.new()
 		hud.market.build_gems(packs)
@@ -203,10 +238,70 @@ func _title_of(p: String) -> String:
 
 func _meter(icon: String, words: String) -> Control:
 	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 4)
+	h.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
 	h.add_child(UiIcon.make(icon, UiTheme.size("toggle_size") * 0.6))
 	h.add_child(BookPanel.text(words, UiTheme.HEADING))
 	return h
+
+
+# ---------------------------------------------------------------- search
+
+
+## Searches the whole Market (every page, seeds too; one typo forgiven: SearchIndex), "" back to the page.
+func search(words: String) -> void:
+	var had_focus := field != null and field.has_focus()
+	query = words.strip_edges()
+	_close_detail()
+	_fill()
+	if had_focus:
+		field.grab_focus()
+		field.caret_column = field.text.length()
+
+
+## What a search finds now.
+func found() -> Array[String]:
+	if _index == null:
+		_index = SearchIndex.new(hud.market.all_for_sale(), func(id: String) -> Dictionary:
+			return {"name": str(_data(id).get("name", id)), "more": ""})
+	return _index.find(query) if query != "" else []
+
+
+func _results() -> void:
+	var ids := found()
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var cards := HBoxContainer.new()
+	cards.add_theme_constant_override("separation", int(CARD_GAP))
+	scroll.add_child(cards)
+	_body.add_child(scroll)
+	var w := (_body.size.x - (CARDS_SEEN - 1.0) * CARD_GAP) / CARDS_SEEN
+	for id: String in ids:
+		cards.add_child(_tall_card(id, Vector2(w, w * CARD_TALL)))
+	if ids.is_empty():
+		cards.add_child(_words(tr("SEARCH_NONE"), UiTheme.HEADING, BookPanel.SOFT))
+
+
+## The card for `id` on the page now (the first card when `id` is ""), or the detail's Buy when a card is open,
+## scrolled into view (the guide's arrow).
+func card_of(id: String) -> Control:
+	if _detail != null:
+		return _detail.find_child("MarketBuy", true, false) as Control   # not-ui (a node name)
+	var card: Control = (_cards.values()[0] if id == "" and not _cards.is_empty() else _cards.get(id)) as Control
+	if card == null and id != "" and query == "":   # (not on this page: its page's tile, or back to the tiles)
+		card = _cards.get(PAGE_KEY + page_of(id)) as Control if page == "" else find_child("MarketBack", true,
+			false) as Control   # not-ui (a node name)
+	var scroll: ScrollContainer = null
+	if card != null:
+		scroll = card.get_parent().get_parent() as ScrollContainer
+	if scroll != null:
+		scroll.ensure_control_visible.call_deferred(card)
+	return card
+
+
+## What the stall shows now, in a word the guide compares (it points again when this changes).
+func scene_word() -> String:
+	return "%s|%s|%s|%s" % [is_open(), page, query, _detail != null]
 
 
 # ---------------------------------------------------------------- the front page
@@ -247,6 +342,7 @@ func _tile(p: String, title: String, picture: String, at: Vector2) -> Control:
 		page = p
 		section = ""
 		_fill())
+	_cards[PAGE_KEY + p] = b
 	return b
 
 
@@ -387,6 +483,7 @@ func _tall_card(id: String, at: Vector2) -> Control:
 	if not special and int(_data(id).get("unlock_level", 0)) == Game.level() and not locked:
 		_badge(b, "!")
 	b.pressed.connect(func() -> void: show_detail(id))
+	_cards[id] = b
 	return b
 
 
@@ -402,7 +499,7 @@ func _price(badge: Array, locked: bool) -> Control:
 	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var h := HBoxContainer.new()
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
-	h.add_theme_constant_override("separation", 4)
+	h.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
 	if str(badge[0]) != "":
 		h.add_child(UiIcon.make(str(badge[0]), PRICE_PX * 1.3))
 	var short := badge.size() > 2 and bool(badge[2])
@@ -446,7 +543,7 @@ func show_detail(id: String) -> void:
 		UiFx.open(_detail, card, null, true)
 		return
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 18)
+	row.add_theme_constant_override("separation", int(UiTheme.size("section_gap")))
 	card.add_child(row)
 	row.add_child(_stage(id, minf(size.y * 0.42, 230.0), bool(_face(id).get("locked", false))))
 	var col := VBoxContainer.new()
