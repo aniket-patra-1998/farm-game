@@ -59,10 +59,10 @@ func tabs() -> Array:
 	return [[tr("MARKET_FARMING"), func(content: VBoxContainer) -> void: _build_chipped(content, FARMING),
 			"seeds"],   # not-ui (an icon)
 		[tr("ANIMALS"), func(content: VBoxContainer) -> void:
-			_save_strip(content)
+			save_strip(content)
 			build_shelf(content, "animal"), "item:cow"],   # not-ui
 		[tr("BUILDINGS"), func(content: VBoxContainer) -> void:
-			_save_strip(content)
+			save_strip(content)
 			build_shelf(content, "building"), "barn"],   # not-ui
 		[tr("MARKET_DECOR"), func(content: VBoxContainer) -> void: _build_chipped(content, DECOR),
 			"ribbon"],   # not-ui (an icon)
@@ -91,7 +91,7 @@ func save_target() -> Dictionary:
 
 
 ## The "Saving for" strip over a tab: the target's picture, name and coins so far of its price; a tap opens it.
-func _save_strip(content: VBoxContainer) -> void:
+func save_strip(content: VBoxContainer) -> void:
 	var t := save_target()
 	if t.is_empty():
 		return
@@ -131,7 +131,7 @@ func _build_chipped(content: VBoxContainer, chips: Array) -> void:
 		return str(c[0]) != LIMITED or not shelf_items(LIMITED).is_empty())   # (no limited things: no such chip)
 	var tab := str(chips[0][0])
 	var now := str(_chip.get(tab, chips[0][0] if tab != "seed" else "tree"))   # (Farming opens on trees, as FarmVille)
-	_save_strip(content)
+	save_strip(content)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
 	content.add_child(row)

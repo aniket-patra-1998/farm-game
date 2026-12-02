@@ -1532,7 +1532,8 @@ func test_675_the_market_says_what_to_save_for() -> void:
 	_check(not t.is_empty() and int(t["coins"]) > Game.coins, "a target above what the farm has")
 	hud.show_market()
 	await get_tree().process_frame
-	_check(hud.book.page().find_child("SaveFor", true, false) != null, "the tab shows it")
+	_check(hud.stall().find_child("SaveFor", true, false) != null, "the Market's front shows it")
+	hud.stall().close()
 	Game.coins = 100000000
 	_check(hud.market.save_target().is_empty(), "nothing to save for when everything can be bought")
 	main.queue_free()
