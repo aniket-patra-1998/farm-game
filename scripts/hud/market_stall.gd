@@ -1,0 +1,604 @@
+class_name MarketStall
+extends Control
+## The Market as a market stall (docs/MARKET.md; owner's picks, 2 Dec): a red-and-cream awning and a wood sign
+## over the paper body; a front page of category tiles; a category page with a rail of sections, a row of tall
+## cards to swipe and filters; a card's detail with Buy. Presentation only: what is for sale, its price, whether
+## and why it can't be bought come from HudMarket (card_face, price_of, shelf_items, sections), BuildingSystem and
+## Requirements, and buying is FarmHud.place_requested (a seed: FarmHud.choose_seed), as before.
+
+const STRIPE := Color("#c8402e")      # the awning's red..
+const STRIPE_LIGHT := Color("#fbefd2")  # ..and cream
+const WOOD := Color("#8a5a33")
+const WOOD_DARK := Color("#5c3a1e")
+const SIGN_TEXT := Color("#fbefd2")
+const EDGE := 26.0          # px from the screen's sides to the posts
+const AWNING := 46.0        # the awning's depth, its scallops below
+const STRIPES := 16
+const SIGN := Vector2(260.0, 48.0)
+const BODY_TOP := 74.0      # where the paper starts, below the awning
+const RAIL_W := 150.0       # the sections' rail
+const CARD_GAP := 12.0
+const CARDS_SEEN := 4.0     # cards across the row on a phone
+const CARD_TALL := 1.45     # a card's height, of its width (at most the page's room)
+const NAME_PX := 18
+const PRICE_PX := 18
+const DIM := 0.4
+const STAGE_LIGHT := Color(1.0, 0.93, 0.7)
+const LOCK_SHADE := Color(0.55, 0.55, 0.55, 0.85)
+const SEEDS := "seed"       # not-ui (the seeds' page)
+const GEMS := "gems"        # not-ui (the gem packs' page)
+const LAND := "@land"       # not-ui (the land card among the buildings)
+const LAND_PICTURE := "white_picket_fence"   # more land, pictured by its fence
+const BOX := "@box"         # not-ui (the Mystery Box among the decorations)
+## The front page's tiles: [page, title key, picture (an item id, or "ui:<icon>")].
+const PAGES := [[SEEDS, "SEED_LIST", "strawberries"], ["tree", "TREES", "apple_tree"], ["animal", "ANIMALS", "cow"],
+	["building", "BUILDINGS", "chicken_coop"], ["decor", "DECORATIONS", "fountain"], ["vehicle", "VEHICLES", "tractor"],
+	[HudMarket.LIMITED, "LIMITED", "galaxy_cow"], [GEMS, "GEM_SHOP", "ui:gem"]]
+
+var hud: FarmHud
+var page := ""              # "" the front page, else a page of PAGES
+var section := ""           # the rail's pick ("" all)
+var can_buy_only := false
+var _frame: Control
+var _body: VBoxContainer
+var _sign_words := ""
+var _detail: Control
+
+
+func _init(owner: FarmHud) -> void:
+	hud = owner
+	name = "MarketStall"   # not-ui
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	visible = false
+	theme = UiKit.paper_theme()
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, DIM)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(dim)
+	_frame = Control.new()
+	_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_frame.draw.connect(_draw_stall)
+	add_child(_frame)
+	_body = VBoxContainer.new()
+	_body.add_theme_constant_override("separation", int(UiTheme.size("row_gap")))
+	add_child(_body)
+	resized.connect(_lay_out)
+
+
+## Open as the interface goes (a test's, the game quitting): the farm is let go with it.
+func _exit_tree() -> void:
+	if visible:
+		Game.modal_open = false
+
+
+func is_open() -> bool:
+	return visible and UiFx.is_open(self)
+
+
+## Opens on the front page (or on `to`: a page, an item or a kind, the page that sells it).
+func open(to := "") -> void:
+	section = ""
+	can_buy_only = false
+	page = page_of(to) if to != "" else ""
+	hud.close_panels()
+	Game.modal_open = true
+	visible = true
+	_lay_out()
+	_fill()
+	UiFx.open_with(self, UiFx.fade_look(self), true)
+	Feedback.moment("tap")
+
+
+func close() -> void:
+	if not visible:
+		return
+	Game.modal_open = false
+	UiFx.close(self)
+
+
+## The page that sells `to`: a page's own key, a kind, or an item's kind (a limited thing: Limited).
+func page_of(to: String) -> String:
+	for p: Array in PAGES:
+		if str(p[0]) == to:
+			return to
+	if to == "gem":
+		return GEMS
+	if Game.crops.has(to):
+		return SEEDS
+	if to == "bloom" or str(Game.item_data(to).get("kind", "")) == "bloom":
+		return "tree"
+	if hud.market.on_limited_shelf(to):
+		return HudMarket.LIMITED
+	var kind := str(Game.item_data(to).get("kind", to))
+	if kind == "crafting":
+		return "building"
+	for p: Array in PAGES:
+		if str(p[0]) == kind:
+			return kind
+	return ""
+
+
+func _lay_out() -> void:
+	var view := get_viewport_rect().size
+	_body.position = Vector2(EDGE + 30.0, BODY_TOP + 16.0)
+	_body.size = Vector2(view.x - 2.0 * (EDGE + 30.0), view.y - BODY_TOP - 36.0)
+	_frame.queue_redraw()
+
+
+func _draw_stall() -> void:
+	var view := size
+	var post := 14.0
+	_frame.draw_rect(Rect2(EDGE - 6.0, 30.0, post, view.y - 36.0), WOOD_DARK)
+	_frame.draw_rect(Rect2(view.x - EDGE - post + 6.0, 30.0, post, view.y - 36.0), WOOD_DARK)
+	var body := Rect2(EDGE + 8.0, BODY_TOP, view.x - 2.0 * (EDGE + 8.0), view.y - BODY_TOP - 14.0)
+	_frame.draw_rect(body.grow(6.0), WOOD)
+	_frame.draw_rect(body, UiTheme.color("paper"))
+	var sw := (view.x - 2.0 * EDGE + 20.0) / STRIPES
+	for k in STRIPES:
+		var c := STRIPE if k % 2 == 0 else STRIPE_LIGHT
+		var x := EDGE - 10.0 + k * sw
+		_frame.draw_rect(Rect2(x, 18.0, sw, AWNING), c)
+		_frame.draw_circle(Vector2(x + sw / 2.0, 18.0 + AWNING), sw / 2.0, c)
+	_frame.draw_rect(Rect2(EDGE - 14.0, 10.0, view.x - 2.0 * EDGE + 28.0, 10.0), WOOD_DARK)
+	var sign := Rect2(Vector2(view.x / 2.0 - SIGN.x / 2.0, 0.0), SIGN)
+	_frame.draw_rect(sign.grow(4.0), WOOD_DARK)
+	_frame.draw_rect(sign, WOOD_DARK.lightened(0.08))
+	var f := UiTheme.bold()
+	var px := UiTheme.text_px("font_moment")
+	var tw := f.get_string_size(_sign_words, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	_frame.draw_string(f, Vector2(view.x / 2.0 - tw / 2.0, sign.get_center().y + px * 0.35), _sign_words,
+		HORIZONTAL_ALIGNMENT_LEFT, -1, px, SIGN_TEXT)
+
+
+func _fill() -> void:
+	for c in _body.get_children():
+		_body.remove_child(c)
+		c.queue_free()
+	_sign_words = UiTheme.tidy(tr("MARKET") if page == "" else tr(_title_of(page)))
+	_frame.queue_redraw()
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", int(UiTheme.size("row_gap")))
+	if page != "":
+		var back := UiKit.chip_button(tr("MARKET_BACK"), false)
+		back.name = "MarketBack"   # not-ui (a node's name)
+		back.pressed.connect(func() -> void:
+			page = ""
+			_fill())
+		top.add_child(back)
+	var fill := Control.new()
+	fill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(fill)
+	top.add_child(_meter("coin", UiTheme.number(Game.coins)))
+	top.add_child(_meter("gem", UiTheme.number(Game.gems)))
+	var fill2 := Control.new()
+	fill2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(fill2)
+	var shut := UiKit.close_button()
+	shut.pressed.connect(close)
+	top.add_child(shut)
+	_body.add_child(top)
+	if page == "":
+		_front()
+	elif page == GEMS:
+		var packs := VBoxContainer.new()
+		hud.market.build_gems(packs)
+		var scroll := ScrollContainer.new()
+		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		packs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		scroll.add_child(packs)
+		_body.add_child(scroll)
+	else:
+		_category()
+
+
+func _title_of(p: String) -> String:
+	for row: Array in PAGES:
+		if str(row[0]) == p:
+			return str(row[1])
+	return "MARKET"
+
+
+func _meter(icon: String, words: String) -> Control:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 4)
+	h.add_child(UiIcon.make(icon, UiTheme.size("toggle_size") * 0.6))
+	h.add_child(BookPanel.text(words, UiTheme.HEADING))
+	return h
+
+
+# ---------------------------------------------------------------- the front page
+
+
+func _front() -> void:
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", int(CARD_GAP))
+	grid.add_theme_constant_override("v_separation", int(CARD_GAP))
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var w := (_body.size.x - 3.0 * CARD_GAP) / 4.0
+	var h := (_body.size.y - UiTheme.size("toggle_size") - 2.0 * CARD_GAP) / 2.0
+	for row: Array in PAGES:
+		var p := str(row[0])
+		if p == HudMarket.LIMITED and ids_of(p).is_empty():
+			continue
+		grid.add_child(_tile(p, tr(str(row[1])), str(row[2]), Vector2(w, h)))
+	_body.add_child(grid)
+
+
+func _tile(p: String, title: String, picture: String, at: Vector2) -> Control:
+	var b := _card_button(at, false, false)
+	var col := _stack(b)
+	col.add_child(_stage(picture, minf(at.x, at.y) * 0.56, false))
+	col.add_child(_words(title, UiTheme.TITLE, BookPanel.INK))
+	if p != GEMS:
+		var ids := ids_of(p)
+		var can := ids.filter(func(id: String) -> bool: return bool(_face(id).get("buyable", false))).size()
+		col.add_child(_words(tr("MARKET_CAN_BUY") % can, UiTheme.BODY, BookPanel.SOFT))
+		var fresh := ids.filter(func(id: String) -> bool:
+			return int(_data(id).get("unlock_level", 0)) == Game.level()).size()
+		if fresh > 0:
+			_badge(b, str(fresh))
+	else:
+		col.add_child(_words(tr("MARKET_GEMS_LINE"), UiTheme.BODY, BookPanel.SOFT))
+	b.pressed.connect(func() -> void:
+		page = p
+		section = ""
+		_fill())
+	return b
+
+
+# ---------------------------------------------------------------- a category
+
+
+## What a page sells, in order: its shelf, a section's part of it (the rail), the land and box cards first.
+func ids_of(p: String) -> Array[String]:
+	var out: Array[String] = []
+	match p:
+		SEEDS:
+			out = hud.seeds.shelf()
+		"building":
+			out.append(LAND)
+			for s: Array in HudMarket.BUILDING_TABS:
+				out.append_array(hud.market.building_section(str(s[0])))
+		"decor":
+			out.append(BOX)
+			out.append_array(hud.market.shelf_items("decor"))
+		"tree":   # (the trees and the blooms: what grows and is picked, the Farming tab's two shelves)
+			out = hud.market.shelf_items("tree") + hud.market.shelf_items("bloom")
+		_:
+			out = hud.market.shelf_items(p)
+	return out
+
+
+## The rail's sections of a page: [key, words]; the first is All.
+func sections_of(p: String) -> Array:
+	var out: Array = [["", tr("MARKET_ALL")]]
+	match p:
+		"building":
+			for s: Array in HudMarket.BUILDING_TABS:
+				if not hud.market.building_section(str(s[0])).is_empty():
+					out.append([str(s[0]), tr(str(s[1]))])
+		"animal", "tree", "decor", HudMarket.LIMITED:
+			var seen := {}
+			for id: String in ids_of(p):
+				var fam := str(_data(id).get("family", ""))
+				if fam != "" and not seen.has(fam):
+					seen[fam] = true
+					out.append([fam, UiTheme.tidy(fam.capitalize())])
+	return out if out.size() > 2 else [out[0]]
+
+
+func _in_section(id: String) -> bool:
+	if section == "":
+		return true
+	if page == "building":
+		return hud.market.building_section(section).has(id)
+	return str(_data(id).get("family", "")) == section
+
+
+func _category() -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", int(CARD_GAP))
+	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_body.add_child(row)
+	var rail_scroll := ScrollContainer.new()
+	rail_scroll.custom_minimum_size.x = RAIL_W
+	rail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var rail := VBoxContainer.new()
+	rail.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
+	rail_scroll.add_child(rail)
+	var parts := sections_of(page)
+	if parts.size() > 1:
+		row.add_child(rail_scroll)
+		for s: Array in parts:
+			var key := str(s[0])
+			var chip := UiKit.chip_button(str(s[1]), key == section)
+			chip.custom_minimum_size.x = RAIL_W - 8.0
+			chip.pressed.connect(func() -> void:
+				section = key
+				_fill())
+			rail.add_child(chip)
+	var cards_w := _body.size.x - (RAIL_W + CARD_GAP if parts.size() > 1 else 0.0)
+	var card_w := (cards_w - (CARDS_SEEN - 1.0) * CARD_GAP) / CARDS_SEEN
+	var card := Vector2(card_w, minf(_body.size.y - UiTheme.size("toggle_size") * 2.0 - 3.0 * UiTheme.size("row_gap"),
+		card_w * CARD_TALL))
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var cards := HBoxContainer.new()
+	cards.add_theme_constant_override("separation", int(CARD_GAP))
+	scroll.add_child(cards)
+	row.add_child(scroll)
+	var shown := 0
+	for id: String in ids_of(page):
+		if (id == LAND or id == BOX) and section != "":
+			continue
+		if id != LAND and id != BOX and (not _in_section(id) or (can_buy_only and not bool(_face(id).get("buyable",
+				false)))):
+			continue
+		cards.add_child(_tall_card(id, card))
+		shown += 1
+	if shown == 0:
+		cards.add_child(_words(tr("MARKET_NONE_HERE"), UiTheme.HEADING, BookPanel.SOFT))
+	var foot := HBoxContainer.new()
+	foot.alignment = BoxContainer.ALIGNMENT_CENTER
+	foot.add_theme_constant_override("separation", int(UiTheme.size("row_gap")))
+	var only := UiKit.chip_button(tr("MARKET_CAN_BUY_NOW"), can_buy_only)
+	only.pressed.connect(func() -> void:
+		can_buy_only = not can_buy_only
+		_fill())
+	foot.add_child(only)
+	foot.add_child(_words(tr("MARKET_SWIPE"), UiTheme.BODY, BookPanel.SOFT))
+	_body.add_child(foot)
+
+
+func _data(id: String) -> Dictionary:
+	return Game.crops[id] if Game.crops.has(id) else Game.item_data(id)
+
+
+## A card's face, from the shelves' own rules (HudMarket.card_face; a seed: HudSeeds.seed_face).
+func _face(id: String) -> Dictionary:
+	if id == LAND or id == BOX:
+		return {"buyable": true}
+	return hud.seeds.seed_face(id) if Game.crops.has(id) else hud.market.card_face(id)
+
+
+func _tall_card(id: String, at: Vector2) -> Control:
+	var special := id == LAND or id == BOX
+	var face := _face(id)
+	var locked := bool(face.get("locked", false))
+	var buyable := bool(face.get("buyable", false))
+	var b := _card_button(at, buyable and not special and not locked, locked)
+	var col := _stack(b)
+	var name := tr("MORE_LAND") if id == LAND else (tr("MYSTERY_BOX") if id == BOX else str(face.get("name", "")))
+	col.add_child(_words(name, NAME_PX, BookPanel.INK))
+	var picture := LAND_PICTURE if id == LAND else ("ui:gift" if id == BOX else id)
+	col.add_child(_stage(picture, minf(at.x * 0.86, at.y * 0.5), locked))
+	var badge: Array = face.get("badge", [])
+	if not special and not badge.is_empty():
+		col.add_child(_price(badge, locked))
+	elif id == LAND:
+		var step := Game.land.next_expansion()
+		col.add_child(_price(["coin", UiTheme.number(int(step.get("coins", 0)))] if not step.is_empty()
+			else ["", tr("MARKET_LAND_FULL")], step.is_empty()))
+	if not special and int(_data(id).get("unlock_level", 0)) == Game.level() and not locked:
+		_badge(b, "!")
+	b.pressed.connect(func() -> void: show_detail(id))
+	return b
+
+
+func _price(badge: Array, locked: bool) -> Control:
+	var pill := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = UiTheme.color("tile_locked") if locked else Color(UiTheme.color("cream"), 1.0)
+	sb.border_color = UiTheme.color("card_edge")
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(int(UiTheme.size("button_radius")) + 8)
+	sb.set_content_margin_all(5)
+	pill.add_theme_stylebox_override("panel", sb)
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var h := HBoxContainer.new()
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_theme_constant_override("separation", 4)
+	if str(badge[0]) != "":
+		h.add_child(UiIcon.make(str(badge[0]), PRICE_PX * 1.3))
+	var short := badge.size() > 2 and bool(badge[2])
+	var amount := BookPanel.text(UiTheme.tidy(str(badge[1])), PRICE_PX,
+		UiTheme.color("price_short") if short else BookPanel.INK)
+	amount.autowrap_mode = TextServer.AUTOWRAP_OFF   # (a price keeps its line, never cut)
+	amount.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(amount)
+	pill.add_child(h)
+	return pill
+
+
+# ---------------------------------------------------------------- the detail card
+
+
+## All about `id` over the page: its picture, what it gives, its needs, why not now, and Buy.
+func show_detail(id: String) -> void:
+	Feedback.moment("tap")
+	if _detail != null:
+		_detail.queue_free()
+	_detail = ColorRect.new()
+	(_detail as ColorRect).color = Color(0, 0, 0, DIM)
+	_detail.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_detail.mouse_filter = Control.MOUSE_FILTER_STOP
+	(_detail as ColorRect).gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and (e as InputEventMouseButton).pressed:
+			_close_detail())
+	add_child(_detail)
+	var middle := CenterContainer.new()
+	middle.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_detail.add_child(middle)
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", UiKit.paper_box(22))
+	middle.add_child(card)
+	if id == LAND or id == BOX:
+		var inner := VBoxContainer.new()
+		inner.custom_minimum_size.x = size.x * 0.5
+		inner.add_child(hud.market.land_card() if id == LAND else hud.market.mystery_box_card())
+		card.add_child(inner)
+		UiFx.open(_detail, card, null, true)
+		return
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 18)
+	card.add_child(row)
+	row.add_child(_stage(id, minf(size.y * 0.42, 230.0), bool(_face(id).get("locked", false))))
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
+	col.custom_minimum_size.x = minf(size.x * 0.36, 420.0)
+	row.add_child(col)
+	var it := _data(id)
+	var face := _face(id)
+	col.add_child(_words(str(it.get("name", id)), UiTheme.TITLE, BookPanel.INK, false))
+	var about: String = hud.market.detail_of(id, it) if not Game.crops.has(id) else str(face.get("long", ""))
+	if about != "":
+		var a := BookPanel.text(UiTheme.tidy(about), UiTheme.HEADING, BookPanel.SOFT)
+		a.custom_minimum_size.x = col.custom_minimum_size.x
+		col.add_child(a)
+	if MasteryStars.values(id).size() > 0:
+		col.add_child(MasteryStars.of(id))
+	BookPanel.needs_list(col, Requirements.list(Game, id))
+	var why := str(face.get("why", ""))
+	if why != "":
+		var w := BookPanel.text(UiTheme.tidy(why), UiTheme.HEADING, UiTheme.color("price_short"))
+		w.custom_minimum_size.x = col.custom_minimum_size.x
+		col.add_child(w)
+	var buttons := HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", int(UiTheme.size("row_gap")))
+	var buy := UiKit.primary(hud.panel_button(_buy_words(id, face)))
+	buy.name = "MarketBuy"   # not-ui (a node's name)
+	buy.disabled = not bool(face.get("buyable", false))
+	buy.pressed.connect(func() -> void: _buy(id))
+	buttons.add_child(buy)
+	var price := int(Game.buildings.price_of(id).get("coins", 0)) if not Game.crops.has(id) else 0
+	var offer := Game.offers.coins_offer(price - Game.coins) if price > Game.coins and not bool(face.get("locked",
+		false)) else 0
+	if offer > 0:   # (short of coins: an ad for what is missing, as the shelf offered)
+		var watch := hud.panel_button(tr("AD_FOR_COINS") % UiTheme.number(offer))
+		watch.name = "WatchForCoins"   # not-ui (a node's name)
+		watch.pressed.connect(func() -> void:
+			Game.offers.watch_coins(offer)
+			_close_detail())
+		buttons.add_child(watch)
+	col.add_child(buttons)
+	UiFx.open(_detail, card, null, true)
+
+
+func _buy_words(id: String, face: Dictionary) -> String:
+	if Game.crops.has(id):
+		return tr("MARKET_PLANT")
+	var badge: Array = face.get("badge", [])
+	return tr("MARKET_BUY") % str(badge[1]) if badge.size() > 1 and str(badge[0]) != "lock" else tr("MARKET_BUY_PLAIN")
+
+
+## Buys through the one path there is: a seed goes in hand to plant; anything else into placing (FarmHud).
+func _buy(id: String) -> void:
+	if not bool(_face(id).get("buyable", false)):
+		return   # (asked again at the tap: nothing bought that can't be)
+	_close_detail()
+	close()
+	if Game.crops.has(id):
+		hud.choose_seed(id)
+	else:
+		hud.place_requested.emit(id)
+
+
+func _close_detail() -> void:
+	if _detail != null:
+		var d := _detail
+		_detail = null
+		UiFx.close(d, func() -> void: d.queue_free())
+
+
+# ---------------------------------------------------------------- pieces
+
+
+func _card_button(at: Vector2, ready: bool, locked: bool) -> Button:
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = at
+	var box := UiKit.card_box("tile_locked" if locked else "card_face")
+	if ready:
+		box.border_color = UiTheme.color("accent")
+		box.set_border_width_all(3)
+	for st in ["normal", "hover", "pressed", "disabled", "focus"]:
+		b.add_theme_stylebox_override(st, box)
+	UiFx.press_bounce(b)
+	return b
+
+
+func _stack(b: Button) -> VBoxContainer:
+	var col := VBoxContainer.new()
+	col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.offset_left = 8
+	col.offset_right = -8
+	col.offset_top = 8
+	col.offset_bottom = -8
+	b.add_child(col)
+	return col
+
+
+## A picture on a softly lit stage (the item drawn; a lock over it when locked).
+func _stage(picture: String, side: float, locked: bool) -> Control:
+	var stage := Control.new()
+	stage.custom_minimum_size = Vector2.ONE * side
+	stage.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage.draw.connect(func() -> void:
+		for k in 6:
+			stage.draw_circle(stage.size / 2.0, side * (0.48 - k * 0.06), Color(STAGE_LIGHT, 0.06 if locked else 0.18)))
+	var pic: Control
+	if picture.begins_with(ItemIcons.UI):   # (an interface icon, drawn: the gems, the Mystery Box's gift)
+		pic = UiIcon.make(picture.trim_prefix(ItemIcons.UI), side * 0.78)
+		pic.position = Vector2.ONE * side * 0.11
+	else:
+		var tex := TextureRect.new()
+		tex.texture = ItemIcons.of(picture)
+		tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tex.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		pic = tex
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if locked:
+		pic.modulate = LOCK_SHADE
+	stage.add_child(pic)
+	if locked:
+		var lock := UiIcon.make("lock", side * 0.24)
+		lock.position = Vector2(side * 0.72, side * 0.72)
+		stage.add_child(lock)
+	return stage
+
+
+func _words(text: String, px: int, colour: Color, centred := true) -> Label:
+	var l := BookPanel.text(UiTheme.tidy(text), px, colour)
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	if centred:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+
+func _badge(on: Control, words: String) -> void:
+	var l := Label.new()
+	l.text = words
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = UiTheme.color("badge")
+	sb.set_corner_radius_all(12)
+	sb.content_margin_left = 7
+	sb.content_margin_right = 7
+	l.add_theme_stylebox_override("normal", sb)
+	l.add_theme_color_override("font_color", Color.WHITE)
+	l.add_theme_font_size_override("font_size", UiTheme.text_px("font_badge"))
+	l.position = Vector2(-8, -10)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	on.add_child(l)

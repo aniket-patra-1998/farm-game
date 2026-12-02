@@ -83,6 +83,7 @@ var settings:
 var seeds:
 	get: return _panel(&"seeds")
 
+var _stall: MarketStall   # the Market (made when first opened)
 var _seed_for := ""   # a planting vehicle waiting for its seed from the seed list ("" for the Plant tool)
 var _reveal: Variant   # (a RevealCard) the reveal of a mystery egg or box (made when first needed, then kept)
 var _away: Variant   # (an AwayCard) the While you were away card (made when first needed, then kept)
@@ -579,18 +580,26 @@ func show_settings() -> void:
 
 
 func show_market() -> void:
-	book.open_tabs(tr("MARKET"), market.tabs(), 0)   # (Farming, on its trees, as FarmVille opened)
+	stall().open()   # (the market stall, docs/MARKET.md: its front page of categories)
 
 
 ## The Market on its Gems page (the gem meter's +).
 func show_gems() -> void:
-	var tabs: Array = market.tabs()
-	book.open_tabs(tr("MARKET"), tabs, tabs.size() - 1)
+	stall().open(MarketStall.GEMS)
 
 
 ## The Market on the shelf that sells `id` (an item or a kind; the first shelf after Seeds for anything else).
 func show_market_for(id: String) -> void:
-	book.open_tabs(tr("MARKET"), market.tabs(), market.tab_for(id))
+	stall().open(id)
+
+
+## The market stall (MarketStall), made when first opened.
+func stall() -> MarketStall:
+	if _stall == null:
+		_stall = MarketStall.new(self)
+		add_child(_stall)   # (over the interface: it is the last thing added)
+	_stall.move_to_front()
+	return _stall
 
 
 ## The goal sheet (Story, Today, Projects).
@@ -655,6 +664,8 @@ func scroll_panels_to_top() -> void:
 ## Every panel and sheet away: something was taken in hand (to place, to drive), the farm comes back in view.
 func close_panels() -> void:
 	book.close_panel()
+	if _stall != null and _stall.is_open():
+		_stall.close()
 	if sheet != null:
 		sheet.close()
 

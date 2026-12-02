@@ -19,7 +19,11 @@ func test_145_every_hud_panel_opens_on_the_showcase_farm() -> void:
 		return
 	var book: BookPanel = hud.get("book")
 	var opened := 0
-	for panel in ["show_market", "show_collections", "show_ribbons", "show_settings"]:
+	hud.show_market()
+	_check(hud.stall().is_open(), "show_market opens the market stall")
+	hud.stall().close()
+	opened += 1
+	for panel in ["show_collections", "show_ribbons", "show_settings"]:
 		hud.call(panel)
 		opened += 1
 		_check(book.is_open(), "%s opens the book" % panel)
@@ -134,7 +138,9 @@ func test_148_plant_asks_for_a_seed_and_the_eye_hides_the_interface() -> void:
 
 ## The Market opens on its shelves as tabs; every shelf is a grid with a card for every item of its kind, and
 ## tapping a card of something affordable puts it in hand to place.
-func test_149_the_market_shelves_are_tabs_of_item_cards() -> void:
+func test_149_the_market_stall_sells_every_item_on_its_page() -> void:
+	# (docs/MARKET.md, owner's picks 2 Dec: a front page of categories, a page of tall cards each, a detail card
+	# with Buy.) Every item for sale is on exactly one page, counted from the catalog's classes.
 	Game.saving_enabled = false
 	Game.reset_game()
 	Game.coins = 1000000
@@ -142,83 +148,58 @@ func test_149_the_market_shelves_are_tabs_of_item_cards() -> void:
 	add_child(main)
 	await get_tree().process_frame
 	var hud: FarmHud = main.get("hud")
-	var book: BookPanel = hud.get("book")
 	hud.show_market()
-	var tabs: Array = book.get("_tabs")
-	# (Owner's pick A, 29 Nov: Farming, Animals, Buildings, Decor, Gems; Gems last: PurchaseSystem.)
-	_eq(tabs.size(), 5, "five tabs, Gems last")
-	# Every building for sale is in exactly one section, every other item on its kind's shelf: counted from
-	# the catalog's classes, not from the Market's own lists.
-	var sections := {}
-	for tab: Array in HudMarket.BUILDING_TABS:
-		for id in hud.market.building_section(str(tab[0])):
-			sections[id] = int(sections.get(id, 0)) + 1
+	var st := hud.stall()
+	_check(st.is_open() and st.page == "", "the Market opens on its front page")
 	var want := {}
-	var filled := 0
-	for tab: Array in HudMarket.BUILDING_TABS:
-		filled += 1 if not hud.market.building_section(str(tab[0])).is_empty() else 0
 	for id in Game.item_order:
 		var it := Game.item_data(id)
-		if int(it["unlock_level"]) >= 99:
+		if int(it["unlock_level"]) >= 99 or not Release.has(id):
 			continue
-		var shelf := "building" if Game.catalog.get_def(id) is BuildingDef else str(it["kind"])
-		if hud.market.on_limited_shelf(id):
-			shelf = HudMarket.LIMITED   # (the limited animals and trees and the landmarks have a shelf to themselves)
-		want[shelf] = int(want.get(shelf, 0)) + 1
-		if shelf == "building":
-			_eq(int(sections.get(id, 0)), 1, "%s is in exactly one section of the Buildings shelf" % id)
-	for kind: String in ["tree", "bloom", "animal", "building", "decor", HudMarket.LIMITED]:
-		hud.show_market_for(kind)   # (the tab and chip that sell this kind)
-		await get_tree().process_frame
-		var cards := 0
-		var lists := book.page().find_children("*", "CardList", true, false)
-		for list: CardList in lists:
-			cards += list.ids.size()
-		if kind == HudMarket.LIMITED:
-			# Its front is the landmarks and a card for each kind; every limited thing is under one of the kinds.
-			var kinds: Array[String] = hud.market.limited_kinds("animal") + hud.market.limited_kinds("tree")
-			_eq(cards, hud.market.landmarks().size() + kinds.size(), "the limited shelf has its landmarks and a card a kind")
-			var under: int = hud.market.landmarks().size()
-			for first in kinds:
-				under += hud.market.limited_of_kind(hud.market._plain_kind(first)).size()
-			_eq(under, int(want.get(kind, 0)), "and everything it sells is a landmark or under a kind's card")
-		elif kind == "building":   # (the vehicles a section of the Buildings tab since 29 Nov)
-			_eq(cards, int(want.get(kind, 0)) + int(want.get("vehicle", 0)), "the Buildings tab: buildings and vehicles")
-		else:
-			_eq(cards, int(want.get(kind, 0)), "the %s shelf has a card for each" % kind)
-		if kind == "animal":
-			var limited := 0
-			for id: String in (lists[0] as CardList).ids:
-				limited += 1 if Game.limited.is_limited(id) else 0
-			_eq(limited, 0, "the limited animals are on the Limited shelf and no other (%s)" % kind)
-		if kind == "building":
-			_eq(lists.size(), filled + 1, "a grid under a heading for each section that has buildings, and vehicles")
+		var page := st.page_of(id)
+		want[page] = int(want.get(page, 0)) + 1
+		if Game.catalog.get_def(id) is BuildingDef and not hud.market.on_limited_shelf(id):
+			var n := 0
+			for tab: Array in HudMarket.BUILDING_TABS:
+				n += 1 if hud.market.building_section(str(tab[0])).has(id) else 0
+			_eq(n, 1, "%s is in exactly one section of the Buildings page" % id)
+	for page: String in ["tree", "animal", "building", "decor", "vehicle"]:
+		var ids := st.ids_of(page)
+		var extra := 1 if page in ["building", "decor"] else 0   # (the land card, the Mystery Box)
+		_eq(ids.size() - extra, int(want.get(page, 0)), "the %s page has a card for each" % page)
+		if page == "animal":
+			_eq(ids.filter(func(i: String) -> bool: return Game.limited.is_limited(i)).size(), 0,
+				"the limited animals are on the Limited page and no other")
+	_eq(st.page_of("rose_bloom"), "tree", "blooms are sold with the trees")
+	_eq(st.page_of("gem"), MarketStall.GEMS, "the gem meter's + opens the gem packs")
 	var placed := []
 	hud.place_requested.connect(func(id: String) -> void: placed.append(id))
 	hud.show_market_for("decor")
 	await get_tree().process_frame
-	var shelf: CardList = book.page().find_children("*", "CardList", true, false)[0]
-	_check(not shelf.shown().is_empty() and shelf.shown().size() <= shelf.ids.size(),
-		"the shelf shows cards for the items in view")
-	var told := false
-	for id in shelf.ids:
-		if not told and not hud.market.card_face(id)["buyable"]:
-			shelf.press(id)
-			told = true
-	_check(told, "the decorations shelf has a card that can't be bought yet")
-	var strips := 0
-	for strip: PanelContainer in book.page().find_children("*", "PanelContainer", true, false):
-		if strip.visible and not strip.is_queued_for_deletion() and strip.has_meta(&"about"):
-			strips += 1
-	_check(strips == 1 and placed.is_empty() and book.is_open(),
-		"tapping it shows all about it at the top of the shelf, and buys nothing")
-	var bought := false
-	for card in shelf.shown():
-		if not bought and card.get_meta(&"buyable", false):
-			card.pressed.emit()
-			bought = true
-	_check(bought and placed.size() == 1, "tapping an open card puts that item in hand")
-	_check(not book.is_open(), "and closes the Market")
+	var locked := ""
+	var open := ""
+	for id in st.ids_of("decor"):
+		if id == MarketStall.BOX:
+			continue
+		var face: Dictionary = hud.market.card_face(id)
+		if locked == "" and not face["buyable"]:
+			locked = id
+		if open == "" and face["buyable"]:
+			open = id
+	_check(locked != "" and open != "", "the decorations have one card that can be bought and one that can't")
+	st.show_detail(locked)
+	await get_tree().process_frame
+	var buy := st.find_child("MarketBuy", true, false) as Button
+	_check(buy != null and buy.disabled and placed.is_empty(), "its detail says why, Buy off, nothing bought")
+	st.call("_buy", locked)
+	_check(placed.is_empty(), "nor when asked to buy it anyway")
+	st.show_detail(open)
+	await get_tree().process_frame
+	buy = st.find_child("MarketBuy", true, false) as Button
+	_check(buy != null and not buy.disabled, "a card that can be bought has Buy on")
+	buy.pressed.emit()
+	_check(placed == [open] and not st.is_open(), "Buy puts that item in hand, once, and closes the Market")
+	_check(not Game.modal_open, "and lets the farm go")
 	main.queue_free()
 	await get_tree().process_frame
 
@@ -1586,6 +1567,7 @@ func test_660_people_have_their_own_pictures() -> void:
 ## over a dim, holding the farm until Collect; a small one at the bottom that goes by itself; one at a time.
 ## With no interface (the simulator, rule tests), a moment is said in words as before.
 func test_681_moments_are_cards_one_at_a_time() -> void:
+	await _no_other_interfaces()
 	var g := _farm()
 	var said: Array[String] = []
 	g.message.connect(func(t: String) -> void: said.append(t))
@@ -1616,6 +1598,7 @@ func test_681_moments_are_cards_one_at_a_time() -> void:
 ## (Owner, 2 Dec: "where is the login board?") The day's gift waits on its board: shown, it is claimed with
 ## Claim (its coins and VIP points given, the calendar a day on); until then nothing is given.
 func test_682_the_login_board_holds_the_days_gift_until_claimed() -> void:
+	await _no_other_interfaces()
 	Game.saving_enabled = false
 	Game.reset_game()
 	var hud := FarmHud.new()
@@ -1637,3 +1620,13 @@ func test_682_the_login_board_holds_the_days_gift_until_claimed() -> void:
 	hud.queue_free()
 	await get_tree().process_frame
 	Game.reset_game()
+
+
+## Frees any interface an earlier test left standing: each listens for the game's moments and login gift, and a
+## card up in one holds the farm for the next.
+func _no_other_interfaces() -> void:
+	for h: Node in get_tree().root.find_children("*", "FarmHud", true, false):
+		var holder := h.get_parent()
+		(h if holder == self else holder).queue_free()   # (a farm scene goes whole: its parts reach its interface)
+	await get_tree().process_frame
+	Game.modal_open = false

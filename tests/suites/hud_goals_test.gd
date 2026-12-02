@@ -92,7 +92,8 @@ func test_466_faces_show_the_first_three_and_collect_once() -> void:
 	_check(HudGoals.show_of({"do": "level", "n": 3}).is_empty(), "a level task has no Show me")
 	hud.goals.show_me({"do": "buy", "what": "cow"})
 	await get_tree().process_frame
-	_check(hud.book.is_open(), "Show me on Buy opens the Market")
+	_check(hud.stall().is_open(), "Show me on Buy opens the Market")
+	hud.stall().close()
 	hud.book.close_panel()
 	Game.modal_open = false
 	# Every tab builds, and an empty one says so.
@@ -220,8 +221,10 @@ func test_666_show_me_always_shows_something() -> void:
 		hud.goals.show_me({"do": verb, "what": "", "n": 1})
 		await get_tree().process_frame
 		var arrows := hud.find_children("*", "GuideArrow", true, false).size()
-		_check(arrows > 0 or hud.book.visible, "Show me for %s does something (an arrow or a panel)" % verb)
+		_check(arrows > 0 or hud.book.visible or hud.stall().is_open(),
+			"Show me for %s does something (an arrow or a panel)" % verb)
 		hud.book.close_panel()
+		hud.stall().close()
 		for a in hud.find_children("*", "GuideArrow", true, false):
 			a.queue_free()
 		await get_tree().create_timer(0.3).timeout
