@@ -36,10 +36,22 @@
     }
   },
   "animals": {
-    "_doc": "How big an animal is drawn against its file (the owner, 25 Nov): a little smaller on the open farm, so buildings and trees stand over the animals (`default`; `ids` for a kind with a size of its own: a bee by its hive is a speck beside a rabbit), and smaller again in a building's yard (`yard`, of its open-farm size; `yard_ids` for a kind with its own), so a building with its animals reads as a home and not a prop beside giants.",
-    "default": 0.88,
+    "_doc": "How big an animal is drawn against its file (the owner, 25 Nov): a little smaller on the open farm, so buildings and trees stand over the animals (`default`; `ids` for a kind with a size of its own: a bee by its hive is a speck beside a rabbit), and smaller again in a building's yard (`yard`, of its open-farm size; `yard_ids` for a kind with its own), so a building with its animals reads as a home and not a prop beside giants. Each family is drawn at its own share of that (`families`, by the catalog family; tools/look_shot SIZE measures): measured 2 Dec against an adult cow, a hen was half a cow's length and as tall as a goat, a turkey as tall as a goat, a llama taller than a horse; the owner's art bible has a hen at about a third of a cow, so the birds, rabbits and the turtle are drawn at three quarters and the middle-sized kinds a little under. All animals 5% smaller again (owner, 2 Dec: the farm grander in scale): `default` 0.88 to 0.836, the bee 0.5 to 0.475.",
+    "default": 0.836,
     "ids": {
-      "bee": 0.5
+      "bee": 0.475
+    },
+    "families": {
+      "chicken": 0.75,
+      "turkey": 0.72,
+      "duck": 0.75,
+      "goose": 0.75,
+      "rabbit": 0.72,
+      "turtle": 0.7,
+      "sheep": 0.9,
+      "goat": 0.9,
+      "pig": 0.9,
+      "camelid": 0.85
     },
     "yard": 0.68,
     "yard_ids": {
