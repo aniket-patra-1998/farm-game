@@ -46,6 +46,7 @@ var sheet   # a tapped home's sheet, a BuildingSheet (made when first needed, th
 var bubble: HudBubble   # what a tapped thing says about itself, above it
 var tray: HudTray       # the tools a tapped plot wants, beside it (and its vehicles)
 var moments: HudMoments   # the game's moments told as cards (a find, a star, the farm grown)
+var login: HudLogin       # the daily login board (the week's gifts, VIP points)
 var tools: HudTools
 var side: HudSide
 var ads: HudAds   # the rewarded ads on the farm: the Free gift button and Revive (owner's picks, 28 Nov)
@@ -173,6 +174,8 @@ func _ready() -> void:
 	moments = HudMoments.new(self)
 	root.add_child(moments)
 	Game.moment.connect(moments.tell)
+	login = HudLogin.new(self)
+	root.add_child(login)
 	_build_placing_bar(root)
 	book = BookPanel.new()
 	root.add_child(book)

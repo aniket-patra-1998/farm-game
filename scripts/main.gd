@@ -117,6 +117,7 @@ func _ready() -> void:
 	hud.moments.fly = func(from: Vector2, coins: int, xp: int) -> void:
 		fx.coins(from, coins)
 		fx.xp(from, xp)
+	hud.login.fly = hud.moments.fly
 
 	hud.camera = camera
 	hud.grid = grid

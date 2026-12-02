@@ -1611,3 +1611,29 @@ func test_681_moments_are_cards_one_at_a_time() -> void:
 	_check(not hud.moments.busy(), "and goes by itself")
 	hud.queue_free()
 	await get_tree().process_frame
+
+
+## (Owner, 2 Dec: "where is the login board?") The day's gift waits on its board: shown, it is claimed with
+## Claim (its coins and VIP points given, the calendar a day on); until then nothing is given.
+func test_682_the_login_board_holds_the_days_gift_until_claimed() -> void:
+	Game.saving_enabled = false
+	Game.reset_game()
+	var hud := FarmHud.new()
+	add_child(hud)
+	await get_tree().process_frame
+	Game.modal_open = false
+	Game.daily.last_daily_day = Game.day_number() - 1
+	var coins := Game.coins
+	Game.daily.check_daily_gift()
+	await get_tree().process_frame
+	_check(Game.daily.gift_waiting and hud.login.is_open(), "the board is up with today's gift waiting")
+	_eq(Game.coins, coins, "nothing given before Claim")
+	_eq(hud.login.get("_row").get_child_count(), DailySystem.CALENDAR, "the week's seven days")
+	hud.login.claim()
+	_eq(Game.coins - coins, int(Game.daily.daily_reward(1)["coins"]), "Claim gives day 1's coins")
+	_check(not Game.daily.gift_waiting and Game.daily.login_day == 2, "and the calendar moves on")
+	await get_tree().create_timer(HudLogin.CLOSE_AFTER + 0.6).timeout
+	_check(not hud.login.is_open() and not Game.modal_open, "then the board goes")
+	hud.queue_free()
+	await get_tree().process_frame
+	Game.reset_game()

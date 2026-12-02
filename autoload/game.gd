@@ -11,6 +11,7 @@ signal xp_changed(xp: int, level: int)
 signal leveled_up(level: int)
 signal plot_changed(index: int) # -1 means "everything changed"
 signal message(text: String)
+signal login_gift   ## today's gift waits on the login board (DailySystem.check_daily_gift, HudLogin)
 signal moment(card: Dictionary)   ## a moment told as a card (HudMoments): {big, title, words, picture, gains}
 signal away_recap(rows: Array, notes: Array)   # what happened while away, as rows that go to their things
 signal tutorial_changed(step: int)

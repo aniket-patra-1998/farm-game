@@ -446,25 +446,29 @@ func test_65_rams_and_boars_wander_in_only_with_their_home() -> void:
 
 
 func test_66_daily_bonus_streak() -> void:
+	# (The login board's week, owner's picks 2 Dec: 7 days, gentle: a missed day pauses it.)
 	var g := _farm()
 	g.ribbons.ribbon_tiers["regular"] = 4 # isolate the bonus from the ribbon's own reward
 	g.daily.last_daily_day = g.day_number() - 1
-	var expected := [100, 250, 500, 750, 1000, 1000]
-	for d in 6:
+	var expected := [100, 250, 500, 750, 1000, 1500, 2500, 100]
+	for d in 8:
 		var coins := g.coins
 		var gems := g.gems
+		_eq(g.daily.login_day, d % 7 + 1, "the calendar's day %d" % (d % 7 + 1))
 		g.daily.check_daily_gift()
 		_eq(g.daily.daily_streak, d + 1, "day %d of the streak" % (d + 1))
 		_eq(g.coins - coins, expected[d], "day %d pays %d coins" % [d + 1, expected[d]])
-		if d >= 4:
-			_eq(g.gems - gems, 1, "day 5 and on add a gem")
+		if d == 4:
+			_eq(g.gems - gems, 1, "day 5 adds a gem")
 		g.daily.check_daily_gift()
 		_eq(g.daily.daily_streak, d + 1, "only once a day")
 		_skip(g, 86400)
 	_skip(g, 86400) # miss a day
+	var day := g.daily.login_day
 	g.daily.check_daily_gift()
-	_eq(g.daily.daily_streak, 1, "missing a day starts the streak again")
-	_check(g.ribbons.stat("daily_bonuses") >= 7, "bonuses counted for the Regular ribbon")
+	_eq(g.daily.daily_streak, 9, "a missed day doesn't start the streak again")
+	_eq(g.daily.login_day, day + 1, "the calendar only paused")
+	_check(g.ribbons.stat("daily_bonuses") >= 9, "bonuses counted for the Regular ribbon")
 	Balance.override("daily.streak", [{"coins": 7}, {"coins": 9, "gems": 2}])
 	_eq(g.daily.daily_reward(1), {"coins": 7}, "the streak's gifts come from data (daily.streak)")
 	_eq(g.daily.daily_reward(5), {"coins": 9, "gems": 2}, "and its last day's repeats")

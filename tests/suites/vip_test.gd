@@ -45,8 +45,8 @@ func test_401_logging_in_every_day_brings_more_points_up_to_a_cap() -> void:
 	_skip(g, 2 * DAY)   # (a day missed)
 	var before := g.vip.points
 	g.daily.check_daily_gift()
-	_eq(g.vip.points - before, 10, "a missed day starts again at 10")
-	_eq(g.vip.points, 260, "and the points gathered are kept")
+	_eq(g.vip.points - before, 50, "a missed day only pauses the streak (owner, 2 Dec: gentle): still 50")
+	_eq(g.vip.points, 300, "and the points gathered are kept")
 	# A free player who logs in every day reaches the top level in about a year.
 	var days := 4 + ceili((18000 - 100) / 50.0)
 	_check(days > 330 and days < 400, "the top level takes about twelve months of daily logins (%d days)" % days)

@@ -6,8 +6,8 @@ changes nothing else. Only the farmer's level gates things. The Barn is the farm
 ## VIP level (kept for good)
 
 - Levels 1 to 15, reached with VIP points; a level is never lost.
-- Points come from the daily gift's login streak: 10 on the first day, 10 more each day up to 50 a day; a
-  missed day starts again at 10. They can also be bought: 1 gem buys 10 points, with no limit.
+- Points come from the login board's streak (HudLogin): 10 on the first day, 10 more each day up to 50 a day; a
+  missed day only pauses the streak (owner, 2 Dec: gentle), it never starts again at 10. They can also be bought: 1 gem buys 10 points, with no limit.
 - The points each level takes (Balance `vip.level_points`) put a free player who logs in every day at VIP 15
   in about twelve months (18,000 points).
 

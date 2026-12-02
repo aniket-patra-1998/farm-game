@@ -215,8 +215,8 @@
  },
  "daily": {
   "streak": {
-   "v": [{"coins": 100}, {"coins": 250}, {"coins": 500, "fertilizer": 1}, {"coins": 750, "unwither": 1}, {"coins": 1000, "gems": 1}],
-   "note": "FarmVille's daily bonus: what each day in a row gives (coins, fertilizer, unwither, gems); the last day's repeats"
+   "v": [{"coins": 100}, {"coins": 250}, {"coins": 500, "fertilizer": 1}, {"coins": 750, "unwither": 1}, {"coins": 1000, "gems": 1}, {"coins": 1500, "fertilizer": 2}, {"coins": 2500, "gems": 3, "box": "mystery_box"}],
+   "note": "The login board's 7 days (owner's pick A, 2 Dec; FarmVille's daily bonus grown to a week): what each day of the calendar gives (coins, fertilizer, unwither, gems, box); after day 7 it begins again; a missed day pauses it"
   },
   "part_chance": {
    "v": 0.08,
