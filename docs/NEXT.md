@@ -5,6 +5,8 @@ check a change: the `barnlight-verify` skill (.claude/skills/). Keep this file s
 each session and move what it replaces to the top of NEXT_ARCHIVE.md.
 
 ## Now (2 Dec)
+- Merged 2 Dec: People's pictures (PR 36: the farmers and six neighbours drawn, art/portraits; not yet seen on a
+  phone).
 - Plot tray (2 Dec, owner's pick): a tap by hand on grass/withered/plowed shows its tool beside it (HudTray), tap
   or drag it across the field; usable vehicles for that job sit beside it. Welcome step 2 teaches the drag (hand
   animates a swipe, no spotlight). Vehicles: queued plots, no-seed and unaffordable plots skipped (no fuel), seeds
