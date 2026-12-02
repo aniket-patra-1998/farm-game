@@ -8,8 +8,9 @@ render_mode cull_disabled, shadows_disabled;
 uniform sampler2D picture : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec2 card = vec2(1.3, 1.0);   // the card's size, in tiles
 uniform float cutoff = 0.5;
-uniform float depth = 0.66;       // how much of the picture's colour shows in full sun (crown3d's `depth`)
-uniform float vivid = 1.2;        // how much stronger than painted its colours are shown (1: as painted)
+uniform float depth = 0.6;        // how much of the picture's colour shows in full sun (crown3d's `depth`, 0.56)
+uniform float vivid = 0.94;       // its colours' strength, of the painted ones (1: as painted). Shown at 1.2 the
+                                  // crops and flowers outshone everything else on the farm (owner, 2 Dec)
 uniform vec3 dry : source_color = vec3(0.60, 0.48, 0.26);   // a withered plant (CropModels.DRY)
 uniform float droop = 0.16;       // how much lower a withered plot stands
 uniform float rich_size = 1.08;   // a fertilised plot's size, of an ordinary one's
@@ -22,10 +23,12 @@ global uniform float wetness;
 
 varying float withered;   // 0 a living plot .. 1 a withered one
 varying float gold;       // 0..1: how far this crop is mastered: a golden cast
+varying float its_own;    // a number of this plot's own (finish_own): two plots of a kind differ a little, as trees do
 
 void vertex() {
 	withered = max(INSTANCE_CUSTOM.r, dried);
 	gold = INSTANCE_CUSTOM.b;
+	its_own = finish_own(MODEL_MATRIX[3].xyz);
 	float foot = -0.5 * card.y;
 	float up = (VERTEX.y - foot) / card.y;   // 0 at the card's foot .. 1 at its top
 	float size = mix(1.0, rich_size, INSTANCE_CUSTOM.g);
@@ -43,7 +46,7 @@ void fragment() {
 	col = max(mix(vec3(dot(col, vec3(0.3, 0.55, 0.15))), col, vivid), vec3(0.0));
 	col = mix(col, dry * (0.45 + 0.9 * dot(col, vec3(0.3, 0.55, 0.15))), withered);
 	col = mix(col, col * vec3(1.14, 1.05, 0.78), 0.5 * gold);
-	ALBEDO = col * depth * (1.0 - 0.2 * wetness);
+	ALBEDO = finish_lean(col, its_own) * depth * (1.0 - 0.2 * wetness);
 	NORMAL = normalize((VIEW_MATRIX * vec4(-0.3, 0.9, 0.3, 0.0)).xyz);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;

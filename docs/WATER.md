@@ -4,8 +4,10 @@ Every water on the farm is one material (`DecorMotion.water`, `pond_water`; shad
 all looks and behaves alike and costs nothing to script.
 
 - **Look**: calm and deep. A pond's depth is its colour: pale and clear over the shallows, deep blue in the
-  middle (its mesh's UV.x runs from middle to shore). A web of light moves slowly over the bed, a thin line of
-  foam laps at the bank, glints blink where the light catches. A basin with no shore (well, fountain,
+  middle (its mesh's UV.x runs from middle to shore). Broad soft light drifts slowly across it (two slow swells
+  that share no beat, so no cycle shows), its edge pales and laps softly at the bank with the bank showing
+  through, and a glint breathes here and there (2 Dec: the sharp web of light, the hard white foam line, the
+  blinking sparks and the bright pool blue were what made it look poor). A basin with no shore (well, fountain,
   birdbath, a decoration's trough) is one depth all over.
 - **Weather** (global shader values, set only through `ShaderGlobals`): `rain` (how hard it rains this moment:
   `SurfaceWeather`) fills every water with small rings; `wind` hurries its light and ripples; `snow_cover` over

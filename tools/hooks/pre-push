@@ -1,14 +1,17 @@
 #!/usr/bin/env bash
 # Runs tools/precheck.sh before every push, so a lint or test failure never reaches the remote.
 # Set up once per clone: git config core.hooksPath tools/hooks
-# A push that changes only docs (docs/ or *.md) skips it, as CI does. GODOT: the engine to run (default: godot
-# on the PATH, else /home/claude/godot/godot). Never bypass it with --no-verify.
+# A push that changes only docs (docs/ or *.md) skips it, as CI does; so does a push of a tree the check has
+# already passed on (tools/dev.sh full leaves it in .git/precheck-ok), with or without docs changes since.
+# GODOT: the engine to run (default: what tools/dev.sh godot finds). Never bypass it with --no-verify.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 none=0000000000000000000000000000000000000000
 changed=""
+pushed=""
 while read -r _local_ref local_sha _remote_ref remote_sha; do
 	[ "$local_sha" = "$none" ] && continue   # (a branch being deleted)
+	pushed+="$local_sha "
 	base="$remote_sha"
 	if [ "$base" = "$none" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
 		base=$(git merge-base "$local_sha" origin/main 2>/dev/null || true)
@@ -24,6 +27,18 @@ if [ -z "$code" ]; then
 	echo "pre-push: docs only, no precheck needed."
 	exit 0
 fi
-GODOT="${GODOT:-$(command -v godot || echo /home/claude/godot/godot)}"
+stamp="$(git rev-parse --git-dir)/precheck-ok"
+if [ -s "$stamp" ] && git cat-file -e "$(cat "$stamp")^{tree}" 2>/dev/null; then
+	fresh=1
+	for sha in $pushed; do
+		since=$(git diff --name-only "$(cat "$stamp")" "$sha^{tree}" | grep -vE '^(docs/.*|.*\.md)$' || true)
+		[ -n "$since" ] && fresh=0
+	done
+	if [ "$fresh" = 1 ]; then
+		echo "pre-push: the precheck already passed on this tree."
+		exit 0
+	fi
+fi
+GODOT="$(tools/dev.sh godot)"
 echo "pre-push: running tools/precheck.sh (a few minutes)..."
 exec tools/precheck.sh "$GODOT"

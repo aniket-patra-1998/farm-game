@@ -332,7 +332,8 @@ func is_done(key: String) -> bool:
 func own_count(what: String) -> int:
 	var n := 0
 	for o: Dictionary in game.objects:
-		if matches(what, str(o["id"])):
+		# (Not the scenery a new farm starts with, StarterFarm: "have 12 decorations" asks for the player's own.)
+		if matches(what, str(o["id"])) and not bool(o.get(StarterFarm.MARK, false)):
 			n += 1
 	return n
 

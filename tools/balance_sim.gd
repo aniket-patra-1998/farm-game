@@ -5,7 +5,7 @@ extends Node
 ## weeks take seconds. Change a number in data/balance.json (or pass `--set=section.name=value`) and run it again
 ## to see the effect before shipping it. Headless:
 ##   godot --headless --path . res://tools/balance_sim.tscn -- --days=14 --visits=3 --minutes=5 --seed=1 \
-##     [--style=plain|goals|casual|builder|crafter] [--away=3,7] [--no-feed] [--first-hour] \
+##     [--style=plain|goals|casual|builder|crafter] [--away=3,7] [--no-feed] [--first-hour [--trace]] \
 ##     [--set=harvest.golden_chance=0.01]
 ## Styles (docs/PLAYER_EXPERIENCE.md Part 4): `plain` the field loop only; `goals` also does what the goal faces
 ## say (prefers the crops and things the open goals name, swaps a job it cannot do, collects every finished goal);
@@ -76,6 +76,7 @@ var _collected := 0
 var _fed := 0
 var _actions := 0         # what is left to do in this visit
 var _minutes := 5.0       # how long a visit lasts
+var _trace := false      # --trace: the first hour also lists what stands open at each mark
 var _expansions := 0
 var _repairs := 0           # building repairs (docs/WEAR.md) and what they cost
 var _repair_coins := 0
@@ -130,6 +131,8 @@ func _ready() -> void:
 				away.append(int(d))
 		elif arg == "--no-feed":
 			no_feed = true
+		elif arg == "--trace":
+			_trace = true
 		elif arg == "--first-hour":
 			first_hour = true
 		elif arg.begins_with("--set="):
@@ -495,6 +498,20 @@ func jobs_left() -> int:
 	return n
 
 
+## `--trace`: what stands open at a mark of the first hour and how far each of its tasks is, so a stall reads as
+## the tasks nobody can finish in the session ("barley_coop: buy chicken 0/2, collect chicken 1/3").
+func _open_goals_line(minute: int) -> String:
+	var parts := []
+	for key: String in game.goals.open_keys():
+		var tasks := game.goals.tasks_of(key)
+		var far := game.goals.progress_of(key)
+		var words := []
+		for t in tasks.size():
+			words.append("%s %s %d/%d" % [tasks[t]["do"], tasks[t].get("what", ""), far[t][0], far[t][1]])
+		parts.append("%s: %s" % [key, ", ".join(PackedStringArray(words))])
+	return "  at %d min, open: %s" % [minute, " | ".join(PackedStringArray(parts))]
+
+
 ## The first session of a new farm, from minute zero: the bot plays a minute at a time for an hour (as a player
 ## who stays), following the goals, and notes when things first happen. Returns the numbers and printable lines:
 ## {first_harvest, first_buy, level_at (minute -> level), coins_at, minute_of_level (level -> minute), goals,
@@ -549,6 +566,8 @@ func play_first_hour() -> Dictionary:
 		if FIRST_HOUR_MARKS.has(m + 1):
 			out["level_at"][m + 1] = game.level()
 			out["coins_at"][m + 1] = game.coins
+			if _trace:
+				out["lines"].append(_open_goals_line(m + 1))
 	_minutes = visit_minutes
 	out["goals"] = goals_claimed
 	var lines: Array = out["lines"]
@@ -637,6 +656,7 @@ func _visit(next_visits: Array) -> void:
 		_upkeep(300)   # (repairs first: a player keeps what they have working before buying more)
 		if not follows_goals() or jobs_left() == 0:
 			_buy_building(300)   # (before replanting: harvested plots make room; after the goals' own buys)
+	_room_for_wanted()
 	for r in game.farm_size:
 		for c in game.farm_size:
 			var i := game.index_of(r, c)
@@ -967,9 +987,35 @@ func _goal_buy() -> void:
 		# farm stalls with nothing growing; goals credited with the day's work came faster and spent it, 28 Nov.)
 		if game.coins - int(game.buildings.price_of(id).get("coins", 0)) < _seed_money():
 			continue
-		if not _buy_somewhere(id) and _clear_a_plot():
+		if not _buy_somewhere(id) and (_clear_a_plot() or _sell_scenery()):
 			_buy_somewhere(id)
 		return
+
+
+## Room made as a player makes it on a full farm: one piece of the scenery a new farm starts with (StarterFarm)
+## is sold, the cheapest first. Whether a tile came free. (2 Dec: with the lane and the rail on a new farm the bot
+## had sown every tile by minute seven, and the tree and the wheat its goals then asked for had nowhere to go.)
+func _sell_scenery() -> bool:
+	var pick := {}
+	for o: Dictionary in game.objects:
+		if bool(o.get(StarterFarm.MARK, false)) and game.can_sell(o) \
+				and (pick.is_empty() or game.sell_value(o) < game.sell_value(pick)):
+			pick = o
+	return not pick.is_empty() and _act() and game.sell_object(int(pick["uid"]))
+
+
+## A crop a goal asks for with no tile left to sow it on: room is made for it (_sell_scenery).
+func _room_for_wanted() -> void:
+	var asked := false
+	for crop: String in _want:
+		asked = asked or int(_want[crop]) > 0
+	if not asked:
+		return
+	for i in game.plots.size():
+		if game.on_farm(i) and not game.is_occupied(i) \
+				and game.field.phase(i) in [GameState.Phase.GRASS, GameState.Phase.PLOWED]:
+			return
+	_sell_scenery()
 
 
 ## The coins to sow every field plot once with the cheapest seed (what a goal buy leaves: _goal_buy).

@@ -16,6 +16,7 @@ const BURLAP := Color("#c9ad78")
 const BRICK := Color("#a6533c")
 const LEAF := Color("#4a8f36")
 const PATH := Color("#b08d5c")
+const PATH_REACH := 0.55   # the worn earth runs this far from a door at most (the Barn's ran 1.7 tiles: a mud patch)
 const CREAM := Color("#f3eee2")
 const BAKED := Color("#c98b4a")
 const SHADE_OUT := 0.3        # the shade round a building's foot reaches this far past its walls..
@@ -75,7 +76,7 @@ static func ground(ctx: Dictionary) -> void:
 	var x := (lo.x + hi.x) / 2.0
 	if not yard and str(door.get("style", "barn")) != "none" and fd - hi.z > 0.25:
 		# The path: trodden earth widening from the door.
-		var reach := fd - hi.z - 0.06
+		var reach := minf(fd - hi.z - 0.06, PATH_REACH)
 		var w := float(door.get("w", 0.28)) * float(ctx["bw"]) / 0.7 + 0.1
 		ModelKit.ball(root, Vector3(x, 0.0, hi.z + reach * 0.5), reach * 0.52, ModelKit.surface(PATH, "plaster", 0.0),
 			Vector3(w / reach * 1.25, 0.03, 1.0))

@@ -12,8 +12,9 @@ extends Node3D
 const COMPANY_TURN := -0.6   # how a vehicle of a store's company is turned where it stands, in radians
 const SWIM_WITHIN := 0.9     # an animal this far out from a pond's middle (1: its shore) or less is on the water
 const WAKE_EVERY := 0.35     # seconds between the looks at who leaves a ring on the water (each in its turn)..
-const WAKE_TURNS := 3        # ..one swimmer in this many at each look
-const WAKE := Vector3(0.12, 0.4, 1.5)   # a swimmer's ring: tiles across at first and at last, and the seconds it lasts
+const WAKE_TURNS := 6        # ..one swimmer in this many at each look (a ring every two seconds: at one a second
+							# each swimmer sat in a ring that never left)
+const WAKE := Vector3(0.16, 0.5, 2.2)   # a swimmer's ring: tiles across at first and at last, and the seconds it lasts
 const DRINK_NEAR := 0.7      # an animal standing this near a water trough (tiles) goes to it to drink
 const DRINK_SHORT := 0.2     # ..and stops this far short of its middle
 const OFFSCREEN_STRIDE := 6      # a yard out of sight thinks one frame in this many

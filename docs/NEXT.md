@@ -1,31 +1,200 @@
-# Where work stands (handoff for the next session)
+# Where work stands (handoff between sessions)
 
-Read this and CLAUDE.md. Earlier handoffs: docs/NEXT_ARCHIVE.md (grep it by subject, don't read it whole). How to
-check a change: the `barnlight-verify` skill (.claude/skills/). Keep this file short: replace the "Now" section
-each session and move what it replaces to the top of NEXT_ARCHIVE.md.
+Newest first. Do not read this file whole: `grep -n "^## " docs/NEXT.md`, then read the section for the area you
+touch. Ending a session, add a section at the top, ten lines at most: what exists now and where, the test
+numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
+the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
-## Now (2 Dec)
-- Merged 2 Dec: People's pictures (PR 36: the farmers and six neighbours drawn, art/portraits; not yet seen on a
-  phone).
-- Plot tray (2 Dec, owner's pick): a tap by hand on grass/withered/plowed shows its tool beside it (HudTray), tap
-  or drag it across the field; usable vehicles for that job sit beside it. Welcome step 2 teaches the drag (hand
-  animates a swipe, no spotlight). Vehicles: queued plots, no-seed and unaffordable plots skipped (no fuel), seeds
-  short said once, Harvester clears withered free. Instant results (no farmer walk) deferred until testers try it.
-- Progression (docs/PROGRESSION.md, 2 Dec): one `requires` record for items, building sizes and land steps
-  (level, stars on a group or a home's animals, owned, mastery); homes grow once their animals have 3 stars,
-  crafting stars need levels (gems never skip a need), land from 18x18 needs mastery stars and costs 1 day of
-  income early to about a week late; stars pay materials, sizes and land pay XP. The sim prints PROGRESSION and
-  "upgrades waiting"; tests/suites/progression_test.gd checks no need is a dead end.
-- Done 28-29 Nov on main: the guided start as a spotlight (Skip, arrow waits for the farmer), Market in five picture
-  tabs with framed tiles and "Saving for", Collections pictures, a return made a harvest (ripe twice as long,
-  Clear withered, a free Unwither a day), stories open by level (no stall at level 5-6), the APK offers testers
-  a newer build (UpdateCheck), ads safety (test ads in debug builds, Privacy choices).
-- Start-up on phones is 18-23 s: the 3D world alone ~9.6 s (0.3 s on desktop). Finer StartMarks (w_env,
-  w_ground, w_crops, w_objects, w_life) are in; read the next phone_bench REPORT start and fix what it points at.
-  Placing a Barn: objects_3d_sync 450 ms (its model built on the main thread).
-- Ads: the EU consent form relaunches the activity on the emulator and Godot quits; unproven on a real phone. Plan:
-  a debug-only "Test EU consent" switch in Settings so the owner can try it on his phone.
-- Waiting on the owner: AdMob account and its four IDs (app, two units, publisher); Play Console last.
-- Open: steps 11-13 of the guide complete at once for a player who did them early; late-game coins (130-220k by
-  day 21-30 in the simulation) want bigger things to buy (options first); the farm's zoomed-out look; building
-  sheets cover the building they are about (docs/OPEN_ITEMS.md).
+## Main, 2 Dec: progression, the plot tray, animals grounded, PRs 36-42 merged
+- Progression (docs/PROGRESSION.md): one `requires` record for items, building sizes and land steps (level, stars
+  on a group or a home's animals, owned, mastery); homes grow once their animals have 3 stars, crafting stars
+  need levels (gems never skip a need), land from 18x18 needs mastery stars; stars pay materials, sizes and land
+  pay XP. balance_sim prints PROGRESSION and "upgrades waiting"; progression_test checks no dead ends.
+- Plot tray (HudTray): a tap by hand on grass/withered/plowed shows its tool beside it, tap or drag it across the
+  field, usable vehicles beside it. Welcome step 2 teaches the drag. Vehicles skip queued, seedless and
+  unaffordable plots (no fuel), say "left plowed" once, the Harvester clears withered free. Tests 61, 675.
+- Animals grounded on phones: ContactShades strength 0.55, an animal's patch 1.05x its body, and a sun shade
+  (away from the sun, Farm3D._aim_light) where Quality animal_shadows is off. look_shot --view=name:row:col:zoom.
+- Merged: PR 36 (portraits) and the stacked PRs 37-42 (workflow, starter farm, Barn, art cohesion, trees, water).
+- Open: phone start-up 18-23 s (the 3D world ~9.6 s; read phone_bench REPORT start); the EU consent relaunch quit
+  (plan: a debug "Test EU consent" switch); waiting on the owner's AdMob IDs; Play Console last.
+
+## Water made calm (2 Dec, branch water-calm; owner: the ripples "look poor")
+- What was wrong: a bright pool blue under a sharp, warping net of light, a hard white foam line round a pond's
+  bank, blinking diamond glints, a glassy shine, and a thin pure white ring round every swimmer once a second.
+- shaders/water3d.gdshader: calmer colours with a gentler run from shallow to deep; the net replaced by two
+  broad slow swells of light (fewer sines a pixel than before); the bank pales and laps softly and is half
+  clear; glints fewer and breathing; less shine. shaders/ring3d.gdshader: a soft pale band that fades in and
+  dims at night. BuildingFill: a swimmer's ring every two seconds, wider and slower.
+- Rain rings, ice and the moon's glitter are as they were. Not looked at: rain, snow, night, a phone.
+
+## Trees with volume, leaves that stir, trunks that stand (2 Dec, branch tree-overhaul; owner: tree overhaul)
+- Why crowns were flat: both sunlit tones came to full brightness on any bright leaf (`minf(v * TONE_VALUE, 1)`),
+  so a crown was one colour. TreeModel: TONE_VALUE/TONE_SATURATION give real shade and paler sunlight; stronger
+  SPRAY_UP/SUN/UNDER; LOBE_LIGHT darkens the creases between a crown's swells (bigger SWELL); the `umbrella` and
+  `columnar` shapes data/tree_shapes.json named were never built into the sprayed crown and now are.
+- Orchards: data/crowding.json tree `swell` 0.1 -> 0 (a crowded crown no longer widens into its neighbours);
+  lit tops over shaded undersides are what part one crown from the next.
+- Sway: TreeSpec.SWAY 0.035 -> 0.014, the trunk stands (`ModelKit.sway_all(.., false)`), each leaf stirs on its
+  own beat (crown3d `rustle`). 46 tree files exported again.
+- Not done: silhouettes are still close at the playing zoom; growth stages, limited trees, night and rain were
+  not looked at; tests/look_refs.json not updated; not seen on a phone.
+
+## Crops and flowers brought into the farm's family (2 Dec, branch art-cohesion; owner: one art style)
+- Looked at the showcase as a whole on a 1600x720 screen: the painted crops and flowers were the loudest things
+  on the farm (shown 20% stronger than painted, and brighter than a tree's crown). `shaders/painted3d.gdshader`:
+  `vivid` 1.2 -> 0.94, `depth` 0.66 -> 0.6, and each plot leans a little warm or cool as trees do.
+- Left as they are, for the owner: the tree crowns (approved 26 Nov; `data/tree_shapes.json` `leaf_tone` is the
+  one knob), the oak and maple decorations (the same sprays at 1.25 size read as big shards), the limited trees'
+  rainbow of colours. tools/look_shot.tscn shows the guided start's strip and dark over the showcase: use
+  tools/store_shots.tscn (HUD hidden) for clean pictures until that is fixed.
+
+## The Barn: one red barn from the first day, and half mended while broken (2 Dec, branch barn-repair)
+- Owner: "I really hate how the broken barn looks"; picked mid-repair of three; then: its look "completely
+  changed at max level", "the doors overlap with roof", "an ugly patch of land in front".
+- Broken (BuildingModel._broken): a canvas tarp roped over the roof, new pale boards and gaps still open, a
+  ladder on the side wall, a stack of boards and a paint can, doors a little open, the walls' paint faded.
+- data/building_models.json: the Barn is red with the later levels' roof from level 1 (it was bare planks to
+  level 3). DOOR_HEAD keeps every barn-style door under its eave; BuildingDress.PATH_REACH ends the worn earth
+  at a doorstep. Both touch other buildings' files too (44 .glb exported again). Not seen on a phone.
+
+## A new farm laid out, and the first hour traced (2 Dec, branch starter-farm; owner: starter farm and first 30 minutes)
+- scripts/world/starter_farm.gd (`StarterFarm.SCENERY`): a lane from the farmhouse to the Barn, a rail round the
+  animals' corner (the cow stands there now), flower beds by the farmhouse, a scarecrow by the field; each piece
+  marked `starter`. Kept light: every piece is a tile that cannot be plowed. No shade tree (it broke test 669).
+- Paths are walked over (`DecorationDef.walked_on`, `PlayerSystem._walkable`): a lane was a wall. Test 678.
+- Goals: starter scenery is not counted by "own" tasks (Poppy's 12 decorations); Barley's first two hens come
+  ready. Tests 676, 677. Rule tests run on an open farm (`Game.starter_scenery = false` in the runner).
+- tools/balance_sim: `--first-hour --trace` lists each open goal's tasks at 10, 20, 30... minutes; the bot sells
+  a piece of starter scenery when a goal needs a tile and the farm is full.
+- Found, not changed (the economy's call): Welcome's 13 steps take the bot 9 minutes, and from minute 10 to 60
+  nothing can be finished: every open goal waits on a harvest (strawberries are 4 hours), an animal's day, or
+  coins only a harvest brings. A first crop of a few minutes would fill it.
+
+## The guided start as a spotlight (28 Nov, main; owner's pick A of three)
+- GuideArrow is a spotlight while guiding (HudGuide sets GuideArrow.spot_allowed): the screen dims but for a
+  circle (`guide_hole`) round the target, a gold ring pulses and a drawn hand taps. A tap outside does nothing and
+  rests the spotlight for REST_MS; no spotlight while something is in hand, behind a level-up, or before HudIntro.
+- Maple's bubble (HudGuide.strip) sits bottom-left over the tools (moves up when the target falls under it), hides
+  while a panel or sheet is open; pips for the steps. Well done is a short card (BookPanel.open_panel `short`).
+- Check it as the owner sees it: guided_play_test with GUIDE_SHOTS and a renderer at 1600x720 (the test's header).
+  That run found and fixed: Place's own tap dropping the chicken back (Placement waits for a press of its own),
+  Place pushed off the inbox's edge, plow's arrow on grass behind the Hay Bale (FarmGrid.nearest_tappable).
+- Open: steps 11-13 complete at once for a player who already did them (credit from `recent`); the last screen.
+
+
+
+## 28 Nov: the owner's fixes batch
+- Goal faces open on the tap's release (they shut again at once); backdrop ignores the opening tap's twin.
+- Goal card: fits its content while opening (BookPanel._fit_height), task words wrap to two lines, Show me always
+  does something (nothing ripe: growing, else seeds, else plow; a thing not on the farm: its Market shelf), finds
+  and earnings show the way (harvest), projects have a line of their own (`say`).
+- Goals credit work done earlier today when they open (GoalSystem.recent; a collected goal spends its work).
+- Mailbox can't be sold (KEPT) and a lost one comes back after a load; finds with no home yet say where they wait
+  and show in Collections ("finds:<family>" cards).
+- Panels scroll by a drag on their cards (PanelContainers pass drags: BookPanel._let_drags_through).
+- First screen (HudIntro, owner's pick III). Ads: Free gift button, Revive, coins in the Market (docs/ADS.md).
+- Open: collection set cards show rings only (the items inside have pictures); a picture in the ring needs CardFace
+  to draw both. The mailbox not opening on the owner's phone did not reproduce (tests open it with any tool).
+- Guided start (owner's pick A): the Welcome chain is `guided` and 13 steps (data/goals.json): mailbox claim,
+  Barn mend (parts from the Apple Tree step), take out and place the Hay Bale, move it, fertilize, a sure find.
+  HudGuide: the strip, the arrow that comes back (HudGoals.point_only), Well done cards (Next collects), "Your farm
+  is ready" at the end; only the guided face shows and ads wait for the end. New verbs claim, take_out, move.
+  Left out of the owner's 19 (said why): selling crops (coins come at harvest), the Mystery Box (it opens itself),
+  a helper (nothing ready to work that early), Barley's letter (his goals open at the end).
+
+## Ready-made pieces in place of our own (27 Nov, main; owner picked all three)
+- Statistics: GameAnalytics' official Godot SDK 3.2.0 (addons/GameAnalytics, GDExtension; Android arm64 and Linux
+  binaries only). analytics.gd is now a thin layer: design, business, ad and error events; a remote config named
+  "tuning" tunes Balance. Our REST client (signing, queue, init call) is gone. Tests 631, 634 use a stand-in SDK.
+- Notifications: the Notification Scheduler plugin 6.0 (addons/NotificationSchedulerPlugin) in place of our own
+  Java plugin (android/plugins/farm_notices, removed with its CI build): notices now survive a phone restart.
+  Small icon: the white barn (assets/NotificationSchedulerPlugin/android). Not yet seen on a phone.
+- Rain and snow: Godot's GPUParticles2D (scripts/weather_layer.gd) in place of marks drawn on the CPU each frame:
+  rain streaks aligned to their fall, splash rings that grow and fade, snow in two depths born across the sky with
+  a turbulent sway. Gradient pictures made in code. Lightning's flash is still a drawn rect. Not yet on a phone.
+
+## Resolution as big mobile games do it (27 Nov, main)
+- Owner, 27 Nov (picked three of four): below full scale the 3D is brought up with AMD FSR 1 (Godot's own; not in
+  the Compatibility renderer), never drawn taller than 1080 px (data/quality.json `upscale`), and Settings has a
+  Frame rate (Auto / 30 / 60) apart from Graphics (`Quality.fps_choice`; the player's pick wins over the level's
+  and AutoQuality's caps). Not done (not picked): dynamic resolution. Test 658. Not yet seen on a phone.
+
+## Store pictures (27 Nov, branch store-art)
+- docs/STORE.md: eight screenshots and the feature graphic in `store/`, in the style the owner picked (a caption
+  band over the game), made by tools/store_shots.tscn and tools/make_store_art.py from the showcase farm.
+  The preview video is made by tools/store_film.tscn and tools/make_store_film.py (store/preview.mp4, not in git).
+  It carries the game's own music and ambience. The icon (store and app) is drawn by tools/make_app_icon.py.
+  Not done: the YouTube upload.
+
+## Landmarks rebuilt, and the Limited tab made short (27 Nov, branch prestige-looks)
+- The three prestige decorations are landmarks (`"landmark": true` in the catalog; `DecorationDef.is_landmark`).
+  Rebuilt in `PrestigeModel` after the owner's "not up to the mark": fine stonework (`ModelKit.surface`'s new
+  `scale`), the castle on 5x5 with a moat, an open drawbridge on chains, a keep with lit windows; the clock tower
+  on 3x3, its hands turned to the farm's hour (`ClockHands`, a `clock_*` part) and its dials alight at night; the
+  balloon bigger, floating (`Swayer`, a `sway_*` part). Landmarks are drawn as models of their own
+  (`Objects3D.stands_alone`), since a batch runs no scripts. Looks seen by the owner as the work went; no
+  separate sheet was approved.
+- The Market sells them under Landmarks at the head of the Limited tab, which now shows a card a kind and opens
+  a kind's varieties on a tap (`HudMarket._build_limited`). Tests 656, 657.
+- Not done: the balance simulation was not rerun (prices unchanged; only footprints grew); not seen on a phone;
+  the clock tower's Market picture is still slim because the tower is tall.
+
+## Version 1 has 13 more items (27 Nov)
+- 27 Nov (owner): 13 built items switched on for version 1 (data/v1.json), so something new unlocks every level
+  or two up to 20: crops peppers 12, blueberries 16, lavender 17, potatoes 20, rye 21, coffee 23; trees mango 12,
+  pomegranate 14, olive 16, coconut 18; animals goose 13, alpaca 16, llama 18 (their homes were already in).
+  Looked at in the game; not run through the balance simulation.
+
+## Launch plumbing (27 Nov, main)
+- Analytics as GameAnalytics' SDKs do it: init call (enabled flag, server clock), queue kept on the phone, errors
+  through a Godot Logger (ErrorTap) as error events, purchases as business events. app-ads.txt from
+  data/ads.json publisher_id. In-app review (InappReview plugin 5.2) after level-ups 6/12/20 (ReviewAsk). Test 634.
+
+## Purchases (27 Nov, main)
+- docs/PURCHASES.md: Play Billing plugin 3.3.0, three gem packs and a starter pack on the Market's Gems tab.
+  Not yet tried: needs a Play Console upload and license testers.
+
+## Weather and the harvest (27 Nov, main)
+- docs/WEATHER.md "Weather and the harvest": ripe crops spoil in weather their family can't take; loved weather
+  pays 20% more (crops, trees, and since 27 Nov blooms: alone, and by share in a Bloom Garden or Orchard).
+  Not done: weather does not spoil blooms (they keep their own withering).
+- Winter trees (owner, 27 Nov, shown four options): keep them as they are, leaves with a small snow cap; no bare
+  branches. Nothing changed.
+
+## Rewarded ads (27 Nov, main)
+- docs/ADS.md. AdMob plugin v5.1.0 vendored (addons/admob: runtime, editor exporter, core Android "ads" library;
+  no samples, C#, mediation; ios/bin/package.gd is a stub so headless exports don't fetch iOS binaries).
+- The gift ladder (3 commons, then a guaranteed rare) and the crop rescue; 2 rares a day at most, no gems; test ids. Test 632.
+- 27 Nov: the gift ladder plays the shorter rewarded interstitial (`android_unit_short` in data/ads.json), a
+  rescue the rewarded ad; either plays when the other is not loaded. Not tried on a phone.
+- Not yet seen on a phone: the consent form and a test ad playing. Next: weather rescues.
+
+## Crops painted (26 Nov, branch painted-crops, on top of trees-light)
+- The owner picked painted pictures over 3D models for crops and flowers (docs/WORLD.md "Crops are painted
+  pictures"). This branch does the crops on the farm: all 74, four looks each.
+- Measured: 149 recipes, 8.9 MB as text, 0.5 MB zipped; a picture takes 10 to 20 ms to make on a desktop.
+- Flowers on the farm are painted too (PaintedBloom: 6 kinds, single and full, bud / open / dry; 24 recipes).
+- Market pictures of crops (what each gives, gathered: 74 more recipes) and flowers are painted; a harvest pops the
+  card; made pictures are kept on the device; with crops painted the modelled ones lay nothing out.
+- 27 Nov: the modelled crops and flowers are gone. The Bloom Garden's beds, the bouquet, heights and the art
+  reference tool show painted cards; removed Crops3D, CropModels, CropForms, CropFormSpec, BloomModel, crop3d and
+  bloom3d shaders, data/crop_forms.json, the exported crop and bloom files, Quality's crop_shadows. CropClock (new)
+  keeps the farm's clock and a plot's stage. tools/export_plants.gd exports trees only. Older entries below and
+  other docs (ARCHITECTURE, ART_BIBLE, OPEN_ITEMS, PERF_RUN, SYSTEMS_REVIEW) still name the removed classes.
+- 27 Nov: plots are planted closer (owner: thinner than the classic farm games'): a row more each way, plants
+  lapping over each other, half-grown plants bigger (paint_plants.py `grid`, `YOUNG`).
+- Super and golden harvests are rules and words (HarvestDrops, FieldSystem), not part of how a crop is drawn:
+  unchanged. A mastered crop's golden cast and a fertilised plot's bigger plants are in painted3d.
+- Not measured: the size in a build, the time to make a picture on a phone, frame time.
+
+## Trees repainted (26 Nov, branch trees-light)
+- The owner asked for trees like the classic farm games' and picked the look from samples. Built into `TreeModel`:
+  one crown shingled in leaf sprays, five flat tones, a trunk forking low (docs/WORLD.md "A tree is one painted crown").
+- Gone: the lumpy core with see-through leaf cards (`ModelKit.canopy`, `foliage_cards`, canopy3d, foliage3d).
+- Measured: tree files 16.8 MB to 10.2 MB (still four looks each); a tree is 3 draws, was 4; about 4,200 points a look,
+  was about 3,600 to 6,400 by kind. Not measured: frame time on a phone.
+- Falling leaves are shown in the crown's colours (FallingBits: the same curve and depth as crown3d).
+- Open: a crown is never made simpler from far (its sprays would vanish), so a far zoom draws every triangle;
+  two looks a tree instead of four would halve the files;
+  crops and flowers are painted cards now (see above), so the finish has nothing left to do there.

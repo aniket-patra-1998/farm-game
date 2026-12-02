@@ -1,8 +1,10 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back;
 // Still water (ponds, troughs, wells, birdbaths, basins, pools): calm and deep. Its depth is its colour (pale
-// and clear over a pond's shallows, deep blue in its middle), a web of light moves slowly over its bed, a thin
-// line of foam laps at a pond's bank, and glints blink where the light catches. The weather shows on it:
+// and clear over a pond's shallows, deeper in its middle), broad soft light drifts slowly across it, its edge
+// laps pale and clear at a pond's bank so the bank shows through, and a glint breathes here and there. (2 Dec,
+// the owner: the ripples "look poor". It was a bright swimming-pool blue under a sharp moving net of light,
+// with a hard white line round the bank and blinking sparks: nothing on it was soft, so nothing was calm.) The weather shows on it:
 // rain fills it with small rings, wind hurries it, snow freezes it over; at night it glitters under the moon.
 // All from time, position and the farm's global moods, so it moves without any script, and every water on
 // the farm is this one material (DecorMotion.water, pond_water).
@@ -15,9 +17,9 @@ uniform float ripple = 1.0;        // how lively it is (0: glassy)
 // A pond (PondModel): UV.x runs from its middle (0) to its shore (1). 0 for water with no shore (troughs,
 // basins): that is one depth all over.
 uniform float shore_fade = 0.0;
-uniform vec3 pale : source_color = vec3(0.60, 0.90, 0.88);     // over the shallows
-uniform vec3 mid : source_color = vec3(0.16, 0.60, 0.84);
-uniform vec3 depths : source_color = vec3(0.05, 0.27, 0.56);   // the middle of a pond
+uniform vec3 pale : source_color = vec3(0.60, 0.83, 0.78);     // over the shallows
+uniform vec3 mid : source_color = vec3(0.25, 0.60, 0.72);
+uniform vec3 depths : source_color = vec3(0.11, 0.38, 0.57);   // the middle of a pond
 uniform vec3 ice : source_color = vec3(0.80, 0.90, 0.96);
 uniform vec3 moon : source_color = vec3(0.86, 0.92, 1.0);
 uniform float basin_depth = 0.55;  // how deep water with no shore reads (0 pale .. 1 the depths)
@@ -49,7 +51,7 @@ float glints(vec2 p, float t, float share) {
 	vec2 c = floor(p * 5.0);
 	vec2 f = fract(p * 5.0) - 0.5;
 	float h = hash(c);
-	float on = smoothstep(0.75, 1.0, sin(t * 2.0 + h * 40.0)) * step(1.0 - share, h);
+	float on = smoothstep(0.6, 1.0, sin(t * 0.8 + h * 40.0)) * step(1.0 - share, h);   // (it breathes: no blink)
 	return on * smoothstep(0.16, 0.0, abs(f.x) + abs(f.y));
 }
 
@@ -64,34 +66,35 @@ void fragment() {
 	float t = TIME * (0.7 + 0.5 * wind);
 	// How deep it is here: 1 in the middle of a pond, 0 at its shore.
 	float d = shore_fade > 0.0 ? 1.0 - UV.x : basin_depth;
-	vec3 body = mix(mix(pale, mid, smoothstep(0.0, 0.38, d)), depths, smoothstep(0.35, 0.9, d));
-	// The web of light on the bed: bright where it is shallow, lost in the depths.
-	vec2 q = p * 7.0;
-	q += vec2(sin(q.y * 0.9 + t * 0.7), cos(q.x * 0.8 - t * 0.6)) * 0.9;
-	float web = pow(0.5 + 0.5 * sin(q.x + sin(q.y * 1.3 + t * 0.5)) * sin(q.y + sin(q.x * 1.2 - t * 0.4)), 4.0);
-	body += vec3(0.75, 0.95, 1.0) * web * 0.35 * (1.0 - d * 0.6) * (1.0 - dark * 0.7) * (1.0 - frozen);
+	vec3 body = mix(mix(pale, mid, smoothstep(0.0, 0.5, d)), depths, smoothstep(0.3, 1.0, d));
+	// Light drifting over it: two broad, slow swells crossing, their sizes and speeds sharing no beat (so no
+	// cycle shows), with no sharp line anywhere. A few sines a pixel, where the web took more.
+	float one = sin(p.x * 2.3 + p.y * 1.1 + t * 0.31) * sin(p.y * 2.9 - p.x * 0.7 - t * 0.23);
+	float two = sin(p.x * 4.7 - p.y * 3.1 - t * 0.41 + one * 0.8);
+	body += vec3(0.55, 0.75, 0.80) * (0.5 * one + 0.5 * two) * 0.07 * (0.6 + 0.4 * lively) * (1.0 - d * 0.5)
+		* (1.0 - dark * 0.7) * (1.0 - frozen);
 	// Rain: small rings all over it.
 	if (rain > 0.01 && frozen < 0.99) {   // (the rings cost nine looks a pixel: only while it rains)
 		body = mix(body, vec3(1.0), clamp(rings(p * 5.0, TIME), 0.0, 1.0) * 0.55 * rain * (1.0 - frozen));
 	}
-	// The bank of a pond: a thin line of foam lapping in and out.
+	// The bank of a pond: the water pales as it laps in and out, softly (a hard white line drew a border).
 	float foam = 0.0;
 	if (shore_fade > 0.0) {
-		float lap = 0.96 + 0.02 * sin(t * 1.3 + (p.x - p.y) * 7.0) * lively;
-		foam = smoothstep(lap - 0.04, lap - 0.01, UV.x) * 0.7;
+		float lap = 0.96 + 0.015 * sin(t * 0.9 + (p.x - p.y) * 5.0) * lively;
+		foam = smoothstep(lap - 0.11, lap, UV.x) * 0.36;
 	}
 	// Frozen over: pale ice, clouded in patches, a crack or two across it.
 	float cloud = 0.5 + 0.5 * sin(p.x * 3.1 + sin(p.y * 2.3) * 1.7) * sin(p.y * 2.7 + sin(p.x * 1.9));
 	float crack = smoothstep(0.03, 0.0, abs(sin(p.x * 2.1 + p.y * 3.3 + sin(p.y * 4.0) * 0.6))) * step(0.5, hash(floor(p * 1.3)));
 	vec3 sheet = mix(ice * (0.9 + 0.1 * cloud), vec3(1.0), crack * 0.6);
-	body = mix(mix(body, vec3(1.0), foam), sheet, frozen);
+	body = mix(mix(body, vec3(0.90, 0.96, 0.94), foam), sheet, frozen);
 	// What catches the light: glints by day, the moon's glitter by night.
-	float spark = glints(p, t, 0.14 + 0.3 * dark) * lively;
+	float spark = glints(p, t, 0.04 + 0.26 * dark) * lively;
 	vec2 slope = vec2(cos(p.x * 9.0 + p.y * 3.6 + t * 2.1), cos(p.y * 11.7 - p.x * 4.5 + t * 1.7)) * 0.5;
-	vec3 n = normalize(vec3(-slope.x * 0.04 * lively, 1.0, -slope.y * 0.04 * lively));
+	vec3 n = normalize(vec3(-slope.x * 0.018 * lively, 1.0, -slope.y * 0.018 * lively));
 	NORMAL = (VIEW_MATRIX * vec4(n, 0.0)).xyz;
-	ALBEDO = body + mix(vec3(0.9), moon * 1.4, dark) * spark;
-	ALPHA = mix(mix(mix(0.72, 0.97, smoothstep(0.0, 0.4, d)), 1.0, foam), 1.0, frozen);
-	ROUGHNESS = mix(0.06, 0.5, frozen);
-	SPECULAR = mix(0.9, 0.4, frozen);
+	ALBEDO = body + mix(vec3(0.45), moon * 1.1, dark) * spark;
+	ALPHA = mix(mix(mix(0.5, 0.96, smoothstep(0.0, 0.45, d)), 0.85, foam), 1.0, frozen);
+	ROUGHNESS = mix(0.2, 0.5, frozen);
+	SPECULAR = mix(0.45, 0.4, frozen);
 }

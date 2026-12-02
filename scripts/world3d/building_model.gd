@@ -19,6 +19,7 @@ const PICKET_GAP := 0.12      # between a picket fence's pickets, in tiles
 const WINDOWS := BuildingSpec.WINDOWS
 const DOOR := BuildingSpec.DOOR
 const DOOR_WALL := 0.85       # the wall height a door's own height is given for
+const DOOR_HEAD := 0.3        # the wall left above a barn door, so the eave never hangs over it (owner, 2 Dec)
 ## The features that are one building's own (`_signature`).
 const SLIDE := BuildingSpec.SLIDE
 const STORING := "storing"   # not-ui (a building type: Game.building_type)
@@ -66,18 +67,35 @@ const STILL_WATER := Color("#2999d6")   # painted water that does not move, in t
 const ROCK_BOULDERS: Array[Vector4] = [Vector4(0, 0, 0.75, 1.3), Vector4(0.55, 0.3, 0.5, 0.9),
 	Vector4(-0.5, 0.35, 0.45, 0.8), Vector4(0.1, -0.5, 0.5, 0.95), Vector4(0.15, 0.1, 0.45, 2.1)]
 const PASTELS: Array[Color] = [Color("#f4b6c9"), Color("#a9d4ef"), Color("#f6e3a1")]
-# A broken building (the starter Barn, before it is repaired): see _broken.
-const TARP := Color("#3f78b5")
+# A broken building (the starter Barn, before it is repaired) stands half mended: see _broken.
+const CANVAS := Color("#d9c8a0")   # the tarp roped over the hole in the roof
+const FADED := Color("#b9a08c")    # what a broken building's paint weathers toward,
+const FADE := 0.45                 # and how far
+const ROPE := Color("#8a6f45")
+const FRESH_WOOD := Color("#dcbf8f")   # new boards, not yet weathered
+const PAINT_CAN := Color("#9aa3aa")
 const TARP_LIFT := 0.02       # how far the tarp lies proud of the roof
 const TARP_FROM := 0.3        # and the share of the roof's length it covers, from here
 const TARP_TO := 0.72
+const TARP_HANG := 0.07       # how far past the eave it hangs, as a share of the slope
+const ROPES_AT: Array[float] = [0.28, 0.74]   # where the two ropes cross it, down the slope
+const ROPE_WIDE := 0.014
+const ROPE_PAST := 0.12       # how far past the tarp's sides a rope runs, as a share of its width
 const BOARD_GAP := 0.055      # a missing board's height
-## Missing boards: (along the wall, up the wall, length), as shares; even ones on the front, odd on the side.
+## Boards along the two walls the camera sees: (along the wall, up the wall, length), as shares; even ones on the
+## front, odd on the side. The first MENDED of them are new boards already nailed on, the rest still missing.
 const BROKEN_GAPS: Array[Vector3] = [Vector3(0.2, 0.62, 0.16), Vector3(0.7, 0.55, 0.2), Vector3(0.8, 0.3, 0.12),
 	Vector3(0.4, 0.78, 0.18), Vector3(0.66, 0.72, 0.1)]
-const LOOSE_TILT := 0.5       # radians a loose board hangs askew
-const DOOR_AJAR := 0.35       # radians a broken door hangs open
-const DOOR_SAG := 0.06        # and leans
+const MENDED := 3
+const LADDER_AT := 0.64       # along the side wall, as a share
+const LADDER_OUT := 0.24      # how far from the wall its feet stand
+const LADDER_WIDE := 0.15
+const LADDER_RAIL := 0.016
+const RUNG_EVERY := 0.14
+const PLANK := Vector3(0.38, 0.018, 0.046)   # a board of the stack by the front: long, thick, wide
+const STACK_AT := 0.14        # along the front wall, as a share
+const STACK_OUT := 0.2        # and out from it
+const DOOR_AJAR := 0.2        # radians a door waiting for its repair stands open
 # A building site's stages, as shares of the materials put in (see build_site).
 const SITE_FOOTING := 0.08
 const SITE_FLOOR := 0.25
@@ -208,8 +226,11 @@ static func _assemble(it: Dictionary, fp: Vector2i, level: int, active: bool, br
 	for f: Dictionary in s.get("features", []):
 		if f.get("type") == "stilts":
 			lift = float(f.get("h", 0.2))
-	# (a level's spec can repaint the walls: the Barn's first looks are bare planks, then red)
+	# (a level's spec can repaint the walls; the Barn is red from its first level, owner, 2 Dec: its look
+	# "completely changed" at the top)
 	var wall_col := Color.html(str(s.get("color", it.get("color", "#c0392b"))))
+	if broken:   # (the same barn, its paint gone pale: it is the red Barn again once mended)
+		wall_col = wall_col.lerp(FADED, FADE)
 	var ctx := {"root": root, "fw": fw, "fd": fd, "centre": centre, "bw": bw, "bd": bd, "bh": bh, "lift": lift,
 		"wall": wall_col, "spec": s, "it": it, "active": active, "fill": fill,
 		"harvesting": str(it.get("type", "")) == HARVESTING, "level": level}
@@ -248,16 +269,19 @@ static func show_state(model: Node3D, working: bool, fill := 0) -> void:
 	AssetRegistry.apply_state(model, {"working": working, "fill": fill})
 
 
-## FarmVille's starter Barn before it is repaired: a blue tarp over part of the roof on the side you see, boards
-## missing from the walls (dark gaps), a loose board hanging askew, its doors sagging ajar, and planks lying by
-## the wall. It reads as broken at a glance and as the same barn once fixed.
+## A broken building, half mended (the starter Barn before its repair; owner, 2 Dec: "I really hate how the
+## broken barn looks", and picked mid-repair of three): a canvas tarp roped over the hole in the roof, new
+## pale boards nailed over some gaps and others still open, a ladder against the side wall, a stack of new
+## boards and a can of paint by the front, the doors a little open. It asks to be finished, and is the same
+## barn once it is (the bright blue tarp and the hanging board before it read as a fault in the drawing).
 static func _broken(ctx: Dictionary) -> void:
 	var root: Node3D = ctx["root"]
 	var lo: Vector3 = ctx["lo"]
 	var hi: Vector3 = ctx["hi"]
 	var r: Dictionary = (ctx["spec"] as Dictionary)["roof"]
 	var kind := str(r.get("type", "gable"))
-	var tarp := ModelKit.paint(TARP)
+	var canvas := ModelKit.paint(CANVAS)
+	var rope := ModelKit.paint(ROPE)
 	var mid := (lo + hi) / 2.0
 	if kind in ["gable", "gambrel"] and (ctx["spec"] as Dictionary).get("upper", {}).is_empty():
 		var rise := float(r.get("pitch", 0.7)) * minf(hi.x - lo.x, hi.z - lo.z) / 2.0
@@ -273,43 +297,71 @@ static func _broken(ctx: Dictionary) -> void:
 			var b: Vector3 = q[0].lerp(q[1], TARP_TO) + lift
 			var c: Vector3 = q[3].lerp(q[2], TARP_TO) + lift
 			var d: Vector3 = q[3].lerp(q[2], TARP_FROM) + lift
-			ModelKit.faces(root, [[a, b, c, d]], centre - out, tarp)
+			# It hangs a little past the lower of its two ends, as a sheet thrown over a roof does.
+			if c.y < b.y:
+				c += (c - b) * TARP_HANG
+				d += (d - a) * TARP_HANG
+			else:
+				b += (b - c) * TARP_HANG
+				a += (a - d) * TARP_HANG
+			ModelKit.faces(root, [[a, b, c, d]], centre - out, canvas)
+			for at: float in ROPES_AT:
+				var from := a.lerp(d, at)
+				var to := b.lerp(c, at)
+				var past := (to - from) * ROPE_PAST
+				var wide := (d - a).normalized() * ROPE_WIDE
+				var proud := out * TARP_LIFT * 0.5
+				ModelKit.faces(root, [[from - past - wide + proud, to + past - wide + proud,
+					to + past + wide + proud, from - past + wide + proud]], centre - out, rope)
 	else:
 		var top := float(ctx.get("top", hi.y))
 		ModelKit.box(root, Vector3(mid.x - 0.2, top, mid.z - 0.15), Vector3(mid.x + 0.15, top + 0.02, mid.z + 0.2),
-			tarp)
-	# Gaps where boards are missing, on the two walls the camera sees (+z front, +x side).
+			canvas)
+	# Boards on the two walls the camera sees (+z front, +x side): new ones nailed on, and gaps still to mend.
 	var gap := ModelKit.paint(DARK)
+	var fresh := ModelKit.surface(FRESH_WOOD, "boards")
 	var h := hi.y - lo.y
 	for k in BROKEN_GAPS.size():
 		var g: Vector3 = BROKEN_GAPS[k]   # (along the wall, up the wall, length) as shares
+		var mat: Material = fresh if k < MENDED else gap
+		var proud := 0.012 if k < MENDED else 0.006
 		if k % 2 == 0:
 			var x := lerpf(lo.x, hi.x, g.x)
 			var y := lo.y + h * g.y
-			ModelKit.box(root, Vector3(x - g.z * 0.5, y, hi.z), Vector3(x + g.z * 0.5, y + BOARD_GAP, hi.z + 0.006),
-				gap)
+			ModelKit.box(root, Vector3(x - g.z * 0.5, y, hi.z), Vector3(x + g.z * 0.5, y + BOARD_GAP, hi.z + proud),
+				mat)
 		else:
 			var z := lerpf(lo.z, hi.z, g.x)
 			var y2 := lo.y + h * g.y
-			ModelKit.box(root, Vector3(hi.x, y2, z - g.z * 0.5), Vector3(hi.x + 0.006, y2 + BOARD_GAP, z + g.z * 0.5),
-				gap)
-	# A loose board hanging askew on the side wall, and two lying by the front.
-	var board := ModelKit.surface(WOOD, "boards")
-	var loose := ModelKit.box(root, Vector3(-0.17, -0.02, -0.004), Vector3(0.17, 0.02, 0.004), board)
-	if loose != null:
-		loose.position = Vector3(hi.x + 0.012, lo.y + h * 0.42, lerpf(lo.z, hi.z, 0.3))
-		loose.rotation = Vector3(0.0, PI / 2.0, 0.0)
-		loose.rotate_object_local(Vector3(0, 0, 1), LOOSE_TILT)
-	for k in 2:
-		var plank := ModelKit.box(root, Vector3(-0.18, 0, -0.025), Vector3(0.18, 0.018, 0.025), board)
-		if plank != null:
-			plank.position = Vector3(lerpf(lo.x, hi.x, 0.18 + 0.12 * k), 0.0, hi.z + 0.16 + 0.05 * k)
-			plank.rotation.y = 0.25 - 0.5 * k
-	# The doors sag ajar on their hinges.
+			ModelKit.box(root, Vector3(hi.x, y2, z - g.z * 0.5), Vector3(hi.x + proud, y2 + BOARD_GAP, z + g.z * 0.5),
+				mat)
+	# A ladder against the side wall, up to the eave.
+	var ladder := Node3D.new()
+	root.add_child(ladder)
+	var reach := Vector2(LADDER_OUT, h).length()
+	for side: float in [-0.5, 0.5]:
+		ModelKit.box(ladder, Vector3(-LADDER_RAIL * 0.5, 0.0, side * LADDER_WIDE - LADDER_RAIL * 0.5),
+			Vector3(LADDER_RAIL * 0.5, reach, side * LADDER_WIDE + LADDER_RAIL * 0.5), fresh)
+	var up := RUNG_EVERY
+	while up < reach - RUNG_EVERY * 0.5:
+		ModelKit.box(ladder, Vector3(-LADDER_RAIL * 0.4, up, -LADDER_WIDE * 0.5),
+			Vector3(LADDER_RAIL * 0.4, up + LADDER_RAIL, LADDER_WIDE * 0.5), fresh)
+		up += RUNG_EVERY
+	ladder.position = Vector3(hi.x + LADDER_OUT, lo.y, lerpf(lo.z, hi.z, LADDER_AT))
+	ladder.rotation.z = atan2(LADDER_OUT, h)
+	# New boards stacked by the front, three and then two, and a can of paint beside them.
+	var stack := Vector3(lerpf(lo.x, hi.x, STACK_AT), 0.0, hi.z + STACK_OUT)
+	for k in 5:
+		var layer := 0 if k < 3 else 1
+		var across := (float(k) - 1.0 if layer == 0 else float(k) - 3.5) * (PLANK.z + 0.008)
+		var at := stack + Vector3(0.0, layer * (PLANK.y + 0.002), across)
+		ModelKit.box(root, at - Vector3(PLANK.x * 0.5, 0.0, PLANK.z * 0.5),
+			at + Vector3(PLANK.x * 0.5, PLANK.y, PLANK.z * 0.5), fresh)
+	ModelKit.cylinder(root, stack + Vector3(PLANK.x * 0.5 + 0.07, 0.0, 0.0), 0.035, 0.07, ModelKit.paint(PAINT_CAN))
+	# The doors stand a little open.
 	for hinge in root.get_children():
 		if hinge is Node3D and hinge.has_meta(DOOR):
-			var swing := float(hinge.get_meta(DOOR))
-			(hinge as Node3D).rotation = Vector3(0.0, swing * DOOR_AJAR, -swing * DOOR_SAG)
+			(hinge as Node3D).rotation.y = float(hinge.get_meta(DOOR)) * DOOR_AJAR
 
 
 ## A building going up (FarmVille's frame), at `progress` 0..1, the share of its materials put in. It
@@ -677,6 +729,8 @@ static func _door(ctx: Dictionary, trim: Color) -> void:
 	var w := float(d.get("w", 0.28)) * bw / 0.7
 	# A barn's big doors grow with its walls (up to half again); a house door stays a house door.
 	var h := float(d.get("h", 0.55)) * (clampf((hi.y - lo.y) / DOOR_WALL, 1.0, 1.5) if style == "barn" else 1.0)
+	if style == "barn":
+		h = minf(h, hi.y - lo.y - DOOR_HEAD)
 	var x := (lo.x + hi.x) / 2.0
 	var z := hi.z
 	var y0 := lo.y + (PLINTH if lo.y <= 0.0 else 0.0)

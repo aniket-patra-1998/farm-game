@@ -300,7 +300,8 @@ static func sprays(shine := 0.0, sway := 0.0) -> ShaderMaterial:
 ## Makes every painted part under `root` bend in the wind by `amount` (paint3d's sway, by height above
 ## the model's foot), keeping each part's colour and shine. Applied before baking, the parts still merge
 ## into one draw (they share the swaying white twin).
-static func sway_all(root: Node, amount: float) -> void:
+## `solid` false leaves the painted solid parts still (a tree: its leaves and fruit move, its trunk stands).
+static func sway_all(root: Node, amount: float, solid := true) -> void:
 	if root is MeshInstance3D:
 		var mi := root as MeshInstance3D
 		var m := mi.material_override as ShaderMaterial
@@ -315,13 +316,13 @@ static func sway_all(root: Node, amount: float) -> void:
 		elif m != null and m.shader != null and m.shader.resource_path == FRUIT_SHADER:
 			var fruit = m.get_shader_parameter("albedo")
 			mi.material_override = fruit_paint(fruit if fruit is Color else Color(fruit.x, fruit.y, fruit.z), amount)
-		elif m != null and m.shader != null and m.shader.resource_path == PAINT_SHADER:
+		elif solid and m != null and m.shader != null and m.shader.resource_path == PAINT_SHADER:
 			var rough := float(m.get_shader_parameter("roughness"))
 			var col = m.get_shader_parameter("albedo")
 			mi.material_override = paint(col if col is Color else Color(col.x, col.y, col.z),
 				(1.0 - rough) / 0.6, amount)
 	for c in root.get_children():
-		sway_all(c, amount)
+		sway_all(c, amount, solid)
 
 
 ## A wall or roof surface with a pattern (see shaders/wall3d.gdshader): boards, logs, stone, plaster,

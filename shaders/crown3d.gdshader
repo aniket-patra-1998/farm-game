@@ -11,6 +11,7 @@ uniform float specular = 0.1;
 uniform float ground_ao = 0.32;
 uniform float ao_reach = 0.22;
 uniform float sway = 0.0;
+uniform float rustle = 0.22;      // how much of the sway each leaf adds of its own, on its own beat
 uniform float curve = 2.2;        // the painted tones are screen colours: this brings them to the light's own scale
 uniform float depth = 0.56;       // ..and this much of that is the leaf's colour in full sun
 uniform float flat_light = 0.75;  // how far every leaf's facing is turned towards the sky: painted, not modelled
@@ -38,6 +39,9 @@ void vertex() {
 		float bend = max(VERTEX.y, 0.0) * max(VERTEX.y, 0.0) * sway * (0.4 + wind);
 		VERTEX.x += sin(beat) * bend;
 		VERTEX.z += cos(beat * 0.8) * bend * 0.6;
+		// Each leaf stirs a little by itself, so a crown shivers in a breeze and no two trees move as one.
+		float own = dot(VERTEX, vec3(23.0, 17.0, 29.0));
+		VERTEX.xy += vec2(sin(beat * 2.3 + own), cos(beat * 1.9 + own * 1.3)) * sway * rustle * (0.4 + wind);
 	}
 	height = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
 	its_own = finish_own(MODEL_MATRIX[3].xyz);

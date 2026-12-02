@@ -5,6 +5,7 @@ extends PlaceableDef
 ## everything: ItemDef.buy_xp, 1 per economy.coins_per_buy_xp coins.)
 
 const STARTER_SCENERY := ["farmhouse", "mailbox", "farm_stand"]  ## drawn by id, not shape
+const PATH_SHAPE := "path"   ## dirt, brick and stone paths (data/linking.json's group of the same name)
 const OPENS := {"mailbox": "inbox"}   ## a tap on these opens a panel of the interface (FarmHud.show_panel)
 
 
@@ -25,6 +26,11 @@ func is_landmark() -> bool:
 
 
 ## Whether its pieces join their neighbours (see Linking): they turn themselves, so the player doesn't.
+## Whether the farmer walks over it: a path is ground to walk on, not a thing to walk round.
+func walked_on() -> bool:
+	return str(data.get("shape", "")) == PATH_SHAPE
+
+
 func joins() -> bool:
 	return not Linking.group_of_shape(str(data.get("shape", ""))).is_empty()
 

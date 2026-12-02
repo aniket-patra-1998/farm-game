@@ -51,7 +51,9 @@ func _gap(s: String) -> void:
 
 func test_669_a_player_who_only_follows_the_arrow_finishes_the_guided_start() -> void:
 	Game.saving_enabled = false
+	Game.starter_scenery = true   # (the farm a new player really sees: its lane, rail and yard)
 	Game.reset_game()
+	Game.starter_scenery = false
 	Game.player.introduced = true   # (the first screen is its own test, hud_goals_test: here the guide from there)
 	var main := MAIN_SCENE.instantiate()
 	add_child(main)

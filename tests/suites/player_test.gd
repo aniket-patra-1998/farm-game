@@ -151,3 +151,28 @@ func test_120_one_search_finds_the_nearest_side_and_the_grid_follows_every_move(
 	_check(not p._walkable().is_point_solid(Vector2i(2, 2)), "its old tile is free again")
 	_check(p._walkable().is_point_solid(Vector2i(to.y, to.x)), "its new tile is solid")
 	_done(g)
+
+
+## A path is ground to walk on (owner, 2 Dec: a new farm has a lane from the farmhouse to the Barn): the farmer
+## crosses a line of path pieces straight, where the same line of hay bales (test 118) sends them round its end.
+func test_678_the_farmer_walks_over_a_path() -> void:
+	var g := _farm()
+	g.coins = 100000
+	g.farm_size = GameState.MAX_SIZE
+	var p := g.player
+	p.pos = Vector2(20.5, 20.5)
+	for r in range(17, 24):
+		_check(g.buy_and_place("dirt_path", r, 22), "a path piece at row %d" % r)
+	p.enqueue({"kind": "plow", "plot": g.index_of(20, 24)})
+	var walked := 0.0
+	var crossed := false
+	while p.queue.size() > 0 and walked < 20.0:
+		p.advance(0.05)
+		walked += 0.05
+		if int(p.pos.x) == 22 and int(p.pos.y) >= 17 and int(p.pos.y) < 24:
+			crossed = true
+	_eq(g.field.phase(g.index_of(20, 24)), GameState.Phase.PLOWED, "the plot beyond the path is plowed")
+	_check(crossed, "by walking over the path")
+	_check(walked < 6.0 / PlayerSystem.WALK_SPEED + PlayerSystem.ACTION_SECONDS, "the short way (%.1f s)" % walked)
+	_done(g)
+

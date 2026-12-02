@@ -110,6 +110,10 @@ History only: read a section when its subject comes up (grep), never the whole f
 - Open: a crown is never made simpler from far (its sprays would vanish), so a far zoom draws every triangle;
   two looks a tree instead of four would halve the files;
   crops and flowers are painted cards now (see above), so the finish has nothing left to do there.
+# Handoff notes, older (moved out of docs/NEXT.md word for word)
+
+Grep it; never read it whole. The design doc these notes speak of: "Farm game: buildings, end to end"
+(https://claude.ai/artifact/BCxz5VHsfe6G7dSQnHLWsf).
 
 ## Decided (in the design doc)
 FarmVille footprints (with a save migration), FarmVille limits, the 5 planned buildings
