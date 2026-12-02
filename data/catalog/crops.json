@@ -18,6 +18,11 @@
           "grow_seconds": 14400,
           "sell_price": 35,
           "xp": 1,
+          "mastery_steps": [
+            500,
+            1000,
+            3750
+          ],
           "shape": "berry",
           "color": "#e2453c"
         },
@@ -41,6 +46,11 @@
           "grow_seconds": 7200,
           "sell_price": 46,
           "xp": 0,
+          "mastery_steps": [
+            1500,
+            3000,
+            4500
+          ],
           "shape": "berry",
           "color": "#d6336c"
         },
@@ -52,6 +62,11 @@
           "grow_seconds": 14400,
           "sell_price": 91,
           "xp": 1,
+          "mastery_steps": [
+            1000,
+            2000,
+            3000
+          ],
           "shape": "berry",
           "color": "#3d5bd9"
         },
@@ -63,6 +78,11 @@
           "grow_seconds": 36000,
           "sell_price": 98,
           "xp": 1,
+          "mastery_steps": [
+            450,
+            650,
+            2900
+          ],
           "shape": "berry",
           "color": "#a3122e"
         },
@@ -74,6 +94,11 @@
           "seed_cost": 75,
           "sell_price": 117,
           "xp": 1,
+          "mastery_steps": [
+            1200,
+            2400,
+            3600
+          ],
           "shape": "berry",
           "color": "#3a2340"
         },
@@ -85,6 +110,11 @@
           "seed_cost": 195,
           "sell_price": 270,
           "xp": 2,
+          "mastery_steps": [
+            825,
+            825,
+            4125
+          ],
           "shape": "berry",
           "color": "#4a2a5a"
         }
@@ -102,6 +132,11 @@
           "grow_seconds": 43200,
           "sell_price": 63,
           "xp": 1,
+          "mastery_steps": [
+            500,
+            1000,
+            1500
+          ],
           "shape": "grain",
           "color": "#e8c04a"
         },
@@ -113,6 +148,11 @@
           "grow_seconds": 259200,
           "sell_price": 380,
           "xp": 2,
+          "mastery_steps": [
+            200,
+            400,
+            600
+          ],
           "shape": "stalk",
           "color": "#f4d03f"
         },
@@ -124,6 +164,11 @@
           "grow_seconds": 43200,
           "sell_price": 96,
           "xp": 1,
+          "mastery_steps": [
+            400,
+            400,
+            2000
+          ],
           "shape": "grain",
           "color": "#d9d38a"
         },
@@ -135,6 +180,11 @@
           "seed_cost": 140,
           "sell_price": 290,
           "xp": 2,
+          "mastery_steps": [
+            900,
+            1800,
+            2700
+          ],
           "shape": "grain",
           "color": "#c9a25a"
         },
@@ -146,6 +196,11 @@
           "seed_cost": 180,
           "sell_price": 449,
           "xp": 2,
+          "mastery_steps": [
+            250,
+            500,
+            750
+          ],
           "shape": "grain",
           "color": "#b0562e"
         },
@@ -157,6 +212,11 @@
           "seed_cost": 225,
           "sell_price": 310,
           "xp": 1,
+          "mastery_steps": [
+            1850,
+            3700,
+            5550
+          ],
           "shape": "grain",
           "color": "#d8c08a"
         },
@@ -168,6 +228,11 @@
           "seed_cost": 280,
           "sell_price": 370,
           "xp": 1,
+          "mastery_steps": [
+            1500,
+            3000,
+            4500
+          ],
           "shape": "stalk",
           "color": "#e8dcb0"
         },
@@ -179,6 +244,11 @@
           "seed_cost": 220,
           "sell_price": 350,
           "xp": 2,
+          "mastery_steps": [
+            1200,
+            2400,
+            3600
+          ],
           "shape": "spike",
           "color": "#a8304a"
         }
@@ -197,6 +267,11 @@
           "grow_seconds": 86400,
           "sell_price": 63,
           "xp": 2,
+          "mastery_steps": [
+            300,
+            600,
+            900
+          ],
           "shape": "grain",
           "color": "#9cbf4f"
         },
@@ -208,6 +283,11 @@
           "grow_seconds": 57600,
           "sell_price": 78,
           "xp": 1,
+          "mastery_steps": [
+            275,
+            550,
+            825
+          ],
           "shape": "root",
           "color": "#c9a16b"
         },
@@ -219,6 +299,11 @@
           "seed_cost": 190,
           "sell_price": 381,
           "xp": 3,
+          "mastery_steps": [
+            600,
+            1200,
+            1800
+          ],
           "shape": "fruit",
           "color": "#6ab04c"
         },
@@ -230,6 +315,11 @@
           "seed_cost": 210,
           "sell_price": 300,
           "xp": 3,
+          "mastery_steps": [
+            525,
+            1050,
+            1575
+          ],
           "shape": "fruit",
           "color": "#7a3a8a"
         },
@@ -241,6 +331,11 @@
           "seed_cost": 120,
           "sell_price": 243,
           "xp": 1,
+          "mastery_steps": [
+            350,
+            700,
+            1050
+          ],
           "shape": "berry",
           "color": "#8a2a1a"
         },
@@ -253,7 +348,12 @@
           "seed_cost": 80,
           "sell_price": 210,
           "grow_seconds": 72000,
-          "xp": 2
+          "xp": 2,
+          "mastery_steps": [
+            400,
+            800,
+            1200
+          ]
         }
       ]
     },
@@ -270,6 +370,11 @@
           "grow_seconds": 86400,
           "sell_price": 315,
           "xp": 2,
+          "mastery_steps": [
+            575,
+            1150,
+            1725
+          ],
           "shape": "flower",
           "color": "#f7c51e",
           "flower": true
@@ -282,6 +387,11 @@
           "grow_seconds": 36000,
           "sell_price": 75,
           "xp": 1,
+          "mastery_steps": [
+            450,
+            900,
+            1350
+          ],
           "shape": "spike",
           "color": "#b58ad6",
           "flower": true
@@ -294,6 +404,11 @@
           "grow_seconds": 172800,
           "sell_price": 135,
           "xp": 2,
+          "mastery_steps": [
+            200,
+            400,
+            600
+          ],
           "shape": "flower",
           "color": "#f7d23e",
           "flower": true
@@ -306,6 +421,11 @@
           "grow_seconds": 43200,
           "sell_price": 123,
           "xp": 1,
+          "mastery_steps": [
+            500,
+            1000,
+            1500
+          ],
           "shape": "flower",
           "color": "#5b8def",
           "flower": true
@@ -318,6 +438,11 @@
           "grow_seconds": 86400,
           "sell_price": 159,
           "xp": 2,
+          "mastery_steps": [
+            500,
+            1000,
+            1500
+          ],
           "shape": "flower",
           "color": "#d62839",
           "flower": true
@@ -330,6 +455,11 @@
           "grow_seconds": 172800,
           "sell_price": 384,
           "xp": 2,
+          "mastery_steps": [
+            450,
+            338,
+            590
+          ],
           "shape": "spike",
           "color": "#9b7fd4",
           "flower": true
@@ -342,6 +472,11 @@
           "seed_cost": 200,
           "sell_price": 260,
           "xp": 1,
+          "mastery_steps": [
+            1600,
+            3200,
+            4800
+          ],
           "shape": "spike",
           "color": "#e85a8a",
           "flower": true
@@ -354,6 +489,11 @@
           "seed_cost": 195,
           "sell_price": 369,
           "xp": 2,
+          "mastery_steps": [
+            500,
+            1000,
+            1500
+          ],
           "shape": "flower",
           "color": "#f8f0e0",
           "flower": true
@@ -366,6 +506,11 @@
           "seed_cost": 200,
           "sell_price": 238,
           "xp": 1,
+          "mastery_steps": [
+            750,
+            1500,
+            2250
+          ],
           "shape": "flower",
           "color": "#7a3aa0",
           "flower": true
@@ -378,6 +523,11 @@
           "seed_cost": 340,
           "sell_price": 380,
           "xp": 1,
+          "mastery_steps": [
+            2200,
+            4400,
+            6600
+          ],
           "shape": "flower",
           "color": "#6a7ae0",
           "flower": true
@@ -390,6 +540,11 @@
           "seed_cost": 400,
           "sell_price": 520,
           "xp": 2,
+          "mastery_steps": [
+            600,
+            1200,
+            1800
+          ],
           "shape": "flower",
           "color": "#5a4ac0",
           "flower": true
@@ -402,6 +557,11 @@
           "seed_cost": 410,
           "sell_price": 590,
           "xp": 2,
+          "mastery_steps": [
+            720,
+            1440,
+            2160
+          ],
           "shape": "flower",
           "color": "#f2902a",
           "flower": true
@@ -414,6 +574,11 @@
           "seed_cost": 620,
           "sell_price": 777,
           "xp": 3,
+          "mastery_steps": [
+            900,
+            1800,
+            2700
+          ],
           "shape": "flower",
           "color": "#f8f8f2",
           "flower": true
@@ -426,6 +591,11 @@
           "seed_cost": 725,
           "sell_price": 900,
           "xp": 2,
+          "mastery_steps": [
+            1100,
+            2200,
+            3300
+          ],
           "shape": "flower",
           "color": "#6aa8e8",
           "flower": true
@@ -438,6 +608,11 @@
           "seed_cost": 120,
           "sell_price": 254,
           "xp": 2,
+          "mastery_steps": [
+            450,
+            338,
+            590
+          ],
           "shape": "flower",
           "color": "#f29ab8",
           "flower": true
@@ -457,6 +632,11 @@
           "grow_seconds": 259200,
           "sell_price": 345,
           "xp": 2,
+          "mastery_steps": [
+            150,
+            300,
+            450
+          ],
           "shape": "root",
           "color": "#c9a16b"
         },
@@ -468,6 +648,11 @@
           "grow_seconds": 43200,
           "sell_price": 200,
           "xp": 1,
+          "mastery_steps": [
+            500,
+            1000,
+            1500
+          ],
           "shape": "root",
           "color": "#f28a2e"
         },
@@ -479,6 +664,11 @@
           "seed_cost": 170,
           "sell_price": 275,
           "xp": 1,
+          "mastery_steps": [
+            825,
+            825,
+            4125
+          ],
           "shape": "root",
           "color": "#d8b070"
         },
@@ -490,6 +680,11 @@
           "seed_cost": 170,
           "sell_price": 320,
           "xp": 2,
+          "mastery_steps": [
+            650,
+            1300,
+            1950
+          ],
           "shape": "root",
           "color": "#c8a060"
         },
@@ -501,6 +696,11 @@
           "seed_cost": 110,
           "sell_price": 210,
           "xp": 1,
+          "mastery_steps": [
+            1400,
+            2800,
+            4200
+          ],
           "shape": "root",
           "color": "#a04ab0"
         }
@@ -519,6 +719,11 @@
           "grow_seconds": 28800,
           "sell_price": 68,
           "xp": 1,
+          "mastery_steps": [
+            500,
+            1000,
+            1500
+          ],
           "shape": "gourd",
           "color": "#ef8a22"
         },
@@ -530,6 +735,11 @@
           "grow_seconds": 172800,
           "sell_price": 121,
           "xp": 2,
+          "mastery_steps": [
+            200,
+            400,
+            600
+          ],
           "shape": "gourd",
           "color": "#f2c94c"
         },
@@ -541,6 +751,11 @@
           "grow_seconds": 345600,
           "sell_price": 348,
           "xp": 2,
+          "mastery_steps": [
+            150,
+            300,
+            450
+          ],
           "shape": "gourd",
           "color": "#3f8f3a"
         },
@@ -552,6 +767,11 @@
           "seed_cost": 120,
           "sell_price": 220,
           "xp": 2,
+          "mastery_steps": [
+            550,
+            1100,
+            1650
+          ],
           "shape": "gourd",
           "color": "#3a7a3a"
         },
@@ -563,6 +783,11 @@
           "seed_cost": 205,
           "sell_price": 528,
           "xp": 2,
+          "mastery_steps": [
+            150,
+            300,
+            450
+          ],
           "shape": "gourd",
           "color": "#f2d040"
         },
@@ -574,6 +799,11 @@
           "seed_cost": 175,
           "sell_price": 258,
           "xp": 1,
+          "mastery_steps": [
+            1000,
+            2000,
+            3000
+          ],
           "shape": "gourd",
           "color": "#2f4a2a"
         },
@@ -585,6 +815,11 @@
           "seed_cost": 410,
           "sell_price": 590,
           "xp": 2,
+          "mastery_steps": [
+            700,
+            1400,
+            2100
+          ],
           "shape": "gourd",
           "color": "#4a8a3a"
         },
@@ -596,6 +831,11 @@
           "seed_cost": 355,
           "sell_price": 435,
           "xp": 1,
+          "mastery_steps": [
+            2000,
+            4000,
+            6000
+          ],
           "shape": "gourd",
           "color": "#e8a040"
         },
@@ -607,6 +847,11 @@
           "seed_cost": 290,
           "sell_price": 450,
           "xp": 2,
+          "mastery_steps": [
+            820,
+            1640,
+            2460
+          ],
           "shape": "fruit",
           "color": "#4a8a3a"
         },
@@ -618,6 +863,11 @@
           "seed_cost": 65,
           "sell_price": 160,
           "xp": 1,
+          "mastery_steps": [
+            350,
+            700,
+            1050
+          ],
           "shape": "gourd",
           "color": "#e8d870"
         }
@@ -636,6 +886,11 @@
           "grow_seconds": 28800,
           "sell_price": 173,
           "xp": 1,
+          "mastery_steps": [
+            750,
+            1500,
+            2250
+          ],
           "shape": "fruit",
           "color": "#e0392f"
         },
@@ -646,6 +901,11 @@
           "grow_seconds": 172800,
           "sell_price": 88,
           "xp": 2,
+          "mastery_steps": [
+            200,
+            400,
+            600
+          ],
           "shape": "fruit",
           "color": "#6a3d9a"
         },
@@ -657,6 +917,11 @@
           "grow_seconds": 172800,
           "sell_price": 198,
           "xp": 2,
+          "mastery_steps": [
+            350,
+            270,
+            455
+          ],
           "shape": "fruit",
           "color": "#e53935"
         },
@@ -668,6 +933,11 @@
           "grow_seconds": 50400,
           "sell_price": 95,
           "xp": 2,
+          "mastery_steps": [
+            300,
+            600,
+            900
+          ],
           "shape": "leafy",
           "color": "#3f9b3a"
         },
@@ -679,6 +949,11 @@
           "grow_seconds": 345600,
           "sell_price": 204,
           "xp": 2,
+          "mastery_steps": [
+            125,
+            250,
+            375
+          ],
           "shape": "leafy",
           "color": "#7aa66a"
         },
@@ -690,6 +965,11 @@
           "seed_cost": 80,
           "sell_price": 136,
           "xp": 1,
+          "mastery_steps": [
+            1200,
+            2400,
+            9000
+          ],
           "shape": "fruit",
           "color": "#d8301a"
         },
@@ -701,6 +981,11 @@
           "seed_cost": 140,
           "sell_price": 388,
           "xp": 2,
+          "mastery_steps": [
+            500,
+            375,
+            665
+          ],
           "shape": "leafy",
           "color": "#9ac870"
         },
@@ -712,6 +997,11 @@
           "seed_cost": 200,
           "sell_price": 473,
           "xp": 2,
+          "mastery_steps": [
+            550,
+            1100,
+            1650
+          ],
           "shape": "leafy",
           "color": "#3a7a3a"
         },
@@ -723,6 +1013,11 @@
           "seed_cost": 220,
           "sell_price": 357,
           "xp": 2,
+          "mastery_steps": [
+            825,
+            825,
+            4125
+          ],
           "shape": "spike",
           "color": "#6a9a4a"
         },
@@ -735,7 +1030,12 @@
           "seed_cost": 70,
           "sell_price": 162,
           "grow_seconds": 86400,
-          "xp": 2
+          "xp": 2,
+          "mastery_steps": [
+            425,
+            850,
+            1275
+          ]
         },
         {
           "id": "rhubarb",
@@ -746,7 +1046,12 @@
           "seed_cost": 65,
           "sell_price": 150,
           "grow_seconds": 57600,
-          "xp": 1
+          "xp": 1,
+          "mastery_steps": [
+            480,
+            960,
+            1440
+          ]
         }
       ]
     },
@@ -763,6 +1068,11 @@
           "grow_seconds": 28800,
           "sell_price": 239,
           "xp": 1,
+          "mastery_steps": [
+            1300,
+            1300,
+            8400
+          ],
           "shape": "stalk",
           "color": "#9ccc65"
         },
@@ -774,6 +1084,11 @@
           "grow_seconds": 172800,
           "sell_price": 242,
           "xp": 2,
+          "mastery_steps": [
+            425,
+            325,
+            550
+          ],
           "shape": "gourd",
           "color": "#e8b923"
         },
@@ -785,6 +1100,11 @@
           "grow_seconds": 86400,
           "sell_price": 270,
           "xp": 2,
+          "mastery_steps": [
+            425,
+            850,
+            1275
+          ],
           "shape": "berry",
           "color": "#6b2f8a"
         },
@@ -796,6 +1116,11 @@
           "seed_cost": 245,
           "sell_price": 360,
           "xp": 2,
+          "mastery_steps": [
+            1200,
+            2400,
+            3600
+          ],
           "shape": "berry",
           "color": "#c8d88a"
         }
@@ -814,6 +1139,11 @@
           "grow_seconds": 259200,
           "sell_price": 207,
           "xp": 2,
+          "mastery_steps": [
+            150,
+            300,
+            450
+          ],
           "shape": "fluff",
           "color": "#f5f5f0"
         },
@@ -825,6 +1155,11 @@
           "seed_cost": 420,
           "sell_price": 550,
           "xp": 2,
+          "mastery_steps": [
+            1200,
+            2400,
+            3600
+          ],
           "shape": "stalk",
           "color": "#7aaa4a"
         }
@@ -843,6 +1178,11 @@
           "seed_cost": 105,
           "sell_price": 191,
           "xp": 1,
+          "mastery_steps": [
+            750,
+            1500,
+            2250
+          ],
           "shape": "leafy",
           "color": "#4a8a3a"
         },
@@ -854,6 +1194,11 @@
           "seed_cost": 300,
           "sell_price": 400,
           "xp": 1,
+          "mastery_steps": [
+            1200,
+            2400,
+            3600
+          ],
           "shape": "leafy",
           "color": "#3a9a3a"
         },
@@ -865,6 +1210,11 @@
           "seed_cost": 230,
           "sell_price": 290,
           "xp": 1,
+          "mastery_steps": [
+            2200,
+            4400,
+            6600
+          ],
           "shape": "leafy",
           "color": "#8ac04a"
         },
@@ -876,6 +1226,11 @@
           "seed_cost": 365,
           "sell_price": 450,
           "xp": 1,
+          "mastery_steps": [
+            1500,
+            3000,
+            4500
+          ],
           "shape": "flower",
           "color": "#8a4ac0",
           "flower": true
@@ -888,6 +1243,11 @@
           "seed_cost": 325,
           "sell_price": 368,
           "xp": 1,
+          "mastery_steps": [
+            2500,
+            5000,
+            7500
+          ],
           "shape": "leafy",
           "color": "#4aa04a"
         },
@@ -899,6 +1259,11 @@
           "seed_cost": 50,
           "sell_price": 85,
           "xp": 1,
+          "mastery_steps": [
+            800,
+            1600,
+            2400
+          ],
           "shape": "spike",
           "color": "#6aa86a"
         }

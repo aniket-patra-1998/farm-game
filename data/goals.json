@@ -20,7 +20,7 @@
       {"say": "GOAL_SAY_WELCOME_DECOR", "learn": "GUIDE_LEARN_DECOR", "spot": true, "tasks": [{"do": "take_out", "what": "hay_bale", "n": 1}], "reward": {"coins": 20, "xp": 10}},
       {"say": "GOAL_SAY_WELCOME_MOVE", "learn": "GUIDE_LEARN_MOVE", "spot": true, "tasks": [{"do": "move", "what": "hay_bale", "n": 1}], "reward": {"xp": 10, "box": "mystery_box"}},
       {"say": "GOAL_SAY_WELCOME_3", "learn": "GUIDE_LEARN_3", "tasks": [{"do": "harvest", "what": "", "n": 4}], "reward": {"coins": 100, "xp": 40}},
-      {"say": "GOAL_SAY_WELCOME_7", "learn": "GUIDE_LEARN_7", "tasks": [{"do": "level", "what": "", "n": 3}], "reward": {"coins": 50}}
+      {"say": "GOAL_SAY_WELCOME_7", "learn": "GUIDE_LEARN_7", "tasks": [{"do": "level", "what": "", "n": 5}], "reward": {"coins": 50}}
     ]},
     {"id": "barley_coop", "giver": "Barley", "after": ["welcome"], "level": 3, "steps": [
       {"say": "GOAL_SAY_BARLEY_1", "tasks": [{"do": "buy", "what": "chicken", "n": 2, "ready": true}, {"do": "collect", "what": "chicken", "n": 3}],
@@ -90,7 +90,7 @@
     "tiers": ["easy", "medium", "medium", "hard"],
     "tier_scale": {"easy": 0.6, "medium": 1.0, "hard": 1.6},
     "points": {"easy": 10, "medium": 15, "hard": 25},
-    "level": 3,
+    "level": 5,
     "swap": 1,
     "bonus": {"box": "mystery_box", "gems_every": 3},
     "templates": [

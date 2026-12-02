@@ -5,6 +5,18 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Main, 3 Dec: FarmVille's progression numbers (owner's pick "pure FarmVille"; building sizes left to the owner)
+- XP: FarmVille's table to level 100 (`economy.level_xp`). Crop mastery: each crop's FarmVille counts (catalog
+  `mastery_steps`, MasterySystem.thresholds); trees on FarmVille's Cherry counts (`mastery.tree_points`); animals
+  unchanged (already FarmVille's). Star rewards 25/75/250 XP, 500/1,500/5,000 coins. Land: FarmVille's coins, stars
+  in place of neighbours (4 to 30). Crafting stars 50k/100k/400k, 6/18/27 recipe stars. Vehicles were already FV's.
+- Cascade: save v3 migration keeps levels and stars (SaveMigrations._v2_to_v3, saving test 693); welcome step and
+  daily quests at level 5 (FV level 3 is 30 XP); Huge Orchard needs 1 tree star (trees master far slower).
+- Measured (90 days): crop stars 7 to 15 by day 90 (was 24 by day 30), L30 on day 39 to 56, land 24x24 day 38 to 48,
+  crafting payback 25 days (was 38). Economy audit: builder misses want_days (55%, was 68%) and level20_day (9, target
+  10): our goals XP on top of FarmVille's table; owner to decide (trim goal XP, or the target).
+- Building sizes: spec only, claude/building-sizes-farmville.md in the project (owner's; its migration is v4).
+
 ## Main, 2 Dec (late night, 6): just-in-time tips (pick A, last part)
 - `scripts/hud/hud_tips.gd` (`HudTips`, made by FarmHud): past the guided start, the first craft, find, feed,
   decoration, recipe start and fertilize each show one tip card (`TIP_*` strings), once (PlayerSettings

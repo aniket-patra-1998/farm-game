@@ -54,8 +54,8 @@ func test_79_every_building_has_fifteen_recipes_over_four_stars_made_of_what_the
 	)
 	_eq(
 		bakery.star_cost(3),
-		{"coins": 1000000, "recipe_stars": 32, "gems": 60},
-		"4 stars: 1,000,000 coins and 32 recipe stars, or 60 gems"
+		{"coins": 400000, "recipe_stars": 27, "gems": 40},
+		"4 stars: FarmVille's 400,000 coins and 27 recipe stars, or 40 gems"
 	)
 	_eq(bakery.star_cost(4), {}, "4 stars is the top")
 	_eq(bakery.max_level(), 4, "a crafting building has four levels")
@@ -183,10 +183,10 @@ func test_82_stars_mastery_and_the_farmers_market() -> void:
 	_eq(g.coins, coins - 50000, "for 50,000 coins")
 	_eq(g.crafting.free_slots(o), 3, "3 slots")
 	_check(g.crafting.recipe_unlocked(o, "berry_wine"), "2-star recipes unlocked")
-	g.gems = 25
+	g.gems = 24
 	_needs_met(g, o)   # (the 3-Star's level: gems skip coins and recipe stars, never the level)
 	_check(g.crafting.add_star(uid, true), "3 stars for gems")
-	_eq(g.gems, 0, "25 gems")
+	_eq(g.gems, 0, "24 gems")
 	# The Farmers Market sells this building's crops, 3 bushels each, new every day.
 	var stall := g.crafting.market_stall()
 	_eq(stall.size(), Balance.i("crafting.stall_crops"), "%d crops on offer" % Balance.i("crafting.stall_crops"))

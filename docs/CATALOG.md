@@ -82,6 +82,7 @@ Planted in plowed plots, harvested when ripe.
 | `grow_seconds` | int |  | yes | Time from planting to ripe. |
 | `sell_price` | int |  | yes | Coins per harvest before bonuses. |
 | `xp` | int | 1 |  | XP per harvest. |
+| `mastery_steps` | list<int> |  |  | FarmVille's crop mastery: harvests for each of the three stars, each counted from the star before (FarmVille's own numbers for this crop). Left out: the balance.json fallback by growing time. |
 | `shape` | enum of berry, grain, root, stalk, flower, fruit, gourd, spike, fluff, leafy |  | yes | Placeholder drawing. |
 | `flower` | bool | false |  | Flower harvests can bring bees and Queen Bees. |
 | `starter` | bool | false |  | Starter Seeds (our own touch): given once by the Welcome chain, never sold; planted only while held (GoalSystem.seeds). |

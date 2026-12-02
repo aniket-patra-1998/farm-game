@@ -580,7 +580,7 @@
               "requires": {
                 "level": 12,
                 "stars": {
-                  "trees": 4
+                  "trees": 1
                 }
               }
             }
@@ -735,9 +735,9 @@
             {
               "capacity": 4,
               "name": "3-Star Bakery",
-              "coins": 150000,
+              "coins": 100000,
               "recipe_stars": 18,
-              "gems": 25,
+              "gems": 24,
               "requires": {
                 "level": 33
               }
@@ -745,9 +745,9 @@
             {
               "capacity": 5,
               "name": "4-Star Bakery",
-              "coins": 1000000,
-              "recipe_stars": 32,
-              "gems": 60,
+              "coins": 400000,
+              "recipe_stars": 27,
+              "gems": 40,
               "requires": {
                 "level": 40
               }
@@ -786,9 +786,9 @@
             {
               "capacity": 4,
               "name": "3-Star Winery",
-              "coins": 150000,
+              "coins": 100000,
               "recipe_stars": 18,
-              "gems": 25,
+              "gems": 24,
               "requires": {
                 "level": 33
               }
@@ -796,9 +796,9 @@
             {
               "capacity": 5,
               "name": "4-Star Winery",
-              "coins": 1000000,
-              "recipe_stars": 32,
-              "gems": 60,
+              "coins": 400000,
+              "recipe_stars": 27,
+              "gems": 40,
               "requires": {
                 "level": 40
               }
@@ -837,9 +837,9 @@
             {
               "capacity": 4,
               "name": "3-Star Spa",
-              "coins": 150000,
+              "coins": 100000,
               "recipe_stars": 18,
-              "gems": 25,
+              "gems": 24,
               "requires": {
                 "level": 33
               }
@@ -847,9 +847,9 @@
             {
               "capacity": 5,
               "name": "4-Star Spa",
-              "coins": 1000000,
-              "recipe_stars": 32,
-              "gems": 60,
+              "coins": 400000,
+              "recipe_stars": 27,
+              "gems": 40,
               "requires": {
                 "level": 40
               }
@@ -898,9 +898,9 @@
             {
               "capacity": 4,
               "name": "3-Star Feed Mill",
-              "coins": 150000,
+              "coins": 100000,
               "recipe_stars": 18,
-              "gems": 25,
+              "gems": 24,
               "requires": {
                 "level": 36
               }
@@ -908,9 +908,9 @@
             {
               "capacity": 5,
               "name": "4-Star Feed Mill",
-              "coins": 1000000,
-              "recipe_stars": 32,
-              "gems": 60,
+              "coins": 400000,
+              "recipe_stars": 27,
+              "gems": 40,
               "requires": {
                 "level": 43
               }

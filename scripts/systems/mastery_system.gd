@@ -13,6 +13,7 @@ extends GameSystem
 ## The tables are data (data/balance.json, mastery): the points per star and what each star pays.
 const DAY := 86400
 const STAR_PARTS := ["bricks", "nails", "boards"]   # what a star pays (Balance mastery.star_parts)
+const TREE := "tree"   # not-ui: the catalog kind whose stars follow mastery.tree_points
 
 var points := {}                       # item or crop id -> mastery points
 
@@ -37,13 +38,25 @@ func points_of(id: String) -> int:
 	return int(points.get(id, 0))
 
 
-## The points each star needs, by how often the item can be harvested.
+## The points each star needs, counted from zero: a crop's own FarmVille numbers (catalog `mastery_steps`, each
+## counted from the star before), a tree's FarmVille table (mastery.tree_points), else by how often the item can
+## be harvested.
 func thresholds(id: String) -> Array:
 	if game.crops.has(id):
+		var steps: Array = game.crops[id].get("mastery_steps", [])
+		if not steps.is_empty():
+			var out := []
+			var total := 0
+			for s in steps:
+				total += int(s)
+				out.append(total)
+			return out
 		var grow := int(game.crops[id]["grow_seconds"])
 		if grow <= Balance.i("mastery.fast_crop_seconds"):
 			return Balance.a("mastery.crop_points_fast")
 		return Balance.a("mastery.crop_points_medium") if grow < DAY else Balance.a("mastery.crop_points_slow")
+	if str(game.item_data(id).get("kind", "")) == TREE:
+		return Balance.a("mastery.tree_points")
 	var cycle := int(game.item_data(id).get("cycle_seconds", DAY))
 	if cycle <= DAY:
 		return Balance.a("mastery.producer_points_daily")

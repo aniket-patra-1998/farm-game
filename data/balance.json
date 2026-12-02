@@ -79,8 +79,9 @@
   "producer_points_daily": {"v": [9, 27, 54], "note": "collections for each star of a tree or animal ready every day or sooner (FarmVille: an animal's first star took about 3 to 9)"},
   "producer_points_two_days": {"v": [6, 18, 36], "note": "for one ready every two days"},
   "producer_points_slow": {"v": [3, 9, 18], "note": "for one ready less often"},
-  "star_coins": {"v": [100, 300, 1000], "note": "coins each mastery star pays"},
-  "star_xp": {"v": [10, 30, 100], "note": "XP each mastery star pays"},
+  "tree_points": {"v": [113, 339, 678], "note": "a tree's three stars, counted from zero (FarmVille's Cherry Tree: 113, 226 and 339 harvests a star; FarmVille kept no per-tree list we found, so every tree uses it). A crop's are its own (catalog mastery_steps); the crop_points_* above are only for a crop with none"},
+  "star_coins": {"v": [500, 1500, 5000], "note": "coins each mastery star pays (FarmVille: 500, 1,500, 5,000)"},
+  "star_xp": {"v": [25, 75, 250], "note": "XP each mastery star pays (FarmVille: 25, 75, 250)"},
   "star_parts": {"v": [2, 4, 6], "note": "building materials each star pays (1st, 2nd, 3rd), whichever of bricks, nails and boards the farm holds least of first: farming well is how homes grow (docs/PROGRESSION.md)"},
   "fertilized_points": {"v": 2, "note": "mastery points a fertilized crop's harvest counts for (a plain one counts 1)"}
  },
@@ -501,11 +502,11 @@
    "note": "XP for plowing one plot."
   },
   "xp_per_level_after_table": {
-   "v": 1250,
+   "v": 74000,
    "note": "XP for the first level beyond the level table."
   },
   "xp_growth_after_table": {
-   "v": 40,
+   "v": 5000,
    "note": "and this much more for each level after it, so levels keep slowing as the farm earns more (the table grows about as fast)"
   },
   "mastery_price_bonus": {
@@ -513,8 +514,8 @@
    "note": "a crop's price, per mastery star (MasterySystem has the stars)"
   },
   "level_xp": {
-   "v": [0, 12, 160, 300, 485, 754, 1085, 1491, 1941, 2447, 2997, 3603, 4253, 4959, 5715, 6521, 7371, 8277, 9233, 10239],
-   "note": "Total XP needed to reach level n is entry n-1. Tuned with tools/balance_sim: level 20 in about two weeks at three visits a day. Level 2 at 12 comes in the first visit (two ripe plots and about ten plowed), the first level-up a new player sees."
+   "v": [0, 15, 30, 70, 140, 250, 400, 600, 850, 1150, 1500, 1900, 2400, 3000, 3700, 4500, 5400, 6400, 7500, 8700, 10000, 11500, 13500, 16000, 19000, 22500, 26500, 31000, 36000, 42000, 49000, 57000, 65000, 74000, 83000, 93000, 103000, 113000, 123000, 133000, 143000, 153000, 163000, 173000, 183000, 193000, 203000, 213000, 223000, 233000, 243000, 253000, 263000, 273000, 283000, 293000, 303000, 313000, 323000, 333000, 343000, 353000, 363000, 373000, 383000, 393000, 403000, 413000, 423000, 433000, 443500, 454500, 466000, 478000, 490500, 504000, 518500, 534000, 550500, 568000, 587000, 607500, 629500, 653000, 678500, 706000, 735500, 767000, 801000, 837500, 876500, 918500, 963500, 1012000, 1064000, 1120000, 1180000, 1244500, 1313500, 1387500],
+   "note": "Total XP needed to reach level n is entry n-1: FarmVille's own table (level 2 at 15, level 70 at 433,000, level 100 at 1,387,500; supercheats FarmVille guide ch. 20)"
   }
  },
  "recipes": {

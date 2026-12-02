@@ -591,3 +591,36 @@ func _write(path: String, data: Dictionary) -> void:
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	f.store_string(JSON.stringify(data))
 	f.close()
+
+
+## FarmVille's XP table and mastery counts (3 Dec): a version-2 save keeps its level and every star, and the share
+## of the way to the next.
+func test_693_a_v2_save_keeps_its_level_and_stars_on_farmville_tables() -> void:
+	var path := "user://test_save_v2_tables.json"
+	var g := _farm()
+	g.save_path = path
+	g.saving_enabled = true
+	g.save_game()
+	_done(g)
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	data["version"] = 2
+	var old_30 := SaveMigrations._v2_xp_for(30)
+	data["xp"] = old_30 + (SaveMigrations._v2_xp_for(31) - old_30) / 2   # level 30, halfway to 31
+	data["mastery"] = {"wheat": 480, "strawberries": 300, "apple_tree": 27}   # 3 stars; 1, two-thirds on; 2
+	_write_json(path, data)
+	var h := GameState.new()
+	h.save_path = path
+	add_child(h)
+	h.saving_enabled = false
+	_eq(h.level(), 30, "the level is kept")
+	var half := (h.xp_for_level(31) - h.xp_for_level(30)) / 2
+	_check(absi(h.xp - h.xp_for_level(30) - half) <= 1, "and halfway to the next stays halfway")
+	_eq(h.mastery.stars("wheat"), 3, "a mastered crop stays mastered")
+	_eq(h.mastery.stars("strawberries"), 1, "a star is kept")
+	var straw: Array = h.mastery.thresholds("strawberries")
+	_check(h.mastery.points_of("strawberries") > int(straw[0]) and h.mastery.points_of("strawberries") < int(straw[1]),
+		"with its way to the next")
+	_eq(h.mastery.stars("apple_tree"), 2, "a tree keeps its stars")
+	h.queue_free()
+	for suffix in ["", GameState.BACKUP_SUFFIX, GameState.TEMP_SUFFIX]:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path + suffix))

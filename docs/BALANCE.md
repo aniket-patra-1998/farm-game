@@ -24,12 +24,14 @@ all targets hold (14.6 days). Still open: an engaged builder holds about
 
 ## Pace (seed 1, 35 days; the bot also buys land, trees and animals, and has about 5 minutes of work per visit)
 Target: the FarmVille pace, level 20 in about two weeks for someone who visits three times a day, and four to five
-weeks for someone who visits once a day. The level table (`economy.level_xp`, 8290 XP for level 20, then 1000 a
-level) was tuned to it.
-| visits a day | level 10 | level 20 | level 30 |
-|---|---|---|---|
-| 1 | day 11 | day 28 | - |
-| 3 | day 5 | day 14 | day 27 |
+weeks for someone who visits once a day. Since 3 Dec the level table is FarmVille's own (`economy.level_xp`: 8,700 XP
+for level 20, 433,000 for 70; docs/PROGRESSION.md). Measured on it (90 days, three visits, goals / builder / crafter):
+| visits a day | level 10 | level 20 | level 30 | level 40 |
+|---|---|---|---|---|
+| 3 | day 2 | day 9 to 10 | day 39 to 56 | day 88 (goals) |
+Our goals and FarmVille's bigger mastery rewards pay more XP than FarmVille's farm alone did, so the early levels
+come faster than two weeks (the builder reaches 20 on day 9, one day under the `level20_day` target); past level 25
+FarmVille's 10,000 a level slows the farm as intended.
 Findings:
 - Before the retune (table of 2060 XP for level 20) the same bot reached level 20 on day 4 (three visits) and day 10
   (one visit): land expansion multiplies plots, and XP grows with plots, so the table had to grow a lot.

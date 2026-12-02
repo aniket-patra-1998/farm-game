@@ -104,6 +104,10 @@
           "default": 1,
           "doc": "XP per harvest."
         },
+        "mastery_steps": {
+          "type": "list<int>",
+          "doc": "FarmVille's crop mastery: harvests for each of the three stars, each counted from the star before (FarmVille's own numbers for this crop). Left out: the balance.json fallback by growing time."
+        },
         "shape": {
           "type": "enum",
           "values": [
