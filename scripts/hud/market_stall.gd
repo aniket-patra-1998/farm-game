@@ -435,14 +435,14 @@ func _category() -> void:
 	row.add_theme_constant_override("separation", int(CARD_GAP))
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_body.add_child(row)
-	var rail_scroll := ScrollContainer.new()
-	rail_scroll.custom_minimum_size.x = RAIL_W
-	rail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	var rail := VBoxContainer.new()
-	rail.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
-	rail_scroll.add_child(rail)
 	var parts := sections_of(page)
-	if parts.size() > 1:
+	if parts.size() > 1:   # (made only when shown: a scroll box made and never added outlives the game, 2 Dec)
+		var rail_scroll := ScrollContainer.new()
+		rail_scroll.custom_minimum_size.x = RAIL_W
+		rail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		var rail := VBoxContainer.new()
+		rail.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
+		rail_scroll.add_child(rail)
 		row.add_child(rail_scroll)
 		for s: Array in parts:
 			var key := str(s[0])

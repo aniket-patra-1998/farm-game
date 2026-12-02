@@ -5,6 +5,12 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Main, 2 Dec (night, 4): compact quests
+- `scripts/hud/hud_quests.gd` (HudQuests): the Quests door's pop-up beside the doors: chips Today, This week,
+  Story (Farm Pass opens its page), one row a quest (picture, first task not done, thin bar and count, coins and XP,
+  Go or Collect, Swap on a daily). Collecting a quest now shows its card with what it gave.
+- Fixed a leak the precheck caught: the Market's section rail was made and never added on one-section pages.
+
 ## Main, 2 Dec (night, 3): the left doors and player card; every go lands on the thing
 - `scripts/hud/hud_doors.gd` (HudDoors): the player's card (picture, level, VIP; a tap opens the hub, for now the
   VIP page) heads a column of doors: Daily gift (`HudLogin.view`, even once claimed), Quests (`show_quests`), Farm

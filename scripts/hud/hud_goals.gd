@@ -739,6 +739,7 @@ func _point_card(id: String) -> void:
 
 ## Collects a finished goal: the reward, its sound, and a word of what came.
 func collect(key: String) -> void:
+	var title := title_of(key)   # (before the claim: a chain's next step has another name)
 	var reward := Game.goals.claim(key)
 	if reward.is_empty() and not Game.goals.open_keys().has(key):
 		Feedback.moment("collect")
@@ -746,7 +747,8 @@ func collect(key: String) -> void:
 	if reward.is_empty():
 		return
 	Feedback.moment("collect")
-	hud.show_message(reward_words(reward))
+	Game.tell({"title": tr("MOMENT_QUEST_DONE") % UiTheme.tidy(title), "gains": reward,
+		"words": reward_words(reward), "merge": "quest"})   # (its card, what it gave: owner, 2 Dec)
 
 
 ## A reward in words: "+60 coins · +10 XP · a Mystery Box".

@@ -41,6 +41,7 @@ const LEVEL_SCRIPT := "res://scripts/level_up_popup.gd"   # the level-up celebra
 var top: HudTop
 var goals: HudGoals   # the goal faces under the coin meter and the goal sheet
 var doors: HudDoors   # the player's card and the feature doors at the left (owner's pick A, 2 Dec)
+var quests: HudQuests   # the compact quests pop-up beside the doors
 var intro: HudIntro   # a brand-new farm's first screen (its name, farmer and region)
 var reveals: HudReveal   # the tools and menu buttons a new farm sees as goals need them
 var sheet   # a tapped home's sheet, a BuildingSheet (made when first needed, then kept; untyped, not named here)
@@ -180,6 +181,8 @@ func _ready() -> void:
 	Game.moment.connect(moments.tell)
 	login = HudLogin.new(self)
 	root.add_child(login)
+	quests = HudQuests.new(self)
+	root.add_child(quests)
 	_build_placing_bar(root)
 	book = BookPanel.new()
 	root.add_child(book)
@@ -666,12 +669,13 @@ func _light_in_sheet(id: String) -> void:
 
 
 ## The quests' door: the goal sheet on the tab with something to collect, else today's.
-func show_quests() -> void:
-	for key: String in Game.goals.open_keys():
-		if Game.goals.is_done(key):
-			show_goals(HudGoals.tab_of(key))
-			return
-	show_goals(1)
+func show_quests(key := "") -> void:
+	if key == "":
+		for k: String in Game.goals.open_keys():
+			if Game.goals.is_done(k):
+				key = k
+				break
+	quests.open(HudQuests.kind_of(key) if key != "" else "daily", key)
 
 
 ## The player's card: the farm hub (who you are, VIP, the daily gift's week, the pass).
@@ -746,6 +750,8 @@ func scroll_panels_to_top() -> void:
 
 ## Every panel and sheet away: something was taken in hand (to place, to drive), the farm comes back in view.
 func close_panels() -> void:
+	if quests != null and quests.visible:
+		quests.close()
 	book.close_panel()
 	if _stall != null and _stall.is_open():
 		_stall.close()
