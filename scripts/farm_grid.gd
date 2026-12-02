@@ -100,6 +100,7 @@ var rust_picker := Callable()   # the rusty vehicle whose sign is under a screen
 var fireworks := Callable()     # fireworks over a building that has just grown, by its uid (the 3D world's)
 ## uid -> the outline of that building on screen (grid space), set by the 3D world; unset in the 2D fallback.
 var outliner := Callable()
+var silhouettes := false   # the 3D farm lights the homes that fit round their own shapes (Outline3D), not this
 var hatcher := Callable()        # (young uid, grown uid, then): the 3D world shakes a mystery open, then calls `then`
 var ready_things := Callable()   # () -> int: how many things wear a ready sign now (the 3D world's; else counted)
 
@@ -524,6 +525,8 @@ func _draw_placing(ci: CanvasItem) -> void:
 		var b := Game.object_by_uid(int(uid))
 		if b.is_empty():
 			continue
+		if silhouettes:
+			continue   # (lit in 3D, round the building itself)
 		var hull: PackedVector2Array = outliner.call(int(uid)) if outliner.is_valid() else PackedVector2Array()
 		if hull.size() >= 4:
 			art().draw_home_outline(ci, hull, int(uid) == hovered, t)
@@ -551,6 +554,18 @@ func _draw_placing(ci: CanvasItem) -> void:
 		art().draw_object(ci, it, corners, false, level, inside, cap)
 
 
+
+
+## The homes that can take what is carried now, as uids (none when nothing is carried): Placement's `homes`, which
+## are HousingSystem's verdicts (the one place that decides), kept to the ones that fit. A home that is full, not
+## built, broken or already has its one is not among them.
+func fitting_homes() -> Array[int]:
+	var out: Array[int] = []
+	var homes: Dictionary = placing.get("homes", {})
+	for uid: int in homes:
+		if homes[uid] == HousingSystem.Fit.FITS:
+			out.append(uid)
+	return out
 
 
 ## What dropping the piece here would earn from the layout (our own touch): the pieces it would touch glow
