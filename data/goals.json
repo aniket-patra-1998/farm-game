@@ -44,6 +44,7 @@
       {"say": "GOAL_SAY_MAPLE_2", "tasks": [{"do": "buy", "what": "lemon_tree", "n": 1}, {"do": "collect", "what": "tree", "n": 3},
         {"do": "harvest", "what": "", "n": 15}],
         "reward": {"coins": 200, "xp": 40}},
+      {"say": "GOAL_SAY_MAPLE_2B", "tasks": [{"do": "collect", "what": "tree", "n": 8}], "reward": {"coins": 220, "xp": 45}},
       {"say": "GOAL_SAY_MAPLE_3", "tasks": [{"do": "own", "what": "tree", "n": 6}],
         "reward": {"coins": 300, "xp": 60, "item": "cherry_tree"}}
     ]},
@@ -62,12 +63,14 @@
         "reward": {"coins": 150, "xp": 30}},
       {"say": "GOAL_SAY_CLOVER_2", "tasks": [{"do": "collect", "what": "bloom", "n": 2}],
         "reward": {"coins": 200, "xp": 40}},
+      {"say": "GOAL_SAY_CLOVER_2B", "tasks": [{"do": "collect", "what": "bloom", "n": 5}], "reward": {"coins": 240, "xp": 45}},
       {"say": "GOAL_SAY_CLOVER_3", "tasks": [{"do": "buy", "what": "tulip_bloom", "n": 1}, {"do": "own", "what": "bloom", "n": 4}],
         "reward": {"coins": 300, "xp": 60, "item": "beehive"}}
     ]},
     {"id": "hazel_baker", "giver": "Hazel", "after": ["welcome"], "level": 8, "steps": [
       {"say": "GOAL_SAY_HAZEL_1", "tasks": [{"do": "harvest", "what": "wheat", "n": 12}, {"do": "harvest", "what": "strawberries", "n": 12}],
         "reward": {"coins": 150, "xp": 30}},
+      {"say": "GOAL_SAY_HAZEL_1B", "tasks": [{"do": "plant", "what": "pumpkins", "n": 8}], "reward": {"coins": 180, "xp": 30}},
       {"say": "GOAL_SAY_HAZEL_2", "tasks": [{"do": "harvest", "what": "pumpkins", "n": 8}],
         "reward": {"coins": 250, "xp": 40}},
       {"say": "GOAL_SAY_HAZEL_3", "tasks": [{"do": "harvest", "what": "raspberries", "n": 10}],

@@ -1151,6 +1151,18 @@
   }
  },
  "goals": {
+  "coins_grow": {
+   "v": 0.25,
+   "note": "a daily or weekly job's coins grow by this share a level past the first (level 15: x4.5), so they stay a few per cent of a day's farming (owner, 2 Dec)"
+  },
+  "daily_xp_share": {
+   "v": 0.03,
+   "note": "a daily job's XP: this share of what the level in hand needs (four jobs: about an eighth of a level a day), never under daily_xp"
+  },
+  "weekly_xp_share": {
+   "v": 0.06,
+   "note": "a weekly job's XP: this share of what the level in hand needs, never under weekly_xp"
+  },
   "daily_coins_per": {
    "v": 10,
    "note": "coins a collected daily job pays for each thing it asked for (Harvest 10 Strawberries pays 100)"

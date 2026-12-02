@@ -5,6 +5,13 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Main, 2 Dec (late night, 4): story chains 4-6 steps; quest pay grows with the farm
+- maple_orchard, clover_bees and hazel_baker gained a step each (now 4); every chain is 4-6 (welcome is the guided
+  start, 13).
+- Daily and weekly jobs pay `GoalSystem.job_reward`: coins grow `goals.coins_grow` a level, XP a share of the level
+  (`goals.daily_xp_share`, `weekly_xp_share`). Sim (14 days, goals, seed 1): pace unchanged (L15 day 7), targets met.
+- Farm Pass premium as a Play purchase: planned (`farm_pass_month`), waits for the owner's Play Console product.
+
 ## Main, 2 Dec (late night, 3): rewards on cards; menus at a phone's text
 - Told on cards now (Game.tell): a neighbour helped, an egg or truffles found, golden harvests and collections, coins
   in the Barn, a young farm's help, a young one found (big), a ribbon won (big, with its coins and XP).

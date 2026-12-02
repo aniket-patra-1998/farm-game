@@ -544,15 +544,25 @@ func reward_of(key: String) -> Dictionary:
 			var i := int(part[1])
 			if i < 0 or i >= daily_jobs.size():
 				return {}
-			return {"coins": Balance.i("goals.daily_coins_per") * int(daily_jobs[i]["n"]),
-				"xp": Balance.i("goals.daily_xp")}
+			return job_reward(Balance.i("goals.daily_coins_per"), int(daily_jobs[i]["n"]), Balance.i("goals.daily_xp"),
+				Balance.f("goals.daily_xp_share"))
 		"weekly":
 			var w := int(part[1])
 			if w < 0 or w >= weekly_jobs.size():
 				return {}
-			return {"coins": Balance.i("goals.weekly_coins_per") * int(weekly_jobs[w]["n"]),
-				"xp": Balance.i("goals.weekly_xp")}
+			return job_reward(Balance.i("goals.weekly_coins_per"), int(weekly_jobs[w]["n"]), Balance.i("goals.weekly_xp"),
+				Balance.f("goals.weekly_xp_share"))
 	return {}
+
+
+## A daily or weekly job's pay, grown with the farm (owner, 2 Dec: "Easy · 10 coins" meant nothing at level 15):
+## coins `per` a unit of `n`, times 1 + `goals.coins_grow` a level past the first; XP a share of what the level
+## in hand needs, never under `least_xp`. Rewards as other games pay a daily task: a few per cent of a day.
+func job_reward(per: int, n: int, least_xp: int, xp_share: float) -> Dictionary:
+	var lvl := game.level()
+	var grow := 1.0 + Balance.f("goals.coins_grow") * float(lvl - 1)
+	var span := game.xp_for_level(lvl + 1) - game.xp_for_level(lvl)
+	return {"coins": roundi(per * n * grow), "xp": maxi(least_xp, roundi(span * xp_share))}
 
 
 ## The pass points goal `key` gives when collected (FarmPass): a story step or project stage, a daily task by its
@@ -639,8 +649,7 @@ func _claim_project(id: String) -> Dictionary:
 
 func _claim_daily(i: int) -> Dictionary:
 	daily_claimed[i] = true
-	var task: Dictionary = daily_jobs[i]
-	var reward := {"coins": Balance.i("goals.daily_coins_per") * int(task["n"]), "xp": Balance.i("goals.daily_xp")}
+	var reward := reward_of("daily:%d" % i)
 	if not daily_bonus_given and not daily_claimed.has(false):
 		daily_bonus_given = true
 		var bonus: Dictionary = daily_data.get("bonus", {})
