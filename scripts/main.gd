@@ -132,6 +132,11 @@ func _ready() -> void:
 	grid.panel_requested.connect(hud.show_panel)
 	grid.tapped_info.connect(hud.bubble.show_at)
 	grid.tapped_rust.connect(hud.bubble.show_repair)
+	grid.plot_tray.connect(func(at: Vector2, plot: int) -> void:
+		hud.bubble.close()
+		hud.tray.show_for(at, plot))
+	hud.tray.grid = grid
+	hud.tray.to_screen = func(p: Vector2) -> Vector2: return grid.get_global_transform_with_canvas() * p
 	grid.vehicle_seed_wanted.connect(hud.use_vehicle)
 	hud.bubble.to_screen = func(p: Vector2) -> Vector2: return grid.get_global_transform_with_canvas() * p
 	# Every word about a tap shows where the finger was, in the tapped thing's bubble (FarmVille's way), not a

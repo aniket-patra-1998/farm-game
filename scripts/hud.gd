@@ -44,6 +44,7 @@ var intro: HudIntro   # a brand-new farm's first screen (its name, farmer and re
 var reveals: HudReveal   # the tools and menu buttons a new farm sees as goals need them
 var sheet   # a tapped home's sheet, a BuildingSheet (made when first needed, then kept; untyped, not named here)
 var bubble: HudBubble   # what a tapped thing says about itself, above it
+var tray: HudTray       # the tools a tapped plot wants, beside it (and its vehicles)
 var tools: HudTools
 var side: HudSide
 var ads: HudAds   # the rewarded ads on the farm: the Free gift button and Revive (owner's picks, 28 Nov)
@@ -166,6 +167,8 @@ func _ready() -> void:
 	_build_toast(root)
 	bubble = HudBubble.new(self)
 	root.add_child(bubble)
+	tray = HudTray.new(self)
+	root.add_child(tray)
 	_build_placing_bar(root)
 	book = BookPanel.new()
 	root.add_child(book)
@@ -280,6 +283,7 @@ func _sky_tapped() -> void:
 ## Opens the seed list (the Plant tool).
 func show_seeds() -> void:
 	_seed_for = ""
+	tray.forget_seed()
 	book.open_panel(tr("SEED_LIST"), seeds.build_seeds)
 
 
@@ -305,6 +309,8 @@ func choose_seed(crop_id: String) -> void:
 		if grid != null:
 			grid.last_crop = crop_id
 		tool_selected.emit("vehicle", vehicle)
+		return
+	if tray.take_seed(crop_id):   # (picked from the plot tray: back to its plot with that seed, hand still in hand)
 		return
 	tool_selected.emit("plant", crop_id)
 	tools.show_tool("plant")

@@ -5,6 +5,10 @@ check a change: the `barnlight-verify` skill (.claude/skills/). Keep this file s
 each session and move what it replaces to the top of NEXT_ARCHIVE.md.
 
 ## Now (2 Dec)
+- Plot tray (2 Dec, owner's pick): a tap by hand on grass/withered/plowed shows its tool beside it (HudTray), tap
+  or drag it across the field; usable vehicles for that job sit beside it. Welcome step 2 teaches the drag (hand
+  animates a swipe, no spotlight). Vehicles: queued plots, no-seed and unaffordable plots skipped (no fuel), seeds
+  short said once, Harvester clears withered free. Instant results (no farmer walk) deferred until testers try it.
 - Progression (docs/PROGRESSION.md, 2 Dec): one `requires` record for items, building sizes and land steps
   (level, stars on a group or a home's animals, owned, mastery); homes grow once their animals have 3 stars,
   crafting stars need levels (gems never skip a need), land from 18x18 needs mastery stars and costs 1 day of

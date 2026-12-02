@@ -28,6 +28,8 @@ const REST_MS := 8000       # a tap outside the circle: no spotlight again for t
 const RING_PULSE := 4.0     # px the ring breathes
 const TAP_SPEED := 4.0      # the hand's taps, radians a second
 const TAP_DEPTH := 0.18     # how far the hand moves in to tap, of the circle's radius
+const SWIPE_SECONDS := 1.8  # one drag of the hand, start to start (swipe_of)
+const SWIPE_HOLD := 0.15    # the share of it the hand rests at each end
 const HAND_TILT := -0.42    # radians the hand leans (its finger up and to the left)
 const HAND_SIZE := 1.5      # the hand's height, of the circle's radius
 const ARC_POINTS := 12      # points on each quarter of the circle's edge
@@ -44,6 +46,8 @@ const HAND_BOX := 74.0
 static var spot_allowed := Callable()
 ## No spotlight before this (Time.get_ticks_msec): a tap outside one sent it away.
 static var rest_until := 0
+## How far the hand drags on screen now (HudGuide: a step that teaches a drag), Vector2.ZERO for a tap.
+static var swipe_of := Callable()
 
 var target: Callable        # () -> Vector2 on screen, or Vector2.INF when the target is gone
 var _age := 0.0
@@ -230,6 +234,12 @@ func _draw_hand(c: Vector2, r: float, fade: float) -> void:
 	var tap := (sin(_age * TAP_SPEED) * 0.5 + 0.5) * TAP_DEPTH * r
 	var lean := Vector2(cos(HAND_TILT + PI / 2.0), sin(HAND_TILT + PI / 2.0))   # (from the tip back along the hand)
 	var tip := c + lean * (r * 0.1 + tap)
+	var drag: Vector2 = swipe_of.call() if swipe_of.is_valid() else Vector2.ZERO
+	if drag != Vector2.ZERO:   # (a drag: pressed in, then along, then lifted and back to start)
+		var along := fmod(_age / SWIPE_SECONDS, 1.0)
+		var moved := clampf((along - SWIPE_HOLD) / (1.0 - 2.0 * SWIPE_HOLD), 0.0, 1.0)
+		tip = c + lean * r * 0.1 + drag * (moved * moved * (3.0 - 2.0 * moved))
+		fade *= clampf((1.0 - along) / SWIPE_HOLD, 0.0, 1.0) if along > 1.0 - SWIPE_HOLD else 1.0
 	var shape := PackedVector2Array()
 	for p: Vector2 in HAND:
 		shape.append(tip + ((p - HAND_TIP) * scale_by).rotated(HAND_TILT))

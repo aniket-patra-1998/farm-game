@@ -244,3 +244,59 @@ func test_60_garage_parks_vehicles_and_state_saves() -> void:
 	_check(h.vehicles.owned_vehicles().has("tractor"), "the parked tractor is still there")
 	h.queue_free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+## A block only partly ready, FarmVille's way: only plots that need the job are worked and burn fuel; the area is
+## cut at the farm's edge; plots the farmer is on his way to are his; a Seeder short of seed coins plants what it
+## can, leaves the rest plowed and says so once; a Harvester clears a withered plot for nothing.
+func test_61_partial_blocks_and_edges() -> void:
+	var g := _farm()
+	g.coins = 1000000
+	g.xp = g.xp_for_level(14)
+	for v in ["tractor", "seeder", "harvester"]:
+		_check(g.buy_and_place(v, 11, ["tractor", "seeder", "harvester"].find(v)), "%s bought" % v)
+	_park(g, ["tractor", "seeder", "harvester"])
+	# The edge: an area hanging off the farm's corner works only the plot on the farm.
+	var n := g.farm_size - 1
+	var corner := g.index_of(n, n)
+	if g.object_at(corner).is_empty() and g.field.phase(corner) == GameState.Phase.GRASS:
+		var fuel := g.vehicles.fuel_now()
+		_eq(int(g.vehicles.use_vehicle("tractor", n, n)["plots"]), 1, "off the edge: the one plot on the farm")
+		_eq(fuel - g.vehicles.fuel_now(), 1, "and fuel for that one only")
+	# A mixed block: two plowed, one growing, one the farmer has queued.
+	g.vehicles.use_vehicle("tractor", 8, 8)
+	var a := g.index_of(8, 8)
+	var b := g.index_of(8, 9)
+	var c := g.index_of(9, 8)
+	var d := g.index_of(9, 9)
+	g.field.plant(b, "wheat")
+	g.player.enqueue({"kind": "plant", "plot": c, "crop": "wheat"})
+	var fuel2 := g.vehicles.fuel_now()
+	var r := g.vehicles.use_vehicle("seeder", 8, 8, "wheat")
+	_eq(int(r["plots"]), 2, "only the plowed plots nobody else is working")
+	_eq(fuel2 - g.vehicles.fuel_now(), 2, "fuel for those two only")
+	_eq(g.field.phase(c), GameState.Phase.PLOWED, "the farmer's plot is left to him")
+	_check(g.field.phase(a) == GameState.Phase.GROWING and g.field.phase(d) == GameState.Phase.GROWING, "planted")
+	g.player.clear_queue()
+	# Seeds short: coins for one seed, a block of four plowed.
+	g.vehicles.use_vehicle("tractor", 6, 8)
+	g.coins = int(g.crops["wheat"]["seed_cost"])
+	var said: Array[String] = []
+	g.message.connect(func(t: String) -> void: said.append(t))
+	var fuel3 := g.vehicles.fuel_now()
+	var s := g.vehicles.use_vehicle("seeder", 6, 8, "wheat")
+	_eq(int(s["plots"]), 1, "plants the one it can pay for")
+	_eq(fuel3 - g.vehicles.fuel_now(), 1, "and burns fuel for that one")
+	_check(_all_plots(g, 6, 9, 1, 2, GameState.Phase.PLOWED), "the rest stay plowed")
+	_eq(said.filter(func(t: String) -> bool: return t.contains("left plowed")).size(), 1, "said once")
+	# A withered block: the Harvester clears it, for no coins.
+	g.coins = 1000
+	_skip(g, int(g.crops["wheat"]["grow_seconds"]) * 20)
+	if g.field.phase(a) == GameState.Phase.WITHERED:
+		var coins := g.coins
+		var h := g.vehicles.use_vehicle("harvester", 8, 8)
+		_check(int(h["plots"]) >= 1 and g.field.phase(a) == GameState.Phase.PLOWED, "withered plots cleared")
+		_eq(g.coins, coins, "for nothing")
+	else:
+		_check(false, "wheat should have withered by now (phase %d)" % g.field.phase(a))
+	_done(g)

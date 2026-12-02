@@ -421,3 +421,38 @@ func test_674_a_return_is_a_harvest_clear_withered_and_a_free_unwither_a_day() -
 	g.unwither_day = -1
 	g.check_rescue()
 	_eq(g.unwithers, Balance.i("economy.free_unwithers_most"), "never more than the most kept")
+
+
+## The plot tray (Township's way): a tap by hand on a plot wanting work offers its tool; a tap on that tool works
+## the plot; the tool in hand before comes back; a usable vehicle that does the job is offered beside it.
+func test_675_the_plot_tray_offers_the_tool_a_plot_wants() -> void:
+	Game.saving_enabled = false
+	Game.reset_game()
+	var grid := FarmGrid.new()
+	grid.tool = "hand"
+	var grass := -1
+	for i in Game.farm_size * Game.farm_size:
+		if Game.on_farm(i) and Game.object_at(i).is_empty() and Game.field.phase(i) == GameState.Phase.GRASS:
+			grass = i
+			break
+	_check(grass >= 0, "a grass plot")
+	_check(grid.offers_tray(grass), "a tap by hand on grass offers the tray")
+	var tools := grid.tray_tools(grass)
+	_eq(str(tools[0]["tool"]), "plow", "grass wants the hoe")
+	grid.tray_begin("plow", "", Vector2.ZERO)
+	_eq(grid.tool, "plow", "the hoe is in hand while pressed")
+	grid.tray_end(grass)
+	_eq(grid.tool, "hand", "and the hand is back after")
+	_check(Game.player.queued_plots().has(grass), "the tap queued the plow there")
+	grid.tool = "plow"
+	_check(not grid.offers_tray(grass), "with a tool in hand, a tap is that tool's (no tray)")
+	grid.tool = "hand"
+	Game.field.plow(grass)
+	Game.player.clear_queue()
+	grid.last_crop = ""
+	_eq(str(grid.tray_tools(grass)[0]["tool"]), "plant", "a plowed plot wants seeds")
+	_eq(str(grid.tray_tools(grass)[0]["crop"]), "", "none in hand yet: picking one comes first")
+	grid.last_crop = "strawberries"
+	_eq(str(grid.tray_tools(grass)[0]["crop"]), "strawberries", "the last seed, ready to plant")
+	grid.free()
+	Game.reset_game()

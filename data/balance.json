@@ -913,6 +913,10 @@
   }
  },
  "input": {
+  "plot_tray": {
+   "v": 1,
+   "note": "1: a tap by hand on a plot that wants work shows the tool it wants beside it (Township's way), to tap or drag across the field, with a vehicle that does the job beside it; 0: the tap only says what to do"
+  },
   "swipe_farm": {
    "v": 1,
    "note": "1 swipe to farm on (our own touch, not FarmVille 2009, which farmed one click a plot and left many plots at once to the vehicles): a one-finger drag with a swipe tool works every plot it crosses; 0 off: every drag pans"

@@ -91,7 +91,10 @@ func build(root: Control, _y: float) -> void:
 	_pips.add_theme_constant_override("separation", int(UiTheme.size("pip_gap")))
 	col.add_child(_pips)
 	GuideArrow.spot_allowed = _spot_allowed
-	strip.tree_exiting.connect(func() -> void: GuideArrow.spot_allowed = Callable())   # (no call into a gone HUD)
+	GuideArrow.swipe_of = _swipe_of
+	strip.tree_exiting.connect(func() -> void:   # (no call into a gone HUD)
+		GuideArrow.spot_allowed = Callable()
+		GuideArrow.swipe_of = Callable())
 	_hear_book.call_deferred()
 	strip.gui_input.connect(func(e: InputEvent) -> void:   # (a tap on the strip: Show me, on the release)
 		if e is InputEventMouseButton and not e.pressed and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
@@ -322,6 +325,18 @@ func _spot_allowed() -> bool:
 	if step >= steps.size() or not bool((steps[step] as Dictionary).get("spot", false)):
 		return false   # (the dark only on the first steps, as Hay Day's: after them, the arrow alone, never in the way)
 	return not Game.modal_open or _covered()
+
+
+## How far the guide's hand drags (GuideArrow.swipe_of): a step marked "swipe" teaches dragging a tool across the
+## field (the plot tray, FarmGrid's swipe), one plot row's way down the screen; else a tap (ZERO).
+func _swipe_of() -> Vector2:
+	if not guiding() or hud.interface_hidden:
+		return Vector2.ZERO
+	var steps: Array = Game.goals.chain_of(CHAIN).get("steps", [])
+	var step := int(Game.goals.chain_step.get(CHAIN, 0))
+	if step >= steps.size() or not bool((steps[step] as Dictionary).get("swipe", false)):
+		return Vector2.ZERO
+	return Vector2(1.0, 0.5) * UiTheme.size("guide_swipe")
 
 
 func _clear_arrows() -> void:

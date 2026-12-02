@@ -11,6 +11,7 @@ signal panel_requested(panel: String)   # a thing that opens a panel was tapped 
 signal tapped_info(at: Vector2, title: String, line: String, uid: int)
 signal vehicle_seed_wanted(id: String)   # a planting vehicle tapped: the HUD asks for its seed, then puts it in hand
 signal tapped_rust(at: Vector2, id: String)   # a rusty vehicle's sign was tapped (`at` in the grid's space)
+signal plot_tray(at: Vector2, plot: int)   # a tap by hand on a plot wanting work: its tools beside it (HudTray)
 
 signal placing_changed(text: String)  # "" when placement ends
 signal tool_changed(tool: String)     # the tool in hand changed here, not from the tool panel (a vehicle tapped)
@@ -132,6 +133,10 @@ var _combo_tween: Tween
 var _streak_kind := ""       # the kind of job the farmer last finished, how many of it in a row, and when
 var _streak := 0
 var _streak_msec := 0
+var _tray_tool := ""         # a tool dragged out of the plot tray (HudTray): the press farms with it, then hand
+var _tray_saved := []         # [tool, crop] in hand before the tray's press
+var _tray_at := Vector2.ZERO  # where the tray's drag was last seen (screen)
+var _tray_moved := false
 var _swipe_spent := false    # a swipe stopped working plots: something was refused, and said once
 var _touch_tile := -1        # the plot under a finger that has just landed, lit at once (-1 none)
 var _dragged := false
@@ -622,6 +627,8 @@ func is_swiping() -> bool:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _tray_tool != "":
+		return   # (a press on the plot tray: the tray drives it, tray_drag / tray_end)
 	if not placing.is_empty():
 		placement.input(event)
 		return
@@ -1418,6 +1425,8 @@ func _act(i: int, loud: bool) -> void:
 	var job := job_for(i)
 	if not job.is_empty():
 		_queue(job, loud)
+	elif loud and offers_tray(i):
+		plot_tray.emit(center_of(i) + Vector2(0, -BUBBLE_LIFT * 0.6), i)
 	elif loud:
 		if tool == "fertilize" and Game.field.phase(i) == GameState.Phase.GROWING:
 			info.emit(tr("ALREADY_FERTILIZED_THIS_HARVEST_PAYS_MORE") % roundi(Balance.f("economy.fertilizer_bonus") * 100.0))
@@ -1425,6 +1434,76 @@ func _act(i: int, loud: bool) -> void:
 			info.emit(tr("FERTILIZE_GROWING_CROPS_FOR_MORE_COINS") % roundi(Balance.f("economy.fertilizer_bonus") * 100.0))
 		else:
 			_explain(i, Game.field.phase(i))
+
+
+## Does a tap by hand on open plot `i` show the plot tray (Balance input.plot_tray): grass, withered or plowed.
+func offers_tray(i: int) -> bool:
+	if tool != "hand" or Balance.i("input.plot_tray") != 1 or not Game.object_at(i).is_empty():
+		return false
+	return Game.field.phase(i) in [GameState.Phase.GRASS, GameState.Phase.WITHERED, GameState.Phase.PLOWED]
+
+
+## The plot tray's tools for plot `i` (HudTray): the hand tool its phase wants, then the vehicles that do that
+## job and can be used now. [{tool, crop}]: tool "plow" or "plant" (crop: the seed in hand, "" to pick one) or
+## "vehicle" (crop: its id).
+func tray_tools(i: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var ph := Game.field.phase(i)
+	var job := "plant" if ph == GameState.Phase.PLOWED else "plow"
+	var seed := last_crop if last_crop != "" and Game.can_plant(last_crop) else ""
+	out.append({"tool": job, "crop": seed if job == "plant" else ""})
+	for id: String in Game.vehicles.usable_vehicles():
+		var does: String = Game.item_data(id).get("job", "")
+		if (does == job or does == "all") and not Game.vehicles.is_running(id) and (job == "plow" or seed != ""):
+			out.append({"tool": "vehicle", "crop": id})
+	return out
+
+
+## The plot tray's press: `tool_name` (with its crop or vehicle) is in hand until tray_end.
+func tray_begin(tool_name: String, crop: String, screen_pos: Vector2) -> void:
+	_tray_saved = [tool, selected_crop]
+	_tray_tool = tool_name
+	tool = tool_name
+	selected_crop = crop
+	if tool_name == "plant":
+		last_crop = crop
+	_tray_at = screen_pos
+	_tray_moved = false
+	_swiped.clear()
+	_swipe_count = 0
+	_swipe_spent = false
+
+
+## The tray's finger moved: a tool works every plot it crosses (a swipe); a vehicle waits for the finger to lift.
+func tray_drag(screen_pos: Vector2) -> void:
+	if _tray_tool == "":
+		return
+	if not _tray_moved and screen_pos.distance_to(_tray_at) < DRAG_THRESHOLD:
+		return
+	if _tray_tool != "vehicle":
+		if _tray_moved:
+			_swipe_along(_tray_at, screen_pos)
+		else:
+			_swipe_over(screen_pos)   # (from where the finger is now: the way out of the tray farms nothing)
+	_tray_moved = true
+	_tray_at = screen_pos
+
+
+## The tray's finger lifted: a tap works the tray's own plot; a vehicle drives the area where it was let go (or
+## at the tray's plot for a tap). The tool in hand before comes back.
+func tray_end(plot: int) -> void:
+	if _tray_tool == "":
+		return
+	var at := plot if not _tray_moved else plot_under(_tray_at)
+	if at >= 0 and Game.on_farm(at):
+		if _tray_tool == "vehicle":
+			if Game.object_at(at).is_empty():
+				_drive(at)
+		elif not _tray_moved:
+			_act(at, true)
+	tool = str(_tray_saved[0])
+	selected_crop = str(_tray_saved[1])
+	_tray_tool = ""
 
 
 ## The job the tool in hand would give the farmer on open plot `i`, or {} for none: the one table of what each

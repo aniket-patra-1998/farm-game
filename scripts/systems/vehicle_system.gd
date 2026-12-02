@@ -262,6 +262,8 @@ func finish(run: VehicleWork) -> void:
 		game.record("vehicle_work", run.id, int(run.result["plots"]))
 	if run.out_of_fuel:
 		game.message.emit(tr("OUT_OF_FUEL_IT_REFILLS_SLOWLY"))
+	if run.result.get("seeds_short", false):
+		game.message.emit(tr("VEHICLE_SEEDS_SHORT") % game.crops[run.crop]["name"])
 	if runs.has(run):
 		runs.erase(run)
 		run_finished.emit(run)
@@ -282,20 +284,40 @@ func work_plot(job: String, plot: int, crop_id: String, out: Dictionary) -> bool
 	return _vehicle_work(job, plot, crop_id, out)
 
 
+## Does plot `i` need this job (FarmVille's rules for a block that is only partly ready)? Only plots the job
+## changes count, so nothing else burns fuel: a plot the farmer is already on his way to is his; a Seeder with no
+## seed or no coins for one leaves plowed plots; a Harvester clears a withered plot (no coins); the Combine
+## harvests, clears or plows, then plants when it can.
 func _vehicle_has_work(job: String, i: int, crop_id: String) -> bool:
+	if game.player.queued_plots().has(i):
+		return false
 	var ph := game.field.phase(i)
 	match job:
 		"plow":
 			return ph == GameState.Phase.GRASS or ph == GameState.Phase.WITHERED
 		"plant":
-			return ph == GameState.Phase.PLOWED
+			return ph == GameState.Phase.PLOWED and can_seed(crop_id)
 		"harvest":
-			return ph == GameState.Phase.RIPE
+			return ph == GameState.Phase.RIPE or ph == GameState.Phase.WITHERED
 		"all":
 			return ph == GameState.Phase.RIPE or ph == GameState.Phase.GRASS or ph == GameState.Phase.WITHERED or (
-				ph == GameState.Phase.PLOWED and crop_id != ""
+				ph == GameState.Phase.PLOWED and can_seed(crop_id)
 			)
 	return false
+
+
+## Can one more plot be planted with `crop_id` now (a gift or pollinated seed, or the coins for one)?
+func can_seed(crop_id: String) -> bool:
+	if crop_id == "" or not game.crops.has(crop_id) or not game.can_plant(crop_id):
+		return false
+	return game.goals.seeds_of(crop_id) > 0 or game.bees.pollinated_seeds(crop_id) > 0 \
+		or game.coins >= int(game.crops[crop_id]["seed_cost"])
+
+
+## Would this job plant plot `i` but for the seed's coins (said once when the run ends)?
+func short_of_seeds(job: String, i: int, crop_id: String) -> bool:
+	return (job == "plant" or job == "all") and crop_id != "" and game.field.phase(i) == GameState.Phase.PLOWED \
+		and game.crops.has(crop_id) and game.can_plant(crop_id) and not can_seed(crop_id)
 
 
 func _vehicle_work(job: String, i: int, crop_id: String, out: Dictionary) -> bool:
@@ -306,6 +328,8 @@ func _vehicle_work(job: String, i: int, crop_id: String, out: Dictionary) -> boo
 			did = true
 			if r.get("drop_text", "") != "":
 				(out["drops"] as Array).append(r["drop_text"])
+	if job == "harvest" and game.field.phase(i) == GameState.Phase.WITHERED:
+		did = game.clear_withered_at(i) or did   # (cleared for nothing: nothing to sell)
 	if (job == "plow" or job == "all") and (
 		game.field.phase(i) == GameState.Phase.GRASS or game.field.phase(i) == GameState.Phase.WITHERED
 	):
@@ -313,9 +337,12 @@ func _vehicle_work(job: String, i: int, crop_id: String, out: Dictionary) -> boo
 			did = true
 			if game.drops_enabled and game.rolls.roll("tractor_coins", Balance.f("vehicles.tractor_coin_chance")):
 				game.add_coins(Balance.i("vehicles.tractor_coins"))
-	if (job == "plant" or job == "all") and crop_id != "" and game.field.phase(i) == GameState.Phase.PLOWED:
-		if game.field.plant(i, crop_id):
-			did = true
+	if (job == "plant" or job == "all") and game.field.phase(i) == GameState.Phase.PLOWED:
+		if can_seed(crop_id):
+			if game.field.plant(i, crop_id):
+				did = true
+		elif short_of_seeds(job, i, crop_id):
+			out["seeds_short"] = true
 	return did
 
 

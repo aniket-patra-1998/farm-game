@@ -175,6 +175,7 @@
   "goal_bar_width": 150,
   "guide_arrow": 34,
   "guide_hole": 46,
+  "guide_swipe": 110,
   "guide_face": 64,
   "guide_high_drop": 64,
   "pip_w": 14,

@@ -1217,13 +1217,22 @@ func revive_withered() -> void:
 
 ## Every withered plot cleared and plowed, free, ready to plant again (the away card's Clear: a return should be
 ## a harvest, not a repair job; owner's pick 2B, 29 Nov). Returns how many.
+## Clears one withered plot to plowed, for nothing (a Harvester passing). Whether it was withered.
+func clear_withered_at(i: int) -> bool:
+	if field.phase(i) != Phase.WITHERED:
+		return false
+	plots[i] = {"state": "plowed"}
+	plot_changed.emit(i)
+	return true
+
+
 func clear_withered() -> int:
 	var n := 0
 	for r in farm_size:
 		for c in farm_size:
 			var i := index_of(r, c)
 			if field.phase(i) == Phase.WITHERED:
-				plots[i] = {"state": "plowed"}
+				plots[i] = {"state": "plowed"}   # (free: a return or a Harvester clears what withered)
 				n += 1
 	if n > 0:
 		message.emit(tr("CLEARED_WITHERED") % n)

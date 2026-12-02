@@ -145,6 +145,8 @@ func advance(delta: float) -> void:
 ## Works the plot under the wheels (if there is anything to do there): fuel first, so a dry tank stops the run.
 func _work(plot: int) -> void:
 	if game.is_occupied(plot) or not _system.has_work(job, plot, crop):
+		if not game.is_occupied(plot) and _system.short_of_seeds(job, plot, crop):
+			result["seeds_short"] = true
 		return
 	# Rust burns more a plot: the parts of one add up, and whole ones leave the tank.
 	var burn := floori(_owed + _per * _fuel_factor + 0.0001)
