@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# What CI checks, run here before a push (tools/precheck.sh [path/to/godot]): the line and file limits gdlint
+# What CI checks, run here before a push (tools/precheck.sh [path/to/godot] [--fast]): the line and file limits gdlint
 # enforces (gdlint itself when installed), the generated documents, player-facing text, then every test with
 # the engine log gate. Stops at the first failure.
 set -euo pipefail
@@ -43,6 +43,8 @@ python3 tools/make_limited.py --check
 python3 tools/make_level_packs.py --check
 python3 tools/paint_plants.py --check
 python3 tools/strings_lint.py
+# --fast (tools/precheck.sh <godot> --fast): only the checks above, in seconds; the push hook runs everything.
+if [ "${2:-}" = "--fast" ]; then echo "precheck --fast: static checks ok (tests and the probe not run)"; exit 0; fi
 log="$(mktemp)"
 "$GODOT" --headless --path . --import >/dev/null 2>&1 || true
 rc=0

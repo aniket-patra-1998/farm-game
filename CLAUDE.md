@@ -26,7 +26,8 @@ tablets. Principle: first pure FarmVille, then our own touch, clearly marked.
 
 ## Rules
 - Before every push `tools/precheck.sh <godot>` passes (the pre-push hook runs it: set it up once per clone
-  with `git config core.hooksPath tools/hooks`). CI runs Tests on main pushes and PRs; docs-only changes skip
+  with `git config core.hooksPath tools/hooks`). While working: `tools/precheck.sh <godot> --fast` (seconds) and
+  `tools/run_suites.sh <godot> <suites>`; the rest of the checking ladder is the `barnlight-verify` skill. CI runs Tests on main pushes and PRs; docs-only changes skip
   Tests, Screenshots, the phone build and the review.
 - docs/V1.md is the line for the first release; `Release.has(id)` / `Release.on(feature)` apply it, nothing
   is deleted, tests run with everything on. docs/AUDIT.md is the plan: apply each fix to every similar module.
@@ -51,4 +52,5 @@ tablets. Principle: first pure FarmVille, then our own touch, clearly marked.
 - New looks and concepts (icons, art, layouts) are shown as a sheet of options first and wired into the game
   only after the owner picks one; nothing unpicked is pushed. (Refining a look that exists is not a new look:
   docs/ART_POLISH.md says what may be refined directly.)
-- One session per feature: before it ends, a short handoff in docs/NEXT.md.
+- One session per feature: before it ends, replace docs/NEXT.md's "Now" (short) and move the old one to
+  docs/NEXT_ARCHIVE.md (history: grep it, never read it whole).
