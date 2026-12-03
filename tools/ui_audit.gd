@@ -10,6 +10,7 @@ extends Node
 ## Prints "ui targets: all N met" or "UI TARGETS MISSED (...)" with each problem; tools/audit.sh and the
 ## Economy audit workflow run it. Run: godot --headless --path . res://tools/ui_audit.tscn -- [--days=N] [--seed=S]
 
+const CARDS_MOST := 12   # the most moment cards let go of after closing a panel (a level-up brings a few)
 const MAIN_SCENE := preload("res://scenes/main.tscn")
 const BOT := preload("res://tools/balance_sim.gd")
 const TARGETS := "res://data/ui_targets.json"
@@ -174,6 +175,14 @@ func _check_panels(when: String, shape: Vector2i) -> void:
 					c.get_global_rect()])
 		_hud.close_panels()
 		await _settle()
+		# (a moment's card or the daily login that came up meanwhile is the game speaking, not a panel left open:
+		# it holds the screen as it should, and is let go of here)
+		for k in CARDS_MOST:   # (they come one after another: each let go of until none is left)
+			if not (Game.modal_open and _open_panels().is_empty() and (_hud.moments.busy() or _hud.login.is_open())):
+				break
+			if not _hud.login.back():
+				_hud.moments.back()
+			await _settle()
 		if Game.modal_open or not _open_panels().is_empty():
 			_measured["panel_stuck"] += 1
 			_problem("%s, %dx%d: after closing the %s panel something still covers the farm" % [when, shape.x,

@@ -1080,6 +1080,7 @@ func swap_in(item_id: String, row: int, col: int, turn: int, source: Dictionary)
 	else:
 		landed = buy_and_place(item_id, row, col, turn)
 	if landed:
+		edits.wall()   # (not taken back by Undo, so nothing before it is either)
 		return true
 	# Put back as it was: the arch (if it came out of the Barn) to its place in the Barn, the piece to its tile.
 	if not arch.is_empty():
