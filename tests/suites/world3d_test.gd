@@ -2,6 +2,7 @@ extends TestSuite
 ## The 3D world: the projection that lines it up with the 2D grid, and the models it's built from.
 
 const NEW_DECOR_TRIANGLES := 4500   # the most a decoration added on 3 Dec is drawn with (today's birdbath: 4,540)
+const HOLE_ROOM := 1.25         # a gopher in its hole reaches this many times its length at most (tail, paws)
 const EDGE_GAP := 0.03          # how far short of its tile's edge an arch's post may stop
 const HEDGE_TUFTS := 0.12       # how much a hedge's tufts add to its thickness
 const ANIMAL_DRAWS := 5
@@ -2542,4 +2543,33 @@ func test_704_what_a_run_meets_stands_out_to_its_tiles_edges_as_the_run_does() -
 	_check(absf(SpaceFit.reach(arch, arch.transform).size.x - LinkModels.HEDGE_HALF * 2.0) < HEDGE_TUFTS,
 		"a hedge arch is a hedge's own thickness")
 	arch.free()
+
+
+func test_710_a_gopher_in_its_hole_is_its_own_model_on_the_field_and_in_the_garden() -> void:
+	for kind: Dictionary in Game.finds.families["gopher"]["kinds"]:
+		var sat := GopherPops.figure(str(kind["id"]), GopherPops.LONG)
+		_check(sat != null, "%s has its model" % kind["id"])
+		if sat == null:
+			continue
+		_check(sat.has_meta(ModelKit.KEEP), "it is never merged into a building's one mesh")
+		var reach := SpaceFit.reach(sat, sat.transform)
+		_check(maxf(reach.size.x, reach.size.y) <= GopherPops.LONG * HOLE_ROOM,
+			"%s sits about its own length round its hole (%s)" % [kind["id"], reach.size])
+		sat.free()
+	# On the field: one node while it is up, none once it is caught.
+	var before := Game.finds.loose.duplicate()
+	var owned := Game.finds.owned.duplicate()
+	var pops := GopherPops.new()
+	add_child(pops)
+	var plot := Game.index_of(9, 9)
+	Game.finds.pop_up(plot, [["gopher", "plain_gopher"]], "strawberries")
+	_eq(pops._shown.size(), 1, "a gopher popped up is shown on its plot")
+	var node: Node3D = pops._shown[plot]
+	_check(node.position.distance_to(Vector3(9.5, Plots3D.HEIGHT, 9.5)) < 0.01, "in the middle of that plot")
+	Game.finds.loose.erase(plot)
+	Game.finds.loose_changed.emit()
+	_eq(pops._shown.size(), 0, "and goes down when it is caught or gone")
+	pops.queue_free()
+	Game.finds.loose = before
+	Game.finds.owned = owned
 

@@ -40,6 +40,8 @@ const WANT_VISITS := [1.0, 3.0]   # Part 4's "something to buy": a thing costing
 const IDLE_VISITS_MAX := 5.0      # Part 4: idle coins stay under about 5 visits of income
 const BUILDER_BUYS := 3          # purchases a builder makes at a visit's end (a tap or two each)
 const FEED_LOSS_MAX := 0.3        # Part 4: a never-feeder loses at most this share of animal income
+## Units of a feed this player keeps for the animals: a gopher is caught only with this much left after its treat.
+const GOPHER_SPARE := 3
 const CRAFTER_BUILDING := "bakery"   # Part 4: "the crafter builds the Bakery early and crafts"
 const CRAFT_PAYBACK_DAYS := 7.0   # Part 4: a crafting building pays back in about a week of normal crafting
 const STALL_BUY_MOST := 4         # bushels a crafter buys at the stall to finish one recipe (more: wait for harvests)
@@ -642,6 +644,7 @@ func _visit(next_visits: Array) -> void:
 				GameState.Phase.RIPE:
 					if _act():
 						_record(game.field.harvest(i))
+						_catch(i)
 				GameState.Phase.WITHERED:
 					if _act():
 						game.field.plow(i)
@@ -1146,6 +1149,14 @@ func _place_named() -> void:
 
 
 ## One thing the farmer does (a harvest, a plow, a planting, a collection, a purchase); the visit has only so many.
+
+## Taps a gopher that popped up on plot `i`: always when it asks for nothing, else only when the Barn keeps
+## enough of that feed for the animals afterwards (they come first: feeding pays every cycle, a gopher once).
+func _catch(i: int) -> void:
+	var cost: int = game.finds.catch_cost(i)
+	if cost == 0 or game.feeds.count(game.finds.catch_feed(i)) - cost >= GOPHER_SPARE:
+		game.finds.catch(i)
+
 func _act() -> bool:
 	if _actions <= 0:
 		return false

@@ -27,6 +27,17 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - Light on what stands near (owner, 18:57): `LightPools.lights_of` (windows and doors, lamps, fires), the nearest
   the view as the global `night_lights` picture, `finish_night` in every painted shader; Quality `night_lights`
   (low 0, mid 6, high 12, ultra 16). Test 718. Not seen on a phone: its cost there is not measured yet.
+## Catching gophers, FarmVille's way (3 Dec, branch gopher-catch, on top of gopher-models; the owner's picks)
+- A gopher now pops up on the plot at the harvest and is caught by a tap (`FindsSystem.pop_up`, `catch`, `loose`;
+  `GopherPops` draws it: a mound and the gopher's own model, up and down, no other motion by the owner's word).
+- A catch costs feed (1, 1, 2, 3 units by rarity; the first gopher is free; from the Barn's biggest
+  pile) and pays gift seeds of the crop just harvested (3, 5, 8, 20). Left 8 seconds, it gets away.
+- The garden's levels open kinds (`opens` in data/finds.json): plain, brown at 1 owned, spotted at 4, striped at
+  10, golden at 20. The garden's burrows show the real models, still. docs/FARMING_CORE.md has the rules.
+- Tests 706-710. The day-run bot taps every gopher. Numbers are first guesses: check them against the 180-day run.
+- Not done: gophers on plowing and planting (FarmVille had both; ours are decided at planting, shown at harvest);
+  portraits in the garden's panel; a sound of its own; treats from neighbours; not played on a phone.
+
 ## Gopher models (3 Dec, branch gopher-models; the owner's picks: the round build, five coats)
 - The game had no gopher but a few balls bobbing in the Gopher Garden. Now five real models, made by the animal
   builder like every animal (`tools/animal_art`, `families/small.py` `gopher`, `registry.GOPHERS`): plain, brown,

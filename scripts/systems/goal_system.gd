@@ -690,7 +690,7 @@ func give(reward: Dictionary) -> void:
 		if not (eggs as Dictionary).is_empty():
 			game.inventory_changed.emit()
 	if reward.has("seeds") and game.crops.has(str(reward["seeds"])):
-		seeds[str(reward["seeds"])] = int(seeds.get(str(reward["seeds"]), 0)) + int(reward.get("seeds_n", 1))
+		give_seeds(str(reward["seeds"]), int(reward.get("seeds_n", 1)))
 	if reward.has("unlock_chain") and not unlocked.has(str(reward["unlock_chain"])):
 		unlocked.append(str(reward["unlock_chain"]))
 
@@ -865,6 +865,12 @@ func take_ready(item_id: String) -> bool:
 	var yes := _ready_next == item_id
 	_ready_next = ""
 	return yes
+
+
+## Gives `n` plots' worth of gift seeds of a crop (a goal's reward, a caught gopher's hoard).
+func give_seeds(crop_id: String, n: int) -> void:
+	seeds[crop_id] = seeds_of(crop_id) + n
+	game.inventory_changed.emit()
 
 
 ## How many plots' worth of a goal's gift seeds are held.
