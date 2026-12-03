@@ -52,6 +52,8 @@ jobs:
         run: |
           git clone -q --depth 1 --branch "${GODOT_VERSION}-stable" https://github.com/godotengine/godot godot-src
           pip install -q scons
+          # Swappy frame pacing, as the official builds have it (without it Android frames stutter).
+          (cd godot-src && python3 misc/scripts/install_swappy_android.py)
           ndk=$(python3 -c "import re;print(re.search(r'def get_ndk_version\(\):\s*return \"([^\"]+)\"', open('godot-src/platform/android/detect.py').read()).group(1))")
           echo "NDK $ndk"
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$ndk" > /dev/null
