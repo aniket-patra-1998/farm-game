@@ -1,0 +1,317 @@
+extends TestSuite
+## Decorating by hand: what is in hand turns before it lands and the next of the same remembers it; Another
+## from a placed piece's bubble; rings of fence, rows of decorations with a gap; an arch dropped into a run
+## swaps in for the piece there, all or nothing (docs/ARCHITECTURE.md, "Decorating by hand").
+
+
+func _fresh() -> void:
+	Game.saving_enabled = false
+	Game.reset_game()
+	Game.farm_size = 24
+	Game.set_objects([])
+	for plot: Dictionary in Game.plots:   # (the starter crops off: open grass to build on)
+		plot["state"] = "grass"
+	Game.coins = 10000000
+	Game.xp = Game.xp_for_level(40)
+
+
+func _put(id: String, row: int, col: int, turn := 0) -> Dictionary:
+	var o := {"uid": Game.next_uid, "id": id, "row": row, "col": col, "t": Game.now(), "turn": turn}
+	Game.next_uid += 1
+	Game.add_object(o)
+	return o
+
+
+## The farm's main scene, its models given a few frames to arrive.
+func _scene() -> Node:
+	var main := MAIN_SCENE.instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	return main
+
+
+func _tile(world: Farm3D, row: int, col: int) -> Vector2:
+	return world.camera.unproject_position(Vector3(col + 0.5, 0.0, row + 0.5))
+
+
+func _touch(pos: Vector2, released: bool) -> InputEventScreenTouch:
+	var e := InputEventScreenTouch.new()
+	e.pressed = not released
+	e.position = pos
+	return e
+
+
+## Presses and lets go on tile (row, col) with what is in hand.
+func _drop_at(grid: FarmGrid, world: Farm3D, row: int, col: int) -> void:
+	grid.placement.input(_touch(_tile(world, row, col), false))
+	grid.placement.input(_touch(_tile(world, row, col), true))
+
+
+func test_706_what_is_in_hand_turns_before_it_lands_and_the_next_of_the_same_remembers() -> void:
+	_fresh()
+	var main: Node = await _scene()
+	_fresh()
+	await get_tree().process_frame   # (the farm, now its new size, settles under the camera)
+	await get_tree().process_frame
+	var grid: FarmGrid = main.get("grid")
+	var world: Farm3D = main.get("world_3d")
+	var hud: FarmHud = main.get("hud")
+	grid.start_placing("bench")
+	_check(grid.placement.can_turn_in_hand(), "a bench in hand can turn")
+	_check(hud._turn_button.visible, "and the placing bar offers Turn")
+	grid.placement.turn_in_hand()
+	grid.placement.turn_in_hand()
+	_eq(int(grid.placing["turn"]), 2, "two presses: two quarter turns, in hand")
+	grid.placement.input(_touch(_tile(world, 6, 6), false))
+	await get_tree().process_frame
+	_check(world.objects._ghost_key.ends_with("|2"), "the see-through bench in hand is turned as the hand is")
+	grid.placement.input(_touch(_tile(world, 6, 6), true))
+	var bench := Game.object_at(Game.index_of(6, 6))
+	_eq(str(bench.get("id", "")), "bench", "it landed where it was let go")
+	_eq(GameState.turn_of(bench), 2, "facing as it was turned in hand")
+	_eq(int(grid.placing.get("turn", -1)), 2, "the next bench, still in hand, faces the same way")
+	grid.cancel_placing()
+	grid.start_placing("hay_bale")
+	_eq(int(grid.placing["turn"]), 0, "something else starts unturned")
+	grid.cancel_placing()
+	grid.start_placing("bench")
+	_eq(int(grid.placing["turn"]), 2, "a bench bought later still remembers")
+	grid.cancel_placing()
+	# A piece being moved: only the hand turns, so a cancelled move leaves it as it was.
+	var uid := int(bench["uid"])
+	grid.start_placing("bench", uid)
+	grid.placement.turn_in_hand()
+	_eq(GameState.turn_of(Game.object_by_uid(uid)), 2, "turning in hand doesn't turn the piece itself")
+	grid.cancel_placing()
+	_eq(GameState.turn_of(Game.object_by_uid(uid)), 2, "a cancelled move leaves it facing as it did")
+	grid.start_placing("bench", uid)
+	grid.placement.turn_in_hand()
+	_drop_at(grid, world, 9, 9)
+	var moved := Game.object_by_uid(uid)
+	_eq([int(moved["row"]), int(moved["col"]), GameState.turn_of(moved)], [9, 9, 3], "moved and turned in one drop")
+	# What can't turn on the farm can't turn in hand.
+	for id: String in ["hedge", "chicken_coop", "chicken"]:
+		grid.start_placing(id)
+		_check(not grid.placement.can_turn_in_hand(), "a %s in hand offers no Turn" % id)
+		_check(not grid.placement.turn_in_hand(), "and a press does nothing")
+		_check(not hud._turn_button.visible, "the bar shows no Turn for a %s" % id)
+		grid.cancel_placing()
+	main.queue_free()
+	await get_tree().process_frame
+
+
+func test_707_a_piece_from_the_barn_keeps_its_turn_and_can_be_turned_before_it_lands() -> void:
+	_fresh()
+	var main: Node = await _scene()
+	_fresh()
+	await get_tree().process_frame   # (the farm, now its new size, settles under the camera)
+	await get_tree().process_frame
+	var grid: FarmGrid = main.get("grid")
+	var world: Farm3D = main.get("world_3d")
+	_put("barn", 18, 18)
+	var bench := _put("bench", 4, 4, 1)
+	_check(Game.storage.store_object(int(bench["uid"])), "a turned bench goes to the Barn")
+	var at := Game.storage.index_of_uid(int(bench["uid"]))
+	_check(at >= 0, "and is found there by its uid")
+	grid.placement.start_stored(at)
+	_eq(int(grid.placing["turn"]), 1, "taken out, it is in hand facing as it stood")
+	_eq(grid.placement.shapes().size(), 0, "a piece from the Barn is one piece: no row or ring")
+	grid.placement.turn_in_hand()
+	_drop_at(grid, world, 7, 7)
+	_eq(GameState.turn_of(Game.object_at(Game.index_of(7, 7))), 2, "and lands as it was turned in hand")
+	main.queue_free()
+	await get_tree().process_frame
+
+
+func test_708_a_placed_decorations_bubble_offers_another_like_it_and_turn_only_where_it_turns() -> void:
+	_fresh()
+	var main: Node = await _scene()
+	_fresh()
+	await get_tree().process_frame   # (the farm, now its new size, settles under the camera)
+	await get_tree().process_frame
+	var grid: FarmGrid = main.get("grid")
+	var bubble: HudBubble = (main.get("hud") as FarmHud).bubble
+	var bench := _put("bench", 5, 5, 3)
+	var coop := _put("chicken_coop", 10, 10)
+	coop["level"] = 1
+	coop["inside"] = {}
+	_check(HudBubble.can_buy_another(bench), "a bench can be bought again")
+	_check(not HudBubble.can_buy_another(coop), "a coop is a building: no Another")
+	bubble._show_things(int(bench["uid"]))
+	_check((bubble._thing_buttons["another"] as Control).visible, "the bench's bubble shows Another")
+	_check((bubble._thing_buttons["turn"] as Control).visible, "and Turn")
+	bubble._show_things(int(coop["uid"]))
+	_check(not (bubble._thing_buttons["another"] as Control).visible, "the coop's shows no Another")
+	_check(not (bubble._thing_buttons["turn"] as Control).visible, "nor a Turn that could only fail")
+	_check((bubble._thing_buttons["move"] as Control).visible, "it still moves")
+	bubble._uid = int(bench["uid"])
+	bubble._do_thing("another")
+	_eq([str(grid.placing.get("item", "")), int(grid.placing.get("uid", 0)), int(grid.placing.get("turn", -1))],
+		["bench", -1, 3], "Another: a new bench in hand, bought on landing, facing as the one tapped")
+	grid.cancel_placing()
+	Game.coins = 0
+	_check(not HudBubble.can_buy_another(bench), "without the coins there is no Another")
+	main.queue_free()
+	await get_tree().process_frame
+
+
+func test_709_a_ring_is_the_border_of_the_rectangle_each_tile_once_and_coins_lay_what_they_reach() -> void:
+	_fresh()
+	var p := Placement.new(null)
+	p.state = {"item": "hedge", "uid": -1, "row": -1, "col": -1, "shape": Placement.RING, "anchor": Vector2i(5, 5)}
+	var ring: Array = p._line_to(Vector2i(8, 9))
+	_eq(ring.size(), 14, "a ring 4 rows by 5 columns is 14 pieces")
+	var seen := {}
+	for t: Vector2i in ring:
+		seen[t] = true
+		_check(t.x == 5 or t.x == 8 or t.y == 5 or t.y == 9, "%s is on the border" % t)
+	_eq(seen.size(), 14, "each tile once")
+	for i in range(1, ring.size()):
+		var step: Vector2i = ring[i] - ring[i - 1]
+		_eq(absi(step.x) + absi(step.y), 1, "walked in order: each piece beside the last")
+	_eq(p._line_to(Vector2i(5, 9)).size(), 5, "a ring one tile thick is a line")
+	_eq(p._line_to(Vector2i(2, 1)).size(), 14, "dragged up and left, the same size of ring the other way")
+	p.state["anchor"] = Vector2i(0, 0)
+	_check(p._line_to(Vector2i(23, 23)).size() <= Placement.RING_MAX, "a huge ring is cut to the most allowed")
+	p.state["anchor"] = Vector2i(5, 5)
+	Game.coins = 6 * int(Game.item_data("hedge")["cost"])
+	_eq(p._line_ok(ring).count(true), 6, "coins for six lay six")
+	_put("hay_bale", 5, 7)
+	_eq(p._line_ok(ring).slice(0, 4), [true, true, false, true], "a taken tile is skipped")
+	Game.coins = 1000000
+	p._lay(ring, p._line_ok(ring))
+	var hedges := Game.objects.filter(func(o: Dictionary) -> bool: return o["id"] == "hedge")
+	_eq(hedges.size(), 13, "the ring is laid round the hay bale")
+	var corner := Game.object_at(Game.index_of(8, 9))
+	_eq(Game.links.mask(corner), LinkShape.N | LinkShape.W, "its far corner joins both sides")
+
+
+func test_710_a_row_of_decorations_lays_copies_a_gap_apart_all_turned_as_the_hand() -> void:
+	_fresh()
+	var p := Placement.new(null)
+	p.state = {"item": "bench", "uid": -1, "row": -1, "col": -1, "turn": 1, "shape": Placement.ONE, "gap": 0}
+	_eq(p.shapes(), [Placement.ONE, Placement.ROW] as Array[String], "a bench can go one at a time or in a row")
+	_check(not p._lays_a_line(), "one at a time is not dragged out")
+	p.set_shape(Placement.ROW)
+	p.next_gap()
+	_eq(int(p.state["gap"]), 1, "the gap steps to one")
+	p.state["anchor"] = Vector2i(10, 4)
+	var row: Array = p._line_to(Vector2i(11, 10))
+	_eq(row, [Vector2i(10, 4), Vector2i(10, 6), Vector2i(10, 8), Vector2i(10, 10)],
+		"over seven tiles with a gap of one: four benches, along the longer way")
+	p._lay(row, p._line_ok(row))
+	for t: Vector2i in row:
+		_eq(GameState.turn_of(Game.object_at(Game.index_of(t.x, t.y))), 1, "the bench at %s faces as the hand" % t)
+	_eq(p._kept_item, "bench", "the hand remembers what it bought")
+	var q := Placement.new(null)
+	q.state = {"item": "small_pond", "uid": -1, "row": -1, "col": -1, "turn": 0, "shape": Placement.ROW, "gap": 0,
+		"anchor": Vector2i(2, 3)}
+	_eq(q._line_to(Vector2i(2, 9)), [Vector2i(1, 2), Vector2i(1, 4), Vector2i(1, 6), Vector2i(1, 8)],
+		"two-by-two ponds sit side by side, the first centred where the press began")
+	q.state["anchor"] = Vector2i(0, 5)
+	_eq(q._line_to(Vector2i(0, 9)).size(), 0, "copies that would hang off the farm's edge are left out")
+	var hedge := Placement.new(null)
+	hedge.state = {"item": "hedge", "uid": -1, "row": -1, "col": -1}
+	_eq(hedge.shapes(), [Placement.LINE, Placement.RING] as Array[String], "a hedge goes in a line or a ring")
+	_check(hedge._lays_a_line(), "and is always dragged out")
+
+
+func test_711_an_arch_swaps_in_for_the_piece_of_a_run_facing_along_it_all_or_nothing() -> void:
+	_fresh()
+	_put("barn", 18, 18)
+	for c in range(3, 8):
+		_put("hedge", 5, c)
+	var piece := Game.object_at(Game.index_of(5, 5))
+	var p := Placement.new(null)
+	p.state = {"item": "hedge_arch", "uid": -1, "turn": 0}
+	_eq(p._swap_turn(piece), 1, "an east-west run takes the arch turned across")
+	p.state["turn"] = 3
+	_eq(p._swap_turn(piece), 3, "already across: the hand's own facing is kept")
+	_check(not Game.can_place("hedge_arch", 5, 5), "the tile is taken")
+	_check(Game.buildings.can_swap_in("hedge_arch", 5, 5, {"buy": true}).ok(), "but the arch can swap in")
+	var coins := Game.coins
+	_check(Game.swap_in("hedge_arch", 5, 5, 1, {"buy": true}), "swapped in")
+	var arch := Game.object_at(Game.index_of(5, 5))
+	_eq([str(arch["id"]), GameState.turn_of(arch)], ["hedge_arch", 1], "the arch stands there, turned across")
+	_eq(Game.storage.index_of_uid(int(piece["uid"])) >= 0, true, "the hedge went to the Barn")
+	_eq(Game.coins, coins - int(Game.buildings.price_of("hedge_arch")["coins"]), "the arch was paid for")
+	_check(Game.links.mask(Game.object_at(Game.index_of(5, 4))) & LinkShape.E != 0, "the run reaches it from the west")
+	_check(Game.links.mask(Game.object_at(Game.index_of(5, 6))) & LinkShape.W != 0, "and from the east")
+	# A north-south run: not turned.
+	for r in range(10, 13):
+		_put("stone_wall", r, 2)
+	var p2 := Placement.new(null)
+	p2.state = {"item": "stone_arch", "uid": -1, "turn": 1}
+	_eq(p2._swap_turn(Game.object_at(Game.index_of(11, 2))), 2, "a north-south run takes it unturned, the near way")
+	# What it won't swap in for: a path, a bench, a building.
+	_put("dirt_path", 14, 14)
+	_put("bench", 14, 16)
+	_check(not Game.buildings.can_swap_in("hedge_arch", 14, 14).ok(), "an arch stands in no path")
+	_check(not Game.buildings.can_swap_in("hedge_arch", 14, 16).ok(), "nor in place of a bench")
+	_check(not Game.buildings.can_swap_in("hedge_arch", 18, 18).ok(), "nor of a building")
+
+
+func test_712_a_swap_that_cant_finish_changes_nothing_and_a_full_barn_refuses_it() -> void:
+	_fresh()
+	var barn := _put("barn", 18, 18)
+	for c in range(3, 8):
+		_put("hedge", 5, c)
+	var piece := Game.object_at(Game.index_of(5, 5))
+	var before := Game.objects.map(func(o: Dictionary) -> String: return "%s@%d,%d" % [o["id"], o["row"], o["col"]])
+	# The coins gone between the hedge going to the Barn and the arch being bought: it all goes back.
+	var spend := func() -> void: Game.coins = 0
+	Game.inventory_changed.connect(spend, CONNECT_ONE_SHOT)
+	_check(not Game.swap_in("hedge_arch", 5, 5, 1, {"buy": true}), "the arch couldn't be bought")
+	var after := Game.objects.map(func(o: Dictionary) -> String: return "%s@%d,%d" % [o["id"], o["row"], o["col"]])
+	before.sort()
+	after.sort()
+	_eq(after, before, "the run stands as it did")
+	_eq(Game.storage.stored.size(), 0, "nothing was left in the Barn")
+	_eq(GameState.turn_of(Game.object_at(Game.index_of(5, 5))), GameState.turn_of(piece), "the hedge faces as it did")
+	# A full Barn: refused with the reason, nothing spilled to the gift box.
+	Game.coins = 1000000
+	while Game.storage.has_room():
+		Game.storage.stored.append({"uid": Game.next_uid, "id": "hay_bale"})
+		Game.next_uid += 1
+	var full := Game.buildings.can_swap_in("hedge_arch", 5, 5, {"buy": true})
+	_check(not full.ok() and full.text != "", "a full Barn refuses, and says why")
+	_check(not Game.swap_in("hedge_arch", 5, 5, 1, {"buy": true}), "so nothing is swapped")
+	_eq(str(Game.object_at(Game.index_of(5, 5))["id"]), "hedge", "the hedge stays")
+	# An arch out of the full Barn makes its own room.
+	Game.storage.stored[0] = {"uid": Game.next_uid, "id": "stone_arch", "turn": 0}
+	Game.next_uid += 1
+	_check(Game.swap_in("stone_arch", 5, 5, 1, {"stored": 0}), "an arch from the Barn swaps in though it is full")
+	_eq(str(Game.object_at(Game.index_of(5, 5))["id"]), "stone_arch", "it stands in the run")
+	_check(Game.storage.index_of_uid(int(piece["uid"])) >= 0, "and the hedge took its place in the Barn")
+	_check(not barn.is_empty(), "(the Barn stood throughout)")
+
+
+func test_713_carrying_an_arch_over_a_run_says_it_will_swap_and_letting_go_swaps_it() -> void:
+	_fresh()
+	var main: Node = await _scene()
+	_fresh()
+	await get_tree().process_frame   # (the farm, now its new size, settles under the camera)
+	await get_tree().process_frame
+	var grid: FarmGrid = main.get("grid")
+	var world: Farm3D = main.get("world_3d")
+	_put("barn", 18, 18)
+	for r in range(4, 9):
+		_put("wooden_fence", r, 6)
+	var piece := Game.object_at(Game.index_of(6, 6))
+	grid.start_placing("farm_arch")
+	grid.placement.turn_in_hand()
+	grid.placement.input(_touch(_tile(world, 6, 6), false))
+	_eq(int(grid.placing.get("swap", -1)), int(piece["uid"]), "over the fence, the arch would swap in for it")
+	_eq(int(grid.placing.get("swap_turn", -1)), 2, "facing along the north-south run, as near the hand's turn")
+	await get_tree().process_frame
+	_eq(world.objects._swapped, int(piece["uid"]), "the fence piece hides under the arch")
+	grid.placement.input(_touch(_tile(world, 6, 6), true))
+	var arch := Game.object_at(Game.index_of(6, 6))
+	_eq([str(arch["id"]), GameState.turn_of(arch)], ["farm_arch", 2], "let go: the arch stands in the fence")
+	_check(Game.storage.index_of_uid(int(piece["uid"])) >= 0, "and the fence piece is in the Barn")
+	grid.cancel_placing()
+	await get_tree().process_frame
+	_eq(world.objects._swapped, -1, "nothing stays hidden")
+	main.queue_free()
+	await get_tree().process_frame

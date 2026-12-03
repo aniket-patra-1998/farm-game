@@ -11,6 +11,8 @@ signal cancel_place_requested
 signal place_stored_requested(index: int)
 
 
+const SHAPE_WORDS := {Placement.LINE: "SHAPE_LINE", Placement.RING: "SHAPE_RING", Placement.ONE: "SHAPE_ONE",
+	Placement.ROW: "SHAPE_ROW"}   # how the placing bar names each way to lay a purchase
 const REST_FADE := 1.4     # seconds the interface takes to fade away over an idle farm..
 const WAKE_FADE := 0.2     # ..and to come back at a touch
 const AWAY_WAIT := 0.5     # seconds between looks for a panel to close before the away card shows
@@ -102,6 +104,8 @@ var _level_slot: Control   # where the level-up stands among the HUD's layers
 var _placing_bar: PanelContainer
 var _placing_label: Label
 var _turn_button: Button
+var _shape_row: HBoxContainer   # the placing bar's way to lay a purchase: Line | Ring, One | Row (and its gap)
+var _shape_key := ""            # what the chips show now: rebuilt only when it changes, not at every tile dragged
 
 
 var _shown_coins := -1.0   # the number the coin counter shows while it rolls toward Game.coins
@@ -255,9 +259,17 @@ func _build_placing_bar(root: Control) -> void:
 	_placing_label = FloatText.label("", 20)
 	_placing_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(_placing_label)
-	# A decoration being moved can be turned here (FarmVille's rotate, folded into Move).
+	# How a purchase is laid (chips, as the Market's): rebuilt as the hand changes.
+	_shape_row = HBoxContainer.new()
+	_shape_row.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
+	_shape_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(_shape_row)
+	# What is in hand turns here before it lands, a purchase as much as a piece being moved (FarmVille's rotate,
+	# folded into placing); only the hand turns, so a cancelled move leaves the piece as it was.
 	_turn_button = FloatText.action("turn", tr("TURN"))
-	_turn_button.pressed.connect(func() -> void: Game.rotate_object(_moving_uid()))
+	_turn_button.pressed.connect(func() -> void:
+		if grid != null:
+			grid.placement.turn_in_hand())
 	row.add_child(_turn_button)
 	var cancel := FloatText.action("cross", tr("CANCEL"))
 	cancel.pressed.connect(func() -> void: cancel_place_requested.emit())
@@ -270,18 +282,38 @@ func _build_placing_bar(root: Control) -> void:
 func show_placing(text: String) -> void:
 	if text != "":
 		_placing_label.text = text
-		_turn_button.visible = Game.can_rotate(Game.object_by_uid(_moving_uid()))
+		_turn_button.visible = grid != null and grid.placement.can_turn_in_hand()
+		_fill_shapes()
 		UiFx.open_with(_placing_bar, UiFx.fade_look(_placing_bar))
 	else:
 		UiFx.close(_placing_bar)   # (its words and buttons stay as they fade)
 	_refresh_tutorial()
 
 
-## The uid of what is being moved (-1 for a purchase, or when nothing is).
-func _moving_uid() -> int:
-	if grid == null or grid.placement == null:
-		return -1
-	return int(grid.placement.state.get("uid", -1))
+## The placing bar's chips for how a purchase is laid: each shape `Placement.shapes()` offers, the one in hand lit,
+## and for a row the gap between its pieces (a press steps it 0, 1, 2).
+func _fill_shapes() -> void:
+	var p: Placement = grid.placement if grid != null else null
+	var offered: Array[String] = p.shapes() if p != null else []
+	var key := "" if offered.is_empty() else "%s|%s|%d" % [",".join(offered), str(p.state.get("shape", "")),
+		int(p.state.get("gap", 0))]   # not-ui
+	if key == _shape_key:
+		return
+	_shape_key = key
+	for c in _shape_row.get_children():
+		_shape_row.remove_child(c)
+		c.queue_free()
+	_shape_row.visible = not offered.is_empty()
+	for shape: String in offered:
+		var chip := UiKit.chip_button(tr(SHAPE_WORDS[shape]), str(p.state.get("shape", "")) == shape)
+		chip.name = "Shape_" + shape   # not-ui (a node's name)
+		chip.pressed.connect(func() -> void: p.set_shape(shape))
+		_shape_row.add_child(chip)
+	if p != null and str(p.state.get("shape", "")) == Placement.ROW:
+		var gap := UiKit.chip_button(tr("ROW_GAP") % int(p.state.get("gap", 0)), false)
+		gap.name = "Shape_gap"   # not-ui (a node's name)
+		gap.pressed.connect(func() -> void: p.next_gap())
+		_shape_row.add_child(gap)
 
 
 ## The clock tapped: its words (the season and the sky); on the showcase farm it tries the next weather instead, so

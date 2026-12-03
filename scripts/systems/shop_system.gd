@@ -30,11 +30,12 @@ func buy_item(item_id: String) -> bool:
 	return true
 
 
-func buy_and_place(item_id: String, row: int, col: int) -> bool:
+func buy_and_place(item_id: String, row: int, col: int, turn := 0) -> bool:
 	var it := game.item_data(item_id)
 	if it.is_empty() or not game.can_place(item_id, row, col) or not game.buy_item(item_id):
 		return false
 	var obj := {"uid": game.next_uid, "id": item_id, "row": row, "col": col, "t": game.now()}
+	game.set_turn(obj, turn)   # (turned in hand before it landed: Placement)
 	if game.goals.take_ready(item_id):
 		obj.merge(game.ready_now(item_id), true)
 	if game.special_of(obj) == "garden_shed":

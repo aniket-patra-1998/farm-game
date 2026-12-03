@@ -87,6 +87,7 @@ var _ghost: Node3D
 var _ghost_tint := ""
 var _ghost_key := ""
 var _lifted := -1
+var _swapped := -1   # the piece of a run an arch in hand would swap in for: hidden while the arch stands over it
 var _queued := false
 var _one_due := {}       # uid -> true: things changed in place, looked at alone at the end of the frame
 var _ready_of := {}      # uid -> whether it shows the ready sign, as last worked out (the signs of one thing redone)
@@ -1406,24 +1407,33 @@ func _update_placing() -> void:
 		_show(_lifted, true)
 		_show(lifted, false)
 		_lifted = lifted
+	var swapped := int(placing.get("swap", -1))
+	if swapped != _swapped:
+		_show(_swapped, true)
+		_show(swapped, false)
+		_swapped = swapped
 	if placing.is_empty() or int(placing.get("row", -1)) < 0:
 		_clear_ghost()
 		return
 	var item := str(placing["item"])
 	if placing.has("line"):
-		_update_line_ghost(placing)
+		if Game.links.group_of(item) != "":
+			_update_line_ghost(placing)
+		else:
+			_update_row_ghost(placing)
 		return
 	var row := int(placing["row"])
 	var col := int(placing["col"])
 	var home := int(placing.get("home", -1)) != -1
-	var ok := home or Game.can_place(item, row, col, lifted)
+	var ok := home or swapped != -1 or Game.can_place(item, row, col, lifted)
+	var turn := int(placing.get("swap_turn", 0)) if swapped != -1 else int(placing.get("turn", 0))
 	# The model is built once per thing being carried; whether it fits changes only its tint (rebuilding a
 	# building's model every time the finger crosses an edge made carrying it stutter).
 	var group := Game.links.group_of(item)
 	var mask := Game.links.mask_at(group, row, col, lifted) if group != "" else 0
 	var shape := LinkShape.of(mask)
 	var variant := LinkModels.variant_at(row, col)
-	var key := "%s|%d|%d|%d" % [item, lifted, mask, variant] if group != "" else "%s|%d" % [item, lifted]
+	var key := "%s|%d|%d|%d" % [item, lifted, mask, variant] if group != "" else "%s|%d|%d" % [item, lifted, turn]
 	if key != _ghost_key:
 		var snapping := group != "" and _ghost != null and _ghost_mask != mask
 		_clear_ghost()
@@ -1434,6 +1444,8 @@ func _update_placing() -> void:
 			fake = Game.object_by_uid(lifted).duplicate()
 			fake["row"] = 0
 			fake["col"] = 0
+		fake["turn"] = turn   # (the hand's turn: a lifted piece keeps its own until it lands)
+		fake.erase("flip")
 		if group != "":
 			# A piece in hand shows the shape it will take where it's held, and settles into it as the shape changes.
 			_ghost = Node3D.new()
@@ -1498,6 +1510,41 @@ func _update_line_ghost(placing: Dictionary) -> void:
 		piece.add_child(LinkModels.node(Game.item_data(item), shape.x, LinkModels.variant_at(t.x, t.y)))
 		_tint_with(piece, _ghost_material("ok" if cell[2] else "bad"))
 		_ghost.add_child(piece)
+
+
+## A row of decorations being laid: a see-through copy at each place, turned as the hand is, green where it will
+## be laid and red where it won't. Copies are kept while the finger drags and only those that changed are built
+## again (a row of forty benches does not rebuild forty models each time the finger crosses a tile).
+func _update_row_ghost(placing: Dictionary) -> void:
+	var item := str(placing["item"])
+	var line: Array = placing["line"]
+	var oks: Array = placing.get("line_ok", [])
+	var head := "row|%s|%d|" % [item, int(placing.get("turn", 0))]   # not-ui
+	if _ghost == null or not _ghost_key.begins_with(head):
+		_clear_ghost()
+		_ghost = Node3D.new()
+		add_child(_ghost)
+	var wanted := {}   # a copy's node name (row_col_fits) -> its tile
+	for i in line.size():
+		var t: Vector2i = line[i]
+		wanted["%d_%d_%d" % [t.x, t.y, 1 if (i < oks.size() and oks[i]) else 0]] = t
+	var key := head + ",".join(PackedStringArray(wanted.keys()))
+	if key == _ghost_key:
+		return
+	_ghost_key = key
+	for child: Node in _ghost.get_children():
+		if wanted.has(str(child.name)):
+			wanted.erase(str(child.name))
+		else:
+			_ghost.remove_child(child)
+			child.queue_free()
+	for copy_name: String in wanted:
+		var t: Vector2i = wanted[copy_name]
+		var copy := _build({"uid": -1, "id": item, "row": t.x, "col": t.y, "level": 1,
+			"turn": int(placing.get("turn", 0))})
+		copy.name = copy_name
+		_tint_with(copy, _ghost_material("ok" if copy_name.ends_with("_1") else "bad"))
+		_ghost.add_child(copy)
 
 
 func _clear_ghost() -> void:

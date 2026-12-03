@@ -7,12 +7,30 @@ extends RefCounted
 ## The FarmGrid owns one (`grid.placement`) and draws the ghost from `state`.
 
 const LINE_MAX := 40   # the longest line laid in one drag, in tiles
+const RING_MAX := 80   # the most pieces round one ring of fence, hedge, wall or path
+const ROW_GAPS: Array[int] = [0, 1, 2]   # the free tiles a row of decorations may leave between its pieces
+## How a purchase is laid: one at a time, or by dragging. Line items (fences, hedges, walls, paths) go as a
+## straight LINE or a RING round a rectangle; any other decoration as ONE or a ROW of copies.
+const LINE := "line"   # not-ui
+const RING := "ring"   # not-ui
+const ONE := "one"     # not-ui
+const ROW := "row"     # not-ui
 
 var grid: FarmGrid
 ## What is in hand: {"item": id, "uid": -1 (a purchase) or the uid being moved, "stored": barn index, "row", "col",
 ## "homes": {home uid: fit} (every home of the right kind, ready or not), "home": the home under the finger that
-## would take it now or -1, "refused": the home of the right kind under the finger that can't take it yet or -1}.
+## would take it now or -1, "refused": the home of the right kind under the finger that can't take it yet or -1,
+## "turn": the quarter turns it will land with (held here, never on the lifted object, until it lands),
+## "shape": LINE/RING/ONE/ROW for a purchase, "gap": a row's gap, "swap": the run piece under the finger that an
+## arch would swap in for (-1: none), "swap_turn": the turn it would take there}.
 var state := {}
+## What the hand remembers between purchases (not saved): the last bought item's turn, so the next of the same
+## lands facing the same way, and the shape and gap last chosen, so a second row or ring is laid the same way.
+var _kept_item := ""
+var _kept_turn := 0
+var _kept_ring := false
+var _kept_row := false
+var _kept_gap := 0
 
 func _init(owner: FarmGrid) -> void:
 	grid = owner
@@ -20,32 +38,156 @@ func _init(owner: FarmGrid) -> void:
 
 ## `held`: the finger that started it is still down (holding to lift), so its release puts the thing down.
 func start(item_id: String, uid := -1, held := false) -> void:
-	state = {"item": item_id, "uid": uid, "row": -1, "col": -1}
+	state = {"item": item_id, "uid": uid, "row": -1, "col": -1, "turn": 0, "swap": -1}
 	if held:
 		state["down"] = true
 	if uid != -1:
 		var o := Game.object_by_uid(uid)
 		state["row"] = int(o["row"])
 		state["col"] = int(o["col"])
-	var hint := tr("DRAG_ALONG_THE_GROUND_TO_LAY")
-	if not _lays_a_line():
-		hint = (tr("DRAG_TO_MOVE_THE_THEN_LET") if uid != -1 else tr("DRAG_TO_PLACE_THE_THEN_LET")) \
-			% Game.item_data(item_id)["name"]
+		state["turn"] = GameState.turn_of(o)
+	else:
+		if item_id == _kept_item and Game.can_rotate({"id": item_id}):
+			state["turn"] = _kept_turn
+		state["shape"] = _first_shape(item_id)
+		state["gap"] = _kept_gap
 	refresh_homes()
-	grid.placing_changed.emit(hint)
+	grid.placing_changed.emit(hint())
 	grid.queue_redraw()
 
 
+## The next purchase of `o`'s kind starts out facing as `o` does (the bubble's Another).
+func hold_like(o: Dictionary) -> void:
+	_kept_item = str(o["id"])
+	_kept_turn = GameState.turn_of(o)
 
 
-## Whether what's in hand is bought piece by piece in a line (a purchase of something that joins its neighbours).
+## The words the placing bar shows before anything is dragged.
+func hint() -> String:
+	if state.is_empty():
+		return ""
+	var thing := str(Game.item_data(str(state["item"])).get("name", ""))
+	match str(state.get("shape", "")):
+		LINE:
+			return tr("DRAG_ALONG_THE_GROUND_TO_LAY")
+		RING:
+			return tr("SHAPE_RING_HINT")
+		ROW:
+			return tr("SHAPE_ROW_HINT") % thing
+	return (tr("DRAG_TO_MOVE_THE_THEN_LET") if int(state.get("uid", -1)) != -1
+		else tr("DRAG_TO_PLACE_THE_THEN_LET")) % thing
+
+
+## How a new purchase of `item` starts out: as the shape last chosen for its sort (a line item, or a
+## decoration that can go in a row), else one at a time.
+func _first_shape(item: String) -> String:
+	if not Game.links.group_of(item).is_empty():
+		return RING if _kept_ring else LINE
+	if goes_in_rows(item):
+		return ROW if _kept_row else ONE
+	return ONE
+
+
+## Whether a purchase of `item` can be laid as a row of copies: a decoration that isn't a piece of a run.
+static func goes_in_rows(item: String) -> bool:
+	return str(Game.item_data(item).get("kind", "")) == "decor" and Game.links.group_of(item).is_empty()
+
+
+## The shapes the bar offers for what is in hand, in order ([] when there is no choice: a move, a piece from
+## the Barn, a building).
+func shapes() -> Array[String]:
+	if state.is_empty() or int(state.get("uid", -1)) != -1 or int(state.get("stored", -1)) >= 0:
+		return []
+	var item := str(state["item"])
+	if not Game.links.group_of(item).is_empty():
+		return [LINE, RING]
+	if goes_in_rows(item):
+		return [ONE, ROW]
+	return []
+
+
+## Lays the next purchases as `shape` (one of `shapes()`), and remembers it for the next purchase of its sort.
+func set_shape(shape: String) -> void:
+	if not shape in shapes() or str(state.get("shape", "")) == shape:
+		return
+	state["shape"] = shape
+	if shape == LINE or shape == RING:
+		_kept_ring = shape == RING
+	else:
+		_kept_row = shape == ROW
+	_forget_line()
+	_refresh()
+
+
+## The next gap for a row (0, 1, 2, then 0 again), remembered for the next row.
+func next_gap() -> void:
+	var at := ROW_GAPS.find(int(state.get("gap", 0)))
+	state["gap"] = ROW_GAPS[(at + 1) % ROW_GAPS.size()]
+	_kept_gap = int(state["gap"])
+	_forget_line()
+	_refresh()
+
+
+## Whether what is in hand can be turned before it lands: something whose turn shows on the farm (a square
+## decoration or tree; never a building, a piece of a run, or an animal, which turns itself as it wanders).
+func can_turn_in_hand() -> bool:
+	if state.is_empty():
+		return false
+	var item := str(state["item"])
+	return Game.can_rotate({"id": item}) and str(Game.item_data(item).get("kind", "")) != "animal"
+
+
+## A quarter turn of what is in hand. Only the hand turns: a lifted piece keeps its own turn until it lands, so
+## letting it go back (a refusal, Cancel) leaves it as it was.
+func turn_in_hand() -> bool:
+	if not can_turn_in_hand():
+		return false
+	state["turn"] = (int(state.get("turn", 0)) + 1) % GameState.TURNS
+	if int(state.get("swap", -1)) != -1:
+		state["swap_turn"] = _swap_turn(Game.object_by_uid(int(state["swap"])))
+	Feedback.moment("snap")
+	_refresh()
+	return true
+
+
+## Tells the bar and the farm that the hand changed (its words, its buttons, its ghost).
+func _refresh() -> void:
+	if grid == null:
+		return
+	grid.placing_changed.emit(hint())
+	grid.queue_redraw()
+
+
+## Drops a line being dragged (a new shape or gap starts afresh at the next press).
+func _forget_line() -> void:
+	state.erase("anchor")
+	state.erase("line")
+	state.erase("line_ok")
+
+
+
+
+## Whether what's in hand is bought piece by piece by dragging: a purchase of something that joins its
+## neighbours (a line or a ring), or of a decoration laid as a row.
 func _lays_a_line() -> bool:
-	return int(state.get("uid", -1)) == -1 and int(state.get("stored", -1)) < 0 \
-		and not Game.links.group_of(str(state.get("item", ""))).is_empty()
+	if int(state.get("uid", -1)) != -1 or int(state.get("stored", -1)) >= 0:
+		return false
+	return not Game.links.group_of(str(state.get("item", ""))).is_empty() or str(state.get("shape", "")) == ROW
+
+
+## Where the pieces of a drag from the press to `tile` go, by the shape in hand: tiles of a line or a ring
+## (each tile once, in the order they're walked), or the top-left corners of the copies of a row.
+func _line_to(tile: Vector2i) -> Array:
+	match str(state.get("shape", LINE)):
+		RING:
+			return _ring_to(tile)
+		ROW:
+			return _row_to(tile)
+	return _straight_to(tile)
 
 
 ## The tiles from where the press began to `tile`, along whichever way the finger has gone further.
-func _line_to(tile: Vector2i) -> Array:
+func _straight_to(tile: Vector2i) -> Array:
 	var a: Vector2i = state["anchor"]
 	var d := tile - a
 	var along_rows := absi(d.x) > absi(d.y)
@@ -54,6 +196,57 @@ func _line_to(tile: Vector2i) -> Array:
 	for k in steps + 1:
 		var t := a + (Vector2i(signi(d.x) * k, 0) if along_rows else Vector2i(0, signi(d.y) * k))
 		if Game.in_farm(t.x, t.y):
+			out.append(t)
+	return out
+
+
+## The border of the rectangle from where the press began to `tile`: walked from the press along the columns,
+## down the far side, back along the rows and up again, each tile once. A rectangle one tile thick is a line;
+## a big one is cut down (its longer side first) to RING_MAX pieces.
+func _ring_to(tile: Vector2i) -> Array:
+	var a: Vector2i = state["anchor"]
+	var d := tile - a
+	var h := absi(d.x) + 1
+	var w := absi(d.y) + 1
+	if h == 1 or w == 1:
+		return _straight_to(tile)
+	while 2 * (h + w) - 4 > RING_MAX:
+		if h >= w:
+			h -= 1
+		else:
+			w -= 1
+	var sr := 1 if d.x >= 0 else -1
+	var sc := 1 if d.y >= 0 else -1
+	var out: Array = []
+	for k in w:   # along the near row
+		out.append(Vector2i(a.x, a.y + sc * k))
+	for k in range(1, h):   # down the far side
+		out.append(Vector2i(a.x + sr * k, a.y + sc * (w - 1)))
+	for k in range(w - 2, -1, -1):   # back along the far row
+		out.append(Vector2i(a.x + sr * (h - 1), a.y + sc * k))
+	for k in range(h - 2, 0, -1):   # up the near side, short of where it began
+		out.append(Vector2i(a.x + sr * k, a.y))
+	return out.filter(func(t: Vector2i) -> bool: return Game.in_farm(t.x, t.y))
+
+
+## The copies of a row from the press toward `tile`, along whichever way the finger has gone further: each
+## footprint and the gap in hand apart, the first centred where the press began, as a single one would be. Only
+## copies that stand wholly on the farm; at most as many as fit in LINE_MAX tiles.
+func _row_to(tile: Vector2i) -> Array:
+	var a: Vector2i = state["anchor"]
+	var fp := Game.footprint(str(state["item"]))
+	var gap := int(state.get("gap", 0))
+	var d := tile - a
+	var along_rows := absi(d.x) > absi(d.y)
+	var step := (fp.y if along_rows else fp.x) + gap
+	var reach := absi(d.x) if along_rows else absi(d.y)
+	var count := mini(reach / step + 1, maxi(1, LINE_MAX / step))
+	var first := a - Vector2i(int(fp.y / 2.0), int(fp.x / 2.0))
+	var dir := Vector2i(signi(d.x), 0) if along_rows else Vector2i(0, signi(d.y))
+	var out: Array = []
+	for k in count:
+		var t := first + dir * step * k
+		if Game.in_farm(t.x, t.y) and Game.in_farm(t.x + fp.y - 1, t.y + fp.x - 1):
 			out.append(t)
 	return out
 
@@ -96,29 +289,40 @@ func _line_input(event: InputEvent, tile: Vector2i, released: bool) -> void:
 func _lay(line: Array, ok: Array) -> void:
 	var item := str(state["item"])
 	var cost := int(Game.item_data(item).get("cost", 0))
+	var turn := int(state.get("turn", 0))
+	var row := str(state.get("shape", "")) == ROW
 	var laid := 0
 	var last := Vector2i(-1, -1)
 	for i in line.size():
 		if not ok[i]:
 			continue
 		var t: Vector2i = line[i]
-		if not Game.buy_and_place(item, t.x, t.y):
+		if not Game.buy_and_place(item, t.x, t.y, turn):
 			break
 		laid += 1
 		last = t
-	state.erase("anchor")
-	state.erase("line")
-	state.erase("line_ok")
+	_forget_line()
 	if laid == 0:
 		Feedback.moment("error")
-		grid.info.emit(tr("IT_DOESN_T_FIT_THERE_TRY"))
+		if grid != null:
+			grid.info.emit(tr("IT_DOESN_T_FIT_THERE_TRY"))
+		return
+	_kept_item = item
+	_kept_turn = turn
+	if grid == null:
 		return
 	if not grid.pieces.three_d:
 		Feedback.moment("place")
-	grid.float_words(grid.corners_of(last.x, last.y, 1, 1)[2], "-%d" % (laid * cost), "cost")
+	var fp := Game.footprint(item)
+	grid.float_words(grid.corners_of(last.x, last.y, fp.x, fp.y)[2], "-%d" % (laid * cost), "cost")
 	if laid < line.size():
 		grid.info.emit(tr("LAID_OF_THE_REST_WERE_BLOCKED") % [laid, line.size()])
-	cancel()
+	if row and keeps_placing(item):
+		# A row stays in hand for the next, as a single decoration does (each is paid as it lands).
+		grid.placing_changed.emit(tr("PLACE_ANOTHER") % Game.name_of(item))
+		grid.queue_redraw()
+	else:
+		cancel()
 
 
 ## Where the thing being placed comes from, as HousingSystem expects it.
@@ -175,9 +379,10 @@ func _hover_home(tile: Vector2i) -> void:
 ## Placing something taken back out of the barn (free; it keeps its timers reset).
 func start_stored(index: int) -> void:
 	var o: Dictionary = Game.storage.stored[index]
-	state = {"item": o["id"], "uid": -1, "stored": index, "row": -1, "col": -1}
+	state = {"item": o["id"], "uid": -1, "stored": index, "row": -1, "col": -1, "turn": GameState.turn_of(o),
+		"swap": -1}
 	refresh_homes()
-	grid.placing_changed.emit(tr("DRAG_TO_PLACE_THE_THEN_LET") % Game.item_data(o["id"])["name"])
+	grid.placing_changed.emit(hint())
 	grid.queue_redraw()
 
 
@@ -232,6 +437,7 @@ func input(event: InputEvent) -> void:
 	state["col"] = tile.y - int(fp.x / 2.0)
 	_hover_home(tile)
 	if state["row"] != was_row or state["col"] != was_col:
+		_hover_swap()
 		grid.queue_redraw()  # only when it moved to another tile, not on every touch event
 	if not released:
 		return
@@ -255,19 +461,26 @@ func input(event: InputEvent) -> void:
 	var row := int(state["row"])
 	var col := int(state["col"])
 	var uid := int(state["uid"])
+	var from_storage := int(state.get("stored", -1))
+	var turn := int(state.get("turn", 0))
+	if int(state.get("swap", -1)) != -1:
+		_drop_swapping(row, col)
+		return
 	var spot := Game.buildings.can_place(state["item"], row, col, uid)
 	if not spot.ok():
 		# Why it doesn't fit, and (for something lifted or stored) that it went back.
 		_refuse(spot.text + ("" if not _has_origin() else " " + tr("SO_IT_WENT_BACK")))
 		return
-	var from_storage := int(state.get("stored", -1))
 	var ok: bool
 	if from_storage >= 0:
-		ok = Game.storage.place_from_storage(from_storage, row, col)
+		ok = Game.storage.place_from_storage(from_storage, row, col, turn)
 	elif uid != -1:
-		ok = Game.move_object(uid, row, col)
+		ok = Game.move_object(uid, row, col, turn)
 	else:
-		ok = Game.buy_and_place(state["item"], row, col)
+		ok = Game.buy_and_place(state["item"], row, col, turn)
+		if ok:
+			_kept_item = str(state["item"])
+			_kept_turn = turn
 	if ok:
 		# Something new drops onto the 3D farm, and thuds when it lands (Farm3D); a move settles at once.
 		if uid != -1 or not grid.pieces.three_d:
@@ -287,6 +500,70 @@ func input(event: InputEvent) -> void:
 			cancel()
 	else:
 		_refuse("")
+
+
+## Under the finger, a piece of a run that what's in hand (an arch) would swap in for? Remembers it, the turn
+## the arch would take there, and says so on the bar; a plain fit, or no arch, clears it.
+func _hover_swap() -> void:
+	var was := int(state.get("swap", -1))
+	var swap := -1
+	var row := int(state["row"])
+	var col := int(state["col"])
+	var item := str(state["item"])
+	if int(state.get("home", -1)) == -1 and Linking.is_met(str(Game.item_data(item).get("shape", ""))) \
+			and not Game.can_place(item, row, col, int(state["uid"])):
+		var there := Game.object_at(Game.index_of(row, col)) if Game.in_farm(row, col) else {}
+		if not there.is_empty() and Game.buildings.can_swap_in(item, row, col, _source()).ok():
+			swap = int(there["uid"])
+	state["swap"] = swap
+	if swap != -1:
+		var piece := Game.object_by_uid(swap)
+		state["swap_turn"] = _swap_turn(piece)
+		if swap != was:
+			grid.placing_changed.emit(tr("SWAP_IN") % Game.name_of(str(piece["id"])))
+	elif was != -1:
+		grid.placing_changed.emit(hint())
+
+
+## The turn an arch takes when it swaps in for run piece `piece`: its posts where the run comes in (a run
+## going north-south meets an arch that is not turned across; east-west, one that is), facing as near the hand's
+## turn as that allows. A piece that runs both ways, or neither, takes the hand's turn.
+func _swap_turn(piece: Dictionary) -> int:
+	var hand := int(state.get("turn", 0))
+	var mask := Game.links.mask(piece)
+	var north_south := mask & (LinkShape.N | LinkShape.S) != 0
+	var east_west := mask & (LinkShape.E | LinkShape.W) != 0
+	if north_south == east_west:
+		return hand
+	var across := east_west
+	if (hand % 2 == 1) == across:
+		return hand
+	return (hand + 1) % GameState.TURNS
+
+
+## Lets go of an arch over a piece of a run: the piece goes to the Barn and the arch stands there, facing
+## along the run. All or nothing (Game.swap_in).
+func _drop_swapping(row: int, col: int) -> void:
+	var piece := Game.object_by_uid(int(state["swap"]))
+	var bought := int(state["uid"]) == -1 and int(state.get("stored", -1)) < 0
+	if piece.is_empty() or not Game.swap_in(str(state["item"]), row, col, int(state.get("swap_turn", 0)),
+			_source()):
+		_refuse("" if piece.is_empty() else Game.buildings.can_swap_in(str(state["item"]), row, col, _source()).text)
+		return
+	Feedback.moment("place")
+	grid.info.emit(tr("SWAPPED_IN") % [Game.name_of(str(state["item"])), Game.name_of(str(piece["id"]))])
+	if bought:
+		_kept_item = str(state["item"])
+		_kept_turn = int(state.get("turn", 0))
+		var fp := Game.footprint(str(state["item"]))
+		grid.float_words(grid.corners_of(row, col, fp.x, fp.y)[2],
+			"-%d" % int(Game.buildings.price_of(str(state["item"])).get("coins", 0)), "cost")
+		if keeps_placing(str(state["item"])):
+			state["swap"] = -1
+			grid.placing_changed.emit(tr("PLACE_ANOTHER") % Game.name_of(str(state["item"])))
+			grid.queue_redraw()
+			return
+	cancel()
 
 
 ## Whether a bought `item` stays in hand after it lands: a decoration that can still be bought (coins, limits).

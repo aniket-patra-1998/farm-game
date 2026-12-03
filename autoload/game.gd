@@ -714,19 +714,23 @@ func buy_item(item_id: String) -> bool:
 	return shop.buy_item(item_id)
 
 
-func buy_and_place(item_id: String, row: int, col: int) -> bool:
+## Buys `item_id` and puts it at (row, col), facing `turn` quarter turns (kept only if it can turn).
+func buy_and_place(item_id: String, row: int, col: int, turn := 0) -> bool:
 	var pt := PerfReadout.start()
-	var done := shop.buy_and_place(item_id, row, col)
+	var done := shop.buy_and_place(item_id, row, col, turn)
 	PerfReadout.stop("buy_and_place", pt)
 	return done
 
 
-func move_object(uid: int, row: int, col: int) -> bool:
+## Moves `uid` to (row, col); `turn` (0 to TURNS - 1) also turns it as it lands, if it can turn (-1 keeps its
+## turn). One change: one `objects_updated`.
+func move_object(uid: int, row: int, col: int, turn := -1) -> bool:
 	var obj := object_by_uid(uid)
 	if obj.is_empty() or not can_place(obj["id"], row, col, uid):
 		return false
 	obj["row"] = row
 	obj["col"] = col
+	set_turn(obj, turn)
 	grass_over(obj["id"], row, col)
 	objects_updated(uid)   # (only it moved: only it, and what stood or stands beside it, is looked at again)
 	record("move", str(obj["id"]))
@@ -1036,6 +1040,51 @@ func can_rotate(obj: Dictionary) -> bool:
 		return false
 	var d := catalog.get_def(obj["id"])
 	return d is PlaceableDef and (d as PlaceableDef).can_rotate()
+
+
+## Gives `o` `turn` quarter turns if it can turn (a turn below 0, or one it already has, changes nothing). Says
+## nothing itself: the caller announces the change.
+func set_turn(o: Dictionary, turn: int) -> void:
+	if turn < 0 or not can_rotate(o) or (turn_of(o) == posmod(turn, TURNS) and not o.has("flip")):
+		return
+	o["turn"] = posmod(turn, TURNS)
+	o.erase("flip")
+
+
+## Swaps an arch in for the piece of a run at (row, col): the piece goes to the Barn and the arch (bought, carried
+## from elsewhere on the farm, or out of the Barn: `source` as HousingSystem has it) stands there at `turn`.
+## All or nothing: if the arch can't land, the piece comes back where it stood, as it stood.
+func swap_in(item_id: String, row: int, col: int, turn: int, source: Dictionary) -> bool:
+	var verdict := buildings.can_swap_in(item_id, row, col, source)
+	if not verdict.ok():
+		message.emit(verdict.text)
+		return false
+	var piece := object_at(index_of(row, col))
+	var piece_turn := turn_of(piece)
+	var arch: Dictionary = {}
+	if source.has("stored"):   # (out of the Barn first, so the piece has its room: kept aside meanwhile)
+		arch = storage.stored[int(source["stored"])]
+		storage.stored.remove_at(int(source["stored"]))
+	if not storage.store_object(int(piece["uid"]), true):
+		if not arch.is_empty():
+			storage.stored.insert(int(source["stored"]), arch)
+		return false
+	var landed: bool
+	if source.has("uid"):
+		landed = move_object(int(source["uid"]), row, col, turn)
+	elif not arch.is_empty():
+		storage.stored.append(arch)
+		landed = storage.place_from_storage(storage.stored.size() - 1, row, col, turn)
+	else:
+		landed = buy_and_place(item_id, row, col, turn)
+	if landed:
+		return true
+	# Put back as it was: the arch (if it came out of the Barn) to its place in the Barn, the piece to its tile.
+	if not arch.is_empty():
+		storage.stored.remove_at(storage.index_of_uid(int(arch["uid"])))
+		storage.stored.insert(int(source["stored"]), arch)
+	storage.place_from_storage(storage.index_of_uid(int(piece["uid"])), row, col, piece_turn, true)
+	return false
 
 
 func rotate_object(uid: int) -> bool:
