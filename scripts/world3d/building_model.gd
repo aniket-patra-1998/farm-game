@@ -1495,7 +1495,8 @@ static func _crown_tower(ctx: Dictionary, f: Dictionary) -> void:
 			hw * 0.95, PLINTH_SIDES)
 		ModelKit.box(root, base + Vector3(-0.008, th, -0.008), base + Vector3(0.008, th + PLINTH_ROD, 0.008), iron)
 		_vane_mark(root, animal, base + Vector3(0, th + PLINTH_ROD, 0), tall)
-		DecorMotion.effect(root, "jet", base + Vector3(0, th * PLINTH_FOOT, hw * PLINTH_FOOT_OUT))
+		if bool(f.get("jet", true)):   # (the pond's golden duck stands in the water without one: owner, 3 Dec)
+			DecorMotion.effect(root, "jet", base + Vector3(0, th * PLINTH_FOOT, hw * PLINTH_FOOT_OUT))
 		return
 	var foot := th * TOWER_FOOT
 	var trim_col := Color.html(str(s.get("trim", "#f3eee2")))

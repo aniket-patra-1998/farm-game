@@ -12,10 +12,7 @@ extends Node3D
 const COMPANY_TURN := -0.6   # how a vehicle of a store's company is turned where it stands, in radians
 const SWIM_WITHIN := 0.9     # an animal this far out from a pond's middle (1: its shore) or less is on the water
 const SPOT := &"home_spot"   # meta: where an animal in a yard stands at home (its offsets are from there)
-const ROOST_BEFORE := 0.28   # a pond's night roost: this far in front of its duck house, in tiles..
-const ROOST_SHORE := 1.2     # ..at least this far out from the pond's middle (1: its shore)..
-const ROOST_STEP := 0.09     # ..each bird this far from the one before, round a spiral (golden angle)..
-const ROOST_TURN := 2.4      # ..turned this far each
+const ROOST_SHORE := 1.2     # where a pond's birds sleep at night: this far out from its middle (1: its shore)
 const WAKE_EVERY := 0.35     # seconds between the looks at who leaves a ring on the water (each in its turn)..
 const WAKE_TURNS := 6        # ..one swimmer in this many at each look (a ring every two seconds: at one a second
 							# each swimmer sat in a ring that never left)
@@ -1067,30 +1064,20 @@ func set_water(at: Vector3, reach: Vector2, rings: WaterRings) -> void:
 	_place_roosts()
 
 
-## A pond's animals sleep on its bank at night, together by their house (owner, 3 Dec: not asleep on the water):
-## one spot just off the water in front of the first duck house (else the pond's front), each animal its own
-## place round it, so they huddle. Nothing for a yard without a pond.
+## A pond's animals that are seen on it sleep on its bank at night (owner, 3 Dec: not asleep on the water; pick B):
+## each climbs out on the bank nearest where it swims, just past the shore. Nothing for a yard without a pond.
 func _place_roosts() -> void:
 	if _water.is_empty() or residents.is_empty():
 		return
 	var at: Vector3 = _water["at"]
 	var reach: Vector2 = _water["reach"]
-	var nest := Vector2(at.x, at.z + reach.y)   # (the pond's front, by default)
-	for f: Dictionary in _spec.get("features", []):
-		if str(f.get("type", "")) == "duck_house":   # not-ui (BuildingModel's feature)
-			var h: Array = f.get("at", [0.5, 0.5])
-			nest = Vector2(float(h[0]) * _fp.x, float(h[1]) * _fp.y + ROOST_BEFORE)
-			break
-	# Out of the water: along the way from the pond's middle, to just past its shore.
 	var from := Vector2(at.x, at.z)
-	var way := nest - from
-	var out := Vector2(way.x / reach.x, way.y / reach.y).length()
-	if out < ROOST_SHORE:
-		nest = from + way * (ROOST_SHORE / maxf(out, 0.01))
-	for k in residents.size():
+	for k in residents.size():   # (each on the bank nearest where it swims: owner's pick B, 3 Dec)
 		var a := residents[k]
 		var spot: Vector2 = a.get_meta(SPOT, Vector2(a.position.x, a.position.z))
-		var place := nest + Vector2.from_angle(k * ROOST_TURN) * ROOST_STEP * sqrt(float(k))
+		var w := spot - from
+		var o := Vector2(w.x / reach.x, w.y / reach.y).length()
+		var place := from + (w if o > 0.01 else Vector2(0, reach.y)) * (ROOST_SHORE / maxf(o, 0.01))
 		var d := place - spot
 		a.behaviour.roost_at = IsoProjection.grid_of(Vector3(d.x, 0, d.y))
 

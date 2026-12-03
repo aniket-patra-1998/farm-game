@@ -395,8 +395,8 @@ func test_389_harvesting_buildings_follow_their_rules() -> void:
 
 ## An animal home's biggest size wears its crown: its file marks where its gold weathervane stands (the home's
 ## own animal: the game hangs the plate there, once), and each has the life the owner picked for it (3 Dec): a
-## bell that tolls, butterflies, feathers, a pennant, birds, smoke, a whirligig, a mobile; the pond's fountain
-## and its jet went (owner, 3 Dec: "the water fountain looks weird"), butterflies over its lilies in their place.
+## bell that tolls, butterflies, feathers, a pennant, birds, smoke, a whirligig, a mobile; the pond's golden duck
+## stands in its middle without its jet (owner, 3 Dec), butterflies over its lilies its life now.
 func test_696_a_home_at_its_biggest_wears_its_gold_vane_and_its_own_life() -> void:
 	var life := {"chicken_coop": "feathers", "horse_stable": "orbit_flutter", "cow_shed": "orbit_tolling",
 		"sheep_pen": "smoke", "goat_pen": "orbit_circling", "rabbit_hutch": "orbit_fluttering",
