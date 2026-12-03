@@ -35,7 +35,10 @@ const FULL_EVERY := 10        # a full look at everything every this many second
 const VARIED_DECOR := ["wooden_bridge", "pine_tree", "oak_tree", "maple_tree", "willow_tree"]
 const BUILD_BUDGET_MS := 12
 const OPENING_BUDGET_MS := 40   # ..and while a farm opens (nothing stands yet, the player waits for it): more a frame
-const COVERED_BUDGET_MS := 150  # ..and under the loading cover (nothing is seen, so a frame may build for long)
+# ..and under the loading cover: the cover's own picture is alive (its sky, its lights, its bar), and at 150 ms a
+# frame it moved six times a second and looked stuck (owner, 3 Dec). At this much a frame the cover keeps about
+# thirty frames a second, and nearly as much of every second still goes to building.
+const COVERED_BUDGET_MS := 24
 ## The kinds `uses_file` draws from files (a tree comes from its by look: tree_look).
 const FILE_KINDS := ["building", "barn", "crafting", "decor"]
 const TREE_LOOKS := 4     # looks of each tree kept in its file (tree_look; tools/export_plants)

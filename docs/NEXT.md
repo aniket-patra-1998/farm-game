@@ -11,6 +11,16 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   rotate/store tools', the building sheet's Turn. `HudUndo` (scripts/hud/hud_undo.gd): the button over the tools.
 - Tests 727-731 (decorating_test). Not done: S5 Decorate mode onward (each needs an option sheet first); a drop
   into a home (an animal into its coop, a piece onto the Barn) is not recorded. Not seen on a phone.
+## Panel clouds redrawn; the loading screen kept moving (3 Dec, branch sky-clouds; the owner's two notes)
+- "Clouds seem weird": the panels' sky (`shaders/sky_band.gdshader`) drew its clouds from thresholded noise, which
+  came out as flat ragged smears. Now two rows of puffy clouds (`puffs`: round puffs on a flat underside, each
+  cloud its own size and height; the far row smaller, slower, fainter), shaded under, lit by the hour, grey and
+  thicker in rain and snow. Still one pass, no script.
+- "The login screen's animations lag while the farm loads": under the loading cover the farm built for 150 ms a
+  frame, so the cover's picture moved six times a second. `Objects3D.COVERED_BUDGET_MS` is 24: about thirty
+  frames a second, most of each still spent building (test 454 holds it at 30 ms or under).
+- Not measured: how much longer a phone's loading takes for it (the cloud cannot time a phone: run the load
+  benchmark). A material's first draw at the end of loading can still stall a frame.
 
 ## Decorating by hand: turn in hand, Another, rings, rows, arch swap-in (3 Dec, branch decor-tools; S1 to S3)
 - The design (seven systems, revised 3 Dec): the project doc claude/decorating-systems-design.md. Built: S1 to S3.

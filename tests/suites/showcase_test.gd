@@ -1,6 +1,7 @@
 extends TestSuite
 ## The showcase farm (debug builds): everything on one farm, laid out tidily, for testing.
 
+const COVER_MOST_MS := 30   # building under the loading cover may take this much of a frame at most (30 fps)
 const ZONE_KINDS := ["building", "crafting", "barn", "vehicle", "tree", "animal", "decor"]
 
 
@@ -197,7 +198,11 @@ func test_454_a_farm_opened_in_place_is_covered_and_built_at_full_speed() -> voi
 	# frame's budget is already synced, so the check would hang on how fast this machine built the shared farm)
 	_eq(objects.call("_budget_ms"), Objects3D.OPENING_BUDGET_MS, "a farm first opening builds more a frame")
 	LoadingCover.covering += 1
-	_eq(objects.call("_budget_ms"), Objects3D.COVERED_BUDGET_MS, "and under the loading cover, at full speed")
+	_eq(objects.call("_budget_ms"), Objects3D.COVERED_BUDGET_MS,
+		"and under the loading cover, what leaves the cover moving")
+	var under_cover := Objects3D.COVERED_BUDGET_MS
+	_check(under_cover <= COVER_MOST_MS and under_cover >= Objects3D.BUILD_BUDGET_MS,
+		"the cover's picture keeps moving: building takes no more than %d ms of a frame under it" % COVER_MOST_MS)
 	LoadingCover.covering -= 1
 	objects.free()
 
