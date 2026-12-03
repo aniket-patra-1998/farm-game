@@ -14,7 +14,6 @@ uniform float sway = 0.0;         // bends in the wind by height above its foot 
 global uniform float wetness;     // 0..1: how wet everything is (SurfaceWeather): darker, glossier
 global uniform float snow_cover;  // 0..1: how much snow lies on what faces up (SurfaceWeather)
 global uniform float wind;        // the weather's wind, set once for everything (Farm3D)
-global uniform float dark;        // 0 by day .. 1 at night (gold keeps a lustre of its own: finish_gold)
 
 varying float height;
 varying float its_own;       // a number of this thing's own (finish_own): two of a kind differ a little
@@ -61,4 +60,5 @@ void fragment() {
 		EMISSION = finish_gold(albedo * tint, shine, facing, world_pos, its_own, dark) * (1.0 - snow_amt);
 	}
 	AO = FINISH_AMBIENT;
+	EMISSION += ALBEDO * finish_night(INV_VIEW_MATRIX, VERTEX, NORMAL);   // (the night's lights near it)
 }

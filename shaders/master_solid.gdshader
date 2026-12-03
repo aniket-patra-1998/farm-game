@@ -19,7 +19,6 @@ uniform int alpha_holds = 0;
 global uniform float wetness;
 global uniform float snow_cover;
 global uniform float wind;
-global uniform float dark;   // 0 by day .. 1 at night (gold keeps a lustre of its own: finish_gold)
 
 #include "res://shaders/surface_patterns.gdshaderinc"
 #include "res://shaders/finish.gdshaderinc"
@@ -89,4 +88,5 @@ void fragment() {
 		}
 	}
 	AO = FINISH_AMBIENT;
+	EMISSION += ALBEDO * finish_night(INV_VIEW_MATRIX, VERTEX, NORMAL);   // (the night's lights near it)
 }

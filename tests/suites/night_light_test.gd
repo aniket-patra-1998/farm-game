@@ -120,3 +120,41 @@ func test_717_gold_is_metal_that_merges_and_a_kept_model_shares_the_kits_light()
 	window.resource_name = ModelKit.LIVE_GLOW
 	window.set_shader_parameter("strength", 0.0)
 	_check(ModelStore._one_of(window) == ModelKit.glow_material(), "and its windows' light follows the hour")
+
+
+func test_718_lit_windows_lamps_and_fires_light_what_stands_near_them_the_nearest_to_the_view() -> void:
+	_fresh()
+	var shed := {"uid": 9600, "id": "cow_shed", "row": 4, "col": 4, "t": 0, "level": 1, "inside": {}}
+	var lit := LightPools.lights_of(shed)
+	_eq(lit.size(), 2, "a lit building lights what is near its door and its windows")
+	_check(lit.all(func(l: Array) -> bool: return float(l[1]) > 1.0 and not l[3]), "far enough to reach, steady")
+	shed["construction"] = {}
+	_eq(LightPools.lights_of(shed).size(), 0, "a frame going up gives no light")
+	var fire := LightPools.lights_of(_put("bonfire", 10, 10))
+	_eq(fire.size(), 1, "a bonfire lights what is round it")
+	_check(fire[0][3] and (fire[0][0] as Vector3).y > 0.0, "a fire's, from a little above the ground")
+	_eq(LightPools.lights_of(_put("hay_bale", 2, 2)).size(), 0, "a hay bale gives none")
+	# The shaders get the lights nearest the view, only at night, as many as the quality level allows.
+	var cam := Camera3D.new()
+	add_child(cam)
+	cam.position = Vector3(10.5, 8, 18)
+	cam.look_at(Vector3(10.5, 0, 10.5))
+	cam.make_current()
+	var pools := LightPools.new()
+	add_child(pools)
+	for c in range(0, 24, 2):
+		_put("lamp_post", 20, c)
+	pools.rebuild()
+	ShaderGlobals.set_value(&"dark", 1.0)
+	pools._choose_lights()
+	var most := mini(int(Quality.value("night_lights")), LightPools.NIGHT_MOST)
+	_eq(int(ShaderGlobals.value(&"night_light_count")), mini(most, 13), "the nearest lights, at most the level's")
+	if most > 0:
+		var first: Color = pools._picture.get_pixel(0, 0)
+		_check(absf(first.r - 10.5) < 0.01 and absf(first.b - 10.5) < 0.01, "the bonfire under the view first")
+		_eq(pools._picture.get_pixel(0, 1).a, 1.0, "marked a fire's")
+	ShaderGlobals.set_value(&"dark", 0.0)
+	pools._choose_lights()
+	_eq(int(ShaderGlobals.value(&"night_light_count")), 0, "by day the shaders get none")
+	pools.free()
+	cam.free()

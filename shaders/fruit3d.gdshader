@@ -58,4 +58,5 @@ void fragment() {
 	ROUGHNESS = roughness * (1.0 - 0.45 * wetness);
 	SPECULAR = specular;
 	AO = FINISH_AMBIENT;
+	EMISSION += ALBEDO * finish_night(INV_VIEW_MATRIX, VERTEX, NORMAL);   // (the night's lights near it)
 }

@@ -14,7 +14,9 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - Panels: `SkyBand.under` on every panel and card; sky_band clouds rounded inside the strip. `PassTrack`, `VipPage`.
 - Login: opens only once the farm is built and still (`HudLogin.farm_quiet`); the VIP bar fills by value only.
 - look_shot: `--bare`, and pass_panel, rewards_panel, login_panel. Tests 714-717 (night_light_test).
-- Not done: light on neighbouring objects (only the ground); not seen on a phone.
+- Light on what stands near (owner, 18:57): `LightPools.lights_of` (windows and doors, lamps, fires), the nearest
+  the view as the global `night_lights` picture, `finish_night` in every painted shader; Quality `night_lights`
+  (low 0, mid 6, high 12, ultra 16). Test 718. Not seen on a phone: its cost there is not measured yet.
 
 ## More decorations: colours, arches and borders, stone statues (3 Dec, branch decor-pass; the owner's picks)
 - 43 -> 81 decorations: 24 colours, nine new shapes (three arches, urn, pillar, topiaries, barrel, crates), five

@@ -10,6 +10,10 @@
 // a pattern of their own) on its colour, and sets `AO = FINISH_AMBIENT`.
 
 global uniform float finish_grain;   // 0: no brushy patches (Quality `finish_grain`: they are worked out per pixel)
+global uniform float dark;           // 0 by day .. 1 at night (gold's lustre, the night's lights)
+global uniform sampler2D night_lights;   // the lights near the view at night (LightPools): a column each, its place
+                                         // and reach above, its colour and whether it is a fire below
+global uniform int night_light_count;    // how many of them (0 by day, and on a quality level without them)
 
 const float FINISH_AMBIENT = 0.62;                    // how much of the all-round light is left
 const vec3 FINISH_SUN = vec3(1.254, 1.122, 0.924);    // the sun's light, warmed (and a tenth stronger)
@@ -87,6 +91,38 @@ vec3 finish_gold(vec3 col, float shine, float facing, vec3 at, float number, flo
 	float gleam = smoothstep(0.0, 0.03, sweep) * (1.0 - smoothstep(0.03, 0.07, sweep));
 	vec3 warm = mix(col, vec3(1.0, 0.93, 0.7), 0.35);
 	return warm * (rim * GOLD_RIM + gleam * 0.5) * mix(0.55, 1.0, night) + col * GOLD_LUSTRE * night * (0.75 + 0.25 * rim);
+}
+
+// The night's lights on this surface (owner, 3 Dec: a lit building's windows, a lamp, a fire light what stands
+// near them): each warms it by how near it is (fading to nothing at its reach) and how squarely it faces it, a
+// fire's wavering. Given the shader's own VERTEX and NORMAL (the eye's space) and INV_VIEW_MATRIX; what it gives
+// is light: a shader adds ALBEDO times it to its EMISSION. Nothing by day.
+const int NIGHT_LIGHTS_MOST = 16;    // LightPools.NIGHT_MOST
+vec3 finish_night(mat4 inv_view, vec3 vertex, vec3 normal) {
+	if (night_light_count <= 0 || dark < 0.02) {
+		return vec3(0.0);
+	}
+	vec3 p = (inv_view * vec4(vertex, 1.0)).xyz;
+	vec3 n = normalize((inv_view * vec4(normal, 0.0)).xyz);
+	vec3 sum = vec3(0.0);
+	for (int i = 0; i < NIGHT_LIGHTS_MOST; i++) {
+		if (i >= night_light_count) {
+			break;
+		}
+		vec4 at = texelFetch(night_lights, ivec2(i, 0), 0);
+		vec3 to = at.xyz - p;
+		float d = length(to);
+		if (d >= at.w) {
+			continue;
+		}
+		vec4 colour = texelFetch(night_lights, ivec2(i, 1), 0);
+		float fall = 1.0 - d / at.w;
+		float face = clamp(dot(n, to / max(d, 0.001)) * 0.65 + 0.35, 0.0, 1.0);
+		float waver = 1.0 - colour.a * (0.14 + 0.1 * sin(TIME * 7.3 + at.x * 1.7 + at.z * 2.3)
+			+ 0.05 * sin(TIME * 13.1 + at.z));
+		sum += colour.rgb * fall * fall * face * waver;
+	}
+	return sum * dark;
 }
 
 void light() {

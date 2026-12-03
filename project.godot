@@ -98,3 +98,11 @@ snow_cover={
 "type": "float",
 "value": 0.0
 }
+night_lights={
+"type": "sampler2D",
+"value": ""
+}
+night_light_count={
+"type": "int",
+"value": 0
+}
