@@ -16,6 +16,7 @@ signal opened   # a panel came up from closed (or closing)
 ## ("done"). A test holds every word on the paper to a readable contrast.
 enum Shape { CARDS, LIST }   # what a panel holds, and so how wide it is (`open_panel`)
 
+const SKY_BELOW := 0.6      # the sky's strip reaches this far under the header, of the gap to the next row
 const INK := Color("#3a2614")
 const SOFT := Color("#8a7763")
 const HEAD := Color("#3a2614")
@@ -95,19 +96,29 @@ func _ready() -> void:
 	col.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
 	panel.add_child(col)
 
-	# The title in ink at the left (as a building's sheet names it), the close button at the right.
+	# The title in ink on its plate at the left, the close button at the right, the farm's sky behind both.
 	var header := HBoxContainer.new()
 	col.add_child(header)
 	_title = Label.new()
 	_title.add_theme_font_size_override("font_size", UiTheme.font(UiTheme.TITLE))   # (a panel's title)
 	_title.set_meta(&"title", true)   # (the one text larger than a heading: tests/suites/menus_test.gd)
 	_title.add_theme_color_override("font_color", INK)
-	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title.add_theme_font_override("font", UiTheme.heavy())
 	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	header.add_child(_title)
+	var plate := UiKit.title_plate()
+	plate.add_child(_title)
+	header.add_child(plate)
+	var room := Control.new()
+	room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	header.add_child(room)
 	var close := UiKit.close_button()
 	close.pressed.connect(close_panel)
 	header.add_child(close)
+	var sky := SkyBand.add_to(panel, UiKit.PAPER_RADIUS, func() -> float:
+		return col.position.y + header.position.y + header.size.y + UiTheme.size("hud_gap") * SKY_BELOW)
+	header.resized.connect(sky.fit)
+	col.resized.connect(sky.fit)
 
 	# Tabs, when the panel has them.
 	_tab_bar = HBoxContainer.new()

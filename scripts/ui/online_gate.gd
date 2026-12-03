@@ -2,11 +2,14 @@ class_name OnlineGate
 extends CanvasLayer
 ## The game plays only online (owner, 25 Nov; docs/PACKS.md, Online): on a phone, the packs' list is fetched
 ## while the farm opens (AssetPacks.reach), so an online player waits for nothing. Without an answer, this covers
-## the game, paused, in the loading cover's look: "You're offline", and Retry, until the list comes. A
+## the game, paused, with the loading screens' night farm behind one of the interface's boxes: "You're offline",
+## why, and Retry, until the list comes. A
 ## connection lost later lets play go on (packs wait and are tried again). Off without a phone (tests, CI,
 ## desktop) or when data/packs.json says the game may play offline.
 
 const LAYER := 110   # over the loading cover
+const SCENE := "night"   # not-ui (the loading picture behind the box: a farm with its lights on, waiting)
+const VEIL := 0.35       # how far that picture is dimmed, so the box reads first
 
 var _word: Label
 var _retry: Button
@@ -33,23 +36,35 @@ func _build() -> void:
 	back.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	back.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(back)
+	back.add_child(LoadingScene.make(SCENE))
+	var veil := ColorRect.new()
+	veil.color = Color(UiTheme.color("frame"), VEIL)
+	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	back.add_child(veil)
+	var box := PanelContainer.new()
+	UiKit.paper(box, UiTheme.size("book_margin"))
+	box.theme = UiKit.paper_theme()
+	UiKit.centered(box)
+	back.add_child(box)
 	var col := VBoxContainer.new()
-	UiKit.centered(col)
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_theme_constant_override("separation", UiTheme.size("loading_gap"))
-	back.add_child(col)
+	box.add_child(col)
 	var title := Label.new()
 	title.text = UiTheme.tidy(tr("OFFLINE_TITLE"))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", UiTheme.text_px("loading_title"))
-	title.add_theme_color_override("font_color", UiTheme.color("icon_light"))
+	title.set_meta(&"title", true)
+	title.add_theme_font_override("font", UiTheme.heavy())
+	title.add_theme_font_size_override("font_size", UiTheme.font(UiTheme.TITLE))
+	title.add_theme_color_override("font_color", UiTheme.color("ink"))
 	col.add_child(title)
 	_word = Label.new()
 	_word.text = UiTheme.tidy(tr("OFFLINE_WHY"))
 	_word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_word.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_word.custom_minimum_size.x = UiTheme.size("loading_text_w")
-	_word.add_theme_color_override("font_color", UiTheme.color("icon_light"))
+	_word.add_theme_color_override("font_color", UiTheme.color("ink"))
 	col.add_child(_word)
 	_retry = UiKit.primary(Button.new())
 	_retry.text = UiTheme.tidy(tr("OFFLINE_RETRY"))

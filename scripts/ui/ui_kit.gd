@@ -109,6 +109,26 @@ static func tappable(b: Control) -> Control:
 	return b
 
 
+## The plate a box's title stands on, over its strip of sky (SkyBand): a paper pill with a soft shadow, so the
+## words read the same whatever the sky is doing. The title's Label goes in it.
+static func title_plate() -> PanelContainer:
+	var plate := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = UiTheme.color("paper")
+	sb.set_corner_radius_all(int(UiTheme.size("panel_button_height")))
+	sb.content_margin_left = UiTheme.size("section_gap")
+	sb.content_margin_right = UiTheme.size("section_gap")
+	sb.content_margin_top = UiTheme.size("card_pad") * 0.5
+	sb.content_margin_bottom = UiTheme.size("card_pad") * 0.5
+	sb.shadow_color = Color(UiTheme.color("frame"), METER_SHADOW * 2.0)
+	sb.shadow_size = 4
+	sb.shadow_offset = Vector2(0, 2)
+	plate.add_theme_stylebox_override("panel", sb)
+	plate.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return plate
+
+
 ## Makes `b` the one main action of what it stands in (Collect, Make, Buy...): lantern gold with a darker gold
 ## edge and a soft warm shadow, bold ink words (no hard dark line under it: the owner, 3 Dec). A panel or sheet
 ## has at most one.
@@ -135,7 +155,7 @@ static func primary(b: Button) -> Button:
 	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
 		b.add_theme_color_override(state, UiTheme.color("primary_text"))
 	b.add_theme_color_override("font_disabled_color", UiTheme.color("soft"))
-	b.add_theme_font_override("font", UiTheme.bold())
+	b.add_theme_font_override("font", UiTheme.heavy())
 	return b
 
 
@@ -146,8 +166,8 @@ static func meter_box(face: Color, edge: Color) -> StyleBoxFlat:
 	sb.border_color = edge
 	sb.set_border_width_all(int(UiTheme.size("bar_border")))
 	sb.set_corner_radius_all(int(UiTheme.size("bar_height") / 2.0))   # (a pill)
-	sb.shadow_color = Color(0, 0, 0, METER_SHADOW)
-	sb.shadow_size = 2
+	sb.shadow_color = Color(UiTheme.color("frame"), METER_SHADOW * 2.0)
+	sb.shadow_size = 3
 	sb.shadow_offset = Vector2(0, 1)
 	return sb
 
@@ -158,7 +178,7 @@ static func meter_box(face: Color, edge: Color) -> StyleBoxFlat:
 ## on the returned control.
 static func meter(kind: String, plus := false) -> PanelContainer:
 	var box := PanelContainer.new()
-	box.add_theme_stylebox_override("panel", meter_box(UiTheme.color("paper"), UiTheme.color("card_edge")))
+	box.add_theme_stylebox_override("panel", meter_box(UiTheme.color("paper"), UiTheme.color("plate_edge")))
 	box.custom_minimum_size.y = UiTheme.size("bar_height")
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", int(UiTheme.size("bar_padding")))
@@ -174,10 +194,11 @@ static func meter(kind: String, plus := false) -> PanelContainer:
 	box.set_meta("value_label", value)
 	if plus:
 		var add := icon_button("plus", UiTheme.size("bar_height") - 8.0)
-		add.add_theme_stylebox_override("normal", meter_box(UiTheme.color("accent"), UiTheme.color("accent")))
-		add.add_theme_stylebox_override("pressed", meter_box(UiTheme.color("coin_bar_dark"), UiTheme.color("coin_bar_dark")))
-		add.add_theme_stylebox_override("hover", meter_box(UiTheme.color("accent").lightened(0.15),
-			UiTheme.color("accent")))
+		add.add_theme_stylebox_override("normal", meter_box(UiTheme.color("primary_face"), UiTheme.color("primary_edge")))
+		add.add_theme_stylebox_override("pressed", meter_box(UiTheme.color("primary_face_down"),
+			UiTheme.color("primary_edge")))
+		add.add_theme_stylebox_override("hover", meter_box(UiTheme.color("primary_face").lightened(0.15),
+			UiTheme.color("primary_edge")))
 		row.add_child(add)
 		box.set_meta("plus_button", add)
 	return box
@@ -270,7 +291,7 @@ static func plaque(text: String) -> PanelContainer:
 	var box := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = UiTheme.color("paper")   # (a paper pill like the counters)
-	sb.border_color = UiTheme.color("card_edge")
+	sb.border_color = UiTheme.color("plate_edge")
 	sb.set_border_width_all(int(UiTheme.size("bar_border")))
 	sb.set_corner_radius_all(int(UiTheme.size("plaque_height") / 2.0))
 	sb.content_margin_left = 18

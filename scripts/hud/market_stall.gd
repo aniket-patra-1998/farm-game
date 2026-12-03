@@ -1,21 +1,16 @@
 class_name MarketStall
 extends Control
-## The Market as a market stall (docs/MARKET.md; owner's picks, 2 Dec): a red-and-cream awning and a wood sign
-## over the paper body; a front page of category tiles; a category page with a rail of sections, a row of tall
+## The Market (docs/MARKET.md; owner's picks, 2 Dec): one of the interface's boxes taking the screen, its name on a
+## plate over the strip of sky (the awning and wood sign of 2 Dec gave way to it: the owner, 3 Dec); a front page
+## of category tiles; a category page with a rail of sections, a row of tall
 ## cards to swipe and filters; a card's detail with Buy. Presentation only: what is for sale, its price, whether
 ## and why it can't be bought come from HudMarket (card_face, price_of, shelf_items, sections), BuildingSystem and
 ## Requirements, and buying is FarmHud.place_requested (a seed: FarmHud.choose_seed), as before.
 
-const STRIPE := Color("#c8402e")      # the awning's red..
-const STRIPE_LIGHT := Color("#fbefd2")  # ..and cream
-const WOOD := Color("#8a5a33")
-const WOOD_DARK := Color("#5c3a1e")
-const SIGN_TEXT := Color("#fbefd2")
-const EDGE := 26.0          # px from the screen's sides to the posts
-const AWNING := 46.0        # the awning's depth, its scallops below
-const STRIPES := 16
-const SIGN := Vector2(260.0, 48.0)
-const BODY_TOP := 74.0      # where the paper starts, below the awning
+const EDGE := 26.0          # px from the screen's sides to the box..
+const TOP := 14.0           # ..and from its top and bottom
+const INSIDE := Vector2(24.0, 16.0)   # from the box's frame to what it holds
+const SKY_BELOW := 8.0      # the strip of sky reaches this far under the top row
 const RAIL_W := 150.0       # the sections' rail
 const CARD_GAP := 12.0
 const CARDS_SEEN := 4.0     # cards across the row on a phone
@@ -47,7 +42,6 @@ var _index: SearchIndex
 var _cards := {}            # id -> its card on the page now (the guide's arrow points at it)
 var _frame: Control
 var _body: VBoxContainer
-var _sign_words := ""
 var _detail: Control
 
 
@@ -62,10 +56,10 @@ func _init(owner: FarmHud) -> void:
 	dim.color = Color(0, 0, 0, DIM)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
-	_frame = Control.new()
-	_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_frame = Panel.new()
 	_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_frame.draw.connect(_draw_stall)
+	UiKit.paper(_frame, 0.0)
+	SkyBand.add_to(_frame, UiKit.PAPER_RADIUS, _sky_depth)
 	add_child(_frame)
 	_body = VBoxContainer.new()
 	_body.add_theme_constant_override("separation", int(UiTheme.size("row_gap")))
@@ -148,44 +142,36 @@ func page_of(to: String) -> String:
 
 func _lay_out() -> void:
 	var view := get_viewport_rect().size
-	_body.position = Vector2(EDGE + 30.0, BODY_TOP + 16.0)
-	_body.size = Vector2(view.x - 2.0 * (EDGE + 30.0), view.y - BODY_TOP - 36.0)
-	_frame.queue_redraw()
+	_frame.position = Vector2(EDGE, TOP)
+	_frame.size = view - 2.0 * _frame.position
+	_body.position = _frame.position + INSIDE
+	_body.size = _frame.size - 2.0 * INSIDE
 
 
-func _draw_stall() -> void:
-	var view := size
-	var post := 14.0
-	_frame.draw_rect(Rect2(EDGE - 6.0, 30.0, post, view.y - 36.0), WOOD_DARK)
-	_frame.draw_rect(Rect2(view.x - EDGE - post + 6.0, 30.0, post, view.y - 36.0), WOOD_DARK)
-	var body := Rect2(EDGE + 8.0, BODY_TOP, view.x - 2.0 * (EDGE + 8.0), view.y - BODY_TOP - 14.0)
-	_frame.draw_rect(body.grow(6.0), WOOD)
-	_frame.draw_rect(body, UiTheme.color("paper"))
-	var sw := (view.x - 2.0 * EDGE + 20.0) / STRIPES
-	for k in STRIPES:
-		var c := STRIPE if k % 2 == 0 else STRIPE_LIGHT
-		var x := EDGE - 10.0 + k * sw
-		_frame.draw_rect(Rect2(x, 18.0, sw, AWNING), c)
-		_frame.draw_circle(Vector2(x + sw / 2.0, 18.0 + AWNING), sw / 2.0, c)
-	_frame.draw_rect(Rect2(EDGE - 14.0, 10.0, view.x - 2.0 * EDGE + 28.0, 10.0), WOOD_DARK)
-	var sign := Rect2(Vector2(view.x / 2.0 - SIGN.x / 2.0, 0.0), SIGN)
-	_frame.draw_rect(sign.grow(4.0), WOOD_DARK)
-	_frame.draw_rect(sign, WOOD_DARK.lightened(0.08))
-	var f := UiTheme.bold()
-	var px := mini(UiTheme.font(UiTheme.TITLE), int(SIGN.y * 0.62))   # (a title, inside its sign)
-	var tw := f.get_string_size(_sign_words, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	_frame.draw_string(f, Vector2(view.x / 2.0 - tw / 2.0, sign.get_center().y + px * 0.35), _sign_words,
-		HORIZONTAL_ALIGNMENT_LEFT, -1, px, SIGN_TEXT)
+## Where the strip of sky ends, in the box: just under the top row (the name, the counters, the search).
+func _sky_depth() -> float:
+	var row := _body.get_child(0) as Control if _body != null and _body.get_child_count() > 0 else null
+	var under := row.size.y if row != null else UiTheme.size("panel_button_height")
+	return INSIDE.y + under + SKY_BELOW
 
 
 func _fill() -> void:
 	for c in _body.get_children():
 		_body.remove_child(c)
 		c.queue_free()
-	_sign_words = UiTheme.tidy(tr("MARKET") if page == "" else tr(_title_of(page)))
-	_frame.queue_redraw()
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", int(UiTheme.size("row_gap")))
+	var plate := UiKit.title_plate()
+	var title := Label.new()
+	title.text = UiTheme.tidy(tr("MARKET") if page == "" else tr(_title_of(page)))
+	title.name = "MarketTitle"   # not-ui (a node's name)
+	title.add_theme_font_size_override("font_size", UiTheme.font(UiTheme.TITLE))
+	title.add_theme_color_override("font_color", UiTheme.color("ink"))
+	title.add_theme_font_override("font", UiTheme.heavy())
+	title.set_meta(&"title", true)
+	plate.add_child(title)
+	top.add_child(plate)
+	top.resized.connect(func() -> void: (_frame.get_meta(SkyBand.META) as SkyBand).fit())
 	if page != "":
 		var back := UiKit.chip_button(tr("MARKET_BACK"), false)
 		back.name = "MarketBack"   # not-ui (a node's name)
@@ -262,8 +248,15 @@ func _meter(icon: String, words: String) -> Control:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
 	h.add_child(UiIcon.make(icon, UiTheme.size("toggle_size") * 0.6))
-	h.add_child(BookPanel.text(words, UiTheme.HEADING))
-	return h
+	var amount := Label.new()   # (bold ink on a paper plate: read the same whatever the sky behind is doing)
+	amount.text = UiTheme.tidy(words)
+	amount.add_theme_font_override("font", UiTheme.bold())
+	amount.add_theme_font_size_override("font_size", BookPanel.font_px(UiTheme.HEADING))
+	amount.add_theme_color_override("font_color", UiTheme.color("ink"))
+	h.add_child(amount)
+	var plate := UiKit.title_plate()
+	plate.add_child(h)
+	return plate
 
 
 # ---------------------------------------------------------------- search
