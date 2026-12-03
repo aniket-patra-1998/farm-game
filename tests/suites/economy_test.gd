@@ -513,7 +513,8 @@ func test_68_every_decoration_has_art() -> void:
 	var g := _farm()
 	var shapes := ["path", "fence", "hedge", "wall", "haybale", "haystack", "scarecrow", "flowerbed", "flamingo", "bench",
 		"shadetree", "trough", "bonfire", "wheelbarrow", "birdhouse", "birdbath", "picnic", "well", "gnome", "lamp",
-		"sundial", "pond", "arbor", "bridge", "fountain", "gazebo", "cabin", "mastery"]
+		"sundial", "pond", "arbor", "bridge", "fountain", "gazebo", "cabin", "mastery", "arch", "urn", "pillar",
+		"topiary", "barrel", "crates", "statue"]
 	for id in g.item_order:
 		var it: Dictionary = g.items[id]
 		if it["kind"] == "decor" and not ["farmhouse", "mailbox", "farm_stand"].has(id):

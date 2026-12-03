@@ -35,7 +35,7 @@ func test_106_the_showcase_farm_has_everything_laid_out() -> void:
 		_eq(int(loose.get(variety, 0)), 1, "one %s tree stands on the farm" % variety)
 	_eq(loose.size(), Varieties.of_trees().size(), "and no other limited thing does")
 	for id in g.items:
-		if g.limited.is_limited(id):
+		if g.limited.is_limited(id) or g.items[id].has("like"):   # (a colour is the model it is like, repainted)
 			continue
 		if ZONE_KINDS.has(str(g.items[id].get("kind", ""))):
 			# (A vehicle is on the farm or parked in the Garage, never both.)
