@@ -80,6 +80,13 @@ void fragment() {
 		float rough = alpha_holds == 1 ? 1.0 - COLOR.a * 0.6 : roughness;
 		ROUGHNESS = mix(rough * (1.0 - 0.45 * wetness), 0.9, snow_amt);
 		SPECULAR = alpha_holds == 1 ? 0.1 + COLOR.a * 0.4 : specular;
+		float shine = alpha_holds == 1 ? COLOR.a : (1.0 - roughness) / 0.6;
+		if (shine >= GOLD_FROM) {   // (gold: metal, not paint: finish_gold)
+			ROUGHNESS = mix(0.22, 0.9, snow_amt);
+			SPECULAR = 0.9;
+			EMISSION = finish_gold(albedo * COLOR.rgb, shine, facing, world_pos, its_own, dark) * (1.0 - snow_amt);
+		}
 	}
 	AO = FINISH_AMBIENT;
+	EMISSION += ALBEDO * finish_night(INV_VIEW_MATRIX, VERTEX, NORMAL);   // (the night's lights near it)
 }

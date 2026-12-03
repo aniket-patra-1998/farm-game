@@ -428,7 +428,7 @@ static func _animal_statue(root: Node3D, c: Vector3, animal: String) -> void:
 		figure.free()
 	# A tall plinth (owner, 3 Dec: a low one dwarfed the animal): a footing, a shaft of coursed stone, a cap, and
 	# a gold band round the shaft's foot and under its cap.
-	var gold := ModelKit.paint(PLINTH_GOLD, 0.5)
+	var gold := ModelKit.gold(PLINTH_GOLD)
 	var shaft := half - Vector2(0.03, 0.03)
 	ModelKit.box(root, c + Vector3(-half.x - 0.03, 0, -half.y - 0.03), c + Vector3(half.x + 0.03, 0.06, half.y + 0.03),
 		ModelKit.surface(tone.darkened(0.12), "stone", 0.3))
@@ -681,7 +681,7 @@ static func _gnome(root: Node3D, c: Vector3, hat: Color, coat: Color) -> void:
 	ModelKit.ball(root, c + Vector3(0, 0.12, 0), 0.085, ModelKit.paint(coat), Vector3(1.0, 1.15, 1.05), true)
 	ModelKit.cylinder(root, c + Vector3(0, 0.088, 0), 0.088, 0.022, ModelKit.paint(Color("#3a2a1c")), -1.0, 14)
 	ModelKit.box(root, c + Vector3(0.078, 0.086, -0.016), c + Vector3(0.094, 0.112, 0.016),
-		ModelKit.paint(Color("#e8c14a"), 0.5))
+		ModelKit.gold(Color("#e8c14a")))
 	ModelKit.ball(root, c + Vector3(0, 0.245, 0), 0.066, ModelKit.paint(skin), Vector3.ONE, true)
 	ModelKit.ball(root, c + Vector3(0.045, 0.19, 0), 0.058, white, Vector3(0.75, 1.0, 1.05), true)   # the beard..
 	ModelKit.cylinder(root, c + Vector3(0.06, 0.07, 0), 0.006, 0.1, white, 0.045, 8)               # ..to a point
@@ -764,7 +764,7 @@ static func _mailbox(root: Node3D, c: Vector3, col: Color, id: String) -> void:
 	_disc(root, c + Vector3(0.126, 0.47, 0), 0.058, 0.006, ModelKit.paint(col.darkened(0.22), 0.5))   # the door
 	ModelKit.box(root, c + Vector3(0.126, 0.41, -0.058), c + Vector3(0.132, 0.47, 0.058),
 		ModelKit.paint(col.darkened(0.22), 0.5))
-	ModelKit.ball(root, c + Vector3(0.136, 0.5, 0), 0.01, ModelKit.paint(Color("#e8c14a"), 0.6))
+	ModelKit.ball(root, c + Vector3(0.136, 0.5, 0), 0.01, ModelKit.gold(Color("#e8c14a")))
 	ModelKit.box(root, c + Vector3(0.1, 0.43, -0.035), c + Vector3(0.16, 0.436, 0.02), ModelKit.paint(WHITE))   # a letter
 	var red := ModelKit.paint(Color("#d8382f"))
 	ModelKit.box(root, c + Vector3(-0.03, 0.44, 0.066), c + Vector3(-0.018, 0.6, 0.072), red)   # the flag's arm, up
@@ -1052,7 +1052,7 @@ static func _farm_stand(root: Node3D, c: Vector3, col: Color, id: String) -> voi
 ## A mastery sign facing +x: a framed board on a post, with the mastered thing's rosette on it (a gold ring
 ## round its colour, a gold middle, two ribbon tails) and a gold cap on top.
 static func _mastery_sign(root: Node3D, c: Vector3, accent: Color) -> void:
-	var gold := ModelKit.paint(Color("#e8c14a"), 0.6)
+	var gold := ModelKit.gold(Color("#e8c14a"))
 	ModelKit.box(root, c + Vector3(-0.018, 0, -0.018), c + Vector3(0.018, 0.34, 0.018), ModelKit.paint(WOOD))
 	ModelKit.box(root, c + Vector3(-0.022, 0.3, -0.24), c + Vector3(0.022, 0.64, 0.24), ModelKit.paint(DARK_WOOD))
 	ModelKit.box(root, c + Vector3(-0.026, 0.325, -0.215), c + Vector3(0.026, 0.615, 0.215),

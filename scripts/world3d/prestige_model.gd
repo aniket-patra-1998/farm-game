@@ -120,7 +120,7 @@ static func _ring(root: Node3D, c: Vector3, y: float, r: float, n: int, size: Ve
 ## A pole with a pennant at its top; `streams` lets the pennant move in the wind (one draw more).
 static func _flag(root: Node3D, foot: Vector3, tall: float, size: Vector2, streams := false) -> void:
 	ModelKit.cylinder(root, foot, 0.012, tall, ModelKit.paint(WOOD), -1.0, 5)
-	ModelKit.ball(root, foot + Vector3(0, tall, 0), 0.025, ModelKit.paint(GOLD, 0.6))
+	ModelKit.ball(root, foot + Vector3(0, tall, 0), 0.025, ModelKit.gold(GOLD))
 	var top := foot + Vector3(0, tall - size.y - 0.02, 0)
 	if not streams:
 		ModelKit.box(root, top + Vector3(0.012, 0, -0.004), top + Vector3(size.x, size.y, 0.004), ModelKit.paint(FLAG))
@@ -128,7 +128,7 @@ static func _flag(root: Node3D, foot: Vector3, tall: float, size: Vector2, strea
 	var cloth := Node3D.new()
 	ModelKit.box(cloth, Vector3(-0.004, 0, 0.0), Vector3(0.004, size.y, -size.x), ModelKit.paint(FLAG))
 	ModelKit.box(cloth, Vector3(-0.005, size.y * 0.4, -size.x * 0.15), Vector3(0.005, size.y * 0.6, -size.x * 0.85),
-		ModelKit.paint(GOLD))
+		ModelKit.gold(GOLD))
 	DecorMotion.orbit(root, top, cloth, DecorMotion.FLUTTER)
 
 
@@ -152,7 +152,7 @@ static func _castle(root: Node3D, c: Vector3) -> void:
 			_side_box(root, c, side, Vector2(x - 0.11, x + 0.11), Vector2(wall, wall + 0.012), Vector2(0.42, 0.92),
 				ModelKit.paint(FLAG))
 			_side_box(root, c, side, Vector2(x - 0.11, x + 0.11), Vector2(wall, wall + 0.014), Vector2(0.42, 0.5),
-				ModelKit.paint(GOLD))
+				ModelKit.gold(GOLD))
 			_side_box(root, c, side, Vector2(x * 0.45 - 0.02, x * 0.45 + 0.02), Vector2(wall, wall + 0.01),
 				Vector2(0.5, 0.82), hollow)
 	_battlements(root, c, wall, 1.05, 9, stone)
@@ -188,7 +188,7 @@ static func _gatehouse(root: Node3D, c: Vector3, wall: float, stone: Material, d
 	for k in 6:   # the portcullis, drawn up: its teeth show under the arch
 		var x := -0.2 + 0.08 * k
 		_side_box(root, c, 0, Vector2(x - 0.012, x + 0.012), Vector2(face + 0.03, face + 0.045), Vector2(0.5, 0.74), iron)
-	_side_disc(root, c, 0, Vector3(0, 1.16, face + 0.012), 0.12, 0.024, ModelKit.paint(GOLD, 0.6), 6)
+	_side_disc(root, c, 0, Vector3(0, 1.16, face + 0.012), 0.12, 0.024, ModelKit.gold(GOLD), 6)
 	_side_disc(root, c, 0, Vector3(0, 1.16, face + 0.02), 0.075, 0.024, ModelKit.paint(FLAG), 6)
 	var pools := []
 	for x: float in [-0.36, 0.36]:
@@ -196,7 +196,7 @@ static func _gatehouse(root: Node3D, c: Vector3, wall: float, stone: Material, d
 		DecorModel.rod(root, foot, foot + Vector3(0, 0.16, 0.05), 0.014, iron, 0.022, 5)
 		DecorMotion.flame(root, foot + Vector3(0, 0.16, 0.05), 0.03, 0.12, Color("#ff8a2a"), Color("#ffe08a"))
 		pools.append([c + Vector3(x, 0, face + 0.45), Vector2(1.3, 1.3)])
-	ModelKit.glow_pools(root, pools)
+	ModelKit.glow_pools(root, pools, true)   # (torches: a fire's wavering light)
 
 
 ## The water round the castle's island, a stone kerb outside it, the drawbridge let down across it from the gate
@@ -231,7 +231,7 @@ static func _square(root: Node3D, c: Vector3) -> void:
 		var inset := half - 0.12
 		var at := c + Vector3(inset if k % 2 == 0 else -inset, 0.05, inset if k < 2 else -inset)
 		ModelKit.cylinder(root, at, 0.07, 0.3, ModelKit.surface(STONE, "stone", 0.35, FINE), 0.055, 8)
-		ModelKit.ball(root, at + Vector3(0, 0.34, 0), 0.055, ModelKit.paint(GOLD, 0.6))
+		ModelKit.ball(root, at + Vector3(0, 0.34, 0), 0.055, ModelKit.gold(GOLD))
 
 
 ## The castle's keep, its middle at `c`: a tall square tower with a string course, lit windows on every side, its
@@ -296,7 +296,7 @@ static func _clock_tower(root: Node3D, c: Vector3, col: Color) -> void:
 		var top := c + Vector3(0.56 if k % 2 == 0 else -0.56, 2.69, 0.56 if k < 2 else -0.56)
 		ModelKit.box(root, top + Vector3(-0.06, 0, -0.06), top + Vector3(0.06, 0.12, 0.06), trim)
 		ModelKit.cylinder(root, top + Vector3(0, 0.12, 0), 0.075, 0.26, slate, 0.0, 4).rotation.y = PI / 4.0
-		ModelKit.ball(root, top + Vector3(0, 0.4, 0), 0.028, ModelKit.paint(GOLD, 0.7))
+		ModelKit.ball(root, top + Vector3(0, 0.4, 0), 0.028, ModelKit.gold(GOLD))
 	for k in 4:   # the belfry: corner piers, open between, under a lintel
 		var corner := Vector3(0.45 if k % 2 == 0 else -0.45, 0, 0.45 if k < 2 else -0.45)
 		ModelKit.box(root, c + corner + Vector3(-0.08, 2.69, -0.08), c + corner + Vector3(0.08, 3.12, 0.08), brick)
@@ -310,7 +310,7 @@ static func _clock_tower(root: Node3D, c: Vector3, col: Color) -> void:
 	ModelKit.box(root, c + Vector3(-0.6, 3.12, -0.6), c + Vector3(0.6, 3.18, 0.6), trim)
 	ModelKit.cylinder(root, c + Vector3(0, 3.18, 0), 0.82, 0.2, slate, 0.5, 4).rotation.y = PI / 4.0
 	ModelKit.cylinder(root, c + Vector3(0, 3.38, 0), 0.5, 1.02, slate, 0.0, 4).rotation.y = PI / 4.0
-	var gold := ModelKit.paint(GOLD, 0.7)
+	var gold := ModelKit.gold(GOLD)
 	ModelKit.cylinder(root, c + Vector3(0, 4.36, 0), 0.014, 0.2, gold, -1.0, 6)
 	ModelKit.ball(root, c + Vector3(0, 4.44, 0), 0.045, gold)
 	ModelKit.box(root, c + Vector3(-0.13, 4.53, -0.006), c + Vector3(0.13, 4.555, 0.006), gold)
@@ -323,7 +323,7 @@ static func _clock_tower(root: Node3D, c: Vector3, col: Color) -> void:
 ## sky and the HUD's clock go by).
 static func _clock_face(root: Node3D, c: Vector3, side: int, at: Vector3, r: float) -> void:
 	var ink := ModelKit.paint(NAVY)
-	var gold := ModelKit.paint(GOLD, 0.7)
+	var gold := ModelKit.gold(GOLD)
 	var panel := r * 1.1
 	_side_box(root, c, side, Vector2(at.x - panel, at.x + panel), Vector2(at.z, at.z + 0.012),
 		Vector2(at.y - panel, at.y + panel), ink)
@@ -378,7 +378,7 @@ static func _balloon(root: Node3D, c: Vector3, col: Color, accent: Color) -> voi
 		var panels := _gores(top, wide, drop, int(part[0]))
 		panels.material_override = ModelKit.paint(part[1])
 		craft.add_child(panels)
-	ModelKit.cylinder(craft, top + Vector3(0, -0.03, 0), 0.2, 0.06, ModelKit.paint(GOLD, 0.6), 0.1, 12)
+	ModelKit.cylinder(craft, top + Vector3(0, -0.03, 0), 0.2, 0.06, ModelKit.gold(GOLD), 0.1, 12)
 	var mouth := top.y - drop
 	ModelKit.cylinder(craft, Vector3(0, mouth - 0.1, 0), 0.2, 0.12, ModelKit.paint(accent.darkened(0.3)), 0.225, GORES)
 	ModelKit.cylinder(craft, Vector3(0, 1.06, 0), 0.07, 0.1, ModelKit.paint(IRON, 0.5), 0.05, 8)

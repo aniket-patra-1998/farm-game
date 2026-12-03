@@ -117,7 +117,9 @@ func _init(owner: FarmHud) -> void:
 	handle.custom_minimum_size = HANDLE * UiTheme.scale() + Vector2(0, gap)
 	handle.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	column.add_child(handle)
-	column.add_child(_build_head(gap))
+	var head := _build_head(gap)
+	column.add_child(head)
+	SkyBand.under(self, head)
 	_tabs = SheetTabs.new()
 	_tabs.picked.connect(func(_i: int) -> void:
 		_page_due = true
@@ -504,7 +506,10 @@ func _build_head(gap: int) -> Control:
 	title.add_child(_more)
 	words.add_child(title)
 	words.add_child(_state)
-	row.add_child(words)
+	var plate := UiKit.title_plate()   # (its name and state stand on paper over the sky: docs/UI.md)
+	plate.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	plate.add_child(words)
+	row.add_child(plate)
 	_ring = ProgressRing.new()
 	_ring.custom_minimum_size = Vector2.ONE * UiTheme.size("panel_icon") * 0.7
 	_ring.size_flags_vertical = Control.SIZE_SHRINK_CENTER

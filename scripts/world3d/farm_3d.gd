@@ -122,6 +122,7 @@ func _ready() -> void:
 		# from before the first thing is drawn.
 		AssetPacks.shared.arrived.connect(objects.remake, CONNECT_DEFERRED)
 	add_child(objects)
+	add_child(LightPools.new())   # (the light fires and lamps throw on the ground at night)
 	outline = Outline3D.new()
 	add_child(outline)
 	StartMarks.mark("w_objects")   # not-ui

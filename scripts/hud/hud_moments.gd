@@ -170,6 +170,7 @@ func _build_big() -> void:
 	words.add_theme_font_size_override("font_size", UiTheme.text_px("font_moment"))
 	words.add_theme_color_override("font_color", UiTheme.color("accent_text"))
 	col.add_child(_title)
+	SkyBand.under(_card, _title)   # (the farm's sky behind its ribbon, as every panel has it: docs/UI.md)
 	var stage := Control.new()   # (the picture over its rays)
 	stage.custom_minimum_size = Vector2(PICTURE * 1.6, PICTURE * 1.2)
 	stage.size_flags_horizontal = Control.SIZE_SHRINK_CENTER

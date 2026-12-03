@@ -59,4 +59,5 @@ void fragment() {
 	METALLIC = style_k == 5 ? 0.3 : 0.0;
 	SPECULAR = style_k == 5 ? 0.35 : 0.08;
 	AO = FINISH_AMBIENT;
+	EMISSION += ALBEDO * finish_night(INV_VIEW_MATRIX, VERTEX, NORMAL);   // (the night's lights near it)
 }

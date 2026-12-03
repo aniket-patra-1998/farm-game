@@ -17,7 +17,11 @@ tiers, the Market under the sky, coin and gem 3). It grew from the paper look of
   rain, snow); a pop-up has it down its picture column; a small box (a confirm, a toast, a sheet) has only the
   line. Nothing moves behind words: titles and counters stand on paper plates (`UiKit.title_plate`). No script
   runs each frame for it (it asks the clock and weather every `LOOK_EVERY` seconds); on the low quality level it
-  is the plain sky. Not yet measured on a phone.
+  is the plain sky. Not yet measured on a phone. Every panel and card has it (`SkyBand.under(box, header)`: the
+  daily login, the hub, the goals, the away card, a building's sheet, the moment card, the offline gate; owner,
+  3 Dec); titles stand on plates over it. Clouds are whole puffs, rounded off inside the strip, never cut by its
+  edge. The Farm Pass is a track (`PassTrack`) and the Rewards page a VIP page (`VipPage`), as the farm games
+  lay them out.
 - **Pop-ups are wide**, for a phone held sideways: the picture at the left, the words and the button at the right
   (`LevelUpPopup`: the level on a prize `Rosette`).
 - **Words by role** (`BookPanel.INK/SOFT/HEAD/GOOD`, `UiTheme` "ink", "soft", "note", "price_short"): ink for what is

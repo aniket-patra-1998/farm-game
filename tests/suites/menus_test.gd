@@ -202,6 +202,17 @@ func _screens(hud: FarmHud) -> Array:
 
 
 ## Reads every visible thing under `root` for what a player would see broken; each problem once, in `bad`.
+## Whether `c` stands in a row that scrolls sideways (the Farm Pass's track, the VIP levels) inside `root`: the
+## scroller clips it, so it reaches past the panel's side by design (the scroller itself is checked).
+static func _scrolls_sideways(c: Control, root: Control) -> bool:
+	var at := c.get_parent()
+	while at != null and at != root:
+		if at is ScrollContainer and (at as ScrollContainer).horizontal_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED:
+			return true
+		at = at.get_parent()
+	return false
+
+
 func _sweep(root: Control, where: String, bad: Dictionary) -> void:
 	if root is BookPanel:
 		root = root.get("_panel") as Control   # (what it shows: not the full-screen frame that centres it)
@@ -254,7 +265,7 @@ func _sweep(root: Control, where: String, bad: Dictionary) -> void:
 		if c is ProgressBar and c.size.x > page.size.x * LONG_BAR and c.get_parent() is HBoxContainer \
 				and c.get_parent().get_child_count() > 1:
 			bad["%s: a bar across the panel (%d of %d px), a long line" % [where, c.size.x, page.size.x]] = true
-		if (c is Label or c is Container) and c.size.x > 0.0:
+		if (c is Label or c is Container) and c.size.x > 0.0 and not _scrolls_sideways(c, root):
 			var r := c.get_global_rect()
 			if r.position.x < page.position.x - 1.0 or r.end.x > page.end.x + 1.0:
 				bad["%s: %s \"%s\" spills past the panel's side" % [where, c.get_class(), text.left(40)]] = true

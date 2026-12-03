@@ -10,6 +10,7 @@ const META := &"sky_band"
 const SHADER := preload("res://shaders/sky_band.gdshader")
 const LOOK_EVERY := 15.0   # seconds between looks at the farm's hour and weather
 const LOW := "low"         # not-ui (the quality level with nothing moving)
+const BELOW_HEADER := 0.6  # how far the strip reaches under a header, of the gap to the next row (BookPanel's)
 
 var depth := Callable()   # the strip's lower edge, in its box (down its side: its right edge)
 var side := false         # down the box's left side (a pop-up's picture) instead of across its top
@@ -43,6 +44,21 @@ static func add_to(box: Control, corner_radius: float, depth_of: Callable, down_
 	band._size = Vector2.ZERO
 	band.fit()
 	band.look()
+	return band
+
+
+## Gives `box` its sky across the top, down to just under `header` (a row anywhere inside it: its title and close
+## button), as every panel and card has it (docs/UI.md, "Sky, in three tiers"). Measured through the transforms,
+## so a box growing in as it opens (UiFx) keeps the strip where it belongs.
+static func under(box: Control, header: Control) -> SkyBand:
+	var band := add_to(box, UiKit.PAPER_RADIUS, func() -> float:
+		if not header.is_inside_tree():
+			return 0.0
+		var foot := box.get_global_transform().affine_inverse() * header.get_global_transform() \
+			* Vector2(0, header.size.y)
+		return foot.y + UiTheme.size("hud_gap") * BELOW_HEADER)
+	header.resized.connect(band.fit)
+	header.item_rect_changed.connect(band.fit)
 	return band
 
 

@@ -66,12 +66,17 @@ void fragment() {
 		float star = step(0.8, h) * smoothstep(1.7, 0.5, distance(px, spot)) * (0.45 + 0.55 * sin(TIME * (1.2 + 2.5 * h) + h * 40.0));
 		sky += vec3(1.0, 0.97, 0.86) * star * night_k * clear;
 
-		// Clouds: soft lumps of noise drifting one way, more of them and quicker in rain or snow.
-		vec2 q = vec2(unit.x * 0.55 - TIME * drift * (1.0 + 1.4 * wet), t * 1.25);
+		// Clouds: soft lumps of noise drifting one way, more of them and quicker in rain or snow. Each lump is
+		// rounded off inside the strip (`room`: thickest across its middle, nothing at its top or bottom edge), so a
+		// cloud is a whole puff, never one cut flat by the strip's edge or the gold line (owner, 3 Dec). Down a
+		// pop-up's picture the clouds keep to the column's upper part the same way.
+		vec2 q = vec2(unit.x * 0.8 - TIME * drift * (1.0 + 1.4 * wet), t * mix(2.1, 3.2, side));
 		float n = noise(q) * 0.78 + noise(q * 2.3 + 9.0) * 0.22;
-		float cover = mix(0.66, 0.5, max(wet, snow));
-		float low = smoothstep(0.34, 0.9, t);   // (a cloud's flat underside: it thins out downwards)
-		float cloud = smoothstep(cover, cover + 0.05, n - low * 0.3) * smoothstep(0.03, 0.22, t);
+		float cover = mix(0.6, 0.46, max(wet, snow));
+		float mid = mix(0.42, 0.3, side);
+		float half_room = mix(0.3, 0.24, side);
+		float room = 1.0 - smoothstep(0.35, 1.0, abs(t - mid) / half_room);
+		float cloud = smoothstep(cover, cover + 0.06, n - (1.0 - room) * 0.6);   // (n is under 1: none where room is 0)
 		vec3 cloud_colour = mix(mix(vec3(1.0), vec3(0.97, 0.69, 0.58), dusk_k), vec3(0.27, 0.31, 0.51), night_k);
 		cloud_colour = mix(cloud_colour, vec3(0.77, 0.8, 0.85) * (1.0 - 0.5 * night_k), wet);
 		sky = mix(sky, cloud_colour, cloud * mix(0.95, 0.6, night_k));

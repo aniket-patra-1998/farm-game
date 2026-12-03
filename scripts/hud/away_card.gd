@@ -38,11 +38,17 @@ func _init(owner: FarmHud) -> void:
 	title.add_theme_color_override("font_color", UiTheme.color("ink"))
 	title.add_theme_font_size_override("font_size", UiTheme.font(UiTheme.TITLE))
 	title.set_meta(&"title", true)   # (the card's one text larger than a heading)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(title)
+	var plate := UiKit.title_plate()   # (words stand on paper over the sky: docs/UI.md)
+	plate.add_child(title)
+	head.add_child(plate)
+	var room := Control.new()
+	room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_child(room)
 	var cross := UiKit.close_button()
 	cross.pressed.connect(close)
 	head.add_child(cross)
+	SkyBand.under(self, head)
 	_rows = VBoxContainer.new()
 	_rows.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
 	column.add_child(_rows)
