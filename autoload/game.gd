@@ -47,6 +47,7 @@ const WRECK_SPOT := Vector2i(2, 6)
 const STARTER_ROW := 6       # ripe Strawberries in a row on a new farm (the guided start's first drag)
 const STARTER_PLOWED := 4    # plowed plots under them, for the Starter Seeds
 const STARTER_TREE := Vector2i(4, 9)   # the Apple Tree full of fruit   # in the yard between the farmhouse and the barn
+const TURNS := 4              # the ways a turned thing can face: a quarter turn at a time, all the way round
 const DAY_MARKER_SHIFT := 2 * 86400   # a clock step back from which day markers move with it (day_moved_back)
 const WET: Array[String] = ["rain", "storm"]               # the weather that waters the fields
 const FALLING: Array[String] = ["rain", "storm", "snow"]   # the weather the forecast speaks of
@@ -1012,9 +1013,23 @@ func rotate_object(uid: int) -> bool:
 	if not verdict.ok():
 		message.emit(verdict.text)
 		return false
-	o["flip"] = not o.get("flip", false)
+	o["turn"] = (turn_of(o) + 1) % TURNS
+	o.erase("flip")
 	objects_updated(uid)
 	return true
+
+
+## How many quarter turns a placed thing has been given (0 to TURNS - 1). It faces down the screen to the left
+## as placed, then down to the right, then away to the right, then away to the left. (A save from before four
+## facings holds `flip` for the one turn there was: that is one quarter turn.)
+static func turn_of(o: Dictionary) -> int:
+	return posmod(int(o.get("turn", 1 if o.get("flip", false) else 0)), TURNS)
+
+
+## Whether a placed thing stands across the way it was placed (an odd number of quarter turns): what runs along
+## rows as placed runs along columns, and a picture of it is mirrored.
+static func turned_across(o: Dictionary) -> bool:
+	return turn_of(o) % 2 == 1
 
 
 # ---------------------------------------------------------------- object changes

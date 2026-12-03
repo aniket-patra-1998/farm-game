@@ -1991,7 +1991,7 @@ func test_357_only_the_plots_under_what_moved_are_laid_again() -> void:
 	_eq(told, [Game.index_of(3, 3)], "placed: the one tile it stands on")
 	var tiles := Game.tiles_revision
 	told.clear()
-	bench["flip"] = true
+	bench["turn"] = 1
 	Game.objects_updated()
 	_check(told.is_empty(), "turned: no plot is laid again (%s)" % [told])
 	_eq(Game.tiles_revision, tiles, "and nothing that follows the ground is told it moved")

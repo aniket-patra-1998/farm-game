@@ -208,7 +208,8 @@ piece is finished when it looks right **alone and in a run**, never one of the t
    (`Linking.is_met`: such a piece is not shrunk inside the tile's border). No gap, no step.
 3. **Joined by data.** data/linking.json: `joins` for pieces of a run, `meets` for what a run reaches up to (at
    its posts, never across its way through: `LinksSystem._reaches`). No piece names in code.
-4. **Both turns.** A turned piece is a true quarter turn (`Objects3D`), lit and read the same as unturned.
+4. **All four turns.** A piece turns a quarter at a time, four ways round (`GameState.turn_of`): true turns,
+   never a mirror, lit and read the same each way. Give anything with a face a back worth looking at.
 5. **The check.** `tools/border_shot.tscn` lays every such piece in a ring of every run that meets it, turned and
    not, and alone beside it, on a real farm. Look at its pictures before a joined piece is shown to the owner,
    and again after any change to a run's shape or paints. Tests 703 (links) and 704 (world3d) hold the joining

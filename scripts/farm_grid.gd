@@ -506,7 +506,7 @@ func draw_object_on(ci: CanvasItem, o: Dictionary, handle_flip := true) -> void:
 	if o["id"] == "mastery_sign" and Game.mastery.colour_of(str(o.get("crop", ""))) != "":
 		it = it.duplicate()
 		it["color"] = Game.mastery.colour_of(str(o["crop"]))
-	var flipped: bool = o.get("flip", false) and handle_flip  # pieces flip themselves
+	var flipped: bool = GameState.turned_across(o) and handle_flip  # pieces flip themselves
 	if flipped:
 		# Mirror around the object's own centre line.
 		var cx := (corners[1].x + corners[3].x) / 2.0

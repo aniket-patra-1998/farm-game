@@ -352,9 +352,13 @@ func test_63_rotate_decorations() -> void:
 	g.buy_and_place("hay_bale", 8, 8)
 	var bale := g.object_at(g.index_of(8, 8))
 	_check(g.rotate_object(int(bale["uid"])), "a hay bale turns")
-	_check(bale.get("flip", false), "it faces the other way")
+	_eq(GameState.turn_of(bale), 1, "it faces the next way round")
+	for k in GameState.TURNS - 2:
+		g.rotate_object(int(bale["uid"]))
+	_eq(GameState.turn_of(bale), GameState.TURNS - 1, "four ways in all: the last of them")
 	g.rotate_object(int(bale["uid"]))
-	_check(not bale.get("flip", false), "and back")
+	_eq(GameState.turn_of(bale), 0, "and round to where it began")
+	_eq(GameState.turn_of({"flip": true}), 1, "an old save's one turn is a quarter turn")
 	g.buy_and_place("wooden_fence", 8, 10)
 	_check(
 		not g.rotate_object(int(g.object_at(g.index_of(8, 10))["uid"])),

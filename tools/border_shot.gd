@@ -88,4 +88,4 @@ func _put(id: String, row: int, col: int, turned := false) -> void:
 	if not Game.in_farm(row, col):
 		return
 	Game.add_object({"uid": 9500 + Game.objects.size(), "id": id, "row": row, "col": col, "t": Game.now(),
-		"flip": turned})
+		"turn": 1 if turned else 0})

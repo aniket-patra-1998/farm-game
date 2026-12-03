@@ -769,7 +769,7 @@ func _key(o: Dictionary) -> String:
 	if not _plain.has(id):
 		_plain[id] = Game.kind_of(o) == "decor" and Game.links.group_of(id) == "" and not AssetRegistry.has_model(id)
 	if _plain[id] and not o.get("stray", false):
-		return "decor|%s|%d|%d|%s|%s" % [id, int(o["row"]), int(o["col"]), o.get("flip", false),
+		return "decor|%s|%d|%d|%s|%s" % [id, int(o["row"]), int(o["col"]), GameState.turn_of(o),
 			STAGE + str(Game.farmhouse_stage()) if id == FARMHOUSE else o.get("crop", o.get("flower", ""))]
 	if Game.links.group_of(str(o["id"])) != "":
 		return "link|%s|%d|%d" % [o["id"], int(o["row"]), int(o["col"])]   # how it joins is the LinkLayer's business
@@ -777,12 +777,12 @@ func _key(o: Dictionary) -> String:
 		# Made as a file: rebuilt only when it becomes another model (its level, broken or mended, withered); the
 		# states that come and go (ready, at work) are shown in place (`sync`), so a collect's door swing and the
 		# yard's animals carry on.
-		return "file|%s|%d|%d|%s|%d|%s|%s|%d" % [o["id"], int(o["row"]), int(o["col"]), o.get("flip", false),
+		return "file|%s|%d|%d|%s|%d|%s|%s|%d" % [o["id"], int(o["row"]), int(o["col"]), GameState.turn_of(o),
 			Game.look_level(o), o.get("broken", false), Game.is_withered(o), int(state_of(o).get("stage", -1))]
 	# A building site is rebuilt as each tenth of its materials goes in.
 	var site := int(Game.land.construction_progress(o) * 10.0) if Game.under_construction(o) else -1
 	return "%s|%d|%d|%d|%s|%d|%s|%d|%s" % [o["id"], int(o["row"]), int(o["col"]), Game.look_level(o),
-		o.get("flip", false), site, false,
+		GameState.turn_of(o), site, false,
 		_mask(o),
 		str(o.get("broken", false)) + shows_of(o) + "|%d|%s|%s" % [int(o.get("fed", 0)),
 			false, false]]   # (withering, work and fill are shown in place: no new model)
@@ -1231,11 +1231,11 @@ func _build(o: Dictionary) -> Node3D:
 	holder.position = Vector3(int(o["col"]) + fp.x / 2.0, 0, int(o["row"]) + fp.y / 2.0)
 	var centre := Vector3(fp.x / 2.0, 0, fp.y / 2.0)
 	var basis := turn
-	if o.get("flip", false):
-		# Turned: a quarter turn about its middle (square things only turn), so what faced one way down the
-		# screen faces the other. A true turn, not a mirror: a mirrored model drawn in a batch shows its inside
-		# faces (dark, lit from the wrong side), and a sign's writing would read backwards.
-		basis = Basis(Vector3.UP, PI / 2.0) * turn
+	if GameState.turn_of(o) > 0:
+		# Turned: quarter turns about its middle (square things only turn), four ways round. A true turn, not a
+		# mirror: a mirrored model drawn in a batch shows its inside faces (dark, lit from the wrong side), and
+		# a sign's writing would read backwards.
+		basis = Basis(Vector3.UP, PI / 2.0 * GameState.turn_of(o)) * turn
 	# (What the model was already moved and shrunk by to sit inside its tile border, SpaceFit.fit_model, stays.)
 	node.transform = Transform3D(basis, -(basis * centre)) * node.transform
 	holder.add_child(node)
