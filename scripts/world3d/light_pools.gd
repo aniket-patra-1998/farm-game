@@ -28,6 +28,8 @@ const LAMP_HIGH := 0.6           # a lamp's light comes from about this high, a 
 const FIRE_HIGH := 0.25
 const REACH_OF_POOL := 1.0      # a lamp's or a fire's light on what is near reaches this far, of its pool across
 
+static var _lit_kinds := {}       # item id -> whether a thing of it can give light at all (most can't: skipped at once)
+
 var _lamps: MultiMeshInstance3D
 var _fires: MultiMeshInstance3D
 var _dirty := true
@@ -35,6 +37,8 @@ var _sources: Array = []          # every light on the farm: [where (in the farm
 var _look_in := 0.0
 var _picture: Image
 var _texture: ImageTexture
+var _kept := {}                   # uid -> [what it was when worked out, its pools, its lights]: a change costs only it
+var _laid: Array = []             # the pools laid out last, so a change that moves none lays out nothing
 
 
 func _ready() -> void:
@@ -113,18 +117,45 @@ func _view_middle(cam: Camera3D) -> Vector3:
 func rebuild() -> void:
 	var lamps: Array[Transform3D] = []
 	var fires: Array[Transform3D] = []
+	var all_pools: Array = []
+	var seen := {}
 	_sources.clear()
 	for o: Dictionary in Game.objects:
-		_sources.append_array(lights_of(o))
-		for pool: Array in pools_of(o):
-			var across := float(pool[1])
-			var xf := Transform3D(Basis.from_scale(Vector3(across, 1.0, across)), pool[0] as Vector3)
-			if pool[2]:
-				fires.append(xf)
-			else:
-				lamps.append(xf)
+		if not gives_light(str(o.get("id", ""))):
+			continue
+		var uid := int(o.get("uid", -1))
+		seen[uid] = true
+		var key := "%s|%s|%s|%s|%d|%s|%s" % [o.get("id"), o.get("row", -1), o.get("col", -1), o.get("level", 1),
+			GameState.turn_of(o), Game.under_construction(o), o.get("broken", false)]   # not-ui
+		var kept: Array = _kept.get(uid, [])
+		if kept.is_empty() or kept[0] != key:
+			var pools := pools_of(o)
+			kept = [key, pools, lights_of(o, pools)]
+			_kept[uid] = kept
+		_sources.append_array(kept[2])
+		all_pools.append_array(kept[1])
+	for uid: int in _kept.keys():
+		if not seen.has(uid):
+			_kept.erase(uid)
+	if all_pools == _laid:
+		return
+	_laid = all_pools
+	for pool: Array in all_pools:
+		var across := float(pool[1])
+		var xf := Transform3D(Basis.from_scale(Vector3(across, 1.0, across)), pool[0] as Vector3)
+		if pool[2]:
+			fires.append(xf)
+		else:
+			lamps.append(xf)
 	_fill(_lamps, lamps)
 	_fill(_fires, fires)
+
+
+## Whether a thing of `id` can give light at all: a catalog `light`, or a building (lit windows, lantern posts).
+static func gives_light(id: String) -> bool:
+	if not _lit_kinds.has(id):
+		_lit_kinds[id] = not (Game.item_data(id).get("light", {}) as Dictionary).is_empty() or Game.is_building_item(id)
+	return _lit_kinds[id]
 
 
 static func _fill(node: MultiMeshInstance3D, at: Array[Transform3D]) -> void:
@@ -142,9 +173,9 @@ static func _fill(node: MultiMeshInstance3D, at: Array[Transform3D]) -> void:
 
 ## The lights thing `o` gives what stands near it at night, each [where, reach, colour, a fire's]: a pool's light
 ## from above its middle, and a lit building's door and windows.
-static func lights_of(o: Dictionary) -> Array:
+static func lights_of(o: Dictionary, pools: Variant = null) -> Array:
 	var out: Array = []
-	for pool: Array in pools_of(o):
+	for pool: Array in (pools if pools != null else pools_of(o)):
 		var fire: bool = pool[2]
 		out.append([(pool[0] as Vector3) + Vector3(0, FIRE_HIGH if fire else LAMP_HIGH, 0),
 			float(pool[1]) * REACH_OF_POOL, FIRE_LIGHT if fire else LAMP_LIGHT, fire])
