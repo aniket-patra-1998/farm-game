@@ -146,9 +146,9 @@ func _do_thing(key: String) -> void:
 			grid.placement.hold_like(o)
 			grid.start_placing(str(o["id"]))
 		"turn":
-			Feedback.moment("snap" if Game.rotate_object(uid) else "error")
+			Feedback.moment("snap" if Game.edits.turn(uid) else "error")
 		"store":
-			Feedback.moment("place" if Game.storage.store_object(uid) else "error")
+			Feedback.moment("place" if Game.edits.store(uid) else "error")
 		"sell":
 			grid.try_sell(o)
 

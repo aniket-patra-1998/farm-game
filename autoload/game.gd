@@ -167,6 +167,7 @@ var nurture: NurtureSystem
 var raising: RaisingSystem
 var social: SocialSystem
 var offers: AdOffers                  # rewarded ads the player chooses (docs/ADS.md)
+var edits: DecorEdits                 # Undo for rearranging: moves, turns, the Barn in and out (never buying)
 var weather_fx: WeatherEffects        # what the weather does to the harvest (docs/WEATHER.md)
 var purchases: PurchaseSystem         # gem packs and the starter pack (docs/PURCHASES.md)
 var finds: FindsSystem
@@ -255,6 +256,7 @@ func _init() -> void:
 	raising = RaisingSystem.new(self)
 	social = SocialSystem.new(self)
 	offers = AdOffers.new(self)
+	edits = DecorEdits.new(self)
 	weather_fx = WeatherEffects.new(self)
 	purchases = PurchaseSystem.new(self)
 	finds = FindsSystem.new(self)
@@ -274,7 +276,7 @@ func _init() -> void:
 	systems = [field, drops, collectibles, shed, ribbons, land, specials, mystery, daily, storage, bees, links, pigpen,
 		vehicles, strays, crafting, homes, buildings, mastery, player, nurture, raising, finds, feeds, adjacency, boosts,
 		social, collecting, shop, helpers, vip, rust, wear, rolls, goals, farm_pass, limited,
-		offers, weather_fx, purchases]
+		offers, weather_fx, purchases, edits]
 	StartMarks.mark("made")   # not-ui (the systems made)
 
 

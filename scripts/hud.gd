@@ -52,6 +52,7 @@ var sheet   # a tapped home's sheet, a BuildingSheet (made when first needed, th
 var bubble: HudBubble   # what a tapped thing says about itself, above it
 var tray: HudTray       # the tools a tapped plot wants, beside it (and its vehicles)
 var moments: HudMoments   # the game's moments told as cards (a find, a star, the farm grown)
+var undo: HudUndo         # Undo for rearranging (DecorEdits)
 var login: HudLogin       # the daily login board (the week's gifts, VIP points)
 var tools: HudTools
 var side: HudSide
@@ -187,6 +188,8 @@ func _ready() -> void:
 	Game.moment.connect(moments.tell)
 	login = HudLogin.new(self)
 	root.add_child(login)
+	undo = HudUndo.new(self)   # (over the tools, for a few seconds after a free edit: DecorEdits)
+	root.add_child(undo)
 	quests = HudQuests.new(self)
 	root.add_child(quests)
 	hub = HudHub.new(self)

@@ -315,3 +315,108 @@ func test_726_carrying_an_arch_over_a_run_says_it_will_swap_and_letting_go_swaps
 	_eq(world.objects._swapped, -1, "nothing stays hidden")
 	main.queue_free()
 	await get_tree().process_frame
+
+
+## What the farm, the Barn and the purse are, to compare before and after.
+func _state() -> String:
+	var objs := Game.objects.map(func(o: Dictionary) -> String:
+		return "%s@%s,%s,%d" % [o["uid"], o.get("row"), o.get("col"), GameState.turn_of(o)])
+	objs.sort()
+	var barn := Game.storage.stored.map(func(o: Dictionary) -> String: return str(o.get("uid")))
+	return "%s|%s|%d|%d|%d" % [",".join(objs), ",".join(barn), Game.coins, Game.gems, Game.xp]
+
+
+func test_727_each_free_edit_is_taken_back_exactly() -> void:
+	_fresh()
+	_put("barn", 18, 18)
+	var bench := _put("bench", 5, 5, 1)
+	var uid := int(bench["uid"])
+	Game.edits.clear()
+	var before := _state()
+	_check(Game.edits.move(uid, 8, 9, 3), "moved and turned")
+	_check(Game.edits.undo().ok(), "undone")
+	_eq(_state(), before, "a move taken back: where it stood, facing as it did")
+	_check(Game.edits.turn(uid), "turned")
+	_check(Game.edits.undo().ok(), "undone")
+	_eq(_state(), before, "a turn taken back")
+	_check(Game.edits.store(uid), "to the Barn")
+	_check(Game.edits.undo().ok(), "undone")
+	_eq(_state(), before, "back out of the Barn to its own spot, facing as it did")
+	_check(Game.storage.store_object(uid), "(put in the Barn by hand)")
+	var stored := _state()
+	_check(Game.edits.take_out(Game.storage.index_of_uid(uid), 2, 2), "taken out")
+	_check(Game.edits.undo().ok(), "undone")
+	_eq(_state(), stored, "a take-out taken back: in the Barn again")
+	_check(not Game.edits.can_undo(), "nothing left to take back")
+
+
+func test_728_buying_or_selling_is_never_taken_back() -> void:
+	_fresh()
+	var bench := _put("bench", 5, 5)
+	Game.edits.clear()
+	_check(Game.edits.move(int(bench["uid"]), 6, 6), "moved")
+	_check(Game.buy_and_place("hay_bale", 10, 10), "a hay bale bought")
+	_check(not Game.edits.can_undo(), "Undo stops at a purchase")
+	_check(not Game.edits.undo().ok(), "and takes nothing back")
+	_eq(str(Game.object_at(Game.index_of(10, 10)).get("id", "")), "hay_bale", "the hay bale stays bought")
+	_eq([int(bench["row"]), int(bench["col"])], [6, 6], "and the move before it stays")
+	_check(Game.edits.move(int(bench["uid"]), 7, 7), "moved again")
+	_check(Game.sell_object(int(Game.object_at(Game.index_of(10, 10))["uid"])), "the hay bale sold")
+	_check(not Game.edits.can_undo(), "Undo stops at a sale")
+
+
+func test_729_a_step_that_cant_go_back_says_why_and_the_one_before_is_next() -> void:
+	_fresh()
+	var a := _put("bench", 5, 5)
+	Game.edits.clear()
+	_check(Game.edits.turn(int(a["uid"])), "turned")
+	_check(Game.edits.move(int(a["uid"]), 8, 8), "moved")
+	_put("hay_bale", 5, 5)   # (its old spot taken)
+	var v := Game.edits.undo()
+	_check(not v.ok() and v.text != "", "the move can't go back, and says why")
+	_eq([int(a["row"]), int(a["col"])], [8, 8], "nothing moved")
+	_check(Game.edits.undo().ok(), "the turn before it is next, and goes back")
+	_eq(GameState.turn_of(a), 0, "unturned")
+
+
+func test_730_undo_keeps_twenty_steps_a_group_is_one_and_a_new_farm_forgets() -> void:
+	_fresh()
+	var a := _put("bench", 5, 5)
+	var b := _put("bench", 5, 7)
+	Game.edits.clear()
+	for k in 25:
+		Game.edits.turn(int(a["uid"]))
+	_eq(Game.edits.journal.size(), DecorEdits.STEPS, "twenty steps kept")
+	Game.edits.clear()
+	Game.edits.begin_group()
+	Game.edits.move(int(a["uid"]), 9, 5)
+	Game.edits.move(int(b["uid"]), 9, 7)
+	Game.edits.end_group()
+	_eq(Game.edits.journal.size(), 1, "two moves together are one step")
+	_check(Game.edits.undo().ok(), "undone")
+	_eq([int(a["row"]), int(b["row"])], [5, 5], "both back")
+	Game.edits.turn(int(a["uid"]))
+	Game.farm_opened.emit()
+	_check(not Game.edits.can_undo(), "another farm opened: nothing to take back")
+	Game.edits.turn(int(a["uid"]))
+	Game.reset_game()
+	_check(not Game.edits.can_undo(), "a new farm: nothing to take back")
+
+
+func test_731_the_undo_button_rises_after_a_free_edit_and_takes_it_back() -> void:
+	_fresh()
+	var main: Node = await _scene()
+	_fresh()
+	await get_tree().process_frame
+	var hud: FarmHud = main.get("hud")
+	var bench := _put("bench", 5, 5)
+	Game.edits.clear()
+	_check(not hud.undo.visible, "hidden with nothing to take back")
+	Game.edits.turn(int(bench["uid"]))
+	_check(hud.undo.visible, "a turn: Undo rises")
+	hud.undo.press()
+	_eq(GameState.turn_of(bench), 0, "pressed: the turn is taken back")
+	await get_tree().create_timer(0.4).timeout
+	_check(not hud.undo.visible, "and with nothing more it goes")
+	main.queue_free()
+	await get_tree().process_frame

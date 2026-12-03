@@ -518,7 +518,7 @@ func _build_head(gap: int) -> Control:
 	_move.pressed.connect(_on_move)
 	row.add_child(_move)
 	_turn = _small(tr("TURN"))
-	_turn.pressed.connect(func() -> void: Game.rotate_object(_uid))
+	_turn.pressed.connect(func() -> void: Game.edits.turn(_uid))
 	row.add_child(_turn)
 	_sell = _small(tr("TOOL_SELL"))
 	_sell.pressed.connect(_on_sell)
