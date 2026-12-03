@@ -32,9 +32,17 @@ func mask_at(group: String, row: int, col: int, ignore_uid := -1, planned := {})
 		var n := game.object_at(at)
 		if n.is_empty() or int(n.get("uid", -2)) == ignore_uid:
 			continue
-		if Linking.joins(group, group_of(str(n["id"]))):
+		if Linking.joins(group, group_of(str(n["id"]))) or _reaches(group, n, d):
 			out |= 1 << d
 	return out
+
+
+## Whether a piece of `group` reaches up to `n`, which stands on its side `d`: an arch, at one of its two
+## posts. An arch's posts stand north and south of its way through, east and west when it is turned across.
+func _reaches(group: String, n: Dictionary, d: int) -> bool:
+	if not Linking.meets(group, str(game.item_data(str(n["id"])).get("shape", ""))):
+		return false
+	return (d % 2 == 0) != GameState.turned_across(n)
 
 
 ## The sides a placed piece is joined on (0 for anything that doesn't join).

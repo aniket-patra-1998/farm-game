@@ -755,10 +755,11 @@ func _step(o: Dictionary) -> int:
 
 
 ## Whether decoration `id` is drawn as a model of its own, not in a batch with its like: a landmark, whose parts
-## move by script (a clock's hands, a balloon riding the air) and of which a farm has one or two.
+## move by script (a clock's hands, a balloon riding the air), or a statue (an animal's own model stands on it);
+## a farm has a few of either.
 static func stands_alone(id: String) -> bool:
 	var d := Game.catalog.get_def(id) as DecorationDef
-	return d != null and d.is_landmark()
+	return d != null and (d.is_landmark() or d.statue_of() != "")
 
 
 func _key(o: Dictionary) -> String:
@@ -768,7 +769,7 @@ func _key(o: Dictionary) -> String:
 	if not _plain.has(id):
 		_plain[id] = Game.kind_of(o) == "decor" and Game.links.group_of(id) == "" and not AssetRegistry.has_model(id)
 	if _plain[id] and not o.get("stray", false):
-		return "decor|%s|%d|%d|%s|%s" % [id, int(o["row"]), int(o["col"]), o.get("flip", false),
+		return "decor|%s|%d|%d|%s|%s" % [id, int(o["row"]), int(o["col"]), GameState.turn_of(o),
 			STAGE + str(Game.farmhouse_stage()) if id == FARMHOUSE else o.get("crop", o.get("flower", ""))]
 	if Game.links.group_of(str(o["id"])) != "":
 		return "link|%s|%d|%d" % [o["id"], int(o["row"]), int(o["col"])]   # how it joins is the LinkLayer's business
@@ -776,12 +777,12 @@ func _key(o: Dictionary) -> String:
 		# Made as a file: rebuilt only when it becomes another model (its level, broken or mended, withered); the
 		# states that come and go (ready, at work) are shown in place (`sync`), so a collect's door swing and the
 		# yard's animals carry on.
-		return "file|%s|%d|%d|%s|%d|%s|%s|%d" % [o["id"], int(o["row"]), int(o["col"]), o.get("flip", false),
+		return "file|%s|%d|%d|%s|%d|%s|%s|%d" % [o["id"], int(o["row"]), int(o["col"]), GameState.turn_of(o),
 			Game.look_level(o), o.get("broken", false), Game.is_withered(o), int(state_of(o).get("stage", -1))]
 	# A building site is rebuilt as each tenth of its materials goes in.
 	var site := int(Game.land.construction_progress(o) * 10.0) if Game.under_construction(o) else -1
 	return "%s|%d|%d|%d|%s|%d|%s|%d|%s" % [o["id"], int(o["row"]), int(o["col"]), Game.look_level(o),
-		o.get("flip", false), site, false,
+		GameState.turn_of(o), site, false,
 		_mask(o),
 		str(o.get("broken", false)) + shows_of(o) + "|%d|%s|%s" % [int(o.get("fed", 0)),
 			false, false]]   # (withering, work and fill are shown in place: no new model)
@@ -1100,7 +1101,8 @@ static func decor_model() -> GDScript:
 static func _decor_built(id: String, look: int, shows: String) -> Node3D:
 	var fp := Game.footprint(id)
 	var built: Node3D = decor_model().build(Game.item_data(id), fp, {"uid": look, "crop": shows})
-	if not id.ends_with("_tree"):   # (a tree's crown overhangs by design)
+	# (A tree's crown overhangs by design; an arch stands out to its tile's edges, where a fence or hedge meets it.)
+	if not id.ends_with("_tree") and not Linking.is_met(str(Game.item_data(id).get("shape", ""))):
 		built = SpaceFit.fit_model(built, fp)
 	return built
 
@@ -1229,10 +1231,11 @@ func _build(o: Dictionary) -> Node3D:
 	holder.position = Vector3(int(o["col"]) + fp.x / 2.0, 0, int(o["row"]) + fp.y / 2.0)
 	var centre := Vector3(fp.x / 2.0, 0, fp.y / 2.0)
 	var basis := turn
-	if o.get("flip", false):
-		# Turned: mirrored across the footprint's diagonal (square things only turn), as the 2D art flips
-		# left to right on screen.
-		basis = Basis(Vector3(0, 0, 1), Vector3(0, 1, 0), Vector3(1, 0, 0)) * turn
+	if GameState.turn_of(o) > 0:
+		# Turned: quarter turns about its middle (square things only turn), four ways round. A true turn, not a
+		# mirror: a mirrored model drawn in a batch shows its inside faces (dark, lit from the wrong side), and
+		# a sign's writing would read backwards.
+		basis = Basis(Vector3.UP, PI / 2.0 * GameState.turn_of(o)) * turn
 	# (What the model was already moved and shrunk by to sit inside its tile border, SpaceFit.fit_model, stays.)
 	node.transform = Transform3D(basis, -(basis * centre)) * node.transform
 	holder.add_child(node)

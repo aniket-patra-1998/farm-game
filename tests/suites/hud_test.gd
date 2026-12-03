@@ -249,9 +249,9 @@ func test_151_a_building_panel_moves_turns_and_sells_or_says_why_not() -> void:
 	_eq(buttons.has(tr("TURN")), turn.ok(),
 		"Turn is offered only to what can ever turn")
 	if buttons.has(tr("TURN")):
-		var was := bool(coop.get("flip", false))
+		var was := GameState.turn_of(coop)
 		(buttons[tr("TURN")] as Button).pressed.emit()
-		_eq(bool(coop.get("flip", false)) != was, turn.ok(), "Turn turns it exactly when the rules allow")
+		_eq(GameState.turn_of(coop) != was, turn.ok(), "Turn turns it exactly when the rules allow")
 	# Something that can't be sold (the starter Barn) has Sell greyed, with the reason already showing.
 	var barn := Game.storage.barn()
 	if not barn.is_empty():

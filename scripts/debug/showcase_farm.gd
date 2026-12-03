@@ -10,7 +10,7 @@ extends RefCounted
 ##   vehicles      one of each
 ##   trees         one of each kind, fruiting
 ##   animals       one of each, in rows by kind
-##   decorations   one of each
+##   decorations   one of each shape (a colour of one stands for all its colours)
 ##   crops         across the bottom rows: every crop, most ripe, some growing, with a few plots withered
 ##                 and a few plowed and waiting for seed
 ##
@@ -85,6 +85,7 @@ static func build(g: GameState) -> Array[String]:
 			cursor.y += fp.x
 			shelf = maxi(shelf, fp.y)
 	_link_runs(g, now, last_row)
+	left_out = _tuck_in(g, left_out, now, last_row)
 	_fill_homes(g, now)
 	g.social.deliver({"what": InboxItem.ITEM, "id": "cow", "n": 1})   # a grown baby waiting in the inbox
 	_raise_young(g)
@@ -112,6 +113,27 @@ static func fill(g: GameState) -> int:
 				put += 1
 	g.objects_updated()
 	return put
+
+
+## What found no room in its zone's rows goes on free ground nearest the decorations (row ends, the lanes):
+## the farm is nearly full with one of everything. Returns what still has no place.
+static func _tuck_in(g: GameState, ids: Array[String], now: int, last_row: int) -> Array[String]:
+	var still: Array[String] = []
+	for id in ids:
+		var fp := g.footprint(id)
+		var at := Vector2i(-1, -1)
+		for row in range(last_row - fp.y, -1, -1):
+			for col in range(0, g.farm_size - fp.x + 1):
+				if g.can_place(id, row, col):
+					at = Vector2i(row, col)
+					break
+			if at.x >= 0:
+				break
+		if at.x >= 0:
+			_place(g, id, at.x, at.y, now)
+		else:
+			still.append(id)
+	return still
 
 
 ## A straight run of each fence, hedge and wall (they join their neighbours, so one piece shows nothing): the first
@@ -171,6 +193,9 @@ static func _zone_items(g: GameState, zone: String) -> Array[String]:
 			if kind != "tree" or varieties.has(variety):
 				continue
 			varieties[variety] = true
+		# A colour of a decoration (`like`) is the same model in another paint: the one it is like stands here.
+		if g.items[id].has("like"):
+			continue
 		# (The prestige pieces are as big as buildings: they stand with the buildings, which pack the big ones.)
 		var big := kind == "decor" and PrestigeModel.IDS.has(id)
 		if kind == zone and not big or zone == "building" and (g.is_building_item(id) or big) \

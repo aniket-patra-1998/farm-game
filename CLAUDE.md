@@ -59,4 +59,8 @@ tablets. Principle: first pure FarmVille, then our own touch, clearly marked.
 - New looks and concepts (icons, art, layouts) are shown as a sheet of options first and wired into the game
   only after the owner picks one; nothing unpicked is pushed. (Refining a look that exists is not a new look:
   docs/ART_POLISH.md says what may be refined directly.)
+- Everything on the farm looks right alone and beside its neighbours. A piece that joins or meets a run (fence,
+  hedge, wall, arch, gate) is built as one piece cut in two with that run, and goes through
+  `tools/border_shot.tscn` (a ring of each run with the piece in it, both turns) before it is shown:
+  docs/ASSETS.md, "Standing together".
 - One session per feature: before it ends, a short handoff in docs/NEXT.md.

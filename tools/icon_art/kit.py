@@ -92,6 +92,21 @@ class _Placed:
             layer[mark:] = ['<g transform="%s">%s</g>' % (self.tf, "".join(layer[mark:]))]
 
 
+def stone(c):
+    """`c` as carved stone: the grey a colour that dark or that light becomes."""
+    r, g, b = rgb(c)
+    return mix("#6f7378", "#d6d9dc", (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255.0)
+
+
+def flowery(c):
+    """Whether `c` is a petal's colour: strong, and neither leaf green nor wood brown nor white."""
+    import colorsys
+    r, g, b = (x / 255.0 for x in rgb(c))
+    h, sat, val = colorsys.rgb_to_hsv(r, g, b)
+    hue = h * 360.0
+    return sat > 0.3 and not 65 <= hue <= 170 and not (15 <= hue <= 45 and val < 0.62)
+
+
 class Icon:
     """One picture being drawn: parts are laid on in order, back to front."""
 
@@ -101,6 +116,7 @@ class Icon:
         self.body = []
         self.n = 0
         self.stack = []
+        self.wash = None   # a colour -> colour rule laid over every part drawn (a statue: stone, by how light each part was)
 
     def _id(self):
         self.n += 1
@@ -133,6 +149,9 @@ class Icon:
         `line` scales its outline (0: none)."""
         if isinstance(ds, str):
             ds = [ds]
+        if self.wash:
+            c = self.wash(c)
+            inside = [(it[0], self.wash(it[1])) + tuple(it[2:]) for it in inside]
         w = LINE * line
         open_g = '<g transform="%s">' % tf if tf else "<g>"
         g = [open_g]
@@ -171,6 +190,8 @@ class Icon:
 
     def line(self, d, c, width, tf="", edge=True):
         """A stroke `width` wide; `edge`: with the ink outline round it (a stalk), not a mark on a shape."""
+        if self.wash:
+            c = self.wash(c)
         open_g = '<g transform="%s">' % tf if tf else "<g>"
         common = 'd="%s" fill="none" stroke-linecap="round" stroke-linejoin="round"' % d
         g = open_g

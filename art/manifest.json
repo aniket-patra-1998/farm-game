@@ -13754,6 +13754,42 @@
    "subject": "a short straight section of white picket fence"
   },
   {
+   "id": "pink_picket_fence",
+   "item": "pink_picket_fence",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 1.0,
+   "refs": [
+    "refs/pink_picket_fence.png"
+   ],
+   "subject": "a pink picket fence, a farm decoration"
+  },
+  {
+   "id": "blue_picket_fence",
+   "item": "blue_picket_fence",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 1.0,
+   "refs": [
+    "refs/blue_picket_fence.png"
+   ],
+   "subject": "a blue picket fence, a farm decoration"
+  },
+  {
+   "id": "green_picket_fence",
+   "item": "green_picket_fence",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 1.0,
+   "refs": [
+    "refs/green_picket_fence.png"
+   ],
+   "subject": "a green picket fence, a farm decoration"
+  },
+  {
    "id": "tall_wooden_fence",
    "item": "tall_wooden_fence",
    "class": "Decoration",
@@ -13813,6 +13849,78 @@
     "refs/hay_bale.png"
    ],
    "subject": "a hay bale, a farm decoration"
+  },
+  {
+   "id": "white_hay_bale",
+   "item": "white_hay_bale",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/white_hay_bale.png"
+   ],
+   "subject": "a white hay bale, a farm decoration"
+  },
+  {
+   "id": "pink_hay_bale",
+   "item": "pink_hay_bale",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/pink_hay_bale.png"
+   ],
+   "subject": "a pink hay bale, a farm decoration"
+  },
+  {
+   "id": "blue_hay_bale",
+   "item": "blue_hay_bale",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/blue_hay_bale.png"
+   ],
+   "subject": "a blue hay bale, a farm decoration"
+  },
+  {
+   "id": "green_hay_bale",
+   "item": "green_hay_bale",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/green_hay_bale.png"
+   ],
+   "subject": "a green hay bale, a farm decoration"
+  },
+  {
+   "id": "red_hay_bale",
+   "item": "red_hay_bale",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/red_hay_bale.png"
+   ],
+   "subject": "a red hay bale, a farm decoration"
+  },
+  {
+   "id": "purple_hay_bale",
+   "item": "purple_hay_bale",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/purple_hay_bale.png"
+   ],
+   "subject": "a purple hay bale, a farm decoration"
   },
   {
    "id": "haystack",
@@ -13901,6 +14009,42 @@
    "subject": "a flower bed, a farm decoration"
   },
   {
+   "id": "yellow_flower_bed",
+   "item": "yellow_flower_bed",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/yellow_flower_bed.png"
+   ],
+   "subject": "a yellow flower bed, a farm decoration"
+  },
+  {
+   "id": "blue_flower_bed",
+   "item": "blue_flower_bed",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/blue_flower_bed.png"
+   ],
+   "subject": "a blue flower bed, a farm decoration"
+  },
+  {
+   "id": "white_flower_bed",
+   "item": "white_flower_bed",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/white_flower_bed.png"
+   ],
+   "subject": "a white flower bed, a farm decoration"
+  },
+  {
    "id": "pink_flamingo",
    "item": "pink_flamingo",
    "class": "Decoration",
@@ -13911,6 +14055,42 @@
     "refs/pink_flamingo.png"
    ],
    "subject": "a pink flamingo, a farm decoration"
+  },
+  {
+   "id": "blue_flamingo",
+   "item": "blue_flamingo",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/blue_flamingo.png"
+   ],
+   "subject": "a blue flamingo, a farm decoration"
+  },
+  {
+   "id": "white_flamingo",
+   "item": "white_flamingo",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/white_flamingo.png"
+   ],
+   "subject": "a white flamingo, a farm decoration"
+  },
+  {
+   "id": "yellow_flamingo",
+   "item": "yellow_flamingo",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/yellow_flamingo.png"
+   ],
+   "subject": "a yellow flamingo, a farm decoration"
   },
   {
    "id": "bench",
@@ -13925,6 +14105,30 @@
    "subject": "a bench, a farm decoration"
   },
   {
+   "id": "white_bench",
+   "item": "white_bench",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/white_bench.png"
+   ],
+   "subject": "a white bench, a farm decoration"
+  },
+  {
+   "id": "green_bench",
+   "item": "green_bench",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/green_bench.png"
+   ],
+   "subject": "a green bench, a farm decoration"
+  },
+  {
    "id": "birdhouse",
    "item": "birdhouse",
    "class": "Decoration",
@@ -13935,6 +14139,42 @@
     "refs/birdhouse.png"
    ],
    "subject": "a birdhouse, a farm decoration"
+  },
+  {
+   "id": "blue_birdhouse",
+   "item": "blue_birdhouse",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/blue_birdhouse.png"
+   ],
+   "subject": "a blue birdhouse, a farm decoration"
+  },
+  {
+   "id": "yellow_birdhouse",
+   "item": "yellow_birdhouse",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/yellow_birdhouse.png"
+   ],
+   "subject": "a yellow birdhouse, a farm decoration"
+  },
+  {
+   "id": "green_birdhouse",
+   "item": "green_birdhouse",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/green_birdhouse.png"
+   ],
+   "subject": "a green birdhouse, a farm decoration"
   },
   {
    "id": "birdbath",
@@ -13971,6 +14211,54 @@
     "refs/garden_gnome.png"
    ],
    "subject": "a garden gnome, a farm decoration"
+  },
+  {
+   "id": "green_gnome",
+   "item": "green_gnome",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/green_gnome.png"
+   ],
+   "subject": "a green gnome, a farm decoration"
+  },
+  {
+   "id": "blue_gnome",
+   "item": "blue_gnome",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/blue_gnome.png"
+   ],
+   "subject": "a blue gnome, a farm decoration"
+  },
+  {
+   "id": "yellow_gnome",
+   "item": "yellow_gnome",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/yellow_gnome.png"
+   ],
+   "subject": "a yellow gnome, a farm decoration"
+  },
+  {
+   "id": "purple_gnome",
+   "item": "purple_gnome",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/purple_gnome.png"
+   ],
+   "subject": "a purple gnome, a farm decoration"
   },
   {
    "id": "lamp_post",
@@ -14069,6 +14357,174 @@
     "refs/log_cabin.png"
    ],
    "subject": "a log cabin, a farm decoration"
+  },
+  {
+   "id": "farm_arch",
+   "item": "farm_arch",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/farm_arch.png"
+   ],
+   "subject": "a ranch arch, a farm decoration"
+  },
+  {
+   "id": "hedge_arch",
+   "item": "hedge_arch",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/hedge_arch.png"
+   ],
+   "subject": "a hedge arch, a farm decoration"
+  },
+  {
+   "id": "stone_arch",
+   "item": "stone_arch",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/stone_arch.png"
+   ],
+   "subject": "a stone arch, a farm decoration"
+  },
+  {
+   "id": "stone_urn",
+   "item": "stone_urn",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/stone_urn.png"
+   ],
+   "subject": "a flower urn, a farm decoration"
+  },
+  {
+   "id": "stone_pillar",
+   "item": "stone_pillar",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/stone_pillar.png"
+   ],
+   "subject": "a stone pillar, a farm decoration"
+  },
+  {
+   "id": "ball_topiary",
+   "item": "ball_topiary",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/ball_topiary.png"
+   ],
+   "subject": "a ball topiary, a farm decoration"
+  },
+  {
+   "id": "spiral_topiary",
+   "item": "spiral_topiary",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/spiral_topiary.png"
+   ],
+   "subject": "a spiral topiary, a farm decoration"
+  },
+  {
+   "id": "rain_barrel",
+   "item": "rain_barrel",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/rain_barrel.png"
+   ],
+   "subject": "a rain barrel, a farm decoration"
+  },
+  {
+   "id": "produce_crates",
+   "item": "produce_crates",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/produce_crates.png"
+   ],
+   "subject": "a produce crates, a farm decoration"
+  },
+  {
+   "id": "chicken_statue",
+   "item": "chicken_statue",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/chicken_statue.png"
+   ],
+   "subject": "a chicken statue, a farm decoration"
+  },
+  {
+   "id": "sheep_statue",
+   "item": "sheep_statue",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/sheep_statue.png"
+   ],
+   "subject": "a sheep statue, a farm decoration"
+  },
+  {
+   "id": "pig_statue",
+   "item": "pig_statue",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/pig_statue.png"
+   ],
+   "subject": "a pig statue, a farm decoration"
+  },
+  {
+   "id": "cow_statue",
+   "item": "cow_statue",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/cow_statue.png"
+   ],
+   "subject": "a cow statue, a farm decoration"
+  },
+  {
+   "id": "horse_statue",
+   "item": "horse_statue",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/horse_statue.png"
+   ],
+   "subject": "a horse statue, a farm decoration"
   },
   {
    "id": "pine_tree",

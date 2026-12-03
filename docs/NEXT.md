@@ -5,6 +5,17 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## More decorations: colours, arches and borders, stone statues (3 Dec, branch decor-pass; the owner's picks)
+- 43 -> 81 decorations: 24 colours, nine new shapes (three arches, urn, pillar, topiaries, barrel, crates), five
+  statues. A catalog line can say `like` (another decoration in its own colour, no code), `set`, `animal`.
+- Owner: "hedge and arch are a complete unit broken in two", and a rule for all that joins. Runs reach up to an
+  arch at its posts (data/linking.json `meets`, `LinksSystem._reaches`); arches stand to the tile's edge in the
+  run's own stuff (hedge arch: one smooth sweep, `DecorModel._swept`). docs/ASSETS.md "Standing together"; the
+  check is `tools/border_shot.tscn`. Tests 701-704.
+- Found: a turned piece was a mirror, drawn inside out and dark in batches. Turning is true quarter turns now,
+  four facings (owner's pick): `turn` 0-3 on the object, `GameState.turn_of` (an old save's `flip` reads as 1).
+- Not done: buildings do not turn (owner: not now); turning in hand; Golden set (dropped); phone, night, rain.
+
 ## The interface's new look, "Barnlight" (3 Dec, branch interface-look; the owner's picks from sample sheets)
 - Every box: `UiKit.paper(box, margin)` = the page in a dusk frame (`panel_box`) + a gold line (`FrameLine`,
   `shaders/frame_line.gdshader`); a box keeps its size. Main button gold with ink words (`UiKit.primary`).

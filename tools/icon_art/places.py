@@ -2,7 +2,7 @@
 import math
 
 from .kit import circ, ell, leaf, poly, rrect, shade, star, tint
-from . import plants
+from . import kit, plants
 
 WOOD = "#b98552"
 DARK_WOOD = "#8a5a34"
@@ -529,8 +529,8 @@ def log_cabin(p, c, r):
     roof(p, 100, 412, 250, 90, r or "#3f6a3a", over=44)
 
 
-def gnome(p, c):
-    p.part("M190 300 L322 300 L340 450 L172 450 Z", "#3d78c9", dark=[poly((290, 300), (322, 300), (340, 450), (296, 450))])
+def gnome(p, c, coat=None):
+    p.part("M190 300 L322 300 L340 450 L172 450 Z", coat or "#3d78c9", dark=[poly((290, 300), (322, 300), (340, 450), (296, 450))])
     p.part(rrect(160, 430, 250, 466, 14), "#3a2a20")
     p.part(rrect(262, 430, 352, 466, 14), "#3a2a20")
     p.ball(256, 250, 70, "#f1c9a5", shine=False)
@@ -651,6 +651,123 @@ def small_pond(p, c):
         p.part(rrect(x - 16, 150, x + 4, 210, 10), DARK_WOOD, line=0.7)
 
 
+def statue(p, it, world):
+    """An animal's own picture carved in stone, standing on a tall plinth banded in gold."""
+    dark = shade(STONE, 0.62)
+    p.part(rrect(128, 436, 384, 474, 8), shade(STONE, 0.8))
+    p.part(rrect(156, 300, 356, 440, 4), dark, inside=[("M156 %d l200 0" % y, shade(STONE, 0.95), 1, 4) for y in (346, 392)],
+           dark=[rrect(312, 300, 360, 440)])
+    for y in (300, 418):
+        p.part(rrect(150, y, 362, y + 20, 4), GOLD, line=0.7)
+    p.part(rrect(138, 272, 374, 304, 6), tint(STONE, 0.1))
+    p.wash = kit.stone
+    world.inset(p, it["animal"], 256, 150, 250)
+    p.wash = None
+
+
+def farm_arch(p, c, a):
+    c = c or WOOD
+    for x in (120, 392):
+        p.part(rrect(x - 26, 430, x + 26, 462, 6), STONE)
+        p.part(rrect(x - 17, 110, x + 17, 436, 5), c, dark=[rrect(x + 4, 110, x + 20, 436)])
+    p.part(rrect(70, 84, 442, 124, 8), c, dark=[rrect(70, 108, 442, 126)], light=[rrect(84, 90, 380, 98, 3)])
+    p.line("M196 124 L196 164 M316 124 L316 164", "#4a4a56", 5, edge=False)
+    p.part(rrect(160, 160, 352, 250, 8), tint(c, 0.25), inside=[(circ(256, 205, 30), a or "#c0392b"), (star(256, 205, 18, 8, 5), GOLD)],
+           dark=[rrect(320, 160, 356, 250)])
+    for x in (150, 362):
+        p.line("M%d 124 L%d 150" % (x, x), "#4a4a56", 4, edge=False)
+        p.part(rrect(x - 13, 150, x + 13, 190, 6), "#3a3a44", inside=[(rrect(x - 8, 157, x + 8, 183, 3), "#ffd76a")], line=0.7)
+
+
+def hedge_arch(p, c, a):
+    c = c or "#3c8a2e"
+    p.part("M84 462 L84 230 C84 40 428 40 428 230 L428 462 L340 462 L340 250 C340 150 172 150 172 250 L172 462 Z", c,
+           dark=["M340 462 L340 250 C340 200 300 170 256 166 C330 150 380 200 380 462 Z", rrect(84, 420, 172, 470)],
+           light=[ell(150, 170, 26, 60, -30)])
+    for x, y in ((110, 300), (140, 150), (220, 92), (300, 96), (380, 160), (402, 300), (120, 400), (392, 400)):
+        p.part(leaf(x, y, x + 26, y - 30, 12), tint(c, 0.25), line=0.5)
+    for x, y in ((128, 230), (256, 78), (396, 240)):
+        p.part(circ(x, y, 15), a or "#ff9fb8", inside=[(circ(x, y, 6), "#f6c531")], line=0.5)
+
+
+def stone_arch(p, c, a):
+    c = c or STONE
+    for x in (128, 384):
+        p.part(rrect(x - 56, 420, x + 56, 462, 6), shade(c, 0.85))
+        p.part(rrect(x - 42, 230, x + 42, 424, 4), c, inside=[("M%d %d l84 0" % (x - 42, y), shade(c, 0.75), 1, 4) for y in (280, 330, 380)],
+               dark=[rrect(x + 14, 230, x + 46, 424)])
+    p.part("M80 240 C80 40 432 40 432 240 L346 240 C346 150 166 150 166 240 Z", c,
+           inside=[(d, shade(c, 0.75), 1, 4) for d in ("M120 150 l44 40", "M180 96 l28 50", "M332 96 l-28 50", "M392 150 l-44 40")],
+           dark=["M432 240 L346 240 C346 200 320 170 290 160 C380 120 420 180 432 240 Z"], light=[ell(170, 110, 40, 16, -35)])
+    p.part(poly((228, 66), (284, 66), (274, 152), (238, 152)), tint(c, 0.25), line=0.8)
+    for x, y in ((100, 400), (112, 340), (96, 290)):
+        p.part(leaf(x, y, x + 24, y - 26, 11), a or "#58a63a", line=0.5)
+
+
+def stone_urn(p, c, a):
+    c = c or STONE
+    p.part(rrect(190, 430, 322, 462, 6), shade(c, 0.85))
+    p.part("M150 250 C150 360 220 380 232 400 L232 432 L280 432 L280 400 C292 380 362 360 362 250 Z", c,
+           dark=["M362 250 C362 360 292 380 280 400 L280 432 L300 432 C330 380 380 330 362 250 Z"], light=[ell(196, 300, 14, 40, 14)])
+    p.part(rrect(136, 226, 376, 258, 12), tint(c, 0.15))
+    for x, y in ((170, 200), (230, 170), (300, 176), (346, 206), (256, 214)):
+        p.part(leaf(x, y + 20, x + (x - 256) * 0.3, y - 30, 16), "#58a63a", line=0.6)
+    for k, (x, y) in enumerate(((176, 180), (236, 140), (300, 150), (348, 190), (268, 196))):
+        p.part(circ(x, y, 24), (a or "#ff6b8a") if k % 2 == 0 else "#fbd75a", inside=[(circ(x, y, 9), "#f6a531")], line=0.6)
+
+
+def stone_pillar(p, c, a):
+    c = c or STONE
+    p.part(rrect(160, 420, 352, 462, 6), shade(c, 0.85))
+    p.part(rrect(186, 190, 326, 424, 4), c, inside=[("M186 %d l140 0" % y, shade(c, 0.75), 1, 4) for y in (250, 310, 370)],
+           dark=[rrect(286, 190, 330, 424)], light=[rrect(196, 200, 206, 410, 3)])
+    p.part(rrect(166, 160, 346, 196, 6), tint(c, 0.15))
+    p.ball(256, 112, 52, c)
+    for x, y in ((176, 400), (190, 350), (168, 330)):
+        p.part(leaf(x, y, x + 24, y - 26, 11), a or "#58a63a", line=0.5)
+
+
+def topiary(p, c, spiral):
+    c = c or "#3c8a2e"
+    p.part("M190 370 L322 370 L304 462 L208 462 Z", "#b5613c", dark=[poly((290, 370), (322, 370), (304, 462), (280, 462))])
+    p.part(rrect(178, 350, 334, 380, 8), "#c9744c")
+    if spiral:
+        p.part("M256 50 C300 160 340 280 350 350 L162 350 C172 280 212 160 256 50 Z", c, dark=["M256 50 C300 160 340 280 350 350 L300 350 C300 260 280 150 256 50 Z"],
+               inside=[(d, tint(c, 0.3), 1, 14) for d in ("M176 320 C240 300 300 280 336 300", "M200 240 C240 222 290 210 318 226", "M222 160 C246 148 276 142 294 154")])
+        return
+    p.line("M256 350 L256 150", DARK_WOOD, 14)
+    p.ball(256, 250, 82, c, shine=False)
+    p.ball(256, 120, 58, c, shine=False)
+    for x, y in ((216, 220), (290, 270), (240, 100), (280, 130)):
+        p.part(leaf(x, y, x + 22, y - 24, 10), tint(c, 0.3), line=0.4)
+
+
+def rain_barrel(p, c, a):
+    c = c or WOOD
+    p.part("M150 130 C120 240 120 350 150 450 L362 450 C392 350 392 240 362 130 Z", c,
+           inside=[("M%d 130 q-14 160 0 320" % x, shade(c, 0.72), 1, 5) for x in (200, 256, 312)],
+           dark=["M362 130 C392 240 392 350 362 450 L320 450 C344 350 344 240 320 130 Z"], light=[ell(176, 250, 10, 70)])
+    for y in (176, 290, 404):
+        p.part("M%d %d C200 %d 312 %d %d %d L%d %d C312 %d 200 %d %d %d Z" % (
+            132 if y == 290 else 140, y, y + 16, y + 16, 380 if y == 290 else 372, y, 380 if y == 290 else 372, y + 22, y + 38, y + 38,
+            132 if y == 290 else 140, y + 22), "#5a6066", line=0.7)
+    p.part(ell(256, 130, 106, 26), tint(c, 0.2), inside=[(ell(256, 134, 88, 17), a or "#5fa8d3")], line=0.9)
+
+
+def produce_crates(p, c, a):
+    c = c or "#c79a5a"
+    for x0, y0, load in ((60, 300, "#d9443a"), (262, 300, "#f2a23a"), (160, 150, "#6fae4a")):
+        for k in range(4):
+            p.ball(x0 + 34 + k * 40, y0 + 14 - (k % 2) * 12, 26, load, line=0.6, shine=k == 1)
+        p.part(rrect(x0, y0 + 20, x0 + 190, y0 + 150, 6), c,
+               inside=[("M%d %d l190 0" % (x0, y), shade(c, 0.7), 1, 5) for y in (y0 + 62, y0 + 106)], dark=[rrect(x0 + 150, y0 + 20, x0 + 194, y0 + 150)])
+        for x in (x0 + 8, x0 + 164):
+            p.part(rrect(x, y0 + 14, x + 18, y0 + 154, 3), shade(c, 0.8), line=0.6)
+
+
+ACCENTED = {"farm_arch": farm_arch, "hedge_arch": hedge_arch, "stone_arch": stone_arch,
+            "stone_urn": stone_urn, "stone_pillar": stone_pillar, "rain_barrel": rain_barrel, "produce_crates": produce_crates,
+            "ball_topiary": lambda p, c, a: topiary(p, c, False), "spiral_topiary": lambda p, c, a: topiary(p, c, True)}
 DECORATIONS = {
     "dirt_path": dirt_path, "brick_path": brick_path, "stone_path": stone_path, "wooden_gate": gate, "hedge": hedge,
     "stone_wall": stone_wall, "hay_bale": hay_bale, "haystack": haystack, "scarecrow": scarecrow, "pink_flamingo": flamingo,
@@ -667,7 +784,12 @@ SHADE_TREES = {"oak_tree": ("round", "#4f9a3a"), "maple_tree": ("round", "#e2673
 
 
 def decoration(p, it, world):
-    i, c = it["id"], it.get("color")
+    i, c = it.get("like") or it["id"], it.get("color")   # (a colour or a finish of another: its drawing, this one's colour)
+    if it.get("animal"):
+        statue(p, it, world)
+        return
+    if it.get("like") and i == "flower_bed" and c:
+        p.wash = lambda was: kit.mix(was, c, 0.8) if kit.flowery(was) else was   # (a bed of one colour)
     if i in SHADE_TREES:
         form, leaf_c = SHADE_TREES[i]
         if form == "pine":
@@ -680,6 +802,10 @@ def decoration(p, it, world):
         ROOFED[i](p, c, it.get("roof") or it.get("accent"))
     elif it.get("shape") == "fence" and i != "wooden_gate":
         fence(p, c or WOOD, "picket" if "picket" in i else ("tall" if "tall" in i else "rail"))
+    elif i in ACCENTED:
+        ACCENTED[i](p, c, it.get("accent"))
+    elif i == "garden_gnome" and it.get("like"):
+        gnome(p, c, it.get("accent"))   # (a gnome of another colour: its own hat and coat)
     elif i in DECORATIONS:
         DECORATIONS[i](p, c)
     else:

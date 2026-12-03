@@ -180,3 +180,27 @@ func _extent(id: String, kind: int) -> Vector2:
 		out.x = maxf(out.x, maxf(absf(box.position.x), absf(box.end.x)))
 		out.y = maxf(out.y, box.end.y)
 	return out
+
+
+func test_703_a_run_reaches_up_to_an_arch_at_its_posts_and_never_across_its_way_through() -> void:
+	_fresh_farm()
+	for pair: Array in [["hedge", "hedge_arch"], ["wooden_fence", "farm_arch"], ["stone_wall", "stone_arch"],
+			["hedge", "stone_arch"]]:
+		Game.set_objects([])
+		var arch := _put(pair[1], 5, 5)
+		var above := _put(pair[0], 4, 5)
+		var beside := _put(pair[0], 5, 6)
+		_eq(Game.links.mask(arch), 0, "%s is no piece of a run: it joins nothing itself" % pair[1])
+		_check(Game.can_rotate(arch), "%s turns" % pair[1])
+		_eq(Game.links.mask(above), LinkShape.S, "a %s above %s runs down to its post" % pair)
+		_eq(Game.links.mask(beside), 0, "a %s beside it, across its way through, does not" % pair[0])
+		var placed := Game.object_at(Game.index_of(5, 5))
+		for turn in range(1, GameState.TURNS):
+			placed["turn"] = turn
+			var across := turn % 2 == 1
+			_eq(Game.links.mask(above), 0 if across else LinkShape.S,
+				"%d quarter turns: the %s above %s" % [turn, pair[0], "no longer meets it" if across else "meets it again"])
+			_eq(Game.links.mask(beside), LinkShape.W if across else 0, "and the one beside it the other way about")
+	var path := _put("dirt_path", 6, 5)
+	_eq(Game.links.mask(path), 0, "a path does not run up to an arch")
+

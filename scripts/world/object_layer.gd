@@ -233,7 +233,7 @@ func _place(p: FarmPiece) -> void:
 			p.wander_reset()
 		# Its mind lives in FarmLife (shared with the 3D world); the piece only draws it.
 		p.animal = grid.life.mind(int(o["uid"])) if p.is_animal() else null
-		p.flip = -1.0 if o.get("flip", false) else 1.0
+		p.flip = -1.0 if GameState.turned_across(o) else 1.0
 		p.visible = not (three_d and Objects3D.handles(o))
 	p._apply_pose()
 

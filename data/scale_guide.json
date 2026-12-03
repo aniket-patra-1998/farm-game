@@ -32,7 +32,16 @@
       "lamp_post": 1.7,
       "birdbath": 1.8,
       "wheelbarrow": 1.8,
-      "sundial": 1.7
+      "sundial": 1.7,
+      "farm_arch": 1.0,
+      "hedge_arch": 1.0,
+      "stone_arch": 1.0,
+      "produce_crates": 1.6,
+      "chicken_statue": 1.0,
+      "sheep_statue": 1.0,
+      "pig_statue": 1.0,
+      "cow_statue": 1.0,
+      "horse_statue": 1.0
     }
   },
   "animals": {

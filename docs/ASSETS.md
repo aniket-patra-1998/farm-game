@@ -195,6 +195,26 @@ These decide whether the system holds up for years. Each is fixed once and check
 - **Moving over safely**: one family at a time, behind a switch, each with a before-and-after screenshot and
   performance comparison; the stand-in stays until the file version wins on both.
 
+## Standing together (borders, entrances, anything that joins)
+
+Players build with these pieces: a ring of hedge with an arch in it, a paddock with a gate, a walled court. A
+piece is finished when it looks right **alone and in a run**, never one of the two.
+
+1. **One piece cut in two.** What a run reaches up to (an arch) is made of the run's own stuff where they meet:
+   the same thickness, paints, height at the join, capping and trim (a hedge arch is a hedge that rises and turns
+   over; a stone arch is the wall's stones; a ranch arch has the fence's wood). Build it from the run's constants
+   and paints (`LinkModels`), not from look-alikes.
+2. **Out to the tile's edge.** A run ends at its tile's edge, so the other piece's posts stand there too
+   (`Linking.is_met`: such a piece is not shrunk inside the tile's border). No gap, no step.
+3. **Joined by data.** data/linking.json: `joins` for pieces of a run, `meets` for what a run reaches up to (at
+   its posts, never across its way through: `LinksSystem._reaches`). No piece names in code.
+4. **All four turns.** A piece turns a quarter at a time, four ways round (`GameState.turn_of`): true turns,
+   never a mirror, lit and read the same each way. Give anything with a face a back worth looking at.
+5. **The check.** `tools/border_shot.tscn` lays every such piece in a ring of every run that meets it, turned and
+   not, and alone beside it, on a real farm. Look at its pictures before a joined piece is shown to the owner,
+   and again after any change to a run's shape or paints. Tests 703 (links) and 704 (world3d) hold the joining
+   and the edges; the eye holds the rest.
+
 ## Order of work
 
 1. The contracts (§10: art bible, camera, lighting, states), then the registry with stand-in fallback, master

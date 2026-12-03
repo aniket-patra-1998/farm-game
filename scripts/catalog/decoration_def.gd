@@ -25,6 +25,22 @@ func is_landmark() -> bool:
 	return bool(data.get("landmark", false))
 
 
+## The decoration whose model and picture it is drawn with (its own id when it has a look of its own): a colour
+## or a finish of another is `like` it.
+func like() -> String:
+	return str(data.get("like", id))
+
+
+## The animal a statue is of ("" when it is not a statue): that animal's own model stands on the plinth.
+func statue_of() -> String:
+	return str(data.get("animal", ""))
+
+
+## The set it came in ("" for the farm's first decorations).
+func in_set() -> String:
+	return str(data.get("set", ""))
+
+
 ## Whether its pieces join their neighbours (see Linking): they turn themselves, so the player doesn't.
 ## Whether the farmer walks over it: a path is ground to walk on, not a thing to walk round.
 func walked_on() -> bool:
@@ -47,4 +63,8 @@ func validate(catalog) -> Array[String]:
 	var out := super.validate(catalog)
 	if str(data.get("shape", "")) == "" and not STARTER_SCENERY.has(id):
 		out.append(_err("needs a shape to draw until it has final art"))
+	if like() != id and not (catalog.get_def(like()) is DecorationDef):
+		out.append(_err("`like` names a decoration (%s)" % like()))
+	if statue_of() != "" and not (catalog.get_def(statue_of()) is AnimalDef):
+		out.append(_err("a statue's `animal` names an animal (%s)" % statue_of()))
 	return out
