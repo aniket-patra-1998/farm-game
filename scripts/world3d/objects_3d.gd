@@ -1165,6 +1165,7 @@ func _build(o: Dictionary) -> Node3D:
 		if Game.is_building_item(str(o["id"])):
 			mark_parts(node)
 			GateSign.hang(node)
+			GoldVane.hang(node)
 			if BuildingFill.shows(o):
 				node.add_child(BuildingFill.create(o, node))
 	else:
@@ -1218,6 +1219,7 @@ func _build(o: Dictionary) -> Node3D:
 				else:
 					node = building_look(str(o["id"]), Game.look_level(o), bool(o.get("broken", false)))
 					GateSign.hang(node)
+					GoldVane.hang(node)
 					AssetRegistry.apply_state(node, state_of(o))
 					if BuildingFill.shows(o):
 						node.add_child(BuildingFill.create(o, node))

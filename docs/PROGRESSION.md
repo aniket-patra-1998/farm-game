@@ -36,14 +36,32 @@ Every rule is data; this page says why each number is what it is. Checked by `te
 
 | Next size | Needs |
 |---|---|
-| Huge Chicken Coop / Duck Pond / Dairy / Sheep Pen | level 8 / 9 / 10 / 11, 3 stars on that home's animals |
-| Huge Rabbit Hutch / Goat Pen / Horse Stable / Pig Pen | level 12 / 13 / 16 / 20, 3 stars on that home's animals |
-| Huge Nursery Barn | level 12, 6 animal stars |
+| An animal home's 2nd size | its unlock level + 4, 3 stars on that home's animals (the Nursery Barn: 6 animal stars) |
+| ..its 3rd size | unlock + 8, 9 stars across all animals (the Nursery Barn: 12) |
+| ..its 4th and 5th (coop, stable) | unlock + 12 and + 16, 15 and 21 stars across all animals |
 | Huge Orchard | level 12, 1 fruit-tree star (FarmVille asked none; trees master on its slow Cherry counts) |
 | Huge Bloom Garden | level 14, 4 flower stars |
 | Bigger Beehive | level 10, a Bloom Garden (bees need flowers), 2 flower stars |
 | Crafting 2 / 3 / 4 stars | its unlock level + 3 / + 8 / + 15; 50k / 100k / 400k coins and 6 / 18 / 27 recipe stars (FarmVille) |
 | Feed Mill (to buy) | a Chicken Coop |
+
+The nine animal homes have FarmVille's sizes (owner, 3 Dec), with its capacities and its materials for each
+step; where FarmVille asked for neighbours we ask for a level and stars (our own touch):
+
+| Home | Sizes (it holds) | Materials a step |
+|---|---|---|
+| Chicken Coop | 20, Big 40, Huge 60, Giant 80, Super 100 | bricks, nails, boards: 10, 15, 20, 30 each |
+| Horse Stable | 20, 25, 30, 35, 40 | 10 each of bricks, nails, boards, harnesses, horseshoes |
+| Nursery Barn | 20, 30, 40 | 10 each of bricks, nails, boards, bottles, blankets |
+| Pig Pen | 20, 30, 40 | 12, then 20 each of bricks, nails, boards |
+| Dairy Farm, Sheep Pen, Goat Pen, Rabbit Hutch, Duck Pond | 20, Big 30, Huge 40 | 15, then 20 each |
+
+From the 3rd size the stars count every animal (an animal earns three, and most homes have one or two kinds a
+farm of that level can buy for coins: a test holds that every step's stars can be earned so). Finer steps to the
+same room cost no more in all: a home counts as one upgrade when it is fully grown and a share of one on the
+way (the price climb and wear: `BuildingDef.grown`, catalog `one_when_full`), and every step pays the same XP.
+A save from before keeps every home its room (`SaveMigrations`, version 4: the smallest new size that holds
+what the old one held). Their looks: docs/OPEN_ITEMS.md ("Harvesting buildings").
 
 A home's stars count any animal it holds, so three chickens' first stars or one chicken's three all do; a home
 kept full gets there in days. An empty home never needs to be bigger, so it waits. The Barn grows with VIP

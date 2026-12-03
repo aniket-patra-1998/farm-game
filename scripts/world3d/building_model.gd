@@ -47,6 +47,50 @@ const SIGN_TALL := 0.62        # ..and its height (the board hangs from its arm)
 const SIGN_TURN := PI / 4.0    # the arm and the board face the camera's corner
 const LANTERN := 0.042         # half the width of the lantern on the post
 const BIRD_OVER := 0.2         # how far over a roof's top its bird circles
+# A home's crown tower (its biggest size; "crown_tower"), in tiles and shares of the tower's own size:
+const TOWER_WIDE := 0.46       # its side, and how tall its walls stand, when its record does not say
+const TOWER_TALL := 2.0
+const TOWER_FOOT := 0.22       # the stone foot's share of its height, and how far the foot stands out
+const TOWER_FOOT_OUT := 0.04
+const TOWER_BAND := 0.045      # the white band over the foot: how thick, and how far out
+const TOWER_BAND_OUT := 0.05
+const TOWER_CORNICE := 0.07    # the white cornice under the roof, the gold band under that
+const TOWER_GOLD := 0.03
+const TOWER_CORNER := 0.028    # half a corner board's width
+const TOWER_PITCH := 2.3       # its roof's rise for each tile of half its width (a steep cap)
+const TOWER_EAVES := 0.1
+const TOWER_WINDOW := 0.6      # how far up its walls the windows sit, and their size against its half width
+const TOWER_PANE := 0.48
+const TOWER_DOOR := 0.42       # its door at the foot: half its width against the tower's, its height the foot's
+const TOWER_DOOR_TALL := 0.92
+const VANE_ROD := 0.3          # the vane's iron rod over the roof's point, its ball and its arrows
+const VANE_BALL := 0.07
+const VANE_ARROWS := 0.2
+const VANE_ARROWS_AT := 0.2
+const VANE_TALL := 0.6         # how tall the gold animal stands when its record does not say
+const PLINTH_FOOT := 0.3       # a pond's plinth: its foot's share of its height and how far it stands out,
+const PLINTH_FOOT_OUT := 1.25
+const PLINTH_SHAFT := 0.8      # its shaft against its half width, its gold cap's thickness as a share
+const PLINTH_CAP := 0.08
+const PLINTH_ROD := 0.1
+const PLINTH_SIDES := 14
+const PALE_STONE := Color("#d6cfbf")
+const BELL_OUT := 0.07         # a tower's bell hangs this far out from its front, this far under the cornice
+const BELL_UNDER := 0.12
+const LAMP_SPOTS := [[0.95, 0.07], [0.95, 0.93]]   # where a yard's lantern posts stand (shares of its ground)
+const LAMP_POST := 0.56        # a lantern post: how tall, half its width, its foot, its pane and its cap
+const LAMP_THICK := 0.016
+const LAMP_FOOT := 0.04
+const LAMP_PANE := 0.045
+const LAMP_PANE_TALL := 0.115
+const LAMP_CAP := 0.085
+const COURT_EDGE := 0.34       # a stone court leaves this much lawn inside the fence; its darker kerb's width
+const COURT_KERB := 0.035
+const COURT_STONE := Color("#ddd5c4")
+const COURT_KERB_STONE := Color("#b9b1a2")
+const BUTTERFLIES := [[0.3, 0.3, 0.82, "#f2a03a"], [0.62, 0.42, 0.88, "#efe6ff"]]   # x, height, z (shares), colour
+const MOBILE_TURN := 0.7       # how fast a nursery's mobile goes round at its biggest size (radians a second)
+const FEATHERS_AT := 0.85      # how far up to its top a coop's feathers drift from
 const SKEP_R := BuildingSpec.SKEP_R
 const SKEP_RINGS := 4          # coils of straw in a hive that does not say (a small one)
 const SKEP_COIL := 0.062       # a coil's height, in tiles
@@ -106,6 +150,8 @@ const SITE_BOARDS := 0.92
 const STONE := Color("#9b958a")
 const WOOD := BuildingSpec.WOOD
 const DARK := Color("#3b2a20")
+const GOLD := Color("#e2b23a")   # a crown tower's bands, ball and bell
+const IRON := Color("#2e2e2e")   # ..and its rod, a lantern's post
 const HAY := BuildingSpec.HAY
 const FENCE := Color("#f1ece0")
 const RAIL := Color("#a07446")
@@ -1261,13 +1307,13 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 				ModelKit.box(root, p + Vector3(-0.05, 0.09, 0.12), p + Vector3(0.05, 0.11, 0.13),
 					ModelKit.paint(DARK))
 		"pond":
-			var rx := fw * 0.4
-			var rz := fd * 0.36
+			var rx := fw * 0.4 * float(f.get("size", 1.0))   # (a pond grows with its home's size)
+			var rz := fd * 0.36 * float(f.get("size", 1.0))
 			var centre := Vector3(fw / 2.0, 0, fd / 2.0)
 			# No ducks of its own: a Duck Pond's ducks are the ones living in it (BuildingFill), so an empty
 			# pond looks empty.
 			# (`still`: its reeds do not sway; a building's file moves only by its named parts)
-			PondModel.build(root, centre, rx, rz, 7, 5, true)
+			PondModel.build(root, centre, rx, rz, 7, int(f.get("lilies", 5)), true)
 		"duck_house":
 			_duck_house(ctx, f)
 		"trees":
@@ -1302,6 +1348,36 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 						ModelKit.paint(Color("#d6304a") if k % 4 == 1 else Color("#4f8a34")))
 		"rock", "pool", "wallow", "carrots", "fuel_pump", "mobile", "burrow":
 			_signature(ctx, f)
+		"crown_tower":
+			_crown_tower(ctx, f)
+		"lanterns":
+			# Lantern posts at the yard's front; their panes are the windows' glass, so they light at night.
+			var dark := ModelKit.paint(IRON, 0.3)
+			for at: Array in f.get("spots", LAMP_SPOTS):
+				var p := Vector3(float(at[0]) * fw, 0, float(at[1]) * fd)
+				ModelKit.box(root, p + Vector3(-LAMP_FOOT, 0, -LAMP_FOOT), p + Vector3(LAMP_FOOT, LAMP_FOOT * 1.5,
+					LAMP_FOOT), dark)
+				ModelKit.box(root, p + Vector3(-LAMP_THICK, 0, -LAMP_THICK), p + Vector3(LAMP_THICK, LAMP_POST,
+					LAMP_THICK), dark)
+				ModelKit.box(root, p + Vector3(-LAMP_PANE, LAMP_POST, -LAMP_PANE), p + Vector3(LAMP_PANE,
+					LAMP_POST + LAMP_PANE_TALL, LAMP_PANE), ModelKit.glass())
+				ModelKit.cylinder(root, p + Vector3(0, LAMP_POST + LAMP_PANE_TALL, 0), LAMP_CAP, LAMP_CAP * 0.8, dark,
+					0.0, 4)
+		"court":
+			# A pale stone court with a darker kerb, a strip of lawn left round it inside the fence.
+			var edge := float(f.get("edge", COURT_EDGE))
+			ModelKit.box(root, Vector3(edge - COURT_KERB, 0.012, edge - COURT_KERB), Vector3(fw - edge + COURT_KERB,
+				0.016, fd - edge + COURT_KERB), ModelKit.paint(COURT_KERB_STONE), false)
+			ModelKit.box(root, Vector3(edge, 0.012, edge), Vector3(fw - edge, 0.02, fd - edge),
+				ModelKit.paint(COURT_STONE), false)
+		"feathers":
+			# A coop's feathers drifting down from under its roof now and then.
+			var up: float = ctx.get("top", hi.y)
+			DecorMotion.effect(root, "feathers", Vector3((lo.x + hi.x) / 2.0, up * FEATHERS_AT, hi.z))
+		"butterflies":
+			for one: Array in BUTTERFLIES:
+				DecorMotion.orbit(root, Vector3(fw * float(one[0]), float(one[1]), fd * float(one[2])),
+					DecorMotion.butterfly(Color.html(str(one[3]))), DecorMotion.FLUTTERING)
 		"weathervane":
 			var top: float = ctx.get("top", hi.y)
 			var x := (lo.x + hi.x) / 2.0 + float(f.get("shift", 0.0))
@@ -1384,6 +1460,106 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 
 
 ## A silo's top: a cone roof in its `cap` colour, or a metal dome.
+## A home's crown piece at its biggest size: a tower beside the house, of the house's own walls, window and roof,
+## with a stone foot and white corner boards; on its roof's point an iron rod and, as its weathervane, the home's
+## own animal in gold (GoldVane hangs it in the game on the mark left here, as a home's signboard is hung).
+## `bell`: a gold bell hangs at its front and tolls. A pond's (`plinth`) is a round pale plinth in the water with
+## the vane on it and a jet of water at its foot.
+static func _crown_tower(ctx: Dictionary, f: Dictionary) -> void:
+	var root: Node3D = ctx["root"]
+	var s: Dictionary = ctx["spec"]
+	var spot := BuildingSpec.yard_spot(f, float(ctx["fw"]), float(ctx["fd"]))
+	var hw := float(f.get("w", TOWER_WIDE)) / 2.0
+	var th := float(f.get("h", TOWER_TALL))
+	var gold := ModelKit.paint(GOLD, 0.7)
+	var iron := ModelKit.paint(IRON, 0.3)
+	var animal := str(f.get("animal", ""))
+	var tall := float(f.get("animal_h", VANE_TALL))
+	if bool(f.get("plinth", false)):
+		var pale := ModelKit.paint(PALE_STONE)
+		var base := Vector3(spot.x, 0, spot.y)
+		ModelKit.cylinder(root, base, hw * PLINTH_FOOT_OUT, th * PLINTH_FOOT, pale, hw * PLINTH_FOOT_OUT * 0.92,
+			PLINTH_SIDES)
+		ModelKit.cylinder(root, base + Vector3(0, th * PLINTH_FOOT, 0), hw * PLINTH_SHAFT, th * (1.0 - PLINTH_FOOT
+			- PLINTH_CAP), pale, hw * PLINTH_SHAFT * 0.88, PLINTH_SIDES)
+		ModelKit.cylinder(root, base + Vector3(0, th * (1.0 - PLINTH_CAP), 0), hw * 0.95, th * PLINTH_CAP, gold,
+			hw * 0.95, PLINTH_SIDES)
+		ModelKit.box(root, base + Vector3(-0.008, th, -0.008), base + Vector3(0.008, th + PLINTH_ROD, 0.008), iron)
+		_vane_mark(root, animal, base + Vector3(0, th + PLINTH_ROD, 0), tall)
+		DecorMotion.effect(root, "jet", base + Vector3(0, th * PLINTH_FOOT, hw * PLINTH_FOOT_OUT))
+		return
+	var foot := th * TOWER_FOOT
+	var trim_col := Color.html(str(s.get("trim", "#f3eee2")))
+	var trim := ModelKit.paint(trim_col)
+	var wall_mat := ModelKit.surface(ctx["wall"], str((s["body"] as Dictionary).get("walls", "boards")))
+	var tlo := Vector3(spot.x - hw, 0, spot.y - hw)
+	var thi := Vector3(spot.x + hw, th, spot.y + hw)
+	var out := Vector3(TOWER_FOOT_OUT, 0, TOWER_FOOT_OUT)
+	ModelKit.box(root, tlo - out, Vector3(thi.x, foot, thi.z) + out, ModelKit.surface(STONE, "stone"))
+	ModelKit.box(root, Vector3(tlo.x, foot, tlo.z), thi, wall_mat)
+	out = Vector3(TOWER_BAND_OUT, 0, TOWER_BAND_OUT)
+	ModelKit.box(root, Vector3(tlo.x, foot, tlo.z) - out, Vector3(thi.x, foot + TOWER_BAND, thi.z) + out, trim)
+	out = Vector3(TOWER_BAND_OUT * 0.7, 0, TOWER_BAND_OUT * 0.7)
+	ModelKit.box(root, Vector3(tlo.x, th - TOWER_CORNICE, tlo.z) - out, thi + out, trim)
+	out = Vector3(TOWER_BAND_OUT * 0.9, 0, TOWER_BAND_OUT * 0.9)
+	ModelKit.box(root, Vector3(tlo.x, th - TOWER_CORNICE - TOWER_GOLD, tlo.z) - out, Vector3(thi.x,
+		th - TOWER_CORNICE, thi.z) + out, gold)
+	for corner: Vector2 in [Vector2(tlo.x, tlo.z), Vector2(thi.x, tlo.z), Vector2(thi.x, thi.z),
+			Vector2(tlo.x, thi.z)]:
+		ModelKit.box(root, Vector3(corner.x - TOWER_CORNER, foot, corner.y - TOWER_CORNER), Vector3(corner.x
+			+ TOWER_CORNER, th, corner.y + TOWER_CORNER), trim)
+	# Its window to the side is the kit's own (so it glows at night with the house's); one like it to the front.
+	var shaft := ctx.duplicate()
+	shaft["lo"] = Vector3(tlo.x, foot, tlo.z)
+	shaft["hi"] = thi
+	shaft["window_at"] = []
+	_window_row(shaft, 1, trim_col, TOWER_WINDOW, hw * 0.95)
+	var pane := hw * TOWER_PANE
+	var py := lerpf(foot, th, TOWER_WINDOW)
+	ModelKit.box(root, Vector3(spot.x - pane - 0.03, py - pane - 0.03, thi.z), Vector3(spot.x + pane + 0.03,
+		py + pane + 0.03, thi.z + FRAME_OUT), trim)
+	ModelKit.box(root, Vector3(spot.x - pane, py - pane, thi.z + FRAME_OUT), Vector3(spot.x + pane, py + pane,
+		thi.z + FRAME_OUT + 0.004), ModelKit.glass())
+	ModelKit.box(root, Vector3(spot.x - hw * TOWER_DOOR, 0.0, thi.z + TOWER_FOOT_OUT), Vector3(spot.x
+		+ hw * TOWER_DOOR, foot * TOWER_DOOR_TALL, thi.z + TOWER_FOOT_OUT + 0.006), ModelKit.paint(DARK), false)
+	var r: Dictionary = s["roof"]
+	var roof_mat := ModelKit.surface(Color.html(str(r.get("color", "#8e3b2c"))), str(r.get("style", "shingles")), 0.0)
+	var top := ModelKit.roof(root, "hip", tlo, thi, hw * float(f.get("pitch", TOWER_PITCH)), TOWER_EAVES, roof_mat,
+		wall_mat)
+	var tip := Vector3(spot.x, top, spot.y)
+	ModelKit.ball(root, tip + Vector3(0, 0.02, 0), VANE_BALL, gold)
+	ModelKit.box(root, tip + Vector3(-0.012, 0, -0.012), tip + Vector3(0.012, VANE_ROD, 0.012), iron)
+	ModelKit.box(root, tip + Vector3(-VANE_ARROWS, VANE_ARROWS_AT, -0.006), tip + Vector3(VANE_ARROWS,
+		VANE_ARROWS_AT + 0.015, 0.006), iron)
+	ModelKit.box(root, tip + Vector3(-0.006, VANE_ARROWS_AT, -VANE_ARROWS), tip + Vector3(0.006,
+		VANE_ARROWS_AT + 0.015, VANE_ARROWS), iron)
+	_vane_mark(root, animal, tip + Vector3(0, VANE_ROD, 0), tall)
+	if bool(f.get("bell", false)):
+		# A gold bell on a bracket at the tower's front, under the cornice: it tolls (hung from its own top).
+		var hang := Vector3(spot.x, th - TOWER_CORNICE - BELL_UNDER, thi.z + BELL_OUT)
+		ModelKit.box(root, Vector3(hang.x - 0.01, hang.y, thi.z), Vector3(hang.x + 0.01, hang.y + 0.02,
+			hang.z + 0.02), iron)
+		var bell := Node3D.new()
+		ModelKit.cylinder(bell, Vector3(0, -0.13, 0), 0.075, 0.1, gold, 0.035, 10)
+		ModelKit.ball(bell, Vector3(0, -0.03, 0), 0.036, gold)
+		ModelKit.ball(bell, Vector3(0, -0.14, 0), 0.02, iron)
+		DecorMotion.orbit(root, hang, bell, DecorMotion.TOLLING)
+
+
+## The mark a home's gold weathervane is hung on in the game (GoldVane), `tall` high, standing at `at` and
+## turned broadside to the camera's corner. (Its shine and its glints are the vane's own: no draw more.)
+static func _vane_mark(root: Node3D, animal: String, at: Vector3, tall: float) -> void:
+	if animal == "":
+		return
+	var mark := Node3D.new()
+	mark.name = GoldVane.mark_name(animal)
+	mark.position = at
+	mark.rotation.y = SIGN_TURN
+	mark.scale = Vector3.ONE * tall
+	mark.set_meta(ModelKit.KEEP, true)
+	root.add_child(mark)
+
+
 static func _silo_top(root: Node3D, f: Dictionary, base: Vector3, r: float, h: float, sides: int) -> void:
 	if f.has("cap"):
 		ModelKit.cylinder(root, base + Vector3(0, h, 0), r + 0.05, r * 0.95, ModelKit.paint(Color.html(str(f["cap"]))),
@@ -1471,10 +1647,15 @@ static func _signature(ctx: Dictionary, f: Dictionary) -> void:
 			var top := Vector3((lo.x + hi.x) / 2.0, hi.y + 0.3, hi.z + 0.06)
 			var string := ModelKit.paint(Color("#f6f1e6"))
 			ModelKit.box(root, top - Vector3(0.004, 0.12, 0.004), top + Vector3(0.004, 0.0, 0.004), string)
-			ModelKit.box(root, top + Vector3(-0.1, -0.125, -0.004), top + Vector3(0.1, -0.115, 0.004), string)
+			# (`turns`: the cross and what hangs from it go slowly round, at a Nursery Barn's biggest size)
+			var hung: Node3D = Node3D.new() if bool(f.get("turns", false)) else root
+			var from := Vector3.ZERO if hung != root else top
+			ModelKit.box(hung, from + Vector3(-0.1, -0.125, -0.004), from + Vector3(0.1, -0.115, 0.004), string)
 			for k in 3:
-				var p := top + Vector3(-0.09 + 0.09 * k, -0.17 - 0.02 * (k % 2), 0)
-				ModelKit.ball(root, p, 0.03, ModelKit.paint(PASTELS[k % PASTELS.size()]))
+				var p := from + Vector3(-0.09 + 0.09 * k, -0.17 - 0.02 * (k % 2), 0)
+				ModelKit.ball(hung, p, 0.03, ModelKit.paint(PASTELS[k % PASTELS.size()]))
+			if hung != root:
+				DecorMotion.spin(root, top, Vector3.ZERO, hung, MOBILE_TURN)
 
 
 ## An annex built onto the main block (a milking parlour, a tack room, a bigger kitchen): lower walls of

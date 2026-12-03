@@ -624,3 +624,47 @@ func test_693_a_v2_save_keeps_its_level_and_stars_on_farmville_tables() -> void:
 	h.queue_free()
 	for suffix in ["", GameState.BACKUP_SUFFIX, GameState.TEMP_SUFFIX]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path + suffix))
+
+
+
+## A version-3 save's animal homes keep their room on FarmVille's sizes: a full coop (60) is the size that holds
+## 60, a first-size pig pen (30) the one that holds 30, a full stable the biggest; the next upgrade costs what it
+## did (a full home is one upgrade, as it was), and nothing is paid for the move.
+func test_694_a_v3_save_keeps_every_home_its_room() -> void:
+	var path := "user://test_save_v3_homes.json"
+	var held := {"chicken_coop": [2, 60], "pig_pen": [1, 30], "horse_stable": [2, 40], "cow_shed": [2, 40],
+		"sheep_pen": [1, 20]}
+	var g := _farm()
+	g.set_objects([])
+	var k := 0
+	for id: String in held:
+		g._add_starter_object(id, (k / 3) * 4, (k % 3) * 4, {"level": held[id][0]})   # (the old sizes' numbers)
+		k += 1
+	g.save_path = path
+	g.saving_enabled = true
+	g.save_game()
+	_done(g)
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	data["version"] = 3
+	data["xp"] = 0
+	_write_json(path, data)
+	var h := GameState.new()
+	h.save_path = path
+	add_child(h)
+	h.saving_enabled = false
+	for o in h.objects:
+		var id := str(o["id"])
+		if held.has(id):
+			_check(h.capacity(o) >= int(held[id][1]), "%s keeps its room (%d, held %d)" % [id, h.capacity(o), held[id][1]])
+	var sizes := {}
+	for o in h.objects:
+		sizes[str(o["id"])] = h.level_of(o)
+	_eq(sizes.get("chicken_coop"), 3, "a full coop is the size that holds 60")
+	_eq(sizes.get("pig_pen"), 2, "a first-size pig pen is the size that holds 30")
+	_eq(sizes.get("horse_stable"), 5, "a full stable is the biggest")
+	_eq(sizes.get("sheep_pen"), 1, "a first-size pen stays the first")
+	_eq(h.xp, 0, "the move pays no XP")
+	# Three full homes of old (coop, stable, dairy): the coop is now 2 of 4 steps grown, the pig pen 1 of 2.
+	_check(is_equal_approx(h.land.upgrades_owned(), 0.5 + 0.5 + 1.0 + 1.0), "homes count by how far they have grown (%s)"
+		% h.land.upgrades_owned())
+	_done(h)

@@ -5,6 +5,20 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## The animal homes on FarmVille's sizes (3 Dec, branch home-sizes; owner: copy FarmVille, then the looks he picked)
+- Sizes: `data/catalog/buildings.json` (coop 20/40/60/80/100, stable 20 to 40 by fives, the other seven 20/30/40;
+  FarmVille's materials a step; needs: unlock + 4 a step, 3 stars on the home's animals, then 9/15/21 across all
+  animals). `one_when_full` homes count as one upgrade when full (`BuildingDef.grown`: price climb, wear) and pay
+  the same XP a step. Saves: version 4, `SaveMigrations._v3_to_v4` keeps every home its room.
+- Looks: `data/building_models.json` levels for every size; new parts in `BuildingModel` (`crown_tower`,
+  `lanterns`, `court`, `feathers`, `butterflies`, a growing `pond`, a turning `mobile`); `GoldVane` +
+  `shaders/vane3d.gdshader` (hung like `GateSign`); orbit ways `tolling`, `fluttering`; effect `feathers`.
+  Files re-exported (`tools/export_buildings.tscn`): 13 new, the homes' and the Barn's rewritten.
+- Tests 694 (saving), 695 (buildings), 696 (assets); 389, 43, 11, 17, 587, 593 follow the new sizes; test 101
+  now waits for the ground's repaint, not for two frames (it was failing one run in three here).
+- Not done: not seen on a phone; the 180-day economy run (materials rise about 3.8x across the nine homes:
+  expect upgrades to wait on them); the Duck Pond's first size is smaller than before so its water can grow.
+
 ## Main, 3 Dec: FarmVille's progression numbers (owner's pick "pure FarmVille"; building sizes left to the owner)
 - XP: FarmVille's table to level 100 (`economy.level_xp`). Crop mastery: each crop's FarmVille counts (catalog
   `mastery_steps`, MasterySystem.thresholds); trees on FarmVille's Cherry counts (`mastery.tree_points`); animals

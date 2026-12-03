@@ -15,6 +15,7 @@ uniform float phase = 0.0;
 uniform float flap = 0.0;       // > 0: a flier's wings (whatever lies further out than `shoulder` either side) beat
 uniform float flap_rate = 10.0; // this many radians up and down, at this pace, in bursts with glides between
 uniform float shoulder = 0.03;
+uniform float toll = 0.0;       // > 0: hangs from its own top and swings this far (radians) forward and back, as a bell
 uniform float dip = 0.0;        // > 0: a swimmer that dabbles: now and then it tips forward this far (radians), head under
 
 void vertex() {
@@ -23,6 +24,15 @@ void vertex() {
 	float a = swing > 0.0 ? sin(t * speed) * swing * (0.5 + wind * 0.5) : t * speed;
 	vec3 v = VERTEX;
 	vec3 n = NORMAL;
+	if (toll > 0.0) {
+		// A bell: it turns about the bar it hangs from (its own x, through its top), and goes nowhere.
+		float lean = sin(t * speed) * toll;
+		float cl = cos(lean);
+		float sl = sin(lean);
+		v = vec3(v.x, v.y * cl - v.z * sl, v.y * sl + v.z * cl);
+		n = vec3(n.x, n.y * cl - n.z * sl, n.y * sl + n.z * cl);
+		a = 0.0;
+	}
 	if (flap > 0.0 && abs(v.x) > shoulder) {
 		// Both wings turn about their shoulders together, up then down; between bursts it glides, wings level.
 		float side = sign(v.x);

@@ -43,9 +43,9 @@ func test_11_shelter_fill_collect_upgrade() -> void:
 	for m in GameState.basic_parts:
 		g.parts[m] = 10
 	_check(g.land.upgrade_building(uid), "expand with 10 bricks, nails and boards")
-	_eq(g.capacity(coop), 60, "Huge Chicken Coop holds 60")
-	_eq(g.size_name(coop), "Huge Chicken Coop", "its second size, and its last")
-	_check(not g.land.can_expand(coop), "a harvesting building has two sizes")
+	_eq(g.capacity(coop), 40, "Big Chicken Coop holds 40")
+	_eq(g.size_name(coop), "Big Chicken Coop", "its second size, of FarmVille's five")
+	_eq(g.building_def("chicken_coop").max_level(), 5, "a coop grows to Super")
 	_eq(int(g.parts["bricks"]), 0, "materials used up")
 	_done(g)
 
@@ -286,15 +286,65 @@ func test_43_expansions_cost_materials_and_follow_farmville_sizes() -> void:
 	_needs_met(g, st)
 	while g.land.upgrade_building(uid):
 		sizes.append(g.capacity(st))
-	_eq(sizes, [20, 40] as Array[int], "a stable has two sizes: 20, then 40")
+		_needs_met(g, st)
+	_eq(sizes, [20, 25, 30, 35, 40] as Array[int], "a stable grows by fives, four times (FarmVille's)")
 	_check(not g.land.can_expand(st), "no expansion past full size")
 	_eq(g.cycle_of(st), 86400, "expanding doesn't change timing")
-	_eq(g.building_def("chicken_coop").capacities(), [20, 60] as Array[int], "Chicken Coop, then Huge: 20, 60")
+	_eq(g.building_def("chicken_coop").capacities(), [20, 40, 60, 80, 100] as Array[int],
+		"Chicken Coop, Big, Huge, Giant, Super")
+	for id: String in ["cow_shed", "sheep_pen", "goat_pen", "rabbit_hutch", "duck_pond", "nursery_barn", "pig_pen"]:
+		_eq(g.building_def(id).capacities(), [20, 30, 40] as Array[int], "%s: 20, 30, 40" % id)
 	_done(g)
 
 
 
 
+
+
+## The animal homes' finer sizes cost no more in all than the two they replaced: a home counts as one upgrade
+## when it is full and a share of one on the way (the price climb and wear), each step pays the same XP, and
+## every step's stars can be earned with animals a farm of that level can buy for coins.
+func test_695_a_full_home_is_one_upgrade_and_its_stars_can_be_earned() -> void:
+	var g := _farm()
+	g.coins = 100000000
+	g.xp = g.xp_for_level(12)
+	g.buy_and_place("horse_stable", 8, 8)
+	var st := g.object_at(g.index_of(8, 8))
+	_all_materials(g, 1000)
+	g.land.add_materials(int(st["uid"]))
+	var shares: Array[float] = [g.land.upgrades_owned()]
+	var paid: Array[int] = []
+	_needs_met(g, st)
+	var xp := g.xp
+	while g.land.upgrade_building(int(st["uid"])):
+		shares.append(g.land.upgrades_owned())
+		paid.append(g.xp - xp)
+		_needs_met(g, st)
+		xp = g.xp
+	_eq(shares, [0.0, 0.25, 0.5, 0.75, 1.0] as Array[float], "a stable's four steps make one upgrade")
+	_eq(paid, [Balance.i("upgrade.size_xp"), Balance.i("upgrade.size_xp"), Balance.i("upgrade.size_xp"),
+		Balance.i("upgrade.size_xp")] as Array[int], "and each pays the same XP")
+	_check(is_equal_approx(g.wear._pace(st), 1.0 + Balance.f("wear.size_faster")), "a full home wears as one size grown")
+	_eq(g.building_def("barn").grown(3), 2.0, "another building still counts each size")
+	for id: String in g.item_order:
+		var def := g.building_def(id)
+		if def == null or not def.one_when_full():
+			continue
+		var caps := def.capacities()
+		for n in range(1, caps.size()):
+			_check(caps[n] > caps[n - 1], "%s holds more at size %d" % [id, n + 1])
+			var need: Dictionary = def.size(n + 1).get("requires", {})
+			for group: String in need.get("stars", {}):
+				var can := 0
+				for animal: String in g.item_order:
+					var it := g.item_data(animal)
+					if g.mastery.in_group(animal, group) and int(it.get("cost", 0)) > 0 \
+							and not bool(it.get("limited", false)) and not bool(it.get("stray_only", false)) \
+							and int(it.get("unlock_level", 1)) <= int(need["level"]):
+						can += g.mastery.thresholds(animal).size()
+				_check(can >= int(need["stars"][group]), "%s size %d: %d %s stars can be earned by level %d (%d)" % [id,
+					n + 1, int(need["stars"][group]), group, int(need["level"]), can])
+	_done(g)
 
 
 func test_44_specific_materials_only_drop_for_buildings_you_own() -> void:

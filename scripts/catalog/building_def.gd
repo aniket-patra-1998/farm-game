@@ -126,6 +126,23 @@ func group_limit() -> int:
 	return int(data.get("group_limit", 0))
 
 
+## Whether the building counts as one upgrade when it is fully grown, and as a share of one on the way (data
+## "one_when_full": the animal homes, whose sizes are FarmVille's finer steps to the same room). Every other
+## building counts each size it has grown.
+func one_when_full() -> bool:
+	return bool(data.get("one_when_full", false))
+
+
+## How far a building at `level` has grown, as the rules that count upgrades see it (the price climb, wear):
+## each size past the first is one, unless it is `one_when_full`: then 0 when new up to 1 at its biggest, so
+## more steps to the same room cost and wear no more in all.
+func grown(level: int) -> float:
+	var steps := maxi(0, level - 1)
+	if one_when_full() and max_level() > 1:
+		return float(steps) / float(max_level() - 1)
+	return float(steps)
+
+
 ## A home that grows by itself with what has been found (the Gopher Garden), not by materials.
 func grows_with_finds() -> bool:
 	return str(data.get("home_of", "")) != ""

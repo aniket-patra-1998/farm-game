@@ -154,6 +154,7 @@ Holds animals, trees or vehicles; may be built from a frame and grown size by si
 |---|---|---|---|---|
 | `cycle_seconds` | int | 86400 |  | Time between collections. |
 | `sizes` | list<size> |  | yes | One record per size, smallest first: capacity (what it holds), name (shown; defaults to the building's), and what reaching it from the size before takes: materials, or for a crafting building's stars, coins and recipe_stars (or gems instead); requires: the level and mastery it asks first (Requirements). |
+| `one_when_full` | bool | false |  | An animal home with FarmVille's finer sizes: it counts as one upgrade when fully grown and a share of one on the way (the price climb and wear), and every step pays the same XP (BuildingDef.grown). |
 | `tab` | enum of animal, storage, crafting, decor |  | yes | Its Market section, as FarmVille sorted buildings: Animal, Storage, Crafting, Decorative. Required (a family's defaults may set it), so every new building chooses its section. |
 | `limit` | int | 2 |  | How many one farm may have. Two of each for now (BuildingDef.DEFAULT_LIMIT); the other kinds have theirs in BuildingSystem. |
 | `limit_group` | string |  |  | Buildings sharing a limit (FarmVille: 3 crafting buildings in all). |
@@ -1155,14 +1156,14 @@ Shared: `tab` = "animal"
 
 | | Item | id | Unlock | Cost | Size | Holds | Tab | Limit | Built from | Special |
 |---|---|---|---|---|---|---|---|---|---|---|
-| ✅ | Chicken Coop | `chicken_coop` | 4 | 5,000 | 2x2 | 20 / 60 | animal | 2 |  | mystery_eggs |
-| ✅ | Duck Pond | `duck_pond` | 5 | 4,000 | 3x3 | 20 / 40 | animal | 2 |  |  |
-| ✅ | Dairy Farm | `cow_shed` | 6 | 10,000 | 3x3 | 20 / 40 | animal | 2 |  | calves |
-| ✅ | Sheep Pen | `sheep_pen` | 7 | 6,000 | 3x3 | 20 / 40 | animal | 2 |  | lambs |
-| ✅ | Goat Pen | `goat_pen` | 9 | 6,000 | 3x3 | 20 / 40 | animal | 2 |  |  |
-| ✅ | Rabbit Hutch | `rabbit_hutch` | 8 | 4,000 | 2x2 | 20 / 40 | animal | 2 |  |  |
-| ✅ | Pig Pen | `pig_pen` | 16 | 5,000 | 3x3 | 30 / 40 | animal | 2 | frame | truffles |
-| ✅ | Horse Stable | `horse_stable` | 12 | 5,000 | 3x3 | 20 / 40 | animal | 2 | frame | foals |
+| ✅ | Chicken Coop | `chicken_coop` | 4 | 5,000 | 2x2 | 20 / 40 / 60 / 80 / 100 | animal | 2 |  | mystery_eggs |
+| ✅ | Duck Pond | `duck_pond` | 5 | 4,000 | 3x3 | 20 / 30 / 40 | animal | 2 |  |  |
+| ✅ | Dairy Farm | `cow_shed` | 6 | 10,000 | 3x3 | 20 / 30 / 40 | animal | 2 |  | calves |
+| ✅ | Sheep Pen | `sheep_pen` | 7 | 6,000 | 3x3 | 20 / 30 / 40 | animal | 2 |  | lambs |
+| ✅ | Goat Pen | `goat_pen` | 9 | 6,000 | 3x3 | 20 / 30 / 40 | animal | 2 |  |  |
+| ✅ | Rabbit Hutch | `rabbit_hutch` | 8 | 4,000 | 2x2 | 20 / 30 / 40 | animal | 2 |  |  |
+| ✅ | Pig Pen | `pig_pen` | 16 | 5,000 | 3x3 | 20 / 30 / 40 | animal | 2 | frame | truffles |
+| ✅ | Horse Stable | `horse_stable` | 12 | 5,000 | 3x3 | 20 / 25 / 30 / 35 / 40 | animal | 2 | frame | foals |
 
 ### Nursery
 
@@ -1172,7 +1173,7 @@ Shared: `tab` = "animal"
 
 | | Item | id | Unlock | Cost | Size | Holds | Tab | Limit | Built from | Special |
 |---|---|---|---|---|---|---|---|---|---|---|
-| ✅ | Nursery Barn | `nursery_barn` | 8 | free | 3x3 | 20 / 40 | animal | 2 | frame | nursery |
+| ✅ | Nursery Barn | `nursery_barn` | 8 | free | 3x3 | 20 / 30 / 40 | animal | 2 | frame | nursery |
 
 ### Orchards
 

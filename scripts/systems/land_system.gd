@@ -107,12 +107,14 @@ func expansion_coins(b: Dictionary) -> int:
 		* price_climb())
 
 
-## How many upgrades the farm has: every size a building has grown and every star a crafting building has.
-func upgrades_owned() -> int:
-	var n := 0
+## How many upgrades the farm has: every size a building has grown and every star a crafting building has
+## (an animal home counts as one when it is fully grown, a share of one on the way: BuildingDef.grown).
+func upgrades_owned() -> float:
+	var n := 0.0
 	for o in game.objects:
-		if game.is_building_item(str(o["id"])):
-			n += maxi(0, game.level_of(o) - 1)
+		var def := game.building_def(str(o["id"]))
+		if def != null:
+			n += def.grown(game.level_of(o))
 	return n
 
 
@@ -136,10 +138,11 @@ func upgrade_building(uid: int) -> bool:
 	for m in need:
 		game.parts[m] = int(game.parts[m]) - int(need[m])
 	b["level"] = game.level_of(b) + 1
-	game.add_xp(size_xp(game.level_of(b)))
+	var xp := upgrade_xp(b)
+	game.add_xp(xp)
 	game.tell({"big": true, "picture": "%s%s%d" % [b["id"], ItemIcons.SIZED, game.level_of(b)],
 		"title": tr("MOMENT_GREW") % game.size_name(b),
-		"words": tr("NOW_HOLDS") % [game.size_name(b), game.capacity(b)], "gains": {"xp": size_xp(game.level_of(b))}})
+		"words": tr("NOW_HOLDS") % [game.size_name(b), game.capacity(b)], "gains": {"xp": xp}})
 	game.record("upgrade", str(b["id"]))
 	game.building_upgraded.emit(uid, game.level_of(b))
 	game.inventory_changed.emit()
@@ -151,6 +154,15 @@ func upgrade_building(uid: int) -> bool:
 ## the first.
 static func size_xp(size: int) -> int:
 	return Balance.i("upgrade.size_xp") * maxi(0, size - 1)
+
+
+## The XP growing `b` to the size it now has pays: size_xp, but the same for every step of an animal home
+## (BuildingDef.one_when_full: its many small steps would otherwise pay ten times a two-size home's).
+func upgrade_xp(b: Dictionary) -> int:
+	var def := game.building_def(str(b["id"]))
+	if def != null and def.one_when_full():
+		return Balance.i("upgrade.size_xp")
+	return size_xp(game.level_of(b))
 
 
 ## The next expansion step, or {} when the farm is at full size.
