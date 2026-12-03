@@ -13,6 +13,7 @@ const TYPE_FLOOR_STEP := 2   # (kept for old notes: the ladder now lifts whole, 
 const DATA := "res://data/ui_theme.json"
 
 const BOLD := preload("res://fonts/Poppins-BoldTab.ttf")   # not-ui (its digits one width: tools/make_tabular_font.py)
+const HEAVY := preload("res://fonts/Poppins-Bold.ttf")     # not-ui (the bold as drawn: titles and buttons)
 ## The type scale, design px: caption, body, heading, title, display (docs/UI.md).
 const TYPE_SCALE: Array[float] = [12.0, 15.0, 18.0, 24.0, 32.0]
 const CAPTION := 12   # the type scale by role (design px): small notes..
@@ -97,6 +98,12 @@ static func tidy(text: String) -> String:
 ## is Poppins Medium, the project's own font (project.godot gui/theme/custom_font).
 static func bold() -> Font:
 	return BOLD
+
+
+## The bold for words that stand still (a title, a button, a big number): its digits as drawn, not one width
+## (those are for counters that tick, `bold`).
+static func heavy() -> Font:
+	return HEAVY
 
 
 static func color(key: String) -> Color:

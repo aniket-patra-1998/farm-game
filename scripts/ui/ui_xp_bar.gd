@@ -54,7 +54,7 @@ func _draw() -> void:
 	var rect := Rect2(0, (size.y - bar_h) / 2.0, size.x - star_d * 0.5, bar_h)
 	var back := StyleBoxFlat.new()
 	back.bg_color = UiTheme.color("xp_back")
-	back.border_color = UiTheme.color("xp_edge")
+	back.border_color = UiTheme.color("plate_edge")
 	back.set_border_width_all(int(UiTheme.size("bar_border")))
 	back.set_corner_radius_all(radius)
 	draw_style_box(back, rect)

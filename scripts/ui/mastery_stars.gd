@@ -6,6 +6,9 @@ extends Control
 
 const STAR_INNER := 0.45   # a star's inner points, of its outer radius
 const BAR_GAP := 3.0       # between the stars and the bar, in pixels
+const STAMP_TURN := -0.1   # the Mastered stamp's lean (radians)
+const STAMP_WORDS := 0.6   # its words' size, of the room's height
+const STAMP_PAD := 0.5     # the room each side of its words, of their size
 
 var earned := 0
 var progress := 0.0        # of the way to the next star (1 when all are earned)
@@ -43,6 +46,9 @@ func _draw() -> void:
 
 ## Draws `earned` stars and the bar of `progress` on `on` inside `rect` (a CardFace draws them itself).
 static func paint(on: CanvasItem, rect: Rect2, earned: int, progress: float) -> void:
+	if earned >= 3:
+		_stamp(on, rect)
+		return
 	var r := UiTheme.size("mastery_star") / 2.0
 	var gold := UiTheme.color("mastery_gold")
 	var empty := UiTheme.color("mastery_empty")
@@ -60,3 +66,23 @@ static func paint(on: CanvasItem, rect: Rect2, earned: int, progress: float) -> 
 	var bar := Rect2(rect.position + Vector2(0, r * 2.0 + BAR_GAP), Vector2(rect.size.x, UiTheme.size("mastery_bar")))
 	on.draw_rect(bar, empty)
 	on.draw_rect(Rect2(bar.position, Vector2(bar.size.x * clampf(progress, 0.0, 1.0), bar.size.y)), gold)
+
+
+## All three stars earned: a rubber stamp, "Mastered", leaning across the stars' room (the owner's pick, 3 Dec).
+static func _stamp(on: CanvasItem, rect: Rect2) -> void:
+	var words := TranslationServer.translate("MASTERED_STAMP").to_upper()
+	var font := UiTheme.heavy()
+	var px := maxi(UiTheme.MIN_FONT, int(rect.size.y * STAMP_WORDS))
+	var wide := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	var box := Vector2(wide + px * STAMP_PAD * 2.0, rect.size.y)
+	var fit := minf(1.0, rect.size.x / box.x)
+	var red := UiTheme.color("stamp")
+	on.draw_set_transform(rect.get_center(), STAMP_TURN, Vector2(fit, fit))
+	var edge := StyleBoxFlat.new()
+	edge.draw_center = false
+	edge.border_color = red
+	edge.set_border_width_all(2)
+	edge.set_corner_radius_all(4)
+	edge.draw(on.get_canvas_item(), Rect2(-box / 2.0, box))
+	on.draw_string(font, Vector2(-wide / 2.0, px * 0.36), words, HORIZONTAL_ALIGNMENT_LEFT, -1, px, red)
+	on.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

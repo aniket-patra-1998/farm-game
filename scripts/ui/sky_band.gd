@@ -1,0 +1,95 @@
+class_name SkyBand
+extends Node2D
+## The strip of sky at the top of a panel, behind its title and counters (the interface's look, docs/UI.md
+## "Barnlight"; the owner's idea, 3 Dec): the farm's own sky at this hour and in this weather, drawn by
+## shaders/sky_band.gdshader. It asks the farm's clock and weather now and then (LOOK_EVERY), never each frame;
+## on the low quality level it is the plain sky, with nothing moving.
+
+const NAME := "SkyBand"   # not-ui (a node's name)
+const META := &"sky_band"
+const SHADER := preload("res://shaders/sky_band.gdshader")
+const LOOK_EVERY := 15.0   # seconds between looks at the farm's hour and weather
+const LOW := "low"         # not-ui (the quality level with nothing moving)
+
+var depth := Callable()   # the strip's lower edge, in its box (down its side: its right edge)
+var side := false         # down the box's left side (a pop-up's picture) instead of across its top
+var corner := 0.0         # the box's own corner
+
+var _look_in := 0.0
+var _size := Vector2.ZERO   # the strip as last drawn
+
+
+## Gives `box` its sky (once), from its frame's top down to `depth` (a Callable giving that place in the box),
+## under what the box holds and under the frame's line.
+static func add_to(box: Control, corner_radius: float, depth_of: Callable, down_side := false) -> SkyBand:
+	var band := (box.get_meta(META) if box.has_meta(META) else null) as SkyBand
+	if band == null:
+		band = SkyBand.new()
+		band.name = NAME
+		var m := ShaderMaterial.new()
+		m.shader = SHADER
+		m.set_shader_parameter("line", UiTheme.size("frame_line"))
+		m.set_shader_parameter("line_colour", UiTheme.color("frame_line"))
+		band.material = m
+		box.add_child(band, false, Node.INTERNAL_MODE_FRONT)
+		box.move_child(band, 0)   # (under the frame's line)
+		box.set_meta(META, band)
+		box.resized.connect(band.fit)
+		box.draw.connect(band.fit)   # (a box sized before it stood in the tree says nothing: it is drawn, though)
+	band.corner = corner_radius
+	band.depth = depth_of
+	band.side = down_side
+	(band.material as ShaderMaterial).set_shader_parameter("side", 1.0 if down_side else 0.0)
+	band._size = Vector2.ZERO
+	band.fit()
+	band.look()
+	return band
+
+
+## The sun's (by night the moon's) place along the strip for `hour`: 0..1.
+static func orb_at(hour: float) -> float:
+	var day := DayCycle.sun_progress(hour)
+	return clampf(day if day >= 0.0 else DayCycle.moon_progress(hour), 0.0, 1.0)
+
+
+## Takes the box's size (and the strip's depth) again.
+func fit() -> void:
+	var box := get_parent() as Control
+	if box == null or not depth.is_valid():
+		return
+	var b := UiTheme.size("frame_border")
+	position = Vector2(b, b)
+	var reach := float(depth.call()) - b
+	var size := (Vector2(reach, box.size.y - 2.0 * b) if side else Vector2(box.size.x - 2.0 * b, reach)).max(Vector2.ONE)
+	if size == _size:
+		return
+	_size = size
+	(material as ShaderMaterial).set_shader_parameter("size", size)
+	(material as ShaderMaterial).set_shader_parameter("corner", maxf(0.0, corner - b))
+	queue_redraw()
+
+
+## Asks the farm's clock, weather and quality level.
+func look() -> void:
+	var m := material as ShaderMaterial
+	var local := DayCycle.local_hour(Game.look_now(), DayCycle.device_bias_minutes())
+	var hour := DayCycle.lit_hour(DayCycle.summer_hour(local, Game.season()))
+	m.set_shader_parameter("sun", lerpf(0.3, 0.7, orb_at(hour)))   # (clear of the title and the close button)
+	m.set_shader_parameter("snowing", float(Game.weather().get("snow", 0.0)))
+	m.set_shader_parameter("still", 1.0 if Quality.level() == LOW else 0.0)
+
+
+func _process(delta: float) -> void:
+	_look_in -= delta
+	if _look_in <= 0.0 and is_visible_in_tree():
+		_look_in = LOOK_EVERY
+		look()
+
+
+func _draw() -> void:
+	var size := _size
+	if size.x <= 1.0 or size.y <= 1.0:
+		return
+	var white := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE])
+	draw_primitive(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]), white,
+		PackedVector2Array([Vector2.ZERO, Vector2(1, 0), Vector2.ONE, Vector2(0, 1)]))

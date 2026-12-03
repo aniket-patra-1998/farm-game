@@ -1,11 +1,14 @@
 class_name LevelUpPopup
 extends Control
-## Full-screen level-up celebration: confetti, the new level in big type,
-## the coin reward and everything that just unlocked. Levels reached together queue up.
+## Full-screen level-up celebration: confetti, the new level on a prize rosette before the farm's own sky, the
+## coin reward and everything that just unlocked. Laid wide, for a phone held sideways (the owner, 3 Dec): the
+## picture at the left, the words and the button at the right. Levels reached together queue up.
 
-const WOOD_DARK := Color("#5c3a1e")
 const INK := Color("#3a2614")
-const SUN := Color("#ffd34d")
+const WIDE := 760.0          # the card, at most
+const ROSETTE := 190.0       # the rosette across..
+const PICTURE := 250.0       # ..and the column of sky it stands in
+const NUMBER := 0.5          # the level's figures, of the rosette's width
 const CONFETTI := [
 	Color("#ffd34d"),
 	Color("#ff6b6b"),
@@ -43,23 +46,40 @@ func _ready() -> void:
 	add_child(center)
 
 	_card = PanelContainer.new()   # (on the panels' paper, as every card is: owner, 19 Nov, one panel style)
-	_card.add_theme_stylebox_override("panel", UiKit.paper_box(UiTheme.size("book_margin")))
+	UiKit.paper(_card, UiTheme.size("book_margin"))
 	_card.theme = UiKit.paper_theme()
 	center.add_child(_card)
 
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", int(UiTheme.size("book_margin") * 2.0))
+	_card.add_child(row)
+
+	var picture := CenterContainer.new()
+	picture.custom_minimum_size.x = PICTURE - UiTheme.size("book_margin")
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(picture)
+	var rosette := Rosette.make(ROSETTE)
+	picture.add_child(rosette)
+	_level_label = _label("", UiTheme.DISPLAY, BookPanel.INK)
+	_level_label.set_meta(&"title", true)   # (the big moment's number: the one text larger than a heading)
+	_level_label.add_theme_font_override("font", UiTheme.heavy())
+	_level_label.add_theme_font_size_override("font_size", int(ROSETTE * NUMBER * Rosette.MIDDLE))
+	_level_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_level_label.size = Vector2(ROSETTE, ROSETTE)   # (over the ruffle's middle)
+	rosette.add_child(_level_label)
+	var sky := SkyBand.add_to(_card, UiKit.PAPER_RADIUS, func() -> float:
+		return row.position.x + picture.position.x + picture.size.x + UiTheme.size("book_margin"), true)
+	picture.resized.connect(sky.fit)
+
 	var col := VBoxContainer.new()
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_theme_constant_override("separation", int(UiTheme.size("section_gap")))
-	_card.add_child(col)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", int(UiTheme.size("row_gap")))
+	row.add_child(col)
 
 	var eyebrow := _label(tr("LEVEL_UP"), UiTheme.TITLE, BookPanel.INK)
+	eyebrow.add_theme_font_override("font", UiTheme.heavy())
 	col.add_child(eyebrow)
-
-	_level_label = _label("", UiTheme.DISPLAY, SUN)
-	_level_label.set_meta(&"title", true)   # (the big moment's number: the one text larger than a heading)
-	_level_label.add_theme_color_override("font_outline_color", WOOD_DARK)
-	_level_label.add_theme_constant_override("outline_size", 14)
-	col.add_child(_level_label)
 
 	_reward_label = _label("", UiTheme.HEADING, BookPanel.INK)
 	col.add_child(_reward_label)
@@ -68,7 +88,7 @@ func _ready() -> void:
 	col.add_child(_unlock_title)
 
 	_unlocks = HFlowContainer.new()
-	_unlocks.alignment = FlowContainer.ALIGNMENT_CENTER
+	_unlocks.alignment = FlowContainer.ALIGNMENT_BEGIN
 	_unlocks.add_theme_constant_override("h_separation", int(UiTheme.size("hud_gap")))
 	_unlocks.add_theme_constant_override("v_separation", int(UiTheme.size("hud_gap")))
 	col.add_child(_unlocks)
@@ -77,7 +97,7 @@ func _ready() -> void:
 	go.text = tr("KEEP_FARMING")
 	go.custom_minimum_size = Vector2(UiTheme.size("wide_button_width"), UiTheme.size("button_size"))
 	go.focus_mode = Control.FOCUS_NONE
-	go.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	go.size_flags_horizontal = Control.SIZE_SHRINK_END
 	UiKit.primary(go)
 	go.pressed.connect(_next)
 	col.add_child(go)
@@ -106,7 +126,7 @@ func _show(lvl: int) -> void:
 	_unlock_title.visible = not ids.is_empty()
 	for id in ids:
 		_unlocks.add_child(_picture(id))
-	_card.custom_minimum_size.x = minf(620.0, get_viewport_rect().size.x - 64.0)
+	_card.custom_minimum_size.x = minf(WIDE, get_viewport_rect().size.x - 64.0)
 	_pop_in()
 	_burst_confetti()
 
@@ -164,7 +184,7 @@ func _burst_confetti() -> void:
 func _label(words: String, size: int, color: Color) -> Label:
 	var l := Label.new()
 	l.text = words
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if size == UiTheme.DISPLAY else HORIZONTAL_ALIGNMENT_LEFT
 	l.add_theme_font_size_override("font_size", UiTheme.font(size))
 	l.add_theme_color_override("font_color", color)
 	return l

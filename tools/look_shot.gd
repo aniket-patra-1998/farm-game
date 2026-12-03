@@ -121,6 +121,10 @@ func _ready() -> void:
 			await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path(out + "/" + str(p[0]) + ".png"))
 		hud.book.close_panel()
+		if hud.stall_up():   # (the Market is not the book: left open it covered every later picture)
+			hud.stall().close()
+			for k in 20:
+				await RenderingServer.frame_post_draw
 	if level != "":
 		Quality.choose(was_level)
 	get_tree().quit()

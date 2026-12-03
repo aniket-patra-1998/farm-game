@@ -36,7 +36,7 @@ func _init(owner: FarmHud) -> void:
 			close())
 	add_child(_catch)
 	_box = PanelContainer.new()
-	_box.add_theme_stylebox_override("panel", UiKit.paper_box(UiTheme.size("row_gap")))
+	UiKit.paper(_box, UiTheme.size("row_gap"), false)
 	add_child(_box)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))

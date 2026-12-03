@@ -17,6 +17,18 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - Tests 701, 702 (world3d). Not done: a Golden premium set (dropped for now by the owner); the gnome colours are
   out of the first release with the gnome; whether the farmer walks under an arch; not seen on a phone.
 
+## The interface's new look, "Barnlight" (3 Dec, branch interface-look; the owner's picks from sample sheets)
+- Every box: `UiKit.paper(box, margin)` = the page in a dusk frame (`panel_box`) + a gold line (`FrameLine`,
+  `shaders/frame_line.gdshader`); a box keeps its size. Main button gold with ink words (`UiKit.primary`).
+- Sky in three tiers: `SkyBand` (`shaders/sky_band.gdshader`) across a panel's header (BookPanel, the Market:
+  its awning is gone) and down the level-up pop-up's picture column; small boxes have only the line. Reads the
+  globals `dark` and `rain`, asks the clock and weather every 15 s, plain on the low level.
+- Also: wide `LevelUpPopup` with a `Rosette`; the Mastered stamp (`MasteryStars._stamp`); the barn coin and
+  round-cut gem (`tools/make_ui_icons.py`, `F` marks); gold-edged pills on the farm screen; the no-internet page
+  as a box over the night loading scene; one loading tip (`LOADING_TIP_1..6`). Tests 697 to 700. docs/UI.md.
+- Not done: not seen or measured on a phone (the sky's cost above all); other pop-ups (reveal, moments, login)
+  are still tall, with the frame only; the close button, tool buttons and level card are as they were.
+
 ## The animal homes on FarmVille's sizes (3 Dec, branch home-sizes; owner: copy FarmVille, then the looks he picked)
 - Sizes: `data/catalog/buildings.json` (coop 20 to 100, stable 20 to 40, the other seven 20/30/40; FarmVille's
   materials; needs: unlock + 4 a step, 3 stars on the home's animals, then 9/15/21 across all animals).

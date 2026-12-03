@@ -3,20 +3,36 @@
 A whole-new initiative: the HUD and every panel move to one FarmVille-style look, built from one kit, in code.
 Principle as everywhere: first pure FarmVille, then our own touch, clearly marked.
 
-## The unified look (paper), Nov 2026
-One look for everything the player reads or presses, taken from the building sheet the player picked as the model
-(our own touch over FarmVille's wooden frames). Every panel, sheet and floating card follows it; a test holds it.
-- **Surface:** one warm paper (`paper`), round corners, a soft shadow, no frame (`UiKit.paper_box`, `panel_box`). The
-  tool panel and the name bubbles stand on it too. Inside: flat sections with a thin `divider` line, never a box in
-  a box (`UiKit.paper_theme`: plain PanelContainers are see-through on paper).
+## The look: "Barnlight" (lantern-lit), 3 Dec 2026
+One look for everything the player reads or presses (the owner's picks of 3 Dec, from sample sheets beside
+FarmVille's: look A with the rosette and stamp of look C, wide pop-ups, Poppins Bold kept, the sky border in three
+tiers, the Market under the sky, coin and gem 3). It grew from the paper look of November. A test holds it.
+- **Surface:** a warm page (`paper`) with round corners in a dusk-blue frame (`frame`), a gold line inside the
+  frame (`FrameLine`) and a soft blue shadow. Every box takes it through `UiKit.paper(box, margin)`; a box keeps
+  the size it had (the frame is counted in its margin, never under `frame_room`). On a box that takes the screen
+  a glint travels round the line; on one that stays up over the farm the line is still; at night it burns warmer.
+  Inside: flat sections with a thin `divider` line, never a box in a box (`UiKit.paper_theme`).
+- **Sky, in three tiers** (the owner's idea): a panel's header is a strip of the farm's own sky at this hour and
+  in this weather (`SkyBand`, `shaders/sky_band.gdshader`: clouds, the sun or moon where the hour puts it, stars,
+  rain, snow); a pop-up has it down its picture column; a small box (a confirm, a toast, a sheet) has only the
+  line. Nothing moves behind words: titles and counters stand on paper plates (`UiKit.title_plate`). No script
+  runs each frame for it (it asks the clock and weather every `LOOK_EVERY` seconds); on the low quality level it
+  is the plain sky. Not yet measured on a phone.
+- **Pop-ups are wide**, for a phone held sideways: the picture at the left, the words and the button at the right
+  (`LevelUpPopup`: the level on a prize `Rosette`).
 - **Words by role** (`BookPanel.INK/SOFT/HEAD/GOOD`, `UiTheme` "ink", "soft", "note", "price_short"): ink for what is
   read, soft for what is said beside it, note for a reason something can't be done, red for short of something.
   Every word on the paper reaches 3:1 contrast (`menus_test`); no cream or yellow words from the old wood.
-- **Title:** ink, at the left; the same round cross at the right on every panel and sheet (`UiKit.close_button`).
-- **Buttons, three kinds:** the one main action, filled with the accent, white words (`UiKit.primary`; at most one
-  per panel or sheet); ordinary cream buttons (`FarmHud._panel_button`); quiet text buttons for Move, Turn, Sell
+- **Title:** bold ink on its plate, at the left; the same round cross at the right on every panel and sheet
+  (`UiKit.close_button`). Titles, buttons and big numbers use the true bold (`UiTheme.heavy`); counters that tick
+  keep the one-width digits (`UiTheme.bold`).
+- **Buttons, three kinds:** the one main action in lantern gold with ink words and a soft warm shadow, no hard
+  line under it (`UiKit.primary`; at most one per panel or sheet); ordinary cream buttons (`FarmHud._panel_button`); quiet text buttons for Move, Turn, Sell
   (`UiKit.quiet_button`). Every button, pill and switch is at least panel_button_height each way to tap (`UiKit.tappable`; the menu sweep checks it).
-- **Tabs:** pills on paper, the chosen one in ink (`UiKit.tab_button`).
+- **Tabs:** pills on paper, the chosen one in the frame's dusk blue (`UiKit.tab_button`).
+- **Money:** the coin (the app icon's barn struck on it) and the gem (a round-cut stone seen from above) are
+  drawn as the item pictures are, with a lit and a shaded side (`tools/make_ui_icons.py`). Counters are paper
+  pills with a gold edge and a gold "+". Three mastery stars become a "Mastered" stamp (`MasteryStars`).
 - **Items:** white cards with a light edge (`CardFace`, "card_face"), contents as picture tiles with counts
   (`UiKit.count_row`), progress as a light track with the accent fill (paper theme's ProgressBar).
 - **Text:** never a letter a line (`PanelText`), sizes through `UiTheme.font`, never under the smallest.

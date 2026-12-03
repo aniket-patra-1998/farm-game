@@ -45,7 +45,7 @@ func _init(owner: FarmHud) -> void:
 	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(middle)
 	_box = PanelContainer.new()
-	_box.add_theme_stylebox_override("panel", UiKit.paper_box(UiTheme.size("section_gap")))
+	UiKit.paper(_box, UiTheme.size("section_gap"), false)
 	middle.add_child(_box)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", int(UiTheme.size("row_gap")))

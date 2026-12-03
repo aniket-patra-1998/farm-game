@@ -21,7 +21,7 @@ func _init(owner: FarmHud) -> void:
 	hud = owner
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	add_theme_stylebox_override("panel", UiKit.paper_box(14.0))
+	UiKit.paper(self, 14.0)
 	theme = UiKit.paper_theme()
 	anchor_left = 0.5
 	anchor_right = 0.5

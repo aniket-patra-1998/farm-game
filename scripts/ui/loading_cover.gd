@@ -11,6 +11,9 @@ extends CanvasLayer
 ## the cover: the farm appears whole, never thing by thing.
 ## Our own touch (FarmVille showed a loading bar). Off without a screen (tests, CI).
 
+## The tips (locale/strings.csv): one is shown, by chance, each time the farm opens.
+const TIPS: Array[String] = ["LOADING_TIP_1", "LOADING_TIP_2", "LOADING_TIP_3", "LOADING_TIP_4", "LOADING_TIP_5",
+	"LOADING_TIP_6"]
 const SETTLE_FRAMES := 8      # frames in a row this quick..
 const SETTLE_MS := 40.0       # ..mean the farm is ready to be seen
 const STEADY_MOST_MS := 150.0 # a slow phone's frame this long or shorter, close to the one before, is its pace..
@@ -84,6 +87,15 @@ func _build(farm_name: String) -> void:
 	col.add_child(_word)
 	_bar = UiKit.thin_bar(0.0, 1.0)
 	col.add_child(_bar)
+	# One thing worth knowing while the farm opens, a different one each time.
+	var tip := Label.new()
+	tip.name = "LoadingTip"   # not-ui (a node's name)
+	tip.text = UiTheme.tidy(tr(TIPS.pick_random()))
+	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tip.add_theme_font_size_override("font_size", UiTheme.font(UiTheme.CAPTION))
+	tip.add_theme_color_override("font_color", UiTheme.color("loading_tip"))
+	col.add_child(tip)
 
 
 ## A line of bold light words, centred, at the theme's size `role`.

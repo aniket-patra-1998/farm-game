@@ -9,7 +9,11 @@ extends RefCounted
 const LONG_PRESS := 0.45     # seconds held before a button's name shows (and the press is let go)
 const BUBBLE_SECONDS := 1.2   # how long a name bubble stays
 const PAPER_RADIUS := 26       # a sheet's or a panel's corners
-const PAPER_SHADOW := 14       # ..and its soft shadow
+const PAPER_SHADOW := 16       # ..and its soft shadow,
+const PAPER_SHADE := 0.4       # ..that dark (the frame's own blue, not black)
+const PRIMARY_EDGE := 2        # the main button's darker gold edge,
+const PRIMARY_SHADOW := 6      # ..its soft warm shadow's size
+const PRIMARY_SHADE := 0.3     # ..and how dark that is
 const METER_SHADOW := 0.14   # the soft shadow under a HUD pill or round button
 const WORD_BAR_LABEL := "Words"   # not-ui (a node name)
 const WORD_BAR_HIGH := 1.7   # a word bar's height, in its words' size
@@ -20,24 +24,36 @@ const FLOAT_ICON := 0.94     # a floating button's icon, of its size (no disc ro
 
 static var _paper_theme: Theme
 
-## The one surface of the interface (the unified look, docs/UI.md): warm paper with round corners and a soft
-## shadow, no frame. Every panel, sheet, card that floats and the tool panel stand on it.
+## The one surface of the interface (the look "Barnlight", docs/UI.md; the owner's pick A, 3 Dec): a warm page
+## with round corners in a dusk-blue frame, a soft shadow under it. Every panel, sheet and card that floats stands
+## on it; `paper` also gives a box the gold line inside its frame.
 
 static func panel_box(radius := -1) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = UiTheme.color("paper")
+	sb.border_color = UiTheme.color("frame")
+	sb.set_border_width_all(int(UiTheme.size("frame_border")))
 	sb.set_corner_radius_all(radius if radius >= 0 else int(UiTheme.size("panel_radius")))
-	sb.shadow_color = Color(0, 0, 0, 0.26)
+	sb.shadow_color = Color(UiTheme.color("frame"), PAPER_SHADE)
 	sb.shadow_size = PAPER_SHADOW
 	sb.shadow_offset = Vector2(0, 3)
 	return sb
 
 
-## A panel or sheet's own paper (`panel_box` at the large radius, with `margin` inside).
+## A panel or sheet's own paper (`panel_box` at the large radius, with `margin` inside, the frame and its line
+## counted in it: a box keeps the size it had).
 static func paper_box(margin: float) -> StyleBoxFlat:
 	var sb := panel_box(PAPER_RADIUS)
-	sb.set_content_margin_all(margin)
+	sb.set_content_margin_all(maxf(margin, UiTheme.size("frame_room")))   # (never on the frame's own line)
 	return sb
+
+
+## Makes `box` one of the interface's boxes: the page in its frame (`paper_box`) and the gold line inside the
+## frame (FrameLine). `travels`: a glint goes round the line (a box that takes the screen; one that stays up
+## over the farm keeps a still line).
+static func paper(box: Control, margin: float, travels := true) -> void:
+	box.add_theme_stylebox_override("panel", paper_box(margin))
+	FrameLine.add_to(box, PAPER_RADIUS, travels)
 
 
 ## What stands on paper reads the paper way: dark ink words, flat boxes (no box in a box), a light track with
@@ -93,21 +109,53 @@ static func tappable(b: Control) -> Control:
 	return b
 
 
-## Makes `b` the one main action of what it stands in (Collect, Make, Buy...): filled with the accent, white words.
-## A panel or sheet has at most one.
+## The plate a box's title stands on, over its strip of sky (SkyBand): a paper pill with a soft shadow, so the
+## words read the same whatever the sky is doing. The title's Label goes in it.
+static func title_plate() -> PanelContainer:
+	var plate := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = UiTheme.color("paper")
+	sb.set_corner_radius_all(int(UiTheme.size("panel_button_height")))
+	sb.content_margin_left = UiTheme.size("section_gap")
+	sb.content_margin_right = UiTheme.size("section_gap")
+	sb.content_margin_top = UiTheme.size("card_pad") * 0.5
+	sb.content_margin_bottom = UiTheme.size("card_pad") * 0.5
+	sb.shadow_color = Color(UiTheme.color("frame"), METER_SHADOW * 2.0)
+	sb.shadow_size = 4
+	sb.shadow_offset = Vector2(0, 2)
+	plate.add_theme_stylebox_override("panel", sb)
+	plate.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return plate
+
+
+## Makes `b` the one main action of what it stands in (Collect, Make, Buy...): lantern gold with a darker gold
+## edge and a soft warm shadow, bold ink words (no hard dark line under it: the owner, 3 Dec). A panel or sheet
+## has at most one.
 static func primary(b: Button) -> Button:
 	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		var sb := StyleBoxFlat.new()
-		sb.bg_color = UiTheme.color("accent").darkened(0.12) if state.contains("pressed") else UiTheme.color("accent")
+		var down := state.contains("pressed")
+		sb.bg_color = UiTheme.color("primary_face_down" if down else "primary_face")
+		sb.border_color = UiTheme.color("primary_edge")
+		sb.set_border_width_all(PRIMARY_EDGE)
+		if state == "hover":
+			sb.bg_color = sb.bg_color.lightened(0.1)
 		if state == "disabled":
 			sb.bg_color = UiTheme.color("track")
+			sb.border_color = UiTheme.color("track").darkened(0.08)
+		elif not down:
+			sb.shadow_color = Color(UiTheme.color("primary_edge"), PRIMARY_SHADE)
+			sb.shadow_size = PRIMARY_SHADOW
+			sb.shadow_offset = Vector2(0, 3)
 		sb.set_corner_radius_all(int(UiTheme.size("button_radius")) + 6)
 		sb.content_margin_left = 18
 		sb.content_margin_right = 18
 		b.add_theme_stylebox_override(state, sb)
 	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
-		b.add_theme_color_override(state, UiTheme.color("accent_text"))
+		b.add_theme_color_override(state, UiTheme.color("primary_text"))
 	b.add_theme_color_override("font_disabled_color", UiTheme.color("soft"))
+	b.add_theme_font_override("font", UiTheme.heavy())
 	return b
 
 
@@ -118,8 +166,8 @@ static func meter_box(face: Color, edge: Color) -> StyleBoxFlat:
 	sb.border_color = edge
 	sb.set_border_width_all(int(UiTheme.size("bar_border")))
 	sb.set_corner_radius_all(int(UiTheme.size("bar_height") / 2.0))   # (a pill)
-	sb.shadow_color = Color(0, 0, 0, METER_SHADOW)
-	sb.shadow_size = 2
+	sb.shadow_color = Color(UiTheme.color("frame"), METER_SHADOW * 2.0)
+	sb.shadow_size = 3
 	sb.shadow_offset = Vector2(0, 1)
 	return sb
 
@@ -130,7 +178,7 @@ static func meter_box(face: Color, edge: Color) -> StyleBoxFlat:
 ## on the returned control.
 static func meter(kind: String, plus := false) -> PanelContainer:
 	var box := PanelContainer.new()
-	box.add_theme_stylebox_override("panel", meter_box(UiTheme.color("paper"), UiTheme.color("card_edge")))
+	box.add_theme_stylebox_override("panel", meter_box(UiTheme.color("paper"), UiTheme.color("plate_edge")))
 	box.custom_minimum_size.y = UiTheme.size("bar_height")
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", int(UiTheme.size("bar_padding")))
@@ -146,10 +194,11 @@ static func meter(kind: String, plus := false) -> PanelContainer:
 	box.set_meta("value_label", value)
 	if plus:
 		var add := icon_button("plus", UiTheme.size("bar_height") - 8.0)
-		add.add_theme_stylebox_override("normal", meter_box(UiTheme.color("accent"), UiTheme.color("accent")))
-		add.add_theme_stylebox_override("pressed", meter_box(UiTheme.color("coin_bar_dark"), UiTheme.color("coin_bar_dark")))
-		add.add_theme_stylebox_override("hover", meter_box(UiTheme.color("accent").lightened(0.15),
-			UiTheme.color("accent")))
+		add.add_theme_stylebox_override("normal", meter_box(UiTheme.color("primary_face"), UiTheme.color("primary_edge")))
+		add.add_theme_stylebox_override("pressed", meter_box(UiTheme.color("primary_face_down"),
+			UiTheme.color("primary_edge")))
+		add.add_theme_stylebox_override("hover", meter_box(UiTheme.color("primary_face").lightened(0.15),
+			UiTheme.color("primary_edge")))
 		row.add_child(add)
 		box.set_meta("plus_button", add)
 	return box
@@ -242,7 +291,7 @@ static func plaque(text: String) -> PanelContainer:
 	var box := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = UiTheme.color("paper")   # (a paper pill like the counters)
-	sb.border_color = UiTheme.color("card_edge")
+	sb.border_color = UiTheme.color("plate_edge")
 	sb.set_border_width_all(int(UiTheme.size("bar_border")))
 	sb.set_corner_radius_all(int(UiTheme.size("plaque_height") / 2.0))
 	sb.content_margin_left = 18
@@ -582,3 +631,4 @@ static func centered(c: Control) -> Control:
 ## Lets go of the looks kept in statics (Game, on quit), so none is still held when the engine shuts down.
 static func release_statics() -> void:
 	_paper_theme = null
+	FrameLine.release_statics()
