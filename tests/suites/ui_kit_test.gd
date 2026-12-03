@@ -422,7 +422,8 @@ func test_697_a_box_is_a_page_in_a_dusk_frame_with_a_gold_line() -> void:
 	add_child(box)
 	UiKit.paper(box, 20.0)
 	var look := box.get_theme_stylebox("panel") as StyleBoxFlat
-	_check(look.border_color.is_equal_approx(UiTheme.color("frame")) and look.border_width_top > 0, "the frame is dusk blue")
+	_check(look.border_color.is_equal_approx(UiTheme.color("frame")) and look.border_width_top > 0,
+		"the frame is dusk blue")
 	_eq(look.content_margin_left, 20.0, "the frame is counted in the margin: a box keeps its size")
 	_check(UiKit.paper_box(2.0).content_margin_left >= UiTheme.size("frame_border") + UiTheme.size("frame_line"),
 		"and nothing ever stands on the frame's own line")
