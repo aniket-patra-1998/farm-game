@@ -14,9 +14,10 @@ const VEHICLE_SETBACK := 0.12     # how far behind the doorway a vehicle's middl
 const DOOR_SHARE := 0.55          # the Garage door's width, in tiles of footprint (data/building_models.json)
 const MAX_POTS := 8
 const MAX_GOODS := 10
-const MAX_MOUNDS := 10
-const MOUND_RADIUS := 0.2         # the room a burrow with its gopher takes, in tiles
-const GARDEN_GOPHER := 0.46       # a gopher's length in its burrow, in tiles (before the yard's own fit)
+const MAX_MOUNDS := 6             # burrows in the biggest garden: few and big, so each gopher is seen (owner, 3 Dec)
+const MOUND_RADIUS := 0.27        # the room a burrow with its gopher takes, in tiles
+const MOUND_HEAP := 0.19           # a burrow's heap of soil: its radius, in tiles
+const GARDEN_GOPHER := 0.62       # a gopher's length in its burrow, in tiles (before the yard's own fit)
 const GOPHER_TURN := 0.5          # how far neighbours in the garden look apart, in radians
 const STAND_IN_TALL := 0.22       # how tall the few-balls stand-in gopher is
 const DOG_RADIUS := 0.24          # the room a resting dog takes
@@ -130,10 +131,10 @@ static func _in_yard(o: Dictionary, fp: Vector2i, n: int, radius: float) -> Dict
 	return SpaceFit.pack(SpaceFit.yard_room(fp), taken, radii, int(o.get("uid", 0)))
 
 
-## Burrows over the yard, more as the home grows (one tier more, two mounds more), a gopher bobbing up out of
+## Burrows over the yard, more as the home grows (one tier more, one mound more), a gopher sat in
 ## each as many as are owned: each different kind among them (the commonest first), in its own coat.
 static func _gophers(root: Node3D, o: Dictionary, fp: Vector2i) -> void:
-	var mounds := mini(MAX_MOUNDS, 2 + 2 * Game.finds.tier("gopher"))
+	var mounds := mini(MAX_MOUNDS, 2 + Game.finds.tier("gopher"))
 	var owned := {}
 	for k: Dictionary in Game.finds.families.get("gopher", {}).get("kinds", []):
 		owned[str(k["id"])] = Game.finds.count(str(k["id"]))
@@ -144,8 +145,9 @@ static func _gophers(root: Node3D, o: Dictionary, fp: Vector2i) -> void:
 	for m in spots.size():
 		var here: Vector2 = spots[m]
 		var at := Vector3(here.x, 0, here.y)
-		ModelKit.ball(root, at, 0.14 * size, ModelKit.paint(Color("#6e4c33")), Vector3(1.0, 0.34, 1.0))
-		ModelKit.ball(root, at + Vector3(0, 0.02, 0), 0.07 * size, ModelKit.paint(Color("#2e1f14")), Vector3(1.0, 0.25, 1.0))
+		ModelKit.ball(root, at, MOUND_HEAP * size, ModelKit.paint(Color("#6e4c33")), Vector3(1.0, 0.34, 1.0))
+		ModelKit.ball(root, at + Vector3(0, 0.02, 0), MOUND_HEAP * 0.5 * size, ModelKit.paint(Color("#2e1f14")),
+			Vector3(1.0, 0.25, 1.0))
 		if m >= who.size():
 			continue
 		# The gopher itself sat in its hole, each turned a little its own way (still, by the owner's word); the

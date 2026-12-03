@@ -18,6 +18,7 @@ const SKEP_R := 0.165         # a straw hive's radius at its foot, in tiles (a h
 const SKEP_ROOM := 1.35       # ..and the room it keeps clear round it in its yard, against that radius
 const FEATURE_R := {"rock": 0.3, "pool": 0.32, "wallow": 0.34, "carrots": 0.26, "fuel_pump": 0.18, "burrow": 0.34,
 	"patch": 0.4}
+const PATCH_DEEP := 0.72       # a vegetable patch's depth as a share of its width
 const WOOD := Color("#8a5a36")
 const HAY := Color("#e2c25a")
 
@@ -171,6 +172,10 @@ static func taken(s: Dictionary, fp: Vector2i) -> Array[Rect2]:
 				out.append(Rect2((lo.x + hi.x) / 2.0 - 0.1, hi.y, 0.2, 0.45))
 			"nest_boxes":
 				out.append(Rect2(hi.x, lo.y, 0.14, bd))
+			"patch":   # (a bed wider than it is deep)
+				var spot := yard_spot(f, fw, fd)
+				var r := float(f.get("r", FEATURE_R["patch"]))
+				out.append(Rect2(spot.x - r, spot.y - r * PATCH_DEEP, r * 2.0, r * 2.0 * PATCH_DEEP))
 			"rock", "pool", "wallow", "carrots", "fuel_pump", "burrow":
 				var spot := yard_spot(f, fw, fd)
 				var r := float(f.get("r", FEATURE_R.get(str(f["type"]), 0.3)))

@@ -11,10 +11,11 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - A catch costs feed (1, 1, 2, 3 units by rarity; the first gopher is free; from the Barn's biggest
   pile) and pays gift seeds of the crop just harvested (3, 5, 8, 20). Left 8 seconds, it gets away.
 - The garden's levels open kinds (`opens` in data/finds.json): plain, brown at 1 owned, spotted at 4, striped at
-  10, golden at 20. The garden's burrows show the real models, still. docs/FARMING_CORE.md has the rules.
-- Tests 706-710. The day-run bot taps every gopher. Numbers are first guesses: check them against the 180-day run.
-- Not done: gophers on plowing and planting (FarmVille had both; ours are decided at planting, shown at harvest);
-  portraits in the garden's panel; a sound of its own; treats from neighbours; not played on a phone.
+  10, golden at 20. docs/FARMING_CORE.md has the rules; the garden's panel says them.
+- The garden redone (owner's pick): bare soil in the fence (`yard` `bare`), its own vegetable `patch`, 3 to 6 big
+  burrows with the real gophers sat still; a second bed, sacks, barrels and lanterns by size.
+- Tests 706-710. Numbers are first guesses (the 180-day run was not played with them). Not done: gophers on
+  plowing and planting (FarmVille had both); portraits in the panel; a sound; not played on a phone.
 
 ## Gopher models (3 Dec, branch gopher-models; the owner's picks: the round build, five coats)
 - The game had no gopher but a few balls bobbing in the Gopher Garden. Now five real models, made by the animal

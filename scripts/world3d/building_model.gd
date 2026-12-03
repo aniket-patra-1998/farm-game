@@ -110,7 +110,7 @@ const PATCH_CROPS: Array = [[Color("#7fb84a"), 0.05, 0.0, Color("#a8d66a")], [Co
 const BARE_RIM := 0.07         # the lawn left along the fence's foot in a yard of bare earth, in tiles
 const PATCH_ROWS := 4          # rows in a patch
 const PATCH_ACROSS := 5        # plants in a row
-const PATCH_DEEP := 0.72       # a patch's depth as a share of its width
+const PATCH_DEEP := BuildingSpec.PATCH_DEEP
 const PATCH_EATEN := 0.2       # the share of its plants a gopher has had
 ## Yard features' size (their radius in tiles, unless the data gives `r`).
 const FEATURE_R := BuildingSpec.FEATURE_R
