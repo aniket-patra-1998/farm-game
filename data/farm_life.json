@@ -1,0 +1,22 @@
+{
+  "_doc": "Small life that gives the farm depth (owner's picks, 3 Dec), all for show: nothing here changes the game. attract: what draws the butterflies (by day) and fireflies (by night) AmbientLife scatters: `share` of them make their home within `reach` tiles of a thing whose catalog shape or id is listed, the rest wander as before. sights: rare short moments (RareSights): every `sights_check` seconds, when none is showing, each sight whose `dark` range holds the hour's darkness (0 day .. 1 night) is tried with `chance`; it shows at a place of kind `at` (pond: over a pond; grass: on a free tile of grass) for `lasts` seconds (least, most). perches: birds come down to sit on things (Perches): up to `birds` at once, on anything whose shape is in `shapes` (its top measured from its own model) or in `heights` (runs, whose tops are known), each for `stay` seconds, off at once when the farmer comes within `shy` tiles, at night and in foul weather.",
+  "attract": {
+    "share": 0.45,
+    "reach": 0.9,
+    "butterflies": {"shapes": ["flowerbed", "urn", "topiary", "arbor"], "ids": []},
+    "fireflies": {"shapes": ["pond", "well", "birdbath"], "ids": ["duck_pond"]}
+  },
+  "sights_check": 30,
+  "sights": [
+    {"id": "pond_light", "at": "pond", "dark": [0.8, 1.0], "lasts": [120, 240], "chance": 0.1},
+    {"id": "wild_gopher", "at": "grass", "dark": [0.0, 0.3], "lasts": [20, 40], "chance": 0.06}
+  ],
+  "perches": {
+    "birds": 3,
+    "stay": [20, 60],
+    "shy": 1.6,
+    "every": 6,
+    "shapes": ["scarecrow", "statue", "arch", "haybale", "haystack", "bench", "birdbath", "birdhouse", "pillar", "well", "sundial"],
+    "heights": {"fence": 0.42, "hedge": 0.53, "wall": 0.42}
+  }
+}

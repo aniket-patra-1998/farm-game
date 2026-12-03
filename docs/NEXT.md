@@ -5,6 +5,17 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Small life: what draws life, rare sights, perching birds (3 Dec, branch farm-life; the owner's picks 1, 2, 3)
+- All data in data/farm_life.json, all for show (nothing changes the game). **Not seen on screen**: built and
+  tested blind to save usage; look at it before merging (a bird's height on each thing, the light's size).
+- Draws (`attract`): 45% of AmbientLife's butterflies make their home by flower beds, urns, topiaries; of its
+  fireflies by ponds, wells, birdbaths (`AmbientLife.home_of`, `SmallLife.places`). Rebuilt when things move.
+- Rare sights (`sights`, `RareSights`): every 30 s, when none shows, a light over a pond at night (2 to 4
+  minutes) or a wild gopher in the grass by day. A new sight is a data row and a few lines in `_show`.
+- Perches (`perches`, `Perches`): up to 3 birds fly in to sit on fences, hedges, scarecrows, statues, arches,
+  hay bales (top measured from the model), and off when the farmer comes near, at dusk, in rain or snow.
+- Test 732. Not done: a journal of sights (idea 8), sound, tapping a sight, moths at lamps.
+
 ## Undo for rearranging (3 Dec, branch decor-undo; the decorating design's S4)
 - `DecorEdits` (scripts/systems/decor_edits.gd, `Game.edits`): move, turn, store, take_out, begin/end_group, undo,
   can_undo; buying or selling (Game.did) walls the journal. Callers switched: Placement drops, the bubble's and the
