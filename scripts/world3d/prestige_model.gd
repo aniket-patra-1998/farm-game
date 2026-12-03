@@ -44,6 +44,9 @@ const GATE_FACE := 1.58      # how far out the gatehouse's face stands: where th
 const TOWER_SCALE := 1.3     # how much bigger the clock tower stands than it is built
 const BALLOON_SCALE := 1.2   # and the balloon and its basket
 const SANDBAG := Color("#b3966a")
+const LEATHER := Color("#6e3f22")   # the basket's padded rim
+const BASKET_HALF := 0.27    # the basket's half width
+const BASKET_WALL := 0.035   # how thick its woven sides are
 const PLASTER := Color("#ece5d6")
 
 
@@ -381,20 +384,8 @@ static func _balloon(root: Node3D, c: Vector3, col: Color, accent: Color) -> voi
 	ModelKit.cylinder(craft, top + Vector3(0, -0.03, 0), 0.2, 0.06, ModelKit.gold(GOLD), 0.1, 12)
 	var mouth := top.y - drop
 	ModelKit.cylinder(craft, Vector3(0, mouth - 0.1, 0), 0.2, 0.12, ModelKit.paint(accent.darkened(0.3)), 0.225, GORES)
-	ModelKit.cylinder(craft, Vector3(0, 1.06, 0), 0.07, 0.1, ModelKit.paint(IRON, 0.5), 0.05, 8)
-	DecorMotion.flame(craft, Vector3(0, 1.16, 0), 0.05, 0.24, Color("#ff8a2a"), Color("#ffe08a"))
-	var basket := 0.27
-	ModelKit.box(craft, Vector3(-basket, 0.3, -basket), Vector3(basket, 0.66, basket),
-		ModelKit.surface(WICKER, "logs", 0.3, WEAVE))
-	ModelKit.box(craft, Vector3(-basket - 0.025, 0.66, -basket - 0.025), Vector3(basket + 0.025, 0.71, basket + 0.025),
-		ModelKit.paint(WOOD))
-	ModelKit.box(craft, Vector3(-basket - 0.01, 0.28, -basket - 0.01), Vector3(basket + 0.01, 0.32, basket + 0.01),
-		ModelKit.paint(DOOR))
-	for k in 4:
-		var corner := Vector3(basket if k % 2 == 0 else -basket, 0, basket if k < 2 else -basket)
-		DecorModel.rod(craft, corner + Vector3(0, 0.71, 0), corner * 0.4 + Vector3(0, 1.08, 0), 0.01, ModelKit.paint(WOOD),
-			-1.0, 4)
-		ModelKit.ball(craft, corner * 1.1 + Vector3(0, 0.52, 0), 0.05, ModelKit.paint(SANDBAG), Vector3(1, 1.4, 1))
+	_burner(craft)
+	_basket(craft)
 	for k in 8:
 		var a := TAU * (k + 0.5) / 8.0
 		DecorModel.rod(craft, Vector3(cos(a) * 0.1, 1.1, sin(a) * 0.1), Vector3(cos(a) * 0.2, mouth - 0.1, sin(a) * 0.2),
@@ -411,6 +402,47 @@ static func _balloon(root: Node3D, c: Vector3, col: Color, accent: Color) -> voi
 	floating.set_meta(ModelKit.KEEP, true)
 	root.add_child(floating)
 	DecorMotion.start(floating)
+
+
+## The balloon's burner over the basket (owner, 3 Dec: its fire should light the night): a steel frame on four
+## uprights, twin burner cans with a gold valve between them, and the flame roaring up into the envelope, lit
+## from inside at night (its light on the envelope and the basket: the catalog's `light`, LightPools).
+static func _burner(craft: Node3D) -> void:
+	var steel := ModelKit.paint(IRON, 0.6)
+	for side in 4:   # (the open square frame the cans hang in, on the uprights' tops)
+		_side_box(craft, Vector3(0, 0, 0), side, Vector2(-0.12, 0.12), Vector2(0.1, 0.12), Vector2(1.02, 1.04), steel)
+	for x: float in [-0.055, 0.055]:
+		ModelKit.cylinder(craft, Vector3(x, 1.04, 0), 0.045, 0.11, steel, 0.038, 10)
+		ModelKit.cylinder(craft, Vector3(x, 1.15, 0), 0.03, 0.02, ModelKit.paint(IRON.darkened(0.3)), 0.03, 10)
+	ModelKit.ball(craft, Vector3(0, 1.09, 0.05), 0.022, ModelKit.gold(GOLD))   # (the blast valve)
+	ModelKit.ball(craft, Vector3(0, 1.2, 0), 0.06, DecorModel.fire_glow(Color("#ff8a2a")), Vector3(1.4, 1.0, 1.0))
+	DecorMotion.flame(craft, Vector3(-0.055, 1.17, 0), 0.045, 0.3, Color("#ff7a1f"), Color("#ffe48a"))
+	DecorMotion.flame(craft, Vector3(0.055, 1.17, 0), 0.045, 0.26, Color("#ff7a1f"), Color("#ffe48a"))
+
+
+## The basket: an open wicker basket, hollow (owner, 3 Dec), its four woven sides thin round a dark floor, a padded
+## leather rim on top, a skid under it, the uprights to the burner at its corners and a sandbag hanging from each.
+static func _basket(craft: Node3D) -> void:
+	var half := BASKET_HALF
+	var weave := ModelKit.surface(WICKER, "logs", 0.3, WEAVE)
+	var rim := ModelKit.paint(LEATHER, 0.35)
+	for side in 4:
+		_side_box(craft, Vector3.ZERO, side, Vector2(-half, half), Vector2(half - BASKET_WALL, half),
+			Vector2(0.3, 0.66), weave)
+		_side_box(craft, Vector3.ZERO, side, Vector2(-half - 0.018, half + 0.018), Vector2(half - BASKET_WALL - 0.012,
+			half + 0.018), Vector2(0.66, 0.705), rim)
+	ModelKit.box(craft, Vector3(-half + BASKET_WALL, 0.3, -half + BASKET_WALL), Vector3(half - BASKET_WALL, 0.33,
+		half - BASKET_WALL), ModelKit.paint(WICKER.darkened(0.55)))   # (its floor, deep inside)
+	ModelKit.box(craft, Vector3(-half - 0.01, 0.28, -half - 0.01), Vector3(half + 0.01, 0.31, half + 0.01),
+		ModelKit.paint(DOOR))
+	for k in 4:
+		var corner := Vector3(half if k % 2 == 0 else -half, 0, half if k < 2 else -half)
+		DecorModel.rod(craft, corner * 0.93 + Vector3(0, 0.66, 0), corner * 0.4 + Vector3(0, 1.03, 0), 0.01,
+			ModelKit.paint(WOOD), -1.0, 4)
+		var bag := corner * 1.16 + Vector3(0, 0.47, 0)
+		DecorModel.rod(craft, corner * 1.04 + Vector3(0, 0.69, 0), bag + Vector3(0, 0.06, 0), 0.004,
+			ModelKit.paint(ROPE), -1.0, 4)
+		ModelKit.ball(craft, bag, 0.045, ModelKit.paint(SANDBAG), Vector3(1, 1.35, 1))
 
 
 ## The balloon's panels of one colour (`which` 0 or 1) as one mesh: the envelope hangs `drop` below `top`, `wide`

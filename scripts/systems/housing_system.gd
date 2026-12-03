@@ -86,7 +86,10 @@ func put_in_home(building_uid: int, item_id: String, source: Dictionary) -> bool
 		return false
 	var uid := int(source.get("uid", -1))
 	if (game.catalog.get_def(b["id"]) as BuildingDef).stores_anything():
-		return game.storage.store_object(uid)
+		var stored := game.storage.store_object(uid)
+		if stored:
+			game.edits.wall()   # (a drop onto the Barn: Undo does not step past it)
+		return stored
 	if uid != -1:
 		var o := game.object_by_uid(uid)
 		if o.is_empty() or o["id"] != item_id or not can_move_in(b, o):
@@ -102,6 +105,7 @@ func put_in_home(building_uid: int, item_id: String, source: Dictionary) -> bool
 		str(game.item_data(b["id"])["name"])])
 	game.inventory_changed.emit()
 	game.objects_updated(building_uid)
+	game.edits.wall()   # (moved into a home: Undo does not step past it)
 	return true
 
 

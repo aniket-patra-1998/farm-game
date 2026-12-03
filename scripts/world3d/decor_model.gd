@@ -1261,6 +1261,11 @@ static func lamp_glass(col: Color) -> ShaderMaterial:
 
 ## Something that gives light of its own (shaders/lamp3d.gdshader; docs/WORLD.md): a lamp, lit as night falls,
 ## or a fire's bed of coals (`fire`), which the rain dulls.
+## A flame's own glow (a fire's: it flickers and dims to coals, lamp3d `fire`), for other builders' fires.
+static func fire_glow(col: Color) -> ShaderMaterial:
+	return _glow(col, true)
+
+
 static func _glow(col: Color, fire := false) -> ShaderMaterial:
 	# Shared per colour and kind, so the bake merges every glowing part alike into one draw.
 	var key := "%s:%s" % [col.to_html(), fire]

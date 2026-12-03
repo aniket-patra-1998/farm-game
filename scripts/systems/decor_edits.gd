@@ -22,6 +22,7 @@ var journal: Array = []   # steps, oldest first: {kind, uid, ...what puts it bac
 var _group: Array = []
 var _grouping := 0
 var _undoing := false
+var _wall_waits := false   # a purchase or a sale came in the middle of a group: the group ends as a wall
 
 
 func _init(owner: GameState) -> void:
@@ -96,11 +97,12 @@ func store(uid: int) -> bool:
 func take_out(index: int, row: int, col: int, turn := -1) -> bool:
 	if index < 0 or index >= game.storage.stored.size():
 		return false
-	var uid := int((game.storage.stored[index] as Dictionary).get("uid", -1))
+	var kept: Dictionary = (game.storage.stored[index] as Dictionary).duplicate(true)   # (as it lay in the Barn:
+	var uid := int(kept.get("uid", -1))   # coming out restarts its clock, uses a gift's ready harvest, starts a bunch's)
 	if not game.storage.place_from_storage(index, row, col, turn):
 		return false
 	if uid >= 0:
-		_push({"kind": TAKE_OUT, "uid": uid})
+		_push({"kind": TAKE_OUT, "uid": uid, "kept": kept})
 	return true
 
 
@@ -112,6 +114,11 @@ func begin_group() -> void:
 
 func end_group() -> void:
 	_grouping = maxi(0, _grouping - 1)
+	if _grouping == 0 and _wall_waits:   # (a purchase or a sale in it: none of it, nor before it, comes back)
+		_wall_waits = false
+		_group.clear()
+		_wall()
+		return
 	if _grouping == 0 and not _group.is_empty():
 		var steps := _group.duplicate()
 		_group.clear()
@@ -140,7 +147,7 @@ func undo() -> BuildingSystem.Verdict:
 func _check(step: Dictionary) -> BuildingSystem.Verdict:
 	var yes := BuildingSystem.Verdict.new(BuildingSystem.Why.OK)
 	match str(step["kind"]):
-		GROUP:   # (all of it or none: each checked as it would stand once those after it are back)
+		GROUP:   # (each step that still can: a group's moves may make room for each other as they go back)
 			for s: Dictionary in step["steps"]:
 				var v := _check(s)
 				if not v.ok() and str(s["kind"]) != MOVE:   # (a group's moves may make room for each other)
@@ -188,8 +195,8 @@ func _back(step: Dictionary) -> void:
 		STORE:   # (out again as it was: no take-out counted, its timers as they were)
 			game.storage.place_from_storage(game.storage.index_of_uid(int(step["uid"])), int(step["row"]),
 				int(step["col"]), int(step["turn"]), true)
-		TAKE_OUT:
-			game.storage.store_object(int(step["uid"]), true)
+		TAKE_OUT:   # (back in the Barn exactly as it lay there)
+			game.storage.put_back(int(step["uid"]), step["kept"])
 
 
 func _push(step: Dictionary) -> void:
@@ -204,9 +211,18 @@ func _push(step: Dictionary) -> void:
 	changed.emit()
 
 
+## Something Undo does not take back but that changes what stands where (an arch swapped into a run, a thing
+## dropped into a home): nothing before it is taken back either, so Undo never steps past what the player saw.
+func wall() -> void:
+	_wall()
+
+
 ## A purchase or a sale: nothing before it is taken back (only the last wall is kept: one is enough).
 func _wall() -> void:
-	if _undoing or _grouping > 0:
+	if _undoing:
+		return
+	if _grouping > 0:
+		_wall_waits = true
 		return
 	journal.clear()
 	journal.append({"kind": WALL})

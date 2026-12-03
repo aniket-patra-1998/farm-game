@@ -544,7 +544,7 @@
         },
         "light": {
           "type": "map",
-          "doc": "The light it throws on the ground at night (LightPools): {\"fire\": true for a fire's warm, wavering light, \"pools\": [[dx, dz, across], ...] from its footprint's middle, in tiles, turned with it}. Anything with a flame or a lamp has one (a test checks)."
+          "doc": "The light it throws on the ground at night (LightPools): {\"fire\": true for a fire's warm, wavering light, \"pools\": [[dx, dz, across, (how high the flame is)], ...] from its footprint's middle, in tiles, turned with it; \"ground\": false when the model draws its own pools and only what is near is lit}. Anything with a flame or a lamp has one (a test checks)."
         },
         "like": {
           "type": "string",
