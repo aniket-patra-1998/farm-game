@@ -10,9 +10,9 @@ extends RefCounted
 const STEPS := {
 	1: "v1_to_v2",   # 2: FarmVille footprints. Objects keep their saved tiles; Game.settle_objects fixes shapes on load.
 	2: "v2_to_v3",   # 3: FarmVille's XP table and mastery counts. XP and mastery points are moved onto the new
-					 #    tables so no level or star is lost and the way to the next keeps its share (rescaled).
+					#     tables so no level or star is lost and the way to the next keeps its share (rescaled).
 	3: "v3_to_v4",   # 4: FarmVille's sizes for the animal homes. A home's size is moved to the new size that
-					 #    holds what it held, so nobody loses room or animals and nobody pays twice.
+					#     holds what it held, so nobody loses room or animals and nobody pays twice.
 }
 
 ## Where each of an animal home's two old sizes went when the homes got FarmVille's sizes (the v3 -> v4 step): the
