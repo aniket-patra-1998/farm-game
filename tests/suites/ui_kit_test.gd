@@ -413,3 +413,92 @@ func test_553_money_glows_gold_and_news_glows_blue_white() -> void:
 	HudSide._glow(b, false)
 	_check(not icon.fresh, "and stops when nothing does")
 	b.queue_free()
+
+
+## The interface's look (docs/UI.md "Barnlight", the owner's picks of 3 Dec): every box is the page in a dusk
+## frame with a gold line inside it, and keeps the size it had.
+func test_697_a_box_is_a_page_in_a_dusk_frame_with_a_gold_line() -> void:
+	var box := PanelContainer.new()
+	add_child(box)
+	UiKit.paper(box, 20.0)
+	var look := box.get_theme_stylebox("panel") as StyleBoxFlat
+	_check(look.border_color.is_equal_approx(UiTheme.color("frame")) and look.border_width_top > 0, "the frame is dusk blue")
+	_eq(look.content_margin_left, 20.0, "the frame is counted in the margin: a box keeps its size")
+	_check(UiKit.paper_box(2.0).content_margin_left >= UiTheme.size("frame_border") + UiTheme.size("frame_line"),
+		"and nothing ever stands on the frame's own line")
+	var line := box.get_meta(FrameLine.META) as FrameLine
+	_check(line != null and box.get_child_count() == 0, "the line is the box's own, not one of what it holds")
+	UiKit.paper(box, 20.0)
+	_check(box.get_meta(FrameLine.META) == line and box.get_child_count(true) == 1, "given again: still one line")
+	box.size = Vector2(300, 200)
+	await get_tree().process_frame
+	_check(line.position.is_equal_approx(Vector2(150, 100)), "the line follows its box (%s)" % line.position)
+	_check(float((line.material as ShaderMaterial).get_shader_parameter("travels")) == 1.0, "a glint travels round it")
+	UiKit.paper(box, 20.0, false)
+	_check(float((line.material as ShaderMaterial).get_shader_parameter("travels")) == 0.0,
+		"but not on a box that stays up over the farm")
+	box.free()
+
+
+## The main button: lantern gold with ink words that read (no white on gold, no hard dark line under it).
+func test_698_the_main_button_is_gold_with_ink_words() -> void:
+	var b := UiKit.primary(Button.new())
+	var face := (b.get_theme_stylebox("normal") as StyleBoxFlat).bg_color
+	_check(face.is_equal_approx(UiTheme.color("primary_face")), "gold")
+	_check(_contrast(b.get_theme_color("font_color"), face) >= 4.5,
+		"its words read on it (%.1f)" % _contrast(b.get_theme_color("font_color"), face))
+	var shadow := (b.get_theme_stylebox("normal") as StyleBoxFlat).shadow_color
+	_check(shadow.a < 0.5 and _contrast(shadow, face) < 3.0, "its shadow is soft and warm, not a dark line")
+	b.free()
+
+
+## The strip of sky on a panel and a pop-up: one a box, across its top or down its side, the sun or the moon
+## where the hour puts it, still on the low quality level.
+func test_699_the_sky_strip_follows_the_farms_hour() -> void:
+	_check(absf(SkyBand.orb_at((DayCycle.SUNRISE + DayCycle.SUNSET) / 2.0) - 0.5) < 0.01, "the sun is half way at midday")
+	_check(SkyBand.orb_at(DayCycle.SUNRISE + 0.5) < SkyBand.orb_at(DayCycle.SUNSET - 0.5), "and crosses left to right")
+	_check(SkyBand.orb_at(DayCycle.SUNSET + 1.0) < 0.5 and SkyBand.orb_at(DayCycle.SUNSET + 1.0) >= 0.0,
+		"after sunset the moon starts across")
+	var box := PanelContainer.new()
+	add_child(box)
+	UiKit.paper(box, 20.0)
+	var band := SkyBand.add_to(box, UiKit.PAPER_RADIUS, func() -> float: return 60.0)
+	_check(SkyBand.add_to(box, UiKit.PAPER_RADIUS, func() -> float: return 60.0) == band, "one strip a box")
+	_check(box.get_child(0, true) == band, "under the frame's line")
+	box.size = Vector2(400, 300)
+	await get_tree().process_frame
+	var m := band.material as ShaderMaterial
+	var b := UiTheme.size("frame_border")
+	_check((m.get_shader_parameter("size") as Vector2).is_equal_approx(Vector2(400 - 2 * b, 60 - b)),
+		"across the top, inside the frame (%s)" % m.get_shader_parameter("size"))
+	SkyBand.add_to(box, UiKit.PAPER_RADIUS, func() -> float: return 120.0, true)
+	_check((m.get_shader_parameter("size") as Vector2).is_equal_approx(Vector2(120 - b, 300 - 2 * b)),
+		"or down the left side (%s)" % m.get_shader_parameter("size"))
+	var was := Quality.level()
+	Quality._level = SkyBand.LOW   # (the level in use, not the player's kept choice)
+	band.look()
+	_check(float(m.get_shader_parameter("still")) == 1.0, "nothing moves in it on the low quality level")
+	Quality._level = was
+	band.look()
+	_check(float(m.get_shader_parameter("still")) == (1.0 if was == SkyBand.LOW else 0.0), "and it moves again above it")
+	box.free()
+
+
+## The loading screen's tips: every one LoadingCover can pick has its words.
+func test_700_every_loading_tip_has_its_words() -> void:
+	for k in LoadingCover.TIPS:
+		var key := "LOADING_TIP_%d" % (k + 1)
+		_check(tr(key) != key and tr(key).length() > 10, "%s has its words" % key)
+	var past := "LOADING_TIP_%d" % (LoadingCover.TIPS + 1)
+	_check(tr(past) == past, "and there are no more than TIPS")
+
+
+## How far apart two colours are to the eye (WCAG's ratio, 1 to 21).
+func _contrast(a: Color, b: Color) -> float:
+	var la := 0.2126 * _linear(a.r) + 0.7152 * _linear(a.g) + 0.0722 * _linear(a.b)
+	var lb := 0.2126 * _linear(b.r) + 0.7152 * _linear(b.g) + 0.0722 * _linear(b.b)
+	return (maxf(la, lb) + 0.05) / (minf(la, lb) + 0.05)
+
+
+func _linear(v: float) -> float:
+	return v / 12.92 if v <= 0.03928 else pow((v + 0.055) / 1.055, 2.4)

@@ -6,9 +6,10 @@ where it is (HudMarket.card_face / price_of, BuildingSystem.can_buy / price_of, 
 the one path it is today (FarmHud.place_requested -> placing; gems through the same).
 
 ## Shape
-- **Frame:** a market stall: a red-and-cream striped awning with scalloped edge across the top, a dark wood
-  sign carrying the page's title (Market, Animals...), wood posts down the sides, the paper body between them.
-  Coins and gems at the top of the body. Close at the sign's right; a back arrow on category pages.
+- **Frame:** one of the interface's boxes taking the screen (docs/UI.md "Barnlight"): the page in its dusk
+  frame, and across the top the strip of the farm's sky with the page's title (Market, Animals...), the coins and
+  gems on paper plates, the search and Close. The stall's awning, wood sign and posts of 2 Dec gave way to it
+  (the owner, 3 Dec: "Sky header", asked which of the two the Market should keep). A back chip on category pages.
 - **Front page:** eight category tiles in two rows (Seeds, Trees, Animals, Buildings, Decorations, Vehicles,
   Limited, Gems): each its picture large on a soft lit stage, its name, a line ("12 you can buy"), and a red
   badge for things unlocked since the Market was last opened. Shortcuts (the gem meter's +, a goal's Go, the
