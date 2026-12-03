@@ -1,0 +1,91 @@
+name: Trimmed engine
+
+# Builds Godot's Android release template with only what the game uses (tools/engine_flags.txt) and keeps it on the
+# "Trimmed engine" release as godot-lib.template_release-<version>-<flags hash>.aar. The phone build (apk.yml) puts it
+# in place of the stock one for the release exports (the Play bundle, the player APKs) when one matches; otherwise it
+# keeps the stock engine. Built again only when the flags or the Godot version change (about an hour).
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - tools/engine_flags.txt
+      - .github/workflows/engine.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: engine
+  cancel-in-progress: false
+
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      GODOT_VERSION: 4.7.2
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Is this engine built already?
+        id: want
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          hash=$(grep -v '^#' tools/engine_flags.txt | sha256sum | cut -c1-8)
+          name="godot-lib.template_release-${GODOT_VERSION}-${hash}.aar"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          if gh release view engine-template --json assets --jq '.assets[].name' 2>/dev/null | grep -qx "$name"; then
+            echo "Already built: $name"; echo "build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-java@v4
+        if: steps.want.outputs.build == 'true'
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Get Godot's source and its Android NDK
+        if: steps.want.outputs.build == 'true'
+        run: |
+          git clone -q --depth 1 --branch "${GODOT_VERSION}-stable" https://github.com/godotengine/godot godot-src
+          pip install -q scons
+          ndk=$(python3 -c "import re;print(re.search(r'def get_ndk_version\(\):\s*return \"([^\"]+)\"', open('godot-src/platform/android/detect.py').read()).group(1))")
+          echo "NDK $ndk"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$ndk" > /dev/null
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+
+      - name: Build the engine for 64-bit and 32-bit phones
+        if: steps.want.outputs.build == 'true'
+        run: |
+          flags=$(grep -v '^#' tools/engine_flags.txt | tr '\n' ' ')
+          cd godot-src
+          for arch in arm64 arm32; do
+            scons -j"$(nproc)" platform=android target=template_release arch=$arch $flags > "../scons-$arch.log" 2>&1 \
+              || { tail -40 "../scons-$arch.log"; exit 1; }
+            grep -iE "unknown|warning: .*variable" "../scons-$arch.log" | head -5 || true
+          done
+          ls -l platform/android/java/lib/libs/release/*/
+
+      - name: Package it as the Android library
+        if: steps.want.outputs.build == 'true'
+        run: |
+          cd godot-src/platform/android/java
+          ./gradlew --no-daemon -q :lib:assembleTemplateRelease
+          aar=$(find lib/build/outputs/aar -name "godot-lib.template_release.aar" | head -1)
+          test -s "$aar"
+          cp "$aar" "$GITHUB_WORKSPACE/${{ steps.want.outputs.name }}"
+          unzip -l "$aar" | grep "\.so"
+
+      - name: Keep it on the "Trimmed engine" release
+        if: steps.want.outputs.build == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view engine-template > /dev/null 2>&1 \
+            || gh release create engine-template --title "Trimmed engine" --prerelease \
+              --notes "Godot's Android release template built with tools/engine_flags.txt (engine.yml)."
+          gh release upload engine-template "${{ steps.want.outputs.name }}" --clobber
+          echo "Built ${{ steps.want.outputs.name }}" >> "$GITHUB_STEP_SUMMARY"

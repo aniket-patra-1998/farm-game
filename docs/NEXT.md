@@ -6,6 +6,14 @@ numbers, what is not done. When this file passes about 300 lines, move its oldes
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
 
+
+## The trimmed engine (4 Dec, branch engine-trim; design step 4)
+- `.github/workflows/engine.yml` builds Godot 4.7.2's Android release template from source with
+  `tools/engine_flags.txt` (size_extra, LTO, no XR, navigation, physics, networking, CSG, GridMap, video, glTF,
+  advanced text server, unused image formats) and keeps the library on the "Trimmed engine" release, named by the
+  flags' hash. apk.yml swaps it in for the release exports (Play bundle, player APKs) when one matches; the debug and
+  benchmark APKs keep the stock engine. The emulator start check (apk.yml `start-check`) is what says it still opens.
+- If the player APK doesn't start with it: take the flag that broke it out of engine_flags.txt (a push builds again).
 ## Checks that check: the precheck's lint and a clock-bound test (4 Dec, branch check-fixes)
 - Of the last 29 Tests runs, 9 were red. 4 were lint that the local precheck can't see (CI has gdlint, the machine
   here doesn't): mixed tabs and spaces (3), a class variable not in snake_case (1). The precheck's stand-in for gdlint

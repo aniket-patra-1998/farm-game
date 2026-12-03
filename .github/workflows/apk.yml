@@ -107,6 +107,18 @@ jobs:
           unzip -q "$tpl/android_source.zip" -d android/build
           echo "${GODOT_VERSION}.stable" > android/.build_version
           touch android/build/.gdignore
+          # The trimmed engine (engine.yml, tools/engine_flags.txt) for the release exports, when one is built for
+          # these flags and this Godot; otherwise the stock one. The debug exports keep the stock engine.
+          hash=$(grep -v '^#' tools/engine_flags.txt | sha256sum | cut -c1-8)
+          trimmed="godot-lib.template_release-${GODOT_VERSION}-${hash}.aar"
+          if GH_TOKEN="${{ github.token }}" gh release download engine-template -p "$trimmed" -D build-engine 2>/dev/null \
+              && ls android/build/libs/release/godot-lib.template_release.aar > /dev/null; then
+            cp "build-engine/$trimmed" android/build/libs/release/godot-lib.template_release.aar
+            echo "Release exports use the trimmed engine $trimmed" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Release exports use the stock engine (no $trimmed yet)"
+          fi
+          rm -rf build-engine
           # Every configuration change handled in place (docs/CRASHES.md): Android otherwise destroys and remakes the
           # game's activity on a change Godot's manifest does not list (a SIM's network code, the language, the font
           # size, a keyboard...), and Godot cannot make its Vulkan surface again on the remade one: the game dies.
