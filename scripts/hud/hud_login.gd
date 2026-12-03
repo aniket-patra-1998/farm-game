@@ -76,6 +76,7 @@ func _init(owner: FarmHud) -> void:
 	(title.get_meta("label") as Label).add_theme_font_size_override("font_size", UiTheme.text_px("font_moment"))
 	(title.get_meta("label") as Label).add_theme_color_override("font_color", UiTheme.color("accent_text"))
 	col.add_child(title)
+	SkyBand.under(_card, title)   # (the farm's sky behind its title, as every panel has it: docs/UI.md)
 	var says := BookPanel.text(tr("LOGIN_SAYS"), UiTheme.BODY, BookPanel.SOFT)
 	says.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(says)
@@ -150,7 +151,10 @@ func view() -> void:
 func open() -> void:
 	if not Game.daily.gift_waiting or is_open():
 		return
-	if Game.modal_open or hud.reading():   # (one thing at a time as the game opens: the away card first)
+	if Game.modal_open or hud.reading() or not farm_quiet(get_tree()):
+		# One thing at a time as the game opens: the away card first, and never while the farm is still being
+		# built (its loading cover up, its models still arriving): the board's own motion then has the frames to
+		# itself and stays smooth (owner, 3 Dec: it lagged because it opened while the farm loaded).
 		get_tree().create_timer(HudMoments.WAIT).timeout.connect(open)
 		return
 	_fill()
@@ -158,6 +162,17 @@ func open() -> void:
 	_dim.visible = true
 	UiFx.open(_dim, _card, null, true)
 	Feedback.moment("level_up_soft")
+
+
+## Whether the farm is up and still: no loading cover, every farm's models built (Objects3D.settled), so a board
+## opened now animates on frames of its own.
+static func farm_quiet(tree: SceneTree) -> bool:
+	if tree == null or LoadingCover.covering > 0:
+		return false
+	for o: Objects3D in tree.get_nodes_in_group(Objects3D.GROUP):
+		if not o.settled():
+			return false
+	return true
 
 
 func _fill() -> void:
@@ -297,8 +312,14 @@ func claim(doubled := false) -> void:
 		t.tween_property(tick, "modulate:a", 1.0, STAMP_TIME * 0.5)
 		if fly.is_valid():
 			fly.call(face.get_global_rect().get_center(), int(got.get("coins", 0)), 0)
-	var bar := create_tween()
-	bar.tween_method(_set_vip, Game.vip.points - int(got.get("vip", 0)), Game.vip.points, CLOSE_AFTER * 0.8)
+	# The bar fills to the new points; only its value moves (its words are set once, at the end), so the board is
+	# not laid out again every frame of the fill.
+	var to := Game.vip.points
+	_set_vip(to)
+	var filled := _vip_bar.value
+	_vip_bar.value = minf(to - int(got.get("vip", 0)), filled)
+	create_tween().tween_property(_vip_bar, "value", filled, CLOSE_AFTER * 0.8).set_trans(Tween.TRANS_CUBIC) \
+		.set_ease(Tween.EASE_OUT)
 	Feedback.moment("collect")
 	get_tree().create_timer(CLOSE_AFTER).timeout.connect(func() -> void:
 		Game.modal_open = false

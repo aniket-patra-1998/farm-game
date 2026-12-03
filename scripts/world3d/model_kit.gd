@@ -26,6 +26,7 @@ const LIVE_SHADE := "kit_shade"
 const LIVE_WATER := "kit_water"
 const LIVE_POND := "kit_pond"
 const LIVE_SHINE := "kit_shine"
+const LIVE_FIRE_GLOW := "kit_fire_glow"
 const LIVE_FRAME := "kit_frame"
 const LIVE_YARD := "kit_yard"
 const SHADE_STRENGTH := 0.5   # how dark the soft shade round a building's foot is at its middle
@@ -60,6 +61,12 @@ const KEEP := &"keep_unbaked"  # meta on a part that moves on its own: bake leav
 ## Tessellation: enough to read round at farm zoom on a phone, no more (each ball is ~170 triangles,
 ## each cylinder ~48, before the shadow pass draws them again).
 const GLASS_GLOW := 3.4      # how bright lit windows are at night (emission energy at full dark)
+const GOLD_SHINE := 1.0   # paint's shine at its very top is gold (no other paint shines past 0.9: finish_gold)
+const GLOW_SHADER := "res://shaders/glow3d.gdshader"   # the pools of light on the ground (windows, lamps, fire)
+const GOLD := Color("#e2b23a")        # gold, when a part names no shade of its own
+const FIRE_POOL := Color(1.0, 0.56, 0.22)
+const FIRE_FALLOFF := 1.15  # a fire's light fades slower than a window's (its middle is under its own stones)..
+const FIRE_GAIN := 1.35     # ..and burns brighter   # the light a fire throws on the ground (a window's is yellower)
 const NIGHT_LAYER := 1 << 10   # the render layer of the light pools windows and lamps throw: looked at only at night
 const POOLS_FROM := 0.01       # how dark it is before a pool of light is worth drawing
 const GLOW_LIFT := 0.02      # a pool of light lies this far above the ground
@@ -366,6 +373,7 @@ static func pools_show(glow: float) -> bool:
 static func set_window_glow(glow: float) -> void:
 	glass().emission_energy_multiplier = glow * GLASS_GLOW
 	glow_material().set_shader_parameter("strength", glow)
+	fire_glow_material().set_shader_parameter("strength", glow)
 	ShaderGlobals.set_value(&"dark", glow)  # butterflies and fireflies read it too
 
 
@@ -397,6 +405,8 @@ static func file_name_of(mat: Material) -> String:
 		return LIVE_POND
 	if mat == shine_material():
 		return LIVE_SHINE
+	if mat == fire_glow_material():
+		return LIVE_FIRE_GLOW
 	if mat == frame_material():
 		return LIVE_FRAME
 	if mat == yard_material():
@@ -424,7 +434,8 @@ static func adopt(node: Node) -> void:
 				frame_material()]
 		if live:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if mi.mesh != null and mi.mesh.get_surface_count() > 0 and mi.get_active_material(0) == glow_material():
+		if mi.mesh != null and mi.mesh.get_surface_count() > 0 and mi.get_active_material(0) in [glow_material(),
+				fire_glow_material()]:
 			mi.layers = NIGHT_LAYER
 	for c in node.get_children():
 		adopt(c)
@@ -478,15 +489,38 @@ static func to_shine(node: Node3D) -> void:
 static func glow_material() -> ShaderMaterial:
 	if not _materials.has("glow"):
 		var m := ShaderMaterial.new()
-		m.shader = load("res://shaders/glow3d.gdshader")
+		m.shader = load(GLOW_SHADER)
 		m.resource_name = LIVE_GLOW
 		_materials["glow"] = m
 	return _materials["glow"]
 
 
+## The pools of light a fire throws (a bonfire, a torch): the windows' pools, warmer and wavering as flames do
+## (shaders/glow3d `flicker`). Shared; its strength follows the night with theirs (set_window_glow).
+static func fire_glow_material() -> ShaderMaterial:
+	if not _materials.has("fire_glow"):
+		var m := ShaderMaterial.new()
+		m.shader = load(GLOW_SHADER)
+		m.set_shader_parameter("tint", FIRE_POOL)
+		m.set_shader_parameter("flicker", 1.0)
+		m.set_shader_parameter("falloff", FIRE_FALLOFF)
+		m.set_shader_parameter("gain", FIRE_GAIN)
+		m.resource_name = LIVE_FIRE_GLOW
+		_materials["fire_glow"] = m
+	return _materials["fire_glow"]
+
+
+## Polished gold: a trim, a band, a ball or a crest (owner, 3 Dec: gold went dull at night like paint). Paint at
+## the top of the shine scale (GOLD_SHINE), which the painted shaders draw as metal: a bright edge where it turns
+## from the eye, a sweeping gleam, and a warm lustre of its own at night that reads from across the farm
+## (finish.gdshaderinc `finish_gold`). As paint, it merges with the rest of a model: no draw of its own.
+static func gold(col := GOLD) -> ShaderMaterial:
+	return paint(col, GOLD_SHINE)
+
+
 ## Pools of warm light on the ground, each [where its middle is (x, z), how big across], as one mesh. Left out
-## of the bake (it is drawn blended and shares nothing), casts no shadow.
-static func glow_pools(parent: Node3D, pools: Array) -> MeshInstance3D:
+## of the bake (it is drawn blended and shares nothing), casts no shadow. `fire`: a fire's wavering pool.
+static func glow_pools(parent: Node3D, pools: Array, fire := false) -> MeshInstance3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for pool: Array in pools:
@@ -499,7 +533,7 @@ static func glow_pools(parent: Node3D, pools: Array) -> MeshInstance3D:
 			st.add_vertex(Vector3(at.x + corners[k].x * half.x, 0, at.z + corners[k].y * half.y))
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
-	mi.material_override = glow_material()
+	mi.material_override = fire_glow_material() if fire else glow_material()
 	mi.layers = NIGHT_LAYER
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.position = Vector3(0, GLOW_LIFT, 0)
@@ -898,6 +932,12 @@ static func _ridge_cap(parent: Node3D, a: Vector3, b: Vector3, mat: Material) ->
 # ---------------------------------------------------------------- merging
 
 
+## The kit's own shared material that `m` (read from a file or a kept model) stands for, by the name it was saved
+## under; `m` itself when it stands for none.
+static func live(m: Material) -> Material:
+	return _live(m)
+
+
 static func _live(m: Material) -> Material:
 	if m == null:
 		return m
@@ -914,6 +954,8 @@ static func _live(m: Material) -> Material:
 			return pond_water()
 		LIVE_SHINE:
 			return shine_material()
+		LIVE_FIRE_GLOW:
+			return fire_glow_material()
 		LIVE_FRAME:
 			return frame_material()
 		LIVE_YARD:

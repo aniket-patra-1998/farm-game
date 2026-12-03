@@ -87,53 +87,9 @@ func build_barn_repair(content: VBoxContainer) -> void:
 
 ## The Barn's VIP page (docs/VIP.md): the level, the points to the next, whether VIP is active and for how long,
 ## what it multiplies by, the buttons to buy time and points, and the chances as they stand.
+## The Rewards page (VipPage: the hero card, the perks, the levels, the ways to get points).
 func build_vip(content: VBoxContainer) -> void:
-	var vip := Game.vip
-	var at := vip.level()
-	content.add_child(BookPanel.heading(tr("VIP_HEADING") % [at, vip.max_level()]))
-	content.add_child(BookPanel.info(tr("VIP_WHAT"), tr("VIP_WHAT_INFO"), UiTheme.HEADING, BookPanel.SOFT))
-	var next := vip.next_level_points()
-	content.add_child(BookPanel.text(tr("VIP_POINTS_TOP") % vip.points if next < 0
-		else tr("VIP_POINTS_NEXT") % [vip.points, next, at + 1], UiTheme.HEADING))
-	content.add_child(BookPanel.text(tr("VIP_STREAK_LINE") % vip.streak_points(Balance.i("vip.streak_days")),
-		UiTheme.HEADING, BookPanel.SOFT))
-	if at <= 0:
-		content.add_child(BookPanel.text(tr("VIP_NONE_YET"), UiTheme.HEADING, BookPanel.SOFT))
-	else:
-		var top_boost := lerpf(1.0, Balance.f("vip.top_boost"), float(at) / vip.max_level())
-		if vip.active():
-			content.add_child(BookPanel.text(tr("VIP_ACTIVE_FOR") % FarmGrid.format_duration(vip.seconds_left()),
-				UiTheme.HEADING, BookPanel.GOOD))
-			content.add_child(BookPanel.text(tr("VIP_BOOST_NOW") % vip.boost(), UiTheme.HEADING))
-		else:
-			content.add_child(BookPanel.text(tr("VIP_LAPSED"), UiTheme.HEADING))
-			content.add_child(BookPanel.text(tr("VIP_BOOST_WHEN_ACTIVE") % top_boost, UiTheme.HEADING, BookPanel.SOFT))
-		var week := hud.panel_button(tr("VIP_BUY_WEEK") % [Balance.i("vip.week_days"), vip.week_cost()])
-		week.disabled = Game.gems < vip.week_cost()
-		week.pressed.connect(func() -> void:
-			Game.vip.buy_week()
-			hud.refresh_panels())
-		content.add_child(week)
-	if next >= 0:
-		var pack := Balance.i("vip.points_per_gem") * VIP_PACK_GEMS
-		var some := hud.panel_button(tr("VIP_BUY_POINTS") % [pack, VIP_PACK_GEMS])
-		some.disabled = Game.gems < VIP_PACK_GEMS
-		some.pressed.connect(func() -> void:
-			Game.vip.buy_points(VIP_PACK_GEMS)
-			hud.refresh_panels())
-		content.add_child(some)
-		var whole := hud.panel_button(tr("VIP_BUY_LEVEL") % vip.gems_to_next_level())
-		whole.disabled = Game.gems < vip.gems_to_next_level()
-		whole.pressed.connect(func() -> void:
-			Game.vip.buy_points(Game.vip.gems_to_next_level())
-			hud.refresh_panels())
-		content.add_child(whole)
-	# The chances as they stand, with VIP and without (gems can raise them: they are shown).
-	content.add_child(BookPanel.text(tr("VIP_ODDS_HEADING"), UiTheme.HEADING, BookPanel.SOFT))
-	for odd: Array in VIP_ODDS:
-		var base := Balance.f(str(odd[1]))
-		content.add_child(BookPanel.text(tr("VIP_ODDS_ROW") % [tr(str(odd[0])), vip.chance(base) * 100.0, base * 100.0],
-			UiTheme.HEADING, BookPanel.SOFT))
+	VipPage.build(content, hud, VIP_ODDS)
 
 
 func build_barn_storage(content: VBoxContainer) -> void:

@@ -7,6 +7,8 @@ extends Node
 ## --hour=<h> shows another local hour than noon (6 dawn, 18.5 dusk, 22 night).
 ## --weather=<state> holds the weather (clear, rain, storm...) so two hours differ only by the day's light.
 ## --views=<a,b,...> takes only the named pictures (views and panels alike), e.g. --views=all,trees_animals.
+## Panels also: pass_panel (Goals' Farm Pass), rewards_panel (the Hub's Rewards), login_panel (the daily login).
+## --bare takes the farm views without the interface over them.
 ## Needs a renderer:
 ##   xvfb-run godot --rendering-method gl_compatibility --path . res://tools/look_shot.tscn -- --out=/tmp/before
 ## tools/look_compare.py joins two such folders side by side.
@@ -26,6 +28,7 @@ func _ready() -> void:
 	var hour := NOON
 	var weather := ""
 	var only := PackedStringArray()   # the pictures to take (empty: every one)
+	var bare := false
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			out = a.substr(6)
@@ -35,6 +38,8 @@ func _ready() -> void:
 			weather = a.substr(10)
 		elif a.begins_with("--views="):   # only these pictures, e.g. all,buildings,seeds_panel
 			only = a.substr(8).split(",", false)
+		elif a == "--bare":   # the farm views without the interface over them (cards, the guide, the bars)
+			bare = true
 		elif a.begins_with("--quality="):   # low, mid or high (default: this computer's choice)
 			level = a.substr(10)
 		elif a.begins_with("--view="):   # one more view, name:row:col:zoom (e.g. a close-up of animals)
@@ -85,6 +90,7 @@ func _ready() -> void:
 	if not barn.is_empty():
 		views.append(["barn_broken", int(barn["row"]) + 1, int(barn["col"]) + 1, 1.8])
 	views = views.filter(func(v: Array) -> bool: return only.is_empty() or only.has(str(v[0])))
+	(main.get("hud") as FarmHud).visible = not bare
 	for v: Array in views:
 		if str(v[0]) == "barn_broken":   # the starter Barn as it is before it is repaired
 			barn["broken"] = true
@@ -95,6 +101,7 @@ func _ready() -> void:
 		get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path(out + "/" + str(v[0]) + ".png"))
 	if not barn.is_empty():
 		barn.erase("broken")   # (the showcase's Barn is repaired; the shot only borrowed the broken look)
+	(main.get("hud") as FarmHud).visible = true
 	# Panels: the fullest home, and a crafting building.
 	var hud := main.get("hud") as FarmHud
 	var homes := Game.objects.filter(func(o: Dictionary) -> bool: return Game.is_home(o))
@@ -113,7 +120,10 @@ func _ready() -> void:
 			["collections_panel", hud.show_collections],
 			["ribbons_panel", hud.show_ribbons], ["inbox_panel", hud.show_inbox],
 			["goals_panel", func() -> void: hud.show_goals(HudGoals.tab_of("daily:0"))],
-			["goals_story", func() -> void: hud.show_goals(0)]]:
+			["goals_story", func() -> void: hud.show_goals(0)],
+			["pass_panel", func() -> void: hud.show_goals(HudGoals.PASS_TAB)],
+			["rewards_panel", func() -> void: hud.hub.open("rewards")],
+			["login_panel", func() -> void: hud.login.view()]]:
 		if not (only.is_empty() or only.has(str(p[0]))):
 			continue
 		(p[1] as Callable).call()
@@ -121,6 +131,9 @@ func _ready() -> void:
 			await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path(out + "/" + str(p[0]) + ".png"))
 		hud.book.close_panel()
+		hud.close_panels()
+		if hud.login.is_open():
+			hud.login.back()
 		if hud.stall_up():   # (the Market is not the book: left open it covered every later picture)
 			hud.stall().close()
 			for k in 20:

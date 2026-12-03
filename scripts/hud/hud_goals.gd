@@ -14,7 +14,6 @@ const RING_INSET := 0.04         # the ring's way in from the face's edge, as a 
 const TABS := [["chain", "GOALS_STORY"], ["daily", "GOALS_TODAY"], ["weekly", "GOALS_WEEK"], ["pass", "GOALS_PASS"]]
 const PASS_TAB := 3   # the Farm Pass tab (TABS)
 const TIER_WORDS := {"easy": "GOAL_TIER_EASY", "medium": "GOAL_TIER_MEDIUM", "hard": "GOAL_TIER_HARD"}
-const CLAIMED_FADE := 0.55      # a pass tier already claimed, faded behind its tick
 const PASS_TILE := 72.0          # a pass tier's reward tile (px)
 const PASS_ICONS := {"box": "gift", "gems": "gem", "coins": "coin", "fertilizer": "fertilizer", "unwither": "unwither"}
 const DAILY_ICON := "calendar"
@@ -175,8 +174,7 @@ static func _to_midnight() -> int:
 	return 86400 - (int(t["hour"]) * 3600 + int(t["minute"]) * 60 + int(t["second"]))
 
 
-## The Pass tab (FarmPass): the month's theme, the tier reached and the points to the next, the premium track's
-## state, and the tiers in a row to scroll, the free reward above, the premium below, each claimed with a tap.
+## The Pass tab (FarmPass, drawn by PassTrack): a closed pass says when it opens.
 func build_pass(content: VBoxContainer) -> void:
 	var fp := Game.farm_pass
 	fp.turn()
@@ -184,79 +182,7 @@ func build_pass(content: VBoxContainer) -> void:
 		content.add_child(BookPanel.info(tr("PASS_LOCKED") % int(fp.data.get("level", 1)), tr("GOALS_NONE_INFO"),
 			UiTheme.BODY, BookPanel.SOFT))
 		return
-	var head := BookPanel.text(UiTheme.tidy(tr("PASS_HEAD") % [tr(str(fp.theme().get("name", "PASS_THEME_HARVEST"))),
-		fp.reached(), fp.tiers(), FarmPass.days_left()]), UiTheme.HEADING)
-	content.add_child(head)
-	content.add_child(BookPanel.text(UiTheme.tidy(tr("PASS_POINTS") % [fp.points % fp.tier_points(),
-		fp.tier_points()]), UiTheme.BODY, BookPanel.SOFT))
-	content.add_child(UiKit.thin_bar(fp.points % fp.tier_points(), fp.tier_points()))
-	if not fp.premium:
-		var buy := UiKit.primary(Button.new())
-		buy.text = UiTheme.tidy(tr("PASS_UNLOCK") % int(fp.data.get("premium_gems", 0)))
-		buy.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		buy.disabled = Game.gems < int(fp.data.get("premium_gems", 0))
-		buy.pressed.connect(func() -> void:
-			if fp.buy_premium():
-				Feedback.moment("level_up_soft")
-				hud.refresh_panels())
-		content.add_child(buy)
-	content.add_child(BookPanel.text(tr("PASS_HOW"), UiTheme.BODY, BookPanel.SOFT))
-	var rows := HFlowContainer.new()   # (the tiers in rows across the page, the sheet scrolling down them)
-	rows.add_theme_constant_override("h_separation", int(UiTheme.size("hud_gap")))
-	rows.add_theme_constant_override("v_separation", int(UiTheme.size("row_gap")))
-	for t in range(1, fp.tiers() + 1):
-		rows.add_child(_tier_column(t))
-	content.add_child(rows)
-
-
-func _tier_column(t: int) -> Control:
-	var fp := Game.farm_pass
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", int(UiTheme.size("hud_gap") * 0.5))
-	var n := BookPanel.text(str(t), UiTheme.HEADING, BookPanel.INK if t <= fp.reached() else BookPanel.SOFT)
-	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	col.add_child(n)
-	for on_premium: bool in [false, true]:
-		col.add_child(_tier_tile(t, on_premium))
-	return col
-
-
-func _tier_tile(t: int, on_premium: bool) -> Control:
-	var fp := Game.farm_pass
-	var b := Button.new()
-	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2.ONE * PASS_TILE
-	var claimed := (fp.claimed_premium if on_premium else fp.claimed_free).has(t)
-	var ready := fp.can_claim(t, on_premium)
-	var face := UiKit.card_box("count_tile" if t <= fp.reached() else "tile_locked")
-	if ready:
-		face.border_color = UiTheme.color("accent")
-		face.set_border_width_all(3)
-	elif on_premium:
-		face.border_color = UiTheme.color("glow_gold")
-		face.set_border_width_all(2)
-	for st in ["normal", "hover", "pressed", "disabled"]:
-		b.add_theme_stylebox_override(st, face)
-	b.add_child(_tier_face(fp.reward_of(t, on_premium)))
-	if claimed:
-		var tick := BookPanel.text(tr("LOGIN_TICK"), UiTheme.HEADING, UiTheme.color("done"))
-		tick.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		tick.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		tick.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		b.add_child(tick)
-	elif on_premium and not fp.premium:
-		var lock := UiIcon.make("lock", PASS_TILE * 0.32)
-		lock.position = Vector2(PASS_TILE - lock.custom_minimum_size.x - 4, 4)
-		b.add_child(lock)
-	b.modulate = Color(1, 1, 1, CLAIMED_FADE if claimed else (1.0 if t <= fp.reached() or on_premium else 0.75))
-	b.disabled = not ready
-	b.pressed.connect(func() -> void:
-		var got := fp.claim(t, on_premium)
-		if not got.is_empty():
-			Game.tell({"big": t == fp.tiers(), "picture": str(got.get("item", "ui:ribbon")),
-				"title": tr("PASS_TIER") % t, "gains": got})
-			hud.refresh_panels())
-	return b
+	PassTrack.build(content, hud)   # (the hero card and the track: PassTrack)
 
 
 ## A pass tier's face: its reward's picture (an interface icon, or the thing itself) and how many.

@@ -5,6 +5,17 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Night light, gold, panels on the sky, the Pass and Rewards pages, a smooth login (3 Dec, branch polish-night-login)
+- Design: project doc claude/visual-polish-design.md (gophers dropped by the owner). Owner: copy the established
+  pass and VIP layouts; fix the cut clouds (not a redraw); fires light their surroundings; gold readable at night.
+- `LightPools` (scripts/world3d/light_pools.gd) + catalog `light`; `ModelKit.gold` / `finish_gold`; glow3d `flicker`,
+  `falloff`, `gain`; `ModelStore._one_of` relinks the kit's materials by name. Models re-exported (save set aside:
+  the exporter reads the local farm, and the Barn's look follows it).
+- Panels: `SkyBand.under` on every panel and card; sky_band clouds rounded inside the strip. `PassTrack`, `VipPage`.
+- Login: opens only once the farm is built and still (`HudLogin.farm_quiet`); the VIP bar fills by value only.
+- look_shot: `--bare`, and pass_panel, rewards_panel, login_panel. Tests 714-717 (night_light_test).
+- Not done: light on neighbouring objects (only the ground); not seen on a phone.
+
 ## More decorations: colours, arches and borders, stone statues (3 Dec, branch decor-pass; the owner's picks)
 - 43 -> 81 decorations: 24 colours, nine new shapes (three arches, urn, pillar, topiaries, barrel, crates), five
   statues. A catalog line can say `like` (another decoration in its own colour, no code), `set`, `animal`.

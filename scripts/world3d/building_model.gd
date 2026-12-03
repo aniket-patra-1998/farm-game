@@ -1302,7 +1302,7 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 					root,
 					p + Vector3(-0.17, 0.47, -0.15),
 					p + Vector3(0.17, 0.52, 0.15),
-					ModelKit.paint(Color("#c9a24a"))
+					ModelKit.gold(Color("#c9a24a"))
 				)
 				ModelKit.box(root, p + Vector3(-0.05, 0.09, 0.12), p + Vector3(0.05, 0.11, 0.13),
 					ModelKit.paint(DARK))
@@ -1390,7 +1390,7 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 				iron)
 			# The cockerel and its arrow, swinging round with the wind.
 			var vane := Node3D.new()
-			var gold := ModelKit.paint(Color("#c9a24a"), 0.6)
+			var gold := ModelKit.gold(Color("#c9a24a"))
 			ModelKit.box(vane, Vector3(-0.004, 0.025, -0.13), Vector3(0.004, 0.035, 0.13), iron)
 			ModelKit.ball(vane, Vector3(0, 0.07, 0), 0.045, gold, Vector3(0.35, 1.0, 1.6))
 			ModelKit.ball(vane, Vector3(0, 0.11, -0.06), 0.025, gold, Vector3(0.4, 1, 1))
@@ -1471,7 +1471,7 @@ static func _crown_tower(ctx: Dictionary, f: Dictionary) -> void:
 	var spot := BuildingSpec.yard_spot(f, float(ctx["fw"]), float(ctx["fd"]))
 	var hw := float(f.get("w", TOWER_WIDE)) / 2.0
 	var th := float(f.get("h", TOWER_TALL))
-	var gold := ModelKit.paint(GOLD, 0.7)
+	var gold := ModelKit.gold(GOLD)
 	var iron := ModelKit.paint(IRON, 0.3)
 	var animal := str(f.get("animal", ""))
 	var tall := float(f.get("animal_h", VANE_TALL))
@@ -1589,7 +1589,7 @@ static func _signature(ctx: Dictionary, f: Dictionary) -> void:
 			var door := ModelKit.cylinder(root, Vector3.ZERO, r * 0.38, 0.05, wood, -1.0, 14)
 			door.rotation.x = PI / 2.0
 			door.position = at + Vector3(0, r * 0.36, r * 0.88)
-			BuildingDress.bead(root, at + Vector3(r * 0.2, r * 0.36, r * 0.97), r * 0.05, ModelKit.paint(BuildingDress.GOLD))
+			BuildingDress.bead(root, at + Vector3(r * 0.2, r * 0.36, r * 0.97), r * 0.05, ModelKit.gold(BuildingDress.GOLD))
 			var pane := ModelKit.cylinder(root, Vector3.ZERO, r * 0.2, 0.04, ModelKit.glass(), -1.0, 12)
 			pane.rotation.z = PI / 2.0
 			pane.position = at + Vector3(r * 0.88, r * 0.42, 0)

@@ -226,7 +226,7 @@ static func feature(ctx: Dictionary, f: Dictionary) -> bool:
 			# What a maxed building wears: a band of gold round the top of its walls. Its gold star is not part
 			# of its model: one star floats over every such building, drawn for the whole farm at once
 			# (CrownStars). The model only marks where: a part named for the star's size at the top of its roof.
-			var gold := ModelKit.paint(GOLD, 0.8)
+			var gold := ModelKit.gold(GOLD)
 			var w_lo: Vector3 = ctx.get("upper_lo", lo)
 			var w_hi: Vector3 = ctx.get("upper_hi", hi)
 			var band := w_hi.y - BuildingModel.FRIEZE - 0.09

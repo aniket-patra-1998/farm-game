@@ -58,7 +58,11 @@ func _build() -> void:
 	title.add_theme_font_override("font", UiTheme.heavy())
 	title.add_theme_font_size_override("font_size", UiTheme.font(UiTheme.TITLE))
 	title.add_theme_color_override("font_color", UiTheme.color("ink"))
-	col.add_child(title)
+	var plate := UiKit.title_plate()   # (words stand on paper over the sky: docs/UI.md)
+	plate.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	plate.add_child(title)
+	col.add_child(plate)
+	SkyBand.under(box, plate)
 	_word = Label.new()
 	_word.text = UiTheme.tidy(tr("OFFLINE_WHY"))
 	_word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

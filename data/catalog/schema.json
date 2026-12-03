@@ -542,6 +542,10 @@
           "type": "string",
           "doc": "A statue's animal: the catalog animal whose own model stands on the plinth, carved in one stone."
         },
+        "light": {
+          "type": "map",
+          "doc": "The light it throws on the ground at night (LightPools): {\"fire\": true for a fire's warm, wavering light, \"pools\": [[dx, dz, across], ...] from its footprint's middle, in tiles, turned with it}. Anything with a flame or a lamp has one (a test checks)."
+        },
         "like": {
           "type": "string",
           "doc": "The decoration whose model and picture this one is drawn with, in its own colours (a pink hay bale is `like` hay_bale): a new colour is a line here, no code."

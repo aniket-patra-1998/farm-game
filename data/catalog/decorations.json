@@ -294,6 +294,7 @@
         },
         {
           "id": "bonfire",
+          "light": {"fire": true, "pools": [[0, 0, 3.0]]},
           "name": "Bonfire",
           "unlock_level": 4,
           "cost": 400,
@@ -556,6 +557,7 @@
         },
         {
           "id": "lamp_post",
+          "light": {"pools": [[0, 0, 1.7]]},
           "name": "Lamp Post",
           "unlock_level": 8,
           "cost": 900,
@@ -647,6 +649,7 @@
       "variants": [
         {
           "id": "farm_arch",
+          "light": {"pools": [[0, 0.36, 1.0], [0, -0.36, 1.0]]},
           "name": "Ranch Arch",
           "unlock_level": 9,
           "cost": 8000,

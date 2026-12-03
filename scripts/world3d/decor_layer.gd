@@ -183,6 +183,7 @@ func _make_views(pieces: Array, at: Vector3) -> Array:
 			v.material_override = piece["material"]
 		if not piece["shadow"]:
 			v.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		v.layers = int(piece.get("layers", v.layers))   # (a pool of light keeps to the night's layer: ModelKit)
 		add_child(v)
 		out.append(v)
 	return out

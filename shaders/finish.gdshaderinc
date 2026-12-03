@@ -69,6 +69,26 @@ vec3 finish_painted(vec3 col, vec3 at, float number, float above, float reach) {
 	return finish_lean(col, number) * mix(FOOT_DARK, FOOT_LIGHT, smoothstep(0.0, reach, above));
 }
 
+// Gold (ModelKit.gold: paint at the top of the shine scale, `shine` 0..1 as ModelKit.paint gives it): what it
+// glows with besides the light that falls on it, given its colour `col`, how squarely it faces the eye `facing`,
+// where it stands `at` (each piece's gleam on its own beat: `number`) and how dark the night is `night`. A bright
+// rim where it turns away, a narrow gleam sweeping across it now and then, and at night a warm lustre of its own,
+// so it reads as gold, not yellow paint, from across the farm (owner, 3 Dec). Nothing for any other paint.
+const float GOLD_FROM = 0.97;         // a shine at least this is gold (8-bit vertex alpha: 255 is 1.0)
+const float GOLD_RIM = 0.55;          // how bright its rim is
+const float GOLD_LUSTRE = 0.45;       // the share of its colour it glows with at full night
+const float GOLD_GLEAM_EVERY = 5.0;   // seconds between gleams
+vec3 finish_gold(vec3 col, float shine, float facing, vec3 at, float number, float night) {
+	if (shine < GOLD_FROM) {
+		return vec3(0.0);
+	}
+	float rim = pow(1.0 - facing, 3.0);
+	float sweep = fract(dot(at, vec3(0.5, 0.65, 0.5)) - TIME / GOLD_GLEAM_EVERY - number * 7.0);
+	float gleam = smoothstep(0.0, 0.03, sweep) * (1.0 - smoothstep(0.03, 0.07, sweep));
+	vec3 warm = mix(col, vec3(1.0, 0.93, 0.7), 0.35);
+	return warm * (rim * GOLD_RIM + gleam * 0.5) * mix(0.55, 1.0, night) + col * GOLD_LUSTRE * night * (0.75 + 0.25 * rim);
+}
+
 void light() {
 	float facing = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
 	if (LIGHT_IS_DIRECTIONAL) {

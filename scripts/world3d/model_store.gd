@@ -129,6 +129,9 @@ static func _relink(node: Node) -> void:
 
 
 static func _one_of(m: Material) -> Material:
+	var live := ModelKit.live(m)   # (the kit's own shared ones by name: pools of light, gold, glass follow the hour)
+	if live != m:
+		return live
 	var sig := signature(m)
 	if sig == "":
 		return m

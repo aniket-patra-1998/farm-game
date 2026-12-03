@@ -54,7 +54,9 @@ func _init(owner: FarmHud) -> void:
 	head.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
 	var title := BookPanel.text(tr("HUB_TITLE"), UiTheme.TITLE, BookPanel.HEAD)
 	title.autowrap_mode = TextServer.AUTOWRAP_OFF
-	head.add_child(title)
+	var plate := UiKit.title_plate()   # (words stand on paper over the sky: docs/UI.md)
+	plate.add_child(title)
+	head.add_child(plate)
 	_tabs = HBoxContainer.new()
 	_tabs.add_theme_constant_override("separation", int(UiTheme.size("hud_gap") * 0.5))
 	_tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -64,6 +66,7 @@ func _init(owner: FarmHud) -> void:
 	shut.pressed.connect(close)
 	head.add_child(shut)
 	col.add_child(head)
+	SkyBand.under(_box, head)
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	col.add_child(_scroll)
