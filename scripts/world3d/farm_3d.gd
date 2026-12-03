@@ -135,6 +135,10 @@ func _ready() -> void:
 	StartMarks.mark("w_life")   # not-ui
 	add_child(SleepMarks.new())   # (a "z z z" at every sleeping animal's nose)
 	add_child(GopherPops.new())   # (a gopher popped up on a plot, waiting to be caught)
+	add_child(RareSights.new())   # (now and then a light over a pond at night, a wild gopher in the grass)
+	var perches := Perches.new()  # (birds that come down to sit on fences, scarecrows, statues)
+	perches.farm = self
+	add_child(perches)
 	add_child(SurfaceWeather.new())
 	var trails := Trails.new()
 	add_child(trails)
