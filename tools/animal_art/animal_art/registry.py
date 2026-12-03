@@ -7,7 +7,7 @@ from .families.goat import GOATS, goat_t
 from .families.horse import HORSES, horse
 from .families.pig import PIGS, pig
 from .families.sheep import SHEEP, sheep
-from .families.small import bee, rabbit, turtle
+from .families.small import bee, gopher, rabbit, turtle
 
 
 from . import limited
@@ -151,6 +151,16 @@ for _rows, _fn, _baby, _word in ((limited.COWS, cow, _calf, "calf"), (limited.HO
             _y = _baby(_b)
             MADE[limited.baby_name(_n, _word)] = (_made(_fn, _y), _y["rel"])
             LIMITED[limited.baby_name(_n, _word)] = _y
+# The gophers found while farming (data/finds.json; each name is its kind's id there): one template, a coat a kind.
+GOPHERS = {
+    "plain gopher": dict(coat="a58660", pale="e9d6b4"),
+    "brown gopher": dict(coat="7b5233", pale="d9bf98"),
+    "spotted gopher": dict(coat="b8946a", pale="f1e4c8", paint=dict(kind="dots", c2="f1e4c8", seed=4, n=30)),
+    "striped gopher": dict(coat="8a6540", pale="e6d2ae", paint=dict(kind="stripes", c2="4d3320", f=7.0)),
+    "golden gopher": dict(coat="f5c63a", pale="fff0b8", paint=dict(kind="dip", c2="c98a1c")),
+}
+for _n, _b in GOPHERS.items():
+    MADE[_n] = (_made((lambda row: gopher(row["coat"], row["pale"])), _b), 0.22)
 for _n, _b in limited.RABBITS.items():
     MADE[_n] = (_made((lambda row: rabbit(row["coat"], row["pale"])), _b), 0.29)
     LIMITED[_n] = _b
@@ -181,6 +191,7 @@ GAME = {
     "duck": ["duck", "belted duck", "swan", "ugly duckling"],
     "goose": ["goose"],
     "rabbit": ["rabbit"],
+    "gopher": ["plain gopher", "brown gopher", "spotted gopher", "striped gopher", "golden gopher"],
     "turtle": ["turtle"],
     "bee": ["bee"],
 }
@@ -193,7 +204,7 @@ PARKED = sorted(n for n in MADE if n not in _IN_GAME)      # built, but not in t
 
 # How each family sleeps (motion.asleep; the sources are in docs/ANIMAL_SLEEP.md).
 SLEEP = {"cow": "lie", "ox": "lie", "sheep": "lie", "goat": "lie", "dog": "lie", "camelid": "kush", "horse": "stand",
-         "donkey": "stand", "pig": "side", "rabbit": "loaf", "chicken": "roost", "turkey": "roost", "duck": "tuck",
+         "donkey": "stand", "pig": "side", "rabbit": "loaf", "gopher": "loaf", "chicken": "roost", "turkey": "roost", "duck": "tuck",
          "goose": "tuck", "turtle": "shell"}
 
 

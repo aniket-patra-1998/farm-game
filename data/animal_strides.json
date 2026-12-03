@@ -89,6 +89,10 @@
       "file": "cf9752a77dc8b31f",
       "stride": 0.2107163590769614
     },
+    "brown_gopher": {
+      "file": "e14c0da883932495",
+      "stride": 0.11781277435441172
+    },
     "bubblegum_chicken": {
       "file": "15be8e2a0b672bac",
       "stride": 0.11996765050195879
@@ -261,6 +265,10 @@
       "file": "c269e7c117f41971",
       "stride": 0.17838611477805721
     },
+    "golden_gopher": {
+      "file": "b4685c0800e39bd3",
+      "stride": 0.11781277435441172
+    },
     "golden_lamb": {
       "file": "5589c9d6f63e6b71",
       "stride": 0.23024379606208495
@@ -421,6 +429,10 @@
       "file": "e28e7b4428eca3d9",
       "stride": 0.17838611477805721
     },
+    "plain_gopher": {
+      "file": "23d636b5c02d1d5e",
+      "stride": 0.11781277435441172
+    },
     "pony": {
       "file": "967939141111babb",
       "stride": 0.3528969903146067
@@ -513,6 +525,10 @@
       "file": "3b913b34005f64b2",
       "stride": 0.24640769247085817
     },
+    "spotted_gopher": {
+      "file": "b743b6bce9cdde77",
+      "stride": 0.12379490560100925
+    },
     "spotted_pig": {
       "file": "0444e478239ef6b0",
       "stride": 0.2050177224220768
@@ -536,6 +552,10 @@
     "strawberry_rabbit": {
       "file": "8bb43976951a2a5d",
       "stride": 0.08501594495629111
+    },
+    "striped_gopher": {
+      "file": "63ec22b72457d82f",
+      "stride": 0.11791493142804792
     },
     "sunset_goat": {
       "file": "6758a70f91b1436e",
