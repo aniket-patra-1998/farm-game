@@ -87,26 +87,19 @@ func test_633_animals_are_sized_for_the_farm_and_smaller_in_a_yard() -> void:
 	at_home.free()
 
 
-func test_634_an_animal_shakes_the_rain_off_when_it_stops() -> void:
+func test_634_an_animal_never_shivers_on_its_own() -> void:
 	var rain_was := AnimalBehaviour.rain
 	var night_was := AnimalBehaviour.night
 	AnimalBehaviour.night = false
-	var mind := AnimalBehaviour.new(AnimalRig.of(Game.item_data("cow")), 7, Vector2(14, 7))
-	_check(not mind.shakes, "a cow's coat has no shake of its own")
+	var mind := AnimalBehaviour.new(AnimalRig.of(Game.item_data("highland_cow")), 7, Vector2(14, 7))
 	AnimalBehaviour.rain = 1.0
 	mind.update(0.1)
-	_eq(mind.pose.shake, 0.0, "in the rain it stands and bears it")
 	AnimalBehaviour.rain = 0.0
 	var most := 0.0
-	var by := 0.0
-	for step in 400:
+	for step in 600:
 		mind.update(0.1)
 		most = maxf(most, mind.pose.shake)
-		if most > 0.0 and by == 0.0:
-			by = step * 0.1
-	_check(most > 0.5, "the rain over, it shakes it off (%.2f through at most)" % most)
-	_check(by >= AnimalRig.weather("dry_from", 1.0) - 0.2, "in its own time, a moment after (%.1f s)" % by)
-	_eq(mind.pose.shake, 0.0, "and is done")
+	_eq(most, 0.0, "a minute through rain and after, not a shake (owner, 4 Dec: it read as a shiver)")
 	_check(is_zero_approx(Animal3D.shake_roll(0.0)) and absf(Animal3D.shake_roll(1.0)) < 0.001,
 		"a short coat's shake is its body's roll: none as it starts and ends")
 	var swing := 0.0

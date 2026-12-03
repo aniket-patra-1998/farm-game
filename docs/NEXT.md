@@ -6,6 +6,11 @@ numbers, what is not done. When this file passes about 300 lines, move its oldes
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
 
+
+## Animals no longer shiver (4 Dec, branch no-shiver)
+- The owner: the animals' shiver looked weird. The coat shake (a long coat now and then, any coat after rain) no
+  longer starts on its own (AnimalBehaviour._shake_coat); `shake()` still plays one if anything calls it. Test 634
+  now holds that a minute through rain and after has no shake.
 ## Checks that check: the precheck's lint and a clock-bound test (4 Dec, branch check-fixes)
 - Of the last 29 Tests runs, 9 were red. 4 were lint that the local precheck can't see (CI has gdlint, the machine
   here doesn't): mixed tabs and spaces (3), a class variable not in snake_case (1). The precheck's stand-in for gdlint

@@ -40,7 +40,6 @@ const SHOW_TIME := 0.9           # seconds a limited animal shows off for when t
 const TOSS := 0.9                # how far its head swings in that, each way (of a full look)
 const TOSS_EASE := 12.0          # and how quickly the head follows the toss (a look eases at 4)
 const SHAKE_TIME := 1.1          # seconds a long coat's shake takes
-const SHAKE_EVERY := Vector2(14.0, 30.0)   # seconds from one shake to the next
 const FROLIC_AGAIN := 0.45       # chance a frolic runs straight into another
 const POKE_LOOK := 1.6           # seconds a tapped animal looks round at you
 const HUNGRY_SHARE := 0.7        # of a hungry animal's choices that are to look up and about for feed
@@ -92,7 +91,7 @@ var indoors := false             ## it has gone in out of the rain: its body is 
 var stride_tiles := 0.0          ## the ground one cycle of its legs covers, in tiles (its body says: Animal3D)
 var going := Vector2.ZERO        ## the way it is walking, in px (a direction; zero while it stays where it is)
 var showy := false               ## it shows off when tapped (a limited animal: its body says, Animal3D)
-var shakes := false              ## it shakes its coat out now and then (a long coat: its body says)
+var shakes := false              ## its coat has a shake of its own (a long coat: its body says), shown if one starts
 
 var _rng := RandomNumberGenerator.new()
 var _left := 0.0                 # seconds left in this state
@@ -114,9 +113,6 @@ var _farmer_again := 0.0        # seconds before it may turn to watch the farmer
 var _jump := 0.0                 # seconds left of the start it gives when tapped
 var _show := 0.0                 # seconds left of its showing off
 var _shake := 0.0                # seconds left of its coat's shake
-var _shake_in := SHAKE_EVERY.x   # seconds to the next one
-var _wet := false                # it has stood in rain it minded, and not shaken it off yet
-var _dry_in := 0.0               # seconds until it shakes the rain off (0: nothing to shake off)
 
 
 func _init(animal_rig: AnimalRig, seed_value: int, wander: Vector2) -> void:
@@ -152,7 +148,6 @@ func update(delta: float) -> void:
 		going = Vector2.ZERO
 	if _left <= 0.0:
 		_choose_next()
-	_mind_rain()
 	_ease_body(delta)
 	_idle_motions(delta)
 	shown_facing = move_toward(shown_facing, facing, delta * TURN_SPEED)
@@ -189,7 +184,6 @@ func poke() -> void:
 ## Its coat's shake starts now (it has one now and then on its own: `shakes`).
 func shake() -> void:
 	_shake = SHAKE_TIME
-	_shake_in = _rng.randf_range(SHAKE_EVERY.x, SHAKE_EVERY.y)
 
 
 ## Seconds left in what it's doing (tests).
@@ -351,35 +345,12 @@ func _walk(delta: float) -> void:
 	pose.gait = fposmod(pose.gait + ground / stride, 1.0)
 
 
-## Rain it minded has stopped: in a few seconds (AnimalRig.weather `dry_from` to `dry_to`, each animal in its
-## own time) it shakes it off, whatever its coat.
-func _mind_rain() -> void:
-	if _sheltering():
-		_wet = true
-	elif _wet:
-		_wet = false
-		_dry_in = _rng.randf_range(AnimalRig.weather("dry_from", 1.0), AnimalRig.weather("dry_to", 7.0))
-
-
-## A long coat is shaken out now and then, standing and awake (`pose.shake` runs 0..1 through it); any coat
-## once the rain stops.
-func _shake_coat(delta: float, walking: bool) -> void:
+## A shake of its coat, once started (`shake()`), runs its course (`pose.shake` runs 0..1 through it). Nothing
+## starts one on its own any more: the shakes now and then and after rain read as a shiver (owner, 4 Dec).
+func _shake_coat(delta: float, _walking: bool) -> void:
 	if _shake > 0.0:
 		_shake = maxf(_shake - delta, 0.0)
 		pose.shake = 1.0 - _shake / SHAKE_TIME if _shake > 0.0 else 0.0
-		return
-	if walking or state == State.SLEEP:
-		return
-	if _dry_in > 0.0:
-		_dry_in -= delta
-		if _dry_in <= 0.0:
-			shake()
-		return
-	if not shakes:
-		return
-	_shake_in -= delta
-	if _shake_in <= 0.0:
-		shake()
 
 
 ## The ground one cycle of its legs covers, in tiles: what its body measured (`stride_tiles`), or, with no
