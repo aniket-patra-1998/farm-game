@@ -85,8 +85,9 @@ var lies := false
 var drink_at := Vector2.INF      ## water near enough to drink from, from its home spot, in px (BuildingFill)
 var drinking := false            ## it has gone to the water and has its head down to it
 var shelter_at := Vector2.INF    ## its home's door, from its home spot, in px (BuildingFill): its way in from rain
-var roost_at := Vector2.INF      ## where it sleeps at night, from its home spot, in px (BuildingFill: a pond's birds on
-								 ## its bank by their house, together, not asleep on the water; owner, 3 Dec)
+## Where it sleeps at night, from its home spot, in px (BuildingFill: a pond's birds on its bank by their house,
+## not asleep on the water; owner, 3 Dec).
+var roost_at := Vector2.INF
 var indoors := false             ## it has gone in out of the rain: its body is not shown until it comes out
 var stride_tiles := 0.0          ## the ground one cycle of its legs covers, in tiles (its body says: Animal3D)
 var going := Vector2.ZERO        ## the way it is walking, in px (a direction; zero while it stays where it is)
