@@ -6,16 +6,17 @@ numbers, what is not done. When this file passes about 300 lines, move its oldes
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
 ## More decorations: colours, arches and borders, stone statues (3 Dec, branch decor-pass; the owner's picks)
-- 43 -> 81 decorations (data/catalog/decorations.json). A catalog line can say `like` (drawn as another decoration,
-  in its own colour: no code; `DecorModel.model_id`, the icon tool's `decoration`), `set` (colours, garden_gate,
-  statues: what a seasonal drop will switch on) and `animal` (a statue of that animal).
-- Colours (24): hay bales x6, picket fences x3 (they join as fences), flamingos x3, gnomes x4, benches x2,
-  birdhouses x3, flower beds x3. New shapes (9): ranch, hedge and stone arches, urn, pillar, two topiaries, rain
-  barrel, produce crates (`_arch`, `_urn`, `_pillar`, `_topiary`, `_barrel`, `_crates`).
-- Statues (5): chicken, sheep, pig, cow, horse: the animal's own model in one stone (`shaders/statue3d.gdshader`)
-  on a tall plinth with gold bands, fitted to how the animal stands (`AnimalBones.box_of`); drawn alone.
-- Tests 701, 702 (world3d). Not done: a Golden premium set (dropped for now by the owner); the gnome colours are
-  out of the first release with the gnome; whether the farmer walks under an arch; not seen on a phone.
+- 43 -> 81 decorations. A catalog line can say `like` (drawn as another decoration in its own colour, no code),
+  `set` (colours, garden_gate, statues: for seasonal drops) and `animal` (a statue: the animal's model in stone).
+- Colours (24); nine new shapes (ranch, hedge, stone arches, urn, pillar, two topiaries, barrel, crates); five
+  statues on tall plinths with gold bands.
+- Owner: "hedge and arch are a complete unit broken in two", and a rule for all that joins. Runs now reach up to
+  an arch at its posts (data/linking.json `meets`, `LinksSystem._reaches`); arches stand to the tile's edge in
+  the run's own stuff (hedge arch: one smooth sweep, `DecorModel._swept`). docs/ASSETS.md "Standing together";
+  the check is `tools/border_shot.tscn`. Tests 701-704.
+- Found: a turned piece was a mirror, drawn inside out and dark in batches. It is a true quarter turn now.
+- Not done: buildings do not turn (FarmVille's did from June 2010); two facings, not four; the Golden set
+  (dropped); gnome colours wait for the gnome; not seen on a phone, at night or in rain.
 
 ## The interface's new look, "Barnlight" (3 Dec, branch interface-look; the owner's picks from sample sheets)
 - Every box: `UiKit.paper(box, margin)` = the page in a dusk frame (`panel_box`) + a gold line (`FrameLine`,

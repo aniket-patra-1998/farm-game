@@ -1101,7 +1101,8 @@ static func decor_model() -> GDScript:
 static func _decor_built(id: String, look: int, shows: String) -> Node3D:
 	var fp := Game.footprint(id)
 	var built: Node3D = decor_model().build(Game.item_data(id), fp, {"uid": look, "crop": shows})
-	if not id.ends_with("_tree"):   # (a tree's crown overhangs by design)
+	# (A tree's crown overhangs by design; an arch stands out to its tile's edges, where a fence or hedge meets it.)
+	if not id.ends_with("_tree") and not Linking.is_met(str(Game.item_data(id).get("shape", ""))):
 		built = SpaceFit.fit_model(built, fp)
 	return built
 
@@ -1231,9 +1232,10 @@ func _build(o: Dictionary) -> Node3D:
 	var centre := Vector3(fp.x / 2.0, 0, fp.y / 2.0)
 	var basis := turn
 	if o.get("flip", false):
-		# Turned: mirrored across the footprint's diagonal (square things only turn), as the 2D art flips
-		# left to right on screen.
-		basis = Basis(Vector3(0, 0, 1), Vector3(0, 1, 0), Vector3(1, 0, 0)) * turn
+		# Turned: a quarter turn about its middle (square things only turn), so what faced one way down the
+		# screen faces the other. A true turn, not a mirror: a mirrored model drawn in a batch shows its inside
+		# faces (dark, lit from the wrong side), and a sign's writing would read backwards.
+		basis = Basis(Vector3.UP, PI / 2.0) * turn
 	# (What the model was already moved and shrunk by to sit inside its tile border, SpaceFit.fit_model, stays.)
 	node.transform = Transform3D(basis, -(basis * centre)) * node.transform
 	holder.add_child(node)

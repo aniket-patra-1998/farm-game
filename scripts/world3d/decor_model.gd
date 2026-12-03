@@ -37,6 +37,14 @@ const BLOOMS := [Color("#f06a9a"), Color("#f6cf3a"), Color("#fbf3e3"), Color("#9
 const POT := Color("#b5613c")   # terracotta
 const ARCH_SPAN := 0.4      # an arch's posts stand this far each side of its middle (the way through is along x)
 const ARCH_SEGMENTS := 10   # pieces round a rounded arch
+const HEDGE_ARCH_IN := 0.3       # a hedge arch's way through reaches this far each side of its middle
+const ARCH_SPRING := 0.85        # a hedge or stone arch's posts stand this tall, where the arch starts to turn
+const STONE_ARCH_IN := 0.3       # a stone arch's way through, as the hedge arch's
+const STONE_ARCH_PIECES := 11    # ..and the cut stones turned over it (odd: the middle one is the keystone)
+const HEDGE_ARCH_TUFTS := 9      # ..with this many tufts round each face of its ring
+const HEDGE_ARCH_CLIP := 0.045   # ..whose outer edges are clipped off this far
+const ARCH_SWEEP := 24           # steps round a smooth arch's half circle
+const RANCH_SPAN := 0.46    # a ranch arch's posts stand at its tile's edges, where a fence's rails end
 
 
 
@@ -264,7 +272,7 @@ static func _arch(root: Node3D, c: Vector3, id: String, col: Color, accent: Colo
 		"farm_arch":
 			var wood := ModelKit.surface(col, "boards", 0.2)
 			var dark := ModelKit.paint(DARK_WOOD)
-			for z: float in [-ARCH_SPAN, ARCH_SPAN]:
+			for z: float in [-RANCH_SPAN, RANCH_SPAN]:
 				ModelKit.box(root, c + Vector3(-0.07, 0, z - 0.07), c + Vector3(0.07, 0.06, z + 0.07), ModelKit.surface(STONE,
 						"stone", 0.3))
 				ModelKit.box(root, c + Vector3(-0.04, 0.06, z - 0.04), c + Vector3(0.04, 1.1, z + 0.04), wood)
@@ -280,46 +288,118 @@ static func _arch(root: Node3D, c: Vector3, id: String, col: Color, accent: Colo
 				_disc(root, c + Vector3(x, 0.835, 0), 0.062, 0.004, ModelKit.paint(accent))
 				_disc(root, c + Vector3(x * 1.2, 0.835, 0), 0.03, 0.004, ModelKit.paint(Color("#f2c230")))
 		"hedge_arch":
-			col = LEAF.darkened(0.2)   # (the hedge pieces' own leaf, so the arch is one with a hedge row)
-			var leaf := ModelKit.paint(LEAF.darkened(0.28))
-			for z: float in [-ARCH_SPAN, ARCH_SPAN]:
-				ModelKit.box(root, c + Vector3(-0.15, 0, z - 0.13), c + Vector3(0.15, 0.8, z + 0.13), leaf)
-			for k in ARCH_SEGMENTS + 3:
-				var a := PI * k / float(ARCH_SEGMENTS + 2)
-				ModelKit.ball(root, c + Vector3(0, 0.78 + sin(a) * 0.36, cos(a) * ARCH_SPAN), 0.175, leaf,
-					Vector3(0.9, 0.85, 0.85))
-			for k in 24:   # clipped, not smooth: tufts in its shade and its light over every face, and a few flowers
-				var a := PI * rng.randf()
-				var face := 1.0 if k % 2 == 0 else -1.0
-				var at := c + Vector3(face * 0.15, 0.78 + sin(a) * 0.36, cos(a) * ARCH_SPAN)
-				if k % 3 == 0:
-					at = c + Vector3(face * 0.155, rng.randf_range(0.08, 0.72), (ARCH_SPAN + rng.randf_range(-0.1,
-							0.1)) * (1.0 if k % 6 == 0 else -1.0))
-				var tuft := col.darkened(rng.randf_range(0.08, 0.24)) if k % 4 else col.lightened(0.08)
-				ModelKit.facet_ball(root, at, rng.randf_range(0.035, 0.055), ModelKit.paint(tuft), Vector3(0.6, 1.0, 1.0))
-				if k % 6 == 1:
-					ModelKit.ball(root, at + Vector3(face * 0.02, 0.01, 0), 0.03, ModelKit.paint(accent), Vector3(0.7, 1.0, 1.0))
+			# A piece cut from a hedge row: its posts are the hedge itself (its thickness, its two paints, its dark
+			# foot, its tufts and flowers) out to the tile's edges, where the row runs into them, and the same
+			# clipped hedge rises and turns over the way through, its lighter top on the outside all the way round.
+			var body := ModelKit.paint(LEAF.darkened(0.28))
+			var top := ModelKit.paint(LEAF.darkened(0.08))
+			var thick := LinkModels.HEDGE_HALF
+			var mid := (HEDGE_ARCH_IN + 0.5) / 2.0            # the middle of the clipped ring, from the arch's middle
+			for side: float in [-1.0, 1.0]:
+				ModelKit.box(root, c + Vector3(-thick, 0, side * HEDGE_ARCH_IN), c + Vector3(thick, ARCH_SPRING,
+						side * 0.5), body)
+				ModelKit.box(root, c + Vector3(-thick - 0.01, 0, side * (HEDGE_ARCH_IN - 0.01)), c + Vector3(thick + 0.01,
+						0.07, side * 0.5), ModelKit.paint(LEAF.darkened(0.3)), false)
+				var y := 0.12
+				while y < ARCH_SPRING:   # tufts up both faces of each post, as along a hedge
+					for face: float in [-1.0, 1.0]:
+						ModelKit.facet_ball(root, c + Vector3(face * thick, y + rng.randf_range(-0.03, 0.03), side * (mid +
+								rng.randf_range(-0.06, 0.06))), rng.randf_range(0.035, 0.05),
+								ModelKit.paint(LEAF.darkened(0.12 + rng.randf() * 0.14)), Vector3(0.45, 1.0, 1.2))
+					y += 0.13
+			# The ring: one smooth sweep (no steps), its edges clipped off, the lighter top all the way over it.
+			var foot := c + Vector3(0, ARCH_SPRING, 0)
+			_swept(root, foot, PackedVector2Array([Vector2(-thick, 0.5 - HEDGE_ARCH_CLIP), Vector2(-thick, HEDGE_ARCH_IN),
+				Vector2(thick, HEDGE_ARCH_IN), Vector2(thick, 0.5 - HEDGE_ARCH_CLIP)]), body)
+			_swept(root, foot, PackedVector2Array([Vector2(thick, 0.5 - HEDGE_ARCH_CLIP), Vector2(thick - HEDGE_ARCH_CLIP,
+				0.5), Vector2(-thick + HEDGE_ARCH_CLIP, 0.5), Vector2(-thick, 0.5 - HEDGE_ARCH_CLIP)]), top)
+			for k in HEDGE_ARCH_TUFTS:
+				var a := PI * (k + 0.5) / HEDGE_ARCH_TUFTS
+				var out := Vector3(0, sin(a), cos(a))
+				for face: float in [-1.0, 1.0]:
+					var at := foot + Vector3(face * thick, 0, 0) + out * (mid + rng.randf_range(-0.05, 0.05))
+					ModelKit.facet_ball(root, at, rng.randf_range(0.035, 0.05),
+							ModelKit.paint(LEAF.darkened(0.12 + rng.randf() * 0.14)), Vector3(0.45, 1.1, 1.1))
+					if k % 3 == 1:
+						ModelKit.ball(root, at + Vector3(face * 0.015, 0.03, 0.03), 0.024,
+								ModelKit.paint(Color("#f0e08a") if face > 0.0 else Color("#e8708a")))
 		_:
-			var tone := col.lerp(BATH_STONE, 0.4).darkened(0.1)
-			var stone := ModelKit.surface(tone, "stone", 0.3)
-			for z: float in [-ARCH_SPAN, ARCH_SPAN]:
-				ModelKit.box(root, c + Vector3(-0.13, 0, z - 0.12), c + Vector3(0.13, 0.07, z + 0.12),
-						ModelKit.paint(tone.darkened(0.14)))
-				ModelKit.box(root, c + Vector3(-0.1, 0.07, z - 0.09), c + Vector3(0.1, 0.72, z + 0.09), stone)
-				ModelKit.box(root, c + Vector3(-0.12, 0.72, z - 0.11), c + Vector3(0.12, 0.77, z + 0.11),
-						ModelKit.paint(tone.darkened(0.06)))
-			for k in ARCH_SEGMENTS + 1:   # the arch's cut blocks, each its own shade, the keystone standing proud
-				var a := PI * k / float(ARCH_SEGMENTS)
-				var key := k == ARCH_SEGMENTS / 2
-				var block := ModelKit.box(root, Vector3(-0.1, -0.075, -0.08), Vector3(0.1, 0.075, 0.08),
-					ModelKit.paint(tone.lightened(0.12)) if key else ModelKit.surface(tone.darkened(rng.randf() * 0.12), "stone", 0.3))
-				block.position = c + Vector3(0, 0.79 + sin(a) * 0.36, cos(a) * ARCH_SPAN)
-				block.rotation.x = a - PI / 2.0
-				block.scale = Vector3(1.12, 1.3, 1.15) if key else Vector3.ONE
-			for k in 10:   # ivy up one side
-				ModelKit.ball(root, c + Vector3(rng.randf_range(-0.11, 0.11), rng.randf_range(0.05, 0.9), ARCH_SPAN + 0.1),
-						rng.randf_range(0.03, 0.045),
-					ModelKit.paint(accent.darkened(rng.randf() * 0.2)), Vector3(1.2, 0.8, 1.0))
+			# A piece cut from a stone wall: the wall's own stone and pale capping, its posts the wall's heavier
+			# pillars out to the tile's edges (the wall runs into them), an arch of cut stones turned over the way
+			# through with the keystone standing proud, and ivy up one post.
+			var stone := col.lerp(LinkModels.WALL_STONE, 0.7)
+			var tan := Color("#b59a7a")
+			var cap := ModelKit.paint(stone.lightened(0.1))
+			var mid := (STONE_ARCH_IN + 0.5) / 2.0
+			var deep := 0.5 - STONE_ARCH_IN
+			var rubble := func(at: Vector3, size: float, turn: float) -> void:   # one of the wall's own rounded stones
+				var st := ModelKit.facet_ball(root, at, size, ModelKit.paint(stone.darkened(rng.randf() * 0.24).lerp(tan,
+						rng.randf() * 0.25)), Vector3(1.05, 0.72, 1.35))
+				st.rotation.x = turn
+			for side: float in [-1.0, 1.0]:
+				ModelKit.box(root, c + Vector3(-0.13, 0, side * (STONE_ARCH_IN - 0.01)), c + Vector3(0.13, 0.04, side * 0.5),
+						ModelKit.paint(stone.darkened(0.4)), false)
+				ModelKit.box(root, c + Vector3(-0.085, 0, side * (STONE_ARCH_IN + 0.02)), c + Vector3(0.085, ARCH_SPRING,
+						side * 0.5), ModelKit.paint(stone.darkened(0.15)))
+				var y := 0.07
+				while y < ARCH_SPRING - 0.04:   # laid in rows, two stones to a row, as the wall's are
+					for along: float in [0.345, 0.455]:
+						rubble.call(c + Vector3(rng.randf_range(-0.012, 0.012), y, side * (along + rng.randf_range(-0.01,
+								0.01))), rng.randf_range(0.095, 0.115), 0.0)
+					y += 0.105
+				ModelKit.box(root, c + Vector3(-0.13, ARCH_SPRING, side * (STONE_ARCH_IN - 0.02)), c + Vector3(0.13,
+						ARCH_SPRING + 0.035, side * 0.52), cap)
+			for k in STONE_ARCH_PIECES:
+				var a := PI * (k + 0.5) / STONE_ARCH_PIECES
+				var out := Vector3(0, sin(a), cos(a))
+				var at := c + Vector3(0, ARCH_SPRING + 0.035, 0) + out * mid
+				if k == STONE_ARCH_PIECES / 2:   # the keystone: a cut block in the capping's pale stone, standing proud
+					var key := ModelKit.box(root, Vector3(-0.125, -deep * 0.62, -0.06), Vector3(0.125, deep * 0.62, 0.06), cap)
+					key.position = at
+				else:
+					rubble.call(at, 0.13, a - PI / 2.0)
+			for k in 10:   # ivy up one post
+				ModelKit.ball(root, c + Vector3(rng.randf_range(-0.13, 0.13), rng.randf_range(0.05, ARCH_SPRING), 0.5 -
+						rng.randf_range(0.0, 0.2)), rng.randf_range(0.03, 0.045),
+						ModelKit.paint(accent.darkened(rng.randf() * 0.2)), Vector3(1.2, 0.8, 1.0))
+
+
+## A smooth half ring over `foot` (the middle of the line its two ends stand on), turned through the plane of y
+## and z: `profile` is its cut, as points (x across, how far out from the middle), swept round without a step.
+## It is smooth the way it turns and flat between two points of the cut, so a clipped edge stays an edge.
+static func _swept(root: Node3D, foot: Vector3, profile: PackedVector2Array, mat: Material) -> MeshInstance3D:
+	var middle := Vector2.ZERO
+	for p in profile:
+		middle += p / profile.size()
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in profile.size() - 1:
+		var edge := profile[i + 1] - profile[i]
+		var n := Vector2(edge.y, -edge.x).normalized()   # the edge's own normal, pointing away from the cut's middle
+		if n.dot((profile[i] + profile[i + 1]) / 2.0 - middle) < 0.0:
+			n = -n
+		for k in ARCH_SWEEP:
+			var corners: Array[Vector3] = []
+			var normals: Array[Vector3] = []
+			for q: Array in [[i, k], [i + 1, k], [i + 1, k + 1], [i, k + 1]]:
+				var a := PI * int(q[1]) / ARCH_SWEEP
+				var p := profile[int(q[0])]
+				corners.append(foot + Vector3(p.x, p.y * sin(a), p.y * cos(a)))
+				normals.append(Vector3(n.x, n.y * sin(a), n.y * cos(a)))
+			# (Godot's front faces wind clockwise: the corners' own turn must point against the normal.)
+			var order := [0, 1, 2, 0, 2, 3]
+			if (corners[1] - corners[0]).cross(corners[2] - corners[0]).dot(normals[0] + normals[2]) > 0.0:
+				order = [0, 2, 1, 0, 3, 2]
+			for v: int in order:
+				st.set_normal(normals[v])
+				st.set_uv(Vector2.ZERO)
+				st.add_vertex(corners[v])
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	root.add_child(mi)
+	return mi
+
 
 ## A statue of one of the farm's own animals: its model, standing still, carved in one stone, on a stone plinth
 ## as long and as wide as the animal stands (its feet well inside the edge). The model is the animal's own file,
@@ -413,12 +493,13 @@ static func _urn(root: Node3D, c: Vector3, col: Color, bloom: Color, id: String)
 ## A stone gate pillar: a footing, a shaft of coursed stone, a cap and a ball on top, ivy at its foot.
 static func _pillar(root: Node3D, c: Vector3, col: Color, id: String) -> void:
 	var rng := _rng(id)
-	var tone := col.lerp(BATH_STONE, 0.4).darkened(0.1)
-	ModelKit.box(root, c + Vector3(-0.15, 0, -0.15), c + Vector3(0.15, 0.06, 0.15), ModelKit.paint(tone.darkened(0.12)))
-	ModelKit.box(root, c + Vector3(-0.115, 0.06, -0.115), c + Vector3(0.115, 0.52, 0.115), ModelKit.surface(tone,
-			"stone", 0.3))
+	# (A stone wall's own stone and pale capping: it is the pillar the wall's pieces meet at, grown tall.)
+	var tone := col.lerp(LinkModels.WALL_STONE, 0.7)
+	ModelKit.box(root, c + Vector3(-0.15, 0, -0.15), c + Vector3(0.15, 0.06, 0.15), ModelKit.paint(tone.darkened(0.3)))
+	ModelKit.box(root, c + Vector3(-0.115, 0.06, -0.115), c + Vector3(0.115, 0.52, 0.115),
+			ModelKit.paint(tone.darkened(0.15)))
 	ModelKit.box(root, c + Vector3(-0.145, 0.52, -0.145), c + Vector3(0.145, 0.57, 0.145),
-			ModelKit.paint(tone.lightened(0.06)))
+			ModelKit.paint(tone.lightened(0.1)))
 	ModelKit.cylinder(root, c + Vector3(0, 0.57, 0), 0.05, 0.03, ModelKit.paint(tone.darkened(0.06)), 0.035, 8)
 	ModelKit.ball(root, c + Vector3(0, 0.66, 0), 0.075, ModelKit.paint(tone.lightened(0.04)), Vector3.ONE, true)
 	for k in 8:

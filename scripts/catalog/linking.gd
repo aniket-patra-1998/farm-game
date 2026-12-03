@@ -31,6 +31,22 @@ static func joins(a: String, b: String) -> bool:
 	return b in (_groups.get(a, {}) as Dictionary).get("joins", [])
 
 
+## Whether a run of `group` reaches up to something of catalog `shape` that is no piece of a run (an arch).
+static func meets(group: String, shape: String) -> bool:
+	_load()
+	return shape in (_groups.get(group, {}) as Dictionary).get("meets", [])
+
+
+## Whether runs reach up to things of catalog `shape`: such a thing stands out to its tile's edges, as the
+## pieces of a run do, where everything else keeps inside its tile's border.
+static func is_met(shape: String) -> bool:
+	_load()
+	for group: String in _groups:
+		if meets(group, shape):
+			return true
+	return false
+
+
 static func setting(group: String, key: String, fallback := 0.0) -> float:
 	_load()
 	return float((_groups.get(group, {}) as Dictionary).get(key, fallback))

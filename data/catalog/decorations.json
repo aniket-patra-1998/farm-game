@@ -671,7 +671,7 @@
           "unlock_level": 12,
           "cost": 12000,
           "shape": "arch",
-          "color": "#b9b2a4",
+          "color": "#9aa4ad",
           "accent": "#5f8a3a",
           "set": "garden_gate"
         },
@@ -691,7 +691,7 @@
           "unlock_level": 6,
           "cost": 1500,
           "shape": "pillar",
-          "color": "#b9b2a4",
+          "color": "#9aa4ad",
           "accent": "#5f8a3a",
           "set": "garden_gate"
         },

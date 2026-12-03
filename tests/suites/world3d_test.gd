@@ -2,6 +2,8 @@ extends TestSuite
 ## The 3D world: the projection that lines it up with the 2D grid, and the models it's built from.
 
 const NEW_DECOR_TRIANGLES := 4500   # the most a decoration added on 3 Dec is drawn with (today's birdbath: 4,540)
+const EDGE_GAP := 0.03          # how far short of its tile's edge an arch's post may stop
+const HEDGE_TUFTS := 0.12       # how much a hedge's tufts add to its thickness
 const ANIMAL_DRAWS := 5
 const SHADE_FRAMES := 40   # the most frames test 101 gives the ground to repaint its shade after a move
 const ANIMAL_SHADOW_DRAWS := 2
@@ -2512,3 +2514,32 @@ func _triangles(n: Node) -> int:
 	for c in n.get_children():
 		total += _triangles(c)
 	return total
+
+
+func test_704_what_a_run_meets_stands_out_to_its_tiles_edges_as_the_run_does() -> void:
+	# A fence, hedge or wall ends at its tile's edge. What it runs up to (an arch) has its posts there too, so the
+	# two read as one piece cut in two: no gap between them, and nothing shrunk inside the tile's border.
+	var g := _farm()
+	var met := 0
+	for id: String in g.items:
+		var shape := str(g.items[id].get("shape", ""))
+		if not Linking.is_met(shape):
+			continue
+		met += 1
+		var node := DecorModel.build(g.items[id], Vector2i.ONE, {})
+		var reach := SpaceFit.reach(node, node.transform)
+		_check(reach.position.y <= EDGE_GAP and reach.end.y >= 1.0 - EDGE_GAP,
+			"%s has its posts at its tile's edges (%.2f to %.2f)" % [id, reach.position.y, reach.end.y])
+		_check(reach.position.x >= 0.0 and reach.end.x <= 1.0, "%s is no thicker than its tile" % id)
+		node.free()
+		var placed := Objects3D._decor_built(id, 0, "")
+		_check(SpaceFit.reach(placed, placed.transform).size.y >= 1.0 - EDGE_GAP * 2.0,
+			"%s is not shrunk inside its tile's border on the farm" % id)
+		placed.free()
+	_check(met >= 3, "the catalog has arches (%d)" % met)
+	var hedge := g.items["hedge_arch"] as Dictionary
+	var arch := DecorModel.build(hedge, Vector2i.ONE, {})
+	_check(absf(SpaceFit.reach(arch, arch.transform).size.x - LinkModels.HEDGE_HALF * 2.0) < HEDGE_TUFTS,
+		"a hedge arch is a hedge's own thickness")
+	arch.free()
+
