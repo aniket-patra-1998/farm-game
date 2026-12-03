@@ -1,6 +1,7 @@
 extends TestSuite
 ## The 3D world: the projection that lines it up with the 2D grid, and the models it's built from.
 
+const NEW_DECOR_TRIANGLES := 4500   # the most a decoration added on 3 Dec is drawn with (today's birdbath: 4,540)
 const ANIMAL_DRAWS := 5
 const SHADE_FRAMES := 40   # the most frames test 101 gives the ground to repaint its shade after a move
 const ANIMAL_SHADOW_DRAWS := 2
@@ -42,8 +43,8 @@ func test_95_every_thing_on_the_farm_has_a_3d_model() -> void:
 	var missing: Array[String] = []
 	for id in g.items:
 		var it: Dictionary = g.items[id]
-		if it.get("kind", "") == "decor" and not DecorModel.IDS.has(id):
-			missing.append(id)
+		if it.get("kind", "") == "decor" and not DecorModel.IDS.has(DecorModel.model_id(it)):
+			missing.append(id)   # (its own model, or the one it is a colour of: the catalog's `like`)
 	_eq(missing.size(), 0, "every decoration has a 3D model %s" % [missing])
 	# Building features are all ones BuildingModel knows how to build.
 	var known := ["yard", "silo", "stilts", "ramp", "egg_chutes", "chimney", "cupola", "loft_door",
@@ -2440,3 +2441,74 @@ func test_658_fsr_upscale_a_1080p_ceiling_and_a_frame_rate_of_the_players_own() 
 	Quality.choose(was_level)
 	vp.free()
 	sun.free()
+
+
+## A colour of a decoration is a line in the catalog (owner, 3 Dec: more decorations, added fast): it names the
+## one it is `like`, and is drawn with that one's model in its own colour.
+func test_701_a_colour_of_a_decoration_is_drawn_as_the_one_it_is_like() -> void:
+	var g := _farm()
+	var colours := 0
+	for id: String in g.items:
+		var it: Dictionary = g.items[id]
+		if it.get("kind", "") != "decor" or not it.has("like"):
+			continue
+		colours += 1
+		var like: Dictionary = g.items.get(str(it["like"]), {})
+		_check(not like.is_empty() and not like.has("like"), "%s is like a decoration with a look of its own" % id)
+		_eq(str(it.get("shape", "")), str(like.get("shape", "")), "%s keeps its shape (how it joins, its picture)" % id)
+		_check(str(it.get("color", "")) != str(like.get("color", "")), "%s has a colour of its own" % id)
+	_check(colours >= 20, "the catalog has colours (%d)" % colours)
+	var pink := DecorModel.build(g.items["pink_hay_bale"], Vector2i.ONE, {})
+	var plain := DecorModel.build(g.items["hay_bale"], Vector2i.ONE, {})
+	_eq(_triangles(pink), _triangles(plain), "a pink hay bale is the hay bale's own model")
+	_check(_triangles(pink) > 0, "and it is drawn")
+	pink.free()
+	plain.free()
+	_eq(g.links.group_of("pink_picket_fence"), g.links.group_of("white_picket_fence"),
+		"a fence of another colour joins as fences do")
+
+
+## A statue is one of the farm's own animals in stone on a plinth: its `animal` is an animal, its model is that
+## animal's, it stands as a model of its own, and every new shape is drawn.
+func test_702_a_statue_is_the_animals_own_model_in_stone() -> void:
+	var g := _farm()
+	var statues := 0
+	for id: String in g.items:
+		var d := Game.catalog.get_def(id) as DecorationDef
+		if d == null or d.statue_of() == "":
+			continue
+		statues += 1
+		_check(Game.catalog.get_def(d.statue_of()) is AnimalDef, "%s is of an animal" % id)
+		_check(Objects3D.stands_alone(id), "%s stands as a model of its own" % id)
+		var node := DecorModel.build(g.items[id], Vector2i.ONE, {})
+		var figure := node.find_child("statue_" + d.statue_of(), true, false)
+		_check(figure != null or not AssetRegistry.has_model(d.statue_of()), "%s carries its animal's model" % id)
+		if figure != null:
+			var cast := true
+			var parts := figure.find_children("*", "MeshInstance3D", true, false)   # not-ui (a class name)
+			for mi: MeshInstance3D in parts:
+				cast = cast and mi.material_override == DecorModel.statue_material()
+			_check(cast, "%s is all one stone" % id)
+		node.free()
+	_check(statues >= 5, "the catalog has statues (%d)" % statues)
+	for id: String in ["farm_arch", "hedge_arch", "stone_arch", "stone_urn", "stone_pillar", "ball_topiary",
+			"spiral_topiary", "rain_barrel", "produce_crates"]:
+		var node := DecorModel.build(g.items[id], Vector2i.ONE, {})
+		var tris := _triangles(node)
+		_check(tris > 0 and tris <= NEW_DECOR_TRIANGLES, "%s is drawn, and lightly (%d triangles)" % [id, tris])
+		node.free()
+
+
+## The triangles of every mesh under `n`.
+func _triangles(n: Node) -> int:
+	var total := 0
+	var mi := n as MeshInstance3D
+	if mi != null and mi.mesh != null:
+		for s in mi.mesh.get_surface_count():
+			var arrays := mi.mesh.surface_get_arrays(s)
+			var index: Variant = arrays[Mesh.ARRAY_INDEX]
+			var points := (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+			total += (index.size() if index != null and index.size() > 0 else points) / 3
+	for c in n.get_children():
+		total += _triangles(c)
+	return total

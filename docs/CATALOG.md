@@ -13,13 +13,13 @@ Every item in the game, generated from `data/catalog/` by `tools/make_catalog.py
 | Animals | 15 | 145 | 0 |
 | Buildings | 6 | 21 | 6 |
 | Vehicles | 4 | 4 | 0 |
-| Decorations | 8 | 43 | 0 |
+| Decorations | 10 | 81 | 0 |
 | recipes | 4 | 55 | 37 |
 | young | 3 | 5 | 0 |
 | blooms | 6 | 12 | 0 |
 | Ingredients | 3 | 22 | 0 |
 | Collectibles | 22 sets | 110 | 0 |
-| **All** | **115** | **708** | **43** |
+| **All** | **117** | **746** | **43** |
 
 ## Adding an item
 
@@ -202,6 +202,9 @@ Scenery. 1 XP per 100 coins (at least 5).
 
 | Field | Type | Default | Required | Meaning |
 |---|---|---|---|---|
+| `animal` | string |  |  | A statue's animal: the catalog animal whose own model stands on the plinth, carved in one stone. |
+| `like` | string |  |  | The decoration whose model and picture this one is drawn with, in its own colours (a pink hay bale is `like` hay_bale): a new colour is a line here, no code. |
+| `set` | string |  |  | The set it came in (colours, garden_gate, golden; later a season's): what a seasonal drop switches on. |
 | `landmark` | boolean |  |  | A showpiece to save for (a castle, a clock tower): sold at the head of the Market's Limited shelf, not among the decorations. |
 | `shape` | string |  |  | Placeholder drawing (fence, hedge, haybale, ...). Starter scenery is drawn by id instead. |
 | `style` | string |  |  | How a joining piece is built (fences: rail, picket, tall, gate); see LinkModels. |
@@ -1301,6 +1304,9 @@ Shared: `art_fill` = 1.0
 |---|---|---|---|---|---|---|
 | ✅ | Wooden Fence | `wooden_fence` | 1 | 50 | 1x1 | fence |
 | ✅ | White Picket Fence | `white_picket_fence` | 3 | 300 | 1x1 | fence |
+| ✅ | Pink Picket Fence | `pink_picket_fence` | 5 | 300 | 1x1 | fence |
+| ✅ | Blue Picket Fence | `blue_picket_fence` | 5 | 300 | 1x1 | fence |
+| ✅ | Green Picket Fence | `green_picket_fence` | 5 | 300 | 1x1 | fence |
 | ✅ | Tall Wooden Fence | `tall_wooden_fence` | 5 | 450 | 1x1 | fence |
 | ✅ | Wooden Gate | `wooden_gate` | 4 | 200 | 1x1 | fence |
 | ✅ | Hedge | `hedge` | 4 | 250 | 1x1 | hedge |
@@ -1311,6 +1317,12 @@ Shared: `art_fill` = 1.0
 | | Item | id | Unlock | Cost | Size | Shape |
 |---|---|---|---|---|---|---|
 | ✅ | Hay Bale | `hay_bale` | 1 | 100 | 1x1 | haybale |
+| ✅ | White Hay Bale | `white_hay_bale` | 3 | 100 | 1x1 | haybale |
+| ✅ | Pink Hay Bale | `pink_hay_bale` | 3 | 100 | 1x1 | haybale |
+| ✅ | Blue Hay Bale | `blue_hay_bale` | 3 | 100 | 1x1 | haybale |
+| ✅ | Green Hay Bale | `green_hay_bale` | 3 | 100 | 1x1 | haybale |
+| ✅ | Red Hay Bale | `red_hay_bale` | 3 | 100 | 1x1 | haybale |
+| ✅ | Purple Hay Bale | `purple_hay_bale` | 3 | 100 | 1x1 | haybale |
 | ✅ | Haystack | `haystack` | 3 | 300 | 1x1 | haystack |
 | ✅ | Scarecrow | `scarecrow` | 2 | 500 | 1x1 | scarecrow |
 | ✅ | Water Trough | `water_trough` | 4 | 800 | 1x1 | trough |
@@ -1323,12 +1335,27 @@ Shared: `art_fill` = 1.0
 | | Item | id | Unlock | Cost | Size | Shape |
 |---|---|---|---|---|---|---|
 | ✅ | Flower Bed | `flower_bed` | 2 | 300 | 1x1 | flowerbed |
+| ✅ | Yellow Flower Bed | `yellow_flower_bed` | 4 | 300 | 1x1 | flowerbed |
+| ✅ | Blue Flower Bed | `blue_flower_bed` | 4 | 300 | 1x1 | flowerbed |
+| ✅ | White Flower Bed | `white_flower_bed` | 4 | 300 | 1x1 | flowerbed |
 | ✅ | Pink Flamingo | `pink_flamingo` | 3 | 200 | 1x1 | flamingo |
+| ✅ | Blue Flamingo | `blue_flamingo` | 5 | 200 | 1x1 | flamingo |
+| ✅ | White Flamingo | `white_flamingo` | 5 | 200 | 1x1 | flamingo |
+| ✅ | Yellow Flamingo | `yellow_flamingo` | 5 | 200 | 1x1 | flamingo |
 | ✅ | Bench | `bench` | 3 | 400 | 1x1 | bench |
+| ✅ | White Bench | `white_bench` | 5 | 400 | 1x1 | bench |
+| ✅ | Green Bench | `green_bench` | 5 | 400 | 1x1 | bench |
 | ✅ | Birdhouse | `birdhouse` | 5 | 600 | 1x1 | birdhouse |
+| ✅ | Blue Birdhouse | `blue_birdhouse` | 7 | 600 | 1x1 | birdhouse |
+| ✅ | Yellow Birdhouse | `yellow_birdhouse` | 7 | 600 | 1x1 | birdhouse |
+| ✅ | Green Birdhouse | `green_birdhouse` | 7 | 600 | 1x1 | birdhouse |
 | ✅ | Birdbath | `birdbath` | 6 | 700 | 1x1 | birdbath |
 | ✅ | Picnic Table | `picnic_table` | 6 | 1,500 | 1x1 | picnic |
 | ✅ | Garden Gnome | `garden_gnome` | 7 | 500 | 1x1 | gnome |
+| ✅ | Green Gnome | `green_gnome` | 9 | 500 | 1x1 | gnome |
+| ✅ | Blue Gnome | `blue_gnome` | 9 | 500 | 1x1 | gnome |
+| ✅ | Yellow Gnome | `yellow_gnome` | 9 | 500 | 1x1 | gnome |
+| ✅ | Purple Gnome | `purple_gnome` | 9 | 500 | 1x1 | gnome |
 | ✅ | Lamp Post | `lamp_post` | 8 | 900 | 1x1 | lamp |
 | ✅ | Sundial | `sundial` | 9 | 2,500 | 1x1 | sundial |
 | ✅ | Small Pond | `small_pond` | 10 | 2,500 | 2x2 | pond |
@@ -1337,6 +1364,34 @@ Shared: `art_fill` = 1.0
 | ✅ | Fountain | `fountain` | 14 | 15,000 | 2x2 | fountain |
 | ✅ | Gazebo | `gazebo` | 15 | 25,000 | 2x2 | gazebo |
 | ✅ | Log Cabin | `log_cabin` | 20 | 250,000 | 3x3 | cabin |
+
+### Arches and Borders
+
+An entrance and things to stand along a border (owner, 3 Dec: FarmVille's arches with hedges, and light additions).
+
+| | Item | id | Unlock | Cost | Size | Shape |
+|---|---|---|---|---|---|---|
+| ✅ | Ranch Arch | `farm_arch` | 9 | 8,000 | 1x1 | arch |
+| ✅ | Hedge Arch | `hedge_arch` | 8 | 6,000 | 1x1 | arch |
+| ✅ | Stone Arch | `stone_arch` | 12 | 12,000 | 1x1 | arch |
+| ✅ | Flower Urn | `stone_urn` | 6 | 2,500 | 1x1 | urn |
+| ✅ | Stone Pillar | `stone_pillar` | 6 | 1,500 | 1x1 | pillar |
+| ✅ | Ball Topiary | `ball_topiary` | 7 | 1,800 | 1x1 | topiary |
+| ✅ | Spiral Topiary | `spiral_topiary` | 9 | 2,200 | 1x1 | topiary |
+| ✅ | Rain Barrel | `rain_barrel` | 3 | 400 | 1x1 | barrel |
+| ✅ | Produce Crates | `produce_crates` | 4 | 600 | 1x1 | crates |
+
+### Statues
+
+The farm's own animals in stone, each standing on a plinth (owner, 3 Dec). Drawn from the animal's model (`animal`), so a new animal's statue is a line here.
+
+| | Item | id | Unlock | Cost | Size | Shape |
+|---|---|---|---|---|---|---|
+| ✅ | Chicken Statue | `chicken_statue` | 10 | 6,000 | 1x1 | statue |
+| ✅ | Sheep Statue | `sheep_statue` | 12 | 8,000 | 1x1 | statue |
+| ✅ | Pig Statue | `pig_statue` | 14 | 10,000 | 1x1 | statue |
+| ✅ | Cow Statue | `cow_statue` | 16 | 12,000 | 1x1 | statue |
+| ✅ | Horse Statue | `horse_statue` | 18 | 15,000 | 1x1 | statue |
 
 ### Shade Trees
 

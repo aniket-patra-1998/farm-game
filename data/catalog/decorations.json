@@ -104,6 +104,42 @@
           "style": "picket"
         },
         {
+          "id": "pink_picket_fence",
+          "name": "Pink Picket Fence",
+          "unlock_level": 5,
+          "cost": 300,
+          "shape": "fence",
+          "color": "#f6b3c8",
+          "accent": "#5c3a1e",
+          "like": "white_picket_fence",
+          "set": "colours",
+          "style": "picket"
+        },
+        {
+          "id": "blue_picket_fence",
+          "name": "Blue Picket Fence",
+          "unlock_level": 5,
+          "cost": 300,
+          "shape": "fence",
+          "color": "#9cc8ee",
+          "accent": "#5c3a1e",
+          "like": "white_picket_fence",
+          "set": "colours",
+          "style": "picket"
+        },
+        {
+          "id": "green_picket_fence",
+          "name": "Green Picket Fence",
+          "unlock_level": 5,
+          "cost": 300,
+          "shape": "fence",
+          "color": "#a9d48a",
+          "accent": "#5c3a1e",
+          "like": "white_picket_fence",
+          "set": "colours",
+          "style": "picket"
+        },
+        {
           "id": "tall_wooden_fence",
           "name": "Tall Wooden Fence",
           "unlock_level": 5,
@@ -162,6 +198,72 @@
           "shape": "haybale",
           "color": "#e3c46a",
           "accent": "#b8963e"
+        },
+        {
+          "id": "white_hay_bale",
+          "name": "White Hay Bale",
+          "unlock_level": 3,
+          "cost": 100,
+          "shape": "haybale",
+          "color": "#f4efe4",
+          "accent": "#c9bfa8",
+          "like": "hay_bale",
+          "set": "colours"
+        },
+        {
+          "id": "pink_hay_bale",
+          "name": "Pink Hay Bale",
+          "unlock_level": 3,
+          "cost": 100,
+          "shape": "haybale",
+          "color": "#f29ab8",
+          "accent": "#c9668a",
+          "like": "hay_bale",
+          "set": "colours"
+        },
+        {
+          "id": "blue_hay_bale",
+          "name": "Blue Hay Bale",
+          "unlock_level": 3,
+          "cost": 100,
+          "shape": "haybale",
+          "color": "#7fb6e6",
+          "accent": "#4f86b8",
+          "like": "hay_bale",
+          "set": "colours"
+        },
+        {
+          "id": "green_hay_bale",
+          "name": "Green Hay Bale",
+          "unlock_level": 3,
+          "cost": 100,
+          "shape": "haybale",
+          "color": "#8fc46a",
+          "accent": "#5f9440",
+          "like": "hay_bale",
+          "set": "colours"
+        },
+        {
+          "id": "red_hay_bale",
+          "name": "Red Hay Bale",
+          "unlock_level": 3,
+          "cost": 100,
+          "shape": "haybale",
+          "color": "#d9534a",
+          "accent": "#a8352e",
+          "like": "hay_bale",
+          "set": "colours"
+        },
+        {
+          "id": "purple_hay_bale",
+          "name": "Purple Hay Bale",
+          "unlock_level": 3,
+          "cost": 100,
+          "shape": "haybale",
+          "color": "#a987d9",
+          "accent": "#7a5ab0",
+          "like": "hay_bale",
+          "set": "colours"
         },
         {
           "id": "haystack",
@@ -234,6 +336,39 @@
           "accent": "#ffd34d"
         },
         {
+          "id": "yellow_flower_bed",
+          "name": "Yellow Flower Bed",
+          "unlock_level": 4,
+          "cost": 300,
+          "shape": "flowerbed",
+          "color": "#ffd23f",
+          "accent": "#ffd34d",
+          "like": "flower_bed",
+          "set": "colours"
+        },
+        {
+          "id": "blue_flower_bed",
+          "name": "Blue Flower Bed",
+          "unlock_level": 4,
+          "cost": 300,
+          "shape": "flowerbed",
+          "color": "#6fa8f0",
+          "accent": "#ffd34d",
+          "like": "flower_bed",
+          "set": "colours"
+        },
+        {
+          "id": "white_flower_bed",
+          "name": "White Flower Bed",
+          "unlock_level": 4,
+          "cost": 300,
+          "shape": "flowerbed",
+          "color": "#ffffff",
+          "accent": "#ffd34d",
+          "like": "flower_bed",
+          "set": "colours"
+        },
+        {
           "id": "pink_flamingo",
           "name": "Pink Flamingo",
           "unlock_level": 3,
@@ -241,6 +376,39 @@
           "shape": "flamingo",
           "color": "#ff8fb3",
           "accent": "#2b2b30"
+        },
+        {
+          "id": "blue_flamingo",
+          "name": "Blue Flamingo",
+          "unlock_level": 5,
+          "cost": 200,
+          "shape": "flamingo",
+          "color": "#6fb7e8",
+          "accent": "#2b2b30",
+          "like": "pink_flamingo",
+          "set": "colours"
+        },
+        {
+          "id": "white_flamingo",
+          "name": "White Flamingo",
+          "unlock_level": 5,
+          "cost": 200,
+          "shape": "flamingo",
+          "color": "#f7f3ea",
+          "accent": "#2b2b30",
+          "like": "pink_flamingo",
+          "set": "colours"
+        },
+        {
+          "id": "yellow_flamingo",
+          "name": "Yellow Flamingo",
+          "unlock_level": 5,
+          "cost": 200,
+          "shape": "flamingo",
+          "color": "#f6cf3a",
+          "accent": "#2b2b30",
+          "like": "pink_flamingo",
+          "set": "colours"
         },
         {
           "id": "bench",
@@ -252,6 +420,28 @@
           "accent": "#5c3a1e"
         },
         {
+          "id": "white_bench",
+          "name": "White Bench",
+          "unlock_level": 5,
+          "cost": 400,
+          "shape": "bench",
+          "color": "#f4efe4",
+          "accent": "#5c3a1e",
+          "like": "bench",
+          "set": "colours"
+        },
+        {
+          "id": "green_bench",
+          "name": "Green Bench",
+          "unlock_level": 5,
+          "cost": 400,
+          "shape": "bench",
+          "color": "#4f8a5a",
+          "accent": "#5c3a1e",
+          "like": "bench",
+          "set": "colours"
+        },
+        {
           "id": "birdhouse",
           "name": "Birdhouse",
           "unlock_level": 5,
@@ -259,6 +449,39 @@
           "shape": "birdhouse",
           "color": "#e2453c",
           "accent": "#f4e3c3"
+        },
+        {
+          "id": "blue_birdhouse",
+          "name": "Blue Birdhouse",
+          "unlock_level": 7,
+          "cost": 600,
+          "shape": "birdhouse",
+          "color": "#4f8fd0",
+          "accent": "#f4e3c3",
+          "like": "birdhouse",
+          "set": "colours"
+        },
+        {
+          "id": "yellow_birdhouse",
+          "name": "Yellow Birdhouse",
+          "unlock_level": 7,
+          "cost": 600,
+          "shape": "birdhouse",
+          "color": "#f2c230",
+          "accent": "#f4e3c3",
+          "like": "birdhouse",
+          "set": "colours"
+        },
+        {
+          "id": "green_birdhouse",
+          "name": "Green Birdhouse",
+          "unlock_level": 7,
+          "cost": 600,
+          "shape": "birdhouse",
+          "color": "#5aa84a",
+          "accent": "#f4e3c3",
+          "like": "birdhouse",
+          "set": "colours"
         },
         {
           "id": "birdbath",
@@ -286,6 +509,50 @@
           "shape": "gnome",
           "color": "#e2453c",
           "accent": "#3f6fb5"
+        },
+        {
+          "id": "green_gnome",
+          "name": "Green Gnome",
+          "unlock_level": 9,
+          "cost": 500,
+          "shape": "gnome",
+          "color": "#4fa83d",
+          "accent": "#8a5a32",
+          "like": "garden_gnome",
+          "set": "colours"
+        },
+        {
+          "id": "blue_gnome",
+          "name": "Blue Gnome",
+          "unlock_level": 9,
+          "cost": 500,
+          "shape": "gnome",
+          "color": "#3f6fb5",
+          "accent": "#e2453c",
+          "like": "garden_gnome",
+          "set": "colours"
+        },
+        {
+          "id": "yellow_gnome",
+          "name": "Yellow Gnome",
+          "unlock_level": 9,
+          "cost": 500,
+          "shape": "gnome",
+          "color": "#f2c230",
+          "accent": "#3f8a6a",
+          "like": "garden_gnome",
+          "set": "colours"
+        },
+        {
+          "id": "purple_gnome",
+          "name": "Purple Gnome",
+          "unlock_level": 9,
+          "cost": 500,
+          "shape": "gnome",
+          "color": "#8a5cc4",
+          "accent": "#e9a23a",
+          "like": "garden_gnome",
+          "set": "colours"
         },
         {
           "id": "lamp_post",
@@ -370,6 +637,165 @@
           "w": 3,
           "h": 3,
           "art_fill": 0.95
+        }
+      ]
+    },
+    {
+      "id": "entrance",
+      "name": "Arches and Borders",
+      "doc": "An entrance and things to stand along a border (owner, 3 Dec: FarmVille's arches with hedges, and light additions).",
+      "variants": [
+        {
+          "id": "farm_arch",
+          "name": "Ranch Arch",
+          "unlock_level": 9,
+          "cost": 8000,
+          "shape": "arch",
+          "color": "#a8743f",
+          "accent": "#c0392b",
+          "set": "garden_gate"
+        },
+        {
+          "id": "hedge_arch",
+          "name": "Hedge Arch",
+          "unlock_level": 8,
+          "cost": 6000,
+          "shape": "arch",
+          "color": "#3c8a2e",
+          "accent": "#ff8fb3",
+          "set": "garden_gate"
+        },
+        {
+          "id": "stone_arch",
+          "name": "Stone Arch",
+          "unlock_level": 12,
+          "cost": 12000,
+          "shape": "arch",
+          "color": "#b9b2a4",
+          "accent": "#5f8a3a",
+          "set": "garden_gate"
+        },
+        {
+          "id": "stone_urn",
+          "name": "Flower Urn",
+          "unlock_level": 6,
+          "cost": 2500,
+          "shape": "urn",
+          "color": "#c9d1d8",
+          "accent": "#ff6b8a",
+          "set": "garden_gate"
+        },
+        {
+          "id": "stone_pillar",
+          "name": "Stone Pillar",
+          "unlock_level": 6,
+          "cost": 1500,
+          "shape": "pillar",
+          "color": "#b9b2a4",
+          "accent": "#5f8a3a",
+          "set": "garden_gate"
+        },
+        {
+          "id": "ball_topiary",
+          "name": "Ball Topiary",
+          "unlock_level": 7,
+          "cost": 1800,
+          "shape": "topiary",
+          "color": "#3c8a2e",
+          "accent": "#b5613c",
+          "set": "garden_gate"
+        },
+        {
+          "id": "spiral_topiary",
+          "name": "Spiral Topiary",
+          "unlock_level": 9,
+          "cost": 2200,
+          "shape": "topiary",
+          "color": "#3c8a2e",
+          "accent": "#b5613c",
+          "set": "garden_gate"
+        },
+        {
+          "id": "rain_barrel",
+          "name": "Rain Barrel",
+          "unlock_level": 3,
+          "cost": 400,
+          "shape": "barrel",
+          "color": "#a8743f",
+          "accent": "#5fa8d3",
+          "set": "garden_gate"
+        },
+        {
+          "id": "produce_crates",
+          "name": "Produce Crates",
+          "unlock_level": 4,
+          "cost": 600,
+          "shape": "crates",
+          "color": "#c79a5a",
+          "accent": "#d9534a",
+          "set": "garden_gate"
+        }
+      ]
+    },
+    {
+      "id": "statues",
+      "name": "Statues",
+      "doc": "The farm's own animals in stone, each standing on a plinth (owner, 3 Dec). Drawn from the animal's model (`animal`), so a new animal's statue is a line here.",
+      "variants": [
+        {
+          "id": "chicken_statue",
+          "name": "Chicken Statue",
+          "unlock_level": 10,
+          "cost": 6000,
+          "shape": "statue",
+          "color": "#b9b4a8",
+          "accent": "#8a8f96",
+          "animal": "chicken",
+          "set": "statues"
+        },
+        {
+          "id": "sheep_statue",
+          "name": "Sheep Statue",
+          "unlock_level": 12,
+          "cost": 8000,
+          "shape": "statue",
+          "color": "#b9b4a8",
+          "accent": "#8a8f96",
+          "animal": "sheep",
+          "set": "statues"
+        },
+        {
+          "id": "pig_statue",
+          "name": "Pig Statue",
+          "unlock_level": 14,
+          "cost": 10000,
+          "shape": "statue",
+          "color": "#b9b4a8",
+          "accent": "#8a8f96",
+          "animal": "pig",
+          "set": "statues"
+        },
+        {
+          "id": "cow_statue",
+          "name": "Cow Statue",
+          "unlock_level": 16,
+          "cost": 12000,
+          "shape": "statue",
+          "color": "#b9b4a8",
+          "accent": "#8a8f96",
+          "animal": "cow",
+          "set": "statues"
+        },
+        {
+          "id": "horse_statue",
+          "name": "Horse Statue",
+          "unlock_level": 18,
+          "cost": 15000,
+          "shape": "statue",
+          "color": "#b9b4a8",
+          "accent": "#8a8f96",
+          "animal": "horse",
+          "set": "statues"
         }
       ]
     },

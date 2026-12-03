@@ -5,6 +5,18 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## More decorations: colours, arches and borders, stone statues (3 Dec, branch decor-pass; the owner's picks)
+- 43 -> 81 decorations (data/catalog/decorations.json). A catalog line can say `like` (drawn as another decoration,
+  in its own colour: no code; `DecorModel.model_id`, the icon tool's `decoration`), `set` (colours, garden_gate,
+  statues: what a seasonal drop will switch on) and `animal` (a statue of that animal).
+- Colours (24): hay bales x6, picket fences x3 (they join as fences), flamingos x3, gnomes x4, benches x2,
+  birdhouses x3, flower beds x3. New shapes (9): ranch, hedge and stone arches, urn, pillar, two topiaries, rain
+  barrel, produce crates (`_arch`, `_urn`, `_pillar`, `_topiary`, `_barrel`, `_crates`).
+- Statues (5): chicken, sheep, pig, cow, horse: the animal's own model in one stone (`shaders/statue3d.gdshader`)
+  on a tall plinth with gold bands, fitted to how the animal stands (`AnimalBones.box_of`); drawn alone.
+- Tests 701, 702 (world3d). Not done: a Golden premium set (dropped for now by the owner); the gnome colours are
+  out of the first release with the gnome; whether the farmer walks under an arch; not seen on a phone.
+
 ## The animal homes on FarmVille's sizes (3 Dec, branch home-sizes; owner: copy FarmVille, then the looks he picked)
 - Sizes: `data/catalog/buildings.json` (coop 20 to 100, stable 20 to 40, the other seven 20/30/40; FarmVille's
   materials; needs: unlock + 4 a step, 3 stars on the home's animals, then 9/15/21 across all animals).

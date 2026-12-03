@@ -755,10 +755,11 @@ func _step(o: Dictionary) -> int:
 
 
 ## Whether decoration `id` is drawn as a model of its own, not in a batch with its like: a landmark, whose parts
-## move by script (a clock's hands, a balloon riding the air) and of which a farm has one or two.
+## move by script (a clock's hands, a balloon riding the air), or a statue (an animal's own model stands on it);
+## a farm has a few of either.
 static func stands_alone(id: String) -> bool:
 	var d := Game.catalog.get_def(id) as DecorationDef
-	return d != null and d.is_landmark()
+	return d != null and (d.is_landmark() or d.statue_of() != "")
 
 
 func _key(o: Dictionary) -> String:
