@@ -5,6 +5,11 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Main, 3 Dec: a tap no longer wobbles
+- Tapping a thing on the farm made it squash and spring back (it read as jelly: owner). Now it grows 5% whole and
+  back once in 0.18 s (DecorLayer.TAP_POP / TAP_TIME, `tap_scale`), the same in Objects3D, DecorLayer, LinkLayer
+  and the 2D FarmPiece. A thing dropping in on placement keeps its landing squash. Not seen on a phone.
+
 ## Main, 3 Dec: FarmVille's progression numbers (owner's pick "pure FarmVille"; building sizes left to the owner)
 - XP: FarmVille's table to level 100 (`economy.level_xp`). Crop mastery: each crop's FarmVille counts (catalog
   `mastery_steps`, MasterySystem.thresholds); trees on FarmVille's Cherry counts (`mastery.tree_points`); animals

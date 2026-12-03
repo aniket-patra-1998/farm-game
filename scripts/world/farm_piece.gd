@@ -91,9 +91,10 @@ func rise() -> void:
 ## Tapped: a quick squash and spring back.
 func bounce() -> void:
 	var tw := _restart_tween()
-	tw.tween_property(self, "squash", Vector2(1.12, 0.88), 0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(self, "squash", Vector2(0.95, 1.07), 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	UiFx.settle(tw, self, "squash", Vector2.ONE)
+	var pop := Vector2.ONE * (1.0 + DecorLayer.TAP_POP)   # whole, no squash (owner 3 Dec: it read as jelly)
+	tw.tween_property(self, "squash", pop, DecorLayer.TAP_TIME / 2.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(self, "squash", Vector2.ONE, DecorLayer.TAP_TIME / 2.0).set_trans(Tween.TRANS_SINE) \
+		.set_ease(Tween.EASE_IN_OUT)
 
 
 ## Seedlings grow in after planting.

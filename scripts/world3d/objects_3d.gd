@@ -1811,7 +1811,8 @@ func _bounds(node: Node3D, o: Dictionary) -> AABB:
 
 
 
-## Tapped: it squashes down and springs back (from its base, so it stays on the ground).
+## Tapped: it grows a touch, whole, and back (DecorLayer.TAP_POP; the squash and spring-back read as jelly, owner
+## 3 Dec). Scaled from its base, so it stays on the ground.
 func bounce(uid: int) -> void:
 	if _links.has_piece(uid):
 		_links.pulse(uid)
@@ -1822,13 +1823,11 @@ func bounce(uid: int) -> void:
 	var node := _node(uid)
 	if node == null:
 		return
-	var base := Vector3.ONE
 	var tw := _tween(node)
-	tw.tween_property(node, "scale", base * Vector3(1.12, 0.84, 1.12), 0.07).set_trans(Tween.TRANS_QUAD) \
-		.set_ease(Tween.EASE_OUT)
-	tw.tween_property(node, "scale", base * Vector3(0.95, 1.08, 0.95), 0.09).set_trans(Tween.TRANS_QUAD) \
-		.set_ease(Tween.EASE_OUT)
-	UiFx.settle(tw, node, "scale", base)
+	tw.tween_property(node, "scale", Vector3.ONE * (1.0 + DecorLayer.TAP_POP), DecorLayer.TAP_TIME / 2.0) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(node, "scale", Vector3.ONE, DecorLayer.TAP_TIME / 2.0).set_trans(Tween.TRANS_SINE) \
+		.set_ease(Tween.EASE_IN_OUT)
 
 
 
