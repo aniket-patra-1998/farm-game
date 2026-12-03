@@ -30,6 +30,33 @@ def rabbit(coat="d9cfc1", pale="f5efe6"):
     return s, [nose], dict(eye_k=1.2, nostril=False, cleft=True, lid=0.56, wrap=True)
 
 
+# A gopher's eyes are small and bright, set high and well forward on a broad head (above the cheek pouches, not back
+# by the ear where a grazer's sit).
+GOPHER_FACE = dict(eye_k=0.92, eye_t=0.54, eye_s=0.74, lashes=False, nostril=False, cleft=True, lid=0.6, wrap=True)
+
+
+def gopher(coat="a58660", pale="e9d6b4"):
+    """A pocket gopher: a stout body on short legs, a broad head with full cheek pouches, small round ears, two long
+    front teeth, big front paws with digging claws and a short bare tail."""
+    c, pale, pink = np.array(hx(coat)), np.array(hx(pale)), np.array(hx("e6a39a"))
+    bodyc = lambda P: np.where(((P[:, 1] < 0.82) & (np.abs(P[:, 0]) < 0.6))[:, None], pale[None, :], c[None, :])
+    hy = 1.72     # the head's height
+    s = [E((0, 1.02, -0.15), (1.0, 0.92, 1.25), bodyc), E((0, 0.92, -0.62), (1.06, 0.9, 0.9), bodyc), E((0, 1.12, 0.66), (0.82, 0.8, 0.72), bodyc),
+         E((0, hy, 1.12), (0.86, 0.76, 0.84), tuple(c), head=True), E((0, hy - 0.2, 1.8), (0.44, 0.36, 0.4), tuple(pale), head=True),
+         C((0, 0.62, -1.3), (0, 0.42, -1.92), 0.13, 0.06, tuple(pink * 0.92), k=0.08)]
+    s += both(E, (0.5, hy - 0.26, 1.5), (0.4, 0.36, 0.42), tuple(pale), head=True, k=0.14)
+    s += both(E, (0.62, 0.7, -0.55), (0.48, 0.62, 0.76), tuple(c)) + both(E, (0.62, 0.17, -0.25), (0.27, 0.17, 0.6), tuple(pink), k=0.1)
+    s += both(C, (0.42, 0.9, 0.82), (0.44, 0.22, 1.02), 0.27, 0.21, tuple(c)) + both(E, (0.44, 0.15, 1.14), (0.24, 0.15, 0.32), tuple(pink), k=0.08)
+    for sx in (-1, 1):
+        s.append(C((sx * 0.56, hy + 0.5, 0.86), (sx * 0.66, hy + 0.76, 0.8), 0.2, 0.17, tuple(c * 0.84), k=0.1, part="ear"))
+    hard = [(sphere((0, hy - 0.12, 2.18), (0.12, 0.085, 0.07), None, 6), tuple(pink * 0.78))]
+    for sx in (-1, 1):      # the two front teeth, and three claws on each front paw
+        hard.append((sphere((sx * 0.075, hy - 0.5, 2.06), (0.07, 0.15, 0.05), None, 6), (0.97, 0.94, 0.86)))
+        for k in (-1, 0, 1):
+            hard.append((cone((sx * 0.44 + k * 0.1, 0.1, 1.4), (sx * 0.44 + k * 0.13, 0.04, 1.6), 0.04, 5), (0.93, 0.9, 0.84)))
+    return s, hard, dict(GOPHER_FACE)
+
+
 def turtle():
     shell, tan, skin_c, rim, under = np.array(hx("4a7a3a")), np.array(hx("c8b070")), hx("7fae5a"), hx("c8b070"), hx("e6d9a8")
     S = np.array([(0.0, 0.0)] + [(0.8 * math.cos(a), 0.95 * math.sin(a)) for a in np.arange(6) * math.pi / 3 + math.pi / 6]

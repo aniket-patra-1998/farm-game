@@ -20,7 +20,7 @@ class Registry(unittest.TestCase):
     def test_every_game_animal_can_be_built(self):
         missing = [n for names in GAME.values() for n in names if n not in MADE]
         self.assertEqual(missing, [])
-        self.assertEqual(sum(len(v) for v in GAME.values()), 73 + sum(len(v) for v in limited.GAME.values()))
+        self.assertEqual(sum(len(v) for v in GAME.values()), 78 + sum(len(v) for v in limited.GAME.values()))
 
 
 class Limited(unittest.TestCase):

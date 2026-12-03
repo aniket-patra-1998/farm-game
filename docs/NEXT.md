@@ -27,6 +27,16 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - Light on what stands near (owner, 18:57): `LightPools.lights_of` (windows and doors, lamps, fires), the nearest
   the view as the global `night_lights` picture, `finish_night` in every painted shader; Quality `night_lights`
   (low 0, mid 6, high 12, ultra 16). Test 718. Not seen on a phone: its cost there is not measured yet.
+## Gopher models (3 Dec, branch gopher-models; the owner's picks: the round build, five coats)
+- The game had no gopher but a few balls bobbing in the Gopher Garden. Now five real models, made by the animal
+  builder like every animal (`tools/animal_art`, `families/small.py` `gopher`, `registry.GOPHERS`): plain, brown,
+  spotted, striped, golden. Each file is named for its kind in data/finds.json and listed in data/assets.json,
+  with bones and the standard moves (walk, head, jaw, looks, blink, tail, breath, sleep as a loaf, ear flick).
+- **Nothing draws them yet.** `BuildingStock._gopher` (the balls) is still what the garden shows.
+- Next, the owner's order: FarmVille's gopher system (June 2012), ours in art and names. A gopher pops up on a
+  plot while you plow, plant or harvest; tap it before it ducks to catch it, paying a treat (owner: animal feed
+  for now, no neighbours yet); caught gophers go to the garden; each catch pays seeds; the garden's levels open
+  new gophers. Then: the garden drawn with these models, portraits for its panel, the pop-up moves.
 
 ## More decorations: colours, arches and borders, stone statues (3 Dec, branch decor-pass; the owner's picks)
 - 43 -> 81 decorations: 24 colours, nine new shapes (three arches, urn, pillar, topiaries, barrel, crates), five

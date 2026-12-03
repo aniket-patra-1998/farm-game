@@ -926,6 +926,26 @@
     "sunset_rabbit": {
       "model": "res://art/models/limited/sunset_rabbit.glb",
       "budget": "animal"
+    },
+    "plain_gopher": {
+      "model": "res://art/models/animals/plain_gopher.glb",
+      "budget": "animal"
+    },
+    "brown_gopher": {
+      "model": "res://art/models/animals/brown_gopher.glb",
+      "budget": "animal"
+    },
+    "spotted_gopher": {
+      "model": "res://art/models/animals/spotted_gopher.glb",
+      "budget": "animal"
+    },
+    "striped_gopher": {
+      "model": "res://art/models/animals/striped_gopher.glb",
+      "budget": "animal"
+    },
+    "golden_gopher": {
+      "model": "res://art/models/animals/golden_gopher.glb",
+      "budget": "animal"
     }
   }
 }

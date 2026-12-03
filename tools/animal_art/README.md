@@ -29,7 +29,7 @@ file per hair style. It uses the same skin, drawings and painted light, with its
 7. **Previews** (`render.py`, `preview.py`): a small software renderer with the intended look (two-tone light, rim,
    outline, ground shadow). In the game these belong to one shader and the existing contact shades.
 
-`registry.py` names every animal: the game's 73 (`GAME`) and extras that are built but not in the game (`PARKED`).
+`registry.py` names every animal: the game's 78 (`GAME`: 73 farm animals and the five gophers found while farming) and extras that are built but not in the game (`PARKED`).
 `build.py` ties the steps together; `lightest()` finds the lightest mesh that still holds together.
 
 ## Adding animals
