@@ -26,7 +26,8 @@ limits = dict(re.findall(r"^(max-line-length|max-file-lines):\s*(\d+)", open(".g
 bad = []
 # What gdlint checks that a script can get wrong without noticing: the line and file limits, the order of
 # definitions at the top of a file, the same resource loaded twice in one file, and a name that ends with an
-# underscore (in_, name_: gdlint's name rules refuse it, and it failed CI on main and two pull requests).
+# underscore (in_, name_: gdlint's name rules refuse it, and it failed CI on main and two pull requests), a class
+# variable not in snake_case, and an indent of tabs and spaces mixed.
 NAMED = re.compile(r"\b(?:var|const|for)\s+([A-Za-z_]\w*)")
 ARGUMENT = re.compile(r"(?:^|,)\s*([A-Za-z_]\w*)\s*(?=[:=,]|$)")
 RANK = [("signal", 1), ("enum", 2), ("const", 3), ("static var", 4), ("@export", 5), ("var _", 6.5), ("var", 6), ("@onready", 7),
@@ -38,6 +39,12 @@ for f in sorted(p for d in ("autoload", "scripts", "tests", "tools") for p in pa
     bad += [f"{f}:{n}: {len(l)} characters" for n, l in enumerate(lines, 1) if len(l) > int(limits["max-line-length"])]
     seen = 0
     for n, l in enumerate(lines, 1):
+        lead = l[:len(l) - len(l.lstrip(" \t"))]
+        if " " in lead and "\t" in lead:   # (failed CI three times on 2 and 3 Dec)
+            bad.append(f"{f}:{n}: mixed tabs and spaces (mixed-tabs-and-spaces)")
+        m = re.match(r"(?:static\s+)?var\s+([A-Za-z_]\w*)", l)
+        if m and not re.fullmatch(r"_?[a-z][a-z0-9_]*", m.group(1)):
+            bad.append(f"{f}:{n}: {m.group(1)} isn't snake_case (class-variable-name)")
         names = NAMED.findall(l)
         if l.lstrip().startswith(("func ", "static func ")) and "(" in l and ")" in l:
             names += ARGUMENT.findall(l[l.index("(") + 1:l.rindex(")")])

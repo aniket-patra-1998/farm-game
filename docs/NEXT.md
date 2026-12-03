@@ -5,6 +5,16 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+
+## Checks that check: the precheck's lint and a clock-bound test (4 Dec, branch check-fixes)
+- Of the last 29 Tests runs, 9 were red. 4 were lint that the local precheck can't see (CI has gdlint, the machine
+  here doesn't): mixed tabs and spaces (3), a class variable not in snake_case (1). The precheck's stand-in for gdlint
+  now checks both (tools/precheck.sh).
+- farming test_40 read the real clock, so a second ticking between two checks failed it now and then; it now runs on a
+  clock that stands still (`StillClock` in farming_test.gd).
+- Still open (the owner's to decide or next): the Economy audit is red on every push (builder: want_days 58-65 of
+  70, level 20 on day 9 of 10); the session probe's abort on quit (exit 134, twice); the code review's Majors have no
+  list that tracks them to a fix; random play (invariants test 194) hasn't learnt any action since 25 Nov.
 ## Small life: what draws life, rare sights, perching birds (3 Dec, branch farm-life; the owner's picks 1, 2, 3)
 - All data in data/farm_life.json, all for show (nothing changes the game). **Not seen on screen**: built and
   tested blind to save usage; look at it before merging (a bird's height on each thing, the light's size).

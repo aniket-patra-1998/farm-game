@@ -211,6 +211,7 @@ func test_114_the_sell_tool_clears_plots_back_to_grass() -> void:
 ## second before its ripe window closes it still can; at the close it has withered.
 func test_40_every_crop_ripens_and_withers_exactly_on_its_edges() -> void:
 	var g := _farm()
+	g.clock = StillClock.new()   # (the real clock's second could tick between two checks: it failed CI on 3 Dec)
 	g.coins = 100000000
 	g.xp = g.xp_for_level(120)
 	var i := _free(g)
@@ -514,3 +515,11 @@ func test_686_a_plowed_plot_tapped_by_hand_asks_for_seeds() -> void:
 	Game.player.clear_queue()
 	grid.free()
 	Game.reset_game()
+
+
+## A clock that stands still, so a test's own skips are the only time that passes.
+class StillClock extends TrustedClock:
+	var at := float(int(Time.get_unix_time_from_system()))
+
+	func now_f() -> float:
+		return at
