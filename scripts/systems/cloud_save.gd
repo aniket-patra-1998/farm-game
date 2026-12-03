@@ -22,6 +22,7 @@ const SNAPSHOT := "farm"                     # not-ui (the Saved Game's name)
 const UPLOAD_EVERY := 300.0
 const SAME_WITHIN := 60                      # seconds: saves this close together are the same save
 const BEFORE_CLOUD := ".before_cloud"        # not-ui (this phone's save kept when the cloud's is opened)
+static var BASE64 := RegEx.create_from_string("^[A-Za-z0-9+/]+={0,2}$")   # not-ui (what pack's text is made of)
 
 var signed_in := false
 var uploaded_at := 0          # the save time (saved_at) of the last save that went up
@@ -186,7 +187,10 @@ static func unpack(content: Variant) -> String:
 	elif content is Array:
 		for v: Variant in content:
 			bytes.append((int(v) + 256) % 256)
-	var zipped := Marshalls.base64_to_raw(bytes.get_string_from_ascii())
+	var text := bytes.get_string_from_ascii()
+	if text.length() < 4 or text.length() % 4 != 0 or not BASE64.search(text):
+		return ""   # (not what pack made: never handed to the decoder, which complains)
+	var zipped := Marshalls.base64_to_raw(text)
 	if zipped.is_empty():
 		return ""
 	return zipped.decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP).get_string_from_utf8()
