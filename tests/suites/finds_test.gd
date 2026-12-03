@@ -749,14 +749,21 @@ func test_707_a_catch_costs_feed_by_rarity_and_none_to_spare_keeps_it_waiting() 
 	_eq(said.size(), 1, "and the player is told what it wants (%s)" % [said])
 	_check(not g.finds.loose_at(i).is_empty(), "it stays until its time is up")
 	g.feeds.stock = {"roots": 2, "grain": 5}
+	_eq(g.finds.catch_feed(i), "grain", "it is paid from the biggest pile in the Barn")
 	_check(bool(g.finds.catch(i).get("ok", false)), "with feed it is caught")
-	_eq(g.feeds.count("roots"), 1, "for one unit of the first feed there is enough of (roots)")
+	_eq(g.feeds.count("grain"), 4, "for one unit")
 	g.finds.pop_up(i, [["gopher", "striped_gopher"]], "strawberries")
 	_eq(g.finds.catch_cost(i), 2, "a rare gopher wants two")
-	_eq(g.finds.catch_feed(i), "grain", "paid in the next feed when the first runs short")
 	_check(bool(g.finds.catch(i).get("ok", false)), "and is caught")
-	_eq(g.feeds.count("grain"), 3, "two units of grain are gone")
-	_eq(g.feeds.count("roots"), 1, "the roots are left alone")
+	_eq(g.feeds.count("grain"), 2, "two more units of grain are gone")
+	_eq(g.feeds.count("roots"), 2, "the smaller pile is left for the animals")
+	g.feeds.stock = {"roots": 2, "greens": 2}
+	g.finds.pop_up(i, [["gopher", "plain_gopher"]], "strawberries")
+	_eq(g.finds.catch_feed(i), "roots", "two piles level: the one a gopher likes best (the first listed)")
+	g.feeds.stock = {"roots": 1, "greens": 1}
+	g.finds.loose.clear()
+	g.finds.pop_up(i, [["gopher", "striped_gopher"]], "strawberries")
+	_eq(g.finds.catch_feed(i), "", "piles are not added together: no one pile holds the two it wants")
 	_done(g)
 
 

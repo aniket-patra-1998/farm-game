@@ -59,11 +59,23 @@ static func finds_card(family: String, heading: String) -> PanelContainer:
 	card.add_child(BookPanel.text(heading, UiTheme.HEADING))
 	card.add_child(BookPanel.text(TranslationServer.translate("FINDS_HOME_FOUND") % [fam.get("name", family),
 		Game.finds.total(family), Game.finds.distinct(family), (fam.get("kinds", []) as Array).size()], UiTheme.HEADING))
+	var tiers: Array = fam.get("tiers", [])
+	var rules: Dictionary = fam.get("catch", {})
+	if not rules.is_empty():
+		card.add_child(BookPanel.text(TranslationServer.translate("FINDS_CATCH_HOW"), UiTheme.HEADING, BookPanel.SOFT))
 	for kind: Dictionary in fam.get("kinds", []):
 		var n := Game.finds.count(str(kind["id"]))
-		card.add_child(BookPanel.text("%s  ×%d  (%s)" % [kind["name"], n, kind["rarity"]] if n > 0
-			else "?  (%s)" % kind["rarity"], UiTheme.HEADING, BookPanel.SOFT))
-	var tiers: Array = fam.get("tiers", [])
+		var line := "%s  ×%d  (%s)" % [kind["name"], n, kind["rarity"]] if n > 0 else "?  (%s)" % kind["rarity"]
+		if not rules.is_empty():
+			# What a kind that is caught asks and pays, or from how many caught it starts to turn up.
+			var opens := int(kind.get("opens", 0))
+			if opens > Game.finds.tier(family) and opens <= tiers.size():
+				line += "  ·  " + TranslationServer.translate("FINDS_KIND_OPENS") % int(tiers[opens - 1])
+			else:
+				line += "  ·  " + TranslationServer.translate("FINDS_KIND_DEAL") % [
+					int((rules.get("cost", {}) as Dictionary).get(str(kind["rarity"]), 1)),
+					int((rules.get("seeds", {}) as Dictionary).get(str(kind["rarity"]), 0))]
+		card.add_child(BookPanel.text(line, UiTheme.HEADING, BookPanel.SOFT))
 	var next_at := 0
 	for t in tiers:
 		if Game.finds.total(family) < int(t):

@@ -161,17 +161,17 @@ func catch_cost(plot: int) -> int:
 	return int((rules.get("cost", {}) as Dictionary).get(rarity, 1))
 
 
-## The feed a catch on `plot` would be paid in: the first of the family's `feeds` the Barn holds enough of
-## ("" when none does).
+## The feed a catch on `plot` would be paid in: of the family's `feeds`, the one the Barn holds most of (the
+## pile least missed by the animals; the earlier in the list when two are level), if that is enough ("" if not).
 func catch_feed(plot: int) -> String:
 	var it := loose_at(plot)
 	if it.is_empty():
 		return ""
-	var need := catch_cost(plot)
+	var best := ""
 	for feed: String in families[str(it["family"])]["catch"].get("feeds", []):
-		if game.feeds.count(feed) >= need:
-			return feed
-	return ""
+		if game.feeds.count(feed) > (game.feeds.count(best) if best != "" else 0):
+			best = feed
+	return best if best != "" and game.feeds.count(best) >= catch_cost(plot) else ""
 
 
 ## Catches what has popped up on `plot`: {} when nothing is there; {"ok": false, "text"} when the Barn has not
