@@ -201,7 +201,4 @@ func level_of(xp: int) -> int:
 
 
 func _local_save() -> Dictionary:
-	if not FileAccess.file_exists(_game.save_path):
-		return {}
-	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(_game.save_path))
-	return data if data is Dictionary else {}
+	return DataFile.read_optional(_game.save_path)
