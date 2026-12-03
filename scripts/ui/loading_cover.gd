@@ -6,8 +6,9 @@ extends CanvasLayer
 ## fills as the farm is built, over everything, until every thing stands (Objects3D.all_settled) and the frames
 ## that draw it have settled (`SETTLE_FRAMES` in a row that are quick or steady: `settled_frame`; or
 ## `MOST_SECONDS` at the latest), then it fades away. While it
-## covers, the farm builds at full speed (Objects3D.COVERED_BUDGET_MS) and is not drawn until it stands (so the
-## frames cost nothing but the cover); then, whole and in view, every material is drawn (its shaders made) under
+## covers, the farm builds for most of every frame (Objects3D.COVERED_BUDGET_MS: as much as leaves the cover's own
+## picture moving smoothly) and is not drawn until it stands (so the frames cost nothing but the cover); then, whole
+## and in view, every material is drawn (its shaders made) under
 ## the cover: the farm appears whole, never thing by thing.
 ## Our own touch (FarmVille showed a loading bar). Off without a screen (tests, CI).
 

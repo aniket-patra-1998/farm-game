@@ -1,6 +1,6 @@
 shader_type canvas_item;
 // The strip of sky at the top of a panel and behind a pop-up's picture (SkyBand): the farm's own sky at this
-// hour and in this weather. Blue with slow clouds and the sun where the hour puts it; the app icon's dusk; a
+// hour and in this weather. Blue with slow puffy clouds and the sun where the hour puts it; the app icon's dusk; a
 // night of stars and a moon; grey with rain; pale with falling snow. Drawn only in the strip, with no script
 // running for it; `still` (low quality) leaves the plain sky.
 
@@ -21,11 +21,34 @@ float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 }
 
-float noise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+// One row of puffy clouds, as coverage (x) and how far down the cloud a point is (y: 0 at its top, 1 at its flat
+// base). `p` is in cloud sizes (a cloud is about two across, its base on y = 0, up is -y); the row is cut into
+// cells, and `share` of them hold a cloud: a few round puffs side by side on one flat underside, each cloud its own
+// size and height. `soft` is the edge's width.
+vec2 puffs(vec2 p, float row, float share, float soft) {
+	float cell = floor(p.x / 2.8);
+	vec2 best = vec2(0.0);
+	for (int k = -1; k <= 1; k++) {
+		float c = cell + float(k);
+		float h = hash(vec2(c, row));
+		if (h > share) {
+			continue;
+		}
+		float big = 0.75 + 0.5 * hash(vec2(c, row + 3.0));
+		vec2 mid = vec2((c + 0.35 + 0.3 * hash(vec2(c, row + 1.0))) * 2.8, (hash(vec2(c, row + 2.0)) - 0.5) * 0.5);
+		vec2 d = (p - mid) / big;
+		float m = length(d - vec2(0.05, -0.3)) - 0.4;
+		m = min(m, length(d - vec2(-0.45, -0.14)) - 0.28);
+		m = min(m, length(d - vec2(0.5, -0.17)) - 0.3);
+		m = min(m, length(d - vec2(-0.82, -0.02)) - 0.17);
+		m = min(m, length(d - vec2(0.88, -0.03)) - 0.18);
+		m = max(m, d.y - 0.1);   // (the flat underside)
+		float cover = smoothstep(soft, -soft, m * big);
+		if (cover > best.x) {
+			best = vec2(cover, clamp((d.y + 0.7) / 0.8, 0.0, 1.0));
+		}
+	}
+	return best;
 }
 
 void fragment() {
@@ -66,20 +89,22 @@ void fragment() {
 		float star = step(0.8, h) * smoothstep(1.7, 0.5, distance(px, spot)) * (0.45 + 0.55 * sin(TIME * (1.2 + 2.5 * h) + h * 40.0));
 		sky += vec3(1.0, 0.97, 0.86) * star * night_k * clear;
 
-		// Clouds: soft lumps of noise drifting one way, more of them and quicker in rain or snow. Each lump is
-		// rounded off inside the strip (`room`: thickest across its middle, nothing at its top or bottom edge), so a
-		// cloud is a whole puff, never one cut flat by the strip's edge or the gold line (owner, 3 Dec). Down a
-		// pop-up's picture the clouds keep to the column's upper part the same way.
-		vec2 q = vec2(unit.x * 0.8 - TIME * drift * (1.0 + 1.4 * wet), t * mix(2.1, 3.2, side));
-		float n = noise(q) * 0.78 + noise(q * 2.3 + 9.0) * 0.22;
-		float cover = mix(0.6, 0.46, max(wet, snow));
-		float mid = mix(0.42, 0.3, side);
-		float half_room = mix(0.3, 0.24, side);
-		float room = 1.0 - smoothstep(0.35, 1.0, abs(t - mid) / half_room);
-		float cloud = smoothstep(cover, cover + 0.06, n - (1.0 - room) * 0.6);   // (n is under 1: none where room is 0)
-		vec3 cloud_colour = mix(mix(vec3(1.0), vec3(0.97, 0.69, 0.58), dusk_k), vec3(0.27, 0.31, 0.51), night_k);
-		cloud_colour = mix(cloud_colour, vec3(0.77, 0.8, 0.85) * (1.0 - 0.5 * night_k), wet);
-		sky = mix(sky, cloud_colour, cloud * mix(0.95, 0.6, night_k));
+		// Clouds: two rows of puffy clouds drifting one way, the far row smaller, slower and fainter; more of
+		// them, bigger and quicker in rain or snow. White with a shaded underside by day, lit pink at dusk, dim
+		// blue with a pale top at night, grey when it is wet.
+		float heavy = max(wet, snow);
+		float pace = TIME * drift * (1.0 + 1.4 * wet);
+		float soft = 1.5 / base;
+		vec3 top_colour = mix(mix(vec3(1.0), vec3(1.0, 0.86, 0.78), dusk_k), vec3(0.42, 0.47, 0.68), night_k);
+		vec3 under_colour = mix(mix(vec3(0.8, 0.88, 0.97), vec3(0.93, 0.58, 0.55), dusk_k), vec3(0.2, 0.23, 0.42), night_k);
+		top_colour = mix(top_colour, vec3(0.83, 0.86, 0.9) * (1.0 - 0.45 * night_k), heavy);
+		under_colour = mix(under_colour, vec3(0.6, 0.65, 0.72) * (1.0 - 0.45 * night_k), heavy);
+		float far_size = mix(0.3, 0.38, heavy);
+		vec2 far = puffs(vec2(unit.x - pace * 0.55 + 7.0, unit.y - 0.36) / far_size, 11.0, mix(0.5, 0.85, heavy), soft / far_size);
+		sky = mix(sky, mix(top_colour, under_colour, far.y * 0.8), far.x * mix(0.6, 0.45, night_k));
+		float near_size = mix(0.44, 0.56, heavy);
+		vec2 near = puffs(vec2(unit.x - pace, unit.y - 0.7) / near_size, 23.0, mix(0.55, 0.9, heavy), soft / near_size);
+		sky = mix(sky, mix(top_colour, under_colour, near.y * near.y), near.x * mix(0.96, 0.7, night_k));
 
 		// Rain: thin slanting streaks, each column its own pace.
 		vec2 r = vec2(px.x + px.y * 0.25, px.y);

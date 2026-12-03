@@ -18,7 +18,9 @@ They draw pre-made pictures or prefabs from shared atlases in a few batched draw
 We build many things in code at load (trees, blooms, decorations, buildings from boxes), adjust every copy, use
 many custom shaders, make ~1,000 draws a frame on a filled farm (trees ~5 each, animals 1 each, unbatched), and run a
 script per animal per frame. Already done: threaded file loading, a loading cover that waits for the whole farm
-and builds at full speed under it (Game.farm_opened, Objects3D.COVERED_BUDGET_MS).
+and builds for most of every frame under it (Game.farm_opened, Objects3D.COVERED_BUDGET_MS: 24 ms since 3 Dec, so
+the cover's own picture keeps about thirty frames a second; it was 150, which built a little faster and left the
+cover moving six times a second).
 
 ## Steps, in order (easy gains first)
 1. The Bloom Garden's 103 ms build (blooms made in code): draw them from the exported bloom files, shared.
