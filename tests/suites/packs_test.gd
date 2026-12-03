@@ -534,3 +534,66 @@ func test_667_the_ads_ladder_rescue_and_coins_and_where_they_are_offered() -> vo
 	AdOffers.ads_ready = Callable()
 	main.queue_free()
 	await get_tree().process_frame
+
+
+## More placements (owner, 3 Dec): a speed-up, doubling, a full tank, each with its day's cap; the Farm Pass gets
+## the rewards without the ad.
+func test_704_speed_ups_doubling_and_fuel_each_capped_and_the_pass_skips_the_ad() -> void:
+	var g := _farm()
+	g.set_objects([])
+	AdOffers.ads_ready = func() -> bool: return true
+	var cut := Balance.i("ads.speed_minutes") * 60
+	var i := g.index_of(8, 8)
+	var j := g.index_of(8, 9)
+	g.plots[i] = {"state": "planted", "crop": "wheat", "planted_at": g.now()}
+	g.plots[j] = {"state": "planted", "crop": "wheat", "planted_at": g.now()}
+	var left := g.field.seconds_until_ripe(i)
+	_check(g.offers.speed_shown(-2 - i), "a growing crop offers a speed-up")
+	g.offers.give_speed(-2 - i)
+	_check(absi(g.field.seconds_until_ripe(i) - (left - cut)) <= 1, "it ripens that much sooner")
+	_check(absi(g.field.seconds_until_ripe(j) - (left - cut)) <= 1, "and so does every growing crop")
+	g.plots[i]["planted_at"] = g.now() - int(g.crops["wheat"]["grow_seconds"]) + 60
+	_check(not g.offers.speed_shown(-2 - i), "not for a crop about to ripen")
+	g.offers.give_speed(-2 - j)
+	_check(g.field.seconds_until_ripe(j) >= 0, "never past ripe")
+	g.coins = 10000000
+	g.xp = g.xp_for_level(60)
+	_check(g.buy_and_place("chicken_coop", 1, 1), "a building to stand in for a workshop")
+	var thing := g.object_at(g.index_of(1, 1))
+	thing["slots"] = [{"r": "r", "done": g.now() + cut + 600}]
+	g.offers.kinds[AdOffers.SPEED] = 0
+	g.offers.give_speed(int(thing["uid"]))
+	_eq(int(thing["slots"][0]["done"]), g.now() + 600, "a building's running craft is done that much sooner")
+	thing.erase("slots")
+	g.offers.kinds[AdOffers.SPEED] = Balance.i("ads.speed_per_day")
+	_check(not g.offers.speed_shown(-2 - j), "speed-ups stop at their day's cap")
+	var coins := g.coins
+	var xp := g.xp
+	_check(g.offers.double_shown({"coins": 50, "xp": 5}), "a reward with coins or XP may be doubled")
+	_check(not g.offers.double_shown({"item": "x"}), "one with neither may not")
+	g.offers.give_double({"coins": 50, "xp": 5, "gems": 9})
+	_eq(g.coins, coins + 50, "its coins again")
+	_eq(g.xp, xp + 5, "and its XP")
+	_check(not g.offers.double_action({"coins": 50}).is_empty(), "a reward card gets the button")
+	g.vehicles.fuel_unlocked = true
+	g.vehicles.fuel = 0
+	g.vehicles.fuel_t = g.now()
+	_check(g.offers.fuel_shown(), "an empty tank offers fuel")
+	g.offers.give_fuel()
+	_eq(g.vehicles.fuel_now(), Balance.i("vehicles.fuel_tank"), "a full tank")
+	_check(not g.offers.fuel_shown(), "not while it is full")
+	var data := {}
+	g.offers.save_to(data)
+	var h := _farm()
+	h.offers.load_from(JSON.parse_string(JSON.stringify(data)))
+	_eq(int(h.offers.kinds.get(AdOffers.FUEL, 0)), 1, "today's counts are kept in the save")
+	_done(h)
+	AdOffers.ads_ready = func() -> bool: return false
+	_check(not g.offers.double_shown({"coins": 5}), "nothing without an ad ready")
+	g.farm_pass.premium = true
+	_check(g.offers.double_shown({"coins": 5}), "the Farm Pass needs no ad")
+	var got := []
+	g.offers._watch(AdOffers.DOUBLE, func() -> void: got.append(1))
+	_eq(got.size(), 1, "and gets the reward at once")
+	AdOffers.ads_ready = Callable()
+	_done(g)

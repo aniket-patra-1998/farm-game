@@ -190,6 +190,7 @@ var helpers: HelperSystem          # using a farmhand, arborist or gardener
 var goals: GoalSystem              # story chains, today's jobs, farm projects (data/goals.json)
 var farm_pass: FarmPass            # the monthly pass: tiers filled by quest points (docs/QUESTS.md)
 var persistence: Persistence          # saving and loading (not in `systems`: it has no state of its own)
+var clock := TrustedClock.new()       # the farm's time: the internet's on a phone that plays online (TrustedClock)
 
 var systems: Array[GameSystem] = []   # all of the above, for load_data/reset/save_to/load_from
 
@@ -295,6 +296,9 @@ func _ready() -> void:
 		PurchaseSystem.begin_store(self)   # (Google Play Billing, Android only: docs/PURCHASES.md)
 		ReviewAsk.begin(self)   # (Google Play's in-app review after a happy level-up, Android only)
 		var packs := AssetPacks.begin(self)
+		if packs.online_only and OS.has_feature("android") and packs.source is HttpPackSource:   # not-ui
+			clock.caught_up.connect(_caught_up)
+			clock.begin(self, (packs.source as HttpPackSource).base)   # (clock cheating: TrustedClock)
 		packs.waiting.connect(_packs_said.bind("PACK_WAITING"))
 		packs.no_room.connect(_packs_said.bind("PACK_NO_ROOM"))
 		packs.update_needed.connect(_packs_said.bind("PACK_UPDATE"))
@@ -322,6 +326,25 @@ func _ready() -> void:
 	StartMarks.mark("game")   # not-ui (data and the save loaded)
 
 
+## The internet's time came after the farm opened on a held clock (TrustedClock): the `from`..`to` that passed is
+## caught up on as loading would have (the bees' honey, the away report) and the timed checks run again. The crops,
+## trees and animals need nothing: they read the clock.
+func _caught_up(from: int, to: int) -> void:
+	var note := bees.apply_absence(to - from)
+	absence_items = AbsenceReport.items(self, from + debug_time_offset, to + debug_time_offset)
+	absence_head = AbsenceReport.line(absence_items)
+	absence_note = absence_head
+	if note != "":
+		absence_note = note if absence_note == "" else absence_note + "\n" + note
+	_show_absence()
+	check_rescue()
+	strays.check_strays()
+	daily.check_daily_gift()
+	wear.spoil()
+	objects_updated()
+	queue_save()
+
+
 ## What happened while the player was away, said once as the farm opens: as a card of rows that each go to their
 ## thing when something shows cards (the HUD: `away_recap`), and as one line otherwise.
 func _show_absence() -> void:
@@ -344,10 +367,12 @@ func _show_absence() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
 		save_game()
+		clock.paused()   # (comes back to this moment until the internet's time says otherwise)
 		if self == get_node_or_null(^"/root/Game"):   # not-ui (the game's own, not a test's)
 			CrashWatch.away()
 		PhoneNotices.schedule(self)   # (the phone tells the player while the game is closed)
 	if what == NOTIFICATION_APPLICATION_RESUMED:
+		clock.resumed()
 		if self == get_node_or_null(^"/root/Game"):   # not-ui (the game's own, not a test's)
 			CrashWatch.in_front()
 		PhoneNotices.cancel_all()
@@ -406,7 +431,7 @@ func _process(delta: float) -> void:
 
 
 func now() -> int:
-	return int(Time.get_unix_time_from_system()) + debug_time_offset
+	return int(clock.now_f()) + debug_time_offset
 
 
 ## The time the farm LOOKS like (its sky, light, clock, the animals' day): now() less what Skip 1 hour added, so a

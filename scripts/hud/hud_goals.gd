@@ -762,8 +762,13 @@ func collect(key: String) -> void:
 	if reward.is_empty():
 		return
 	Feedback.moment("collect")
-	Game.tell({"title": tr("MOMENT_QUEST_DONE") % UiTheme.tidy(title), "gains": reward,
-		"words": reward_words(reward), "merge": "quest"})   # (its card, what it gave: owner, 2 Dec)
+	var card := {"title": tr("MOMENT_QUEST_DONE") % UiTheme.tidy(title), "gains": reward,
+		"words": reward_words(reward), "merge": "quest"}   # (its card, what it gave: owner, 2 Dec)
+	var double := Game.offers.double_action(reward)   # (watch an ad: its coins and XP again; then it waits for a tap)
+	if not double.is_empty():
+		card["big"] = true
+		card["action"] = double
+	Game.tell(card)
 
 
 ## A reward in words: "+60 coins · +10 XP · a Mystery Box".

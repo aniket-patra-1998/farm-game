@@ -201,6 +201,8 @@ func load_save() -> bool:
 	game.skipped = int(data.get("skipped", game.debug_time_offset)) if OS.is_debug_build() else 0
 	# Saves from before the tutorial existed belong to players who already know the basics.
 	game.tutorial_step = int(data.get("tutorial_step", GameState.Tutorial.DONE))
+	# A clock that checks the internet's time starts from the save's, never the phone's (TrustedClock).
+	game.clock.hold(float(int(data.get("saved_at", game.now())) - game.debug_time_offset))
 	# A device clock set back since the save would leave every timer in the future: all of them wait the
 	# difference on top of their cycle. Shifting them back by it keeps each one's progress.
 	var skew := maxi(0, int(data.get("saved_at", game.now())) - game.now())

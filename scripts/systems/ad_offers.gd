@@ -1,10 +1,18 @@
 class_name AdOffers
 extends GameSystem
 ## Rewarded ads the player chooses (docs/ADS.md; owner, 27 Nov; placements 28 Nov: a gift button always on screen,
-## a revive on the farm, watch for coins at a buy). Three kinds:
+## a revive on the farm, watch for coins at a buy; 3 Dec: speed-ups, doubling, a full tank, the Farm Pass skips
+## the ad). The first three kinds:
 ## - the gift ladder: three ads each give a common reward, the fourth a guaranteed rare (the ad-chest pattern);
 ## - a rescue: crops have withered, and an ad revives exactly those plots (counts as a rare);
 ## - coins: short of coins for something in the Market, an ad gives what is missing (up to ads.coins_most_*).
+## Since 3 Dec, three more, each with its own day's cap (ads.<kind>_per_day) inside ads.per_day:
+## - speed: a growing crop's bubble, or a crafting building's, takes ads.speed_minutes off every growing crop, or
+##   off that building's running crafts (offered while ads.speed_least_left or more is left);
+## - double: beside a collected reward (the daily gift, a quest, a collection traded in), its coins and XP again
+##   (never its items, gems or materials: rare things stay rare);
+## - fuel: out of fuel, a full tank.
+## A farm with the Farm Pass's premium track gets every reward without the ad (`skips_ads`).
 ## At most Balance ads.rares_per_day rares a day from ads in all, ads.per_day ads, none before ads.min_level.
 ## Rewards are data/ads.json's prizes, given as the Mystery Box gives them. The ad itself is rewarded_ads.gd.
 ## Part of the game state: reached as `Game.offers`.
@@ -15,6 +23,11 @@ const GIFT := "gift"       # not-ui (analytics names)
 const RESCUE := "rescue"   # not-ui
 const COINS := "coins"     # not-ui (short of coins at a buy: watch for what is missing)
 const BOX := "mystery_box"   # not-ui (a prize kind this file adds: a Mystery Box opened)
+const SPEED := "speed"     # not-ui (analytics names, and the ads.<kind>_per_day caps)
+const DOUBLE := "double"   # not-ui
+const FUEL := "fuel"       # not-ui
+const KINDS := [SPEED, DOUBLE, FUEL]   # the placements with a cap of their own
+const FUEL_ASK_EVERY := 600   # seconds: out of fuel again soon after, it is said in a line, not asked again
 
 static var ads_ready := Callable()   # tests: stands in for the player's loaded()
 static var player: Node              # the ad player (rewarded_ads.gd), on Android only
@@ -24,6 +37,8 @@ var day := 0          # the day the counts below are for
 var watched := 0      # ads watched today
 var step := 0         # gift ads watched since the last rare (the ladder, 0 to ads.ladder - 1)
 var rares := 0        # rare rewards given today (ladder and rescues)
+var kinds := {}       # today's ads of each capped placement (KINDS)
+var _fuel_asked := -1000000   # when the out-of-fuel card last offered a tank (it asks once in FUEL_ASK_EVERY)
 var _common: Array = []
 var _rare: Array = []
 
@@ -67,6 +82,7 @@ func reset() -> void:
 	watched = 0
 	step = 0
 	rares = 0
+	kinds = {}
 
 
 func shift_clock(seconds: int) -> void:
@@ -74,7 +90,7 @@ func shift_clock(seconds: int) -> void:
 
 
 func save_to(data: Dictionary) -> void:
-	data["ads"] = {"day": day, "watched": watched, "step": step, "rares": rares}
+	data["ads"] = {"day": day, "watched": watched, "step": step, "rares": rares, "kinds": kinds}
 
 
 func load_from(data: Dictionary) -> void:
@@ -83,6 +99,12 @@ func load_from(data: Dictionary) -> void:
 	watched = int(d.get("watched", 0))
 	step = clampi(int(d.get("step", 0)), 0, maxi(Balance.i("ads.ladder") - 1, 0))
 	rares = int(d.get("rares", 0))
+	kinds = {}
+	var saved: Variant = (data.get("ads", {}) as Dictionary).get("kinds", {}) if data.get("ads") is Dictionary else {}
+	if saved is Dictionary:
+		for k: String in KINDS:
+			if (saved as Dictionary).has(k):
+				kinds[k] = maxi(0, int((saved as Dictionary)[k]))
 
 
 ## Whether the next gift ad gives a rare (the ladder's last step, and a rare left today).
@@ -172,16 +194,147 @@ func give_rescue() -> void:
 	_done(RESCUE, "")
 
 
+## Whether the farm gets ad rewards without the ad: the Farm Pass's premium track this month (owner, 3 Dec).
+func skips_ads() -> bool:
+	return game.farm_pass.premium
+
+
+## Whether a speed-up is offered on `uid` (a crop's plot: -2 - its index; else a crafting building's uid).
+func speed_shown(uid: int) -> bool:
+	return _can_watch() and _kind_left(SPEED) and speed_left(uid) >= Balance.i("ads.speed_least_left")
+
+
+## What a speed-up would shorten on `uid`, in seconds: the plot's crop's time to ripe, or the longest of the
+## building's running crafts.
+func speed_left(uid: int) -> int:
+	if uid <= -2:
+		var i := -2 - uid
+		return game.field.seconds_until_ripe(i) if i < game.plots.size() else 0
+	var o := game.object_by_uid(uid)
+	var most := 0
+	for slot: Dictionary in o.get("slots", []):
+		most = maxi(most, int(slot["done"]) - game.now())
+	return most
+
+
+func speed_words() -> String:
+	return tr("AD_SPEED") % Balance.i("ads.speed_minutes")
+
+
+func watch_speed(uid: int) -> void:
+	_watch(SPEED, func() -> void: give_speed(uid))
+
+
+## A watched speed-up: on a plot, every growing crop on the farm ripens ads.speed_minutes sooner; on a crafting
+## building, each of its running crafts is done that much sooner. Never past ripe or done.
+func give_speed(uid: int) -> void:
+	_roll_day()
+	if watched >= Balance.i("ads.per_day") or not _kind_left(SPEED) or speed_left(uid) <= 0:
+		return
+	watched += 1
+	kinds[SPEED] = int(kinds.get(SPEED, 0)) + 1
+	var cut := Balance.i("ads.speed_minutes") * 60
+	if uid <= -2:
+		for i in game.plots.size():
+			var left := game.field.seconds_until_ripe(i)
+			if left > 0:
+				game.plots[i]["planted_at"] = int(game.plots[i]["planted_at"]) - mini(cut, left)
+		game.plot_changed.emit(-1)
+	else:
+		for slot: Dictionary in game.object_by_uid(uid).get("slots", []):
+			slot["done"] = maxi(game.now(), int(slot["done"]) - cut)
+		game.objects_updated(uid)
+	_done(SPEED, tr("AD_SPEED_GOT") % Balance.i("ads.speed_minutes"))
+
+
+## Whether a reward `gains` may be doubled now: it has coins or XP, and a doubling is left today.
+func double_shown(gains: Dictionary) -> bool:
+	return _can_watch() and _kind_left(DOUBLE) and (int(gains.get("coins", 0)) > 0 or int(gains.get("xp", 0)) > 0)
+
+
+## A reward card's button for doubling `gains` ({words, do}; HudMoments), or {} when none is offered now.
+func double_action(gains: Dictionary) -> Dictionary:
+	if not double_shown(gains):
+		return {}
+	return {"words": tr("AD_DOUBLE"), "do": func() -> void: watch_double(gains)}
+
+
+func watch_double(gains: Dictionary) -> void:
+	var g := {"coins": int(gains.get("coins", 0)), "xp": int(gains.get("xp", 0))}
+	_watch(DOUBLE, func() -> void: give_double(g))
+
+
+## A watched doubling: the reward's coins and XP again (not its items: rare things stay rare).
+func give_double(gains: Dictionary) -> void:
+	_roll_day()
+	if watched >= Balance.i("ads.per_day") or not _kind_left(DOUBLE):
+		return
+	watched += 1
+	kinds[DOUBLE] = int(kinds.get(DOUBLE, 0)) + 1
+	var parts: PackedStringArray = []
+	if int(gains.get("coins", 0)) > 0:
+		game.add_coins(int(gains["coins"]), false)   # (not earned by farming: no earn goal counts it)
+		parts.append(tr("GOAL_GOT_COINS") % UiTheme.number(int(gains["coins"])))
+	if int(gains.get("xp", 0)) > 0:
+		game.add_xp(int(gains["xp"]))
+		parts.append(tr("GOAL_GOT_XP") % UiTheme.number(int(gains["xp"])))
+	_done(DOUBLE, " · ".join(parts))
+
+
+## Whether a full tank is offered: vehicles in use, the tank not full, a fuel ad left today.
+func fuel_shown() -> bool:
+	return _can_watch() and _kind_left(FUEL) and game.vehicles.fuel_unlocked \
+		and game.vehicles.fuel_now() < Balance.i("vehicles.fuel_tank")
+
+
+## Out of fuel: a card offering a full tank for an ad (at most once in FUEL_ASK_EVERY), else the line it was.
+func out_of_fuel() -> void:
+	if fuel_shown() and game.now() - _fuel_asked >= FUEL_ASK_EVERY:
+		_fuel_asked = game.now()
+		game.tell({"big": true, "title": tr("AD_FUEL_TITLE"), "words": tr("OUT_OF_FUEL_IT_REFILLS_SLOWLY"),
+			"action": {"words": tr("AD_FUEL"), "do": watch_fuel}})
+		return
+	game.message.emit(tr("OUT_OF_FUEL_IT_REFILLS_SLOWLY"))
+
+
+func watch_fuel() -> void:
+	_watch(FUEL, give_fuel)
+
+
+## A watched fuel ad: the tank filled.
+func give_fuel() -> void:
+	_roll_day()
+	var short := Balance.i("vehicles.fuel_tank") - game.vehicles.fuel_now()
+	if watched >= Balance.i("ads.per_day") or not _kind_left(FUEL) or short <= 0:
+		return
+	watched += 1
+	kinds[FUEL] = int(kinds.get(FUEL, 0)) + 1
+	game.vehicles.add_fuel(short)
+	_done(FUEL, tr("AD_FUEL_GOT"))
+
+
+func _kind_left(kind: String) -> bool:
+	_roll_day()
+	return int(kinds.get(kind, 0)) < Balance.i("ads.%s_per_day" % kind)
+
+
 func _can_watch() -> bool:
 	_roll_day()
 	if game.level() < Balance.i("ads.min_level") or watched >= Balance.i("ads.per_day"):
 		return false
+	if skips_ads():
+		return true   # (no ad to wait for)
 	if ads_ready.is_valid():
 		return bool(ads_ready.call())
 	return player != null and bool(player.call("loaded"))   # not-ui
 
 
 func _watch(kind: String, reward: Callable) -> void:
+	if skips_ads() and _can_watch():
+		if Analytics.shared != null:
+			Analytics.shared.ad("skip", kind)   # not-ui (the Farm Pass: the reward without the ad)
+		reward.call()
+		return
 	if not _can_watch():
 		return
 	if Analytics.shared != null:
@@ -233,3 +386,4 @@ func _roll_day() -> void:
 		day = today
 		watched = 0
 		rares = 0   # (the ladder's step carries over: progress is never lost)
+		kinds = {}

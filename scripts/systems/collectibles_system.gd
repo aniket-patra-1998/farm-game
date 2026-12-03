@@ -126,10 +126,15 @@ func trade_in(coll_id: String) -> bool:
 		var prize := game.mystery.give_prize(reward["prize"])
 		coll_levels[coll_id] = int(coll_levels.get(coll_id, 0)) + 1
 		var first_item: Array = coll.get("items", [])
-		game.tell({"big": true, "title": tr("MOMENT_CONGRATS"), "name": str(coll["name"]),
+		var gains := {"coins": int(reward["coins"]), "xp": int(reward["xp"])}
+		var card := {"big": true, "title": tr("MOMENT_CONGRATS"), "name": str(coll["name"]),
 			"look": (first_item[0] as Dictionary).get("look", []) if not first_item.is_empty() else [],
 			"words": tr("LEVEL_COINS_XP_AND") % [coll["name"], lvl, int(reward["coins"]), int(reward["xp"]), prize],
-			"gains": {"coins": int(reward["coins"]), "xp": int(reward["xp"])}})
+			"gains": gains}
+		var double := game.offers.double_action(gains)   # (watch an ad: its coins and XP again)
+		if not double.is_empty():
+			card["action"] = double
+		game.tell(card)
 		game.record("trade_collection", coll_id)
 		game.collections_changed.emit()
 		game.queue_save()

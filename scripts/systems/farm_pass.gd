@@ -72,7 +72,7 @@ func tier_points() -> int:
 
 
 static func this_month() -> int:
-	var d := Time.get_date_dict_from_unix_time(int(Time.get_unix_time_from_system()))
+	var d := Time.get_date_dict_from_unix_time(Game.now() - Game.debug_time_offset)
 	return int(d["year"]) * 12 + int(d["month"]) - 1
 
 
@@ -178,7 +178,7 @@ func buy_premium() -> bool:
 
 ## Days left in the month (today counted).
 static func days_left() -> int:
-	var d := Time.get_date_dict_from_unix_time(int(Time.get_unix_time_from_system()))
+	var d := Time.get_date_dict_from_unix_time(Game.now() - Game.debug_time_offset)
 	var days := [31, 29 if int(d["year"]) % 4 == 0 else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 	return int(days[int(d["month"]) - 1]) - int(d["day"]) + 1
 

@@ -1236,6 +1236,11 @@
    "v": 4,
    "note": "every this-many-th gift ad is a guaranteed rare, the others common (owner, 27 Nov; the ad-chest pattern)"
   },
+  "speed_minutes": {"v": 30, "note": "minutes a speed-up ad takes off every growing crop, or off a crafting building's running crafts (owner, 3 Dec)"},
+  "speed_least_left": {"v": 600, "note": "seconds that must be left for a speed-up to be offered (not for a crop about to ripen)"},
+  "speed_per_day": {"v": 6, "note": "speed-up ads a day (inside per_day)"},
+  "double_per_day": {"v": 5, "note": "doubling ads a day: a collected reward's coins and XP again (inside per_day)"},
+  "fuel_per_day": {"v": 2, "note": "full-tank ads a day, offered when out of fuel (inside per_day)"},
   "rares_per_day": {
    "v": 2,
    "note": "rare rewards a day from ads, ladder and rescues together (owner, 27 Nov: helpers stay scarce)"

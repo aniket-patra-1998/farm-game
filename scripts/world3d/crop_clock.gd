@@ -25,7 +25,7 @@ func _process(_delta: float) -> void:
 
 ## The game's time as a float (whole seconds are too coarse for a fruit to swell by).
 static func now() -> float:
-	return Time.get_unix_time_from_system() + Game.debug_time_offset
+	return Game.clock.now_f() + Game.debug_time_offset
 
 
 ## The look of plot `i`'s crop: "seeds", "sprout", "young", "ripe" or "withered"; "" for none.

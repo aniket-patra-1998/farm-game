@@ -668,3 +668,55 @@ func test_694_a_v3_save_keeps_every_home_its_room() -> void:
 	_check(is_equal_approx(h.land.upgrades_owned(), 0.5 + 0.5 + 1.0 + 1.0), "homes count by how far they have grown (%s)"
 		% h.land.upgrades_owned())
 	_done(h)
+
+## Clock cheating (owner, 3 Dec): the internet's Date is read right, and a trusted clock never follows the phone.
+func test_701_an_http_date_is_read_as_unix_seconds() -> void:
+	var at := Time.get_unix_time_from_datetime_dict({"year": 2026, "month": 12, "day": 3, "hour": 9, "minute": 30,
+		"second": 5})
+	_eq(TrustedClock.parse_date("Thu, 03 Dec 2026 09:30:05 GMT"), at, "the date")
+	_eq(TrustedClock.date_of(PackedStringArray(["Server: x", "DATE: Thu, 03 Dec 2026 09:30:05 GMT"])), at,
+		"found among the headers whatever their case")
+	_eq(TrustedClock.parse_date("yesterday"), 0, "nonsense is 0")
+	_eq(TrustedClock.date_of(PackedStringArray(["Server: x"])), 0, "no Date is 0")
+
+
+func test_702_a_held_clock_waits_for_the_internet_and_never_goes_back() -> void:
+	var c := TrustedClock.new()
+	_eq(c.mode, TrustedClock.Mode.DEVICE, "a clock that checks nothing is the phone's")
+	_check(absf(c.now_f() - Time.get_unix_time_from_system()) < 1.0, "and reads it")
+	c.hold(1000.0)
+	_eq(c.mode, TrustedClock.Mode.DEVICE, "and is never held")
+	c.url = "https://example.invalid"   # not-ui (a test URL; nothing is asked: no host)
+	c.hold(1000.0)
+	_check(absf(c.now_f() - 1000.0) < 1.0, "held at the trusted time, not the phone's")
+	var caught := []
+	c.caught_up.connect(func(a: int, b: int) -> void: caught.append([a, b]))
+	c.took(90000.0)
+	_eq(c.mode, TrustedClock.Mode.TRUSTED, "the internet's time came")
+	_check(absf(c.now_f() - 90000.0) < 1.0, "the clock is the internet's")
+	_eq(caught.size(), 1, "the game is told the time it missed")
+	_eq(int(caught[0][0]), 1000, "from the held time")
+	_eq(int(caught[0][1]), 90000, "to the real one")
+	c.took(50.0)
+	_check(c.now_f() >= 90000.0, "a later check never moves it back")
+	_eq(caught.size(), 1, "and catches up on nothing")
+	c.paused()
+	c.resumed()
+	_eq(c.mode, TrustedClock.Mode.HELD, "back from the background: held until checked")
+	_check(absf(c.now_f() - 90000.0) < 1.0, "where it left off, whatever the phone's clock says")
+
+
+func test_703_a_farm_on_a_trusted_clock_ripens_by_the_internet_not_the_phone() -> void:
+	var g := _farm()
+	g.clock.url = "https://example.invalid"   # not-ui (a test URL)
+	g.clock.caught_up.connect(g._caught_up)
+	var start := float(Time.get_unix_time_from_system()) - 86400.0 * 3   # the phone is three days ahead
+	g.clock.hold(start)
+	var i := g.index_of(8, 8)
+	g.plots[i] = {"state": "planted", "crop": "strawberries", "planted_at": g.now()}
+	_check(g.now() < int(Time.get_unix_time_from_system()) - 86400, "the farm's time is the trusted one")
+	var grow := int(g.crops["strawberries"]["grow_seconds"])
+	g.clock.took(start + grow + 60.0)
+	_check(g.now() - int(g.plots[i]["planted_at"]) >= grow, "ripe once the internet's time has moved on")
+	_check(g.now() < int(Time.get_unix_time_from_system()) - 86400, "still not the phone's")
+	_done(g)

@@ -48,3 +48,17 @@ The Barn's Boosts tab hid them. Now (HudAds, HudMarket.show_about):
    missing rounded up to `ads.coins_round`, never more than `ads.coins_most_base` + `ads.coins_most_per_level` a
    level (past that, no offer). Counts toward the day's `per_day`; not counted as earned.
 No level gate (`min_level` 1). Ads load only after AdMob says it is ready (a load before crashed Android 16).
+
+## More placements (owner, 3 Dec: "do all that is possible")
+Each has its own day's cap (`ads.<kind>_per_day`) inside `ads.per_day`, and is offered only while an ad is ready:
+4. **Speed-up** (`speed`): a button in the bubble of a growing crop or a crafting building ("Watch an ad: 30 minutes
+   sooner", `ads.speed_minutes`). On a crop, every growing crop on the farm ripens that much sooner; on a building,
+   its running crafts. Never past ripe or done; offered only with `ads.speed_least_left` (10 minutes) or more left.
+5. **Doubling** (`double`): on the daily login board (a second button under Claim), on a finished quest's card and
+   on a collection trade-in's card. The reward's coins and XP come again, never its items, gems or materials, so
+   rare things stay rare. The quest card waits for a tap only when the doubling is offered.
+6. **Full tank** (`fuel`): out of fuel, a card offers a full tank (at most once in ten minutes; else the line).
+7. **The Farm Pass skips the ad** (`AdOffers.skips_ads`): with the premium track, every offer gives its reward at
+   once (analytics `ad:skip:<kind>`), under the same caps.
+Left out on purpose: a second Mystery Box spin (the gift ladder already pays boxes); interstitials, banners and
+app-open ads (docs/OPEN_ITEMS.md, before launch).

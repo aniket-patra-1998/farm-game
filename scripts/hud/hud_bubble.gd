@@ -26,7 +26,7 @@ var _open: Button
 var _act: Button          # the one thing to do right here (Feed), done from the bubble itself
 var _rise := 0.0          # px still to rise as it comes in
 var _things: HBoxContainer  # what can be done with the thing itself: Move, Turn, Store, Sell (a plot: Clear)
-var _thing_buttons := {}    # "move", "turn", "store", "sell", "clear" -> its button
+var _thing_buttons := {}    # "move", "turn", "store", "sell", "clear", "speed" -> its button
 var _sell_armed := -1       # the thing whose Sell was pressed once (the next press sells)
 
 
@@ -74,9 +74,12 @@ func _init(owner: FarmHud) -> void:
 	_things.alignment = BoxContainer.ALIGNMENT_CENTER
 	_things.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
 	for t: Array in [["move", "move", "BUBBLE_MOVE"], ["turn", "turn", "TURN"], ["store", "barn", "TOOL_STORE"],
-			["sell", "tag", "TOOL_SELL"], ["clear", "hoe", "BUBBLE_CLEAR"]]:
+			["sell", "tag", "TOOL_SELL"], ["clear", "hoe", "BUBBLE_CLEAR"], ["speed", "gift", "AD_SPEED"]]:
 		var key := str(t[0])
-		var a := FloatText.action(str(t[1]), tr(str(t[2])), UiTheme.size("toggle_size") * 0.8)
+		var words := tr(str(t[2]))
+		if key == "speed":   # (watch an ad: sooner by ads.speed_minutes, AdOffers)
+			words = words % Balance.i("ads.speed_minutes")
+		var a := FloatText.action(str(t[1]), words, UiTheme.size("toggle_size") * 0.8)
 		a.name = "Thing_" + key   # not-ui (a node's name)
 		a.pressed.connect(func() -> void: _do_thing(key))
 		_things.add_child(a)
@@ -89,6 +92,7 @@ func _init(owner: FarmHud) -> void:
 func _show_things(uid: int) -> void:
 	for k: String in _thing_buttons:
 		(_thing_buttons[k] as Control).visible = false
+	(_thing_buttons["speed"] as Control).visible = uid != -1 and Game.offers.speed_shown(uid)
 	if uid <= -2:   # (a plot: its key, -2 - its index)
 		(_thing_buttons["clear"] as Control).visible = Game.field.can_clear_plot(-2 - uid)
 	elif uid >= 0:
@@ -118,6 +122,9 @@ func _do_thing(key: String) -> void:
 		return
 	if key == "clear":
 		grid.try_clear(-2 - uid)
+		return
+	if key == "speed":
+		Game.offers.watch_speed(uid)
 		return
 	var o := Game.object_by_uid(uid)
 	if o.is_empty():

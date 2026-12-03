@@ -29,6 +29,16 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - Economy run (180 days, goal-following bot): 9 animal stars at day 90, 13 upgrades in all; the coop's and
   stable's 4th size still wait on 15 stars at day 180. Not seen on a phone; the moving parts only in stills.
 
+## Main, 3 Dec: clock cheating guarded, and four more ad placements (owner: "do all that is possible, solid")
+- TrustedClock (`Game.clock`): on a phone that plays online, the farm's time is the packs host's Date (a HEAD
+  request), carried on the monotonic timer; held at the save's time at a cold start and at the pause's on a resume
+  until it answers, then `GameState._caught_up` does what loading would have (bees, away report, daily checks).
+  Never moves back; no connection: held, running only while played. DEVICE (the phone's clock) on desktop, tests,
+  CI. Tests 701-703. Not tried on a phone: watch the first start and a resume after a long sleep.
+- AdOffers: speed-up (bubble), doubling (login board, quest card, trade-in card: coins and XP only), a full tank
+  (out of fuel), the Farm Pass premium skips the ad; caps `ads.speed_per_day`, `double_per_day`, `fuel_per_day`.
+  docs/ADS.md 4-7. Test 704.
+
 ## Main, 3 Dec: a tap no longer wobbles
 - Tapping a thing on the farm made it squash and spring back (it read as jelly: owner). Now it grows 5% whole and
   back once in 0.18 s (DecorLayer.TAP_POP / TAP_TIME, `tap_scale`), the same in Objects3D, DecorLayer, LinkLayer

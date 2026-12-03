@@ -78,6 +78,7 @@ func _try() -> void:
 	_word.text = UiTheme.tidy(tr("OFFLINE_TRYING"))
 	AssetPacks.shared.reach(func(ok: bool) -> void:
 		if ok:
+			Game.clock.sync()   # (the time too, now there is a connection: TrustedClock)
 			get_tree().paused = false
 			queue_free()
 		else:

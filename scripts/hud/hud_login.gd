@@ -27,6 +27,7 @@ var _row: HBoxContainer
 var _vip_bar: ProgressBar
 var _vip_words: Label
 var _claim: Button
+var _double: Button   # beside Claim: watch an ad and the coins come twice (AdOffers, owner 3 Dec)
 var _today: Control
 var _pulse: Tween
 
@@ -98,6 +99,10 @@ func _init(owner: FarmHud) -> void:
 	UiFx.press_bounce(_claim)
 	_claim.pressed.connect(claim)
 	col.add_child(_claim)
+	_double = hud.panel_button(tr("AD_DOUBLE"))
+	_double.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_double.pressed.connect(func() -> void: claim(true))
+	col.add_child(_double)
 	Game.login_gift.connect(open)
 
 
@@ -133,6 +138,7 @@ func view() -> void:
 	_fill()
 	_claim.text = tr("LOGIN_TOMORROW") % (Game.daily.login_day % DailySystem.CALENDAR + 1)
 	_claim.disabled = true
+	_double.visible = false
 	if _pulse != null:
 		_pulse.kill()
 	Game.modal_open = true
@@ -166,6 +172,7 @@ func _fill() -> void:
 			_today = tile
 	_claim.text = tr("LOGIN_CLAIM") % [today, _vip_of(Game.daily.daily_streak + 1)]
 	_claim.disabled = false
+	_double.visible = Game.offers.double_shown(Game.daily.daily_reward(today))
 	_set_vip(Game.vip.points)
 	_breathe()
 
@@ -264,10 +271,14 @@ func _breathe() -> void:
 	_pulse.tween_property(face, "scale", Vector2.ONE, PULSE_TIME).set_trans(Tween.TRANS_SINE)
 
 
-## Claims today's gift: a tick stamps onto today, the coins fly, the VIP bar fills, then the board goes.
-func claim() -> void:
+## Claims today's gift: a tick stamps onto today, the coins fly, the VIP bar fills, then the board goes. `doubled`:
+## an ad then gives its coins again (AdOffers.watch_double).
+func claim(doubled := false) -> void:
 	var got := Game.daily.claim_daily_gift()
 	_claim.disabled = true
+	_double.visible = false
+	if doubled and not got.is_empty():
+		Game.offers.watch_double.call_deferred(got)   # (after the board's own moment)
 	if _pulse != null:
 		_pulse.kill()
 	if _today != null:

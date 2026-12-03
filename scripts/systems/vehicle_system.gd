@@ -195,7 +195,7 @@ func make_run(id: String, row: int, col: int, crop_id := "") -> VehicleWork:
 		game.message.emit(tr("PICK_A_SEED_FIRST_THEN_THE"))
 		return null
 	if fuel_now() + fuel_tanks * Balance.i("vehicles.fuel_tank") <= 0:
-		game.message.emit(tr("OUT_OF_FUEL_IT_REFILLS_SLOWLY"))
+		game.offers.out_of_fuel()   # (a full tank for an ad, or the line: AdOffers)
 		return null
 	return VehicleWork.create(self, id, row, col, crop_id)
 
@@ -262,7 +262,7 @@ func finish(run: VehicleWork) -> void:
 	if int(run.result["plots"]) > 0:
 		game.record("vehicle_work", run.id, int(run.result["plots"]))
 	if run.out_of_fuel:
-		game.message.emit(tr("OUT_OF_FUEL_IT_REFILLS_SLOWLY"))
+		game.offers.out_of_fuel()   # (a full tank for an ad, or the line: AdOffers)
 	if run.result.get("seeds_short", false):
 		game.message.emit(tr("VEHICLE_SEEDS_SHORT") % game.crops[run.crop]["name"])
 	if runs.has(run):
