@@ -6,14 +6,12 @@ numbers, what is not done. When this file passes about 300 lines, move its oldes
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
 ## More decorations: colours, arches and borders, stone statues (3 Dec, branch decor-pass; the owner's picks)
-- 43 -> 81 decorations. A catalog line can say `like` (drawn as another decoration in its own colour, no code),
-  `set` (colours, garden_gate, statues: for seasonal drops) and `animal` (a statue: the animal's model in stone).
-- Colours (24); nine new shapes (ranch, hedge, stone arches, urn, pillar, two topiaries, barrel, crates); five
-  statues on tall plinths with gold bands.
-- Owner: "hedge and arch are a complete unit broken in two", and a rule for all that joins. Runs now reach up to
-  an arch at its posts (data/linking.json `meets`, `LinksSystem._reaches`); arches stand to the tile's edge in
-  the run's own stuff (hedge arch: one smooth sweep, `DecorModel._swept`). docs/ASSETS.md "Standing together";
-  the check is `tools/border_shot.tscn`. Tests 701-704.
+- 43 -> 81 decorations: 24 colours, nine new shapes (three arches, urn, pillar, topiaries, barrel, crates), five
+  statues. A catalog line can say `like` (another decoration in its own colour, no code), `set`, `animal`.
+- Owner: "hedge and arch are a complete unit broken in two", and a rule for all that joins. Runs reach up to an
+  arch at its posts (data/linking.json `meets`, `LinksSystem._reaches`); arches stand to the tile's edge in the
+  run's own stuff (hedge arch: one smooth sweep, `DecorModel._swept`). docs/ASSETS.md "Standing together"; the
+  check is `tools/border_shot.tscn`. Tests 701-704.
 - Found: a turned piece was a mirror, drawn inside out and dark in batches. It is a true quarter turn now.
 - Not done: buildings do not turn (FarmVille's did from June 2010); two facings, not four; the Golden set
   (dropped); gnome colours wait for the gnome; not seen on a phone, at night or in rain.
