@@ -30,15 +30,14 @@ func _init(owner: FarmHud) -> void:
 func _on_changed() -> void:
 	if Game.edits.can_undo():
 		_left = SHOW_FOR
-		if not visible:
-			visible = true
+		if not UiFx.is_open(self):
 			UiFx.open_with(self, UiFx.fade_look(self))
 	elif visible:
 		_hide()
 
 
 func _process(delta: float) -> void:
-	if not visible:
+	if not visible or UiFx.is_closing(self):
 		return
 	_left -= delta
 	if _left <= 0.0:
@@ -46,7 +45,7 @@ func _process(delta: float) -> void:
 
 
 func _hide() -> void:
-	UiFx.close(self, func() -> void: visible = false)
+	UiFx.close(self)   # (hidden once it has faded: UiFx)
 
 
 ## Takes the last step back.
