@@ -12,36 +12,11 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   moved from PlaceholderArt to `OverlayArt` (scripts/world/overlay_art.gd, 80 lines). FarmGrid no longer loads
   PlaceholderArt and AnimalArt a frame after the farm opens; a probe of every session scene (new, showcase, filled:
   panels, placing, harvest) never loaded them. Test 546 holds it.
-- Second half, not done: delete the 2D world (placeholder_art.gd, the four *_art.gd animal scripts, the 2D branches of
-  farm_grid/farm_piece/object_layer, GroundLayer, CropPlants). Tests still build FarmGrid in 2D (three_d off) and
-  tools/render_refs.gd draws with PlaceholderArt, so those move to 3D first.
-## Checks that check: the precheck's lint and a clock-bound test (4 Dec, branch check-fixes)
-- Of the last 29 Tests runs, 9 were red. 4 were lint that the local precheck can't see (CI has gdlint, the machine
-  here doesn't): mixed tabs and spaces (3), a class variable not in snake_case (1). The precheck's stand-in for gdlint
-  now checks both (tools/precheck.sh).
-- farming test_40 read the real clock, so a second ticking between two checks failed it now and then; it now runs on a
-  clock that stands still (`StillClock` in farming_test.gd).
-- Still open (the owner's to decide or next): the Economy audit is red on every push (builder: want_days 58-65 of
-  70, level 20 on day 9 of 10); the session probe's abort on quit (exit 134, twice); the code review's Majors have no
-  list that tracks them to a fix; random play (invariants test 194) hasn't learnt any action since 25 Nov.
-## Night: the pond's birds sleep on the bank, the pond's jet gone, the balloon's basket and burner, the castle's torches (3 Dec)
-- Owner's notes and picks (22:19-23:29). `AnimalBehaviour.roost_at`: at night each bird seen on the pond climbs out
-  on the bank nearest where it swims and sleeps there (BuildingFill `_place_roosts`, pick B). Test 719.
-- The duck pond's top size: its golden duck stays in the middle, without its water jet (`crown_tower` `jet: false`);
-  its own life is butterflies over the lilies (test 696). Buildings re-exported.
-- Hot air balloon (pick A): a hollow square wicker basket with a padded rim (`PrestigeModel._basket`), twin burners
-  with their glow (`_burner`); catalog `light` for the balloon and the castle's torches (`pools` take a 4th value,
-  the flame's height; `ground: false` where the model has its own pools). Not seen on a phone.
-## Small life: what draws life, rare sights, perching birds (3 Dec, branch farm-life; the owner's picks 1, 2, 3)
-- All data in data/farm_life.json, all for show (nothing changes the game). **Not seen on screen**: built and
-  tested blind to save usage; look at it before merging (a bird's height on each thing, the light's size).
-- Draws (`attract`): 45% of AmbientLife's butterflies make their home by flower beds, urns, topiaries; of its
-  fireflies by ponds, wells, birdbaths (`AmbientLife.home_of`, `SmallLife.places`). Rebuilt when things move.
-- Rare sights (`sights`, `RareSights`): every 30 s, when none shows, a light over a pond at night (2 to 4
-  minutes) or a wild gopher in the grass by day. A new sight is a data row and a few lines in `_show`.
-- Perches (`perches`, `Perches`): up to 3 birds fly in to sit on fences, hedges, scarecrows, statues, arches,
-  hay bales (top measured from the model), and off when the farmer comes near, at dusk, in rain or snow.
-- Test 732. Not done: a journal of sights (idea 8), sound, tapping a sight, moths at lamps.
+- Second half (branch no-2d-delete): the 2D world is deleted: placeholder_art.gd, AnimalArt and its three shape
+  scripts, GroundLayer, CropPlants, FarmGrid's 2D drawing (ground, scenery, objects, beds, plants, ready signs, the
+  carried thing's 2D picture), FarmPiece's drawing, the 2D harvest pop, tools/render_refs and its workflow (it drew
+  art references with the 2D art), the 2D animal sheets in tests/shots.gd. About 3,300 lines. The 2D pieces stay
+  as bookkeeping (positions, what is ready, the animals' minds), and `three_d` stays for the tests' grids.
 
 ## Undo for rearranging (3 Dec, branch decor-undo; the decorating design's S4)
 - `DecorEdits` (scripts/systems/decor_edits.gd, `Game.edits`): move, turn, store, take_out, begin/end_group, undo,

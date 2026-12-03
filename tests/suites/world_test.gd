@@ -526,33 +526,10 @@ func test_446_every_tool_tap_on_a_thing_is_answered() -> void:
 	Game.reset_game()
 
 
-func test_546_the_game_never_compiles_the_2d_art() -> void:
-	# The 3D farm draws itself: the 2D world's drawing (PlaceholderArt) is loaded by path (FarmGrid.art), so nothing
-	# in the game names it (docs/PERF_RUN.md, the start); only the 2D world, in tests, draws with it.
-	for path: String in ["res://scripts/farm_grid.gd", "res://scripts/world/object_layer.gd",
-			"res://scripts/fx/world_fx.gd", "res://scripts/world/animals/animal_art.gd",
-			"res://scripts/world/overlay_art.gd"]:
-		var code := RegEx.create_from_string("#.*").sub(FileAccess.get_file_as_string(path), "", true)
-		_check(not RegEx.create_from_string("\\bPlaceholderArt\\b").search(code), "%s does not name PlaceholderArt" % path)
-	# The 2D animals' drawing likewise (FarmGrid.animal_art); the 3D animals walk by AnimalGait.
-	for path: String in ["res://scripts/world/farm_piece.gd", "res://scripts/world/animals/animal_rig.gd",
-			"res://scripts/world3d/animal_3d.gd"]:
-		var code := RegEx.create_from_string("#.*").sub(FileAccess.get_file_as_string(path), "", true)
-		_check(not RegEx.create_from_string("\\bAnimalArt\\b").search(code), "%s does not name AnimalArt" % path)
-	_eq(FarmGrid.animal_art().resource_path, FarmGrid.ANIMAL_ART_SCRIPT, "the 2D animals are loaded by path")
-	_eq([FarmGrid.animal_art().get("STRIDE"), FarmGrid.animal_art().get("STANCE")], [AnimalGait.STRIDE, AnimalGait.STANCE],
-		"and walk by the same gait")
-	_eq(FarmGrid.art().resource_path, FarmGrid.ART_SCRIPT, "the 2D art is loaded by path")
-	_eq(FarmGrid.art().get("SLAB"), FarmGrid.SLAB, "its raised beds are the grid's")
-	Game.reset_game()
-	FarmGrid._art = null
-	FarmGrid._animal_art = null
-	var main = MAIN_SCENE.instantiate()
-	add_child(main)
-	for i in 4:
-		await get_tree().process_frame
-	_eq([FarmGrid._art, FarmGrid._animal_art], [null, null],
-		"the game never compiles the 2D world's drawing: the overlay's marks are OverlayArt's (4 Dec)")
-	main.queue_free()
-	await get_tree().process_frame
-	Game.reset_game()
+func test_546_the_2d_world_is_gone() -> void:
+	# The 3D farm draws itself; the 2D world's drawing (PlaceholderArt, AnimalArt and its shapes, the ground and plant
+	# layers) was taken out on 4 Dec. The overlay's few marks over the 3D farm are OverlayArt's.
+	for path: String in ["res://scripts/placeholder_art.gd", "res://scripts/world/animals/animal_art.gd",
+			"res://scripts/world/ground_layer.gd", "res://scripts/world/crop_plants.gd"]:
+		_check(not FileAccess.file_exists(path), "%s is gone" % path)
+	_check(OverlayArt.new() != null, "the overlay draws with OverlayArt")

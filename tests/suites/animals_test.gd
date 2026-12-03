@@ -424,21 +424,22 @@ func test_90_animals_walk_on_their_legs() -> void:
 	_eq(missing.size(), 0, "every animal has a rig for its family %s" % [missing])
 	# A foot's step cycle closes on itself, and on the ground it slides back exactly its reach.
 	var reach := 10.0
-	_check(AnimalArt.foot_offset(0.0, reach, 3.0).is_equal_approx(AnimalArt.foot_offset(1.0, reach, 3.0)),
+	_check(AnimalGait.foot_offset(0.0, reach, 3.0).is_equal_approx(AnimalGait.foot_offset(1.0, reach, 3.0)),
 		"a step ends where the next begins")
-	var slid := AnimalArt.foot_offset(0.0, reach, 3.0).x - AnimalArt.foot_offset(AnimalArt.STANCE - 0.0001, reach, 3.0).x
+	var slid := AnimalGait.foot_offset(0.0, reach, 3.0).x \
+		- AnimalGait.foot_offset(AnimalGait.STANCE - 0.0001, reach, 3.0).x
 	_check(absf(slid - reach) < 0.01, "a planted foot slides back its whole reach (%.3f)" % slid)
-	_eq(AnimalArt.foot_offset(0.3, reach, 3.0).y, 0.0, "a planted foot stays on the ground")
-	_check(AnimalArt.foot_offset(AnimalArt.STANCE + (1.0 - AnimalArt.STANCE) / 2.0, reach, 3.0).y < -2.9,
+	_eq(AnimalGait.foot_offset(0.3, reach, 3.0).y, 0.0, "a planted foot stays on the ground")
+	_check(AnimalGait.foot_offset(AnimalGait.STANCE + (1.0 - AnimalGait.STANCE) / 2.0, reach, 3.0).y < -2.9,
 		"a stepping foot lifts")
 	# The body moves one cycle length per walk cycle: exactly how far a planted foot slides, so feet don't skate.
 	var cow := AnimalRig.of(g.item_data("cow"))
-	var slide_per_cycle := AnimalArt.STRIDE * cow.size("leg", 12.0) / AnimalArt.STANCE
+	var slide_per_cycle := AnimalGait.STRIDE * cow.size("leg", 12.0) / AnimalGait.STANCE
 	_check(is_equal_approx(cow.cycle_length(), slide_per_cycle), "the walk cycle matches the stride")
 	# The knee joint keeps both bones their length.
 	var hip := Vector2(0, 0)
 	var foot := Vector2(3, 14)
-	var knee := AnimalArt.joint(hip, foot, 8.0, 8.0, 1.0)
+	var knee := AnimalGait.joint(hip, foot, 8.0, 8.0, 1.0)
 	_check(is_equal_approx(knee.distance_to(hip), 8.0) and is_equal_approx(knee.distance_to(foot), 8.0),
 		"a leg bends at the knee without stretching")
 	# Behaviour: deterministic per animal, stays near home, walks only while its legs are moving.

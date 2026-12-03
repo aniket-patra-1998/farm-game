@@ -1,8 +1,9 @@
 class_name FarmPiece
 extends Node2D
-## One thing on the farm, drawn as its own node: a plowed or planted plot, or an object (animal, tree,
-## building, decoration, vehicle). The object layer orders pieces by depth with z_index and animates them;
-## each piece only redraws when what it shows changes (see state_key).
+## One thing on the farm as its own node: a plowed or planted plot, or an object (animal, tree, building,
+## decoration, vehicle). The 3D farm draws them all (Objects3D, Plots3D, Crops3D); a piece keeps the 2D bookkeeping
+## (where it is, what is ready, an animal's mind). The object layer orders pieces by depth with z_index and
+## animates them.
 ##
 ## A piece sits at its ground point ("base": a plot's centre, an object's footprint centre) and draws in
 ## farm coordinates shifted back by that point, so the node's own scale, skew and offset animate it around
@@ -14,7 +15,6 @@ var uid := -1           # object uid, for an object piece
 var base := Vector2.ZERO
 var motion := ""        # "", "animal", "bird", "tree": how ObjectLayer animates it
 var phase := 0.0        # each piece moves on its own beat
-var plants: CropPlants  # a plot's plants, drawn and swayed separately from its soil
 var flip := 1.0         # the object's own flip (rotate tool)
 var redraw_wait := 0.0  # an idle animal's seconds until its next redraw (ObjectLayer)
 var animal: AnimalBehaviour  # an animal's mind and pose: where it walks, what its legs, head and tail do
@@ -23,7 +23,6 @@ var animal: AnimalBehaviour  # an animal's mind and pose: where it walks, what i
 var squash := Vector2.ONE: set = _set_squash
 var lift := 0.0: set = _set_lift
 var _key := ""
-var _phase_drawn := -1
 var _tween: Tween
 
 
@@ -97,43 +96,12 @@ func bounce() -> void:
 		.set_ease(Tween.EASE_IN_OUT)
 
 
-## Seedlings grow in after planting.
-func grow_in() -> void:
-	if plants == null:
-		return
-	plants.scale = Vector2(0.15, 0.15)
-	var tw := plants.create_tween()
-	tw.tween_property(plants, "scale", Vector2.ONE, 0.38).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-
-
-func _draw() -> void:
-	draw_set_transform(-base)
-	if plot >= 0:
-		if not grid.pieces.three_d:
-			grid.draw_bed_on(self, plot)
-	else:
-		var o := Game.object_by_uid(uid)
-		if not o.is_empty():
-			if animal != null and Game.art_for(o) == "":
-				# Drawn from its rig in this frame's pose: legs, head, tail and all (with its own shadow).
-				FarmGrid.animal_art().draw(self, base, Game.item_data(o["id"]), is_ready(), animal.pose)
-			else:
-				grid.draw_object_on(self, o, false)
-
-
 ## Redraws only if something that changes the picture has changed.
 func refresh() -> void:
 	var k := state_key()
 	if k != _key:
 		_key = k
 		queue_redraw()
-		if plants != null:
-			plants.queue_redraw()
-			# Just planted (it was bare soil a moment ago): the seedlings grow in.
-			var ph := Game.field.phase(plot)
-			if _phase_drawn == GameState.Phase.PLOWED and ph == GameState.Phase.GROWING:
-				grow_in()
-			_phase_drawn = ph
 
 
 func force_redraw() -> void:

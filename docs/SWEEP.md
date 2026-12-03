@@ -22,8 +22,8 @@ Only what was actually read is listed; the sweep is not finished (see "Not yet s
    PlacementSystem.
 3. Animal minds are updated by `farm_life.gd` for every animal every frame, on or off screen. Update only
    those in view or near it, and the rest at a low rate.
-4. The 2D world (`placeholder_art.gd`, 2,000 lines) still loads under the 3D one. It is the fallback; decide
-   whether to keep it, and if so keep it out of the 3D path completely.
+4. Done 4 Dec: the 2D world's drawing (`placeholder_art.gd` and the 2D animals) is gone; the overlay's marks are
+   `OverlayArt`'s.
 5. `Farmer3D._process` builds small arrays every frame; use fields.
 
 ## Not yet swept

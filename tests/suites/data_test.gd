@@ -147,7 +147,6 @@ func test_71_defaults_stack_and_classes_add_rules() -> void:
 func test_73_tool_scripts_compile() -> void:
 	# The CI tools (reference and sprite renderers, previews) don't run in the game, so check they compile here.
 	for path in [
-		"res://tools/render_refs.gd",
 		"res://tools/render_sprites.gd",
 		"res://tools/style_preview.gd",
 		"res://tests/shots.gd"
