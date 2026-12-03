@@ -174,6 +174,22 @@ func about_card() -> PanelContainer:
 		choices.name = "PrivacyChoices"   # not-ui (a node's name)
 		choices.pressed.connect(func() -> void: AdOffers.show_privacy_choices(func() -> void: pass))
 		inner.add_child(BookPanel.row(tr("PRIVACY_CHOICES_ROW"), choices))
+	if Game.cloud != null:   # (a phone build with Play Games: the farm kept in the player's account)
+		var cloud := hud.panel_button(tr("CLOUD_SIGN_IN"))
+		cloud.name = "CloudSave"   # not-ui (a node's name)
+		var show := func() -> void:
+			if not is_instance_valid(cloud):
+				return
+			cloud.disabled = Game.cloud.signed_in
+			cloud.text = UiTheme.tidy(tr("CLOUD_SIGN_IN") if not Game.cloud.signed_in
+				else tr("CLOUD_ON") if Game.cloud.decided else tr("CLOUD_WAITING"))
+		show.call()
+		Game.cloud.state_changed.connect(show)
+		cloud.tree_exiting.connect(func() -> void:
+			if Game.cloud.state_changed.is_connected(show):
+				Game.cloud.state_changed.disconnect(show))
+		cloud.pressed.connect(Game.cloud.sign_in)
+		inner.add_child(BookPanel.row(tr("CLOUD_ROW"), cloud))
 	var open := hud.panel_button(tr("LICENCES"))
 	open.pressed.connect(func() -> void: hud.book.open_panel(tr("LICENCES"), build_licences, BookPanel.Shape.LIST))
 	inner.add_child(BookPanel.row(tr("LICENCES_ROW"), open))

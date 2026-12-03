@@ -190,6 +190,7 @@ var helpers: HelperSystem          # using a farmhand, arborist or gardener
 var goals: GoalSystem              # story chains, today's jobs, farm projects (data/goals.json)
 var farm_pass: FarmPass            # the monthly pass: tiers filled by quest points (docs/QUESTS.md)
 var persistence: Persistence          # saving and loading (not in `systems`: it has no state of its own)
+var cloud: CloudSave                  # the farm kept in Play Games (a phone build with its game id; else null)
 var clock := TrustedClock.new()       # the farm's time: the internet's on a phone that plays online (TrustedClock)
 
 var systems: Array[GameSystem] = []   # all of the above, for load_data/reset/save_to/load_from
@@ -304,6 +305,8 @@ func _ready() -> void:
 		packs.update_needed.connect(_packs_said.bind("PACK_UPDATE"))
 	if not saving_enabled or not load_game():
 		_new_game()
+	if self == get_node_or_null(^"/root/Game") and OS.has_feature("android"):   # not-ui (the game's own phone)
+		cloud = CloudSave.begin(self)   # (the farm kept in Play Games: docs/CLOUD_SAVE.md)
 	if AssetPacks.shared != null and AssetPacks.shared.get_parent() == self:
 		AssetPacks.shared.fetch_ahead(level())   # (the models of the levels just ahead, docs/PACKS.md Online)
 		leveled_up.connect(AssetPacks.shared.fetch_ahead)
@@ -368,6 +371,9 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
 		save_game()
 		clock.paused()   # (comes back to this moment until the internet's time says otherwise)
+		if cloud != null and what == NOTIFICATION_APPLICATION_PAUSED:
+			finish_saving()
+			cloud.upload()   # (the farm up to Play Games as the app leaves the screen)
 		if self == get_node_or_null(^"/root/Game"):   # not-ui (the game's own, not a test's)
 			CrashWatch.away()
 		PhoneNotices.schedule(self)   # (the phone tells the player while the game is closed)
@@ -1734,6 +1740,15 @@ func open_own_farm() -> void:
 		_new_game()
 	rebuild_occupancy()
 	load(SHOWCASE_SCRIPT).announce(self)
+	farm_opened.emit()
+
+
+## The farm in the save file opened in place of this one, unsaved (CloudSave: the cloud's farm, chosen by the player).
+func open_saved_farm() -> void:
+	save_path = SAVE_PATH
+	if not load_game():
+		_new_game()
+	rebuild_occupancy()
 	farm_opened.emit()
 
 

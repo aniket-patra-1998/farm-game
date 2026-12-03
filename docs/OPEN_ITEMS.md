@@ -9,28 +9,27 @@ Kept in the order we agreed: stress round done first, then visual detail, then t
 **Google Play (the owner's, in Play Console)**
 - Closed test: at least 12 testers opted in for 14 days in a row before production access can be asked for
   (personal accounts made after 13 Nov 2023); then a few days of Google's review. Start recruiting first.
-- Store paperwork: privacy policy at a public address, Data safety form (analytics, ads, purchases), content
-  rating, target audience (say 13 and over, or the Families rules apply and limit ads).
+- Store paperwork: the privacy policy is live at https://farm-game-packs.pages.dev/privacy/ (updated 3 Dec); the
+  answers for Data safety, content rating and target audience are in docs/PLAY_FORMS.md.
 - Store listing: icon, feature graphic, phone and tablet screenshots (tools/store_shots.tscn), descriptions.
 - Money: the Farm Pass product (`farm_pass_month`), AdMob live (the owner's phone added as a test device first),
   the publisher id in data/ads.json for app-ads.txt; one real purchase, restore and refund tested.
 - Target API: 36 (Android 16) is required for new apps; export_presets.cfg already targets 36.
 
 **The game (ours)**
-- Cloud save: Google Play Games sign-in and saved games, so a lost or new phone keeps the farm. Not built.
+- Cloud save: built (3 Dec, docs/CLOUD_SAVE.md); waits on the owner's Play Games setup and its game id, then a
+  two-phone test.
 - Real phones: a cheap Android, a mid one and a tablet: frame rate, heat, battery, memory, start time, download
   size. Watch the new interface's sky strip and glint (PR 48) there.
-- Clock cheating: check whether moving the phone's clock forward finishes crops, and guard it.
+- Clock cheating: guarded (3 Dec, TrustedClock: the internet's time); to watch on a phone: a first start and a resume
+  after a long sleep.
 - Ad consent: confirm Google's consent form shows in the EU and UK on a release build.
 
 **Ads: more from them without hurting play (suggestions, owner to pick; docs/ADS.md is today's system)**
 - Mediation first (no change to play): let other networks (AppLovin, Unity, Meta...) bid for each view through
   AdMob mediation or AppLovin MAX. Needs the owner's accounts with those networks.
-- New chosen placements, each with its own day cap inside `ads.per_day`: speed-ups ("watch: 30 minutes sooner"
-  on a crop, a craft or a build), doubling (the daily login prize, a quest reward, a collection trade-in), a full
-  fuel tank, a second Mystery Box spin.
-- The Farm Pass skips ads: its holders get ad rewards without watching (heavy watchers become buyers); buyers are
-  never pushed an offer.
+- Built 3 Dec (docs/ADS.md 4-7): speed-ups, doubling, a full tank, and the Farm Pass skipping the ad. Left out: a
+  second Mystery Box spin (the gift ladder pays boxes).
 - Keep out: interstitials, banners, app-open ads.
 - Measure before raising caps: ads per daily player, share who watch, day-7 retention of watchers against
   non-watchers (the `ad:*` analytics events exist).

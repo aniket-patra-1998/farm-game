@@ -213,7 +213,7 @@ func _build_big() -> void:
 	_later.text = tr("MOMENT_LATER")
 	_later.focus_mode = Control.FOCUS_NONE
 	_later.custom_minimum_size = Vector2(UiTheme.size("button_size") * 2.2, UiTheme.size("button_size"))
-	_later.pressed.connect(_close_big)
+	_later.pressed.connect(_later_big)
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", int(UiTheme.size("row_gap")))
@@ -242,6 +242,8 @@ func _show_big(card: Dictionary) -> void:
 	var act: Dictionary = card.get("action", {})   # ({words, do}: what the card's button does, Collect else)
 	_collect.text = str(act.get("words", tr("MOMENT_COLLECT")))
 	_later.visible = not act.is_empty()
+	var later: Dictionary = card.get("later", {})   # ({words, do}: what Later says and does, when not just later)
+	_later.text = str(later.get("words", tr("MOMENT_LATER")))
 	Game.modal_open = true
 	_dim.visible = true
 	UiFx.open(_dim, _card, null, true)
@@ -261,6 +263,14 @@ func _collect_big() -> void:
 	var act: Dictionary = _showing.get("action", {})
 	if act.has("do"):
 		(act["do"] as Callable).call.call_deferred()   # (after this card goes: what it does may tell its own)
+	_close_big()
+
+
+## Later: the card goes; its "later" deed, if it has one, is done (CloudSave's Keep this one).
+func _later_big() -> void:
+	var later: Dictionary = _showing.get("later", {})
+	if later.has("do"):
+		(later["do"] as Callable).call.call_deferred()
 	_close_big()
 
 

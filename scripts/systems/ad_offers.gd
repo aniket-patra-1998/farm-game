@@ -315,7 +315,17 @@ func give_fuel() -> void:
 
 func _kind_left(kind: String) -> bool:
 	_roll_day()
-	return int(kinds.get(kind, 0)) < Balance.i("ads.%s_per_day" % kind)
+	return int(kinds.get(kind, 0)) < _cap(kind)
+
+
+## A capped placement's ads a day (Balance ads.<kind>_per_day).
+func _cap(kind: String) -> int:
+	match kind:
+		SPEED:
+			return Balance.i("ads.speed_per_day")
+		DOUBLE:
+			return Balance.i("ads.double_per_day")
+	return Balance.i("ads.fuel_per_day")
 
 
 func _can_watch() -> bool:

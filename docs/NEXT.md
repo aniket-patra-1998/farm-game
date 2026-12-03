@@ -29,6 +29,16 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - Economy run (180 days, goal-following bot): 9 animal stars at day 90, 13 upgrades in all; the coop's and
   stable's 4th size still wait on 15 stars at day 180. Not seen on a phone; the moving parts only in stills.
 
+## Main, 3 Dec: cloud save built (waits on the owner's Play Games setup), the privacy policy and Play's forms
+- CloudSave (`Game.cloud`): the farm as one Play Games Saved Game; a newer cloud farm is asked about ("Use that farm" /
+  "Keep this one"), nothing goes up before the answer; up on pause and every 5 minutes. The plugin
+  (addons/GodotPlayGameServices, vendored and patched) adds nothing to a build without
+  `godot_play_game_services/game_id` (export_presets.cfg, release preset): today's builds are unchanged.
+  docs/CLOUD_SAVE.md has the owner's steps. Test 705. Moment cards can now name and do their own Later.
+- The privacy policy (data/remote/site/privacy.html, the packs site's /privacy/) covers cloud save, the clock check
+  and crash reports; docs/PLAY_FORMS.md has the answers for Play's App content and Data safety forms.
+- Ad mediation: not built; it needs the owner's network accounts first (docs/OPEN_ITEMS.md, before launch).
+
 ## Main, 3 Dec: clock cheating guarded, and four more ad placements (owner: "do all that is possible, solid")
 - TrustedClock (`Game.clock`): on a phone that plays online, the farm's time is the packs host's Date (a HEAD
   request), carried on the monotonic timer; held at the save's time at a cold start and at the pause's on a resume

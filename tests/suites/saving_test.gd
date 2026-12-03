@@ -720,3 +720,27 @@ func test_703_a_farm_on_a_trusted_clock_ripens_by_the_internet_not_the_phone() -
 	_check(g.now() - int(g.plots[i]["planted_at"]) >= grow, "ripe once the internet's time has moved on")
 	_check(g.now() < int(Time.get_unix_time_from_system()) - 86400, "still not the phone's")
 	_done(g)
+
+
+## Cloud save (owner, 3 Dec): what goes up comes back whole, and a phone never overwrites a newer farm unasked.
+func test_705_cloud_save_packs_whole_and_asks_before_a_newer_farm_is_replaced() -> void:
+	var text := JSON.stringify({"version": 4, "saved_at": 1000, "xp": 50, "objects": [], "name": "Ünïcode farm"})
+	var bytes := CloudSave.pack(text)
+	_check(bytes.size() > 0 and bytes.get_string_from_ascii().is_valid_identifier() == false, "packed")
+	_eq(CloudSave.unpack(bytes), text, "comes back whole")
+	var signed: Array = []
+	for b in bytes:
+		signed.append(b - 256 if b > 127 else b)   # (as Java's bytes come through JSON)
+	_eq(CloudSave.unpack(signed), text, "even as a list of signed numbers")
+	_eq(CloudSave.unpack([1, 2, 3]), "", "nonsense is nothing")
+	var local := {"version": 4, "saved_at": 1000, "xp": 50, "objects": []}
+	_eq(CloudSave.decide(local, {}, 4), CloudSave.Choice.UPLOAD, "no farm in the cloud: this one goes up")
+	_eq(CloudSave.decide(local, local.duplicate(), 4), CloudSave.Choice.SAME, "the same farm: nothing to do")
+	var older := {"version": 4, "saved_at": 500, "xp": 10, "objects": []}
+	_eq(CloudSave.decide(local, older, 4), CloudSave.Choice.UPLOAD, "an older one in the cloud: this one goes up")
+	var newer := {"version": 4, "saved_at": 5000, "xp": 900, "objects": []}
+	_eq(CloudSave.decide(local, newer, 4), CloudSave.Choice.ASK, "a newer one (another phone): the player is asked")
+	_eq(CloudSave.decide({}, newer, 4), CloudSave.Choice.ASK, "a new phone with no farm: asked too")
+	var future := {"version": 9, "saved_at": 5000, "xp": 900, "objects": []}
+	_eq(CloudSave.decide(local, future, 4), CloudSave.Choice.TOO_NEW, "a newer app's save is never loaded")
+	_eq(CloudSave.decide(local, {"xp": 3}, 4), CloudSave.Choice.BAD, "a broken one is not a farm")
