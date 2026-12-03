@@ -102,7 +102,16 @@ const SKEP_LEGS := 0.1         # its stand's legs, in tiles
 const SKEP_BOARD := 0.035      # the stand's board
 const SKEP_DECK := 1.15        # the stand's half-width against the hive's radius
 const SKEP_HAT := 0.13         # the lead hive's shingled hat, in tiles high
-const SIGNATURES: Array[String] = ["rock", "pool", "wallow", "carrots", "fuel_pump", "mobile", "burrow"]
+const SIGNATURES: Array[String] = ["rock", "pool", "wallow", "carrots", "fuel_pump", "mobile", "burrow", "patch"]
+## The Gopher Garden's vegetable patch: what grows in its rows, in turn (a round head, its colour, the leaves over it
+## as a height), and how often a plant is missing (a gopher had it).
+const PATCH_CROPS: Array = [[Color("#7fb84a"), 0.05, 0.0, Color("#a8d66a")], [Color("#e8822a"), 0.024, 0.09,
+	Color("#4f9a34")], [Color("#e9dfe6"), 0.034, 0.07, Color("#5aa33c")]]
+const BARE_RIM := 0.07         # the lawn left along the fence's foot in a yard of bare earth, in tiles
+const PATCH_ROWS := 4          # rows in a patch
+const PATCH_ACROSS := 5        # plants in a row
+const PATCH_DEEP := BuildingSpec.PATCH_DEEP
+const PATCH_EATEN := 0.2       # the share of its plants a gopher has had
 ## Yard features' size (their radius in tiles, unless the data gives `r`).
 const FEATURE_R := BuildingSpec.FEATURE_R
 const HILL := Color("#6fae45")   # a burrow's grassy hill
@@ -1346,7 +1355,7 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 				if k % 2 == 1:
 					ModelKit.ball(root, p + Vector3(0.035, 0.03, 0), 0.04,
 						ModelKit.paint(Color("#d6304a") if k % 4 == 1 else Color("#4f8a34")))
-		"rock", "pool", "wallow", "carrots", "fuel_pump", "mobile", "burrow":
+		"rock", "pool", "wallow", "carrots", "fuel_pump", "mobile", "burrow", "patch":
 			_signature(ctx, f)
 		"crown_tower":
 			_crown_tower(ctx, f)
@@ -1631,6 +1640,28 @@ static func _signature(ctx: Dictionary, f: Dictionary) -> void:
 						row / 2.0))
 					ModelKit.ball(root, p, 0.022, ModelKit.paint(Color("#e8822a")), Vector3(1, 0.8, 1))
 					ModelKit.cylinder(root, p, 0.02, 0.09, ModelKit.paint(Color("#4f9a34")), 0.0, 5)
+		"patch":
+			# The gophers' vegetable patch (FarmVille's Gopher Garden was a garden, not a house): a bed of dark
+			# soil in ridges, rows of cabbages, carrots and turnips, and gaps where a gopher has been.
+			var bed := ModelKit.paint(GROUNDS["dirt"].darkened(0.28))
+			var ridge := ModelKit.paint(GROUNDS["dirt"].darkened(0.14))
+			ModelKit.box(root, at - Vector3(r, 0, r * PATCH_DEEP), at + Vector3(r, 0.025, r * PATCH_DEEP), bed)
+			var dice := RandomNumberGenerator.new()
+			dice.seed = hash("%s|%s" % [str((ctx["it"] as Dictionary).get("id", "")), spot])
+			for row in PATCH_ROWS:
+				var z := lerpf(-r * PATCH_DEEP * 0.76, r * PATCH_DEEP * 0.76, row / float(PATCH_ROWS - 1))
+				ModelKit.box(root, at + Vector3(-r * 0.94, 0.025, z - 0.035), at + Vector3(r * 0.94, 0.045, z + 0.035), ridge)
+				var crop: Array = PATCH_CROPS[row % PATCH_CROPS.size()]
+				for k in PATCH_ACROSS:
+					var p := at + Vector3(lerpf(-r * 0.8, r * 0.8, k / float(PATCH_ACROSS - 1)), 0.045, z)
+					if dice.randf() < PATCH_EATEN:
+						ModelKit.ball(root, p, 0.028, ModelKit.paint(DARK), Vector3(1.0, 0.3, 1.0))   # (a hole where one grew)
+						continue
+					ModelKit.ball(root, p, float(crop[1]), ModelKit.paint(crop[0]), Vector3(1.0, 0.8, 1.0))
+					if float(crop[2]) > 0.0:
+						ModelKit.cylinder(root, p, 0.02, float(crop[2]), ModelKit.paint(crop[3]), 0.0, 5)
+					else:
+						ModelKit.ball(root, p + Vector3(0, float(crop[1]) * 0.5, 0), float(crop[1]) * 0.6, ModelKit.paint(crop[3]))
 		"fuel_pump":
 			var cream := ModelKit.paint(Color("#f1ece0"))
 			ModelKit.box(root, at + Vector3(-0.09, 0, -0.07), at + Vector3(0.09, 0.42, 0.07),
@@ -1750,6 +1781,11 @@ static func _yard(ctx: Dictionary, f: Dictionary) -> void:
 	var ground := str(f.get("ground", "dirt"))
 	ModelKit.box(root, Vector3(inset, 0, inset), Vector3(fw - inset, 0.012, fd - inset), ModelKit.yard_material(),
 		false)
+	if f.get("bare", false):
+		# Bare earth inside the fence (a garden that is dug, the Gopher Garden: the owner's pick, 3 Dec), a rim of
+		# the lawn left along the fence's foot.
+		ModelKit.box(root, Vector3(inset + BARE_RIM, 0.012, inset + BARE_RIM), Vector3(fw - inset - BARE_RIM, 0.017,
+			fd - inset - BARE_RIM), ModelKit.surface(GROUNDS[ground], "plaster", 0.0), false)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(str((ctx["it"] as Dictionary).get("id", ""))) + 3
 	if float(ctx["bw"]) > 0.0:
