@@ -593,7 +593,7 @@ func show_detail(id: String) -> void:
 	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_detail.add_child(middle)
 	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", UiKit.paper_box(22))
+	UiKit.paper(card, 22)
 	middle.add_child(card)
 	if id == LAND or id == BOX:
 		var inner := VBoxContainer.new()

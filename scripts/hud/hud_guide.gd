@@ -45,7 +45,7 @@ func build(root: Control, _y: float) -> void:
 	# what to tap (it moves up when the spotlight would fall under it), with the steps as pips under her words.
 	strip = PanelContainer.new()
 	strip.name = "GuideStrip"   # not-ui (a node's name)
-	strip.add_theme_stylebox_override("panel", UiKit.paper_box(UiTheme.size("card_pad")))
+	UiKit.paper(strip, UiTheme.size("card_pad"), false)
 	strip.z_index = BUBBLE_Z   # (over the spotlight's dark: Maple speaks in the light)
 	root.add_child(strip)
 	_place_strip(false)

@@ -87,7 +87,7 @@ func _ready() -> void:
 
 	var panel := PanelContainer.new()
 	_panel = panel
-	panel.add_theme_stylebox_override("panel", UiKit.paper_box(UiTheme.size("book_margin")))
+	UiKit.paper(panel, UiTheme.size("book_margin"))
 	panel.theme = UiKit.paper_theme()
 	center.add_child(panel)
 

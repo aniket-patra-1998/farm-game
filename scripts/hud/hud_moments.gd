@@ -148,7 +148,7 @@ func _build_big() -> void:
 	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_dim.add_child(middle)
 	_card = PanelContainer.new()
-	_card.add_theme_stylebox_override("panel", UiKit.paper_box(PAD))
+	UiKit.paper(_card, PAD)
 	_card.custom_minimum_size.x = CARD_W
 	_card.theme = UiKit.paper_theme()
 	middle.add_child(_card)
@@ -301,7 +301,7 @@ func _star(at: Vector2, r: float, col: Color) -> void:
 
 func _build_small() -> void:
 	_small = PanelContainer.new()
-	_small.add_theme_stylebox_override("panel", UiKit.paper_box(UiTheme.size("hud_gap")))
+	UiKit.paper(_small, UiTheme.size("hud_gap"))
 	_small.custom_minimum_size.x = SMALL_W
 	_small.visible = false
 	_small.mouse_filter = Control.MOUSE_FILTER_STOP

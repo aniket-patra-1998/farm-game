@@ -106,7 +106,7 @@ func _init(owner: FarmHud) -> void:
 	add_to_group(&"keyboard_aware")   # (a search field in it asks it to go tall: SearchBar)
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	add_theme_stylebox_override("panel", UiKit.paper_box(MARGIN))
+	UiKit.paper(self, MARGIN)
 	theme = UiKit.paper_theme()   # (the same paper as every panel: one look, docs/UI.md)
 	var gap := int(UiTheme.size("hud_gap"))
 	var column := VBoxContainer.new()

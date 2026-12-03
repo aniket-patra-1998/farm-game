@@ -58,7 +58,7 @@ func _init(owner: FarmHud) -> void:
 	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_dim.add_child(middle)
 	_card = PanelContainer.new()
-	_card.add_theme_stylebox_override("panel", UiKit.paper_box(PAD))
+	UiKit.paper(_card, PAD)
 	_card.theme = UiKit.paper_theme()
 	middle.add_child(_card)
 	var col := VBoxContainer.new()

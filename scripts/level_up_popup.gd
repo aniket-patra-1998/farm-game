@@ -43,7 +43,7 @@ func _ready() -> void:
 	add_child(center)
 
 	_card = PanelContainer.new()   # (on the panels' paper, as every card is: owner, 19 Nov, one panel style)
-	_card.add_theme_stylebox_override("panel", UiKit.paper_box(UiTheme.size("book_margin")))
+	UiKit.paper(_card, UiTheme.size("book_margin"))
 	_card.theme = UiKit.paper_theme()
 	center.add_child(_card)
 

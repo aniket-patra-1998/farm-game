@@ -51,6 +51,56 @@ def HI(tag, op=0.5, **a):
     return (tag, a, None, op)
 
 
+# A flat mark on a shape, with no outline of its own: something struck into a coin, a stone's facet, a shaded
+# side. `ring` > 0 draws only its line, that wide.
+def F(tag, col, op=1.0, ring=0.0, **a):
+    return (tag, a, None, op, col, ring)
+
+
+def ring_pts(cx, cy, r, n, turn=0.0):
+    return [(cx + math.cos(math.radians(turn + 360.0 * k / n)) * r, cy + math.sin(math.radians(turn + 360.0 * k / n)) * r)
+            for k in range(n)]
+
+
+def poly(pts):
+    return "M" + " L".join("%.1f %.1f" % p for p in pts) + " Z"
+
+
+# The coin and the gem are drawn as the item pictures are (owner, 3 Dec: the flat face-on pair looked out of
+# place beside them; his pick 3 of three): a thinner line, a lit and a shaded side. The coin carries the app
+# icon's barn, its door lit, inside a beaded rim; the gem is a round-cut stone seen from above, each facet its own
+# blue by where the light (upper left) falls.
+THIN = {"coin": 3.8, "gem": 3.8}   # these icons' ink line (the set's is LINE)
+GOLD, GOLD_DEEP, GOLD_DARK, GOLD_LIT = "#f8c33a", "#e09c18", "#b97a10", "#ffe590"
+GEM_TONES = ["#1b7fb0", "#2aa3d6", "#55c6ee", "#bdeefc", "#bdeefc", "#55c6ee", "#2aa3d6", "#1b7fb0"]   # round the stone
+GEM_TABLE, GEM_BODY = "#e6f9ff", "#55c6ee"
+
+
+def coin_parts():
+    parts = [P("circle", GOLD, cx=64, cy=64, r=46),
+             F("path", GOLD_DEEP, 0.5, d="M64 20.2 A43.8 43.8 0 0 1 64 107.8 A62 54 0 0 0 64 20.2 Z"),
+             F("circle", GOLD_DEEP, ring=2.6, cx=64, cy=64, r=34)]
+    parts += [F("circle", GOLD_DEEP, cx="%.1f" % x, cy="%.1f" % y, r=2.1) for x, y in ring_pts(64, 64, 40.5, 18)]
+    parts += [F("path", GOLD_DARK, d="M44 86 L44 62 L50 50 L64 42 L78 50 L84 62 L84 86 Z"),
+              F("path", GOLD_LIT, d="M57 86 L57 68 Q64 62 71 68 L71 86 Z"),
+              F("rect", GOLD_LIT, x=60, y=50, width=8, height=7, rx=1.5),
+              F("path", "#ffffff", 0.75, ring=5.0, d="M27 52 C32 36 46 26 60 24")]
+    return parts
+
+
+def gem_parts():
+    out, table = ring_pts(64, 66, 47, 8, 22.5), ring_pts(64, 66, 27, 8, 22.5)
+    parts = [P("path", GEM_BODY, d=poly(out))]
+    for k in range(8):
+        j = (k + 1) % 8
+        parts.append(F("path", GEM_TONES[k], d=poly([out[k], out[j], table[j], table[k]])))
+    parts.append(F("path", GEM_TABLE, d=poly(table)))
+    lines = " ".join("M%.1f %.1f L%.1f %.1f" % (out[k] + table[k]) for k in range(8)) + " " + poly(table)
+    parts += [F("path", INK, ring=2.3, d=lines), F("path", INK, ring=THIN["gem"], d=poly(out)),
+              HI("path", 0.85, d="M52 52 L66 50 L60 62 L50 64 Z")]
+    return parts
+
+
 ICONS = {
     "arrow": [P("path", "#ffffff", d="M38 16 L38 100 L58 82 L72 112 L88 105 L74 76 L100 76 Z"),
               HI("path", 0.0, d="")],
@@ -187,14 +237,8 @@ ICONS = {
                  HI("path", 0.45, d="M26 32 L34 32 L34 44 L26 44 Z")],
     "star": [P("path", "#f6c23a", d=star(64, 68, 58, 28)),
              HI("path", 0.45, d=star(58, 58, 22, 10))],
-    "coin": [P("circle", "#f5b82e", cx=64, cy=64, r=46),
-             P("circle", "#fbd25a", cx=64, cy=64, r=33),
-             P("path", "#e8a417", d=star(64, 64, 18, 8)),
-             HI("path", 0.55, d="M30 50 C36 32 52 22 68 22 L68 28 C54 28 42 36 36 52 Z")],
-    "gem": [P("path", "#2fb3e0", d="M22 46 L106 46 L64 112 Z"),
-            P("path", "#8ae0f5", d="M22 46 L42 20 L86 20 L106 46 Z"),
-            L("M42 20 L52 46 L64 112 M86 20 L76 46 L64 112 M64 20 L52 46 M64 20 L76 46", 0.1, "#1d8fbd"),
-            HI("path", 0.6, d="M44 25 L58 25 L50 42 L34 42 Z")],
+    "coin": coin_parts(),
+    "gem": gem_parts(),
 }
 ICONS["arrow"] = [ICONS["arrow"][0], HI("path", 0.0, d="M44 30 L44 44 L54 40 Z")]
 
@@ -281,7 +325,7 @@ def placed(pts, transform):
     return pts
 
 
-def bounds(parts):
+def bounds(parts, line=LINE):
     """The drawn icon's box on the canvas, its white sticker edge included: (left, top, right, bottom)."""
     xs, ys = [], []
     for part in parts:
@@ -289,19 +333,19 @@ def bounds(parts):
         if col is None:   # (a highlight lies on a shape)
             continue
         if tag == "line":
-            pts, pad = outline("path", a), (a["w"] + LINE + EDGE) / 2
+            pts, pad = outline("path", a), (a["w"] + line + EDGE) / 2
         else:
-            pts, pad = placed(outline(tag, a), a.get("transform")), (LINE + EDGE) / 2
+            pts, pad = placed(outline(tag, a), a.get("transform")), (line + EDGE) / 2
         xs += [x - pad for x, _ in pts] + [x + pad for x, _ in pts]
         ys += [y - pad for _, y in pts] + [y + pad for _, y in pts]
     return min(xs), min(ys), max(xs), max(ys)
 
 
-def view(parts):
+def view(parts, line=LINE):
     """The canvas window an icon is drawn through: one visual size for the set. An icon drawn smaller than FIT
     (its longest side, of the 128 canvas) is enlarged to it, up to FIT_GROW, and centred, so a thin cursor or a
     small sack sits as large as the barn and the coin beside it in the tool bar; larger ones are left as drawn."""
-    left, top, right, bottom = bounds(parts)
+    left, top, right, bottom = bounds(parts, line)
     longest = max(right - left, bottom - top)
     if longest >= FIT:
         return "0 0 128 128"
@@ -323,13 +367,17 @@ def attrs(a):
     return " ".join('%s="%s"' % (k.replace("_", "-"), v) for k, v in a.items())
 
 
-def build(parts):
+def build(parts, line=LINE):
     defs, edge, body = [], [], []
     for n, part in enumerate(parts):
         tag, a, col = part[0], part[1], part[2]
-        if col is None:   # a highlight
-            if a.get("d", "x"):
-                body.append('<%s %s fill="#ffffff" fill-opacity="%s"/>' % (tag, attrs(a), part[3]))
+        if col is None:   # a highlight, or a flat mark (F)
+            fill, ring = (part[4], part[5]) if len(part) > 4 else ("#ffffff", 0.0)
+            if ring > 0.0:
+                body.append('<%s %s fill="none" stroke="%s" stroke-width="%s" stroke-opacity="%s" stroke-linecap="round" '
+                            'stroke-linejoin="round"/>' % (tag, attrs(a), fill, ring, part[3]))
+            elif a.get("d", "x"):
+                body.append('<%s %s fill="%s" fill-opacity="%s"/>' % (tag, attrs(a), fill, part[3]))
             continue
         if tag == "line":
             w = a["w"]
@@ -338,23 +386,23 @@ def build(parts):
                             'stroke-opacity="0.6"/>' % (a["d"], col))
                 continue
             common = 'd="%s" fill="none" stroke-linecap="round" stroke-linejoin="round"' % a["d"]
-            edge.append('<path %s stroke="#ffffff" stroke-width="%.1f"/>' % (common, w + LINE + EDGE))
-            body.append('<path %s stroke="%s" stroke-width="%.1f"/>' % (common, INK, w + LINE * 2))
+            edge.append('<path %s stroke="#ffffff" stroke-width="%.1f"/>' % (common, w + line + EDGE))
+            body.append('<path %s stroke="%s" stroke-width="%.1f"/>' % (common, INK, w + line * 2))
             body.append('<path %s stroke="%s" stroke-width="%.1f"/>' % (common, col, w))
             continue
         gid = "g%d" % n
         defs.append(grad(gid, col, *extent(tag, a)))
-        edge.append('<%s %s fill="#ffffff" stroke="#ffffff" stroke-width="%.1f" stroke-linejoin="round"/>' % (tag, attrs(a), EDGE + LINE))
-        body.append('<%s %s fill="url(#%s)" stroke="%s" stroke-width="%.1f" stroke-linejoin="round"/>' % (tag, attrs(a), gid, INK, LINE))
+        edge.append('<%s %s fill="#ffffff" stroke="#ffffff" stroke-width="%.1f" stroke-linejoin="round"/>' % (tag, attrs(a), EDGE + line))
+        body.append('<%s %s fill="url(#%s)" stroke="%s" stroke-width="%.1f" stroke-linejoin="round"/>' % (tag, attrs(a), gid, INK, line))
     return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="%s" width="128" height="128">'
-            '<defs>%s</defs>%s%s</svg>\n') % (view(parts), "".join(defs), "".join(edge), "".join(body))
+            '<defs>%s</defs>%s%s</svg>\n') % (view(parts, line), "".join(defs), "".join(edge), "".join(body))
 
 
 def main():
     os.makedirs(OUT, exist_ok=True)
     for kind, parts in ICONS.items():
         with open(os.path.join(OUT, kind + ".svg"), "w") as f:
-            f.write(build(parts))
+            f.write(build(parts, THIN.get(kind, LINE)))
         with open(os.path.join(OUT, kind + ".svg.import"), "w") as f:
             f.write('[remap]\n\nimporter="keep"\n')   # (read as the file itself, drawn at the size it is shown)
     print("%d icons" % len(ICONS))
