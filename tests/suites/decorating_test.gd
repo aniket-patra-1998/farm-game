@@ -48,7 +48,7 @@ func _drop_at(grid: FarmGrid, world: Farm3D, row: int, col: int) -> void:
 	grid.placement.input(_touch(_tile(world, row, col), true))
 
 
-func test_706_what_is_in_hand_turns_before_it_lands_and_the_next_of_the_same_remembers() -> void:
+func test_719_what_is_in_hand_turns_before_it_lands_and_the_next_of_the_same_remembers() -> void:
 	_fresh()
 	var main: Node = await _scene()
 	_fresh()
@@ -101,7 +101,7 @@ func test_706_what_is_in_hand_turns_before_it_lands_and_the_next_of_the_same_rem
 	await get_tree().process_frame
 
 
-func test_707_a_piece_from_the_barn_keeps_its_turn_and_can_be_turned_before_it_lands() -> void:
+func test_720_a_piece_from_the_barn_keeps_its_turn_and_can_be_turned_before_it_lands() -> void:
 	_fresh()
 	var main: Node = await _scene()
 	_fresh()
@@ -124,7 +124,7 @@ func test_707_a_piece_from_the_barn_keeps_its_turn_and_can_be_turned_before_it_l
 	await get_tree().process_frame
 
 
-func test_708_a_placed_decorations_bubble_offers_another_like_it_and_turn_only_where_it_turns() -> void:
+func test_721_a_placed_decorations_bubble_offers_another_like_it_and_turn_only_where_it_turns() -> void:
 	_fresh()
 	var main: Node = await _scene()
 	_fresh()
@@ -156,7 +156,7 @@ func test_708_a_placed_decorations_bubble_offers_another_like_it_and_turn_only_w
 	await get_tree().process_frame
 
 
-func test_709_a_ring_is_the_border_of_the_rectangle_each_tile_once_and_coins_lay_what_they_reach() -> void:
+func test_722_a_ring_is_the_border_of_the_rectangle_each_tile_once_and_coins_lay_what_they_reach() -> void:
 	_fresh()
 	var p := Placement.new(null)
 	p.state = {"item": "hedge", "uid": -1, "row": -1, "col": -1, "shape": Placement.RING, "anchor": Vector2i(5, 5)}
@@ -187,7 +187,7 @@ func test_709_a_ring_is_the_border_of_the_rectangle_each_tile_once_and_coins_lay
 	_eq(Game.links.mask(corner), LinkShape.N | LinkShape.W, "its far corner joins both sides")
 
 
-func test_710_a_row_of_decorations_lays_copies_a_gap_apart_all_turned_as_the_hand() -> void:
+func test_723_a_row_of_decorations_lays_copies_a_gap_apart_all_turned_as_the_hand() -> void:
 	_fresh()
 	var p := Placement.new(null)
 	p.state = {"item": "bench", "uid": -1, "row": -1, "col": -1, "turn": 1, "shape": Placement.ONE, "gap": 0}
@@ -217,7 +217,7 @@ func test_710_a_row_of_decorations_lays_copies_a_gap_apart_all_turned_as_the_han
 	_check(hedge._lays_a_line(), "and is always dragged out")
 
 
-func test_711_an_arch_swaps_in_for_the_piece_of_a_run_facing_along_it_all_or_nothing() -> void:
+func test_724_an_arch_swaps_in_for_the_piece_of_a_run_facing_along_it_all_or_nothing() -> void:
 	_fresh()
 	_put("barn", 18, 18)
 	for c in range(3, 8):
@@ -252,7 +252,7 @@ func test_711_an_arch_swaps_in_for_the_piece_of_a_run_facing_along_it_all_or_not
 	_check(not Game.buildings.can_swap_in("hedge_arch", 18, 18).ok(), "nor of a building")
 
 
-func test_712_a_swap_that_cant_finish_changes_nothing_and_a_full_barn_refuses_it() -> void:
+func test_725_a_swap_that_cant_finish_changes_nothing_and_a_full_barn_refuses_it() -> void:
 	_fresh()
 	var barn := _put("barn", 18, 18)
 	for c in range(3, 8):
@@ -287,7 +287,7 @@ func test_712_a_swap_that_cant_finish_changes_nothing_and_a_full_barn_refuses_it
 	_check(not barn.is_empty(), "(the Barn stood throughout)")
 
 
-func test_713_carrying_an_arch_over_a_run_says_it_will_swap_and_letting_go_swaps_it() -> void:
+func test_726_carrying_an_arch_over_a_run_says_it_will_swap_and_letting_go_swaps_it() -> void:
 	_fresh()
 	var main: Node = await _scene()
 	_fresh()

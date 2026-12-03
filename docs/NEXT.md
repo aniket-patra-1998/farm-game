@@ -13,7 +13,7 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   `_fill_shapes`); arch swap-in (`_hover_swap`, `_swap_turn`, `_drop_swapping`; `BuildingSystem.can_swap_in`,
   `Game.swap_in`, all or nothing). Bubble: Another (`HudBubble.can_buy_another`); its Turn now asks `can_rotate`.
 - 3D: the ghost turns with the hand (key holds the turn), a row's ghost (`_update_row_ghost`, rebuilt per copy),
-  the swapped piece hides (`_swapped`). Tests 706-713 (tests/suites/decorating_test.gd).
+  the swapped piece hides (`_swapped`). Tests 719-726 (tests/suites/decorating_test.gd).
 - Not done: S4 (undo, free edits only) onward; not seen on a phone; no pictures made (the chips are the Market's).
 ## Night light, gold, panels on the sky, the Pass and Rewards pages, a smooth login (3 Dec, branch polish-night-login)
 - Design: project doc claude/visual-polish-design.md (gophers dropped by the owner). Owner: copy the established
