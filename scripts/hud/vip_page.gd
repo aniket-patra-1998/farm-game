@@ -54,7 +54,7 @@ static func _hero(hud: FarmHud) -> Control:
 	col.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
 	row.add_child(col)
 	var title := BookPanel.text(UiTheme.tidy(TranslationServer.translate("VIP_HERO_TITLE") % [at, vip.max_level()]),
-		UiTheme.TITLE)
+		UiTheme.HEADING)   # (heading size: the panel's own title is its one larger text)
 	title.add_theme_font_override("font", UiTheme.heavy())
 	col.add_child(title)
 	var state: Label

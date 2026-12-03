@@ -53,7 +53,7 @@ static func _hero(hud: FarmHud) -> Control:
 	col.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
 	row.add_child(col)
 	var title := BookPanel.text(TranslationServer.translate(str(fp.theme().get("name", "PASS_THEME_HARVEST"))),
-		UiTheme.TITLE)
+		UiTheme.HEADING)   # (heading size: the panel's own title is its one larger text)
 	title.add_theme_font_override("font", UiTheme.heavy())
 	col.add_child(title)
 	var line := TranslationServer.translate("PASS_HERO_LINE") % [fp.reached(), fp.tiers(), FarmPass.days_left()]
