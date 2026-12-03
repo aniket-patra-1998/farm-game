@@ -5,6 +5,17 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Decorating by hand: turn in hand, Another, rings, rows, arch swap-in (3 Dec, branch decor-tools; S1 to S3)
+- The design (seven systems, revised 3 Dec): the project doc claude/decorating-systems-design.md. Built: S1 to S3.
+- `Placement` (scripts/world/placement.gd): `turn_in_hand` (only the hand turns; lands via the new `turn` argument of
+  `Game.buy_and_place`, `move_object`, `storage.place_from_storage`); `_kept_item/_kept_turn`, `hold_like`; shapes
+  LINE/RING/ONE/ROW (`shapes`, `set_shape`, `next_gap`, `_ring_to`, `_row_to`), chips on the placing bar (`hud.gd`
+  `_fill_shapes`); arch swap-in (`_hover_swap`, `_swap_turn`, `_drop_swapping`; `BuildingSystem.can_swap_in`,
+  `Game.swap_in`, all or nothing). Bubble: Another (`HudBubble.can_buy_another`); its Turn now asks `can_rotate`.
+- 3D: the ghost turns with the hand (key holds the turn), a row's ghost (`_update_row_ghost`, rebuilt per copy),
+  the swapped piece hides (`_swapped`). Tests 706-713 (tests/suites/decorating_test.gd).
+- Not done: S4 (undo, free edits only) onward; not seen on a phone; no pictures made (the chips are the Market's).
+
 ## More decorations: colours, arches and borders, stone statues (3 Dec, branch decor-pass; the owner's picks)
 - 43 -> 81 decorations: 24 colours, nine new shapes (three arches, urn, pillar, topiaries, barrel, crates), five
   statues. A catalog line can say `like` (another decoration in its own colour, no code), `set`, `animal`.

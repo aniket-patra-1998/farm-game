@@ -550,8 +550,16 @@ func _draw_placing(ci: CanvasItem) -> void:
 			var bfp := Game.footprint(b["id"])
 			art().draw_home_highlight(ci, corners_of(int(b["row"]), int(b["col"]), bfp.x, bfp.y), true,
 				int(uid) == hovered, t)
+	if placing.has("line"):   # (a line, ring or row being dragged: each piece's place, green or red)
+		var oks: Array = placing.get("line_ok", [])
+		var line: Array = placing["line"]
+		for i in line.size():
+			var at: Vector2i = line[i]
+			art().draw_footprint(ci, corners_of(at.x, at.y, fp.x, fp.y), i < oks.size() and bool(oks[i]))
+		return
 	if hovered == -1 and int(placing.get("refused", -1)) == -1:
-		var ok := Game.can_place(placing["item"], row, col, int(placing["uid"]))
+		var ok := int(placing.get("swap", -1)) != -1 or Game.can_place(placing["item"], row, col,
+			int(placing["uid"]))
 		art().draw_footprint(ci, corners, ok)
 		if ok:
 			_draw_layout_bonus(ci, corners, row, col, t)
@@ -567,7 +575,14 @@ func _draw_placing(ci: CanvasItem) -> void:
 	elif it.get("kind", "") == "building":
 		cap = Game.building_def(it["id"]).capacity(1)
 	if not pieces.three_d:  # in 3D, Objects3D shows a see-through model instead
+		# Turned in hand: mirrored about its middle when turned across, as draw_object_on draws it on the farm.
+		var turn := int(placing.get("swap_turn" if int(placing.get("swap", -1)) != -1 else "turn", 0))
+		if turn % 2 == 1:
+			var cx := (corners[1].x + corners[3].x) / 2.0
+			ci.draw_set_transform(Vector2(2.0 * cx, 0), 0.0, Vector2(-1, 1))
 		art().draw_object(ci, it, corners, false, level, inside, cap)
+		if turn % 2 == 1:
+			ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 

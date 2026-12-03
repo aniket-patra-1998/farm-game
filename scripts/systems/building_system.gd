@@ -12,7 +12,7 @@ extends GameSystem
 
 enum Why { OK, UNKNOWN, LEVEL, COINS, GEMS, LIMIT, GROUP_LIMIT, BIGGEST, FRAME, MATERIALS, SOMEONE_INSIDE, KEPT,
 	REQUIRES, OFF_FARM, TAKEN, PLANTED, CROWDED, WRONG_KIND, FULL, NOT_BUILT, HAS_ONE, BARN_BROKEN, BUILD_FIRST,
-	CANT_STORE, NOT_A_FRAME, NOT_TURNABLE, AT_WORK, DOWNLOAD }
+	CANT_STORE, NOT_A_FRAME, NOT_TURNABLE, AT_WORK, DOWNLOAD, NO_SWAP }
 
 ## How a home's fit (HousingSystem.Fit, what lights homes up while dragging) reads as a rule's answer.
 const FIT_WHY := {
@@ -332,6 +332,38 @@ func can_finish(b: Dictionary) -> Verdict:
 	var short := missing(game.land.construction_needs(b))
 	if not short.is_empty():
 		return Verdict.new(Why.MATERIALS, tr("MATERIALS_SHORT") % describe(short))
+	return yes()
+
+
+## Can arch `item_id` (bought, carried, or out of the Barn: `source` as HousingSystem has it) swap in for the
+## piece of a run at (row, col)? The piece must be one a run of it meets (Linking.meets), the arch must fit
+## there once the piece is gone, a purchase must be one the player can buy, and the piece must go to the Barn
+## (a full Barn refuses: it never spills a swapped piece to the gift box). A piece taken out of the Barn makes
+## its own room.
+func can_swap_in(item_id: String, row: int, col: int, source := {}) -> Verdict:
+	var shape := str(game.item_data(item_id).get("shape", ""))
+	if not Linking.is_met(shape) or not game.in_farm(row, col):
+		return Verdict.new(Why.NO_SWAP)
+	var piece := game.object_at(game.index_of(row, col))
+	if piece.is_empty() or int(piece.get("uid", -1)) == int(source.get("uid", -2)) \
+			or not Linking.meets(game.links.group_of(str(piece["id"])), shape):
+		return Verdict.new(Why.NO_SWAP)
+	var spot := can_place(item_id, row, col, int(piece["uid"]))
+	if not spot.ok():
+		return spot
+	if source.has("uid"):
+		var lifted := can_move(game.object_by_uid(int(source["uid"])))
+		if not lifted.ok():
+			return lifted
+	elif not source.has("stored"):
+		var buy := can_buy(item_id)
+		if not buy.ok():
+			return buy
+	var store := can_store(piece)
+	if not store.ok():
+		return store
+	if not source.has("stored") and not game.storage.has_room():
+		return Verdict.new(Why.FULL, tr("SWAP_BARN_FULL") % game.item_data(str(piece["id"]))["name"])
 	return yes()
 
 

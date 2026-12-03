@@ -111,7 +111,9 @@ func showcase() -> void:
 			per_kind[kind] = int(per_kind.get(kind, 0)) + 1
 
 
-func store_object(uid: int) -> bool:
+## `quiet`: says nothing (a swap says what happened as one thing: Game.swap_in). The caller that needs the Barn
+## and not the gift box checks `has_room` first.
+func store_object(uid: int, quiet := false) -> bool:
 	var o := game.object_by_uid(uid)
 	var verdict := game.buildings.can_store(o)
 	if not verdict.ok():
@@ -122,10 +124,12 @@ func store_object(uid: int) -> bool:
 	o.erase("col")
 	if has_room():
 		stored.append(o)
-		game.message.emit(tr("STORED_IN_THE_BARN") % game.item_data(o["id"])["name"])
+		if not quiet:
+			game.message.emit(tr("STORED_IN_THE_BARN") % game.item_data(o["id"])["name"])
 	else:   # (the Barn full: it waits in the inbox, FarmVille's Gift Box, as it was)
 		_send_on(o)
-		game.message.emit(tr("SENT_TO_THE_GIFT_BOX") % game.item_data(o["id"])["name"])
+		if not quiet:
+			game.message.emit(tr("SENT_TO_THE_GIFT_BOX") % game.item_data(o["id"])["name"])
 	game.inventory_changed.emit()
 	game.objects_updated(int(o["uid"]))   # (only it went: only it and its neighbours are looked at)
 	return true
@@ -193,7 +197,17 @@ func take_out(index: int, item_id: String) -> bool:
 	return true
 
 
-func place_from_storage(index: int, row: int, col: int) -> bool:
+## Where the stored thing with `uid` is in `stored` (-1: not there).
+func index_of_uid(uid: int) -> int:
+	for i in stored.size():
+		if int((stored[i] as Dictionary).get("uid", -1)) == uid:
+			return i
+	return -1
+
+
+## `turn`: the quarter turns it lands with (-1 keeps its own). `putting_back`: undoing a swap that couldn't
+## finish, so not a take-out the player made (nothing is recorded).
+func place_from_storage(index: int, row: int, col: int, turn := -1, putting_back := false) -> bool:
 	if index < 0 or index >= stored.size():
 		return false
 	var o: Dictionary = stored[index]
@@ -202,7 +216,9 @@ func place_from_storage(index: int, row: int, col: int) -> bool:
 	stored.remove_at(index)
 	o["row"] = row
 	o["col"] = col
-	o["t"] = game.now() # production restarts when it comes back out
+	game.set_turn(o, turn)
+	if not putting_back:
+		o["t"] = game.now() # production restarts when it comes back out
 	if o.get("ready", false):   # (a goal's gift that comes ready: its first harvest at once)
 		o.erase("ready")
 		o.merge(game.ready_now(str(o["id"])), true)
@@ -212,7 +228,8 @@ func place_from_storage(index: int, row: int, col: int) -> bool:
 	game.add_object(o)
 	game.inventory_changed.emit()
 	game.objects_updated(int(o["uid"]))   # (only it came out)
-	game.record("take_out", str(o["id"]))
+	if not putting_back:
+		game.record("take_out", str(o["id"]))
 	if game.kind_of(o) == "vehicle":   # (a vehicle given, not bought: the rebuilt Tractor, fuel and all)
 		game.vehicles.on_vehicle_bought()
 	return true

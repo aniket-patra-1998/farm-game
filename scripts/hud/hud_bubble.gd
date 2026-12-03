@@ -73,8 +73,9 @@ func _init(owner: FarmHud) -> void:
 	_things = HBoxContainer.new()
 	_things.alignment = BoxContainer.ALIGNMENT_CENTER
 	_things.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
-	for t: Array in [["move", "move", "BUBBLE_MOVE"], ["turn", "turn", "TURN"], ["store", "barn", "TOOL_STORE"],
-			["sell", "tag", "TOOL_SELL"], ["clear", "hoe", "BUBBLE_CLEAR"], ["speed", "gift", "AD_SPEED"]]:
+	for t: Array in [["move", "move", "BUBBLE_MOVE"], ["turn", "turn", "TURN"], ["another", "plus", "ANOTHER"],
+			["store", "barn", "TOOL_STORE"], ["sell", "tag", "TOOL_SELL"], ["clear", "hoe", "BUBBLE_CLEAR"],
+			["speed", "gift", "AD_SPEED"]]:
 		var key := str(t[0])
 		var words := tr(str(t[2]))
 		if key == "speed":   # (watch an ad: sooner by ads.speed_minutes, AdOffers)
@@ -99,10 +100,19 @@ func _show_things(uid: int) -> void:
 		var o := Game.object_by_uid(uid)
 		if not o.is_empty() and not o.get("stray", false):
 			(_thing_buttons["move"] as Control).visible = Game.buildings.can_move(o).ok()
-			(_thing_buttons["turn"] as Control).visible = Game.buildings.can_move(o).ok()
+			(_thing_buttons["turn"] as Control).visible = Game.buildings.can_rotate(o).ok() \
+				and Game.buildings.can_move(o).ok()
+			(_thing_buttons["another"] as Control).visible = can_buy_another(o)
 			(_thing_buttons["store"] as Control).visible = Game.buildings.can_store(o).ok()
 			(_thing_buttons["sell"] as Control).visible = Game.buildings.can_sell(o).ok()
 	_things.visible = _thing_buttons.values().any(func(c: Control) -> bool: return c.visible)
+
+
+## Whether the bubble offers another like decoration `o`: one the player can buy now (its level, limit and
+## price: BuildingSystem.can_buy). A colour of a decoration repeats that colour.
+static func can_buy_another(o: Dictionary) -> bool:
+	return str(Game.item_data(str(o.get("id", ""))).get("kind", "")) == "decor" \
+		and Game.buildings.can_buy(str(o["id"])).ok()
 
 
 func _do_thing(key: String) -> void:
@@ -132,6 +142,9 @@ func _do_thing(key: String) -> void:
 	match key:
 		"move":
 			grid.start_placing(str(o["id"]), uid)
+		"another":
+			grid.placement.hold_like(o)
+			grid.start_placing(str(o["id"]))
 		"turn":
 			Feedback.moment("snap" if Game.rotate_object(uid) else "error")
 		"store":
