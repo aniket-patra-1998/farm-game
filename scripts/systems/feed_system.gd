@@ -136,6 +136,12 @@ func showcase() -> void:
 		stock[RICH + feed] = cap() / 10
 
 
+## Takes `n` units of plain `feed` out of the Barn for something that is not an animal's meal (a gopher's treat).
+func spend(feed: String, n: int) -> void:
+	_take(feed, false, n)
+	game.inventory_changed.emit()
+
+
 func _take(feed: String, rich: bool, n: int) -> void:
 	var key := (RICH if rich else "") + feed
 	stock[key] = maxi(0, int(stock.get(key, 0)) - n)

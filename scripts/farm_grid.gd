@@ -1058,7 +1058,19 @@ func _apply_at(screen_pos: Vector2) -> void:
 	if tool == "vehicle" and Game.object_at(i).is_empty():
 		_drive(i)
 		return
+	if _catch_at(i):
+		return
 	_act(i, true)
+
+
+## A tap on a plot where something has popped up to be caught (a gopher) catches it, or is told what it wants.
+## Whether something was there: the tap is then its own, and does nothing else to the plot.
+func _catch_at(i: int) -> bool:
+	var got := Game.finds.catch(i)
+	if got.is_empty():
+		return false
+	Feedback.moment("place" if bool(got["ok"]) else "error")   # not-ui (moments' names)
+	return true
 
 
 

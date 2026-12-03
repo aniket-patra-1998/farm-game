@@ -485,8 +485,11 @@ func test_364_a_plot_holds_its_luck_from_planting() -> void:
 	_skip(g, int(g.crops["wheat"]["grow_seconds"]) + 5)
 	said.clear()
 	g.field.harvest(a)
-	_eq(g.finds.total(family), 1, "owned at the harvest")
+	# (A family that is caught, the gophers, comes up on the plot at the harvest and is owned once tapped.)
+	_eq(g.finds.total(family), 0 if g.finds.is_caught(family) else 1, "there at the harvest")
 	_check(said.size() >= 1, "and said on the plot (%s)" % [said])
+	g.finds.catch(a)
+	_eq(g.finds.total(family), 1, "owned once it is caught")
 	# A small bonus is held too, but does not glint; a plot with nothing held does not either.
 	g.field.plant(a, "wheat")
 	g.plots[a]["held"] = {"drop": {"type": "bonus_xp"}}
@@ -704,3 +707,90 @@ func test_486_collection_levels_and_duplicates_follow_data() -> void:
 	g.collectibles.collections_data["duplicate_damping"] = data_damping
 	_check(damped * 3 < plain, "five held copies make an item far rarer (%d against %d)" % [damped, plain])
 	_done(g)
+
+
+func test_706_a_gopher_pops_up_on_the_plot_and_is_caught_by_a_tap() -> void:
+	# FarmVille's gophers (owner, 3 Dec): the harvest does not hand a gopher over; it comes up on the plot and
+	# waits to be caught. A dog found on the same harvest is still handed over at once.
+	var g := _farm(true)
+	g.coins = 100000
+	var i := _free(g)
+	g.field.plow(i)
+	g.field.plant(i, "strawberries")
+	g.plots[i]["held"] = {"finds": [["gopher", "plain_gopher"], ["dog", str(g.finds.families["dog"]["kinds"][0]["id"])]]}
+	_skip(g, int(g.crops["strawberries"]["grow_seconds"]))
+	var r := g.field.harvest(i)
+	var families: Array = (r["found"] as Array).map(func(f: Dictionary) -> String: return str(f["family"]))
+	_eq(families, ["dog"], "the dog is handed over at the harvest, the gopher is not")
+	_eq(g.finds.total("gopher"), 0, "no gopher is owned yet")
+	_eq(str(g.finds.loose_at(i).get("id", "")), "plain_gopher", "it has popped up on the plot")
+	_eq(g.finds.catch_cost(i), 0, "the very first gopher asks for nothing")
+	var got := g.finds.catch(i)
+	_check(bool(got.get("ok", false)), "a tap catches it")
+	_eq(g.finds.total("gopher"), 1, "and it is owned")
+	_check(g.finds.loose_at(i).is_empty(), "nothing is left on the plot")
+	var seeds := int(g.finds.families["gopher"]["catch"]["seeds"]["common"])
+	_eq(g.goals.seeds_of("strawberries"), seeds, "it pays seeds of the crop just harvested (%d)" % seeds)
+	_check(g.finds.catch(i).is_empty(), "a second tap finds nothing there")
+	_done(g)
+
+
+func test_707_a_catch_costs_feed_by_rarity_and_none_to_spare_keeps_it_waiting() -> void:
+	var g := _farm(true)
+	g.feeds.active = true
+	g.finds.owned = {"plain_gopher": 1}
+	var i := _free(g)
+	g.finds.pop_up(i, [["gopher", "plain_gopher"]], "strawberries")
+	_eq(g.finds.catch_cost(i), 1, "a common gopher wants one feed")
+	var said: Array = []
+	g.message.connect(func(text: String) -> void: said.append(text))
+	var got := g.finds.catch(i)
+	_check(not bool(got.get("ok", true)), "with no feed in the Barn it is not caught")
+	_eq(said.size(), 1, "and the player is told what it wants (%s)" % [said])
+	_check(not g.finds.loose_at(i).is_empty(), "it stays until its time is up")
+	g.feeds.stock = {"roots": 2, "grain": 5}
+	_check(bool(g.finds.catch(i).get("ok", false)), "with feed it is caught")
+	_eq(g.feeds.count("roots"), 1, "for one unit of the first feed there is enough of (roots)")
+	g.finds.pop_up(i, [["gopher", "striped_gopher"]], "strawberries")
+	_eq(g.finds.catch_cost(i), 2, "a rare gopher wants two")
+	_eq(g.finds.catch_feed(i), "grain", "paid in the next feed when the first runs short")
+	_check(bool(g.finds.catch(i).get("ok", false)), "and is caught")
+	_eq(g.feeds.count("grain"), 3, "two units of grain are gone")
+	_eq(g.feeds.count("roots"), 1, "the roots are left alone")
+	_done(g)
+
+
+func test_708_a_gopher_left_alone_gets_away() -> void:
+	var g := _farm(true)
+	var i := _free(g)
+	g.finds.pop_up(i, [["gopher", "plain_gopher"]], "strawberries")
+	g.finds.pop_up(i, [["gopher", "brown_gopher"]], "strawberries")
+	_eq(str(g.finds.loose_at(i)["id"]), "plain_gopher", "one at a time on a plot: the first stays")
+	_skip(g, int(g.finds.families["gopher"]["catch"]["stays"]) + 1)
+	_check(g.finds.loose_at(i).is_empty(), "after its few seconds it is gone")
+	_check(g.finds.catch(i).is_empty(), "and a tap catches nothing")
+	var changed := [0]
+	g.finds.loose_changed.connect(func() -> void: changed[0] += 1)
+	g.finds.prune()
+	_check(g.finds.loose.is_empty() and changed[0] == 1, "the clock clears it away and says so")
+	_eq(g.finds.total("gopher"), 0, "nothing was owned by it")
+	_done(g)
+
+
+func test_709_the_gardens_levels_open_new_kinds_of_gopher() -> void:
+	var g := _farm(true)
+	var kinds: Array = g.finds.families["gopher"]["kinds"]
+	var seen := func(times: int) -> Dictionary:
+		var out := {}
+		for k in times:
+			out[str(g.finds.pick("gopher")["id"])] = true
+		return out
+	_eq(seen.call(200).keys(), ["plain_gopher"], "with none owned only the plain gopher turns up")
+	g.finds.owned = {"plain_gopher": 4}
+	var at_two: Dictionary = seen.call(600)
+	_check(at_two.has("brown_gopher") and at_two.has("spotted_gopher"), "four owned open the brown and the spotted")
+	_check(not at_two.has("striped_gopher") and not at_two.has("golden_gopher"), "but not the rarer two yet")
+	g.finds.owned = {"plain_gopher": int((g.finds.families["gopher"]["tiers"] as Array).back())}
+	_eq(seen.call(4000).size(), kinds.size(), "at the garden's biggest size every kind turns up")
+	_done(g)
+

@@ -6,6 +6,9 @@ extends GameSystem
 ## Garden needs one, and grows as you find more) and collections (finding every kind pays a reward).
 ## Reached as `Game.finds`.
 
+## The set of things popped up on the field changed (one came up, was caught or got away).
+signal loose_changed
+
 const DATA := "res://data/finds.json"
 const RARITIES: Array[String] = ["common", "uncommon", "rare", "legendary"]   # not-ui: least to most rare
 
@@ -13,6 +16,9 @@ var owned := {}           # kind id -> how many found
 var pity := {}            # family -> dry rolls since the last find
 var claimed := {}         # family -> true once its collection reward is paid
 var families := {}        # family id -> its data
+## What has popped up on the field and waits to be caught: plot index -> {family, id, crop, until}. Not saved:
+## it lasts seconds.
+var loose := {}
 
 
 func load_data() -> void:
@@ -23,6 +29,7 @@ func reset() -> void:
 	owned = {}
 	pity = {}
 	claimed = {}
+	loose = {}
 
 
 func save_to(data: Dictionary) -> void:
@@ -100,6 +107,101 @@ func give(decided: Array) -> Array[Dictionary]:
 	return out
 
 
+# ---------------------------------------------------------------- caught on the field (FarmVille's gophers)
+
+
+## Whether finds of `family` pop up on the field to be caught, not handed over at the harvest (`catch` in the data).
+func is_caught(family: String) -> bool:
+	return (families.get(family, {}) as Dictionary).has("catch")
+
+
+## Lets the decided finds that are caught pop up on `plot` (one at a time on a plot), and returns the rest, which
+## are given at once as before. `crop_id` is what was just harvested there: a catch pays its seeds.
+func pop_up(plot: int, decided: Array, crop_id: String) -> Array:
+	var given: Array = []
+	for pair: Array in decided:
+		var kind := kind_of(str(pair[0]), str(pair[1]))
+		if kind.is_empty() or not is_caught(str(pair[0])) or loose.has(plot):
+			given.append(pair)
+			continue
+		var stays := int(families[str(pair[0])]["catch"].get("stays", 8))
+		loose[plot] = {"family": str(pair[0]), "id": str(pair[1]), "crop": crop_id, "until": game.now() + stays}
+		game.found.emit(plot, tr("FIND_POPPED") % str(kind["name"]), str(kind.get("rarity", "common")))
+		loose_changed.emit()
+	return given
+
+
+## What has popped up on `plot` and is still there ({} when nothing is).
+func loose_at(plot: int) -> Dictionary:
+	var it: Dictionary = loose.get(plot, {})
+	return it if not it.is_empty() and game.now() <= int(it["until"]) else {}
+
+
+## Lets go of what stayed its time and was not caught: it ducks and is gone. Called on a clock by whoever shows them.
+func prune() -> void:
+	for plot: int in loose.keys():
+		if game.now() > int(loose[plot]["until"]):
+			var kind := kind_of(str(loose[plot]["family"]), str(loose[plot]["id"]))
+			loose.erase(plot)
+			if not kind.is_empty():
+				game.found.emit(plot, tr("FIND_GOT_AWAY") % str(kind["name"]), "common")
+			loose_changed.emit()
+
+
+## How many units of feed catching what has popped up on `plot` costs: by its rarity; nothing for the family's
+## very first (`first_free`), or where feeding is switched off.
+func catch_cost(plot: int) -> int:
+	var it := loose_at(plot)
+	if it.is_empty() or not game.feeds.enabled():
+		return 0
+	var rules: Dictionary = families[str(it["family"])]["catch"]
+	if bool(rules.get("first_free", false)) and total(str(it["family"])) == 0:
+		return 0
+	var rarity := str(kind_of(str(it["family"]), str(it["id"])).get("rarity", "common"))
+	return int((rules.get("cost", {}) as Dictionary).get(rarity, 1))
+
+
+## The feed a catch on `plot` would be paid in: the first of the family's `feeds` the Barn holds enough of
+## ("" when none does).
+func catch_feed(plot: int) -> String:
+	var it := loose_at(plot)
+	if it.is_empty():
+		return ""
+	var need := catch_cost(plot)
+	for feed: String in families[str(it["family"])]["catch"].get("feeds", []):
+		if game.feeds.count(feed) >= need:
+			return feed
+	return ""
+
+
+## Catches what has popped up on `plot`: {} when nothing is there; {"ok": false, "text"} when the Barn has not
+## the feed it wants (it stays until its time is up); else {"ok": true, "found", "seeds", "crop", "feed", "cost"}:
+## the feed is taken, the find is one more owned (`add`), and its seeds are given.
+func catch(plot: int) -> Dictionary:
+	var it := loose_at(plot)
+	if it.is_empty():
+		return {}
+	var kind := kind_of(str(it["family"]), str(it["id"]))
+	var cost := catch_cost(plot)
+	var feed := catch_feed(plot)
+	if cost > 0 and feed == "":
+		var text := tr("FIND_WANTS_FEED") % [str(kind["name"]), cost]
+		game.message.emit(text)
+		return {"ok": false, "text": text}
+	if cost > 0:
+		game.feeds.spend(feed, cost)
+	loose.erase(plot)
+	loose_changed.emit()
+	var rules: Dictionary = families[str(it["family"])]["catch"]
+	var seeds := int((rules.get("seeds", {}) as Dictionary).get(str(kind.get("rarity", "common")), 0))
+	var crop := str(it.get("crop", ""))
+	var found := add(str(it["family"]), kind)
+	if seeds > 0 and game.crops.has(crop):
+		game.goals.give_seeds(crop, seeds)
+		game.found.emit(plot, tr("FIND_SEEDS") % [seeds, str(game.crops[crop]["name"])], str(found["rarity"]))
+	return {"ok": true, "found": found, "seeds": seeds, "crop": crop, "feed": feed, "cost": cost}
+
+
 ## A family's kind by its id ({} when there is none).
 func kind_of(family: String, kind_id: String) -> Dictionary:
 	for k: Dictionary in families.get(family, {}).get("kinds", []):
@@ -139,7 +241,10 @@ func help_for(target: String) -> float:
 
 ## A kind of the family by weight (common ones turn up more).
 func pick(family: String) -> Dictionary:
-	var kinds: Array = families.get(family, {}).get("kinds", [])
+	# (A kind turns up from the tier its `opens` names: the home's levels open new kinds, FarmVille's way.)
+	var open_to := tier(family)
+	var kinds: Array = (families.get(family, {}).get("kinds", []) as Array).filter(
+		func(kind: Dictionary) -> bool: return int(kind.get("opens", 0)) <= open_to)
 	var weights := kinds.map(func(kind: Dictionary) -> int: return int(kind.get("weight", 1)))
 	var k := RollSystem.weighted_index(game.rng, weights)
 	return kinds[k] if k >= 0 else {}

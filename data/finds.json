@@ -1,5 +1,5 @@
 {
-  "_doc": "Things found while farming (scripts/systems/finds_system.gd). A family is a set of collectable kinds found by one kind of farm work. trigger.on is the work that rolls it (harvest); chance is per roll, raised by the crop's mastery stars (mastery_luck per star); pity guarantees one after that many dry rolls. Each kind has a weight (how often among its family) and a rarity. tiers are the counts owned at which the family's home grows a level; reward is paid once when every kind has been found. helps (our own touch): each find of this family adds that share to the find chance of the listed families (cap `help_cap`), so dogs sniff out gophers. trigger.when names a condition that must hold for the family to roll (queen_wanted: a Queen Bee would be of use). grant is what a find does beyond being counted (queen_bee: a Queen Bee goes to the Barn for a hive); message is a strings key that replaces the usual 'You found a ...' line.",
+  "_doc": "Things found while farming (scripts/systems/finds_system.gd). A family is a set of collectable kinds found by one kind of farm work. trigger.on is the work that rolls it (harvest); chance is per roll, raised by the crop's mastery stars (mastery_luck per star); pity guarantees one after that many dry rolls. Each kind has a weight (how often among its family) and a rarity. tiers are the counts owned at which the family's home grows a level; reward is paid once when every kind has been found. helps (our own touch): each find of this family adds that share to the find chance of the listed families (cap `help_cap`), so dogs sniff out gophers. trigger.when names a condition that must hold for the family to roll (queen_wanted: a Queen Bee would be of use). grant is what a find does beyond being counted (queen_bee: a Queen Bee goes to the Barn for a hive); message is a strings key that replaces the usual 'You found a ...' line. catch (FarmVille's Gopher Garden, June 2012; owner, 3 Dec): a family with it is not handed over at the harvest: it pops up on the plot for `stays` seconds and is caught by a tap, which costs feed from the Barn (the first of `feeds` there is enough of; `cost` units by rarity; the very first of the family is free with first_free) and pays `seeds` plots' worth of the crop just harvested. A kind's `opens` is the family's tier (see tiers) from which it turns up: the home's levels open new kinds.",
   "families": {
     "gopher": {
       "name": "Gophers",
@@ -9,36 +9,64 @@
         "pity": 50,
         "mastery_luck": 0.15
       },
+      "catch": {
+        "stays": 8,
+        "feeds": [
+          "roots",
+          "greens",
+          "grain",
+          "fruit",
+          "nectar"
+        ],
+        "cost": {
+          "common": 1,
+          "uncommon": 1,
+          "rare": 2,
+          "legendary": 3
+        },
+        "seeds": {
+          "common": 3,
+          "uncommon": 5,
+          "rare": 8,
+          "legendary": 20
+        },
+        "first_free": true
+      },
       "kinds": [
         {
           "id": "plain_gopher",
           "name": "Plain Gopher",
           "rarity": "common",
-          "weight": 55
+          "weight": 55,
+          "opens": 0
         },
         {
           "id": "brown_gopher",
           "name": "Brown Gopher",
           "rarity": "common",
-          "weight": 25
+          "weight": 25,
+          "opens": 1
         },
         {
           "id": "spotted_gopher",
           "name": "Spotted Gopher",
           "rarity": "uncommon",
-          "weight": 12
+          "weight": 12,
+          "opens": 2
         },
         {
           "id": "striped_gopher",
           "name": "Striped Gopher",
           "rarity": "rare",
-          "weight": 6
+          "weight": 6,
+          "opens": 3
         },
         {
           "id": "golden_gopher",
           "name": "Golden Gopher",
           "rarity": "legendary",
-          "weight": 2
+          "weight": 2,
+          "opens": 4
         }
       ],
       "tiers": [

@@ -16,6 +16,9 @@ const MAX_POTS := 8
 const MAX_GOODS := 10
 const MAX_MOUNDS := 10
 const MOUND_RADIUS := 0.2         # the room a burrow with its gopher takes, in tiles
+const GARDEN_GOPHER := 0.34       # a gopher's length in its burrow, in tiles (before the yard's own fit)
+const GOPHER_TURN := 0.5          # how far neighbours in the garden look apart, in radians
+const STAND_IN_TALL := 0.22       # how tall the few-balls stand-in gopher is
 const DOG_RADIUS := 0.24          # the room a resting dog takes
 const GOPHER_COATS := {"plain_gopher": "#a58660", "brown_gopher": "#7b5233", "spotted_gopher": "#b8946a",
 	"striped_gopher": "#8a6540", "golden_gopher": "#e8b830"}
@@ -143,7 +146,16 @@ static func _gophers(root: Node3D, o: Dictionary, fp: Vector2i) -> void:
 		var at := Vector3(here.x, 0, here.y)
 		ModelKit.ball(root, at, 0.14 * size, ModelKit.paint(Color("#6e4c33")), Vector3(1.0, 0.34, 1.0))
 		ModelKit.ball(root, at + Vector3(0, 0.02, 0), 0.07 * size, ModelKit.paint(Color("#2e1f14")), Vector3(1.0, 0.25, 1.0))
-		if m < who.size():
+		if m >= who.size():
+			continue
+		# The gopher itself sat in its hole, each turned a little its own way (still, by the owner's word); the
+		# few-balls stand-in bobs there only where its file is missing.
+		var real := GopherPops.figure(who[m], GARDEN_GOPHER * size)
+		if real != null:
+			real.position = at
+			real.rotation.y = GopherPops.FACING + (m % 3 - 1) * GOPHER_TURN
+			root.add_child(real)
+		else:
 			var gopher := _gopher(who[m])
 			gopher.scale = Vector3.ONE * size
 			DecorMotion.orbit(root, at + Vector3(0, 0.02, 0), gopher,

@@ -133,6 +133,7 @@ func _ready() -> void:
 	add_child(trees)
 	StartMarks.mark("w_life")   # not-ui
 	add_child(SleepMarks.new())   # (a "z z z" at every sleeping animal's nose)
+	add_child(GopherPops.new())   # (a gopher popped up on a plot, waiting to be caught)
 	add_child(SurfaceWeather.new())
 	var trails := Trails.new()
 	add_child(trails)

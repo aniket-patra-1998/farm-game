@@ -341,9 +341,10 @@ func harvest(i: int) -> Dictionary:
 	var part := game.daily.roll_part()
 	var bushels := game.crafting.roll_bushel(crop_id)   # (rolled on the stars before this harvest's)
 	var bunch := game.shed.roll_bunch(crop_id, i)
-	var found: Array[Dictionary] = game.finds.give(held.get("finds", [])) if held is Dictionary \
-		else game.finds.roll("harvest", stars_before)
-	if found.is_empty():
+	# (What is caught pops up on the plot to be tapped, FarmVille's gophers; the rest is handed over here.)
+	var decided: Array = held.get("finds", []) if held is Dictionary else game.finds.decide("harvest", stars_before)
+	var found: Array[Dictionary] = game.finds.give(game.finds.pop_up(i, decided, crop_id))
+	if found.is_empty() and game.finds.loose_at(i).is_empty():
 		found = game.finds.give(game.finds.sure())
 	var rich: bool = drop.get("type", "") in ["golden", "super_harvest"] or was_pollinated
 	var feed_found := game.feeds.roll_harvest(crop_id, stars_before, rich)

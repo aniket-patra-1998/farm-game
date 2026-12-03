@@ -30,6 +30,16 @@ Gopher Garden: needs 1 gopher to build; upgrades by itself as you add more (leve
 showing a mound and a popping gopher per few owned. Same rule for other homes: capacity/level follow the
 count of finds kept (Beehive with queen and workers, Bird Table, Butterfly House).
 
+**Catching (FarmVille's Gopher Garden of June 2012, the owner's order of 3 Dec; our own art and names).** A
+gopher is not handed over at the harvest: it pops up on the plot (`FindsSystem.pop_up`, `loose`; drawn by
+`GopherPops`) and stays `catch.stays` seconds. A tap on the plot catches it (`FindsSystem.catch`), for feed from
+the Barn (FarmVille's Gopher Treats came from friends; we have no neighbours yet, so the owner chose animal
+feed): the first of `catch.feeds` there is enough of, `catch.cost` units by rarity, the very first gopher free.
+A catch pays `catch.seeds` plots' worth of gift seeds of the crop just harvested (FarmVille paid 20 seeds of a
+gopher-only crop; the owner chose existing crops). Left alone, it gets away. The garden's levels open new
+kinds: a kind's `opens` is the tier from which it turns up (plain, then brown, spotted, striped, golden).
+Families without `catch` (dogs, the Queen Bee) are handed over at the harvest as before. All in data/finds.json.
+
 ## 4. Collections and missions
 Every find family is a collection (rarities are the items); completing sets, or reaching counts, pays coins,
 XP, gems, items. Missions ("find 3 spotted gophers", "harvest 50 wheat", "own a Gopher Garden") come from

@@ -642,6 +642,7 @@ func _visit(next_visits: Array) -> void:
 				GameState.Phase.RIPE:
 					if _act():
 						_record(game.field.harvest(i))
+						game.finds.catch(i)   # (a player who taps every gopher that pops up, feed allowing)
 				GameState.Phase.WITHERED:
 					if _act():
 						game.field.plow(i)
