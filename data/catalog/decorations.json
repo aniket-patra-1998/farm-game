@@ -887,6 +887,7 @@
       "variants": [
         {
           "id": "hot_air_balloon",
+          "light": {"fire": true, "pools": [[0, 0, 2.2, 1.45]]},
           "landmark": true,
           "name": "Hot Air Balloon",
           "unlock_level": 20,
@@ -913,6 +914,7 @@
         },
         {
           "id": "stone_castle",
+          "light": {"fire": true, "ground": false, "pools": [[-0.36, 1.66, 2.6, 0.97], [0.36, 1.66, 2.6, 0.97]]},
           "landmark": true,
           "name": "Stone Castle",
           "unlock_level": 30,

@@ -11,6 +11,8 @@ extends Node3D
 
 const COMPANY_TURN := -0.6   # how a vehicle of a store's company is turned where it stands, in radians
 const SWIM_WITHIN := 0.9     # an animal this far out from a pond's middle (1: its shore) or less is on the water
+const SPOT := &"home_spot"   # meta: where an animal in a yard stands at home (its offsets are from there)
+const ROOST_SHORE := 1.2     # where a pond's birds sleep at night: this far out from its middle (1: its shore)
 const WAKE_EVERY := 0.35     # seconds between the looks at who leaves a ring on the water (each in its turn)..
 const WAKE_TURNS := 6        # ..one swimmer in this many at each look (a ring every two seconds: at one a second
 							# each swimmer sat in a ring that never left)
@@ -445,8 +447,10 @@ func _stand_residents(picks: Array, spots: Array, size: float) -> void:
 		# (In a yard an animal is drawn smaller than at large, ScaleGuide.yard_scale: the building is its home.)
 		var a := Animal3D.create(it, mind, Vector3(at.x, 0.0, at.y), size * ScaleGuide.yard_scale(str(picks[k])))
 		add_child(a)
+		a.set_meta(SPOT, at)
 		a.update(0.0)
 		residents.append(a)
+	_place_roosts()
 
 
 ## An empty home's yard isn't bare dirt: a water trough, a pile of hay, a feed pan and a few tufts of grass stand
@@ -1057,6 +1061,25 @@ func _process(delta: float) -> void:
 func set_water(at: Vector3, reach: Vector2, rings: WaterRings) -> void:
 	_water = {"at": at, "reach": reach}
 	_rings = rings
+	_place_roosts()
+
+
+## A pond's animals that are seen on it sleep on its bank at night (owner, 3 Dec: not asleep on the water; pick B):
+## each climbs out on the bank nearest where it swims, just past the shore. Nothing for a yard without a pond.
+func _place_roosts() -> void:
+	if _water.is_empty() or residents.is_empty():
+		return
+	var at: Vector3 = _water["at"]
+	var reach: Vector2 = _water["reach"]
+	var from := Vector2(at.x, at.z)
+	for k in residents.size():   # (each on the bank nearest where it swims: owner's pick B, 3 Dec)
+		var a := residents[k]
+		var spot: Vector2 = a.get_meta(SPOT, Vector2(a.position.x, a.position.z))
+		var w := spot - from
+		var o := Vector2(w.x / reach.x, w.y / reach.y).length()
+		var place := from + (w if o > 0.01 else Vector2(0, reach.y)) * (ROOST_SHORE / maxf(o, 0.01))
+		var d := place - spot
+		a.behaviour.roost_at = IsoProjection.grid_of(Vector3(d.x, 0, d.y))
 
 
 ## The animals over the pond's water float on it (Animal3D.afloat), unless it is frozen: then they stand on the

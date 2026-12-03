@@ -420,3 +420,56 @@ func test_731_the_undo_button_rises_after_a_free_edit_and_takes_it_back() -> voi
 	_check(not hud.undo.visible, "and with nothing more it goes")
 	main.queue_free()
 	await get_tree().process_frame
+
+
+func test_732_undo_waits_while_something_is_in_hand() -> void:
+	_fresh()
+	var main: Node = await _scene()
+	_fresh()
+	await get_tree().process_frame
+	var hud: FarmHud = main.get("hud")
+	var grid: FarmGrid = main.get("grid")
+	var bench := _put("bench", 5, 5)
+	Game.edits.clear()
+	Game.edits.turn(int(bench["uid"]))
+	_check(hud.undo.visible, "a turn: Undo rises")
+	grid.start_placing("bench", int(bench["uid"]))
+	await get_tree().process_frame
+	hud.undo.press()
+	_eq(GameState.turn_of(bench), 1, "with the bench in hand, Undo takes nothing back")
+	await get_tree().create_timer(0.4).timeout
+	_check(not hud.undo.visible, "and it is not offered while something is in hand")
+	grid.cancel_placing()
+	main.queue_free()
+	await get_tree().process_frame
+
+
+func test_733_a_purchase_inside_a_group_walls_it_and_a_swap_or_a_home_walls_too() -> void:
+	_fresh()
+	var a := _put("bench", 5, 5)
+	Game.edits.clear()
+	_check(Game.edits.move(int(a["uid"]), 6, 6), "moved")
+	Game.edits.begin_group()
+	Game.edits.move(int(a["uid"]), 7, 7)
+	_check(Game.buy_and_place("hay_bale", 10, 10), "bought in the middle of a group")
+	Game.edits.end_group()
+	_check(not Game.edits.can_undo(), "the group and everything before it stay: no purchase comes back")
+	_check(Game.edits.move(int(a["uid"]), 8, 8), "moved again")
+	_put("barn", 18, 18)
+	for c in range(3, 8):
+		_put("hedge", 12, c)
+	_check(Game.swap_in("hedge_arch", 12, 5, 1, {"buy": true}), "an arch swapped in")
+	_check(not Game.edits.can_undo(), "Undo does not step past the swap")
+
+
+func test_734_undoing_a_take_out_puts_it_back_exactly_a_gifts_ready_harvest_too() -> void:
+	_fresh()
+	_put("barn", 18, 18)
+	Game.storage.stored.append({"uid": 9700, "id": "apple_tree", "ready": true, "t": 12345})
+	Game.edits.clear()
+	var before: Dictionary = (Game.storage.stored[-1] as Dictionary).duplicate(true)
+	_check(Game.edits.take_out(Game.storage.stored.size() - 1, 4, 4), "a gift tree taken out")
+	_check(not Game.object_by_uid(9700).get("ready", false), "(coming out uses its ready harvest)")
+	_check(Game.edits.undo().ok(), "undone")
+	_check(Game.object_by_uid(9700).is_empty(), "off the farm")
+	_eq(Game.storage.stored[Game.storage.index_of_uid(9700)], before, "in the Barn exactly as it lay: still ready")

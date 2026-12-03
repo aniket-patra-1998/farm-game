@@ -28,7 +28,7 @@ func _init(owner: FarmHud) -> void:
 
 
 func _on_changed() -> void:
-	if Game.edits.can_undo():
+	if Game.edits.can_undo() and not _holding():
 		_left = SHOW_FOR
 		if not UiFx.is_open(self):
 			UiFx.open_with(self, UiFx.fade_look(self))
@@ -40,8 +40,13 @@ func _process(delta: float) -> void:
 	if not visible or UiFx.is_closing(self):
 		return
 	_left -= delta
-	if _left <= 0.0:
+	if _left <= 0.0 or _holding():   # (never while something is in hand: Undo would move what the hand holds)
 		_hide()
+
+
+## Whether something is in hand (being placed, moved or taken out of the Barn).
+func _holding() -> bool:
+	return hud.grid != null and not hud.grid.placing.is_empty()
 
 
 func _hide() -> void:
@@ -50,6 +55,8 @@ func _hide() -> void:
 
 ## Takes the last step back.
 func press() -> void:
+	if _holding():
+		return
 	var verdict := Game.edits.undo()
 	if verdict.ok():
 		Feedback.moment("snap")

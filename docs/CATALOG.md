@@ -203,7 +203,7 @@ Scenery. 1 XP per 100 coins (at least 5).
 | Field | Type | Default | Required | Meaning |
 |---|---|---|---|---|
 | `animal` | string |  |  | A statue's animal: the catalog animal whose own model stands on the plinth, carved in one stone. |
-| `light` | map |  |  | The light it throws on the ground at night (LightPools): {"fire": true for a fire's warm, wavering light, "pools": [[dx, dz, across], ...] from its footprint's middle, in tiles, turned with it}. Anything with a flame or a lamp has one (a test checks). |
+| `light` | map |  |  | The light it throws on the ground at night (LightPools): {"fire": true for a fire's warm, wavering light, "pools": [[dx, dz, across, (how high the flame is)], ...] from its footprint's middle, in tiles, turned with it; "ground": false when the model draws its own pools and only what is near is lit}. Anything with a flame or a lamp has one (a test checks). |
 | `like` | string |  |  | The decoration whose model and picture this one is drawn with, in its own colours (a pink hay bale is `like` hay_bale): a new colour is a line here, no code. |
 | `set` | string |  |  | The set it came in (colours, garden_gate, golden; later a season's): what a seasonal drop switches on. |
 | `landmark` | boolean |  |  | A showpiece to save for (a castle, a clock tower): sold at the head of the Market's Limited shelf, not among the decorations. |

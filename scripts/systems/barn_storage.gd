@@ -197,6 +197,18 @@ func take_out(index: int, item_id: String) -> bool:
 	return true
 
 
+## Undoes a take-out (DecorEdits): thing `uid` leaves the farm and lies in the Barn again as `kept` (how it lay
+## there before it came out: its clock, a gift's ready harvest, a bunch's), saying nothing.
+func put_back(uid: int, kept: Dictionary) -> void:
+	var o := game.object_by_uid(uid)
+	if o.is_empty():
+		return
+	game.remove_object(o)
+	stored.append(kept.duplicate(true))
+	game.inventory_changed.emit()
+	game.objects_updated(uid)
+
+
 ## Where the stored thing with `uid` is in `stored` (-1: not there).
 func index_of_uid(uid: int) -> int:
 	for i in stored.size():

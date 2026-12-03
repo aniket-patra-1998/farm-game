@@ -141,6 +141,8 @@ func rebuild() -> void:
 		return
 	_laid = all_pools
 	for pool: Array in all_pools:
+		if pool.size() > 4 and not pool[4]:   # (its light on what is near only: its pool is the model's own)
+			continue
 		var across := float(pool[1])
 		var xf := Transform3D(Basis.from_scale(Vector3(across, 1.0, across)), pool[0] as Vector3)
 		if pool[2]:
@@ -177,7 +179,8 @@ static func lights_of(o: Dictionary, pools: Variant = null) -> Array:
 	var out: Array = []
 	for pool: Array in (pools if pools != null else pools_of(o)):
 		var fire: bool = pool[2]
-		out.append([(pool[0] as Vector3) + Vector3(0, FIRE_HIGH if fire else LAMP_HIGH, 0),
+		var high := float(pool[3]) if pool.size() > 3 and float(pool[3]) >= 0.0 else (FIRE_HIGH if fire else LAMP_HIGH)
+		out.append([(pool[0] as Vector3) + Vector3(0, high, 0),
 			float(pool[1]) * REACH_OF_POOL, FIRE_LIGHT if fire else LAMP_LIGHT, fire])
 	var id := str(o.get("id", ""))
 	if o.has("row") and Game.is_building_item(id) and not Game.under_construction(o) and not o.get("broken", false):
@@ -192,8 +195,8 @@ static func lights_of(o: Dictionary, pools: Variant = null) -> Array:
 	return out
 
 
-## The pools of light thing `o` throws, each [its middle on the ground (x, lift, z), how far across, a fire's?]:
-## none for most things.
+## The pools of light thing `o` throws, each [its middle on the ground (x, lift, z), how far across, a fire's?,
+## how high its flame is (-1: as lamps and fires mostly are), whether it lights the ground]: none for most things.
 static func pools_of(o: Dictionary) -> Array:
 	if o.is_empty() or not o.has("row") or o.get("stray", false):
 		return []
@@ -205,8 +208,9 @@ static func pools_of(o: Dictionary) -> Array:
 	var light: Dictionary = Game.item_data(id).get("light", {})
 	if not light.is_empty():
 		var turn := Basis(Vector3.UP, PI / 2.0 * GameState.turn_of(o))   # (as Objects3D turns the thing itself)
-		for p: Array in light.get("pools", []):
-			out.append([middle + turn * Vector3(float(p[0]), 0, float(p[1])), float(p[2]), bool(light.get("fire", false))])
+		for p: Array in light.get("pools", []):   # [dx, dz, across, (how high its flame is), ...]
+			out.append([middle + turn * Vector3(float(p[0]), 0, float(p[1])), float(p[2]), bool(light.get("fire", false)),
+				float(p[3]) if p.size() > 3 else -1.0, bool(light.get("ground", true))])
 	if Game.is_building_item(id) and not Game.under_construction(o):
 		for f: Dictionary in BuildingModel.spec(id, int(o.get("level", 1))).get("features", []):
 			if str(f.get("type", "")) == FEATURE:

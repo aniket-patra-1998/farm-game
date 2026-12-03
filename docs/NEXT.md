@@ -15,6 +15,14 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - Still open (the owner's to decide or next): the Economy audit is red on every push (builder: want_days 58-65 of
   70, level 20 on day 9 of 10); the session probe's abort on quit (exit 134, twice); the code review's Majors have no
   list that tracks them to a fix; random play (invariants test 194) hasn't learnt any action since 25 Nov.
+## Night: the pond's birds sleep on the bank, the pond's jet gone, the balloon's basket and burner, the castle's torches (3 Dec)
+- Owner's notes and picks (22:19-23:29). `AnimalBehaviour.roost_at`: at night each bird seen on the pond climbs out
+  on the bank nearest where it swims and sleeps there (BuildingFill `_place_roosts`, pick B). Test 719.
+- The duck pond's top size: its golden duck stays in the middle, without its water jet (`crown_tower` `jet: false`);
+  its own life is butterflies over the lilies (test 696). Buildings re-exported.
+- Hot air balloon (pick A): a hollow square wicker basket with a padded rim (`PrestigeModel._basket`), twin burners
+  with their glow (`_burner`); catalog `light` for the balloon and the castle's torches (`pools` take a 4th value,
+  the flame's height; `ground: false` where the model has its own pools). Not seen on a phone.
 ## Small life: what draws life, rare sights, perching birds (3 Dec, branch farm-life; the owner's picks 1, 2, 3)
 - All data in data/farm_life.json, all for show (nothing changes the game). **Not seen on screen**: built and
   tested blind to save usage; look at it before merging (a bird's height on each thing, the light's size).
