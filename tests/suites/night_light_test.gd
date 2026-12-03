@@ -158,3 +158,25 @@ func test_718_lit_windows_lamps_and_fires_light_what_stands_near_them_the_neares
 	_eq(int(ShaderGlobals.value(&"night_light_count")), 0, "by day the shaders get none")
 	pools.free()
 	cam.free()
+
+
+func test_719_a_ponds_birds_go_to_their_roost_on_the_bank_at_night_and_sleep_there_together() -> void:
+	var duck := AnimalRig.of(Game.item_data("duck"))
+	var mind := AnimalBehaviour.new(duck, 7, Vector2(14, 7))
+	mind.roost_at = Vector2(40, 18)
+	var was := AnimalBehaviour.night
+	AnimalBehaviour.night = true
+	for k in 1200:   # (twenty seconds)
+		mind.update(1.0 / 60.0)
+	_check(mind.offset.distance_to(mind.roost_at) <= 4.0, "at night it has gone to its roost (%s)" % mind.offset)
+	_eq(mind.state, AnimalBehaviour.State.SLEEP, "and sleeps there")
+	for k in 1800:
+		mind.update(1.0 / 60.0)
+	_check(mind.offset.distance_to(mind.roost_at) <= 4.0, "it stays there the night: it does not swim off to stir")
+	AnimalBehaviour.night = false
+	var free := AnimalBehaviour.new(duck, 7, Vector2(14, 7))
+	AnimalBehaviour.night = true
+	for k in 600:
+		free.update(1.0 / 60.0)
+	_check(free.offset.length() < 30.0, "an animal with no roost sleeps where it is, as before")
+	AnimalBehaviour.night = was

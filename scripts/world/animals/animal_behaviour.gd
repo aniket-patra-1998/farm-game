@@ -85,6 +85,8 @@ var lies := false
 var drink_at := Vector2.INF      ## water near enough to drink from, from its home spot, in px (BuildingFill)
 var drinking := false            ## it has gone to the water and has its head down to it
 var shelter_at := Vector2.INF    ## its home's door, from its home spot, in px (BuildingFill): its way in from rain
+var roost_at := Vector2.INF      ## where it sleeps at night, from its home spot, in px (BuildingFill: a pond's birds on
+								 ## its bank by their house, together, not asleep on the water; owner, 3 Dec)
 var indoors := false             ## it has gone in out of the rain: its body is not shown until it comes out
 var stride_tiles := 0.0          ## the ground one cycle of its legs covers, in tiles (its body says: Animal3D)
 var going := Vector2.ZERO        ## the way it is walking, in px (a direction; zero while it stays where it is)
@@ -96,6 +98,7 @@ var _left := 0.0                 # seconds left in this state
 var _target := Vector2.ZERO
 var _to_drink := false           # the walk it is on ends at the water
 var _to_shelter := false         # the walk it is on ends at its home's door
+var _to_roost := false           # the walk it is on ends where it sleeps the night
 var _look_to := 0.0
 var _blink_in := 0.0
 var _blink_left := 0.0
@@ -196,6 +199,7 @@ func time_left() -> float:
 func _choose_next() -> void:
 	drinking = false
 	_to_shelter = false
+	_to_roost = false
 	# Rain hard enough to go in from, and a home with a door: it walks to the door and goes in, and waits the rain
 	# out indoors (BuildingFill does not draw it); the rain over, it is at the door again and carries on.
 	if _wants_in():
@@ -209,6 +213,18 @@ func _choose_next() -> void:
 			_enter(State.IDLE)
 		return
 	indoors = false
+	# At night one with a roost goes there first, and sleeps the night through there (it does not wander back
+	# onto the water to stir).
+	if night and roost_at.is_finite():
+		if (roost_at - offset).length() > ARRIVED:
+			_target = roost_at
+			if absf(_target.x - offset.x) > 1.0:
+				facing = signf(_target.x - offset.x)
+			_to_roost = true
+			_enter(State.WALK)
+		else:
+			_enter(State.SLEEP)
+		return
 	# At night most of what an animal does is sleep where it stands: head low, eyes shut, breathing slow. Now and
 	# then one stirs (the rest of the time's choices), so a sleeping farm is still alive.
 	if night and _rng.randf() < SLEEP_SHARE:
@@ -314,6 +330,9 @@ func _walk(delta: float) -> void:
 			_to_shelter = false
 			indoors = _wants_in()
 			_enter(State.IDLE)
+		elif _to_roost:
+			_to_roost = false
+			_enter(State.SLEEP)
 		else:
 			_enter(State.IDLE)
 		return
