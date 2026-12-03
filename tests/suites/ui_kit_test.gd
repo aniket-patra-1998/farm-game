@@ -487,11 +487,9 @@ func test_699_the_sky_strip_follows_the_farms_hour() -> void:
 
 ## The loading screen's tips: every one LoadingCover can pick has its words.
 func test_700_every_loading_tip_has_its_words() -> void:
-	for k in LoadingCover.TIPS:
-		var key := "LOADING_TIP_%d" % (k + 1)
+	_check(LoadingCover.TIPS.size() >= 3, "there are tips to pick from")
+	for key: String in LoadingCover.TIPS:
 		_check(tr(key) != key and tr(key).length() > 10, "%s has its words" % key)
-	var past := "LOADING_TIP_%d" % (LoadingCover.TIPS + 1)
-	_check(tr(past) == past, "and there are no more than TIPS")
 
 
 ## How far apart two colours are to the eye (WCAG's ratio, 1 to 21).
