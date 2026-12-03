@@ -279,15 +279,20 @@ func test_388_crafting_buildings_are_gltf_files_that_follow_the_art_rules() -> v
 
 
 func test_389_harvesting_buildings_follow_their_rules() -> void:
-	# A harvesting building (animals, bees, trees or blooms live in it and it is collected from) has two sizes:
-	# one storey, then two. Each is a glTF file like the crafting buildings, with a rough yard and a couple of
+	# A harvesting building (animals, bees, trees or blooms live in it and it is collected from) has two sizes,
+	# one storey, then two; an animal home has FarmVille's (owner, 3 Dec: the coop and the stable five, the other
+	# seven three), its first one storey and its biggest a grand house with its crown tower. Each is a glTF file
+	# like the crafting buildings, with a rough yard and a couple of
 	# hay bales, windows lit at night as every building's are, and a ready part that fills as the collect timer
 	# runs. Night hides nothing: the animals sleep where they stand in the yard.
 	var harvesting: Array[String] = []
 	for id: String in Game.item_order:
 		if Game.building_type(id) == Objects3D.HARVESTING:
 			harvesting.append(id)
-			_eq(Game.max_level(id), 2, "%s has two sizes" % id)
+			var sizes := 2
+			if Game.building_def(id).one_when_full():
+				sizes = 5 if id in ["chicken_coop", "horse_stable"] else 3
+			_eq(Game.max_level(id), sizes, "%s has its %d sizes" % [id, sizes])
 	_eq(harvesting.size(), 12, "the twelve harvesting buildings")
 	var objects := Objects3D.new()
 	var shared: Array = [ModelKit.glass(), ModelKit.glow_material(), ModelKit.shade_material(), ModelKit.water(),
@@ -298,7 +303,7 @@ func test_389_harvesting_buildings_follow_their_rules() -> void:
 		var fp := Game.footprint(id)
 		_check(AssetRegistry.has_model(id), "%s is made as a file" % id)
 		var tall: Array[float] = []
-		for level in [1, 2]:
+		for level: int in [1, Game.max_level(id)]:
 			var spec := BuildingModel.spec(id, level)
 			var path := AssetRegistry.file_of(AssetRegistry.entry(id), {"level": level})
 			_check(path.ends_with("_%d.glb" % level) and ResourceLoader.exists(path), "%s size %d has its own glTF file"
@@ -335,9 +340,18 @@ func test_389_harvesting_buildings_follow_their_rules() -> void:
 				_check(part != null and part.visible == (look == BuildingDress.FULL), "%s size %d: ready look %d is a part"
 					% [id, level, look])
 			node.free()
-			# A yard is rough ground with a couple of hay bales.
+			# A yard is rough ground with a couple of hay bales; an animal home's biggest has a stone court, a
+			# white picket fence, lantern posts and its crown tower in their place.
+			var kinds: Array = (spec["features"] as Array).map(func(b: Dictionary) -> String: return str(b["type"]))
+			var grand := level > 1 and Game.building_def(id).one_when_full()
+			if grand:
+				_check(kinds.has("crown_tower") and kinds.has("lanterns"), "%s size %d: its crown tower and lanterns"
+					% [id, level])
 			for f: Dictionary in spec["features"]:
-				if f["type"] == "yard":
+				if f["type"] == "yard" and grand:
+					_check(str(f.get("fence", "")) == "picket" and kinds.has("court"),
+						"%s size %d: a stone court in a picket fence" % [id, level])
+				elif f["type"] == "yard":
 					_check(f.get("rough", false), "%s size %d: its yard is rough ground" % [id, level])
 					var bales := (spec["features"] as Array).filter(func(b: Dictionary) -> bool:
 						return b["type"] == "hay_bales")
@@ -377,6 +391,55 @@ func test_389_harvesting_buildings_follow_their_rules() -> void:
 	AnimalBehaviour.night = was_night
 	node.queue_free()
 	objects.free()
+
+
+## An animal home's biggest size wears its crown: its file marks where its gold weathervane stands (the home's
+## own animal: the game hangs the plate there, once), and each has the life the owner picked for it (3 Dec): a
+## bell that tolls, butterflies, feathers, a pennant, birds, smoke, a whirligig, a mobile, a jet in the pond.
+func test_696_a_home_at_its_biggest_wears_its_gold_vane_and_its_own_life() -> void:
+	var life := {"chicken_coop": "feathers", "horse_stable": "orbit_flutter", "cow_shed": "orbit_tolling",
+		"sheep_pen": "smoke", "goat_pen": "orbit_circling", "rabbit_hutch": "orbit_fluttering", "duck_pond": "jet",
+		"nursery_barn": "spin", "pig_pen": "spin"}
+	var homes := 0
+	for id: String in Game.item_order:
+		var def := Game.building_def(id)
+		if def == null or not def.one_when_full():
+			continue
+		homes += 1
+		var node := AssetRegistry.instance(id, {"level": def.max_level(), "fill": BuildingDress.FULL})
+		var marks := node.find_children(GoldVane.MARK + "_*", "Node3D", true, false)
+		_eq(marks.size(), 1, "%s: one mark for its vane" % id)
+		if marks.size() == 1:
+			var mark := marks[0] as Node3D
+			_check((def.holds() as Array).has(GoldVane.animal_of(mark)), "%s: its vane is one of its own animals (%s)"
+				% [id, GoldVane.animal_of(mark)])
+			_check(DecorMotion.is_part(mark), "%s: the mark is a part the game knows" % id)
+			GoldVane.hang(node)
+			GoldVane.hang(node)
+			_eq(mark.get_child_count(), 1, "%s: the vane is hung once" % id)
+			var plate := mark.get_child(0) as MeshInstance3D
+			_check(plate != null and plate.material_override == GoldVane.material(GoldVane.animal_of(mark)),
+				"%s: every vane of an animal shares its material" % id)
+		var named := false
+		for part in node.find_children("%s_*" % life[id], "Node3D", true, false):
+			named = named or DecorMotion.is_part(part)
+		_check(named, "%s: its own life is a part named %s" % [id, life[id]])
+		var first := AssetRegistry.instance(id, {"level": 1})
+		_check(first.find_children(GoldVane.MARK + "_*", "Node3D", true, false).is_empty(),
+			"%s: only its biggest has the vane" % id)
+		first.free()
+		node.free()
+	_eq(homes, 9, "the nine animal homes")
+	_check(DecorMotion.ORBITS.has("tolling") and DecorMotion.ORBITS.has("fluttering")
+		and DecorMotion.EFFECTS.has("feathers"),
+		"the bell's toll, the butterflies and the feathers are ways the game knows")
+	var water: Array[float] = []
+	for level in [1, 2, 3]:
+		for f: Dictionary in BuildingModel.spec("duck_pond", level)["features"]:
+			if f["type"] == "pond":
+				water.append(float(f.get("size", 1.0)))
+	_check(water.size() == 3 and water[0] < water[1] and water[1] < water[2],
+		"the Duck Pond's water grows with its size (%s)" % [water])
 
 
 func test_390_storing_buildings_are_gltf_files_too() -> void:

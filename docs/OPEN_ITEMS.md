@@ -251,6 +251,16 @@ Harvesting buildings (2026-11-17; rules in CLAUDE.md, held by `assets_test` test
 
 - All twelve have two sizes now (the first and the last of what they had, names kept; the Pig Pen and the
   Beehive gained a second). A farm saved with a bigger size is brought down to the second.
+- 3 Dec (owner: FarmVille's progression as it was): the nine animal homes have FarmVille's sizes instead, the
+  coop and the stable five and the other seven three (docs/PROGRESSION.md "Building sizes"). The sizes between
+  each add one thing (a lean-to, a second house, a silo, a storey); the biggest is one grand house with an upper
+  storey and, beside it, its crown tower (the house's own walls, window and roof on a stone foot) carrying a
+  gold weathervane of the home's animal (`GoldVane`: its Market picture in gold, hung by the game on the file's
+  `vane_<animal>` mark, turning with the wind, a band of light and glints crossing it), in a white picket
+  fence with a stone court and two lantern posts. Each biggest has a life of its own: feathers (coop), a
+  pennant (stable), a tolling bell (dairy), smoke (sheep), birds (goats), butterflies (rabbits), a jet in the
+  water (pond, which grows with each size), a turning mobile (nursery), a whirligig (pigs). 8 to 10 draws full.
+  The orchard, the beehive and the bloom garden keep two sizes. Not seen on a phone.
 - All twelve are redesigned and shipped as glTF files, a file for each size and construction stage: one
   storey, then two with gold roof edges and a star; a rough yard with two hay bales; windows lit at night; a
   ready part with four looks (eggs, milk cans, honey pots, wool, truffles, oat sacks, feeding bottles, fruit

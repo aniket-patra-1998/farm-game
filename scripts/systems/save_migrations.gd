@@ -10,8 +10,17 @@ extends RefCounted
 const STEPS := {
 	1: "v1_to_v2",   # 2: FarmVille footprints. Objects keep their saved tiles; Game.settle_objects fixes shapes on load.
 	2: "v2_to_v3",   # 3: FarmVille's XP table and mastery counts. XP and mastery points are moved onto the new
-					 #    tables so no level or star is lost and the way to the next keeps its share (rescaled).
+					#     tables so no level or star is lost and the way to the next keeps its share (rescaled).
+	3: "v3_to_v4",   # 4: FarmVille's sizes for the animal homes. A home's size is moved to the new size that
+					#     holds what it held, so nobody loses room or animals and nobody pays twice.
 }
+
+## Where each of an animal home's two old sizes went when the homes got FarmVille's sizes (the v3 -> v4 step): the
+## smallest new size that holds at least what the old one held. (Version 3: a coop held 20 then 60, a pig pen 30
+## then 40, the others 20 then 40. Version 4: the coop 20, 40, 60, 80, 100; the stable 20 to 40 by fives; the
+## others 20, 30, 40.) A record of that change, so it does not follow the catalog as it changes again.
+const V4_HOME_SIZE := {"chicken_coop": [1, 3], "cow_shed": [1, 3], "sheep_pen": [1, 3], "goat_pen": [1, 3],
+	"rabbit_hutch": [1, 3], "duck_pond": [1, 3], "nursery_barn": [1, 3], "horse_stable": [1, 5], "pig_pen": [2, 3]}
 
 ## Version 2's tables (data/balance.json before FarmVille's numbers, 3 Dec), kept for the v2 -> v3 step.
 const V2_LEVEL_XP := [0, 12, 160, 300, 485, 754, 1085, 1491, 1941, 2447, 2997, 3603, 4253, 4959, 5715, 6521, 7371,
@@ -48,8 +57,20 @@ static func _step(from: int, data: Dictionary) -> void:
 			pass   # v1 -> v2: the shapes are mended by Game.settle_objects after the objects are in
 		2:
 			_v2_to_v3(data)
+		3:
+			_v3_to_v4(data)
 		_:
 			push_warning("Save: no step recorded for version %d (%s)" % [from, data.get("version")])
+
+
+## v3 -> v4: each animal home on the farm takes the new size that holds what its old size held (V4_HOME_SIZE).
+## Nothing is paid or told: the home is what it was, by its new number.
+static func _v3_to_v4(data: Dictionary) -> void:
+	var objects: Array = data["objects"] if data.get("objects") is Array else []
+	for o: Variant in objects:
+		if o is Dictionary and V4_HOME_SIZE.has(str(o.get("id", ""))):
+			var to: Array = V4_HOME_SIZE[str(o["id"])]
+			o["level"] = int(to[clampi(int(o.get("level", 1)), 1, to.size()) - 1])
 
 
 ## Saves from before land expansion stored a 12x12 grid whatever their version: copy it into the full-size grid.

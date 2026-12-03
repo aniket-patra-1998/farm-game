@@ -5,7 +5,9 @@ review (Claude Doc "Farm game: a harder late game", section 6 holds the owner's 
 
 ## Wear
 - **Pace**: a utility building gains a level of wear every 10 days at its first size, 25% faster for each size
-  it has grown. Time only, as vehicle rust; nothing wears in a farm's first 14 days. Levels 1 to 5.
+  it has grown (an animal home, whose sizes are FarmVille's finer steps, by how far it has grown: 25% faster
+  at its biggest, `BuildingDef.grown`). Time only, as vehicle rust; nothing wears in a farm's first 14 days.
+  Levels 1 to 5.
 - **What it costs** (BuildingDef.wear_kind):
   - a home (animal buildings, orchard, beehive, Gopher Garden, Dog House): 10% fewer coins a collect each level;
   - a crafting building: crafts take 15% longer each level;
@@ -31,7 +33,8 @@ review (Claude Doc "Farm game: a harder late game", section 6 holds the owner's 
 - A building's next size costs coins as well as materials: half its price at the second size, 1.6 times more
   at each size on.
 - Every upgrade the farm already has (each size grown, each crafting star) makes every next upgrade 4% dearer,
-  coins and materials (crafting stars: coins).
+  coins and materials (crafting stars: coins). An animal home is one upgrade when fully grown and a share of
+  one on the way, so its three or five sizes climb the price no more than two did.
 
 Switch: `Release.on("wear")`. Numbers: Balance `wear.*`, `upgrade.*`. Rules: `scripts/systems/wear_system.gd`,
 `LandSystem.expansion_coins` / `price_climb`; held by `tests/suites/wear_test.gd`. Worked out from the clock

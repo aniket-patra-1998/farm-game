@@ -170,9 +170,12 @@ func _grew(uid: int) -> void:
 		buildings[key]["p"] = _pace(game.object_by_uid(uid))
 
 
-## How many times as fast `o` wears as a size-1 building (each size it has grown wears it faster).
+## How many times as fast `o` wears as a size-1 building (each size it has grown wears it faster; an animal
+## home by how far it has grown, BuildingDef.grown).
 func _pace(o: Dictionary) -> float:
-	return 1.0 + Balance.f("wear.size_faster") * maxi(0, game.level_of(o) - 1)
+	var def := game.building_def(str(o["id"]))
+	var grown := def.grown(game.level_of(o)) if def != null else float(maxi(0, game.level_of(o) - 1))
+	return 1.0 + Balance.f("wear.size_faster") * grown
 
 
 ## When wear may start on this farm (none in its first weeks).

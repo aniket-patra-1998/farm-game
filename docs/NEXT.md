@@ -5,6 +5,18 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## The animal homes on FarmVille's sizes (3 Dec, branch home-sizes; owner: copy FarmVille, then the looks he picked)
+- Sizes: `data/catalog/buildings.json` (coop 20 to 100, stable 20 to 40, the other seven 20/30/40; FarmVille's
+  materials; needs: unlock + 4 a step, 3 stars on the home's animals, then 9/15/21 across all animals).
+  `one_when_full` homes count as one upgrade when full (`BuildingDef.grown`: price climb, wear), same XP a step.
+  Saves: version 4, `SaveMigrations._v3_to_v4` keeps every home its room.
+- Looks: `data/building_models.json` levels for every size; `BuildingModel` parts `crown_tower`, `lanterns`,
+  `court`, `feathers`, `butterflies`, a growing `pond`, a turning `mobile`; `GoldVane` + `shaders/vane3d.gdshader`
+  (hung like `GateSign`); orbit ways `tolling`, `fluttering`. 13 new files, the homes' and the Barn's rewritten.
+- Tests 694 to 696; test 101 now waits for the ground's repaint (it failed one run in three here).
+- Economy run (180 days, goal-following bot): 9 animal stars at day 90, 13 upgrades in all; the coop's and
+  stable's 4th size still wait on 15 stars at day 180. Not seen on a phone; the moving parts only in stills.
+
 ## Main, 3 Dec: a tap no longer wobbles
 - Tapping a thing on the farm made it squash and spring back (it read as jelly: owner). Now it grows 5% whole and
   back once in 0.18 s (DecorLayer.TAP_POP / TAP_TIME, `tap_scale`), the same in Objects3D, DecorLayer, LinkLayer

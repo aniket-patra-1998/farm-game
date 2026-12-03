@@ -12800,7 +12800,7 @@
    "refs": [
     "refs/chicken_coop_size1.png"
    ],
-   "subject": "a small wooden chicken coop raised on short legs, with a ramp, nesting boxes, a red roof and a small wire-fenced run with a few white hens. Size 1 of 2: the small starter size"
+   "subject": "a small wooden chicken coop raised on short legs, with a ramp, nesting boxes, a red roof and a small wire-fenced run with a few white hens. Size 1 of 5: the small starter size"
   },
   {
    "id": "chicken_coop_size2",
@@ -12812,7 +12812,43 @@
    "refs": [
     "refs/chicken_coop_size2.png"
    ],
-   "subject": "a small wooden chicken coop raised on short legs, with a ramp, nesting boxes, a red roof and a small wire-fenced run with a few white hens. Size 2 of 2: a bigger, grander version with more detail"
+   "subject": "a small wooden chicken coop raised on short legs, with a ramp, nesting boxes, a red roof and a small wire-fenced run with a few white hens. Size 2 of 5: a bigger, grander version with more detail"
+  },
+  {
+   "id": "chicken_coop_size3",
+   "item": "chicken_coop",
+   "class": "Building",
+   "stage": "3",
+   "tiles": 2,
+   "fill": 0.96,
+   "refs": [
+    "refs/chicken_coop_size3.png"
+   ],
+   "subject": "a small wooden chicken coop raised on short legs, with a ramp, nesting boxes, a red roof and a small wire-fenced run with a few white hens. Size 3 of 5: the biggest, grandest version, with extra decoration and flourishes"
+  },
+  {
+   "id": "chicken_coop_size4",
+   "item": "chicken_coop",
+   "class": "Building",
+   "stage": "4",
+   "tiles": 2,
+   "fill": 0.96,
+   "refs": [
+    "refs/chicken_coop_size4.png"
+   ],
+   "subject": "a small wooden chicken coop raised on short legs, with a ramp, nesting boxes, a red roof and a small wire-fenced run with a few white hens. Size 4 of 5: an even larger deluxe version"
+  },
+  {
+   "id": "chicken_coop_size5",
+   "item": "chicken_coop",
+   "class": "Building",
+   "stage": "5",
+   "tiles": 2,
+   "fill": 0.96,
+   "refs": [
+    "refs/chicken_coop_size5.png"
+   ],
+   "subject": "a small wooden chicken coop raised on short legs, with a ramp, nesting boxes, a red roof and a small wire-fenced run with a few white hens. Size 5 of 5: the largest, most luxurious version"
   },
   {
    "id": "duck_pond_size1",
@@ -12824,7 +12860,7 @@
    "refs": [
     "refs/duck_pond_size1.png"
    ],
-   "subject": "a round farm pond with a little wooden duck house on stilts at its edge, reeds and lily pads, a few white ducks swimming. Size 1 of 2: the small starter size"
+   "subject": "a round farm pond with a little wooden duck house on stilts at its edge, reeds and lily pads, a few white ducks swimming. Size 1 of 3: the small starter size"
   },
   {
    "id": "duck_pond_size2",
@@ -12836,7 +12872,19 @@
    "refs": [
     "refs/duck_pond_size2.png"
    ],
-   "subject": "a round farm pond with a little wooden duck house on stilts at its edge, reeds and lily pads, a few white ducks swimming. Size 2 of 2: a bigger, grander version with more detail"
+   "subject": "a round farm pond with a little wooden duck house on stilts at its edge, reeds and lily pads, a few white ducks swimming. Size 2 of 3: a bigger, grander version with more detail"
+  },
+  {
+   "id": "duck_pond_size3",
+   "item": "duck_pond",
+   "class": "Building",
+   "stage": "3",
+   "tiles": 3,
+   "fill": 0.96,
+   "refs": [
+    "refs/duck_pond_size3.png"
+   ],
+   "subject": "a round farm pond with a little wooden duck house on stilts at its edge, reeds and lily pads, a few white ducks swimming. Size 3 of 3: the biggest, grandest version, with extra decoration and flourishes"
   },
   {
    "id": "cow_shed_size1",
@@ -12848,7 +12896,7 @@
    "refs": [
     "refs/cow_shed_size1.png"
    ],
-   "subject": "a cream dairy barn under a blue two-pitch roof with wide doors, a hanging sign with a cow on it at the gate and milk cans by the door; at its biggest two storeys tall with a silver silo beside it and a weathervane. Size 1 of 2: the small starter size"
+   "subject": "a cream dairy barn under a blue two-pitch roof with wide doors, a hanging sign with a cow on it at the gate and milk cans by the door; at its biggest two storeys tall with a silver silo beside it and a weathervane. Size 1 of 3: the small starter size"
   },
   {
    "id": "cow_shed_size2",
@@ -12860,7 +12908,19 @@
    "refs": [
     "refs/cow_shed_size2.png"
    ],
-   "subject": "a cream dairy barn under a blue two-pitch roof with wide doors, a hanging sign with a cow on it at the gate and milk cans by the door; at its biggest two storeys tall with a silver silo beside it and a weathervane. Size 2 of 2: a bigger, grander version with more detail"
+   "subject": "a cream dairy barn under a blue two-pitch roof with wide doors, a hanging sign with a cow on it at the gate and milk cans by the door; at its biggest two storeys tall with a silver silo beside it and a weathervane. Size 2 of 3: a bigger, grander version with more detail"
+  },
+  {
+   "id": "cow_shed_size3",
+   "item": "cow_shed",
+   "class": "Building",
+   "stage": "3",
+   "tiles": 3,
+   "fill": 0.96,
+   "refs": [
+    "refs/cow_shed_size3.png"
+   ],
+   "subject": "a cream dairy barn under a blue two-pitch roof with wide doors, a hanging sign with a cow on it at the gate and milk cans by the door; at its biggest two storeys tall with a silver silo beside it and a weathervane. Size 3 of 3: the biggest, grandest version, with extra decoration and flourishes"
   },
   {
    "id": "sheep_pen_size1",
@@ -12872,7 +12932,7 @@
    "refs": [
     "refs/sheep_pen_size1.png"
    ],
-   "subject": "a low stone sheep fold under a wide straw-coloured roof in a grassy yard, a hanging sign with a sheep on it at the gate; at its biggest a second small storey, a lean-to and a smoking chimney. Size 1 of 2: the small starter size"
+   "subject": "a low stone sheep fold under a wide straw-coloured roof in a grassy yard, a hanging sign with a sheep on it at the gate; at its biggest a second small storey, a lean-to and a smoking chimney. Size 1 of 3: the small starter size"
   },
   {
    "id": "sheep_pen_size2",
@@ -12884,7 +12944,19 @@
    "refs": [
     "refs/sheep_pen_size2.png"
    ],
-   "subject": "a low stone sheep fold under a wide straw-coloured roof in a grassy yard, a hanging sign with a sheep on it at the gate; at its biggest a second small storey, a lean-to and a smoking chimney. Size 2 of 2: a bigger, grander version with more detail"
+   "subject": "a low stone sheep fold under a wide straw-coloured roof in a grassy yard, a hanging sign with a sheep on it at the gate; at its biggest a second small storey, a lean-to and a smoking chimney. Size 2 of 3: a bigger, grander version with more detail"
+  },
+  {
+   "id": "sheep_pen_size3",
+   "item": "sheep_pen",
+   "class": "Building",
+   "stage": "3",
+   "tiles": 3,
+   "fill": 0.96,
+   "refs": [
+    "refs/sheep_pen_size3.png"
+   ],
+   "subject": "a low stone sheep fold under a wide straw-coloured roof in a grassy yard, a hanging sign with a sheep on it at the gate; at its biggest a second small storey, a lean-to and a smoking chimney. Size 3 of 3: the biggest, grandest version, with extra decoration and flourishes"
   },
   {
    "id": "goat_pen_size1",
@@ -12896,7 +12968,7 @@
    "refs": [
     "refs/goat_pen_size1.png"
    ],
-   "subject": "a small goat hut on stilts with a ramp and an orange roof, a climbing rock in its yard and a hanging sign with a goat on it at the gate; at its biggest a two-storey tower with a lookout hut on tall legs and a bird circling it. Size 1 of 2: the small starter size"
+   "subject": "a small goat hut on stilts with a ramp and an orange roof, a climbing rock in its yard and a hanging sign with a goat on it at the gate; at its biggest a two-storey tower with a lookout hut on tall legs and a bird circling it. Size 1 of 3: the small starter size"
   },
   {
    "id": "goat_pen_size2",
@@ -12908,7 +12980,19 @@
    "refs": [
     "refs/goat_pen_size2.png"
    ],
-   "subject": "a small goat hut on stilts with a ramp and an orange roof, a climbing rock in its yard and a hanging sign with a goat on it at the gate; at its biggest a two-storey tower with a lookout hut on tall legs and a bird circling it. Size 2 of 2: a bigger, grander version with more detail"
+   "subject": "a small goat hut on stilts with a ramp and an orange roof, a climbing rock in its yard and a hanging sign with a goat on it at the gate; at its biggest a two-storey tower with a lookout hut on tall legs and a bird circling it. Size 2 of 3: a bigger, grander version with more detail"
+  },
+  {
+   "id": "goat_pen_size3",
+   "item": "goat_pen",
+   "class": "Building",
+   "stage": "3",
+   "tiles": 3,
+   "fill": 0.96,
+   "refs": [
+    "refs/goat_pen_size3.png"
+   ],
+   "subject": "a small goat hut on stilts with a ramp and an orange roof, a climbing rock in its yard and a hanging sign with a goat on it at the gate; at its biggest a two-storey tower with a lookout hut on tall legs and a bird circling it. Size 3 of 3: the biggest, grandest version, with extra decoration and flourishes"
   },
   {
    "id": "rabbit_hutch_size1",
@@ -12920,7 +13004,7 @@
    "refs": [
     "refs/rabbit_hutch_size1.png"
    ],
-   "subject": "a small wooden rabbit hutch on legs with a wire-mesh front, a little carrot patch beside it. Size 1 of 2: the small starter size"
+   "subject": "a small wooden rabbit hutch on legs with a wire-mesh front, a little carrot patch beside it. Size 1 of 3: the small starter size"
   },
   {
    "id": "rabbit_hutch_size2",
@@ -12932,7 +13016,19 @@
    "refs": [
     "refs/rabbit_hutch_size2.png"
    ],
-   "subject": "a small wooden rabbit hutch on legs with a wire-mesh front, a little carrot patch beside it. Size 2 of 2: a bigger, grander version with more detail"
+   "subject": "a small wooden rabbit hutch on legs with a wire-mesh front, a little carrot patch beside it. Size 2 of 3: a bigger, grander version with more detail"
+  },
+  {
+   "id": "rabbit_hutch_size3",
+   "item": "rabbit_hutch",
+   "class": "Building",
+   "stage": "3",
+   "tiles": 2,
+   "fill": 0.96,
+   "refs": [
+    "refs/rabbit_hutch_size3.png"
+   ],
+   "subject": "a small wooden rabbit hutch on legs with a wire-mesh front, a little carrot patch beside it. Size 3 of 3: the biggest, grandest version, with extra decoration and flourishes"
   },
   {
    "id": "pig_pen_size1",
@@ -12944,7 +13040,7 @@
    "refs": [
     "refs/pig_pen_size1.png"
    ],
-   "subject": "a round tin pig ark with wooden ends in a muddy yard with a mud wallow, a hanging sign with a pig on it at the gate; at its biggest a tall ark with a small one beside it and a tin vent spinning on its roof. Size 1 of 2: the small starter size"
+   "subject": "a round tin pig ark with wooden ends in a muddy yard with a mud wallow, a hanging sign with a pig on it at the gate; at its biggest a tall ark with a small one beside it and a tin vent spinning on its roof. Size 1 of 3: the small starter size"
   },
   {
    "id": "pig_pen_size2",
@@ -12956,7 +13052,19 @@
    "refs": [
     "refs/pig_pen_size2.png"
    ],
-   "subject": "a round tin pig ark with wooden ends in a muddy yard with a mud wallow, a hanging sign with a pig on it at the gate; at its biggest a tall ark with a small one beside it and a tin vent spinning on its roof. Size 2 of 2: a bigger, grander version with more detail"
+   "subject": "a round tin pig ark with wooden ends in a muddy yard with a mud wallow, a hanging sign with a pig on it at the gate; at its biggest a tall ark with a small one beside it and a tin vent spinning on its roof. Size 2 of 3: a bigger, grander version with more detail"
+  },
+  {
+   "id": "pig_pen_size3",
+   "item": "pig_pen",
+   "class": "Building",
+   "stage": "3",
+   "tiles": 3,
+   "fill": 0.96,
+   "refs": [
+    "refs/pig_pen_size3.png"
+   ],
+   "subject": "a round tin pig ark with wooden ends in a muddy yard with a mud wallow, a hanging sign with a pig on it at the gate; at its biggest a tall ark with a small one beside it and a tin vent spinning on its roof. Size 3 of 3: the biggest, grandest version, with extra decoration and flourishes"
   },
   {
    "id": "horse_stable_size1",
@@ -12968,7 +13076,7 @@
    "refs": [
     "refs/horse_stable_size1.png"
    ],
-   "subject": "a long low wooden horse stable under a green roof with a row of half-doors, a hanging sign with a horse on it at the gate and hay bales in front; at its biggest a hay loft over its middle and a cupola with a weathervane. Size 1 of 2: the small starter size"
+   "subject": "a long low wooden horse stable under a green roof with a row of half-doors, a hanging sign with a horse on it at the gate and hay bales in front; at its biggest a hay loft over its middle and a cupola with a weathervane. Size 1 of 5: the small starter size"
   },
   {
    "id": "horse_stable_size2",
@@ -12980,7 +13088,43 @@
    "refs": [
     "refs/horse_stable_size2.png"
    ],
-   "subject": "a long low wooden horse stable under a green roof with a row of half-doors, a hanging sign with a horse on it at the gate and hay bales in front; at its biggest a hay loft over its middle and a cupola with a weathervane. Size 2 of 2: a bigger, grander version with more detail"
+   "subject": "a long low wooden horse stable under a green roof with a row of half-doors, a hanging sign with a horse on it at the gate and hay bales in front; at its biggest a hay loft over its middle and a cupola with a weathervane. Size 2 of 5: a bigger, grander version with more detail"
+  },
+  {
+   "id": "horse_stable_size3",
+   "item": "horse_stable",
+   "class": "Building",
+   "stage": "3",
+   "tiles": 3,
+   "fill": 0.96,
+   "refs": [
+    "refs/horse_stable_size3.png"
+   ],
+   "subject": "a long low wooden horse stable under a green roof with a row of half-doors, a hanging sign with a horse on it at the gate and hay bales in front; at its biggest a hay loft over its middle and a cupola with a weathervane. Size 3 of 5: the biggest, grandest version, with extra decoration and flourishes"
+  },
+  {
+   "id": "horse_stable_size4",
+   "item": "horse_stable",
+   "class": "Building",
+   "stage": "4",
+   "tiles": 3,
+   "fill": 0.96,
+   "refs": [
+    "refs/horse_stable_size4.png"
+   ],
+   "subject": "a long low wooden horse stable under a green roof with a row of half-doors, a hanging sign with a horse on it at the gate and hay bales in front; at its biggest a hay loft over its middle and a cupola with a weathervane. Size 4 of 5: an even larger deluxe version"
+  },
+  {
+   "id": "horse_stable_size5",
+   "item": "horse_stable",
+   "class": "Building",
+   "stage": "5",
+   "tiles": 3,
+   "fill": 0.96,
+   "refs": [
+    "refs/horse_stable_size5.png"
+   ],
+   "subject": "a long low wooden horse stable under a green roof with a row of half-doors, a hanging sign with a horse on it at the gate and hay bales in front; at its biggest a hay loft over its middle and a cupola with a weathervane. Size 5 of 5: the largest, most luxurious version"
   },
   {
    "id": "nursery_barn_size1",
@@ -12992,7 +13136,7 @@
    "refs": [
     "refs/nursery_barn_size1.png"
    ],
-   "subject": "a small cream nursery barn under a rose-pink roof in a white picket yard, a baby mobile in its loft and a hanging sign with a calf on it at the gate; at its biggest a second storey with a cupola and a little crib house beside it. Size 1 of 2: the small starter size"
+   "subject": "a small cream nursery barn under a rose-pink roof in a white picket yard, a baby mobile in its loft and a hanging sign with a calf on it at the gate; at its biggest a second storey with a cupola and a little crib house beside it. Size 1 of 3: the small starter size"
   },
   {
    "id": "nursery_barn_size2",
@@ -13004,7 +13148,19 @@
    "refs": [
     "refs/nursery_barn_size2.png"
    ],
-   "subject": "a small cream nursery barn under a rose-pink roof in a white picket yard, a baby mobile in its loft and a hanging sign with a calf on it at the gate; at its biggest a second storey with a cupola and a little crib house beside it. Size 2 of 2: a bigger, grander version with more detail"
+   "subject": "a small cream nursery barn under a rose-pink roof in a white picket yard, a baby mobile in its loft and a hanging sign with a calf on it at the gate; at its biggest a second storey with a cupola and a little crib house beside it. Size 2 of 3: a bigger, grander version with more detail"
+  },
+  {
+   "id": "nursery_barn_size3",
+   "item": "nursery_barn",
+   "class": "Building",
+   "stage": "3",
+   "tiles": 3,
+   "fill": 0.96,
+   "refs": [
+    "refs/nursery_barn_size3.png"
+   ],
+   "subject": "a small cream nursery barn under a rose-pink roof in a white picket yard, a baby mobile in its loft and a hanging sign with a calf on it at the gate; at its biggest a second storey with a cupola and a little crib house beside it. Size 3 of 3: the biggest, grandest version, with extra decoration and flourishes"
   },
   {
    "id": "orchard_size1",

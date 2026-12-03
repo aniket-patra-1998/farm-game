@@ -76,6 +76,7 @@ func test_109_growing_a_building_and_buying_materials_with_gems() -> void:
 	_eq(short.why, BuildingSystem.Why.MATERIALS, "growing needs its materials")
 	_check(short.text != "", "and says which")
 	while g.level_of(st) < g.max_level("horse_stable"):
+		_needs_met(g, st)   # (each of FarmVille's four steps asks a little more)
 		g.gems = 1000
 		_check(g.buildings.buy_missing(g.land.expansion_needs(st)), "materials for size %d" % (g.level_of(st) + 1))
 		_check(g.land.upgrade_building(int(st["uid"])), "grown to size %d" % (g.level_of(st) + 1))

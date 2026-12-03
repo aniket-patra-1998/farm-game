@@ -44,14 +44,15 @@
           "roof": "#b5482f",
           "special": "mystery_eggs",
           "look": "a small wooden chicken coop raised on short legs, with a ramp, nesting boxes, a red roof and a small wire-fenced run with a few white hens",
+          "one_when_full": true,
           "sizes": [
             {
               "capacity": 20,
               "name": "Chicken Coop"
             },
             {
-              "capacity": 60,
-              "name": "Huge Chicken Coop",
+              "capacity": 40,
+              "name": "Big Chicken Coop",
               "materials": {
                 "bricks": 10,
                 "nails": 10,
@@ -61,6 +62,51 @@
                 "level": 8,
                 "stars": {
                   "chicken_coop": 3
+                }
+              }
+            },
+            {
+              "capacity": 60,
+              "name": "Huge Chicken Coop",
+              "materials": {
+                "bricks": 15,
+                "nails": 15,
+                "boards": 15
+              },
+              "requires": {
+                "level": 12,
+                "stars": {
+                  "animals": 9
+                }
+              }
+            },
+            {
+              "capacity": 80,
+              "name": "Giant Chicken Coop",
+              "materials": {
+                "bricks": 20,
+                "nails": 20,
+                "boards": 20
+              },
+              "requires": {
+                "level": 16,
+                "stars": {
+                  "animals": 15
+                }
+              }
+            },
+            {
+              "capacity": 100,
+              "name": "Super Chicken Coop",
+              "materials": {
+                "bricks": 30,
+                "nails": 30,
+                "boards": 30
+              },
+              "requires": {
+                "level": 20,
+                "stars": {
+                  "animals": 21
                 }
               }
             }
@@ -95,23 +141,39 @@
           "color": "#5fa8d3",
           "roof": "#7a5230",
           "look": "a round farm pond with a little wooden duck house on stilts at its edge, reeds and lily pads, a few white ducks swimming",
+          "one_when_full": true,
           "sizes": [
             {
               "capacity": 20,
               "name": "Duck Pond"
             },
             {
-              "capacity": 40,
-              "name": "Huge Duck Pond",
+              "capacity": 30,
+              "name": "Big Duck Pond",
               "materials": {
-                "bricks": 10,
-                "nails": 10,
-                "boards": 10
+                "bricks": 15,
+                "nails": 15,
+                "boards": 15
               },
               "requires": {
                 "level": 9,
                 "stars": {
                   "duck_pond": 3
+                }
+              }
+            },
+            {
+              "capacity": 40,
+              "name": "Huge Duck Pond",
+              "materials": {
+                "bricks": 20,
+                "nails": 20,
+                "boards": 20
+              },
+              "requires": {
+                "level": 13,
+                "stars": {
+                  "animals": 9
                 }
               }
             }
@@ -150,23 +212,39 @@
           ],
           "special": "calves",
           "look": "a cream dairy barn under a blue two-pitch roof with wide doors, a hanging sign with a cow on it at the gate and milk cans by the door; at its biggest two storeys tall with a silver silo beside it and a weathervane",
+          "one_when_full": true,
           "sizes": [
             {
               "capacity": 20,
               "name": "Dairy Farm"
             },
             {
-              "capacity": 40,
-              "name": "Huge Dairy Farm",
+              "capacity": 30,
+              "name": "Big Dairy Farm",
               "materials": {
-                "bricks": 10,
-                "nails": 10,
-                "boards": 10
+                "bricks": 15,
+                "nails": 15,
+                "boards": 15
               },
               "requires": {
                 "level": 10,
                 "stars": {
                   "cow_shed": 3
+                }
+              }
+            },
+            {
+              "capacity": 40,
+              "name": "Huge Dairy Farm",
+              "materials": {
+                "bricks": 20,
+                "nails": 20,
+                "boards": 20
+              },
+              "requires": {
+                "level": 14,
+                "stars": {
+                  "animals": 9
                 }
               }
             }
@@ -202,23 +280,39 @@
           ],
           "special": "lambs",
           "look": "a low stone sheep fold under a wide straw-coloured roof in a grassy yard, a hanging sign with a sheep on it at the gate; at its biggest a second small storey, a lean-to and a smoking chimney",
+          "one_when_full": true,
           "sizes": [
             {
               "capacity": 20,
               "name": "Sheep Pen"
             },
             {
-              "capacity": 40,
-              "name": "Huge Sheep Pen",
+              "capacity": 30,
+              "name": "Big Sheep Pen",
               "materials": {
-                "bricks": 10,
-                "nails": 10,
-                "boards": 10
+                "bricks": 15,
+                "nails": 15,
+                "boards": 15
               },
               "requires": {
                 "level": 11,
                 "stars": {
                   "sheep_pen": 3
+                }
+              }
+            },
+            {
+              "capacity": 40,
+              "name": "Huge Sheep Pen",
+              "materials": {
+                "bricks": 20,
+                "nails": 20,
+                "boards": 20
+              },
+              "requires": {
+                "level": 15,
+                "stars": {
+                  "animals": 9
                 }
               }
             }
@@ -243,23 +337,39 @@
           "color": "#c9b48a",
           "roof": "#cf6a3a",
           "look": "a small goat hut on stilts with a ramp and an orange roof, a climbing rock in its yard and a hanging sign with a goat on it at the gate; at its biggest a two-storey tower with a lookout hut on tall legs and a bird circling it",
+          "one_when_full": true,
           "sizes": [
             {
               "capacity": 20,
               "name": "Goat Pen"
             },
             {
-              "capacity": 40,
-              "name": "Huge Goat Pen",
+              "capacity": 30,
+              "name": "Big Goat Pen",
               "materials": {
-                "bricks": 10,
-                "nails": 10,
-                "boards": 10
+                "bricks": 15,
+                "nails": 15,
+                "boards": 15
               },
               "requires": {
                 "level": 13,
                 "stars": {
                   "goat_pen": 3
+                }
+              }
+            },
+            {
+              "capacity": 40,
+              "name": "Huge Goat Pen",
+              "materials": {
+                "bricks": 20,
+                "nails": 20,
+                "boards": 20
+              },
+              "requires": {
+                "level": 17,
+                "stars": {
+                  "animals": 9
                 }
               }
             }
@@ -284,23 +394,39 @@
           "color": "#e8c9a0",
           "roof": "#a8743f",
           "look": "a small wooden rabbit hutch on legs with a wire-mesh front, a little carrot patch beside it",
+          "one_when_full": true,
           "sizes": [
             {
               "capacity": 20,
               "name": "Rabbit Hutch"
             },
             {
-              "capacity": 40,
-              "name": "Huge Rabbit Hutch",
+              "capacity": 30,
+              "name": "Big Rabbit Hutch",
               "materials": {
-                "bricks": 10,
-                "nails": 10,
-                "boards": 10
+                "bricks": 15,
+                "nails": 15,
+                "boards": 15
               },
               "requires": {
                 "level": 12,
                 "stars": {
                   "rabbit_hutch": 3
+                }
+              }
+            },
+            {
+              "capacity": 40,
+              "name": "Huge Rabbit Hutch",
+              "materials": {
+                "bricks": 20,
+                "nails": 20,
+                "boards": 20
+              },
+              "requires": {
+                "level": 16,
+                "stars": {
+                  "animals": 9
                 }
               }
             }
@@ -337,21 +463,36 @@
             "boar"
           ],
           "look": "a round tin pig ark with wooden ends in a muddy yard with a mud wallow, a hanging sign with a pig on it at the gate; at its biggest a tall ark with a small one beside it and a tin vent spinning on its roof",
+          "one_when_full": true,
           "sizes": [
             {
-              "capacity": 30
+              "capacity": 20
             },
             {
-              "capacity": 40,
+              "capacity": 30,
               "materials": {
-                "bricks": 10,
-                "nails": 10,
-                "boards": 10
+                "bricks": 12,
+                "nails": 12,
+                "boards": 12
               },
               "requires": {
                 "level": 20,
                 "stars": {
                   "pig_pen": 3
+                }
+              }
+            },
+            {
+              "capacity": 40,
+              "materials": {
+                "bricks": 20,
+                "nails": 20,
+                "boards": 20
+              },
+              "requires": {
+                "level": 24,
+                "stars": {
+                  "animals": 9
                 }
               }
             }
@@ -394,12 +535,13 @@
           },
           "special": "foals",
           "look": "a long low wooden horse stable under a green roof with a row of half-doors, a hanging sign with a horse on it at the gate and hay bales in front; at its biggest a hay loft over its middle and a cupola with a weathervane",
+          "one_when_full": true,
           "sizes": [
             {
               "capacity": 20
             },
             {
-              "capacity": 40,
+              "capacity": 25,
               "materials": {
                 "bricks": 10,
                 "nails": 10,
@@ -411,6 +553,54 @@
                 "level": 16,
                 "stars": {
                   "horse_stable": 3
+                }
+              }
+            },
+            {
+              "capacity": 30,
+              "materials": {
+                "bricks": 10,
+                "nails": 10,
+                "boards": 10,
+                "harnesses": 10,
+                "horseshoes": 10
+              },
+              "requires": {
+                "level": 20,
+                "stars": {
+                  "animals": 9
+                }
+              }
+            },
+            {
+              "capacity": 35,
+              "materials": {
+                "bricks": 10,
+                "nails": 10,
+                "boards": 10,
+                "harnesses": 10,
+                "horseshoes": 10
+              },
+              "requires": {
+                "level": 24,
+                "stars": {
+                  "animals": 15
+                }
+              }
+            },
+            {
+              "capacity": 40,
+              "materials": {
+                "bricks": 10,
+                "nails": 10,
+                "boards": 10,
+                "harnesses": 10,
+                "horseshoes": 10
+              },
+              "requires": {
+                "level": 28,
+                "stars": {
+                  "animals": 21
                 }
               }
             }
@@ -520,12 +710,13 @@
           "color": "#e9d8a6",
           "roof": "#7a9e7e",
           "look": "a small cream nursery barn under a rose-pink roof in a white picket yard, a baby mobile in its loft and a hanging sign with a calf on it at the gate; at its biggest a second storey with a cupola and a little crib house beside it",
+          "one_when_full": true,
           "sizes": [
             {
               "capacity": 20
             },
             {
-              "capacity": 40,
+              "capacity": 30,
               "materials": {
                 "bricks": 10,
                 "nails": 10,
@@ -537,6 +728,22 @@
                 "level": 12,
                 "stars": {
                   "animals": 6
+                }
+              }
+            },
+            {
+              "capacity": 40,
+              "materials": {
+                "bricks": 10,
+                "nails": 10,
+                "boards": 10,
+                "bottles": 10,
+                "blankets": 10
+              },
+              "requires": {
+                "level": 16,
+                "stars": {
+                  "animals": 12
                 }
               }
             }

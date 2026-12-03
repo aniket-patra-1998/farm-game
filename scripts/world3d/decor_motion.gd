@@ -21,7 +21,7 @@ const POUR := {"streams": 3, "per_stream": 6, "life": 0.36, "rise": 0.0, "gravit
 	"size": 0.9, "colour": Color("#8e2f5a")}
 ## The effects a model's named part can ask for (a part named `smoke_2` smokes): docs/ASSETS.md §1.
 const EFFECTS := {"smoke": SMOKE, "steam": STEAM, "jet": JET, "pour": POUR, "grain": GRAIN_FALL,
-	"sparkle": SPARKLE}
+	"sparkle": SPARKLE, "feathers": FEATHERS}
 const SPIN := "spin"     # a part that turns about its own upright (its name carries the speed)
 const CLOCK := "clock"   # a clock face's two hands, turned to the farm's hour (ClockHands)
 const SWAY := "sway"     # a part that floats: rises, falls and leans a little (Swayer)
@@ -41,9 +41,15 @@ const BOBBING := {"speed": 0.0, "bob": 0.025, "bob_rate": 0.25}
 const VANE := {"speed": 0.45, "swing": 0.7}
 ## A pennant streaming from its pole: swings quickly and a little, harder in wind.
 const FLUTTER := {"speed": 2.4, "swing": 0.28}
+## A bell hung from its own top, tolling: it swings forward and back, never round.
+const TOLLING := {"speed": 2.6, "toll": 0.42}
+## A butterfly over a yard: a small slow circle, rising and falling, its wings beating fast.
+const FLUTTERING := {"speed": 1.2, "radius": 0.2, "bob": 0.06, "bob_rate": 0.9, "flap": 1.0, "flap_rate": 15.0,
+	"shoulder": 0.008}
 const ORBIT := "orbit"   # a named part that goes round or swings by its shader: orbit_<way>_<n>
 # The ways a named part may go (`orbit` names a part for the one it is given; a file carries the name):
-const ORBITS := {"circling": CIRCLING, "paddling": PADDLING, "bobbing": BOBBING, "vane": VANE, "flutter": FLUTTER}
+const ORBITS := {"circling": CIRCLING, "paddling": PADDLING, "bobbing": BOBBING, "vane": VANE, "flutter": FLUTTER,
+	"tolling": TOLLING, "fluttering": FLUTTERING}
 
 ## A fountain's jet: arcs of water up from the spout and falling back round it (streams of drops one
 ## behind another along the same arc read as running water, not specks).
@@ -74,6 +80,10 @@ const STEAM := {"streams": 9, "per_stream": 1, "life": 2.6, "rise": 0.16, "gravi
 const SPARKLE := {"streams": 4, "per_stream": 1, "life": 2.4, "rise": 0.0, "gravity": 0.0, "reach": 0.03,
 	"start_radius": 0.38, "size": 1.0, "end_size": 0.4, "grow_in": 0.4, "colour": Color("#fffbe6"), "sheen": 1.0,
 	"glint": true}
+## Feathers drifting down from a coop's loft: a few soft white wisps, let go one at a time, falling slowly and
+## wide (a Super Chicken Coop's own life).
+const FEATHERS := {"streams": 5, "per_stream": 1, "life": 4.6, "rise": 0.03, "gravity": 0.07, "reach": 0.26,
+	"size": 1.1, "end_size": 0.9, "colour": Color("#fbf8f0"), "sheen": 0.2, "round": true}
 const GLINT_ARM := 6.0              # a glint's arm, against a drop's radius..
 const GLINT_WAIST := 0.2            # ..and its waist, against its arm
 const SHAPES: Array[String] = ["streams", "per_stream", "round", "glint"]   # settings the mesh is built by
@@ -183,7 +193,7 @@ static func is_part(n: Node) -> bool:
 	var kind := String(n.name).split("_")[0]
 	return n is Node3D and (kind == SPIN or kind == CLOCK or kind == SWAY or kind == ORBIT or EFFECTS.has(kind)
 		or kind == CrownStars.MARK
-		or kind == GateSign.MARK)
+		or kind == GateSign.MARK or kind == GoldVane.MARK)
 
 
 ## Starts every named part of a model that came from a file.
@@ -243,6 +253,18 @@ static func _set_orbiting(part: Node3D, settings: Dictionary) -> void:
 			mi.material_override = mat
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			mi.custom_aabb = AABB(Vector3(-reach, -0.1, -reach), Vector3(reach * 2.0, 0.5, reach * 2.0))
+
+
+## A butterfly facing -z: a thin dark body and two flat wings of `col` (they beat: orbit3d's `flap`).
+static func butterfly(col: Color) -> Node3D:
+	var b := Node3D.new()
+	ModelKit.ball(b, Vector3.ZERO, 0.009, ModelKit.paint(Color("#3a2a20")), Vector3(0.8, 0.8, 3.0))
+	for side: float in [-1.0, 1.0]:
+		ModelKit.box(b, Vector3(minf(side * 0.008, side * 0.055), -0.002, -0.03), Vector3(maxf(side * 0.008,
+			side * 0.055), 0.002, 0.012), ModelKit.paint(col))
+		ModelKit.box(b, Vector3(minf(side * 0.008, side * 0.04), -0.002, 0.012), Vector3(maxf(side * 0.008,
+			side * 0.04), 0.002, 0.036), ModelKit.paint(col.darkened(0.12)))
+	return b
 
 
 ## A little bird facing -z: body, head, beak and tail.

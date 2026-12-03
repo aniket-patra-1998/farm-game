@@ -2,6 +2,7 @@ extends TestSuite
 ## The 3D world: the projection that lines it up with the 2D grid, and the models it's built from.
 
 const ANIMAL_DRAWS := 5
+const SHADE_FRAMES := 40   # the most frames test 101 gives the ground to repaint its shade after a move
 const ANIMAL_SHADOW_DRAWS := 2
 
 const TREE_DRAWS := 7 # one of them the leaf cards
@@ -49,7 +50,8 @@ func test_95_every_thing_on_the_farm_has_a_3d_model() -> void:
 		"stall_doors", "porch", "terrace",
 		"nest_boxes", "water_trough", "hay_bales", "beehives", "trees", "pond", "sign", "flowers", "barrels",
 		"duck_house", "wing", "lean_to", "weathervane", "arch", "balcony", "hoist", "dormers", "awning", "flag",
-		"skep", "hut", "vip_badge", "gate_sign", "whirligig", "birds"]
+		"skep", "hut", "vip_badge", "gate_sign", "whirligig", "birds", "crown_tower", "lanterns", "court",
+		"feathers", "butterflies"]
 	known.append_array(BuildingModel.SIGNATURES)
 	known.append_array(BuildingDress.FEATURES)   # (the dressing's own: sacks, a windmill, an oven...)
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(BuildingModel.PATH))
@@ -370,6 +372,7 @@ func test_97_taps_land_on_what_is_drawn_and_it_reacts() -> void:
 	main.free()
 
 
+
 func test_101_the_ground_knows_what_stands_on_it() -> void:
 	Game.saving_enabled = false
 	Game.reset_game()
@@ -403,8 +406,11 @@ func test_101_the_ground_knows_what_stands_on_it() -> void:
 	Game.objects[0]["col"] = 2
 	Game.rebuild_occupancy()
 	ground.queue_rebuild()
-	await get_tree().process_frame
-	await get_tree().process_frame
+	# (the shade is repainted over the frames that follow, as there is time: wait for it, not for a count)
+	for i in SHADE_FRAMES:
+		await get_tree().process_frame
+		if ground.shade_at(inside).x < 0.05:
+			break
 	_check(ground.shade_at(inside).x < 0.05, "moved away, its old spot is open grass again")
 	ground.queue_free()
 

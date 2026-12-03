@@ -195,13 +195,20 @@ func test_637_the_coop_and_the_hutch_are_known_by_their_outlines_and_grow_by_a_l
 			"%s: its body has grown at its biggest" % id)
 		# (The owner, 26 Nov: the lead "should also get one more storey" at its biggest. An A-frame has none to
 		# give; the hutch has a second tier of hutches now, on a lead that grew first.)
-		_check(id != "chicken_coop" or (top.get("upper", {}) as Dictionary).is_empty(),
-			"%s: an A-frame grows by its lead and its roof, with no storey stacked on it" % id)
-		var huts: Array = (top["features"] as Array).filter(func(f: Dictionary) -> bool: return f.get("type") == "hut")
+		# (The owner, 3 Dec, on FarmVille's sizes: "all building from level 4 onwards should have a storey", so the
+		# coop's loft comes at its fourth size; up to Huge the A-frame grows by its lead and its roof alone.)
+		_check(id != "chicken_coop" or (BuildingSpec.spec(id, 3).get("upper", {}) as Dictionary).is_empty(),
+			"%s: up to its third size an A-frame has no storey stacked on it" % id)
+		_check(not (top.get("upper", {}) as Dictionary).is_empty(), "%s: its biggest has an upper storey" % id)
+		# The little one of its kind joins it at a middle size; the biggest gathers it into one grand house, its
+		# crown tower beside it.
+		var joined := BuildingSpec.spec(id, 3 if id == "chicken_coop" else 2)
+		var huts: Array = (joined["features"] as Array).filter(func(f: Dictionary) -> bool: return f.get("type") == "hut")
 		_eq(huts.size(), 1, "%s: one little house of its kind has joined it" % id)
 		var fp := Game.footprint(id)
-		_check(float(huts[0]["w"]) < float(top["body"]["w"]) * fp.x and float(huts[0]["h"]) < float(top["body"]["h"]),
-			"%s: smaller than the lead" % id)
+		_check(float(huts[0]["w"]) < float(joined["body"]["w"]) * fp.x
+			and float(huts[0]["h"]) < float(joined["body"]["h"]), "%s: smaller than the lead" % id)
+		_check(not _of_type(top, "crown_tower").is_empty(), "%s: its biggest has its crown tower" % id)
 		_check(((first["features"] as Array).filter(func(f: Dictionary) -> bool: return f.get("type") == "hut")).is_empty(),
 			"%s: a new one stands alone" % id)
 
@@ -331,10 +338,12 @@ func test_647_every_animal_home_is_known_by_its_own_outline_and_colour() -> void
 func test_648_a_home_at_its_biggest_has_a_taller_lead_and_something_beside_it() -> void:
 	# (The owner, 25 and 26 Nov: the parts get bigger too; "the hero component in each building should also get
 	# one more storey"; never just the same building again.)
-	var beside := {"cow_shed": "silo", "sheep_pen": "lean_to", "goat_pen": "hut", "horse_stable": "cupola",
-		"pig_pen": "hut"}
-	var moving := {"cow_shed": "weathervane", "sheep_pen": "chimney", "goat_pen": "birds",
-		"horse_stable": "weathervane", "pig_pen": "whirligig"}
+	# (The owner, 3 Dec, on FarmVille's sizes: the biggest is one grand house, not a pile; what stands beside it
+	# is its crown tower with the home's gold weathervane, and each has one life of its own.)
+	var beside := {"cow_shed": "crown_tower", "sheep_pen": "crown_tower", "goat_pen": "crown_tower",
+		"horse_stable": "crown_tower", "pig_pen": "crown_tower"}
+	var moving := {"cow_shed": "crown_tower", "sheep_pen": "chimney", "goat_pen": "birds",
+		"horse_stable": "flag", "pig_pen": "whirligig"}
 	var g := _farm()
 	for id: String in beside:
 		var small := BuildingSpec.spec(id, 1)
@@ -357,23 +366,24 @@ func test_648_a_home_at_its_biggest_has_a_taller_lead_and_something_beside_it() 
 	# (A part that swings or circles by its shader is named for the way it goes, so a home's file carries it and
 	# the game sets it going again: before, only spinning parts and effects came through a file.)
 	var barn := AssetRegistry.instance("cow_shed", {"level": g.max_level("cow_shed")})
-	var vanes := barn.find_children("%s_vane_*" % DecorMotion.ORBIT, "Node3D", true, false) if barn != null else []
-	_eq(vanes.size(), 1, "a Dairy Farm's file has its weathervane")
+	var vanes := barn.find_children("%s_tolling_*" % DecorMotion.ORBIT, "Node3D", true, false) if barn != null else []
+	_eq(vanes.size(), 1, "a Dairy Farm's file has its bell")
 	for vane: Node3D in vanes:
 		_check(DecorMotion.is_part(vane), "a part the game knows")
 		var turning := 0
 		for part in vane.get_children():
 			var drawn := (part as MeshInstance3D).material_override as ShaderMaterial
 			turning += 1 if drawn != null and drawn.shader.resource_path == DecorMotion.ORBIT_SHADER else 0
-		_check(turning > 0, "..swinging with the wind (%d of its meshes)" % turning)
+		_check(turning > 0, "..tolling (%d of its meshes)" % turning)
 	if barn != null:
 		barn.free()
 	_eq(DecorMotion.ORBITS.find_key(DecorMotion.CIRCLING), "circling", "a way of going is known by its name")
-	# (The owner, 26 Nov: "at max level [they] don't look the part... not grand enough". A plot is what it is, so
-	# the top size goes up: a third storey, a little tower, a silo.)
+	# (The owner, 26 Nov: "at max level [they] don't look the part... not grand enough"; 3 Dec, on the storeys
+	# stacked three high: "the max levels look cluttered". So the top size goes up by one storey and its tower.)
 	for id: String in ["cow_shed", "sheep_pen", "goat_pen", "nursery_barn"]:
 		var top: Dictionary = BuildingSpec.spec(id, g.max_level(id)).get("upper", {})
-		_check(not (top.get("upper", {}) as Dictionary).is_empty(), "%s has a third storey at its biggest" % id)
+		_check(not top.is_empty() and (top.get("upper", {}) as Dictionary).is_empty(),
+			"%s has one upper storey at its biggest, none stacked on it" % id)
 	var ark: Node3D = BuildingSpec.model().build(g.item_data("pig_pen"), g.footprint("pig_pen"), g.max_level("pig_pen"))
 	var spinning := ark.find_children(DecorMotion.SPIN + "_*", "Node3D", true, false)
 	_eq(spinning.size(), 1, "the ark's tin vent is one spinning part")

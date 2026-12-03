@@ -82,7 +82,7 @@ const BACKUP_SUFFIX := ".bak"     # the save before the last one: used if the ne
 const TEMP_SUFFIX := ".tmp"
 ## Kinds that never have anything to collect (is_ready; the 3D ready sign skips them without asking).
 const NEVER_READY: Array[String] = ["decor", "barn", "vehicle"]
-const SAVE_VERSION := 3         # 3: FarmVille XP and mastery tables (SaveMigrations moves saves onto them)
+const SAVE_VERSION := 4         # 4: FarmVille's sizes for the animal homes (SaveMigrations moves saves onto them)
 const OLDEST_SAVE_VERSION := 1
 const SHOWCASE_ARG := "--showcase"  # debug builds: start on the showcase farm (godot ... -- --showcase)
 const MAX_SIZE := 30   # plots are stored for the largest farm; farm_size says how much is usable

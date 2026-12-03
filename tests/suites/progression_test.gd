@@ -203,7 +203,7 @@ func test_17_older_farms_keep_what_they_have() -> void:
 	g.xp = g.xp_for_level(30)
 	g.coins = 1000000
 	_check(g.buy_and_place("chicken_coop", 8, 8), "a coop")
-	g.object_at(g.index_of(8, 8))["level"] = 2   # (grown before needs were asked, with no stars)
+	g.object_at(g.index_of(8, 8))["level"] = 5   # (grown before needs were asked, with no stars)
 	g.farm_size = 22
 	g.save_game()
 	_done(g)
@@ -213,7 +213,7 @@ func test_17_older_farms_keep_what_they_have() -> void:
 	h.saving_enabled = false
 	_eq(h.farm_size, 22, "the land stays")
 	var coop := h.object_at(h.index_of(8, 8))
-	_eq(h.level_of(coop), 2, "the Huge Coop stays Huge")
+	_eq(h.level_of(coop), 5, "the Super Coop stays Super")
 	_eq(h.buildings.can_expand(coop).why, BuildingSystem.Why.BIGGEST, "and is at its biggest")
 	h.queue_free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))

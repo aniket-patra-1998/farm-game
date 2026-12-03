@@ -189,6 +189,9 @@ func _point_again() -> void:
 	if not Game.player.queue.is_empty():
 		return   # (the farmer is still walking to work just asked for: it counts when done; pointing at more grass
 		#           meanwhile had a tester plowing plot after plot, 28 Nov)
+	if guiding() and Game.goals.is_done(KEY) and _shown_done != -1 and not _done_up():
+		_shown_done = -1   # (its card was shut without Next, by a level-up card landing on it: asked again, or the
+		#                     step is done for good with nothing left to tap; guided_play_test, one run in two, 3 Dec)
 	if guiding() and Game.goals.is_done(KEY) and _shown_done == -1:
 		refresh()   # (a Well done that waited for a panel or a placing to finish)
 		return
@@ -240,6 +243,11 @@ func _frame_step() -> void:
 
 func _busy() -> bool:
 	return Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+
+
+## Whether the Well done card is up.
+func _done_up() -> bool:
+	return hud.book.visible and hud.book.find_child(DONE_PANEL, true, false) != null
 
 
 ## "Well done": what the step taught, its reward, and Next (which collects it).
