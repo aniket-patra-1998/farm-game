@@ -1659,12 +1659,12 @@ func _act_on_object(obj: Dictionary, loud: bool) -> void:
 		_try_sell(obj)
 		return
 	if tool == "rotate" and loud:   # (every tool's tap is answered: it turns with a snap, or it can't and says so)
-		Feedback.moment("snap" if Game.rotate_object(uid) else "error")
+		Feedback.moment("snap" if Game.edits.turn(uid) else "error")
 		return
 	if tool == "store" and loud:
 		var fps := Game.footprint(obj["id"])
 		var at := corners_of(int(obj["row"]), int(obj["col"]), fps.x, fps.y)[2]   # (before: storing drops its place)
-		if Game.storage.store_object(uid):
+		if Game.edits.store(uid):
 			Feedback.moment("place")
 			float_words(at, tr("STORED"), "xp")
 		else:

@@ -5,6 +5,13 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Undo for rearranging (3 Dec, branch decor-undo; the decorating design's S4)
+- `DecorEdits` (scripts/systems/decor_edits.gd, `Game.edits`): move, turn, store, take_out, begin/end_group, undo,
+  can_undo; buying or selling (Game.did) walls the journal. Callers switched: Placement drops, the bubble's and the
+  rotate/store tools', the building sheet's Turn. `HudUndo` (scripts/hud/hud_undo.gd): the button over the tools.
+- Tests 727-731 (decorating_test). Not done: S5 Decorate mode onward (each needs an option sheet first); a drop
+  into a home (an animal into its coop, a piece onto the Barn) is not recorded. Not seen on a phone.
+
 ## Decorating by hand: turn in hand, Another, rings, rows, arch swap-in (3 Dec, branch decor-tools; S1 to S3)
 - The design (seven systems, revised 3 Dec): the project doc claude/decorating-systems-design.md. Built: S1 to S3.
 - `Placement` (scripts/world/placement.gd): `turn_in_hand` (only the hand turns; lands via the new `turn` argument of

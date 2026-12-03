@@ -473,9 +473,9 @@ func input(event: InputEvent) -> void:
 		return
 	var ok: bool
 	if from_storage >= 0:
-		ok = Game.storage.place_from_storage(from_storage, row, col, turn)
+		ok = Game.edits.take_out(from_storage, row, col, turn)
 	elif uid != -1:
-		ok = Game.move_object(uid, row, col, turn)
+		ok = Game.edits.move(uid, row, col, turn)
 	else:
 		ok = Game.buy_and_place(state["item"], row, col, turn)
 		if ok:
