@@ -4,7 +4,8 @@ extends Node3D
 ## the grass by day, fireflies blinking over it at night, and a flock of birds crossing high above now and
 ## then. Each kind is one mesh whose vertex shader moves every creature along its own path from the time
 ## (shaders/flutter3d, firefly3d), so a hundred of them cost two draws and no script. They fade with the time
-## of day (the shared `dark`). How many follows how much land there is.
+## of day (the shared `dark`). How many follows how much land there is. Some of them keep to what draws them
+## (data/farm_life.json `attract`): butterflies to flower beds, fireflies to water.
 
 const WEATHER_CHECK_SECONDS := 2.0
 const BUTTERFLIES_PER_ROW := 1.6      # butterflies per row of land (farm_size)
@@ -28,7 +29,8 @@ const COLOURS: Array[Color] = [Color("#f6c445"), Color("#f2f0e8"), Color("#e7743
 const BIRD_COLOUR := Color("#4b4a52")
 const SKY_HEIGHT := 6.0
 
-var _built_for := -1
+var _built_for := ""        # the land and the things that draw life it was built for
+var _stale := false         # something was placed or moved since: look again at the next weather check
 var _since_check := 0.0
 var _butterflies: MeshInstance3D
 var _birds: MeshInstance3D
@@ -38,6 +40,7 @@ func _ready() -> void:
 	rebuild()
 	_follow_weather()
 	Game.farm_expanded.connect(_on_farm_expanded)
+	Game.objects_changed.connect(func() -> void: _stale = true)
 
 
 func _process(delta: float) -> void:
@@ -45,6 +48,9 @@ func _process(delta: float) -> void:
 	if _since_check >= WEATHER_CHECK_SECONDS:
 		_since_check = 0.0
 		_follow_weather()
+		if _stale:
+			_stale = false
+			rebuild()
 
 
 func _on_farm_expanded(_n: int) -> void:
@@ -64,17 +70,21 @@ func _follow_weather() -> void:
 
 ## (Re)makes the creatures for the farm's present size.
 func rebuild() -> void:
-	if _built_for == Game.farm_size:
+	var draws: Dictionary = SmallLife.data()["attract"]
+	var flowers := SmallLife.places(draws["butterflies"])
+	var water := SmallLife.places(draws["fireflies"])
+	var key := "%d|%s|%s" % [Game.farm_size, flowers, water]
+	if _built_for == key:
 		return
-	_built_for = Game.farm_size
+	_built_for = key
 	for c in get_children():
 		c.queue_free()
 	var n := Game.farm_size
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 424242
 	var butterflies := maxi(MIN_COUNT, int(n * BUTTERFLIES_PER_ROW))
-	_butterflies = _add(_wings(rng, butterflies, n, WING, true), _material(FLY_SHADER, 0.0), n)
-	_add(_dots(rng, maxi(MIN_COUNT, int(n * FIREFLIES_PER_ROW)), n), _material(FIREFLY_SHADER, 0.0), n)
+	_butterflies = _add(_wings(rng, butterflies, n, WING, true, flowers), _material(FLY_SHADER, 0.0), n)
+	_add(_dots(rng, maxi(MIN_COUNT, int(n * FIREFLIES_PER_ROW)), n, water), _material(FIREFLY_SHADER, 0.0), n)
 	_birds = _add(_flocks(rng, n), _material(FLY_SHADER, 1.0), n)
 
 
@@ -97,16 +107,28 @@ static func _material(path: String, kind: float) -> ShaderMaterial:
 	return m
 
 
+## Where one creature makes its home, as (column, row): anywhere on the land, or, for `attract.share` of them
+## when something that draws its kind stands on the farm, within `attract.reach` tiles of one of those.
+static func home_of(rng: RandomNumberGenerator, land: int, drawn_to: Array[Vector2]) -> Vector2:
+	var anywhere := Vector2(rng.randf_range(0.5, land - 0.5), rng.randf_range(0.5, land - 0.5))
+	var draws: Dictionary = SmallLife.data()["attract"]
+	if drawn_to.is_empty() or rng.randf() >= float(draws["share"]):
+		return anywhere
+	var reach := float(draws["reach"])
+	var by: Vector2 = drawn_to[rng.randi() % drawn_to.size()]
+	return by + Vector2(rng.randf_range(-reach, reach), rng.randf_range(-reach, reach))
+
+
 ## Butterflies: a body with a fore and a hind wing each side, darker toward the edge.
 ## Per vertex: UV = (phase, how far out along the wing: 0 for a butterfly), UV2 = (home), COLOR = its colour
 ## (alpha: where in its wingbeat a bird is).
-static func _wings(rng: RandomNumberGenerator, count: int, land: int, size: float, _coloured: bool) -> ArrayMesh:
+static func _wings(rng: RandomNumberGenerator, count: int, land: int, size: float, _coloured: bool,
+		drawn_to: Array[Vector2] = []) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in count:
 		var phase := rng.randf()
-		var home := Vector2(rng.randf_range(0.5, land - 0.5), rng.randf_range(0.5, land - 0.5))
-		_butterfly(st, phase, home, COLOURS[rng.randi() % COLOURS.size()], size)
+		_butterfly(st, phase, home_of(rng, land, drawn_to), COLOURS[rng.randi() % COLOURS.size()], size)
 	return st.commit()
 
 
@@ -193,13 +215,13 @@ static func _bird(st: SurfaceTool, phase: float, home: Vector2, size: float, bea
 
 
 ## Fireflies: a tiny cross of two quads each (seen from any side), additive.
-static func _dots(rng: RandomNumberGenerator, count: int, land: int) -> ArrayMesh:
+static func _dots(rng: RandomNumberGenerator, count: int, land: int, drawn_to: Array[Vector2] = []) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var r := 0.034
 	for i in count:
 		var phase := rng.randf()
-		var home := Vector2(rng.randf_range(0.5, land - 0.5), rng.randf_range(0.5, land - 0.5))
+		var home := home_of(rng, land, drawn_to)
 		for quad: Array in [[Vector3(-r, -r, 0), Vector3(r, -r, 0), Vector3(r, r, 0), Vector3(-r, r, 0)],
 				[Vector3(0, -r, -r), Vector3(0, -r, r), Vector3(0, r, r), Vector3(0, r, -r)]]:
 			for k: int in [0, 1, 2, 0, 2, 3]:

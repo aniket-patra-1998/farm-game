@@ -2573,3 +2573,42 @@ func test_710_a_gopher_in_its_hole_is_its_own_model_on_the_field_and_in_the_gard
 	Game.finds.loose = before
 	Game.finds.owned = owned
 
+
+func test_732_what_draws_life_gathers_it_and_birds_sit_only_where_they_may() -> void:
+	# Owner, 3 Dec (data/farm_life.json): butterflies keep to flower beds and fireflies to water; birds come down
+	# on fences, scarecrows and the like; rare sights show only at their hour.
+	var before := Game.objects.duplicate(true)
+	Game.set_objects([])
+	Game.add_object({"uid": 9801, "id": "flower_bed", "row": 4, "col": 4, "t": Game.now()})
+	Game.add_object({"uid": 9802, "id": "scarecrow", "row": 8, "col": 8, "t": Game.now()})
+	Game.add_object({"uid": 9803, "id": "dirt_path", "row": 2, "col": 2, "t": Game.now()})
+	var draws: Dictionary = SmallLife.data()["attract"]
+	var beds := SmallLife.places(draws["butterflies"])
+	_eq(beds, [Vector2(4.5, 4.5)] as Array[Vector2], "a flower bed draws butterflies to its middle")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var near := 0
+	for k in 400:
+		if AmbientLife.home_of(rng, Game.farm_size, beds).distance_to(beds[0]) <= float(draws["reach"]) * sqrt(2.0):
+			near += 1
+	_check(absf(near / 400.0 - float(draws["share"])) < 0.12,
+		"about the data's share make their home by it (%d of 400)" % near)
+	_check(AmbientLife.home_of(rng, Game.farm_size, []).x >= 0.5, "with nothing to draw them they wander as before")
+	_check(Perches.is_perch(Game.object_by_uid(9802)), "a bird may sit on a scarecrow")
+	_check(not Perches.is_perch(Game.object_by_uid(9803)), "but not on a path")
+	var perches := Perches.new()
+	_check(perches.top_of("scarecrow") > 0.3,
+		"it sits at the top of the thing's own model (%.2f)" % perches.top_of("scarecrow"))
+	_eq(perches.top_of("wooden_fence"), float(SmallLife.data()["perches"]["heights"]["fence"]),
+		"a run's top is in the data")
+	perches.free()
+	var by_day: Array = RareSights.due(0.0).map(func(s: Dictionary) -> String: return str(s["id"]))
+	var by_night: Array = RareSights.due(1.0).map(func(s: Dictionary) -> String: return str(s["id"]))
+	_check("wild_gopher" in by_day and not "pond_light" in by_day,
+		"by day a wild gopher may look out, no light (%s)" % [by_day])
+	_check("pond_light" in by_night and not "wild_gopher" in by_night, "at night the pond's light, no gopher")
+	var sights := RareSights.new()
+	_eq(sights.place("pond"), Vector3.INF, "with no pond on the farm the light has nowhere to show")
+	sights.free()
+	Game.set_objects(before)
+
