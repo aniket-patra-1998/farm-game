@@ -6,6 +6,15 @@ numbers, what is not done. When this file passes about 300 lines, move its oldes
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
 
+
+## The game no longer loads the 2D world (4 Dec, branch no-2d; design step 2, first half)
+- The overlay's six marks (placing footprint, homes lit for what is carried, count sign, bonus tag, stray's heart)
+  moved from PlaceholderArt to `OverlayArt` (scripts/world/overlay_art.gd, 80 lines). FarmGrid no longer loads
+  PlaceholderArt and AnimalArt a frame after the farm opens; a probe of every session scene (new, showcase, filled:
+  panels, placing, harvest) never loaded them. Test 546 holds it.
+- Second half, not done: delete the 2D world (placeholder_art.gd, the four *_art.gd animal scripts, the 2D branches of
+  farm_grid/farm_piece/object_layer, GroundLayer, CropPlants). Tests still build FarmGrid in 2D (three_d off) and
+  tools/render_refs.gd draws with PlaceholderArt, so those move to 3D first.
 ## Checks that check: the precheck's lint and a clock-bound test (4 Dec, branch check-fixes)
 - Of the last 29 Tests runs, 9 were red. 4 were lint that the local precheck can't see (CI has gdlint, the machine
   here doesn't): mixed tabs and spaces (3), a class variable not in snake_case (1). The precheck's stand-in for gdlint

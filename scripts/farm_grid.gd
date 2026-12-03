@@ -36,8 +36,8 @@ const EDGE_DEPTH := 28.0
 const HEADROOM := 230.0 # room above the back corner for tall things (the farmhouse sits there)
 const MEADOW_MARGIN := 40  # tiles of countryside drawn around the farm
 const SLAB := 10.0   # px a plowed plot's soil top is lifted over its tile (the 2D art's raised beds)
-## The 2D world's drawing (PlaceholderArt, ~1.7k lines): loaded by path when first drawn, or a frame after the farm
-## is made, so the start never compiles it (the 3D farm draws itself; docs/PERF_RUN.md, the start).
+## The 2D world's drawing (PlaceholderArt, ~1.7k lines): loaded by path only if the 2D world draws (never in the
+## game: the 3D farm draws itself, and the overlay's few marks are OverlayArt's), so a phone never compiles it.
 const ART_SCRIPT := "res://scripts/placeholder_art.gd"
 const ANIMAL_ART_SCRIPT := "res://scripts/world/animals/animal_art.gd"   # the 2D animals' drawing (AnimalArt), likewise
 
@@ -180,7 +180,6 @@ func _ready() -> void:
 	world_fx.grid = self
 	world_fx.z_index = 4
 	add_child(world_fx)
-	_load_art()
 	Game.plot_changed.connect(pieces.on_plot)
 	Game.plot_changed.connect(func(_i: int) -> void: _ripe = -1)   # (the kept ripe count is made again when asked)
 	Game.objects_changed.connect(_on_objects_changed)
@@ -217,14 +216,6 @@ static func animal_art() -> GDScript:
 	if _animal_art == null:
 		_animal_art = load(ANIMAL_ART_SCRIPT)
 	return _animal_art
-
-
-## Compiled a frame after the farm is made (under the loading cover), so the first footprint drawn does not wait.
-func _load_art() -> void:
-	await get_tree().process_frame
-	art()
-	await get_tree().process_frame
-	animal_art()
 
 
 ## A farm position on screen (for rewards that fly to the top bar).
@@ -379,13 +370,13 @@ func draw_ground_on(ci: CanvasItem) -> void:
 ## Overlay: vehicle area, count signs, twinkles and hearts, and the ghost of what's being placed.
 func draw_overlay_on(ci: CanvasItem, ready: Array) -> void:
 	if not _vehicle_flash.is_empty() and Time.get_ticks_msec() < int(_vehicle_flash["until"]):
-		art().draw_footprint(ci, corners_of(int(_vehicle_flash["row"]), int(_vehicle_flash["col"]),
+		OverlayArt.draw_footprint(ci, corners_of(int(_vehicle_flash["row"]), int(_vehicle_flash["col"]),
 			int(_vehicle_flash["w"]), int(_vehicle_flash["h"])), true)
 	# Plots waiting for the farmer, and the one a finger has just landed on.
 	for i: int in Game.player.queued_plots():
-		art().draw_footprint(ci, corners_of(_row(i), _col(i), 1, 1), true)
+		OverlayArt.draw_footprint(ci, corners_of(_row(i), _col(i), 1, 1), true)
 	if touched_plot() >= 0:
-		art().draw_footprint(ci, corners_of(_row(_touch_tile), _col(_touch_tile), 1, 1), true)
+		OverlayArt.draw_footprint(ci, corners_of(_row(_touch_tile), _col(_touch_tile), 1, 1), true)
 	var lifted := int(placing.get("uid", -1))
 	var t := Time.get_ticks_msec() / 1000.0
 	# In 3D a building shows how full it is on itself; the numbers come up only while you're placing
@@ -398,7 +389,7 @@ func draw_overlay_on(ci: CanvasItem, ready: Array) -> void:
 		var g := corners_of(int(o["row"]), int(o["col"]), fp.x, fp.y)
 		if o.get("stray", false):
 			var bob := sin(Time.get_ticks_msec() / 300.0) * 4.0
-			art().draw_stray_marker(ci, (g[0] + g[2]) / 2.0 + Vector2(0, -78 + bob))
+			OverlayArt.draw_stray_marker(ci, (g[0] + g[2]) / 2.0 + Vector2(0, -78 + bob))
 		if Game.under_construction(o):
 			continue
 		var counts := Vector2i(-1, -1)
@@ -407,7 +398,7 @@ func draw_overlay_on(ci: CanvasItem, ready: Array) -> void:
 		elif Game.is_home(o):
 			counts = Vector2i(Game.inside_total(o), Game.capacity(o))
 		if counts.x >= 0 and counts_shown:
-			art().draw_count_sign(ci, g, counts.x, counts.y)
+			OverlayArt.draw_count_sign(ci, g, counts.x, counts.y)
 	# FarmVille's one ready sign: a soft pink triangle bobbing over each thing with something to collect (the
 	# same for buildings, trees and animals; crops show it by how they look). In 3D it is ReadyMarks'; here it is
 	# only for the 2D world.
@@ -545,22 +536,22 @@ func _draw_placing(ci: CanvasItem) -> void:
 			continue   # (lit in 3D, round the building itself)
 		var hull: PackedVector2Array = outliner.call(int(uid)) if outliner.is_valid() else PackedVector2Array()
 		if hull.size() >= 4:
-			art().draw_home_outline(ci, hull, int(uid) == hovered, t)
+			OverlayArt.draw_home_outline(ci, hull, int(uid) == hovered, t)
 		else:
 			var bfp := Game.footprint(b["id"])
-			art().draw_home_highlight(ci, corners_of(int(b["row"]), int(b["col"]), bfp.x, bfp.y), true,
+			OverlayArt.draw_home_highlight(ci, corners_of(int(b["row"]), int(b["col"]), bfp.x, bfp.y), true,
 				int(uid) == hovered, t)
 	if placing.has("line"):   # (a line, ring or row being dragged: each piece's place, green or red)
 		var oks: Array = placing.get("line_ok", [])
 		var line: Array = placing["line"]
 		for i in line.size():
 			var at: Vector2i = line[i]
-			art().draw_footprint(ci, corners_of(at.x, at.y, fp.x, fp.y), i < oks.size() and bool(oks[i]))
+			OverlayArt.draw_footprint(ci, corners_of(at.x, at.y, fp.x, fp.y), i < oks.size() and bool(oks[i]))
 		return
 	if hovered == -1 and int(placing.get("refused", -1)) == -1:
 		var ok := int(placing.get("swap", -1)) != -1 or Game.can_place(placing["item"], row, col,
 			int(placing["uid"]))
-		art().draw_footprint(ci, corners, ok)
+		OverlayArt.draw_footprint(ci, corners, ok)
 		if ok:
 			_draw_layout_bonus(ci, corners, row, col, t)
 	var level := 1
@@ -610,9 +601,9 @@ func _draw_layout_bonus(ci: CanvasItem, corners: PackedVector2Array, row: int, c
 	for uid in touching:
 		var n := Game.object_by_uid(uid)
 		var nfp := Game.footprint(n["id"])
-		art().draw_home_highlight(ci, corners_of(int(n["row"]), int(n["col"]), nfp.x, nfp.y), true, false, t)
+		OverlayArt.draw_home_highlight(ci, corners_of(int(n["row"]), int(n["col"]), nfp.x, nfp.y), true, false, t)
 	var pct := roundi(Game.adjacency.bonus_for(item, Game.adjacency.count_at(item, row, col, lifted)) * 100.0)
-	art().draw_bonus_tag(ci, (corners[0] + corners[2]) / 2.0 + Vector2(0, -60), tr("SYNERGY_TAG") % pct)
+	OverlayArt.draw_bonus_tag(ci, (corners[0] + corners[2]) / 2.0 + Vector2(0, -60), tr("SYNERGY_TAG") % pct)
 
 
 ## A plot's raised bed (FarmPiece): always drawn by the game, so every plot lines up into one tidy field.
