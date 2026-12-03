@@ -124,6 +124,8 @@ func _shown(uid: int, age: float, drop := false) -> Transform3D:
 		return xf
 	if drop and age < 0.0:
 		return Transform3D(Basis.from_scale(Vector3.ZERO), xf.origin)   # not its turn to fall yet
+	if not drop:
+		return Transform3D(xf.basis * Basis.from_scale(Vector3.ONE * DecorLayer.tap_scale(age)), xf.origin)
 	var lift := 0.0
 	var t := age
 	if drop:

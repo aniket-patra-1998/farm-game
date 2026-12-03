@@ -16,7 +16,9 @@ const REGION := 12             # tiles along a region's side
 const DROP_HEIGHT := 1.4       # tiles above the ground a new thing falls from (Objects3D's)
 const DROP_TIME := 0.32
 const SETTLE_TIME := 0.5
-const SQUASH := 0.2            # how far a landing or tapped thing squashes
+const SQUASH := 0.2            # how far a landing thing squashes
+const TAP_POP := 0.05          # a tapped thing grows this much and back, whole (no squash: "jelly", owner 3 Dec)
+const TAP_TIME := 0.18
 
 var _buckets := {}   # "look|region" -> {"ids": Array[int], "index": {id: place}, "views": Array, "pieces": Array}
 var _slot := {}      # id -> {"key": String, "xf": Transform3D, "foot": Vector3, "hidden": bool, "serial": int}
@@ -200,6 +202,13 @@ func _write(id: int) -> void:
 		(b["views"][k] as MultiMeshInstance3D).multimesh.set_instance_transform(i, xf * (pieces[k]["xf"] as Transform3D))
 
 
+## A tapped thing's size `t` seconds on: up by TAP_POP and back, once, without a wobble.
+static func tap_scale(t: float) -> float:
+	if t <= 0.0 or t >= TAP_TIME:
+		return 1.0
+	return 1.0 + TAP_POP * sin(PI * t / TAP_TIME)
+
+
 ## Where a thing stands this moment: at rest, collapsed to nothing in hand, or part way through a reaction (falling
 ## in, then a squash that springs back about its base).
 func _shown(id: int) -> Transform3D:
@@ -211,6 +220,9 @@ func _shown(id: int) -> Transform3D:
 	if p.is_empty():
 		return xf
 	var t := float(p["age"])
+	if not p["drop"]:
+		return Transform3D(Basis.from_scale(Vector3.ONE * tap_scale(t)), slot["foot"]) \
+			* Transform3D(Basis.IDENTITY, -(slot["foot"] as Vector3)) * xf
 	var lift := 0.0
 	if p["drop"]:
 		if t < DROP_TIME:
