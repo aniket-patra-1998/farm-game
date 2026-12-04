@@ -86,12 +86,13 @@ func finish_frame(uid: int) -> void:
 		how = tr("GARAGE_FINISHED_PARK_VEHICLES_INSIDE_AND")
 	elif done_it["kind"] == "crafting":
 		how = tr("BUILT_START_MAKING")
-	var xp := int(done_it.get("build_xp", 0))
+	var xp := int(done_it.get("build_xp", 0)) if done_it.has("build_materials") else 0   # (a frame's XP, as before)
 	if xp > 0:
 		game.add_xp(xp)
 	game.tell({"big": true, "picture": str(b["id"]), "title": tr("MOMENT_BUILT") % str(done_it["name"]),
 		"words": how, "gains": {"xp": xp} if xp > 0 else {}})   # (a frame finished: its card, owner 2 Dec)
-	game.record("build", str(b["id"]))
+	if done_it.has("build_materials"):   # (a frame built with materials counts as built, as before; one bought is a buy)
+		game.record("build", str(b["id"]))
 	game.building_upgraded.emit(uid, 1)
 	game.objects_updated(uid)
 
