@@ -19,7 +19,7 @@ func _init(owner: FarmHud) -> void:
 
 
 func build(root: Control, menu: VBoxContainer) -> void:
-	gift = UiKit.tool_button("gift", tr("AD_GIFT_BUTTON"), UiTheme.size("side_width"), UiTheme.size("side_height"),
+	gift = UiKit.tool_button("ad", tr("AD_GIFT_BUTTON"), UiTheme.size("side_width"), UiTheme.size("side_height"),
 		0.0, null, false)
 	gift.name = "FreeGift"   # not-ui (a node's name)
 	gift.pressed.connect(func() -> void:
@@ -28,7 +28,7 @@ func build(root: Control, menu: VBoxContainer) -> void:
 	menu.add_child(gift)
 	menu.move_child(gift, 0)   # (first: where the eye lands under the meters)
 	_gift_badge = UiKit.count_badge(gift)
-	rescue = hud.panel_button("")
+	rescue = UiKit.ad_mark(hud.panel_button(""))
 	rescue.name = "ReviveCrops"   # not-ui (a node's name)
 	rescue.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	rescue.grow_horizontal = Control.GROW_DIRECTION_BOTH

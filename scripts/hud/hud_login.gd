@@ -100,7 +100,7 @@ func _init(owner: FarmHud) -> void:
 	UiFx.press_bounce(_claim)
 	_claim.pressed.connect(claim)
 	col.add_child(_claim)
-	_double = hud.panel_button(tr("AD_DOUBLE"))
+	_double = UiKit.ad_mark(hud.panel_button(tr("AD_DOUBLE")))
 	_double.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_double.pressed.connect(func() -> void: claim(true))
 	col.add_child(_double)

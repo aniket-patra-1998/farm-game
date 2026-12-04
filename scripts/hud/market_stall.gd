@@ -643,7 +643,7 @@ func show_detail(id: String) -> void:
 	var offer := Game.offers.coins_offer(price - Game.coins) if price > Game.coins and not bool(face.get("locked",
 		false)) else 0
 	if offer > 0:   # (short of coins: an ad for what is missing, as the shelf offered)
-		var watch := hud.panel_button(tr("AD_FOR_COINS") % UiTheme.number(offer))
+		var watch := UiKit.ad_mark(hud.panel_button(tr("AD_FOR_COINS") % UiTheme.number(offer)))
 		watch.name = "WatchForCoins"   # not-ui (a node's name)
 		watch.pressed.connect(func() -> void:
 			Game.offers.watch_coins(offer)

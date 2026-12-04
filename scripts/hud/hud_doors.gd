@@ -107,7 +107,7 @@ func build(root: Control) -> void:
 	_door("pass", "ticket", "DOOR_PASS", func() -> void: PassPage.open(hud))
 	_pass_ring()
 	_door("vip", "crown", "DOOR_VIP", func() -> void: hud.show_hub("rewards"))
-	_door("free", "gem", "DOOR_FREE", func() -> void: Game.offers.watch_gift())
+	_door("free", "ad", "DOOR_FREE", func() -> void: Game.offers.watch_gift())
 	if hud.goals.column != null:   # (the guided start's face, under the card)
 		hud.goals.column.position.y += UiTheme.size("goal_face") + UiTheme.size("row_gap")
 	var tick := Timer.new()

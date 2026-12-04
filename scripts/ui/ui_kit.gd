@@ -6,6 +6,7 @@ extends RefCounted
 
 
 ## A wooden panel's style (the frame of the HUD's bars and of every panel).
+const AD_ICON := 1.35   # an ad button's clapperboard, of its words' size
 const LONG_PRESS := 0.45     # seconds held before a button's name shows (and the press is let go)
 const BUBBLE_SECONDS := 1.2   # how long a name bubble stays
 const PAPER_RADIUS := 26       # a sheet's or a panel's corners
@@ -560,6 +561,14 @@ static func icon_of(button: Control) -> UiIcon:
 
 ## A small round count in the top right corner of `button` (things waiting). Returns its label; its parent
 ## (the round) is what to hide when the count is zero.
+## Marks `b` as a button that plays an ad (owner's pick A, 4 Dec: a clapperboard before its words), sized to its words.
+static func ad_mark(b: Button) -> Button:
+	var px := float(b.get_theme_font_size("font_size")) * AD_ICON
+	b.icon = UiSvg.of("ad", px)
+	b.expand_icon = false
+	return b
+
+
 static func count_badge(button: Control) -> Label:
 	var dot := PanelContainer.new()
 	var sb := StyleBoxFlat.new()

@@ -237,6 +237,12 @@ ICONS = {
                  HI("path", 0.45, d="M26 32 L34 32 L34 44 L26 44 Z")],
     "star": [P("path", "#f6c23a", d=star(64, 68, 58, 28)),
              HI("path", 0.45, d=star(58, 58, 22, 10))],
+    "ad": [P("rect", "#3b3f4a", x=18, y=50, width=92, height=62, rx=8),   # (watch an ad: a clapperboard, owner's pick A)
+           P("path", "#3b3f4a", d="M18 30 L104 16 L108 40 L22 54 Z"),
+           F("path", "#ffffff", 1.0, d="M30 30 L44 28 L52 48 L38 50 Z"),
+           F("path", "#ffffff", 1.0, d="M58 25 L72 23 L80 43 L66 45 Z"),
+           F("path", "#ffffff", 1.0, d="M86 21 L100 19 L104 37 L94 39 Z"),
+           P("path", "#f6c23a", d="M54 66 L82 81 L54 96 Z")],
     "crown": [P("path", "#f6c23a", d="M18 46 L42 74 L64 30 L86 74 L110 46 L100 98 L28 98 Z"),
               P("rect", "#e8a417", x=24, y=94, width=80, height=18, rx=6),
               P("circle", "#e5483b", cx=64, cy=76, r=9), P("circle", "#3d7dd8", cx=42, cy=84, r=6),

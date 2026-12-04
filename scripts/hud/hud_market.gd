@@ -489,7 +489,7 @@ func show_about(strip: PanelContainer, about: VBoxContainer, id: String, it: Dic
 	var price := int(Game.buildings.price_of(id).get("coins", 0))
 	var offer := Game.offers.coins_offer(price - Game.coins) if price > Game.coins else 0
 	if offer > 0:
-		var watch := hud.panel_button(tr("AD_FOR_COINS") % UiTheme.number(offer))
+		var watch := UiKit.ad_mark(hud.panel_button(tr("AD_FOR_COINS") % UiTheme.number(offer)))
 		watch.name = "WatchForCoins"   # not-ui (a node's name)
 		watch.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		watch.pressed.connect(func() -> void: Game.offers.watch_coins(offer))

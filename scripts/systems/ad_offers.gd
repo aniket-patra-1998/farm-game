@@ -260,7 +260,7 @@ func double_shown(gains: Dictionary) -> bool:
 func double_action(gains: Dictionary) -> Dictionary:
 	if not double_shown(gains):
 		return {}
-	return {"words": tr("AD_DOUBLE"), "do": func() -> void: watch_double(gains)}
+	return {"words": tr("AD_DOUBLE"), "do": func() -> void: watch_double(gains), "ad": true}
 
 
 func watch_double(gains: Dictionary) -> void:
@@ -296,7 +296,7 @@ func out_of_fuel() -> void:
 	if fuel_shown() and game.now() - _fuel_asked >= FUEL_ASK_EVERY:
 		_fuel_asked = game.now()
 		game.tell({"big": true, "title": tr("AD_FUEL_TITLE"), "words": tr("OUT_OF_FUEL_IT_REFILLS_SLOWLY"),
-			"action": {"words": tr("AD_FUEL"), "do": watch_fuel}})
+			"action": {"words": tr("AD_FUEL"), "do": watch_fuel, "ad": true}})
 		return
 	game.message.emit(tr("OUT_OF_FUEL_IT_REFILLS_SLOWLY"))
 
