@@ -274,9 +274,24 @@ jobs:
             --output=build/barnlight.apks --ks=upload.keystore --ks-key-alias="$GODOT_ANDROID_KEYSTORE_RELEASE_USER" \
             --ks-pass="pass:$GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD" \
             --key-pass="pass:$GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD" || echo "no player APK made"
-          rm -f upload.keystore
           unzip -o -q build/barnlight.apks universal.apk -d build && mv build/universal.apk build/barnlight-player.apk \
             || true
+          # Beside it, the same APK with the engine for 64-bit phones only (74 MB less: most phones since about
+          # 2017). The one above keeps both, for budget phones on 32-bit Android (A10, A13: owner, 19 Nov).
+          if [ -s build/barnlight-player.apk ]; then
+            tools="$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | sort -V | tail -1)"
+            cp build/barnlight-player.apk build/one-engine.apk
+            zip -q -d build/one-engine.apk 'lib/armeabi-v7a/*' 'META-INF/*' || true
+            "$tools/zipalign" -f -p 4 build/one-engine.apk build/barnlight-player-64bit.apk \
+              && "$tools/apksigner" sign --ks upload.keystore --ks-key-alias "$GODOT_ANDROID_KEYSTORE_RELEASE_USER" \
+              --ks-pass "pass:$GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD" \
+              --key-pass "pass:$GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD" build/barnlight-player-64bit.apk \
+              && "$tools/apksigner" verify build/barnlight-player-64bit.apk \
+              || { echo "no 64-bit-only player APK (it didn't sign)"; rm -f build/barnlight-player-64bit.apk; }
+            rm -f build/one-engine.apk
+            ls -l build/barnlight-player*.apk
+          fi
+          rm -f upload.keystore
           keytool -printcert -jarfile build/barnlight.aab | grep -m1 "Owner:"
           echo "Signed Play bundle: version code ${{ github.run_number }} (artifact barnlight-aab)" \
             >> "$GITHUB_STEP_SUMMARY"
@@ -321,6 +336,9 @@ jobs:
           echo '{"build": ${{ github.run_number }}}' > build/version.json
           # The player APK (the Play bundle as one installable file: no debug tools), when the upload key made one.
           if [ -s build/barnlight-player.apk ]; then gh release upload apk-latest build/barnlight-player.apk --clobber; fi
+          if [ -s build/barnlight-player-64bit.apk ]; then
+            gh release upload apk-latest build/barnlight-player-64bit.apk --clobber
+          fi
           gh release upload apk-latest build/version.json --clobber
 
   # The player APK started on an Android emulator (x86_64, which runs our ARM build through Android's own

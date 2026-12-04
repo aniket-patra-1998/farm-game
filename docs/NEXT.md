@@ -11,6 +11,14 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - The owner: the animals' shiver looked weird. The coat shake (a long coat now and then, any coat after rain) no
   longer starts on its own (AnimalBehaviour._shake_coat); `shake()` still plays one if anything calls it. Test 634
   now holds that a minute through rain and after has no shake.
+## Size, first steps (4 Dec, branch size-steps; claude/size-speed-simplify-design.md)
+- The painted crops' and flowers' recipes are stored gzipped (`.paint.gz`, tools/paint_plants.py; PaintedCrops.paint_at
+  unpacks them): 16 MB of SVG text, stored uncompressed in the APK, is now 1 MB.
+- The release also carries `barnlight-player-64bit.apk`: the player APK with the engine for 64-bit phones only,
+  signed again with the upload key (apk.yml), 74 MB less. `barnlight-player.apk` keeps both engines for 32-bit
+  budget phones (owner, 19 Nov; test 535 holds every preset to both).
+- Not done: audio at a lower bitrate (about 2 MB, generated sound: left), the icons as one file (they are being
+  redesigned), the trimmed engine (step 4 of the design).
 ## Checks that check: the precheck's lint and a clock-bound test (4 Dec, branch check-fixes)
 - Of the last 29 Tests runs, 9 were red. 4 were lint that the local precheck can't see (CI has gdlint, the machine
   here doesn't): mixed tabs and spaces (3), a class variable not in snake_case (1). The precheck's stand-in for gdlint

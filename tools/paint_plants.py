@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Paints every crop and flower as flat pictures (docs/WORLD.md "Crops are painted pictures"): a plot of each crop part
 grown and ripe, what it gives gathered (its Market picture), the one sprouting plot every crop shares, and each flower
-in bud and open, single and full bloom. A picture is written as a recipe of shapes (SVG text, `.paint`), which
+in bud and open, single and full bloom. A picture is written as a recipe of shapes (SVG text, gzipped: `.paint.gz`), which
 the game turns into a texture on the device the first time it is shown (PaintedCrops.picture): a few kilobytes
 shipped, not an image.
 
@@ -10,6 +10,7 @@ soft light from the upper left, the tree crowns' deep greens. A picture is 512 x
 round (256, 262); PaintedCrops knows those numbers.
 
 Run: python3 tools/paint_plants.py   (writes art/painted/crops and art/painted/blooms; --check: fails if what is there is not what it paints)"""
+import gzip
 import json, math, os, random, sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..") + "/"
@@ -597,15 +598,26 @@ def pictures():
     return out
 
 
+def _stored(path):
+    """A picture's recipe as stored: gzip (the APK keeps its files uncompressed; the text packs about 16 to 1)."""
+    try:
+        return gzip.decompress(open(path, "rb").read()).decode()
+    except OSError:
+        return None
+
+
 if __name__ == "__main__":
     made = pictures()
     if "--check" in sys.argv:
-        stale = [n for n, text in made.items() if not os.path.exists(OUT + n + ".paint") or open(OUT + n + ".paint").read() != text]
+        stale = [n for n, text in made.items() if _stored(OUT + n + ".paint.gz") != text]
         if stale:
             sys.exit("the painted crops and flowers are not what tools/paint_plants.py paints (%d, first %s): run it" % (len(stale), stale[0]))
         print("the painted crops and flowers are up to date (%d pictures)" % len(made))
     else:
         for n, text in made.items():
             os.makedirs(os.path.dirname(OUT + n), exist_ok=True)
-            open(OUT + n + ".paint", "w").write(text)
+            if _stored(OUT + n + ".paint.gz") != text:   # (gzip with no time in it: the same text, the same bytes)
+                open(OUT + n + ".paint.gz", "wb").write(gzip.compress(text.encode(), 9, mtime=0))
+            if os.path.exists(OUT + n + ".paint"):
+                os.remove(OUT + n + ".paint")
         print("painted %d pictures" % len(made))
