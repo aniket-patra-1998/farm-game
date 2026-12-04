@@ -9,14 +9,14 @@ extends Control
 ##   fireflies in summer, drops in the monsoon, leaves in autumn (Game.season).
 ## With Reduce motion nothing drifts or sweeps (UiFx.calm). It never takes a tap (mouse ignored).
 
-const EDGE := 14.0              # the frame's width, px at the game's scale
+const EDGE := 20.0              # the frame's width, px at the game's scale
 const RADIUS := 22.0
 const SWEEP_TIME := 6.0         # seconds for the shine to go round once
 const SWEEP_SHARE := 0.08       # how much of the way round the shine covers
-const VINE_WIDTH := 4.0
-const LEAF_EVERY := 26.0        # px of vine between leaves
-const LEAF := Vector2(7.0, 3.5)
-const FLOWER := 6.0
+const VINE_WIDTH := 7.0
+const LEAF_EVERY := 28.0        # px of vine between leaves
+const LEAF := Vector2(12.0, 6.0)
+const FLOWER := 10.0
 const BITS := 26                # the season's drifting things round the frame
 const DRIFT := 18.0             # px a second they fall or wander
 ## The season's drifting thing (its colour: UiTheme `pass_<thing>_bit`), and whether it falls (or wanders).
@@ -128,16 +128,17 @@ func _draw_season() -> void:
 		var y := EDGE * 0.2 - pad
 		var x := RADIUS - pad
 		while x < size.x + pad - RADIUS:
-			draw_circle(Vector2(x, y), EDGE * 0.45, colour)
-			x += EDGE * 0.6
+			draw_circle(Vector2(x, y), EDGE * 0.55, colour)
+			draw_circle(Vector2(x + EDGE * 0.35, y - EDGE * 0.2), EDGE * 0.4, colour)
+			x += EDGE * 0.7
 	for b in _bits:
 		var p := Vector2(b.x, b.y)
 		match kind:
 			"flake":
-				draw_circle(p, 2.5, Color(colour, 0.9))
+				draw_circle(p, 4.0, Color(colour, 0.95))
 			"petal":
 				draw_set_transform(p, b.z + b.y * 0.02, Vector2.ONE)
-				draw_colored_polygon(_ellipse(Vector2(5.0, 3.0)), colour)
+				draw_colored_polygon(_ellipse(Vector2(8.0, 4.5)), colour)
 				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 			"firefly":
 				var glow := 0.5 + 0.5 * sin(b.z * 3.0)
@@ -147,7 +148,7 @@ func _draw_season() -> void:
 				draw_line(p, p + Vector2(0, 7), Color(colour, 0.8), 2.0, true)
 			_:
 				draw_set_transform(p, b.z + b.y * 0.03, Vector2.ONE)
-				draw_colored_polygon(_ellipse(Vector2(6.0, 3.5)), colour)
+				draw_colored_polygon(_ellipse(Vector2(9.0, 5.0)), colour)
 				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 

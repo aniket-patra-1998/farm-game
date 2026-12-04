@@ -13,10 +13,13 @@ extends RefCounted
 
 const TILE := 76.0              # a reward's tile (px at the game's scale)
 const GRAND := 1.5              # the last tier's tile, of a tile's width
-const NODE := 34.0              # a tier's number on the road: its disc
-const ROAD := 8.0               # the road's half thickness
+const NODE := 42.0              # a tier's signpost on the road
+const ROAD := 10.0              # the road's half thickness
 const POST := 6.0               # a signpost's post
-const LANE := 92.0              # the lane names' column
+const LANE := 110.0             # the lane names' column
+const BAND_PAD := 3.0           # the lanes' bands stand out past their tiles this many half gaps
+const SPACE := 3.0              # room between tiers, in gaps (UiTheme hud_gap)
+const SHINE := 0.32             # a premium tile's light band, its share of the tile's height
 const BREATHE := 1.06           # a reward to claim swells to this..
 const BREATHE_TIME := 0.6       # ..and back, every this many seconds each way
 const CLAIMED_FADE := 0.5
@@ -52,7 +55,7 @@ static func _track(hud: FarmHud) -> Control:
 	scroll.add_child(road)
 	road.draw.connect(func() -> void:   # (the lanes' bands under the tiles: velvet for premium, paper for free)
 		var gap := UiTheme.size("hud_gap") * 0.5
-		var pad := gap
+		var pad := gap * BAND_PAD
 		road.draw_style_box(_band(true), Rect2(0, -pad * 0.5, road.size.x, TILE + pad))
 		var free_top := TILE + gap * 2.0 + NODE + 8.0
 		road.draw_style_box(_band(false), Rect2(0, free_top - pad * 0.5, road.size.x, TILE + pad)))
@@ -72,13 +75,30 @@ static func _track(hud: FarmHud) -> Control:
 	return outer
 
 
-static func _lane_name(words: String, tall: float, colour: Color) -> Label:
-	var name := BookPanel.text(words, UiTheme.CAPTION, colour)
+static func _lane_name(words: String, tall: float, colour: Color) -> Control:
+	var room := CenterContainer.new()
+	room.custom_minimum_size = Vector2(LANE, tall)
+	room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if words == "":
+		return room
+	var pill := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	var gold := colour != BookPanel.SOFT
+	sb.bg_color = UiTheme.color("pass_gold") if gold else UiTheme.color("paper")
+	sb.border_color = UiTheme.color("pass_gold").darkened(0.35) if gold else UiTheme.color("pass_wood_light")
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(int(tall))
+	sb.content_margin_left = UiTheme.size("tab_pad") * 0.7
+	sb.content_margin_right = UiTheme.size("tab_pad") * 0.7
+	sb.content_margin_top = 4.0
+	sb.content_margin_bottom = 4.0
+	pill.add_theme_stylebox_override("panel", sb)
+	var name := BookPanel.text(words, UiTheme.CAPTION, UiTheme.color("ink"))
 	name.add_theme_font_override("font", UiTheme.heavy())
-	name.custom_minimum_size = Vector2(LANE, tall)
-	name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	return name
+	name.autowrap_mode = TextServer.AUTOWRAP_OFF
+	pill.add_child(name)
+	room.add_child(pill)
+	return room
 
 
 static func _column(t: int, hud: FarmHud) -> Control:
@@ -96,7 +116,7 @@ static func _column(t: int, hud: FarmHud) -> Control:
 static func _road_piece(t: int, grand: bool) -> Control:
 	var fp := Game.farm_pass
 	var piece := Control.new()
-	var wide := TILE * (GRAND if grand else 1.0) + UiTheme.size("hud_gap") * 1.5
+	var wide := TILE * (GRAND if grand else 1.0) + UiTheme.size("hud_gap") * SPACE
 	piece.custom_minimum_size = Vector2(wide, NODE + 8.0)
 	piece.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var reached := t <= fp.reached()
@@ -115,12 +135,14 @@ static func _road_piece(t: int, grand: bool) -> Control:
 		sb.set_border_width_all(2)
 		sb.set_corner_radius_all(int(NODE * 0.15))
 		piece.draw_style_box(sb, board)
-		if t == fp.reached() and t < fp.tiers():   # (where the farm stands: a ring round its post)
-			piece.draw_arc(board.get_center(), NODE * 0.95, 0.0, TAU, 40, UiTheme.color("pass_gold_light"), 3.0, true)
+		if t == fp.reached() and t < fp.tiers():   # (where the farm stands: a glowing ring round its post)
+			var glow := UiTheme.color("pass_gold_light")
+			piece.draw_circle(board.get_center(), NODE * 1.0, Color(glow, 0.25))
+			piece.draw_arc(board.get_center(), NODE * 1.0, 0.0, TAU, 48, glow, 4.0, true)
 		elif into > 0.0:
 			piece.draw_rect(Rect2(board.position.x, board.end.y + 2.0, board.size.x * into, 3.0), UiTheme.color("accent"))
 		var font := UiTheme.heavy()
-		var px := UiTheme.text_px("font_tab")
+		var px := UiTheme.font(UiTheme.HEADING)
 		var w := font.get_string_size(number, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 		piece.draw_string(font, board.get_center() + Vector2(-w / 2.0, px * 0.36), number, HORIZONTAL_ALIGNMENT_LEFT,
 			-1, px, UiTheme.color("ink")))
@@ -136,17 +158,23 @@ static func _tile(t: int, premium: bool, grand: bool, hud: FarmHud) -> Control:
 	var claimed := (fp.claimed_premium if premium else fp.claimed_free).has(t)
 	var ready := fp.can_claim(t, premium)
 	var face := UiKit.card_box("count_tile" if t <= fp.reached() else "tile_locked")
-	if premium:
-		face.bg_color = UiTheme.color("glow_gold").lerp(UiTheme.color("paper"), PREMIUM_TINT)
-		face.border_color = UiTheme.color("glow_gold")
-		face.set_border_width_all(2)
-	if ready:
-		face.border_color = UiTheme.color("accent")
+	if premium:   # (gold, a darker gold edge: the premium lane's own)
+		face.bg_color = UiTheme.color("pass_gold").lerp(UiTheme.color("paper"), PREMIUM_TINT)
+		face.border_color = UiTheme.color("pass_gold").darkened(0.3)
 		face.set_border_width_all(3)
-		face.shadow_color = Color(UiTheme.color("accent"), 0.55)
-		face.shadow_size = 8
+	else:
+		face.border_color = UiTheme.color("pass_wood_light")
+		face.set_border_width_all(2)
+	if ready:   # (to claim: a warm gold glow, not a lane of green outlines)
+		face.border_color = UiTheme.color("pass_gold_light") if premium else UiTheme.color("pass_gold")
+		face.shadow_color = Color(UiTheme.color("pass_gold_light"), 0.6)
+		face.shadow_size = 6
 	for st in ["normal", "hover", "pressed", "disabled"]:
 		b.add_theme_stylebox_override(st, face)
+	if premium:   # (its shine: a soft light band across its top)
+		b.draw.connect(func() -> void:
+			var inset := 4.0
+			b.draw_rect(Rect2(inset, inset, b.size.x - inset * 2.0, b.size.y * SHINE), Color(1, 1, 1, 0.22)))
 	b.add_child(HudGoals._tier_face(fp.reward_of(t, premium)))
 	if grand:
 		var tag := BookPanel.text(TranslationServer.translate("PASS_GRAND"), UiTheme.CAPTION,

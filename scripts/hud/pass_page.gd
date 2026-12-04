@@ -17,6 +17,9 @@ const RAY_TIME := 40.0          # seconds for the rays to turn once
 const HILL_TOP := 0.42          # the far hills' top, as a share of the stage's height
 const HILL_NEAR := 0.5
 const PERKS_WIDE := 300.0
+const SKY_BASE := 110.0         # the stage's sun and clouds sized as on a strip this tall (px)
+const TAIL := 26.0              # the season card's ribbon tails
+const STITCH := 7.0             # its stitched line, in from its edge
 const RIBBON_WIDE := 400.0      # the season's card       # the premium words' width (px at the game's scale)
 
 
@@ -37,7 +40,9 @@ static func build(content: VBoxContainer, hud: FarmHud) -> void:
 	room.set_content_margin_all(PassFrame.EDGE * STAGE_PAD)
 	stage.add_theme_stylebox_override("panel", room)
 	content.add_child(stage)
-	SkyBand.add_to(stage, PassFrame.RADIUS, func() -> float: return stage.size.y)
+	var sky := SkyBand.add_to(stage, PassFrame.RADIUS, func() -> float: return stage.size.y)
+	(sky.material as ShaderMaterial).set_shader_parameter("base_px", SKY_BASE)   # (a strip's sun: calm behind words)
+	_quiet_header_sky(hud, content)
 	stage.add_child(_hills())
 	var inner := VBoxContainer.new()
 	inner.add_theme_constant_override("separation", int(UiTheme.size("section_gap")))
@@ -59,6 +64,18 @@ static func build(content: VBoxContainer, hud: FarmHud) -> void:
 		steps.append(float(t) / fp.tiers())
 	stage.add_child(PassFrame.make(fp.premium, float(fp.reached()) / fp.tiers(), steps, Game.season(),
 		PassFrame.EDGE * STAGE_PAD))   # (the frame hugs the stage's edge, out past its padding)
+
+
+## The page has its own sky: the book's strip over its title is hidden while it shows (one sky, not two).
+static func _quiet_header_sky(hud: FarmHud, content: Control) -> void:
+	var panel := hud.book.get("_panel") as Control
+	if panel == null or not panel.has_meta(SkyBand.META):
+		return
+	var band := panel.get_meta(SkyBand.META) as CanvasItem
+	band.visible = false
+	content.tree_exiting.connect(func() -> void:
+		if is_instance_valid(band):
+			band.visible = true)
 
 
 ## Two rolling hills under the sky, the far one paler (drawn: no picture to load).
@@ -88,8 +105,20 @@ static func _ribbon_card() -> Control:
 	card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var face := UiKit.card_box("card_face")
 	face.border_color = UiTheme.color("pass_gold")
-	face.set_border_width_all(2)
+	face.set_border_width_all(3)
+	face.set_content_margin_all(STITCH * 2.4)
 	card.add_theme_stylebox_override("panel", face)
+	card.draw.connect(func() -> void:   # (a cloth ribbon: tails out past both ends, a stitched line inside)
+		var h := card.size.y
+		var tail := UiTheme.color("pass_velvet")
+		for side in [-1.0, 1.0]:
+			var x := 0.0 if side < 0.0 else card.size.x
+			card.draw_colored_polygon(PackedVector2Array([Vector2(x, h * 0.2), Vector2(x + side * TAIL, h * 0.2),
+				Vector2(x + side * TAIL * 0.55, h * 0.5), Vector2(x + side * TAIL, h * 0.8), Vector2(x, h * 0.8)]), tail)
+		var r := Rect2(Vector2.ONE * STITCH, card.size - Vector2.ONE * STITCH * 2.0)
+		for e: Array in [[r.position, Vector2(r.end.x, r.position.y)], [Vector2(r.end.x, r.position.y), r.end],
+				[r.end, Vector2(r.position.x, r.end.y)], [Vector2(r.position.x, r.end.y), r.position]]:
+			card.draw_dashed_line(e[0], e[1], UiTheme.color("pass_gold"), 1.5, 6.0))
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", int(UiTheme.size("hud_gap") * 0.5))
 	card.add_child(col)
@@ -97,9 +126,12 @@ static func _ribbon_card() -> Control:
 		UiTheme.TITLE)
 	title.add_theme_font_override("font", UiTheme.heavy())
 	title.set_meta(&"title", true)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(title)
 	var line := TranslationServer.translate("PASS_HERO_LINE") % [fp.reached(), fp.tiers(), FarmPass.days_left()]
-	col.add_child(BookPanel.text(UiTheme.tidy(line), UiTheme.BODY, UiTheme.color("pass_velvet")))
+	var says := BookPanel.text(UiTheme.tidy(line), UiTheme.BODY, UiTheme.color("pass_velvet"))
+	says.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(says)
 	var bar := UiKit.word_bar()
 	if fp.reached() >= fp.tiers():
 		UiKit.set_bar(bar, 1, 1, TranslationServer.translate("PASS_ALL_TIERS"))

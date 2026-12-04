@@ -13,6 +13,7 @@ uniform float sun = 0.5;                 // where the sun or the moon stands alo
 uniform float snowing = 0.0;             // 0..1
 uniform float side = 0.0;                // 1: the strip stands down the box's left side (a pop-up's picture)
 uniform float still = 0.0;               // 1: no clouds, stars, rain or snow (low quality)
+uniform float base_px = 0.0;            // >0: the sun, moon and clouds sized as on a strip this tall (a tall stage: the Pass)
 uniform float drift = 0.2;               // the clouds' pace, strip heights a second
 uniform float line = 3.0;                // the gold line under the strip
 uniform vec4 line_colour : source_color = vec4(0.95, 0.78, 0.35, 1.0);
@@ -68,11 +69,12 @@ void fragment() {
 	vec3 pale = mix(vec3(0.55, 0.64, 0.74), vec3(0.83, 0.87, 0.92), t) * (1.0 - 0.5 * night_k);
 	sky = mix(mix(sky, grey, wet * 0.9), pale, snow * 0.85 * (1.0 - wet));
 	float clear = (1.0 - wet) * (1.0 - snow);
-	float base = min(size.x, size.y);
+	float base = base_px > 0.0 ? base_px : min(size.x, size.y);
 	vec2 unit = px / base;   // the strip's shorter side as one
 
 	// The sun by day, low and warm towards dusk; the moon at night.
-	vec2 orb = vec2(sun * size.x, size.y * mix(mix(0.34, 0.6, dusk_k), mix(0.16, 0.8, dusk_k), side)) / base;
+	float orb_y = (base_px > 0.0 ? base_px : size.y) * mix(mix(0.34, 0.6, dusk_k), mix(0.16, 0.8, dusk_k), side);
+	vec2 orb = vec2(sun * size.x, orb_y) / base;
 	float away = distance(unit, orb);
 	float sun_k = (1.0 - night_k) * clear;
 	vec3 sun_colour = mix(vec3(1.0, 0.95, 0.63), vec3(1.0, 0.82, 0.5), dusk_k);
