@@ -16,7 +16,7 @@ const ENAMELS: Array[Color] = [Color("#7a3015"), Color("#2450a8"), Color("#c21f3
 	Color("#6a2bd0")]
 const GEMS: Array[Color] = [Color("#ffd9a8"), Color("#7fd0ff"), Color("#ff5c5c"), Color("#7dffb0"),
 	Color("#ffffff")]
-const FONT := preload("res://fonts/Poppins-Bold.ttf")   # not-ui (the game's own bold face, as its numbers)
+const FONT := preload("res://fonts/TitanOne-Regular.ttf")   # not-ui (the game's own bold face, as its numbers)
 const NUMBER_FILL := 0.92   # its number: how far out on the face it may reach, outline and all..
 const NUMBER_ROUND := 0.9         # ..how much of its box's half diagonal it reaches (digits have round corners)..
 const NUMBER_OUTLINE := 0.045     # ..its dark outline's width, against its digits' height..

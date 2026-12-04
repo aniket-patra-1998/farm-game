@@ -120,7 +120,7 @@ def picture(world, item_id):
 
 def sheet(world, ids, path, cell=132, across=12):
     from PIL import Image, ImageDraw, ImageFont
-    font = ImageFont.truetype("/usr/share/fonts/truetype/google-fonts/Poppins-Medium.ttf", 11)
+    font = ImageFont.truetype(os.path.join(os.path.dirname(__file__), "..", "fonts", "BarnSans.ttf"), 11)
     rows = (len(ids) + across - 1) // across
     im = Image.new("RGB", (across * cell, rows * (cell + 16)), "#ffffff")
     d = ImageDraw.Draw(im)

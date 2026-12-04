@@ -14,8 +14,8 @@ const DATA := "res://data/ui_theme.json"
 const TEXT_SECTION := "display"   # not-ui (where Settings keeps the Text size: PlayerSettings)
 const TEXT_KEY := "text_size"   # not-ui
 
-const BOLD := preload("res://fonts/Poppins-BoldTab.ttf")   # not-ui (its digits one width: tools/make_tabular_font.py)
-const HEAVY := preload("res://fonts/Poppins-Bold.ttf")     # not-ui (the bold as drawn: titles and buttons)
+const BOLD := preload("res://fonts/BarnNumbers.ttf")   # not-ui (Titan One, its digits one width: tools/make_fonts.py)
+const HEAVY := preload("res://fonts/TitanOne-Regular.ttf")   # not-ui (the bold as drawn: titles and buttons)
 ## The type scale, design px: caption, body, heading, title, display (docs/UI.md).
 const TYPE_SCALE: Array[float] = [12.0, 15.0, 18.0, 24.0, 32.0]
 const CAPTION := 12   # the type scale by role (design px): small notes..
@@ -96,9 +96,9 @@ static func tidy(text: String) -> String:
 	return out + text.substr(at) if at > 0 else text
 
 
-## The game's bold face (Poppins Bold with its digits one width, fonts/: numbers, prices, names that lead, floating
-## words); the regular text
-## is Poppins Medium, the project's own font (project.godot gui/theme/custom_font).
+## The game's bold face (Titan One with its digits one width, fonts/BarnNumbers.ttf: numbers, prices, names that
+## lead, floating words); the regular text is Barn Sans (Baloo 2), the project's own font (project.godot
+## gui/theme/custom_font). Owner's pick D, 4 Dec; tools/make_fonts.py.
 static func bold() -> Font:
 	return BOLD
 

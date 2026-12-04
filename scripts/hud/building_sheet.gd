@@ -132,6 +132,9 @@ func _init(owner: FarmHud) -> void:
 	_main.add_child(_build_numbers(gap))
 	_inside_scroll = ScrollContainer.new()
 	_inside_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	# (dragged, no bar: a bar that came and went changed the width the two rows of animals wrap in, their height
+	# with it, and so the bar again, without end in one frame; a finger drags it anyway)
+	_inside_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	_inside = HBoxContainer.new()
 	_inside.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_inside_scroll.add_child(_inside)
@@ -253,8 +256,10 @@ func _place() -> void:
 	if _page_scroll.visible:   # compact: as tall as its page up to a share of the screen; tall: what is left
 		_page_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL if tall else Control.SIZE_FILL
 		_page_scroll.custom_minimum_size.y = 0.0 if tall \
-			else minf(_page.get_combined_minimum_size().y, area.y * PAGE_SHARE)
-	_inside_scroll.custom_minimum_size.y = minf(_inside.get_combined_minimum_size().y, area.y * INSIDE_SHARE)
+			else ceilf(minf(_page.get_combined_minimum_size().y, area.y * PAGE_SHARE))
+	# (whole pixels: a page a fraction taller than its scroll showed the scroll's bar, the bar narrowed the page,
+	# its words wrapped taller, the scroll grew, the bar went, the words unwrapped..: forever, in one frame)
+	_inside_scroll.custom_minimum_size.y = ceilf(minf(_inside.get_combined_minimum_size().y, area.y * INSIDE_SHARE))
 	size = Vector2.ZERO   # (never smaller than its minimum: so exactly that)
 	var high := size.y + maxf(-_drag, 0.0)   # compact: pulled up, it grows
 	var lower := maxf(_drag, 0.0)            # ..pulled down, it moves down

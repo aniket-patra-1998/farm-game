@@ -51,7 +51,7 @@ world/use_3d=true
 
 [gui]
 
-theme/custom_font="res://fonts/Poppins-Medium.ttf"
+theme/custom_font="res://fonts/BarnSans.ttf"
 
 [input_devices]
 
