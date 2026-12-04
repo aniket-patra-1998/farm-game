@@ -16,6 +16,7 @@ func _ready() -> void:
 	Release.whole = true   # every system tested, whatever the release switches off (docs/V1.md)
 	Season.active = false   # (the same in any month: season tests turn it on)
 	Game.starter_scenery = false   # (an open farm for rule tests; the guided start's tests turn the layout on)
+	BuildTimers.take_time = false   # (buildings built at once for rule tests; the build times' own test turns them on)
 	Balance.remote_on = false   # (the file's numbers, whatever a phone or desktop fetched: Balance.REMOTE)
 	Balance.reload()
 	var tests := 0

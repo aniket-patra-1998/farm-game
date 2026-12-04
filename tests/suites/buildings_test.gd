@@ -659,3 +659,46 @@ func test_381_buildings_are_known_by_their_role_not_their_id() -> void:
 			found.append("%s: %s" % [f.get_file(), m.get_string()])
 	_eq(found, [] as Array[String], "no building is checked by its id in the rules or the interface")
 	_done(g)
+
+
+## Build and upgrade times (owner, 4 Dec; docs/BUILD_TIMES.md): a new home is a frame for its build time and works
+## when done; a size comes after its upgrade time, the home working on meanwhile; one build at a time; an ad takes a
+## share off (capped a build); gems finish it now.
+func test_741_build_and_upgrade_times() -> void:
+	BuildTimers.take_time = true
+	var g := _farm()
+	g.coins = 1000000
+	g.gems = 1000
+	g.add_xp(g.xp_for_level(4))
+	_eq(g.builds.seconds_for("chicken_coop"), 3600, "a level 4 home: an hour (Township's Dairy)")
+	_eq(g.builds.seconds_for("chicken_coop", 1), 7200, "its next size: one band on")
+	_check(g.buy_and_place("chicken_coop", 8, 8), "bought")
+	var coop := g.object_at(g.index_of(8, 8))
+	var uid := int(coop["uid"])
+	_check(g.under_construction(coop) and g.builds.building(coop), "a frame while it is built")
+	_check(not g.buildings.can_buy("chicken_coop").ok() or g.buildings.limit_of("chicken_coop") <= 1
+		or g.buildings.can_buy("chicken_coop").why == BuildingSystem.Why.BUILDER_BUSY, "one build at a time")
+	_eq(g.buildings.can_buy("chicken_coop").why if g.builds.busy() else -1, BuildingSystem.Why.BUILDER_BUSY,
+		"another home waits for the builder")
+	_check(g.builds.cut_by_ad(uid), "an ad takes time off")
+	_eq(g.builds.left(coop), 2700, "a quarter of the hour")
+	_check(g.builds.cut_by_ad(uid) and g.builds.cut_by_ad(uid), "three ads..")
+	_check(not g.builds.cut_by_ad(uid), "..and no more on one build")
+	_skip(g, 900)
+	g.builds.finish_due()
+	_check(not g.under_construction(coop), "built when its time is up")
+	_check(not g.builds.busy(), "the builder is free")
+	_needs_met(g, coop)
+	for m in GameState.basic_parts:
+		g.parts[m] = 50
+	_check(g.land.upgrade_building(uid), "a size paid for")
+	_eq(g.level_of(coop), 1, "it keeps its size while it grows")
+	_check(g.builds.upgrading(coop) and not g.buildings.can_expand(coop).ok(), "and grows one size at a time")
+	var gems := g.builds.gems_to_finish(coop)
+	_eq(gems, 8, "Township's price for two hours left")
+	var had := g.gems
+	_check(g.builds.finish_now(uid), "gems finish it now")
+	_eq(g.level_of(coop), 2, "the size has come")
+	_check(g.gems <= had - gems + 50, "the gems spent")
+	BuildTimers.take_time = false
+	_done(g)

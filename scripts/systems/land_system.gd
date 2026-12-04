@@ -39,13 +39,13 @@ func construction_progress(b: Dictionary) -> float:
 	for m in need:
 		total += int(need[m])
 		given += mini(int(have.get(m, 0)), int(need[m]))
-	return float(given) / total if total > 0 else 0.0
+	return float(given) / total if total > 0 else 1.0   # (none to give: only its build time)
 
 
 ## Puts held materials into a frame. Finishes the building when nothing is missing.
 func add_materials(uid: int) -> int:
 	var b := game.object_by_uid(uid)
-	if b.is_empty() or not game.under_construction(b):
+	if b.is_empty() or not game.under_construction(b) or game.builds.timing(b):
 		return 0
 	var left := construction_needs(b)
 	var added := 0
@@ -60,26 +60,41 @@ func add_materials(uid: int) -> int:
 		game.message.emit(tr("NO_MATERIALS_TO_ADD_YET_THEY"))
 		return 0
 	if construction_needs(b).is_empty():
-		b.erase("construction")
-		b["t"] = game.now()
-		var done_it := game.item_data(b["id"])
-		var how := tr("FINISHED_OPEN_IT_TO_MOVE_ANIMALS") % done_it["name"]
-		if done_it["kind"] == "vehicle":
-			how = tr("BUILT_PICK_IT_IN_THE_TOOLBAR") % done_it["name"]
-		elif done_it.get("special", "") == "garage":
-			how = tr("GARAGE_FINISHED_PARK_VEHICLES_INSIDE_AND")
-		var xp := int(done_it.get("build_xp", 0))
-		if xp > 0:
-			game.add_xp(xp)
-		game.tell({"big": true, "picture": str(b["id"]), "title": tr("MOMENT_BUILT") % str(done_it["name"]),
-			"words": how, "gains": {"xp": xp} if xp > 0 else {}})   # (a frame finished: its card, owner 2 Dec)
-		game.record("build", str(b["id"]))
-		game.building_upgraded.emit(uid, 1)
+		if game.builds.timed(b):   # (a building: now its build time, BuildTimers; a vehicle's chassis is done)
+			game.builds.start_build(b)
+		else:
+			finish_frame(uid)
 	else:
 		game.message.emit(tr("ADDED_MATERIALS_TO_THE") % [added, game.item_data(b["id"])["name"]])
 	game.inventory_changed.emit()
 	game.objects_updated(uid)
 	return added
+
+
+## A frame done (its materials in and its build time over): it works, and says so on its card.
+func finish_frame(uid: int) -> void:
+	var b := game.object_by_uid(uid)
+	if b.is_empty():
+		return
+	b.erase("construction")
+	b["t"] = game.now()
+	var done_it := game.item_data(b["id"])
+	var how := tr("FINISHED_OPEN_IT_TO_MOVE_ANIMALS") % done_it["name"]
+	if done_it["kind"] == "vehicle":
+		how = tr("BUILT_PICK_IT_IN_THE_TOOLBAR") % done_it["name"]
+	elif done_it.get("special", "") == "garage":
+		how = tr("GARAGE_FINISHED_PARK_VEHICLES_INSIDE_AND")
+	elif done_it["kind"] == "crafting":
+		how = tr("BUILT_START_MAKING")
+	var xp := int(done_it.get("build_xp", 0)) if done_it.has("build_materials") else 0   # (a frame's XP, as before)
+	if xp > 0:
+		game.add_xp(xp)
+	game.tell({"big": true, "picture": str(b["id"]), "title": tr("MOMENT_BUILT") % str(done_it["name"]),
+		"words": how, "gains": {"xp": xp} if xp > 0 else {}})   # (a frame finished: its card, owner 2 Dec)
+	if done_it.has("build_materials"):   # (a frame built with materials counts as built, as before; one bought is a buy)
+		game.record("build", str(b["id"]))
+	game.building_upgraded.emit(uid, 1)
+	game.objects_updated(uid)
 
 
 ## Materials for the next expansion, or {} at full size: the size's own, and more for every upgrade the farm
@@ -127,7 +142,8 @@ func can_expand(b: Dictionary) -> bool:
 	return game.buildings.can_expand(b).ok()
 
 
-## Expands a building one size, paying its materials (FarmVille's Big and Huge sizes).
+## Expands a building one size, paying its materials (FarmVille's Big and Huge sizes); the size comes after its
+## upgrade time (BuildTimers).
 func upgrade_building(uid: int) -> bool:
 	var b := game.object_by_uid(uid)
 	if b.is_empty() or not game.is_home(b) or not can_expand(b):
@@ -137,7 +153,18 @@ func upgrade_building(uid: int) -> bool:
 		return false
 	for m in need:
 		game.parts[m] = int(game.parts[m]) - int(need[m])
-	b["level"] = game.level_of(b) + 1
+	game.builds.start_upgrade(b, game.level_of(b) + 1)   # (it grows when its time is up: finish_upgrade)
+	game.inventory_changed.emit()
+	game.objects_updated(uid)
+	return true
+
+
+## A size's upgrade time over (BuildTimers): the building is the size `to`, with its XP and its card.
+func finish_upgrade(uid: int, to: int) -> void:
+	var b := game.object_by_uid(uid)
+	if b.is_empty():
+		return
+	b["level"] = to
 	var xp := upgrade_xp(b)
 	game.add_xp(xp)
 	game.tell({"big": true, "picture": "%s%s%d" % [b["id"], ItemIcons.SIZED, game.level_of(b)],
@@ -145,9 +172,7 @@ func upgrade_building(uid: int) -> bool:
 		"words": tr("NOW_HOLDS") % [game.size_name(b), game.capacity(b)], "gains": {"xp": xp}})
 	game.record("upgrade", str(b["id"]))
 	game.building_upgraded.emit(uid, game.level_of(b))
-	game.inventory_changed.emit()
 	game.objects_updated(uid)
-	return true
 
 
 ## The XP a building's new size (or a crafting building's new star) pays: upgrade.size_xp for each size past

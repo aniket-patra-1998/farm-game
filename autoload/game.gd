@@ -181,6 +181,7 @@ var vip: VipSystem
 var rolls: RollSystem
 var rust: RustSystem
 var wear: WearSystem                # building wear (docs/WEAR.md)
+var builds: BuildTimers             # build and upgrade times (docs/BUILD_TIMES.md)
 var field: FieldSystem
 var strays: StraySystem
 var crafting: CraftingSystem
@@ -264,6 +265,7 @@ func _init() -> void:
 	adjacency = AdjacencySystem.new(self)
 	boosts = HomeBoostSystem.new(self)
 	strays = StraySystem.new(self)
+	builds = BuildTimers.new(self)
 	crafting = CraftingSystem.new(self)
 	homes = HousingSystem.new(self)
 	buildings = BuildingSystem.new(self)
@@ -275,7 +277,7 @@ func _init() -> void:
 	persistence = Persistence.new(self)
 	systems = [field, drops, collectibles, shed, ribbons, land, specials, mystery, daily, storage, bees, links, pigpen,
 		vehicles, strays, crafting, homes, buildings, mastery, player, nurture, raising, finds, feeds, adjacency, boosts,
-		social, collecting, shop, helpers, vip, rust, wear, rolls, goals, farm_pass, limited,
+		social, collecting, shop, helpers, vip, rust, wear, builds, rolls, goals, farm_pass, limited,
 		offers, weather_fx, purchases, edits]
 	StartMarks.mark("made")   # not-ui (the systems made)
 
@@ -318,6 +320,7 @@ func _ready() -> void:
 	# Deferred so the HUD is connected and can show the message.
 	check_rescue.call_deferred()
 	strays.check_strays.call_deferred()
+	builds.finish_due.call_deferred()
 	daily.check_daily_gift.call_deferred()
 	wear.spoil.call_deferred()
 	_show_absence.call_deferred()
@@ -328,6 +331,7 @@ func _ready() -> void:
 	stray_timer.timeout.connect(daily.check_daily_gift)
 	stray_timer.timeout.connect(rust.finish_repairs)   # (a mended vehicle comes back: RustSystem)
 	stray_timer.timeout.connect(wear.finish_repairs)   # (..and a repaired building is like new: WearSystem)
+	stray_timer.timeout.connect(builds.finish_due)   # (..a building built or grown: BuildTimers)
 	add_child(stray_timer)
 	StartMarks.mark("game")   # not-ui (data and the save loaded)
 
@@ -345,6 +349,7 @@ func _caught_up(from: int, to: int) -> void:
 	_show_absence()
 	check_rescue()
 	strays.check_strays()
+	builds.finish_due()
 	daily.check_daily_gift()
 	wear.spoil()
 	objects_updated()

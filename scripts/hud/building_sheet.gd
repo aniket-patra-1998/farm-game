@@ -94,6 +94,7 @@ var _since := 0.0
 var _counting := false
 var _dirty := false   # the farm changed while the sheet was up: refill it this frame
 var _shown := 0.0     # how far it has slid up: 0 below the screen, 1 at rest (UiFx's share)
+var _build_left: Label   # the build row's time left (BuildTimers), set each second
 var _area := Vector2.ZERO   # the screen it was placed on (a turned phone or resized window places it again)
 var _drag := 0.0            # px it is pulled from where it rests: down positive, up negative
 var _press_y := -1.0        # where a drag began (-1: none)
@@ -347,10 +348,13 @@ func _fill_extras(o: Dictionary) -> void:
 	for c in _extras.get_children():
 		_extras.remove_child(c)
 		c.queue_free()
+	_build_left = null
+	if Game.builds.timing(o):   # (being built or grown: the time left, an ad off it, gems to finish now)
+		_extras.add_child(_build_row(o))
 	match _kind:
 		Kind.HOME:   # (its layout and boost lines: details, behind the ⓘ by its name)
 			pass
-		Kind.BUILD:
+		Kind.BUILD when not Game.builds.timing(o):
 			var finish := Game.buildings.can_finish(o)
 			if not finish.ok() and finish.text != "":
 				_extras.add_child(BookPanel.text(finish.text, UiTheme.BODY, BookPanel.SOFT))
@@ -677,6 +681,10 @@ func _refill() -> void:
 ## ring) and the big button, which says what it is waiting for when it can't be pressed. A building that never
 ## pays has neither ring nor button.
 func _clock(o: Dictionary, ready: bool) -> void:
+	if Game.builds.timing(o):
+		if Game.builds.left(o) <= 0 and not Game.builds.waiting(o):
+			Game.builds.finish_due()   # (its time is up while the sheet is open: done now, not at the next check)
+		_build_words(o)
 	if _kind != Kind.HOME:
 		_clock_other(o)
 		return
@@ -778,6 +786,36 @@ func _on_main() -> void:
 			Game.land.add_materials(_uid)
 
 
+## A build's or an upgrade's row (BuildTimers): how long is left (or that it waits for the builder), Watch an ad
+## for a share off, and Finish now for gems.
+func _build_row(o: Dictionary) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
+	_build_left = BookPanel.text("", UiTheme.BODY)
+	_build_left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(_build_left)
+	_build_words(o)
+	var uid := _uid
+	if not Game.builds.waiting(o):
+		if Game.offers.build_shown(uid):
+			var ad := hud.panel_button(tr("BUILD_AD") % roundi(Balance.f("builds.ad_share") * 100.0))
+			ad.pressed.connect(func() -> void: Game.offers.watch_build(uid))
+			row.add_child(ad)
+		var now := UiKit.primary(hud.panel_button(UiTheme.tidy(tr("BUILD_FINISH_NOW")
+			% UiTheme.number(Game.builds.gems_to_finish(o)))))
+		now.disabled = Game.gems < Game.builds.gems_to_finish(o)
+		now.pressed.connect(func() -> void: Game.builds.finish_now(uid))
+		row.add_child(now)
+	return row
+
+
+func _build_words(o: Dictionary) -> void:
+	if _build_left == null or not is_instance_valid(_build_left):
+		return
+	_build_left.text = tr("BUILD_WAITING") if Game.builds.waiting(o) \
+		else UiTheme.tidy(tr("BUILD_LEFT") % FarmGrid.format_duration(Game.builds.left(o)))
+
+
 ## The line with a bar: a home's spaces, a crafting building's slots in use, a site's materials, the Barn's
 ## storage; a building with none of these has no such line.
 func _numbers(o: Dictionary, total: int, cap: int) -> void:
@@ -790,6 +828,7 @@ func _numbers(o: Dictionary, total: int, cap: int) -> void:
 			shown = false   # (its slots say it: its Make page)
 		Kind.BUILD:
 			UiKit.set_bar(_bar, roundi(Game.land.construction_progress(o) * 100.0), 100, tr("SHEET_MATERIALS"))
+			shown = not Game.builds.timing(o)   # (its materials all in: the ring is its build time)
 		Kind.BARN:
 			var held := Game.storage.stored.size()
 			UiKit.set_bar(_bar, held, Game.storage.barn_capacity(),
@@ -832,6 +871,11 @@ func _clock_other(o: Dictionary) -> void:
 				state = ""   # (its empty slots say it)
 			_collect.text = tr("CRAFT_COLLECT_N") % done
 			_collect.visible = done > 0   # (making is a tap on a recipe: the big button only collects)
+		Kind.BUILD when Game.builds.timing(o):   # (its materials in: the ring is its build time)
+			_ring.visible = not Game.builds.waiting(o)
+			_ring.share = Game.builds.share(o)
+			_ring.words = FarmGrid.format_duration(Game.builds.left(o))
+			_collect.visible = false
 		Kind.BUILD:
 			var need: Dictionary = Game.item_data(o["id"]).get("build_materials", {})
 			var have: Dictionary = o.get("construction", {})

@@ -48,17 +48,20 @@ func buy_and_place(item_id: String, row: int, col: int, turn := 0) -> bool:
 		if it.has("build_materials"):
 			obj["construction"] = {} # a frame: finished with materials, like FarmVille
 			game.message.emit(tr("FRAME_PLACED_TAP_IT_TO_ADD") % it["name"])
-		else:
-			game.message.emit(tr("BUILT_OPEN_IT_TO_MOVE_ANIMALS") % it["name"])
 	elif it["kind"] == "vehicle":
 		if it.has("build_materials"):
 			obj["construction"] = {} # the Combine's chassis, finished with Vehicle Parts
 			game.message.emit(tr("CHASSIS_PLACED_TAP_IT_TO_ADD") % it["name"])
 		else:
 			game.message.emit(tr("BOUGHT_PICK_IT_IN_THE_TOOLBAR") % it["name"])
+	var timed := game.builds.timed(obj) and not obj.has("construction")   # (no materials: straight to its build time)
+	if timed:
+		obj["construction"] = {}
 	game.next_uid += 1
 	game.grass_over(item_id, row, col)
 	game.add_object(obj)
+	if timed:
+		game.builds.start_build(obj)
 	game.objects_updated(int(obj["uid"]))   # (only it came: only it, and what stands beside it, is looked at)
 	return true
 

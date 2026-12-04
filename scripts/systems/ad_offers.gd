@@ -12,7 +12,8 @@ extends GameSystem
 ## - double: beside a collected reward (the daily gift, a quest, a collection traded in), its coins and XP again
 ##   (never its items, gems or materials: rare things stay rare);
 ## - fuel: out of fuel, a full tank;
-## - swap (4 Dec): a daily job swapped for another, once the day's free swap is used (or gems: GoalSystem.buy_swap).
+## - swap (4 Dec): a daily job swapped for another, once the day's free swap is used (or gems: GoalSystem.buy_swap);
+## - build (4 Dec): a share of a build's or an upgrade's time off (BuildTimers.cut_by_ad).
 ## A farm with the Farm Pass's premium track gets every reward without the ad (`skips_ads`).
 ## At most Balance ads.rares_per_day rares a day from ads in all, ads.per_day ads, none before ads.min_level.
 ## Rewards are data/ads.json's prizes, given as the Mystery Box gives them. The ad itself is rewarded_ads.gd.
@@ -28,7 +29,8 @@ const SPEED := "speed"     # not-ui (analytics names, and the ads.<kind>_per_day
 const DOUBLE := "double"   # not-ui
 const FUEL := "fuel"       # not-ui
 const SWAP := "swap"       # not-ui (a daily job swapped, after the free swap)
-const KINDS := [SPEED, DOUBLE, FUEL, SWAP]   # the placements with a cap of their own
+const BUILD := "build"     # not-ui (time off a build or an upgrade: BuildTimers)
+const KINDS := [SPEED, DOUBLE, FUEL, SWAP, BUILD]   # the placements with a cap of their own
 const FUEL_ASK_EVERY := 600   # seconds: out of fuel again soon after, it is said in a line, not asked again
 
 static var ads_ready := Callable()   # tests: stands in for the player's loaded()
@@ -315,6 +317,25 @@ func give_fuel() -> void:
 	_done(FUEL, tr("AD_FUEL_GOT"))
 
 
+## Whether an ad may take time off building `uid`'s build or upgrade now.
+func build_shown(uid: int) -> bool:
+	return _can_watch() and _kind_left(BUILD) and game.builds.ad_left(game.object_by_uid(uid))
+
+
+func watch_build(uid: int) -> void:
+	_watch(BUILD, func() -> void: give_build(uid))
+
+
+## A watched build ad: builds.ad_share of the whole time off (BuildTimers).
+func give_build(uid: int) -> void:
+	_roll_day()
+	if watched >= Balance.i("ads.per_day") or not _kind_left(BUILD) or not game.builds.cut_by_ad(uid):
+		return
+	watched += 1
+	kinds[BUILD] = int(kinds.get(BUILD, 0)) + 1
+	_done(BUILD, tr("AD_BUILD_GOT") % roundi(Balance.f("builds.ad_share") * 100.0))
+
+
 ## Whether an ad may swap daily job `i` now.
 func swap_shown(i: int) -> bool:
 	return _can_watch() and _kind_left(SWAP) and game.goals.can_swap(i)
@@ -348,6 +369,8 @@ func _cap(kind: String) -> int:
 			return Balance.i("ads.double_per_day")
 		SWAP:
 			return Balance.i("ads.swap_per_day")
+		BUILD:
+			return Balance.i("ads.build_per_day")
 	return Balance.i("ads.fuel_per_day")
 
 
