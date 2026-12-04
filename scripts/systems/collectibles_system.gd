@@ -131,10 +131,7 @@ func trade_in(coll_id: String) -> bool:
 			"look": (first_item[0] as Dictionary).get("look", []) if not first_item.is_empty() else [],
 			"words": tr("LEVEL_COINS_XP_AND") % [coll["name"], lvl, int(reward["coins"]), int(reward["xp"]), prize],
 			"gains": gains}
-		var double := game.offers.double_action(gains)   # (watch an ad: its coins and XP again)
-		if not double.is_empty():
-			card["action"] = double
-		game.tell(card)
+		game.tell(card)   # (no doubling here: owner, 4 Dec, fewer ads)
 		game.record("trade_collection", coll_id)
 		game.collections_changed.emit()
 		game.queue_save()

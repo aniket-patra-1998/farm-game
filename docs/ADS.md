@@ -13,7 +13,7 @@ Owner, 27 Nov: ads should feel like a choice, not a chore, and the helpers stay 
   - A rescue: crops withered, and an ad revives exactly those plots, from the Barn or the Unwither petal when
     no Unwither is left (before gems). It counts as a rare.
   - Balance `ads`: `rares_per_day` 2 (ladder and rescues together; past it the ladder's top gives a common),
-    `per_day` 15, `ladder` 4, `min_level` 1 (owner, 28 Nov: no level gate). Remote-tunable.
+    `per_day` 10 (owner, 4 Dec; was 15), `ladder` 4, `min_level` 1 (owner, 28 Nov: no level gate). Remote-tunable.
 - **Code.** `AdOffers` (`Game.offers`): caps, the day's count (saved), the reward. `rewarded_ads.gd` (loaded by path on Android only): the ad,
   Android only, through Poing Studios' AdMob plugin v5.1.0 (addons/admob, MIT, core "ads" library only, no
   mediation). It asks Google's consent form (UMP) where the law wants it, then keeps one ad loaded; an offer
@@ -54,11 +54,15 @@ Each has its own day's cap (`ads.<kind>_per_day`) inside `ads.per_day`, and is o
 4. **Speed-up** (`speed`): a button in the bubble of a growing crop or a crafting building ("Watch an ad: 30 minutes
    sooner", `ads.speed_minutes`). On a crop, every growing crop on the farm ripens that much sooner; on a building,
    its running crafts. Never past ripe or done; offered only with `ads.speed_least_left` (10 minutes) or more left.
-5. **Doubling** (`double`): on the daily login board (a second button under Claim), on a finished quest's card and
-   on a collection trade-in's card. The reward's coins and XP come again, never its items, gems or materials, so
+5. **Doubling** (`double`): on the daily login board (a second button under Claim) and on a finished story step's
+   or project's card (owner, 4 Dec: not on the day's or the week's jobs, nor a collection trade-in: fewer ads). The reward's coins and XP come again, never its items, gems or materials, so
    rare things stay rare. The quest card waits for a tap only when the doubling is offered.
 6. **Full tank** (`fuel`): out of fuel, a card offers a full tank (at most once in ten minutes; else the line).
 7. **The Farm Pass skips the ad** (`AdOffers.skips_ads`): with the premium track, every offer gives its reward at
    once (analytics `ad:skip:<kind>`), under the same caps.
+8. **Quest swap** (`swap`, 4 Dec): after the day's free swap, an ad (or gems) swaps a daily job; `ads.swap_per_day`.
+9. **Build time** (`build`, 4 Dec, docs/BUILD_TIMES.md): an ad takes a quarter of a build's or upgrade's time off, 3 a
+   build; `ads.build_per_day`.
+Every ad button wears the clapperboard (`UiKit.ad_mark`, owner's pick A, 4 Dec).
 Left out on purpose: a second Mystery Box spin (the gift ladder already pays boxes); interstitials, banners and
 app-open ads (docs/OPEN_ITEMS.md, before launch).
