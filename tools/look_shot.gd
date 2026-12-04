@@ -121,7 +121,7 @@ func _ready() -> void:
 			["ribbons_panel", hud.show_ribbons], ["inbox_panel", hud.show_inbox],
 			["goals_panel", func() -> void: hud.show_goals(HudGoals.tab_of("daily:0"))],
 			["goals_story", func() -> void: hud.show_goals(0)],
-			["pass_panel", func() -> void: hud.show_goals(HudGoals.PASS_TAB)],
+			["pass_panel", func() -> void: PassPage.open(hud)],
 			["rewards_panel", func() -> void: hud.hub.open("rewards")],
 			["login_panel", func() -> void: hud.login.view()]]:
 		if not (only.is_empty() or only.has(str(p[0]))):

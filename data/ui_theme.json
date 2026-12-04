@@ -1,6 +1,8 @@
 {
   "_doc": "The look of the interface (scripts/ui/ui_theme.gd, ui_kit.gd): every colour and size the HUD and panels use, by name. Layout code asks for names (UiTheme.color(\"coin_bar\")) and never holds a value of its own; a test checks every name the kit asks for is here. Colours are FarmVille's: wood frames, a green coin bar, a teal cash bar, a dark XP bar with a gold star.",
   "colors": {
+    "pass_hill": "#86b94a", "pass_hill_far": "#a9cf6a", "pass_road": "#d8b07a",
+    "pass_wood": "#5c3a1e", "pass_wood_light": "#8a5a32", "pass_gold": "#e0a82a", "pass_gold_light": "#fff0a8", "pass_leaf_colour": "#6a9f35", "pass_stem": "#4f7d28", "pass_petal": "#fff4f8", "pass_heart": "#f2b632", "pass_bud": "#9ccc65", "pass_flake_bit": "#ffffff", "pass_petal_bit": "#f7b7cf", "pass_firefly_bit": "#fff3a0", "pass_drop_bit": "#cfe6ff", "pass_leaf_bit": "#d9622b", "pass_velvet": "#2f3d8e", "pass_velvet_dark": "#1f2a66",
     "paper": "#fbf6ea",
     "frame": "#262d55",
     "frame_line": "#f3c65a",

@@ -724,7 +724,6 @@ func make_daily_jobs() -> void:
 	for i in daily_jobs.size():
 		_take("daily:%d" % i)
 	_gives_by_id = {}
-	game.farm_pass.daily_perk()
 
 
 ## `n` more of today's jobs (premium bought today: its extra task at once), each medium.

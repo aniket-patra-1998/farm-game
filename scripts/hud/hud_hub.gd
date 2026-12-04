@@ -254,7 +254,7 @@ func _me() -> void:
 		cards.add_child(_card(tr("HUB_PASS") % Game.farm_pass.reached(), tr("DOOR_PASS_LEFT") % FarmPass.days_left(),
 			func() -> void:
 				close()
-				hud.show_goals(HudGoals.PASS_TAB)))
+				PassPage.open(hud)))
 	_page.add_child(cards)
 	var grid := GridContainer.new()
 	grid.columns = 3

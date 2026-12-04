@@ -8,6 +8,7 @@ extends GameSystem
 ## Part of the game state: reached as `Game.farm_pass`. Its numbers are data (data/goals.json `pass`).
 
 const DATA_PATH := "res://data/goals.json"
+const HELPERS := ["farmhands", "arborists", "gardeners", "fertilize_alls"]   # not-ui (GameState's own counts)
 
 var month := 0                  # the month the track is for (year * 12 + month - 1; 0: never)
 var points := 0                 # pass points this month
@@ -15,7 +16,6 @@ var claimed_free: Array[int] = []
 var claimed_premium: Array[int] = []
 var premium := false            # the premium track unlocked this month
 var bonus_claimed := 0          # bonus chests opened this month (after the last tier: `bonus`)
-var perk_day := 0               # the last day premium's free Farmhand was given (`perks`)
 var data := {}                  # data/goals.json `pass`
 
 
@@ -31,13 +31,11 @@ func reset() -> void:
 	claimed_premium = []
 	premium = false
 	bonus_claimed = 0
-	perk_day = 0
 
 
 func save_to(d: Dictionary) -> void:
 	d["farm_pass"] = {"month": month, "points": points, "free": claimed_free.duplicate(),
-		"premium_claimed": claimed_premium.duplicate(), "premium": premium, "bonus": bonus_claimed,
-		"perk_day": perk_day}
+		"premium_claimed": claimed_premium.duplicate(), "premium": premium, "bonus": bonus_claimed}
 
 
 func load_from(d: Dictionary) -> void:
@@ -49,7 +47,6 @@ func load_from(d: Dictionary) -> void:
 	points = maxi(0, int(p.get("points", 0)))
 	premium = bool(p.get("premium", false))
 	bonus_claimed = maxi(0, int(p.get("bonus", 0)))
-	perk_day = maxi(0, int(p.get("perk_day", 0)))
 	for t: Variant in p.get("free", []):
 		claimed_free.append(int(t))
 	for t: Variant in p.get("premium_claimed", []):
@@ -136,6 +133,8 @@ func reward_of(t: int, on_premium: bool) -> Dictionary:
 	var steps: Dictionary = data.get("milestones", {})
 	if int(steps.get("every", 0)) > 0 and t % int(steps["every"]) == 0:
 		var r: Variant = steps.get("premium" if on_premium else "free")
+		if typeof(r) == TYPE_ARRAY and not (r as Array).is_empty():   # (one in turn: the rare helpers)
+			r = (r as Array)[(t / int(steps["every"]) - 1) % (r as Array).size()]
 		if typeof(r) == TYPE_DICTIONARY:
 			return (r as Dictionary).duplicate(true)
 	var pattern: Array = data.get("premium" if on_premium else "free", [])
@@ -201,22 +200,9 @@ func claim_bonus() -> Dictionary:
 	return r
 
 
-## Premium's perks this month (data `perks`): one more daily task, and a free Farmhand each day, given the first
-## time the day is seen (a new day's tasks, or premium bought today).
+## Premium's perk this month (data `perks`): one more daily task. (The rare helpers come every 5th tier.)
 func extra_daily_tasks() -> int:
 	return int((data.get("perks", {}) as Dictionary).get("daily_tasks", 0)) if premium and open() else 0
-
-
-func daily_perk() -> void:
-	turn()
-	if not premium or not open() or perk_day == game.day_number():
-		return
-	perk_day = game.day_number()
-	var n := int((data.get("perks", {}) as Dictionary).get("farmhands_a_day", 0))
-	if n > 0:
-		game.farmhands += n
-		game.tell({"title": TranslationServer.translate("PASS_PERK_FARMHAND") % n, "picture": "farmhand"})
-	game.queue_save()
 
 
 ## Tiers waiting to be claimed (the board's badge), and bonus chests.
@@ -237,7 +223,6 @@ func buy_premium() -> bool:
 		return false
 	premium = true
 	game.goals.add_daily_jobs(extra_daily_tasks())   # (today's extra task at once)
-	daily_perk()
 	game.goals_changed.emit()
 	game.queue_save()
 	return true
@@ -262,6 +247,10 @@ func give(r: Dictionary) -> void:
 	if rest.has("unwither"):
 		game.add_unwithers(int(rest["unwither"]))
 		rest.erase("unwither")
+	for helper: String in HELPERS:   # (the rare helpers, a premium milestone's)
+		if rest.has(helper):
+			game.set(helper, int(game.get(helper)) + int(rest[helper]))
+			rest.erase(helper)
 	# An animal as a prize comes as its baby, raised on the farm (owner, 4 Dec: a baby, not the grown animal).
 	var item := str(rest.get("item", ""))
 	if item != "" and str(game.item_data(item).get("kind", "")) == "animal" and Release.on("mystery_young"):

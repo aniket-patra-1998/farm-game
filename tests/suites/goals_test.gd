@@ -611,7 +611,7 @@ func test_683_daily_tiers_weekly_tasks_and_the_farm_pass() -> void:
 
 
 ## The Farm Pass as the owner settled it (4 Dec): 30 tiers of 75 points, a bigger reward every 5th tier, an endless
-## bonus chest after the last, premium's perks (a 5th daily task at once, a free Farmhand each day), and an animal
+## bonus chest after the last, premium's perks (a 5th daily task at once, a rare helper every 5th tier), and an animal
 ## as the grand prize comes as its baby.
 func test_738_the_pass_pace_bonus_perks_and_a_baby_prize() -> void:
 	var g := _farm()
@@ -630,14 +630,15 @@ func test_738_the_pass_pace_bonus_perks_and_a_baby_prize() -> void:
 	_check(not fp.claim_bonus().is_empty() and g.coins > coins, "a chest opens")
 	_eq(fp.bonus_waiting(), 1, "one left")
 	var tasks := g.goals.daily_jobs.size()
-	var hands := g.farmhands
 	g.gems = 1000
 	_check(fp.buy_premium(), "premium bought")
 	_eq(g.goals.daily_jobs.size(), tasks + 1, "a 5th task today, at once")
 	_eq(g.goals.daily_claimed.size(), g.goals.daily_jobs.size(), "and its claim slot")
-	_eq(g.farmhands, hands + 1, "today's free Farmhand")
-	fp.daily_perk()
-	_eq(g.farmhands, hands + 1, "once a day")
+	var hands := g.farmhands
+	fp.points = maxi(fp.points, fp.tier_points() * 5)
+	fp.claim(5, true)
+	_eq(g.farmhands, hands + 1, "premium's 5th tier: a rare helper (a Farmhand)")
+	_check(fp.reward_of(10, true).has("arborists"), "the 10th: the next helper")
 	fp.give({"item": "galaxy_cow"})
 	var baby := func(o: Variant) -> bool:
 		return str(o).contains(NurtureSystem.RARE_BABY) and str(o).contains("galaxy_cow")

@@ -9,6 +9,21 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 
 
 
+
+## The Farm Pass, its own page (4 Dec, branch pass-page; owner's picks)
+- Rules (FarmPass, data/goals.json `pass`): 30 tiers of 75 points; every 5th tier a milestone (free: a mystery
+  box; premium: a rare helper in turn: Farmhand, Arborist, Gardener, Fertilize All, Unwither); after tier 30 a bonus
+  chest every 150 points, no end; premium's perk: one more daily task (at once when bought); an animal grand prize
+  comes as its baby (a Rare Mystery Baby that becomes it). Test 738.
+- The page (PassPage, PassTrack.road, PassFrame): its own panel from the HUD's Pass door, the hub and the quests'
+  chip (the Goals book lost its Pass tab). A stage under the live sky (SkyBand) with hills; the season's card; the
+  premium action or its perks; the grand prize in a velvet case with slow rays; the road with a signpost a tier,
+  premium on a velvet band, free on paper; the bonus chest's bar after the last tier.
+- The living frame (PassFrame): wood with a gold line, all gold on premium; a shine sweeping round it; a vine grown
+  as far as the tiers reached, a flower at each milestone passed, a bud ahead; the season's touch (snow and flakes,
+  petals, fireflies, drops, leaves: Game.season). Reduce motion stops the sweep and the drift.
+- Later (OPEN_ITEMS): a deeper pass that runs itself month after month. Not done here: the HUD door's ring, badge
+  and gold rim, the VIP crown door, the icons in look A.
 ## Accessibility: text size, reduce motion, a cross where it can't go (4 Dec, branch fps-choice)
 - Settings' Text size (Normal, Large, Largest: data/ui_theme.json `text_sizes`): `UiTheme.font` and `text_px` scale
   every text; panels take it when opened, the farm's bars on the next start. Test 735 sweeps every menu and the HUD

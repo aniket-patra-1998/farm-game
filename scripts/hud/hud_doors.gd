@@ -98,7 +98,7 @@ func build(root: Control) -> void:
 	column.add_child(player_card())   # (first, over the doors: the top row has no room left at 1024 wide)
 	_door("daily", "calendar", "DOOR_DAILY", func() -> void: hud.login.view())
 	_door("quests", "star", "DOOR_QUESTS", func() -> void: hud.show_quests())
-	_door("pass", "ribbon", "DOOR_PASS", func() -> void: hud.show_goals(HudGoals.PASS_TAB))
+	_door("pass", "ribbon", "DOOR_PASS", func() -> void: PassPage.open(hud))
 	_door("free", "gem", "DOOR_FREE", func() -> void: Game.offers.watch_gift())
 	if hud.goals.column != null:   # (the guided start's face, under the card)
 		hud.goals.column.position.y += UiTheme.size("goal_face") + UiTheme.size("row_gap")

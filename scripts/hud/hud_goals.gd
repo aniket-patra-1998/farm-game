@@ -11,11 +11,11 @@ const FACES := 3                 # at most this many faces (never in the way)
 const FACE_INSET := 0.18         # the picture inside the ring, as a share of the face
 const RING_INSET := 0.04         # the ring's way in from the face's edge, as a share of the face
 ## The sheet's tabs: which goals each shows (the key's part before ":") and its words.
-const TABS := [["chain", "GOALS_STORY"], ["daily", "GOALS_TODAY"], ["weekly", "GOALS_WEEK"], ["pass", "GOALS_PASS"]]
-const PASS_TAB := 3   # the Farm Pass tab (TABS)
+const TABS := [["chain", "GOALS_STORY"], ["daily", "GOALS_TODAY"], ["weekly", "GOALS_WEEK"]]   # (the pass: PassPage)
 const TIER_WORDS := {"easy": "GOAL_TIER_EASY", "medium": "GOAL_TIER_MEDIUM", "hard": "GOAL_TIER_HARD"}
 const PASS_TILE := 72.0          # a pass tier's reward tile (px)
-const PASS_ICONS := {"box": "gift", "gems": "gem", "coins": "coin", "fertilizer": "fertilizer", "unwither": "unwither"}
+const PASS_ICONS := {"box": "gift", "gems": "gem", "coins": "coin", "fertilizer": "fertilizer", "unwither": "unwither",
+	"farmhands": "farmhand", "arborists": "arborist", "gardeners": "gardener", "fertilize_alls": "fertilizer"}
 const DAILY_ICON := "calendar"
 const PROJECT_ICON := "barn"     # a project with no thing for its reward
 const TILE_LINES := 2   # a task tile's words: up to two lines
@@ -145,9 +145,6 @@ func tabs() -> Array:
 
 ## One tab: its open goals as cards, or a word that there are none yet.
 func build_tab(content: VBoxContainer, kind: String) -> void:
-	if kind == "pass":
-		build_pass(content)
-		return
 	var keys: Array[String] = []
 	for key in Game.goals.open_keys():
 		if key.begins_with(kind + ":") or (kind == "chain" and key.begins_with("project:")):
@@ -172,17 +169,6 @@ func build_tab(content: VBoxContainer, kind: String) -> void:
 static func _to_midnight() -> int:
 	var t := Time.get_time_dict_from_system()
 	return 86400 - (int(t["hour"]) * 3600 + int(t["minute"]) * 60 + int(t["second"]))
-
-
-## The Pass tab (FarmPass, drawn by PassTrack): a closed pass says when it opens.
-func build_pass(content: VBoxContainer) -> void:
-	var fp := Game.farm_pass
-	fp.turn()
-	if not fp.open():
-		content.add_child(BookPanel.info(tr("PASS_LOCKED") % int(fp.data.get("level", 1)), tr("GOALS_NONE_INFO"),
-			UiTheme.BODY, BookPanel.SOFT))
-		return
-	PassTrack.build(content, hud)   # (the hero card and the track: PassTrack)
 
 
 ## A pass tier's face: its reward's picture (an interface icon, or the thing itself) and how many.

@@ -14,72 +14,19 @@ extends RefCounted
 const TILE := 76.0              # a reward's tile (px at the game's scale)
 const GRAND := 1.5              # the last tier's tile, of a tile's width
 const NODE := 34.0              # a tier's number on the road: its disc
-const ROAD := 8.0               # the road's thickness
+const ROAD := 8.0               # the road's half thickness
+const POST := 6.0               # a signpost's post
 const LANE := 92.0              # the lane names' column
-const ROSETTE := 84.0
 const BREATHE := 1.06           # a reward to claim swells to this..
 const BREATHE_TIME := 0.6       # ..and back, every this many seconds each way
 const CLAIMED_FADE := 0.5
 const WAITING_FADE := 0.7
-const PREMIUM_TINT := 0.72      # a premium tile's face: gold, this far toward the paper
+const PREMIUM_TINT := 0.35      # a premium tile's face: gold, this far toward the paper
 
 
-static func build(content: VBoxContainer, hud: FarmHud) -> void:
-	content.add_child(_hero(hud))
-	content.add_child(BookPanel.text(TranslationServer.translate("PASS_HOW"), UiTheme.CAPTION, BookPanel.SOFT))
-	content.add_child(_track(hud))
-
-
-## The hero card: the tier on a rosette, the season, the bar to the next tier, unlock (or unlocked).
-static func _hero(hud: FarmHud) -> Control:
-	var fp := Game.farm_pass
-	var card := PanelContainer.new()
-	card.add_theme_stylebox_override("panel", UiKit.card_box("card_face"))
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", int(UiTheme.size("section_gap")))
-	card.add_child(row)
-	var rosette := Rosette.make(ROSETTE)
-	var number := BookPanel.text(str(fp.reached()), UiTheme.TITLE)
-	number.set_meta(&"title", true)
-	number.add_theme_font_override("font", UiTheme.heavy())
-	number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	number.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	number.size = Vector2(ROSETTE, ROSETTE)
-	rosette.add_child(number)
-	row.add_child(UiKit.centered(rosette))
-	var col := VBoxContainer.new()
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
-	row.add_child(col)
-	var title := BookPanel.text(TranslationServer.translate(str(fp.theme().get("name", "PASS_THEME_HARVEST"))),
-		UiTheme.HEADING)   # (heading size: the panel's own title is its one larger text)
-	title.add_theme_font_override("font", UiTheme.heavy())
-	col.add_child(title)
-	var line := TranslationServer.translate("PASS_HERO_LINE") % [fp.reached(), fp.tiers(), FarmPass.days_left()]
-	col.add_child(BookPanel.text(UiTheme.tidy(line), UiTheme.BODY, BookPanel.SOFT))
-	var bar := UiKit.word_bar()
-	if fp.reached() >= fp.tiers():
-		UiKit.set_bar(bar, 1, 1, TranslationServer.translate("PASS_ALL_TIERS"))
-	else:
-		var into := fp.points % fp.tier_points()
-		var to_next := TranslationServer.translate("PASS_BAR") % [UiTheme.number(into), UiTheme.number(fp.tier_points()),
-			fp.reached() + 1]
-		UiKit.set_bar(bar, into, fp.tier_points(), UiTheme.tidy(to_next))
-	col.add_child(bar)
-	if fp.premium:
-		col.add_child(BookPanel.text(TranslationServer.translate("PASS_PREMIUM_ON"), UiTheme.BODY, BookPanel.GOOD))
-	else:
-		var buy := UiKit.primary(Button.new())
-		buy.text = UiTheme.tidy(TranslationServer.translate("PASS_UNLOCK") % int(fp.data.get("premium_gems", 0)))
-		buy.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		buy.disabled = Game.gems < int(fp.data.get("premium_gems", 0))
-		buy.pressed.connect(func() -> void:
-			if Game.farm_pass.buy_premium():
-				Feedback.moment("level_up_soft")
-				hud.refresh_panels())
-		col.add_child(buy)
-	return card
+## The road with its lanes (the Pass page's middle: PassPage).
+static func road(hud: FarmHud) -> Control:
+	return _track(hud)
 
 
 ## The track: the lanes' names, then a column a tier (premium above the road, the tier on it, free under it).
@@ -103,6 +50,12 @@ static func _track(hud: FarmHud) -> Control:
 	var road := HBoxContainer.new()
 	road.add_theme_constant_override("separation", 0)
 	scroll.add_child(road)
+	road.draw.connect(func() -> void:   # (the lanes' bands under the tiles: velvet for premium, paper for free)
+		var gap := UiTheme.size("hud_gap") * 0.5
+		var pad := gap
+		road.draw_style_box(_band(true), Rect2(0, -pad * 0.5, road.size.x, TILE + pad))
+		var free_top := TILE + gap * 2.0 + NODE + 8.0
+		road.draw_style_box(_band(false), Rect2(0, free_top - pad * 0.5, road.size.x, TILE + pad)))
 	var focus: Control = null
 	for t in range(1, fp.tiers() + 1):
 		var column := _column(t, hud)
@@ -150,22 +103,27 @@ static func _road_piece(t: int, grand: bool) -> Control:
 	var into := clampf(float(fp.points % fp.tier_points()) / fp.tier_points(), 0.0, 1.0) if t == fp.reached() + 1 \
 		else (1.0 if reached else 0.0)
 	var number := str(t)
-	piece.draw.connect(func() -> void:
+	piece.draw.connect(func() -> void:   # (a dirt road, a signpost a tier: wood once reached, grey ahead)
 		var mid := piece.size / 2.0
-		var track := UiTheme.color("track")
-		var fill := UiTheme.color("accent")
-		piece.draw_rect(Rect2(0, mid.y - ROAD / 2.0, piece.size.x, ROAD), track)
-		if reached:
-			piece.draw_rect(Rect2(0, mid.y - ROAD / 2.0, piece.size.x, ROAD), fill)
-		elif into > 0.0:   # (the way to the next tier, as far as its points have come)
-			piece.draw_rect(Rect2(0, mid.y - ROAD / 2.0, mid.x * into, ROAD), fill)
-		piece.draw_circle(mid, NODE / 2.0, UiTheme.color("glow_gold") if reached else UiTheme.color("paper"))
-		piece.draw_arc(mid, NODE / 2.0, 0.0, TAU, 32, UiTheme.color("frame"), 2.0, true)
+		piece.draw_rect(Rect2(0, mid.y - ROAD, piece.size.x, ROAD * 2.0), UiTheme.color("pass_road"))
+		var wood := UiTheme.color("pass_wood_light") if reached else UiTheme.color("tile_locked")
+		piece.draw_rect(Rect2(mid.x - POST / 2.0, mid.y - NODE * 0.1, POST, NODE * 0.6), wood.darkened(0.3))
+		var board := Rect2(mid - Vector2(NODE * 0.75, NODE * 0.5), Vector2(NODE * 1.5, NODE * 0.8))
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = wood
+		sb.border_color = wood.darkened(0.45)
+		sb.set_border_width_all(2)
+		sb.set_corner_radius_all(int(NODE * 0.15))
+		piece.draw_style_box(sb, board)
+		if t == fp.reached() and t < fp.tiers():   # (where the farm stands: a ring round its post)
+			piece.draw_arc(board.get_center(), NODE * 0.95, 0.0, TAU, 40, UiTheme.color("pass_gold_light"), 3.0, true)
+		elif into > 0.0:
+			piece.draw_rect(Rect2(board.position.x, board.end.y + 2.0, board.size.x * into, 3.0), UiTheme.color("accent"))
 		var font := UiTheme.heavy()
 		var px := UiTheme.text_px("font_tab")
 		var w := font.get_string_size(number, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-		piece.draw_string(font, mid + Vector2(-w / 2.0, px * 0.36), number, HORIZONTAL_ALIGNMENT_LEFT, -1, px,
-			UiTheme.color("ink")))
+		piece.draw_string(font, board.get_center() + Vector2(-w / 2.0, px * 0.36), number, HORIZONTAL_ALIGNMENT_LEFT,
+			-1, px, UiTheme.color("ink")))
 	return piece
 
 
@@ -224,3 +182,13 @@ static func _tile(t: int, premium: bool, grand: bool, hud: FarmHud) -> Control:
 				"title": TranslationServer.translate("PASS_TIER") % t, "gains": got})
 			hud.refresh_panels())
 	return b
+
+
+## A lane's band: velvet with a gold edge for premium, paper for free.
+static func _band(premium: bool) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = UiTheme.color("pass_velvet") if premium else Color(UiTheme.color("paper"), 0.9)
+	sb.border_color = UiTheme.color("pass_gold") if premium else UiTheme.color("pass_wood_light")
+	sb.set_border_width_all(3 if premium else 2)
+	sb.set_corner_radius_all(int(UiTheme.size("button_radius")))
+	return sb
