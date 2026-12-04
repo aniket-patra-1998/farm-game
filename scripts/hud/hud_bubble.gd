@@ -75,7 +75,7 @@ func _init(owner: FarmHud) -> void:
 	_things.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
 	for t: Array in [["move", "move", "BUBBLE_MOVE"], ["turn", "turn", "TURN"], ["another", "plus", "ANOTHER"],
 			["store", "barn", "TOOL_STORE"], ["sell", "tag", "TOOL_SELL"], ["clear", "hoe", "BUBBLE_CLEAR"],
-			["speed", "gift", "AD_SPEED"]]:
+			["speed", "ad", "AD_SPEED"]]:
 		var key := str(t[0])
 		var words := tr(str(t[2]))
 		if key == "speed":   # (watch an ad: sooner by ads.speed_minutes, AdOffers)

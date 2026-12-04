@@ -242,6 +242,8 @@ func _show_big(card: Dictionary) -> void:
 	_gains.visible = k > 0
 	var act: Dictionary = card.get("action", {})   # ({words, do}: what the card's button does, Collect else)
 	_collect.text = str(act.get("words", tr("MOMENT_COLLECT")))
+	_collect.icon = UiSvg.of("ad", float(_collect.get_theme_font_size("font_size")) * UiKit.AD_ICON) \
+		if act.get("ad", false) else null
 	_later.visible = not act.is_empty()
 	var later: Dictionary = card.get("later", {})   # ({words, do}: what Later says and does, when not just later)
 	_later.text = str(later.get("words", tr("MOMENT_LATER")))

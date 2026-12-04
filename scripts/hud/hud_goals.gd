@@ -311,7 +311,7 @@ static func swaps(key: String) -> Array[Array]:
 			Game.goals.swap_daily(i)])
 		return out
 	if Game.offers.swap_shown(i):
-		out.append([TranslationServer.translate("GOAL_SWAP_AD"), func() -> void: Game.offers.watch_swap(i)])
+		out.append([TranslationServer.translate("GOAL_SWAP_AD"), func() -> void: Game.offers.watch_swap(i), true])
 	var gems := Balance.i("goals.swap_gems")
 	out.append([UiTheme.tidy(TranslationServer.translate("GOAL_SWAP_GEMS") % UiTheme.number(gems)), func() -> void:
 		if Game.goals.buy_swap(i):
@@ -328,6 +328,8 @@ func _buttons(key: String) -> Array[Button]:
 	if key.begins_with("daily:") and not done:
 		for s: Array in swaps(key):
 			var swap := hud.panel_button(s[0])
+			if s.size() > 2:
+				UiKit.ad_mark(swap)
 			swap.pressed.connect(s[1])
 			out.append(swap)
 	if done:
