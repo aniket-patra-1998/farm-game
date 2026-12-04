@@ -333,7 +333,10 @@ func _sky_tapped() -> void:
 			show_message(tr("SHOWCASE_WEATHER_REAL"))
 		Game.weather_fx.try_weather(Game.weather_override)   # (its spoiling shows at once: WeatherEffects)
 		return
-	show_message("%s · %s" % [tr("SEASON_" + Game.season().to_upper()), tr(Game.weather()["name"])])
+	var words := "%s · %s" % [tr("SEASON_" + Game.season().to_upper()), tr(Game.weather()["name"])]
+	if top.forecast.text != "":   # (the forecast, read here: owner, 4 Dec, no line over the farm)
+		words += "\n" + top.forecast.text
+	show_message(UiTheme.tidy(words))
 
 
 ## Opens the seeds: the Market's Seeds page (FarmVille's way: the Plant tool and a plowed plot both open it).

@@ -22,8 +22,9 @@ var plaque: PanelContainer
 var clock: Label   # the time alone (the season and sky are the icons beside it)
 var season_icon: UiIcon
 var weather_icon: UiIcon
-var forecast: Label   # under the clock: "Rain at 4:00 pm: watered crops pay +10%" (hidden when nothing is due)
+var forecast: Label   # the forecast's words ("Rain at 4:00 pm: watered crops pay +10%"), read on a tap, never shown
 var xp: UiXpBar
+var _forecast_dot: Label   # the dot on the sky icon while there is a forecast
 var _forecast_key := ""   # the forecast last shown (its time, and the crops at risk)
 
 
@@ -82,6 +83,7 @@ func build(root: Control) -> void:
 	clock.add_theme_color_override("font_shadow_color", UiTheme.color("bar_text_shadow"))
 	clock.add_theme_constant_override("shadow_offset_y", 1)
 	sky.add_child(clock)
+	clock.visible = false   # (owner, 4 Dec: fewer numbers on screen; the phone shows the time)
 	# The forecast (our own touch): when rain is due or will stop, so a visit can be planned round it.
 	forecast = Label.new()
 	forecast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -89,8 +91,11 @@ func build(root: Control) -> void:
 	forecast.add_theme_color_override("font_color", UiTheme.color("hud_hint"))
 	forecast.add_theme_color_override("font_shadow_color", UiTheme.color("bar_text_shadow"))
 	forecast.add_theme_constant_override("shadow_offset_y", 1)
-	forecast.visible = false
+	forecast.visible = false   # (never shown as a line: a dot on the sky says there is one, a tap reads it)
 	middle.add_child(forecast)
+	_forecast_dot = UiKit.count_badge(weather_icon)
+	_forecast_dot.text = "!"   # not-ui (a mark)
+	(_forecast_dot.get_parent() as Control).visible = false
 
 	xp = UiKit.xp_bar()
 	xp.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -102,8 +107,9 @@ func build(root: Control) -> void:
 	root.add_child(xp)
 
 
-## The forecast line for what the sky does next (Game.forecast: {name, at, starts}; {} hides it): rain to come
-## says what it is worth, rain falling says when it stops.
+## The forecast for what the sky does next (Game.forecast: {name, at, starts}; {} has none): rain to come says what
+## it is worth, rain falling says when it stops. Owner, 4 Dec (fewer numbers on screen): not a line over the farm but
+## a dot on the sky icon; a tap on the sky reads it (FarmHud._sky_tapped).
 func show_forecast(next: Dictionary) -> void:
 	# Ripe crops the weather will spoil come first: when, and how many (WeatherEffects; owner, 27 Nov).
 	var risk := Game.field.at_risk()
@@ -111,20 +117,18 @@ func show_forecast(next: Dictionary) -> void:
 	if key == _forecast_key:
 		return   # (asked every second; it changes every few hours, or when a crop at risk is picked)
 	_forecast_key = key
+	forecast.text = ""
 	if not risk.is_empty():
-		forecast.visible = true
 		forecast.text = tr("FORECAST_SPOILS") % [int(risk["count"]),
 			DayCycle.clock_text(DayCycle.local_hour(int(risk["at"]), DayCycle.device_bias_minutes()))]
-		return
-	forecast.visible = not next.is_empty()
-	if next.is_empty():
-		return
-	var at := DayCycle.clock_text(DayCycle.local_hour(int(next["at"]), DayCycle.device_bias_minutes()))
-	if next["starts"]:
-		forecast.text = tr("FORECAST_STARTS") % [tr(str(next["name"])), at,
-			roundi(Balance.f("seasons.rain_bonus") * 100.0)]
-	else:
-		forecast.text = tr("FORECAST_ENDS") % [tr(str(next["name"])), at]
+	elif not next.is_empty():
+		var at := DayCycle.clock_text(DayCycle.local_hour(int(next["at"]), DayCycle.device_bias_minutes()))
+		if next["starts"]:
+			forecast.text = tr("FORECAST_STARTS") % [tr(str(next["name"])), at,
+				roundi(Balance.f("seasons.rain_bonus") * 100.0)]
+		else:
+			forecast.text = tr("FORECAST_ENDS") % [tr(str(next["name"])), at]
+	(_forecast_dot.get_parent() as Control).visible = forecast.text != ""
 
 
 ## The farm's name as the player set it (Settings), or "My Farm".

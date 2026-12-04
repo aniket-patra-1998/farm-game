@@ -57,6 +57,7 @@ func player_card() -> Button:
 	under.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	under.add_theme_constant_override("separation", 0)
 	under.add_child(_level)
+	_level.visible = false   # (owner, 4 Dec: the level is the star by the XP bar; said once)
 	_vip = BookPanel.text("", UiTheme.CAPTION, UiTheme.color("accent_text"))
 	_vip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_vip.autowrap_mode = TextServer.AUTOWRAP_OFF
