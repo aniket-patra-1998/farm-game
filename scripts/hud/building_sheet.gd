@@ -798,7 +798,7 @@ func _build_row(o: Dictionary) -> Control:
 	var uid := _uid
 	if not Game.builds.waiting(o):
 		if Game.offers.build_shown(uid):
-			var ad := hud.panel_button(tr("BUILD_AD") % roundi(Balance.f("builds.ad_share") * 100.0))
+			var ad := UiKit.ad_mark(hud.panel_button(tr("BUILD_AD") % roundi(Balance.f("builds.ad_share") * 100.0)))
 			ad.pressed.connect(func() -> void: Game.offers.watch_build(uid))
 			row.add_child(ad)
 		var now := UiKit.primary(hud.panel_button(UiTheme.tidy(tr("BUILD_FINISH_NOW")
