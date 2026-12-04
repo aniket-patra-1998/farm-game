@@ -27,7 +27,7 @@ by reading them in its shader: no script runs for each thing, and nothing can be
 | water | water3d | rings | | moonlit | ices over |
 | leaf, crop, flower | crown3d, painted3d, ... | | sways | | |
 | the shade under a thing | contact3d | | | stronger (`NIGHT_MORE`) | |
-| animal | AnimalBehaviour, data/animal_rigs.json `weather` | turns its tail to it and stands about; in a storm keeps close to home; one with a home goes in at its door from hard rain (`shelter_from`) and comes out after; shakes it off when it stops | | sleeps its family's way | |
+| animal | AnimalBehaviour, data/animal_rigs.json `weather` | turns its tail to it and stands about; in a storm keeps close to home; one with a home goes in at its door from hard rain (`shelter_from`) and comes out after (no shake after: it read as a shiver, owner 4 Dec) | | sleeps its family's way | |
 
 A fountain, a pour and a warm pool's steam are not weather's business: a spray answers only when its settings
 say how (`DecorMotion.SMOKE_THINS`, `EMBERS_DIE`, `STEAM_IN_RAIN`).

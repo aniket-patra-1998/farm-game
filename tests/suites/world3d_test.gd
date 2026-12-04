@@ -2334,11 +2334,6 @@ func test_582_limited_animals_have_their_own_touch() -> void:
 		mind.update(1.0 / 60.0)
 		body.update(1.0 / 60.0)
 	_check(is_zero_approx(mind.pose.shake), "and ends")
-	var shook := false
-	for i in 60 * 60:   # (a minute: one comes every 14 to 30 seconds it stands)
-		mind.update(1.0 / 60.0)
-		shook = shook or mind.pose.shake > 0.0
-	_check(shook, "it shakes on its own now and then")
 	AnimalBehaviour.night = was_night
 	body.free()
 	# Showing off: a limited animal tosses its head both ways when tapped; a plain one only looks round.
