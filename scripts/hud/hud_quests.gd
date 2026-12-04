@@ -122,7 +122,7 @@ func _fill() -> void:
 	var pass_chip := UiKit.chip_button(tr("GOALS_PASS"), false)   # (the pass is its own page: the tier row)
 	pass_chip.pressed.connect(func() -> void:
 		close()
-		hud.show_goals(HudGoals.PASS_TAB))
+		PassPage.open(hud))
 	_tabs.add_child(pass_chip)
 	for c in _list.get_children():
 		_list.remove_child(c)

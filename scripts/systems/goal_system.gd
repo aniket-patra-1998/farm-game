@@ -709,7 +709,8 @@ func make_daily_jobs() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([daily_day, game.level()])
 	var tiers: Array = daily_data.get("tiers", [])
-	for i in (tiers.size() if not tiers.is_empty() else int(daily_data.get("count", 3))):
+	var count := tiers.size() if not tiers.is_empty() else int(daily_data.get("count", 3))
+	for i in count + game.farm_pass.extra_daily_tasks():   # (premium's extra task: FarmPass perks)
 		var tier := str(tiers[i]) if i < tiers.size() else "medium"
 		var scale := float((daily_data.get("tier_scale", {}) as Dictionary).get(tier, 1.0))
 		var job := _pick_job(rng, daily_jobs, scale)
@@ -722,6 +723,25 @@ func make_daily_jobs() -> void:
 	daily_claimed.fill(false)
 	for i in daily_jobs.size():
 		_take("daily:%d" % i)
+	_gives_by_id = {}
+
+
+## `n` more of today's jobs (premium bought today: its extra task at once), each medium.
+func add_daily_jobs(n: int) -> void:
+	if n <= 0 or daily_day != game.day_number():
+		return
+	_gives_by_id = _gives_today()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([daily_day, game.level(), "more", daily_jobs.size()])
+	var scale := float((daily_data.get("tier_scale", {}) as Dictionary).get("medium", 1.0))
+	for k in n:
+		var job := _pick_job(rng, daily_jobs, scale)
+		if job.is_empty():
+			break
+		job["tier"] = "medium"
+		daily_jobs.append(job)
+		daily_claimed.append(false)
+		_take("daily:%d" % (daily_jobs.size() - 1))
 	_gives_by_id = {}
 
 

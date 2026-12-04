@@ -115,7 +115,10 @@
     {"at": 3, "reward": {"coins": 1500, "parts": {"bricks": 3, "nails": 3, "boards": 3}}},
     {"at": 5, "reward": {"coins": 3000, "box": "mystery_box", "gems": 3}},
     {"at": 7, "reward": {"coins": 6000, "gems": 7, "parts": {"bricks": 5, "nails": 5, "boards": 5}}}]},
-  "pass": {"level": 5, "tiers": 30, "tier_points": 100, "story_points": 10, "premium_gems": 250, "grow": 1.3,
+  "pass": {"level": 5, "tiers": 30, "tier_points": 75, "story_points": 10, "premium_gems": 250,
+  "bonus": {"every": 150, "reward": {"coins": 1500, "box": "mystery_box"}, "_doc": "after the last tier, a chest every this many points, with no end (owner, 4 Dec)"},
+  "milestones": {"every": 5, "free": {"box": "mystery_box"}, "premium": [{"farmhands": 1}, {"arborists": 1}, {"gardeners": 1}, {"fertilize_alls": 1}, {"unwither": 2}], "_doc": "every 5th tier but the last gives this in place of its pattern's reward (a clearly bigger step); premium's is one of the rare helpers in turn (owner, 4 Dec)"},
+  "perks": {"daily_tasks": 1, "_doc": "premium this month: one more daily task (owner, 4 Dec; the rare helpers come every 5th tier: milestones)"}, "grow": 1.3,
     "free": [{"coins": 300}, {"parts": {"bricks": 2, "nails": 2, "boards": 2}}, {"fertilizer": 2}, {"coins": 500}, {"gems": 1}],
     "premium": [{"gems": 2}, {"coins": 1000}, {"box": "mystery_box"}, {"parts": {"bricks": 4, "nails": 4, "boards": 4}}, {"unwither": 2}],
     "themes": [

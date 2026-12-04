@@ -1,24 +1,26 @@
 class_name UiIcon
 extends Control
-## The game's icons, drawn in code so they are sharp at any size, in one sticker style (our own look, in the
-## spirit of FarmVille's chunky glossy buttons): every shape has a soft shadow under it, a dark brown outline, a
-## fill that is lighter at the top and deeper at the bottom, and a glossy highlight; details are drawn on top in
-## the same ink. Money (coin, gem, star), the view buttons (eye, speaker, note, zoom in and out, frame all, camera),
-## the tools (arrow, hoe, seeds, basket, fertilizer, move, barn, tag), the menu (market, album, ribbon,
+## The game's icons, drawn in code so they are sharp at any size, in one soft-lit style (the owner's pick "A",
+## Dec 2026): a soft shadow under the whole, each shape rimmed in a darker shade of its own colour, no ink line
+## and no sticker edge (the vector files, tools/make_ui_icons.py, the same). Money (coin, gem, star), the view
+## buttons (eye, speaker, note, zoom in and out, frame all, camera), the tools (arrow, hoe, seeds, basket,
+## fertilizer, move, barn, tag), the menu (market, album, ribbon,
 ## neighbours, gear) and the small marks (plus, cross, lock). Square; it fills the smaller side. A ribbon takes
 ## its colour from `tint` (the tiers: yellow, white, red, blue). `knob` makes a round slider grabber.
 
 const KINDS: Array[String] = ["coin", "gem", "star", "eye", "speaker", "note", "zoom_in", "zoom_out", "fit", "camera",
 	"arrow", "ribbon", "plus", "hoe", "seeds", "basket", "fertilizer", "move", "barn", "tag", "market", "album",
 	"neighbours", "inbox", "gear", "cross", "lock", "ready", "helpers", "farmhand", "arborist", "gardener", "unwither",
-	"fuel", "search", "calendar", "gift"]
+	"fuel", "search", "calendar", "gift", "crown", "ticket"]
 const READY_PINK := Color(1.0, 0.48, 0.72)   # the ready sign's pink (shaders/ready3d.gdshader)
 const STAR_POINTS := 5
 const STAR_INNER := 0.45   # the inner radius of a star, of its outer
 const KNOB_RING := 0.12    # a knob's ring, of its width
 const OUTLINE := 0.075     # the outline's width, of the icon's size
 const ARC_POINTS := 16     # the points along a drawn arc (a sound wave, a shackle)
-const WHITE_EDGE := 2.4    # the white edge round it, against the outline's width
+const RIM := 0.4           # each shape's rim: its own colour this much darker
+const SHADOW_AT := Vector2(0.02, 0.04)   # the soft shadow under the icon, of its size
+const SHADOW := Color(0, 0, 0, 0.22)
 const ROUND := 20          # points on a circle
 const RENDER_INSET := 0.04 # a rendered picture sits this far in from the icon's edge (room for its outline)
 const RENDER_RECHECK := 0.3   # seconds before looking again for a rendered picture still being made
@@ -42,7 +44,7 @@ static var _glow_tex: ImageTexture   # the one soft round image every icon's glo
 var _s := 1.0   # the icon's size this draw
 var _c := Vector2.ZERO
 var _r := 1.0
-var _edge_pass := false   # this draw's first pass: only the white sticker edges (see `_painted`)
+var _edge_pass := false   # this draw's first pass: only the shadows (see `_painted`)
 
 
 static func make(icon_kind: String, px := 0.0, colour := Color(0, 0, 0, 0)) -> UiIcon:
@@ -155,16 +157,20 @@ func _ring(x: float, y: float, rr: float, squash := 1.0) -> PackedVector2Array:
 func _shape(pts: PackedVector2Array, fill: Color, _gloss := true, _shadow := true) -> void:
 	if pts.size() < 3:
 		return
-	# The flat sticker look, as the item pictures (IconStyle): a white edge, a dark outline, a flat fill; no drop
-	# shadow and no gloss (the last two arguments are kept for the callers, and ask for nothing now).
+	# The soft-lit look of the set (tools/make_ui_icons.py): a soft shadow down and right under the whole, each
+	# shape rimmed in a darker shade of its own colour; no ink line, no sticker edge (the last two arguments are
+	# kept for the callers, and ask for nothing now).
 	var w := maxf(1.5, _s * OUTLINE)
 	var closed := pts.duplicate()
 	closed.append(pts[0])
 	if _edge_pass:
-		draw_polyline(closed, Color.WHITE, w * WHITE_EDGE, true)
-		draw_colored_polygon(pts, Color.WHITE)
+		var drop := Transform2D(0.0, Vector2(_s, _s) * SHADOW_AT)
+		draw_set_transform_matrix(drop)
+		draw_polyline(closed, SHADOW, w, true)
+		draw_colored_polygon(pts, SHADOW)
+		draw_set_transform_matrix(Transform2D.IDENTITY)
 		return
-	draw_polyline(closed, UiTheme.color("icon_outline"), w, true)
+	draw_polyline(closed, fill.darkened(RIM), w, true)
 	draw_colored_polygon(pts, fill)
 
 
@@ -172,8 +178,7 @@ func _shape(pts: PackedVector2Array, fill: Color, _gloss := true, _shadow := tru
 ## sound waves, a lock's shackle: without the edge they vanished on the panels' brown).
 func _arc(at: Vector2, radius: float, from: float, to: float, width: float, col: Color) -> void:
 	if _edge_pass:
-		var edge := maxf(1.5, _s * OUTLINE) * (WHITE_EDGE - 1.0)
-		draw_arc(at, radius, from, to, ARC_POINTS, Color.WHITE, width + edge, true)
+		draw_arc(at + Vector2(_s, _s) * SHADOW_AT, radius, from, to, ARC_POINTS, SHADOW, width, true)
 		return
 	draw_arc(at, radius, from, to, ARC_POINTS, col, width, true)
 
@@ -203,8 +208,8 @@ func _draw() -> void:
 	_painted()
 
 
-## Paints the drawn icon in two passes: first every shape's white sticker edge, then the outlines and fills over
-## them, so the white edge rings the whole silhouette and never cuts across a part laid on another (a hat's
+## Paints the drawn icon in two passes: first every shape's shadow, then the rims and fills over them, so the
+## shadow lies under the whole silhouette and never across a part laid on another (a hat's
 ## crown on its brim, a coin's star on its face). Subclasses paint in `_paint`.
 func _painted() -> void:
 	_edge_pass = true

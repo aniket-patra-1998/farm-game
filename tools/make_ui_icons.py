@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """The interface's icons as smooth vector files (our own look): art/icons/ui/<kind>.svg, read by UiSvg and drawn
-crisp at any size. Each icon is a few shapes, each filled with a soft top-lit gradient of its colour, a dark ink
-outline and a white sticker edge round the whole, plus glossy highlights. Run: python3 tools/make_ui_icons.py"""
+crisp at any size. Each icon is a few shapes, each lit from above and rimmed in a darker shade of its own
+colour, on a soft shadow, with glossy highlights (no ink line, no sticker edge). Run: python3 tools/make_ui_icons.py"""
 import colorsys, math, os, re
 
 INK = "#3b2414"
 OUT = os.path.join(os.path.dirname(__file__), "..", "art", "icons", "ui")
 EDGE, LINE = 11.0, 4.5
-FIT, FIT_GROW = 112.0, 1.15   # one visual size for the set: the longest side drawn, of 128; the most one grows (view)
+FIT, FIT_GROW = 112.0, 1.3   # one visual size for the set: the longest side drawn, of 128; the most one grows (view)
 
 
 def shade(hexc, k):
@@ -237,6 +237,18 @@ ICONS = {
                  HI("path", 0.45, d="M26 32 L34 32 L34 44 L26 44 Z")],
     "star": [P("path", "#f6c23a", d=star(64, 68, 58, 28)),
              HI("path", 0.45, d=star(58, 58, 22, 10))],
+    "crown": [P("path", "#f6c23a", d="M18 46 L42 74 L64 30 L86 74 L110 46 L100 98 L28 98 Z"),
+              P("rect", "#e8a417", x=24, y=94, width=80, height=18, rx=6),
+              P("circle", "#e5483b", cx=64, cy=76, r=9), P("circle", "#3d7dd8", cx=42, cy=84, r=6),
+              P("circle", "#3d7dd8", cx=86, cy=84, r=6),
+              P("circle", "#fbe08a", cx=18, cy=44, r=7), P("circle", "#fbe08a", cx=64, cy=26, r=8),
+              P("circle", "#fbe08a", cx=110, cy=44, r=7),
+              HI("path", 0.4, d="M30 98 L98 98 L97 102 L31 102 Z"), HI("ellipse", 0.55, cx=61, cy=73, rx=3, ry=2.5)],
+    "ticket": [P("path", "#f6c23a", d="M14 40 L114 40 L114 56 C106 56 102 60 102 64 C102 68 106 72 114 72 L114 88 "
+                                       "L14 88 L14 72 C22 72 26 68 26 64 C26 60 22 56 14 56 Z", transform="rotate(-14 64 64)"),
+               F("path", "#b8771a", 0.7, ring=2.5, d="M84 44 L84 84", transform="rotate(-14 64 64)"),
+               P("path", "#e5483b", d=star(52, 64, 16, 7), transform="rotate(-14 64 64)"),
+               HI("path", 0.35, d="M20 45 L108 45 L108 50 L20 50 Z", transform="rotate(-14 64 64)")],
     "coin": coin_parts(),
     "gem": gem_parts(),
 }
@@ -326,16 +338,16 @@ def placed(pts, transform):
 
 
 def bounds(parts, line=LINE):
-    """The drawn icon's box on the canvas, its white sticker edge included: (left, top, right, bottom)."""
+    """The drawn icon's box on the canvas, its rim included: (left, top, right, bottom)."""
     xs, ys = [], []
     for part in parts:
         tag, a, col = part[0], part[1], part[2]
         if col is None:   # (a highlight lies on a shape)
             continue
         if tag == "line":
-            pts, pad = outline("path", a), (a["w"] + line + EDGE) / 2
+            pts, pad = outline("path", a), (a["w"] + RIM_W) / 2
         else:
-            pts, pad = placed(outline(tag, a), a.get("transform")), (line + EDGE) / 2
+            pts, pad = placed(outline(tag, a), a.get("transform")), RIM_W / 2
         xs += [x - pad for x, _ in pts] + [x + pad for x, _ in pts]
         ys += [y - pad for _, y in pts] + [y + pad for _, y in pts]
     return min(xs), min(ys), max(xs), max(ys)
@@ -354,48 +366,57 @@ def view(parts, line=LINE):
     return "%.1f %.1f %.1f %.1f" % (cx - side / 2, cy - side / 2, side, side)
 
 
-# The top-lit gradient spans the shape's own height, in its coordinates (userSpaceOnUse): Godot's SVG renderer
+# The lit gradient spans the shape's own height, in its coordinates (userSpaceOnUse): Godot's SVG renderer
 # measures a curved path by its end points only, so a bounding-box gradient on a shape whose ends sit level (a
-# body's dome, a bowl) had no height and drew nothing.
+# body's dome, a bowl) had no height and drew nothing. Light from above: bright top, deep foot.
 def grad(gid, col, top, bottom):
     return ('<linearGradient id="%s" gradientUnits="userSpaceOnUse" x1="0" y1="%.1f" x2="0" y2="%.1f">'
-            '<stop offset="0" stop-color="%s"/><stop offset="0.55" stop-color="%s"/><stop offset="1" stop-color="%s"/>'
-            '</linearGradient>') % (gid, top, bottom, shade(col, 0.12), col, shade(col, -0.12))
+            '<stop offset="0" stop-color="%s"/><stop offset="0.5" stop-color="%s"/><stop offset="1" stop-color="%s"/>'
+            '</linearGradient>') % (gid, top, bottom, shade(col, LIT), col, shade(col, -DEEP))
 
 
 def attrs(a):
     return " ".join('%s="%s"' % (k.replace("_", "-"), v) for k, v in a.items())
 
 
+# The set's look (the owner's pick, "soft lit"): no ink line and no sticker edge; each shape lit from above and
+# rimmed in a darker shade of its own colour, the whole icon set on a soft shadow down and right, a gloss on top.
+LIT, DEEP, RIM, RIM_W = 0.30, 0.26, 0.40, 3.0
+SHADOW, SHADOW_AT = 0.22, (2.5, 5.0)
+GLOSS = '<ellipse cx="48" cy="34" rx="28" ry="11" fill="#ffffff" fill-opacity="0.16" transform="rotate(-24 48 34)"/>'
+
+
 def build(parts, line=LINE):
-    defs, edge, body = [], [], []
+    defs, shadow, body = [], [], []
     for n, part in enumerate(parts):
         tag, a, col = part[0], part[1], part[2]
         if col is None:   # a highlight, or a flat mark (F)
             fill, ring = (part[4], part[5]) if len(part) > 4 else ("#ffffff", 0.0)
+            op = part[3] * (0.55 if fill == INK else 1.0)
             if ring > 0.0:
                 body.append('<%s %s fill="none" stroke="%s" stroke-width="%s" stroke-opacity="%s" stroke-linecap="round" '
-                            'stroke-linejoin="round"/>' % (tag, attrs(a), fill, ring, part[3]))
+                            'stroke-linejoin="round"/>' % (tag, attrs(a), fill, ring, op))
             elif a.get("d", "x"):
-                body.append('<%s %s fill="%s" fill-opacity="%s"/>' % (tag, attrs(a), fill, part[3]))
+                body.append('<%s %s fill="%s" fill-opacity="%s"/>' % (tag, attrs(a), fill, op))
             continue
         if tag == "line":
             w = a["w"]
-            if w < 1:   # facet lines: thin ink only
+            if w < 1:   # facet lines: a thin darker shade
                 body.append('<path d="%s" fill="none" stroke="%s" stroke-width="2.5" stroke-linecap="round" '
-                            'stroke-opacity="0.6"/>' % (a["d"], col))
+                            'stroke-opacity="0.6"/>' % (a["d"], shade(col, -RIM)))
                 continue
             common = 'd="%s" fill="none" stroke-linecap="round" stroke-linejoin="round"' % a["d"]
-            edge.append('<path %s stroke="#ffffff" stroke-width="%.1f"/>' % (common, w + line + EDGE))
-            body.append('<path %s stroke="%s" stroke-width="%.1f"/>' % (common, INK, w + line * 2))
-            body.append('<path %s stroke="%s" stroke-width="%.1f"/>' % (common, col, w))
+            shadow.append('<path %s stroke="#000000" stroke-width="%.1f"/>' % (common, w + RIM_W))
+            body.append('<path %s stroke="%s" stroke-width="%.1f"/>' % (common, shade(col, -RIM), w + RIM_W))
+            body.append('<path %s stroke="%s" stroke-width="%.1f"/>' % (common, shade(col, LIT * 0.5), w - 1.0))
             continue
         gid = "g%d" % n
         defs.append(grad(gid, col, *extent(tag, a)))
-        edge.append('<%s %s fill="#ffffff" stroke="#ffffff" stroke-width="%.1f" stroke-linejoin="round"/>' % (tag, attrs(a), EDGE + line))
-        body.append('<%s %s fill="url(#%s)" stroke="%s" stroke-width="%.1f" stroke-linejoin="round"/>' % (tag, attrs(a), gid, INK, line))
+        shadow.append('<%s %s fill="#000000" stroke="#000000" stroke-width="%.1f" stroke-linejoin="round"/>' % (tag, attrs(a), RIM_W + 2))
+        body.append('<%s %s fill="url(#%s)" stroke="%s" stroke-width="%.1f" stroke-linejoin="round"/>' % (tag, attrs(a), gid, shade(col, -RIM), RIM_W))
+    under = '<g transform="translate(%.1f %.1f)" opacity="%s">%s</g>' % (SHADOW_AT[0], SHADOW_AT[1], SHADOW, "".join(shadow))
     return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="%s" width="128" height="128">'
-            '<defs>%s</defs>%s%s</svg>\n') % (view(parts, line), "".join(defs), "".join(edge), "".join(body))
+            '<defs>%s</defs>%s%s%s</svg>\n') % (view(parts, line), "".join(defs), under, "".join(body), GLOSS)
 
 
 def main():
