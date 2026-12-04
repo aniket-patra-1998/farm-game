@@ -298,16 +298,38 @@ static func _reward_bit(picture: Control, words: String) -> HBoxContainer:
 	return bit
 
 
-## A goal's buttons: Swap on a daily job not done (once a day), Collect on a done goal.
+## A daily job's swap buttons ([words, do]): the day's free swap; after it an ad (while one is left today) and
+## gems (owner, 4 Dec: swappable with an ad or gems).
+static func swaps(key: String) -> Array[Array]:
+	var i := int(key.split(":")[1])
+	var out: Array[Array] = []
+	if not Game.goals.can_swap(i):
+		return out
+	if Game.goals.free_swap():
+		out.append([TranslationServer.translate("GOAL_SWAP"), func() -> void:
+			Feedback.moment("tap")
+			Game.goals.swap_daily(i)])
+		return out
+	if Game.offers.swap_shown(i):
+		out.append([TranslationServer.translate("GOAL_SWAP_AD"), func() -> void: Game.offers.watch_swap(i)])
+	var gems := Balance.i("goals.swap_gems")
+	out.append([UiTheme.tidy(TranslationServer.translate("GOAL_SWAP_GEMS") % UiTheme.number(gems)), func() -> void:
+		if Game.goals.buy_swap(i):
+			Feedback.moment("tap")
+		else:
+			Game.message.emit(TranslationServer.translate("NOT_ENOUGH_GEMS"))])
+	return out
+
+
+## A goal's buttons: Swap on a daily job not done (free once a day, then an ad or gems), Collect on a done goal.
 func _buttons(key: String) -> Array[Button]:
 	var out: Array[Button] = []
 	var done := Game.goals.is_done(key)
-	if key.begins_with("daily:") and not done and Game.goals.daily_swaps < int(Game.goals.daily_data.get("swap", 0)):
-		var swap := hud.panel_button(tr("GOAL_SWAP"))
-		swap.pressed.connect(func() -> void:
-			Feedback.moment("tap")
-			Game.goals.swap_daily(int(key.split(":")[1])))
-		out.append(swap)
+	if key.begins_with("daily:") and not done:
+		for s: Array in swaps(key):
+			var swap := hud.panel_button(s[0])
+			swap.pressed.connect(s[1])
+			out.append(swap)
 	if done:
 		var claim := hud.panel_button(tr("GOAL_COLLECT"))
 		claim.name = "Collect"   # not-ui (a node's name)

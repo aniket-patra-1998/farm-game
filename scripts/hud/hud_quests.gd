@@ -227,10 +227,9 @@ func row(key: String, wide: float) -> Control:
 	else:
 		b.disabled = true
 	h.add_child(b)
-	if key.begins_with("daily:") and not done and Game.goals.daily_swaps < int(Game.goals.daily_data.get("swap", 0)):
-		var swap := UiKit.quiet_button(tr("GOAL_SWAP"), BookPanel.font_px(UiTheme.CAPTION))
-		swap.pressed.connect(func() -> void:
-			Feedback.moment("tap")
-			Game.goals.swap_daily(int(key.split(":")[1])))
-		h.add_child(swap)
+	if key.begins_with("daily:") and not done:
+		for s: Array in HudGoals.swaps(key):
+			var swap := UiKit.quiet_button(s[0], BookPanel.font_px(UiTheme.CAPTION))
+			swap.pressed.connect(s[1])
+			h.add_child(swap)
 	return line

@@ -158,7 +158,27 @@ func test_462_todays_jobs_are_the_days_own_and_only_what_the_farm_can_do() -> vo
 	_eq(seen.size(), 3, "three different jobs")
 	_check(g.goals.swap_daily(1), "a job swaps")
 	_check(g.goals.daily_jobs[1] != jobs[1], "for another")
-	_check(not g.goals.swap_daily(2), "once a day")
+	_check(not g.goals.swap_daily(2), "free once a day")
+	_done(g)
+
+
+## After the day's free swap a daily job swaps for an ad or gems (owner, 4 Dec), each time for a new job.
+func test_739_more_swaps_for_an_ad_or_gems() -> void:
+	var g := _farm()
+	g.xp = g.xp_for_level(12)
+	g.goals.daily_day = 0
+	g.goals.refresh()
+	_check(g.goals.swap_daily(0), "the free swap")
+	_check(not g.goals.free_swap(), "used")
+	var gems := Balance.i("goals.swap_gems")
+	g.gems = gems
+	var before: Dictionary = g.goals.daily_jobs[0].duplicate()
+	_check(g.goals.buy_swap(0), "a swap for gems")
+	_eq(g.gems, 0, "the gems spent")
+	_check(not g.goals.buy_swap(0), "none without the gems")
+	var after: Dictionary = g.goals.daily_jobs[0].duplicate()
+	_check(g.goals.swap_daily(0, true), "a paid swap (an ad's)")
+	_check(before != after or after != g.goals.daily_jobs[0], "each swap a new draw")
 	_done(g)
 
 

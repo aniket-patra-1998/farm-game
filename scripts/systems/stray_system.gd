@@ -3,8 +3,8 @@ extends GameSystem
 ## Strays and lost animals that wander onto the farm to be adopted.
 ## Part of the game state: reached as `Game.strays`; shared state is on `game`.
 
-
 const WEEK := 7 * 86400
+const OWNED_WEIGHT := 2.0   # an animal already on the farm: this much likelier to wander in
 
 var next_stray_at := 0             # when the next stray may turn up
 var arrived: Array[int] = []       # when each stray of the last week turned up (the weekly cap counts these)
@@ -77,7 +77,8 @@ func showcase() -> void:
 		_spawn_stray()
 
 
-## Picks an animal near the player's level (cheaper ones more often) and an open grass tile.
+## Picks an animal the player has unlocked and could buy with coins (cheaper ones, and kinds he keeps, more often;
+## never a limited-time or gem animal: owner, 4 Dec), or a lost one, and an open grass tile.
 func _spawn_stray() -> bool:
 	if not Release.on("strays"):
 		return false
@@ -95,8 +96,11 @@ func _spawn_stray() -> bool:
 		elif it.get("lost", false):
 			# FarmVille's lost animals (Pink Cow, Black Sheep, Ugly Duckling...): never sold, only adopted.
 			w = Balance.f("strays.lost_weight")
-		elif int(it["unlock_level"]) <= game.level() + 2 and not it.has("gem_cost"):
-			w = 1.0 / maxf(1.0, float(it["cost"]) / 100.0)
+		elif it.get("limited", false) or it.has("gem_cost"):
+			continue   # (owner, 4 Dec: a limited-time or gem animal never wanders in; only coin animals do)
+		elif int(it["unlock_level"]) <= game.level():
+			# Only an animal the player has unlocked, at coin price; one he keeps already comes more often.
+			w = 1.0 / maxf(1.0, float(it["cost"]) / 100.0) * (OWNED_WEIGHT if _owns(id) else 1.0)
 		if w > 0.0:
 			choices.append(id)
 			weights.append(w)
