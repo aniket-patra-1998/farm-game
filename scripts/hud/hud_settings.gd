@@ -16,7 +16,8 @@ const QUALITY_EFFECTS := {"low": "GRAPHICS_LOW_EFFECT", "mid": "GRAPHICS_MID_EFF
 	"ultra": "GRAPHICS_ULTRA_EFFECT"}
 const ADMOB_LICENCE := "res://addons/admob/LICENSE"   # exported by the include_filter too   # not-ui
 const BILLING_LICENCE := "res://addons/GodotGooglePlayBilling/LICENSE"   # exported by the include_filter   # not-ui
-const FONT_LICENCE := "res://fonts/OFL.txt"   # exported by the presets' include_filter   # not-ui
+# The fonts' licences, exported by the presets' include_filter.
+const FONT_LICENCES := {"Titan One": "res://fonts/OFL-TitanOne.txt", "Baloo 2": "res://fonts/OFL-Baloo2.txt"}   # not-ui
 
 var hud: FarmHud
 
@@ -168,7 +169,7 @@ func debug_card() -> PanelContainer:
 
 
 ## About: the notices the game's parts ask to be shown (Godot's licence and its third-party parts, the
-## Poppins font's OFL). The sounds are CC0 or made here (art/sound/SOURCES.md): they ask for none.
+## fonts' OFL: Titan One, Baloo 2). The sounds are CC0 or made here (art/sound/SOURCES.md): they ask for none.
 func about_card() -> PanelContainer:
 	var inner := BookPanel.card()
 	inner.add_child(BookPanel.heading(tr("SETTINGS_ABOUT")))
@@ -232,7 +233,8 @@ static func licences() -> Array:
 				lines.append("© " + holder)   # not-ui (a copyright line)
 			lines.append(str(texts.get(part["license"], part["license"])))
 		out.append([str(component["name"]), "\n".join(lines)])
-	out.append(["Poppins", FileAccess.get_file_as_string(FONT_LICENCE)])   # not-ui (a name)
+	for font_name: String in FONT_LICENCES:   # (the fonts, as tools/make_fonts.py changed them: Barn Sans, Barn Numbers)
+		out.append([font_name, FileAccess.get_file_as_string(FONT_LICENCES[font_name])])
 	out.append(["AdMob plugin (Poing Studios)", FileAccess.get_file_as_string(ADMOB_LICENCE)])   # not-ui (a name)
 	out.append(["Google Play Billing plugin (Godot)", FileAccess.get_file_as_string(BILLING_LICENCE)])   # not-ui
 	out.append(["In-app Review plugin (Cengiz)", "MIT License. Copyright (c) 2024-present Cengiz."])   # not-ui

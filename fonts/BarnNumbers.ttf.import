@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://r4fojuyofs1n"
-path="res://.godot/imported/Poppins-Regular.ttf-46fad9b0d41334d0bb38b87586f32662.fontdata"
+uid="uid://cph1x18q44anr"
+path="res://.godot/imported/BarnNumbers.ttf-c02bdcdb83d63dea670f7317483d90c3.fontdata"
 
 [deps]
 
-source_file="res://fonts/Poppins-Regular.ttf"
-dest_files=["res://.godot/imported/Poppins-Regular.ttf-46fad9b0d41334d0bb38b87586f32662.fontdata"]
+source_file="res://fonts/BarnNumbers.ttf"
+dest_files=["res://.godot/imported/BarnNumbers.ttf-c02bdcdb83d63dea670f7317483d90c3.fontdata"]
 
 [params]
 

@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://dt88nttpmp2ww"
-path="res://.godot/imported/Poppins-BoldTab.ttf-ecd0deaf5e4d1236451d56302e9954d6.fontdata"
+uid="uid://ca08k1nku26o6"
+path="res://.godot/imported/BarnSans.ttf-7ae1bfe2270213167311d6e85a7eb633.fontdata"
 
 [deps]
 
-source_file="res://fonts/Poppins-BoldTab.ttf"
-dest_files=["res://.godot/imported/Poppins-BoldTab.ttf-ecd0deaf5e4d1236451d56302e9954d6.fontdata"]
+source_file="res://fonts/BarnSans.ttf"
+dest_files=["res://.godot/imported/BarnSans.ttf-7ae1bfe2270213167311d6e85a7eb633.fontdata"]
 
 [params]
 

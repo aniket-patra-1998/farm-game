@@ -1455,19 +1455,20 @@ func test_583_a_young_farm_sees_its_seeds_and_short_panels() -> void:
 func test_627_settings_show_the_licences_their_parts_ask_for() -> void:
 	var parts := HudSettings.licences()
 	var names: Array = parts.map(func(p: Array) -> String: return str(p[0]))
-	_check(names.has("Godot Engine") and names.has("Poppins"), "Godot's licence and the font's are shown")
+	_check(names.has("Godot Engine") and names.has("Titan One") and names.has("Baloo 2"),
+		"Godot's licence and the fonts' are shown")
 	_check(parts.size() > 5, "with every third-party part Godot lists")
 	for p: Array in parts:
 		_check(str(p[1]).length() > 20, "%s has its notice" % p[0])
-	_check(FileAccess.get_file_as_string(HudSettings.FONT_LICENCE).contains("SIL OPEN FONT LICENSE"),
-		"the font's licence is the OFL")
+	for path: String in HudSettings.FONT_LICENCES.values():
+		_check(FileAccess.get_file_as_string(path).contains("SIL OPEN FONT LICENSE"), "%s is the OFL" % path)
 	var presets := ConfigFile.new()
 	presets.load("res://export_presets.cfg")
 	for section: String in presets.get_sections():
 		if section.ends_with(".options") or not presets.has_section_key(section, "include_filter"):
 			continue
-		_check(str(presets.get_value(section, "include_filter")).contains(HudSettings.FONT_LICENCE.trim_prefix("res://")),
-			"%s ships the font's licence" % section)
+		_check(str(presets.get_value(section, "include_filter")).contains("fonts/OFL-*.txt"),
+			"%s ships the fonts' licences" % section)
 
 
 func test_671_settings_offer_the_ad_privacy_choices_where_the_law_asks() -> void:

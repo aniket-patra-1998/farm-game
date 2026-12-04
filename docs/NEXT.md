@@ -1,6 +1,15 @@
 # Where work stands (handoff between sessions)
 
-Newest first. Do not read this file whole: `grep -n "^## " docs/NEXT.md`, then read the section for the area you
+Newest first. Do not read this file whole: `grep -n "^## The game's font: pick D (4 Dec, branch font-d; owner)
+- Titan One for titles, buttons and numbers (Barn Numbers: its digits one width); Baloo 2 for words (Barn Sans:
+  SemiBold, Latin only, drawn 1.15 larger, its line cut to the Latin letters'). tools/make_fonts.py makes both
+  from Google Fonts' files; Poppins is gone (licences: fonts/OFL-*.txt, shown in Settings, About). Every text in
+  the game follows: the project font, UiTheme.BOLD/HEAVY, the VIP badge (barns re-exported), store art.
+- The new metrics found a layout loop: a home sheet's animals in two wrapping rows whose scroll bar came and
+  went (each changing the width, so the height, so the bar) froze the game in one frame; that scroll now has no
+  bar (dragged), BuildingSheet's heights whole pixels.
+
+## " docs/NEXT.md`, then read the section for the area you
 touch. Ending a session, add a section at the top, ten lines at most: what exists now and where, the test
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).

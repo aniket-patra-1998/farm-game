@@ -53,7 +53,7 @@ tiers, the Market under the sky, coin and gem 3). It grew from the paper look of
 ## Decisions (agreed)
 - Neighbour bar: no neighbours yet, so the bottom strip stays a placeholder (a quick bar of tools, our own touch).
 - Currency: coins and gems. Gems get FarmVille's Farm Cash treatment (a bar with a "+").
-- Font: Poppins (project setting `theme/custom_font`).
+- Font (owner's pick D, 4 Dec): Barn Sans (Baloo 2, tools/make_fonts.py) for words, the project setting `theme/custom_font`; Titan One for titles, buttons and (digits one width, Barn Numbers) numbers.
 - Icons: drawn in code (coin, gem, star, eye, speaker, note, magnifier, camera, arrow, ribbon), sharp at any size.
 - Orientation: landscape only for now. Portrait is an open item (see docs/OPEN_ITEMS.md).
 

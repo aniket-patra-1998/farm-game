@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://dsn1jyod3qwi1"
-path="res://.godot/imported/Poppins-Bold.ttf-e1937fa2f1fc7ec3ccf23981ea6b4316.fontdata"
+uid="uid://b2uvnmfxnar7b"
+path="res://.godot/imported/TitanOne-Regular.ttf-23b922d344d65274cc32a6c8f5e16275.fontdata"
 
 [deps]
 
-source_file="res://fonts/Poppins-Bold.ttf"
-dest_files=["res://.godot/imported/Poppins-Bold.ttf-e1937fa2f1fc7ec3ccf23981ea6b4316.fontdata"]
+source_file="res://fonts/TitanOne-Regular.ttf"
+dest_files=["res://.godot/imported/TitanOne-Regular.ttf-23b922d344d65274cc32a6c8f5e16275.fontdata"]
 
 [params]
 

@@ -38,7 +38,7 @@ SHOTS = [
 
 
 def font(size, weight="Bold"):
-    return ImageFont.truetype(os.path.join(FONTS, "Poppins-%s.ttf" % weight), size)
+    return ImageFont.truetype(os.path.join(FONTS, "TitanOne-Regular.ttf" if weight == "Bold" else "BarnSans.ttf"), size)
 
 
 def rounded(picture, radius):
