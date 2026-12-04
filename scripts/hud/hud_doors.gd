@@ -2,19 +2,25 @@ class_name HudDoors
 extends RefCounted
 ## The player's card and the feature doors (owner's pick A, 2 Dec, after Township and Gardenscapes): at the top
 ## left, under the money, the farmer's picture, level and VIP on one card (a tap opens the farm hub); under it
-## doors, each with its count or timer: the daily gift, the quests, the Farm Pass and a free gift (while an ad
-## can be watched). While the guided start runs, its own goal face stands there instead (one thing at a time).
+## doors, each with its count or timer: the daily gift, the quests, the Farm Pass (a ring: how far into its next
+## tier, gold once premium), VIP (a crown, while VIP runs) and a free gift (while an ad can be watched). While the
+## guided start runs, its own goal face stands there instead (one thing at a time).
 
 const REFRESH := 1.0   # seconds between looks at the counts and timers
 const PORTRAIT := 0.9  # the picture on the card, as a share of a goal face
+const RING_WIDTH := 4.0  # the Pass door's progress ring
+const RING_POINTS := 48
 
 var hud: FarmHud
 var card: Button
 var column: VBoxContainer
-var doors := {}        # door key -> its button ("daily", "quests", "pass", "free")
+var doors := {}        # door key -> its button ("daily", "quests", "pass", "vip", "free")
 var _badges := {}      # door key -> its count badge (a Label inside a dot)
 var _timers := {}      # door key -> its timer words
 var _vip: Label
+var _ring: Control           # the Pass door's progress ring
+var _ring_share := 0.0
+var _ring_gold := false
 var _level: Label
 var _face_at: HBoxContainer   # the card's row (its first child the framed face, made again when it changes)
 var _face_key := ""
@@ -98,7 +104,9 @@ func build(root: Control) -> void:
 	column.add_child(player_card())   # (first, over the doors: the top row has no room left at 1024 wide)
 	_door("daily", "calendar", "DOOR_DAILY", func() -> void: hud.login.view())
 	_door("quests", "star", "DOOR_QUESTS", func() -> void: hud.show_quests())
-	_door("pass", "ribbon", "DOOR_PASS", func() -> void: PassPage.open(hud))
+	_door("pass", "ticket", "DOOR_PASS", func() -> void: PassPage.open(hud))
+	_pass_ring()
+	_door("vip", "crown", "DOOR_VIP", func() -> void: hud.show_hub("rewards"))
 	_door("free", "gem", "DOOR_FREE", func() -> void: Game.offers.watch_gift())
 	if hud.goals.column != null:   # (the guided start's face, under the card)
 		hud.goals.column.position.y += UiTheme.size("goal_face") + UiTheme.size("row_gap")
@@ -156,10 +164,35 @@ func refresh() -> void:
 		else "")
 	if pass_on:
 		(_timers["pass"] as Label).text = UiTheme.tidy(tr("DOOR_PASS_LEFT") % FarmPass.days_left())
+	if pass_on:
+		_ring_share = Game.farm_pass.share()
+		_ring_gold = Game.farm_pass.premium
+		_ring.queue_redraw()
+	_show("vip", Game.vip.is_on(), "")
+	if Game.vip.is_on():
+		(_timers["vip"] as Label).text = UiTheme.tidy(tr("PLAYER_VIP") % Game.vip.level()) if Game.vip.level() > 0 \
+			else tr("DOOR_VIP")
 	_show("free", Game.offers.gift_shown(), "")
 	if guided:   # (the card stays while the guided start runs; the doors wait, its goal face stands under the card)
 		for key: String in doors:
 			(doors[key] as Control).get_parent().visible = false
+
+
+## The Pass door's ring: how far into the next tier, round the button; its rim gold once the premium lane is on.
+func _pass_ring() -> void:
+	_ring = Control.new()
+	_ring.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ring.draw.connect(func() -> void:
+		var c := _ring.size / 2.0
+		var r := minf(c.x, c.y) + RING_WIDTH * 0.5
+		_ring.draw_arc(c, r, 0.0, TAU, RING_POINTS, UiTheme.color("pass_gold") if _ring_gold
+			else UiTheme.color("pass_wood"), RING_WIDTH * (1.4 if _ring_gold else 1.0), true)
+		if _ring_share > 0.0:
+			_ring.draw_arc(c, r, -PI / 2.0, -PI / 2.0 + TAU * _ring_share, RING_POINTS,
+				UiTheme.color("pass_gold_light") if _ring_gold else UiTheme.color("pass_leaf_colour"), RING_WIDTH, true))
+	(doors["pass"] as Control).add_child(_ring)
+	(doors["pass"] as Control).move_child(_ring, 0)
 
 
 func _show(key: String, on: bool, badge: String) -> void:

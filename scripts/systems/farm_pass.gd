@@ -184,6 +184,14 @@ func bonus_progress() -> int:
 	return posmod(past, every) if every > 0 and past >= 0 else 0
 
 
+## How far into the next tier (or, past the last, the next bonus chest): 0..1, the HUD door's ring.
+func share() -> float:
+	if reached() < tiers():
+		return float(points % tier_points()) / tier_points()
+	var every := int((data.get("bonus", {}) as Dictionary).get("every", 0))
+	return float(bonus_progress()) / every if every > 0 else 1.0
+
+
 func bonus_reward() -> Dictionary:
 	return ((data.get("bonus", {}) as Dictionary).get("reward", {}) as Dictionary).duplicate(true)
 
