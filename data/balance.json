@@ -1152,6 +1152,7 @@
   }
  },
  "goals": {
+  "swap_gems": {"v": 5, "note": "gems for one more swap of a daily job, after the day's free swap (owner, 4 Dec: an ad or gems)"},
   "coins_grow": {
    "v": 0.25,
    "note": "a daily or weekly job's coins grow by this share a level past the first (level 15: x4.5), so they stay a few per cent of a day's farming (owner, 2 Dec)"
@@ -1241,6 +1242,7 @@
   "speed_per_day": {"v": 6, "note": "speed-up ads a day (inside per_day)"},
   "double_per_day": {"v": 5, "note": "doubling ads a day: a collected reward's coins and XP again (inside per_day)"},
   "fuel_per_day": {"v": 2, "note": "full-tank ads a day, offered when out of fuel (inside per_day)"},
+  "swap_per_day": {"v": 3, "note": "ads a day that swap a daily job, after the day's free swap (owner, 4 Dec; inside per_day)"},
   "rares_per_day": {
    "v": 2,
    "note": "rare rewards a day from ads, ladder and rescues together (owner, 27 Nov: helpers stay scarce)"

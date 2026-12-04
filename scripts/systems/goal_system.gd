@@ -745,12 +745,30 @@ func add_daily_jobs(n: int) -> void:
 	_gives_by_id = {}
 
 
-## Swaps today's job `i` for another, once a day (daily.swap). Returns whether it was swapped.
-func swap_daily(i: int) -> bool:
-	if i < 0 or i >= daily_jobs.size() or daily_claimed[i] or daily_swaps >= int(daily_data.get("swap", 1)):
+## Whether today's job `i` can be swapped at all (not done, not claimed).
+func can_swap(i: int) -> bool:
+	return i >= 0 and i < daily_jobs.size() and not daily_claimed[i] and not is_done("daily:%d" % i)
+
+
+## Whether today's free swap is still there (daily.swap a day); after it a swap costs an ad or gems (owner, 4 Dec).
+func free_swap() -> bool:
+	return daily_swaps < int(daily_data.get("swap", 1))
+
+
+## Swaps today's job `i` with gems (Balance goals.swap_gems), once the free swap is used.
+func buy_swap(i: int) -> bool:
+	if not can_swap(i) or not game.spend_gems(Balance.i("goals.swap_gems")):
+		return false
+	return swap_daily(i, true)
+
+
+## Swaps today's job `i` for another: the day's free swap, or one paid for (`paid`: an ad or gems). Returns
+## whether it was swapped.
+func swap_daily(i: int, paid := false) -> bool:
+	if not can_swap(i) or (not paid and not free_swap()):
 		return false
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([daily_day, game.level(), "swap", i])
+	rng.seed = hash([daily_day, game.level(), "swap", i, daily_swaps])
 	_gives_by_id = _gives_today()
 	var tier := str(daily_jobs[i].get("tier", "medium"))
 	var job := _pick_job(rng, daily_jobs, float((daily_data.get("tier_scale", {}) as Dictionary).get(tier, 1.0)))

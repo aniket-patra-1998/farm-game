@@ -11,7 +11,8 @@ extends GameSystem
 ##   off that building's running crafts (offered while ads.speed_least_left or more is left);
 ## - double: beside a collected reward (the daily gift, a quest, a collection traded in), its coins and XP again
 ##   (never its items, gems or materials: rare things stay rare);
-## - fuel: out of fuel, a full tank.
+## - fuel: out of fuel, a full tank;
+## - swap (4 Dec): a daily job swapped for another, once the day's free swap is used (or gems: GoalSystem.buy_swap).
 ## A farm with the Farm Pass's premium track gets every reward without the ad (`skips_ads`).
 ## At most Balance ads.rares_per_day rares a day from ads in all, ads.per_day ads, none before ads.min_level.
 ## Rewards are data/ads.json's prizes, given as the Mystery Box gives them. The ad itself is rewarded_ads.gd.
@@ -26,7 +27,8 @@ const BOX := "mystery_box"   # not-ui (a prize kind this file adds: a Mystery Bo
 const SPEED := "speed"     # not-ui (analytics names, and the ads.<kind>_per_day caps)
 const DOUBLE := "double"   # not-ui
 const FUEL := "fuel"       # not-ui
-const KINDS := [SPEED, DOUBLE, FUEL]   # the placements with a cap of their own
+const SWAP := "swap"       # not-ui (a daily job swapped, after the free swap)
+const KINDS := [SPEED, DOUBLE, FUEL, SWAP]   # the placements with a cap of their own
 const FUEL_ASK_EVERY := 600   # seconds: out of fuel again soon after, it is said in a line, not asked again
 
 static var ads_ready := Callable()   # tests: stands in for the player's loaded()
@@ -313,6 +315,25 @@ func give_fuel() -> void:
 	_done(FUEL, tr("AD_FUEL_GOT"))
 
 
+## Whether an ad may swap daily job `i` now.
+func swap_shown(i: int) -> bool:
+	return _can_watch() and _kind_left(SWAP) and game.goals.can_swap(i)
+
+
+func watch_swap(i: int) -> void:
+	_watch(SWAP, func() -> void: give_swap(i))
+
+
+## A watched swap: today's job `i` swapped for another.
+func give_swap(i: int) -> void:
+	_roll_day()
+	if watched >= Balance.i("ads.per_day") or not _kind_left(SWAP) or not game.goals.swap_daily(i, true):
+		return
+	watched += 1
+	kinds[SWAP] = int(kinds.get(SWAP, 0)) + 1
+	_done(SWAP, tr("AD_SWAP_GOT"))
+
+
 func _kind_left(kind: String) -> bool:
 	_roll_day()
 	return int(kinds.get(kind, 0)) < _cap(kind)
@@ -325,6 +346,8 @@ func _cap(kind: String) -> int:
 			return Balance.i("ads.speed_per_day")
 		DOUBLE:
 			return Balance.i("ads.double_per_day")
+		SWAP:
+			return Balance.i("ads.swap_per_day")
 	return Balance.i("ads.fuel_per_day")
 
 

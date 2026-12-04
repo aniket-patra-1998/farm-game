@@ -10,6 +10,16 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 
 
 
+## Quest swaps for an ad or gems; strays only unlocked coin animals (4 Dec, branch quest-swap; owner)
+- Daily jobs: the day's free swap stays; after it each swap costs an ad (ads.swap_per_day, 3) or gems
+  (goals.swap_gems, 5); each swap draws a new job (the seed counts the swaps). HudGoals.swaps gives both lists'
+  buttons. Test 739.
+- Strays (StraySystem._spawn_stray): never a `limited` (77 animals) or gem animal; only one unlocked at the
+  player's level (was level + 2), at coin price; kinds already on the farm twice as likely. Lost animals and the
+  home-only strays (bull, ram, boar, stallion) kept as before. Test 740.
+- Waiting on the owner: the Pass layout (sheet of A vine track, B two bands, C stepping stones), fonts, Market,
+  fewer numbers on screen.
+
 ## The Farm Pass, its own page (4 Dec, branch pass-page; owner's picks)
 - Rules (FarmPass, data/goals.json `pass`): 30 tiers of 75 points; every 5th tier a milestone (free: a mystery
   box; premium: a rare helper in turn: Farmhand, Arborist, Gardener, Fertilize All, Unwither); after tier 30 a bonus
