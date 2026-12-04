@@ -69,6 +69,24 @@ func test_573_at_most_three_strays_a_week() -> void:
 	_done(h)
 
 
+## Owner, 4 Dec: only animals the player has unlocked and could buy with coins wander in; never a limited-time or
+## gem one (77 limited animals could before).
+func test_740_strays_are_unlocked_coin_animals() -> void:
+	var g := _farm()
+	g.xp = g.xp_for_level(20)
+	for k in 60:
+		g.strays.arrived = []
+		g.strays.next_stray_at = 0
+		g.strays.check_strays()
+		for o in g.objects.filter(func(o): return o.get("stray", false)):
+			var it: Dictionary = g.item_data(str(o["id"]))
+			_check(not it.get("limited", false) and not it.has("gem_cost"), "not limited or gems: %s" % o["id"])
+			_check(it.get("lost", false) or it.get("stray_only", false) or int(it["unlock_level"]) <= g.level(),
+				"unlocked: %s" % o["id"])
+			g.remove_object(o)
+	_done(g)
+
+
 func test_15_strays_arrive_get_adopted_or_leave() -> void:
 	var g := _farm()
 	g.strays.next_stray_at = 0
