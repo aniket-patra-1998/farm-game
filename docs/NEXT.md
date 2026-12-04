@@ -7,6 +7,24 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 
 
 
+
+
+## Accessibility: text size, reduce motion, a cross where it can't go (4 Dec, branch fps-choice)
+- Settings' Text size (Normal, Large, Largest: data/ui_theme.json `text_sizes`): `UiTheme.font` and `text_px` scale
+  every text; panels take it when opened, the farm's bars on the next start. Test 735 sweeps every menu and the HUD
+  at Largest on a phone's text floor: all read whole.
+- Settings' Reduce motion (`UiFx.calm`): panels only fade (no grow or rise), buttons don't bounce, counters don't
+  swell, and what settles back has no overshoot (also on the farm). Test 736.
+- Colour-blind: a place that can't be used while placing, and a home that's full, carry a white cross as well as
+  red or amber (OverlayArt). The ready sign was already a shape (the pink pin).
+- Touch targets, measured, not changed: the sweep's own rule is `panel_button_height` 40 units; text buttons stand
+  44-46 units and tabs, chips and close buttons 38-40. Raising the rule to 48 (about 48 dp: a tool button's
+  three quarters) fails the close buttons, tabs and chips: a pass over those is next.
+## 120 fps in Settings, a flagship in the phone benchmark (4 Dec, branch fps-choice)
+- Settings' Frame rate offers 120 beside Auto, 30 and 60, on a screen of 90 Hz or more (`Quality.fps_choices`,
+  data/quality.json `fps_choices`). Auto stays the default (mid and high have no cap: the screen's own rate).
+- The daily phone benchmark adds a Galaxy S24 (SC-51E, Android 36): three phone runs a day of the Spark plan's free
+  five (no billing on the project, so it can't cost anything).
 ## Animals no longer shiver (4 Dec, branch no-shiver)
 - The owner: the animals' shiver looked weird. The coat shake (a long coat now and then, any coat after rain) no
   longer starts on its own (AnimalBehaviour._shake_coat); `shake()` still plays one if anything calls it. Test 634

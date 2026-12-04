@@ -501,3 +501,26 @@ func _contrast(a: Color, b: Color) -> float:
 
 func _linear(v: float) -> float:
 	return v / 12.92 if v <= 0.03928 else pow((v + 0.055) / 1.055, 2.4)
+
+
+## Settings' Reduce motion (accessibility, 4 Dec): a panel only fades in, a counter never swells, and what settles
+## back has no overshoot.
+func test_736_reduce_motion_only_fades() -> void:
+	var was := UiFx._calm
+	UiFx._calm = 1
+	var panel := Control.new()
+	add_child(panel)
+	UiFx.panel_look(panel, null).call(0.3)
+	_eq(panel.scale, Vector2.ONE, "a panel opening keeps its size")
+	_check(is_equal_approx(panel.modulate.a, 0.3), "and fades in")
+	UiFx.pulse(panel)
+	await get_tree().process_frame
+	_eq(panel.scale, Vector2.ONE, "a counter never swells")
+	var t := panel.create_tween()
+	_eq(UiFx.settle(t, panel, "position", Vector2.ONE).get_class(), "PropertyTweener", "settling still moves it home")
+	t.kill()
+	UiFx._calm = 0
+	UiFx.panel_look(panel, null).call(0.3)
+	_check(panel.scale.x < 1.0, "without it, a panel grows as it opens")
+	panel.free()
+	UiFx._calm = was

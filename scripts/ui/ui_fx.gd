@@ -29,16 +29,37 @@ const SHINE_LIGHT := 1.6          # a button that has just appeared glows this b
 const SHINE_TIME := 0.9           # ..and fades back to its colour in this, swelling once
 const SETTLE_TIME := 0.32         # a squashed or swelled thing on the farm settles back to its size in this
 
+const CALM_SECTION := "display"   # not-ui (where Settings keeps Reduce motion: PlayerSettings)
+const CALM_KEY := "reduce_motion"   # not-ui
 static var pop_next := false      # the panel being opened pops its cards in (not on every refresh)..
 static var popped := 0            # ..each a little after the last (set back to 0 as a panel opens)
+static var _calm := -1   # Settings' Reduce motion, read once (`calm`): -1 not yet, 0 off, 1 on
 static var _moving: Array[Motion] = []   # the opens, closes and fades under way (each steps every frame)
 
 
-## `control` sinks a little while pressed and springs back past its size when let go.
+## Settings' Reduce motion (accessibility, 4 Dec): nothing in the interface grows, bounces, swells or overshoots;
+## things only fade in and out, and on the farm they settle back without the overshoot.
+static func calm() -> bool:
+	if _calm < 0:
+		_calm = 1 if bool(PlayerSettings.value(CALM_SECTION, CALM_KEY, false)) else 0
+	return _calm == 1
+
+
+static func set_calm(on: bool) -> void:
+	PlayerSettings.keep(CALM_SECTION, {CALM_KEY: on})
+	_calm = 1 if on else 0
+
+
+## `control` sinks a little while pressed and springs back past its size when let go (not with Reduce motion).
 static func press_bounce(control: BaseButton) -> void:
 	control.resized.connect(func() -> void: control.pivot_offset = control.size / 2.0)
-	control.button_down.connect(func() -> void: _scale_to(control, PRESS_SCALE, PRESS_TIME, Tween.TRANS_QUAD))
+	control.button_down.connect(func() -> void:
+		if not calm():
+			_scale_to(control, PRESS_SCALE, PRESS_TIME, Tween.TRANS_QUAD))
 	control.button_up.connect(func() -> void:
+		if calm():
+			control.scale = Vector2.ONE
+			return
 		var t := _fresh_tween(control)
 		if t == null:
 			return
@@ -59,7 +80,7 @@ static func pop_in(control: Control) -> void:
 ## `control` (in the tree) pops in now, `order` cards after the first (a CardList's cards as a panel opens).
 static func pop_now(control: Control, order: int) -> void:
 	control.pivot_offset = control.custom_minimum_size / 2.0
-	control.scale = Vector2.ONE * POP_FROM
+	control.scale = Vector2.ONE * (1.0 if calm() else POP_FROM)
 	control.modulate.a = 0.0
 	var t := control.create_tween().set_parallel()
 	var wait := minf(order * POP_STAGGER, POP_MOST)
@@ -147,7 +168,7 @@ static func share_of(host: Control) -> float:
 static func panel_look(moving: Control, backdrop: CanvasItem) -> Callable:
 	return func(share: float) -> void:
 		moving.pivot_offset = moving.size / 2.0 + Vector2(0.0, OPEN_RISE / (1.0 - OPEN_FROM))
-		moving.scale = Vector2.ONE * lerpf(OPEN_FROM, 1.0, share)
+		moving.scale = Vector2.ONE * (1.0 if calm() else lerpf(OPEN_FROM, 1.0, share))
 		moving.modulate.a = share
 		if backdrop != null:
 			backdrop.modulate.a = share
@@ -180,6 +201,8 @@ static func crossfade(page: CanvasItem) -> void:
 ## `control` swells a little and settles back (a counter as a reward lands on it); a pulse already running is
 ## replaced, so coins landing one after another never fight over its size.
 static func pulse(control: Control) -> void:
+	if calm():
+		return
 	control.pivot_offset = control.size / 2.0
 	var t := _fresh_tween(control)
 	if t == null:
@@ -201,7 +224,8 @@ static func shine(control: Control) -> void:
 ## overshoot and rest, never an elastic wobble (things have weight; nothing is rubber). Added to `tween` in turn.
 static func settle(tween: Tween, target: Object, property: NodePath, to: Variant,
 		time: float = SETTLE_TIME) -> PropertyTweener:
-	return tween.tween_property(target, property, to, time).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	return tween.tween_property(target, property, to, time) \
+		.set_trans(Tween.TRANS_SINE if calm() else Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 static func _scale_to(control: Control, to: float, time: float, trans: Tween.TransitionType) -> void:
