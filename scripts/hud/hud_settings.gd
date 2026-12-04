@@ -3,6 +3,7 @@ extends RefCounted
 ## Settings (sound, vibration) and the showcase farm card.
 ## Moved out of FarmHud: builds its content into the book panel; shared helpers (buttons, messages) are on `hud`.
 
+const TEXT_WORDS := {"normal": "TEXT_SIZE_NORMAL", "large": "TEXT_SIZE_LARGE", "largest": "TEXT_SIZE_LARGEST"}
 const QUALITY_WORDS := {"low": "GRAPHICS_LOW", "mid": "GRAPHICS_MID", "high": "GRAPHICS_HIGH",
 	"ultra": "GRAPHICS_ULTRA"}
 
@@ -89,6 +90,13 @@ func quality_card() -> PanelContainer:
 		rates.append([str(int(fps)), tr("FPS_AUTO") if int(fps) == 0 else UiTheme.number(int(fps))])
 	inner.add_child(BookPanel.row(tr("FRAME_RATE"), BookPanel.choice(rates, str(Quality.fps_choice()),
 		func(fps: String) -> void: Quality.choose_fps(int(fps))), tr("FRAME_RATE_SAYS")))
+	var texts: Array = []   # (accessibility: every panel's words larger)
+	for name in UiTheme.text_sizes():
+		texts.append([name, tr(str(TEXT_WORDS.get(name, "TEXT_SIZE_NORMAL")))])
+	inner.add_child(BookPanel.row(tr("TEXT_SIZE"), BookPanel.choice(texts, UiTheme.text_size(),
+		func(name: String) -> void: UiTheme.choose_text_size(name)), tr("TEXT_SIZE_SAYS")))
+	inner.add_child(BookPanel.row(tr("REDUCE_MOTION"), BookPanel.switch(UiFx.calm(), UiFx.set_calm),
+		tr("REDUCE_MOTION_SAYS")))
 	inner.add_child(BookPanel.row(tr("ALWAYS_DAYTIME"), BookPanel.switch(DayCycle.always_day(), DayCycle.set_always_day)))
 	inner.add_child(BookPanel.row(tr("NOTIFY_SETTING"), BookPanel.switch(PhoneNotices.wanted(), PhoneNotices.set_wanted)))
 	if Display.has_window():

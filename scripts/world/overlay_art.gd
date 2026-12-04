@@ -5,14 +5,25 @@ extends RefCounted
 ## drawing the 3D game still uses, so the old 2D world's drawing (PlaceholderArt, AnimalArt) is never compiled on a
 ## phone.
 
+const CROSS_WIDTH := 3.0   # px, the white cross over a place that can't be used (colour-blind players)
 
-## Tinted footprint shown while placing: green where it fits, red where it doesn't.
+
+## Tinted footprint shown while placing: green where it fits, red, crossed, where it doesn't.
 static func draw_footprint(ci: CanvasItem, corners: PackedVector2Array, ok: bool) -> void:
 	var fill := Color(0.45, 0.95, 0.4, 0.35) if ok else Color(1.0, 0.3, 0.25, 0.4)
 	ci.draw_colored_polygon(corners, fill)
 	var edge := PackedVector2Array(corners)
 	edge.append(corners[0])
 	ci.draw_polyline(edge, Color(1, 1, 1, 0.9), 2.5)
+	if not ok:
+		_cross(ci, corners)
+
+
+## A white cross corner to corner over a place that can't be used, so it never rests on red against green alone
+## (colour-blind players, 4 Dec).
+static func _cross(ci: CanvasItem, corners: PackedVector2Array) -> void:
+	ci.draw_line(corners[0], corners[2], Color(1, 1, 1, 0.9), CROSS_WIDTH, true)
+	ci.draw_line(corners[1], corners[3], Color(1, 1, 1, 0.9), CROSS_WIDTH, true)
 
 
 ## A home that will take what is carried, picked out the way the original does: a glowing line round the building
@@ -42,6 +53,8 @@ static func draw_home_highlight(ci: CanvasItem, corners: PackedVector2Array, fit
 	edge.append(ring[0])
 	ci.draw_polyline(edge, Color(col, 0.35), 9.0 if hovered else 6.0, true)
 	ci.draw_polyline(edge, Color(col.lightened(0.4), 0.95), 3.0 if hovered else 2.0, true)
+	if not fits:   # (full: a cross as well as amber, never colour alone)
+		_cross(ci, ring)
 
 
 ## The "inside / spaces" sign in front of a building. Drawn after the whole farm,

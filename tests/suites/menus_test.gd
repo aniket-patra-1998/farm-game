@@ -549,3 +549,21 @@ func test_691_every_menu_reads_whole_with_a_phones_text() -> void:
 	await test_380_every_menu_reads_whole_on_every_screen()
 	UiTheme.rescale()
 	UiKit.release_statics()
+
+
+## Settings' Text size (accessibility, 4 Dec): every text is drawn larger, and at the largest, on a phone's floor,
+## every menu still reads whole.
+func test_735_every_menu_reads_whole_at_the_largest_text() -> void:
+	UiTheme.pretend(1.0, 24)
+	UiTheme._text = 1.0
+	var normal := UiTheme.font(UiTheme.BODY)
+	UiTheme._text = UiTheme.text_factor_of("largest")
+	UiKit.release_statics()
+	_check(UiTheme.font(UiTheme.BODY) > normal and UiTheme.text_px("font_tool") >= roundi(24 * UiTheme._text),
+		"the largest text is larger (%d against %d)" % [UiTheme.font(UiTheme.BODY), normal])
+	await test_380_every_menu_reads_whole_on_every_screen()
+	await test_584_the_hud_fits_every_screen_without_overlaps()
+	UiTheme._text = 0.0
+	UiTheme.rescale()
+	UiKit.release_statics()
+

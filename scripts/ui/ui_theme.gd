@@ -11,6 +11,8 @@ const MIN_FONT_DP := 14.0   # ..nor, on a phone, than this many dp (Android's de
 ## one below, so a heading, title and display still read larger than body on a phone (all drew at the floor).
 const TYPE_FLOOR_STEP := 2   # (kept for old notes: the ladder now lifts whole, `font_for`)
 const DATA := "res://data/ui_theme.json"
+const TEXT_SECTION := "display"   # not-ui (where Settings keeps the Text size: PlayerSettings)
+const TEXT_KEY := "text_size"   # not-ui
 
 const BOLD := preload("res://fonts/Poppins-BoldTab.ttf")   # not-ui (its digits one width: tools/make_tabular_font.py)
 const HEAVY := preload("res://fonts/Poppins-Bold.ttf")     # not-ui (the bold as drawn: titles and buttons)
@@ -28,6 +30,7 @@ static var _data := {}
 static var _scale := 0.0   # worked out once (and again after a resize: `rescale`)
 static var _digits: RegEx   # (tidy: whole numbers in digits)
 static var _least := MIN_FONT   # the smallest text on this screen (`min_font`), worked out with the scale
+static var _text := 0.0   # the player's Text size as a factor (`text_factor`), read once
 
 
 static func _load() -> void:
@@ -134,7 +137,8 @@ static func design(key: String) -> float:
 ## (panel text reads best a little smaller than its design size on a phone), never under MIN_FONT. Every panel,
 ## popup and strip of words sizes its text through this, once (a size from `size` is already scaled).
 static func font(design_px: float) -> int:
-	return font_for(on_scale(design_px), scale(), size("text_share"), min_font())
+	var bigger := text_factor()
+	return font_for(on_scale(design_px), scale(), size("text_share") * bigger, roundi(min_font() * bigger))
 
 
 ## `design_px` brought to the nearest step of the type scale (TYPE_SCALE: caption, body, heading, title, display),
@@ -160,7 +164,39 @@ static func font_for(design_px: float, ui_scale: float, share: float, least := M
 ## A text size from the theme's sizes (`key`, already scaled), never under `min_font`: the one way the interface's
 ## own labels (bars, tools, tabs, badges) are sized, so nothing is too small to read.
 static func text_px(key: String) -> int:
-	return maxi(int(size(key)), min_font())
+	return maxi(int(size(key) * text_factor()), roundi(min_font() * text_factor()))
+
+
+## Settings' Text size (accessibility): every text drawn this much larger (data/ui_theme.json `text_sizes`; 1 for
+## normal). A panel takes it when it opens; the farm's bars on the next start.
+static func text_factor() -> float:
+	if _text <= 0.0:
+		_text = text_factor_of(text_size())
+	return _text
+
+
+static func text_factor_of(name: String) -> float:
+	_load()
+	return float((_data.get("text_sizes", {}) as Dictionary).get(name, 1.0))
+
+
+static func text_size() -> String:
+	return str(PlayerSettings.value(TEXT_SECTION, TEXT_KEY, "normal"))
+
+
+## The Text size names offered, smallest first.
+static func text_sizes() -> Array[String]:
+	_load()
+	var out: Array[String] = []
+	for name: String in (_data.get("text_sizes", {}) as Dictionary):
+		if not name.begins_with("_"):
+			out.append(name)
+	return out
+
+
+static func choose_text_size(name: String) -> void:
+	PlayerSettings.keep(TEXT_SECTION, {TEXT_KEY: name})
+	_text = 0.0
 
 
 ## The smallest text on this screen, in units: MIN_FONT, and on a phone never under MIN_FONT_DP.
