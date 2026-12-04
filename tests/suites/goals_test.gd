@@ -583,7 +583,10 @@ func test_683_daily_tiers_weekly_tasks_and_the_farm_pass() -> void:
 	_eq(g.goals.daily_jobs.map(func(j: Dictionary) -> String: return str(j.get("tier", ""))),
 		["easy", "medium", "medium", "hard"], "one easy, two medium, one hard")
 	_check(g.goals.weekly_jobs.size() >= 5, "this week's tasks (%d)" % g.goals.weekly_jobs.size())
-	_check(int(g.goals.weekly_jobs[0]["n"]) >= int(g.goals.daily_jobs[0]["n"]), "a week asks more than a day")
+	var asks := func(jobs: Array) -> int:
+		return jobs.reduce(func(sum: int, j: Dictionary) -> int: return sum + int(j["n"]), 0)
+	# (all of them: the first of each is a different task, picked by this week's and today's date: 4 Dec it failed)
+	_check(asks.call(g.goals.weekly_jobs) > asks.call(g.goals.daily_jobs), "a week asks more than a day")
 	var key := "daily:0"
 	var job: Dictionary = g.goals.daily_jobs[0]
 	g.goals.progress[key] = [int(job["n"])]
