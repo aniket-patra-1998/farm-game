@@ -17,70 +17,10 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   swell, and what settles back has no overshoot (also on the farm). Test 736.
 - Colour-blind: a place that can't be used while placing, and a home that's full, carry a white cross as well as
   red or amber (OverlayArt). The ready sign was already a shape (the pink pin).
-- Touch targets, measured, not changed: the sweep's own rule is `panel_button_height` 40 units; text buttons stand
-  44-46 units and tabs, chips and close buttons 38-40. Raising the rule to 48 (about 48 dp: a tool button's
-  three quarters) fails the close buttons, tabs and chips: a pass over those is next.
-## 120 fps in Settings, a flagship in the phone benchmark (4 Dec, branch fps-choice)
-- Settings' Frame rate offers 120 beside Auto, 30 and 60, on a screen of 90 Hz or more (`Quality.fps_choices`,
-  data/quality.json `fps_choices`). Auto stays the default (mid and high have no cap: the screen's own rate).
-- The daily phone benchmark adds a Galaxy S24 (SC-51E, Android 36): three phone runs a day of the Spark plan's free
-  five (no billing on the project, so it can't cost anything).
-## Animals no longer shiver (4 Dec, branch no-shiver)
-- The owner: the animals' shiver looked weird. The coat shake (a long coat now and then, any coat after rain) no
-  longer starts on its own (AnimalBehaviour._shake_coat); `shake()` still plays one if anything calls it. Test 634
-  now holds that a minute through rain and after has no shake.
-## Size, first steps (4 Dec, branch size-steps; claude/size-speed-simplify-design.md)
-- The painted crops' and flowers' recipes are stored gzipped (`.paint.gz`, tools/paint_plants.py; PaintedCrops.paint_at
-  unpacks them): 16 MB of SVG text, stored uncompressed in the APK, is now 1 MB.
-- The release also carries `barnlight-player-64bit.apk`: the player APK with the engine for 64-bit phones only,
-  signed again with the upload key (apk.yml), 74 MB less. `barnlight-player.apk` keeps both engines for 32-bit
-  budget phones (owner, 19 Nov; test 535 holds every preset to both).
-- Not done: audio at a lower bitrate (about 2 MB, generated sound: left), the icons as one file (they are being
-  redesigned), the trimmed engine (step 4 of the design).
-## The trimmed engine (4 Dec, branch engine-trim; design step 4)
-- `.github/workflows/engine.yml` builds Godot 4.7.2's Android release template from source with
-  `tools/engine_flags.txt` (size_extra, LTO, no XR, navigation, physics, networking, CSG, GridMap, video, glTF,
-  advanced text server, unused image formats) and keeps the library on the "Trimmed engine" release, named by the
-  flags' hash. apk.yml swaps it in for the release exports (Play bundle, player APKs) when one matches; the debug and
-  benchmark APKs keep the stock engine. The emulator start check (apk.yml `start-check`) is what says it still opens.
-- If the player APK doesn't start with it: take the flag that broke it out of engine_flags.txt (a push builds again).
-## Checks that check: the precheck's lint and a clock-bound test (4 Dec, branch check-fixes)
-- Of the last 29 Tests runs, 9 were red. 4 were lint that the local precheck can't see (CI has gdlint, the machine
-  here doesn't): mixed tabs and spaces (3), a class variable not in snake_case (1). The precheck's stand-in for gdlint
-  now checks both (tools/precheck.sh).
-- farming test_40 read the real clock, so a second ticking between two checks failed it now and then; it now runs on a
-  clock that stands still (`StillClock` in farming_test.gd).
-- Still open (the owner's to decide or next): the Economy audit is red on every push (builder: want_days 58-65 of
-  70, level 20 on day 9 of 10); the session probe's abort on quit (exit 134, twice); the code review's Majors have no
-  list that tracks them to a fix; random play (invariants test 194) hasn't learnt any action since 25 Nov.
-## Night: the pond's birds sleep on the bank, the pond's jet gone, the balloon's basket and burner, the castle's torches (3 Dec)
-- Owner's notes and picks (22:19-23:29). `AnimalBehaviour.roost_at`: at night each bird seen on the pond climbs out
-  on the bank nearest where it swims and sleeps there (BuildingFill `_place_roosts`, pick B). Test 719.
-- The duck pond's top size: its golden duck stays in the middle, without its water jet (`crown_tower` `jet: false`);
-  its own life is butterflies over the lilies (test 696). Buildings re-exported.
-- Hot air balloon (pick A): a hollow square wicker basket with a padded rim (`PrestigeModel._basket`), twin burners
-  with their glow (`_burner`); catalog `light` for the balloon and the castle's torches (`pools` take a 4th value,
-  the flame's height; `ground: false` where the model has its own pools). Not seen on a phone.
-## Small life: what draws life, rare sights, perching birds (3 Dec, branch farm-life; the owner's picks 1, 2, 3)
-- All data in data/farm_life.json, all for show (nothing changes the game). **Not seen on screen**: built and
-  tested blind to save usage; look at it before merging (a bird's height on each thing, the light's size).
-- Draws (`attract`): 45% of AmbientLife's butterflies make their home by flower beds, urns, topiaries; of its
-  fireflies by ponds, wells, birdbaths (`AmbientLife.home_of`, `SmallLife.places`). Rebuilt when things move.
-- Rare sights (`sights`, `RareSights`): every 30 s, when none shows, a light over a pond at night (2 to 4
-  minutes) or a wild gopher in the grass by day. A new sight is a data row and a few lines in `_show`.
-- Perches (`perches`, `Perches`): up to 3 birds fly in to sit on fences, hedges, scarecrows, statues, arches,
-  hay bales (top measured from the model), and off when the farmer comes near, at dusk, in rain or snow.
-- Test 732. Not done: a journal of sights (idea 8), sound, tapping a sight, moths at lamps.
-## The game no longer loads the 2D world (4 Dec, branch no-2d; design step 2, first half)
-- The overlay's six marks (placing footprint, homes lit for what is carried, count sign, bonus tag, stray's heart)
-  moved from PlaceholderArt to `OverlayArt` (scripts/world/overlay_art.gd, 80 lines). FarmGrid no longer loads
-  PlaceholderArt and AnimalArt a frame after the farm opens; a probe of every session scene (new, showcase, filled:
-  panels, placing, harvest) never loaded them. Test 546 holds it.
-- Second half (branch no-2d-delete): the 2D world is deleted: placeholder_art.gd, AnimalArt and its three shape
-  scripts, GroundLayer, CropPlants, FarmGrid's 2D drawing (ground, scenery, objects, beds, plants, ready signs, the
-  carried thing's 2D picture), FarmPiece's drawing, the 2D harvest pop, tools/render_refs and its workflow (it drew
-  art references with the 2D art), the 2D animal sheets in tests/shots.gd. About 3,300 lines. The 2D pieces stay
-  as bookkeeping (positions, what is ready, the animals' minds), and `three_d` stays for the tests' grids.
+- Touch targets (branch touch-icons): every tappable thing is at least about 48 dp. `panel_button_height` 48
+  (was 40), tabs and chips 48, the close cross and every ⓘ 48, the bars' + 48, the guide's Skip lifted to 48. The
+  menus sweep's "too small to tap" rule follows `panel_button_height`, and test 584 now holds the HUD's buttons
+  to it too, so nothing smaller comes back.
 
 ## Undo for rearranging (3 Dec, branch decor-undo; the decorating design's S4)
 - `DecorEdits` (scripts/systems/decor_edits.gd, `Game.edits`): move, turn, store, take_out, begin/end_group, undo,

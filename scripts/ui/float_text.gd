@@ -59,7 +59,9 @@ static func label(words: String, design_px := 20, colour := Color(0, 0, 0, 0)) -
 ## A small round icon button for a thing to do beside floating words (Feed, Expand, more about it, Turn,
 ## Cancel): the picture says what; its name is on a long press.
 static func action(icon_kind: String, words: String, side := 0.0) -> Button:
-	var b := UiKit.icon_button(icon_kind, side if side > 0.0 else UiTheme.size("toggle_size"))
+	# (never under a thumb's size, about 48 dp, whatever was asked: 4 Dec)
+	var b := UiKit.icon_button(icon_kind, maxf(side if side > 0.0 else UiTheme.size("toggle_size"),
+		UiTheme.size("panel_button_height")))
 	UiKit.long_press_name(b, words)
 	b.tooltip_text = words
 	return b
