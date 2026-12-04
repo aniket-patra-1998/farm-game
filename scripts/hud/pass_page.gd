@@ -1,26 +1,20 @@
 class_name PassPage
 extends RefCounted
-## The Farm Pass as its own page (owner, 3-4 Dec: its own door on the HUD, not a tab of the quests; the country
-## road, look A): a stage under the farm's live sky (SkyBand) with hills, in a living frame (PassFrame):
-## - the head: the season on a ribbon card (its name, the tier, the days left, the bar to the next tier), the
-##   one main action (Premium) or, once bought, what premium gives this month, and the grand prize in its own
-##   velvet case with slow rays behind it;
-## - the road (PassTrack): premium rewards on a velvet band above it, free ones on paper below, a signpost a tier;
+## The Farm Pass as its own page (owner, 3-4 Dec: its own door on the HUD; 4 Dec: calm, "the vine is the track"):
+## a stage under the farm's live sky (SkyBand, the page's one moving thing) with still hills, in the book's own
+## frame (no frame of its own):
+## - the head, one line: the season's name and days left (the points to the next tier small under it), the one
+##   main action (Premium, its perks behind an i) or that it is on, and the grand prize, small, on a soft glow;
+## - the vine (PassTrack): a branch and a flower a tier, premium rewards above it, free ones below;
 ## - after the last tier, the bonus chest's bar and its Open.
 ## Every rule is FarmPass's; this only shows it.
 
-const STAGE_PAD := 1.6          # the stage's padding, in frame widths (the frame stands over its edge)
-const CASE := Vector2(220.0, 150.0)   # the grand prize's case (px at the game's scale)
-const PRIZE := 84.0             # the prize's picture in it
-const RAYS := 12
-const RAY_TIME := 40.0          # seconds for the rays to turn once
+const STAGE_PAD := 18.0         # the stage's padding (px at the game's scale)
+const RADIUS := 18.0            # the stage's corners
+const PRIZE := 72.0             # the grand prize's picture
 const HILL_TOP := 0.42          # the far hills' top, as a share of the stage's height
 const HILL_NEAR := 0.5
-const PERKS_WIDE := 300.0
 const SKY_BASE := 110.0         # the stage's sun and clouds sized as on a strip this tall (px)
-const TAIL := 26.0              # the season card's ribbon tails
-const STITCH := 7.0             # its stitched line, in from its edge
-const RIBBON_WIDE := 400.0      # the season's card       # the premium words' width (px at the game's scale)
 
 
 static func open(hud: FarmHud) -> void:
@@ -37,10 +31,10 @@ static func build(content: VBoxContainer, hud: FarmHud) -> void:
 		return
 	var stage := PanelContainer.new()
 	var room := StyleBoxEmpty.new()
-	room.set_content_margin_all(PassFrame.EDGE * STAGE_PAD)
+	room.set_content_margin_all(STAGE_PAD)
 	stage.add_theme_stylebox_override("panel", room)
 	content.add_child(stage)
-	var sky := SkyBand.add_to(stage, PassFrame.RADIUS, func() -> float: return stage.size.y)
+	var sky := SkyBand.add_to(stage, RADIUS, func() -> float: return stage.size.y)
 	(sky.material as ShaderMaterial).set_shader_parameter("base_px", SKY_BASE)   # (a strip's sun: calm behind words)
 	_quiet_header_sky(hud, content)
 	stage.add_child(_hills())
@@ -50,20 +44,14 @@ static func build(content: VBoxContainer, hud: FarmHud) -> void:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", int(UiTheme.size("section_gap")))
 	inner.add_child(head)
-	head.add_child(_ribbon_card())
-	var middle := _premium_card(hud)
-	middle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(middle)
-	head.add_child(_prize_case())
+	var season := _season()
+	season.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(season)
+	head.add_child(_premium(hud))
+	head.add_child(_prize())
 	inner.add_child(PassTrack.road(hud))
 	if fp.reached() >= fp.tiers():
 		inner.add_child(_bonus_row(hud))
-	var steps: Array[float] = []
-	var every := int((fp.data.get("milestones", {}) as Dictionary).get("every", 5))
-	for t in range(every, fp.tiers() + 1, maxi(every, 1)):
-		steps.append(float(t) / fp.tiers())
-	stage.add_child(PassFrame.make(fp.premium, float(fp.reached()) / fp.tiers(), steps, Game.season(),
-		PassFrame.EDGE * STAGE_PAD))   # (the frame hugs the stage's edge, out past its padding)
 
 
 ## The page has its own sky: the book's strip over its title is hidden while it shows (one sky, not two).
@@ -82,7 +70,7 @@ static func _quiet_header_sky(hud: FarmHud, content: Control) -> void:
 static func _hills() -> Control:
 	var hills := Control.new()
 	hills.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var out := PassFrame.EDGE * STAGE_PAD   # (to the stage's edge, out past its padding)
+	var out := STAGE_PAD   # (to the stage's edge, out past its padding)
 	hills.draw.connect(func() -> void:
 		var s := hills.size + Vector2.ONE * out
 		for k in 2:
@@ -97,134 +85,102 @@ static func _hills() -> Control:
 	return hills
 
 
-## The season on a ribbon card: its name, the tier and days left, the bar to the next tier.
-static func _ribbon_card() -> Control:
+## The season: its name, the days left on a small chip, and the points to the next tier under it.
+static func _season() -> Control:
 	var fp := Game.farm_pass
-	var card := PanelContainer.new()
-	card.custom_minimum_size.x = RIBBON_WIDE   # (its words wrap: they need a width of their own)
-	card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var face := UiKit.card_box("card_face")
-	face.border_color = UiTheme.color("pass_gold")
-	face.set_border_width_all(3)
-	face.set_content_margin_all(STITCH * 2.4)
-	card.add_theme_stylebox_override("panel", face)
-	card.draw.connect(func() -> void:   # (a cloth ribbon: tails out past both ends, a stitched line inside)
-		var h := card.size.y
-		var tail := UiTheme.color("pass_velvet")
-		for side in [-1.0, 1.0]:
-			var x := 0.0 if side < 0.0 else card.size.x
-			card.draw_colored_polygon(PackedVector2Array([Vector2(x, h * 0.2), Vector2(x + side * TAIL, h * 0.2),
-				Vector2(x + side * TAIL * 0.55, h * 0.5), Vector2(x + side * TAIL, h * 0.8), Vector2(x, h * 0.8)]), tail)
-		var r := Rect2(Vector2.ONE * STITCH, card.size - Vector2.ONE * STITCH * 2.0)
-		for e: Array in [[r.position, Vector2(r.end.x, r.position.y)], [Vector2(r.end.x, r.position.y), r.end],
-				[r.end, Vector2(r.position.x, r.end.y)], [Vector2(r.position.x, r.end.y), r.position]]:
-			card.draw_dashed_line(e[0], e[1], UiTheme.color("pass_gold"), 1.5, 6.0))
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", int(UiTheme.size("hud_gap") * 0.5))
-	card.add_child(col)
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", 0)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
+	col.add_child(row)
 	var title := BookPanel.text(TranslationServer.translate(str(fp.theme().get("name", "PASS_THEME_HARVEST"))),
-		UiTheme.TITLE)
+		UiTheme.TITLE, UiTheme.color("paper"))
 	title.add_theme_font_override("font", UiTheme.heavy())
+	title.add_theme_color_override("font_outline_color", UiTheme.color("pass_wood"))
+	title.add_theme_constant_override("outline_size", 8)
+	title.autowrap_mode = TextServer.AUTOWRAP_OFF
 	title.set_meta(&"title", true)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	col.add_child(title)
-	var line := TranslationServer.translate("PASS_HERO_LINE") % [fp.reached(), fp.tiers(), FarmPass.days_left()]
-	var says := BookPanel.text(UiTheme.tidy(line), UiTheme.BODY, UiTheme.color("pass_velvet"))
-	says.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	row.add_child(title)
+	var chip := UiKit.title_plate()
+	chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var days := BookPanel.text(UiTheme.tidy(TranslationServer.translate("PASS_DAYS") % FarmPass.days_left()),
+		UiTheme.CAPTION)
+	days.add_theme_font_override("font", UiTheme.bold())
+	days.autowrap_mode = TextServer.AUTOWRAP_OFF
+	chip.add_child(days)
+	row.add_child(chip)
+	var line: String = TranslationServer.translate("PASS_ALL_TIERS") if fp.reached() >= fp.tiers() \
+		else TranslationServer.translate("PASS_BAR") % [UiTheme.number(fp.points % fp.tier_points()),
+			UiTheme.number(fp.tier_points()), fp.reached() + 1]
+	var says := BookPanel.text(UiTheme.tidy(line), UiTheme.CAPTION, UiTheme.color("paper"))
+	says.add_theme_color_override("font_outline_color", UiTheme.color("pass_wood"))
+	says.add_theme_constant_override("outline_size", 5)
+	says.autowrap_mode = TextServer.AUTOWRAP_OFF
 	col.add_child(says)
-	var bar := UiKit.word_bar()
-	if fp.reached() >= fp.tiers():
-		UiKit.set_bar(bar, 1, 1, TranslationServer.translate("PASS_ALL_TIERS"))
-	else:
-		var into := fp.points % fp.tier_points()
-		UiKit.set_bar(bar, into, fp.tier_points(), UiTheme.tidy(TranslationServer.translate("PASS_BAR")
-			% [UiTheme.number(into), UiTheme.number(fp.tier_points()), fp.reached() + 1]))
-	col.add_child(bar)
-	return card
+	return col
 
 
-## Premium: the one main action, or once bought, what it gives this month.
-static func _premium_card(hud: FarmHud) -> Control:
+## Premium: the one main action (its perks behind an i), or once bought a gold chip that says it is on.
+static func _premium(hud: FarmHud) -> Control:
 	var fp := Game.farm_pass
-	var box := VBoxContainer.new()
-	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
+	row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if not fp.premium:
 		var buy := UiKit.primary(Button.new())
 		buy.text = UiTheme.tidy(TranslationServer.translate("PASS_UNLOCK") % int(fp.data.get("premium_gems", 0)))
-		buy.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		buy.disabled = Game.gems < int(fp.data.get("premium_gems", 0))
 		buy.pressed.connect(func() -> void:
 			if Game.farm_pass.buy_premium():
 				Feedback.moment("level_up_soft")
 				hud.refresh_panels())
-		box.add_child(buy)
-	var perks := BookPanel.text(TranslationServer.translate("PASS_PERKS") if not fp.premium
-		else TranslationServer.translate("PASS_PERKS_ON"), UiTheme.BODY, UiTheme.color("ink"))
-	perks.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	perks.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	perks.custom_minimum_size.x = PERKS_WIDE   # (a wrapped line with no width of its own stands one word a line)
-	var plate := UiKit.title_plate()
-	plate.add_child(perks)
-	box.add_child(plate)
-	return box
+		row.add_child(buy)
+	else:
+		var on := UiKit.title_plate()
+		var words := BookPanel.text(TranslationServer.translate("PASS_PREMIUM_ON"), UiTheme.BODY,
+			UiTheme.color("pass_wood"))
+		words.add_theme_font_override("font", UiTheme.heavy())
+		words.autowrap_mode = TextServer.AUTOWRAP_OFF
+		on.add_child(words)
+		row.add_child(on)
+	row.add_child(BookPanel.more_button(PackedStringArray([TranslationServer.translate(
+		"PASS_PERKS_ON" if fp.premium else "PASS_PERKS")])))
+	return row
 
 
-## The grand prize in its own velvet case, gold edged, slow rays turning behind it.
-static func _prize_case() -> Control:
+## The grand prize, small: its picture on a soft gold glow and what it is.
+static func _prize() -> Control:
 	var fp := Game.farm_pass
-	var r := fp.reward_of(fp.tiers(), true)
-	var item := str(r.get("item", ""))
-	var case := PanelContainer.new()
-	case.custom_minimum_size = CASE
-	var face := StyleBoxFlat.new()
-	face.bg_color = UiTheme.color("pass_velvet")
-	face.border_color = UiTheme.color("pass_gold")
-	face.set_border_width_all(3)
-	face.set_corner_radius_all(int(UiTheme.size("button_radius")))
-	face.shadow_color = Color(UiTheme.color("frame"), 0.35)
-	face.shadow_size = 6
-	case.add_theme_stylebox_override("panel", face)
-	var rays := Control.new()
-	rays.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rays.draw.connect(func() -> void:
-		var c := rays.size / 2.0
-		var reach := rays.size.length() * 0.6
-		for k in RAYS:
-			var a := k * TAU / RAYS
-			rays.draw_colored_polygon(PackedVector2Array([c, c + Vector2.from_angle(a - 0.1) * reach,
-				c + Vector2.from_angle(a + 0.1) * reach]), Color(UiTheme.color("pass_gold_light"), 0.18)))
-	rays.resized.connect(func() -> void: rays.pivot_offset = rays.size / 2.0)
-	if not UiFx.calm():
-		rays.ready.connect(func() -> void:
-			var t := rays.create_tween().set_loops()
-			t.tween_property(rays, "rotation", TAU, RAY_TIME).from(0.0), CONNECT_ONE_SHOT)
-	rays.clip_contents = false
-	case.add_child(rays)
-	case.clip_contents = true
+	var item := str(fp.reward_of(fp.tiers(), true).get("item", ""))
 	var col := VBoxContainer.new()
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	case.add_child(col)
-	var tag := BookPanel.text(TranslationServer.translate("PASS_GRAND_AT") % fp.tiers(), UiTheme.CAPTION,
-		UiTheme.color("pass_gold_light"))
-	tag.add_theme_font_override("font", UiTheme.heavy())
-	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	col.add_child(tag)
-	if item != "" and Game.items.has(item):
-		var pic := TextureRect.new()
-		pic.texture = ItemIcons.of(item)
-		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		pic.custom_minimum_size = Vector2.ONE * PRIZE
-		pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		col.add_child(pic)
-		var animal := str(Game.item_data(item).get("kind", "")) == "animal"
-		var name := Game.name_of(item)
-		var says := BookPanel.text(UiTheme.tidy(TranslationServer.translate("PASS_BABY") % name if animal else name),
-			UiTheme.BODY, UiTheme.color("pass_gold_light"))
-		says.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		col.add_child(says)
-	return case
+	col.add_theme_constant_override("separation", 0)
+	if item == "" or not Game.items.has(item):
+		return col
+	var pic := TextureRect.new()
+	pic.texture = ItemIcons.of(item)
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pic.custom_minimum_size = Vector2.ONE * PRIZE
+	var glow := CenterContainer.new()   # (behind it: a soft gold glow)
+	glow.draw.connect(func() -> void:
+		for k in 4:
+			glow.draw_circle(glow.size / 2.0, PRIZE * (0.62 - k * 0.1), Color(UiTheme.color("pass_gold_light"), 0.16)))
+	glow.add_child(pic)
+	col.add_child(glow)
+	var animal := str(Game.item_data(item).get("kind", "")) == "animal"
+	var name := Game.name_of(item)
+	var says := BookPanel.text(UiTheme.tidy(TranslationServer.translate("PASS_BABY") % name if animal else name),
+		UiTheme.CAPTION, UiTheme.color("paper"))
+	says.add_theme_font_override("font", UiTheme.heavy())
+	says.add_theme_color_override("font_outline_color", UiTheme.color("pass_wood"))
+	says.add_theme_constant_override("outline_size", 5)
+	says.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	says.autowrap_mode = TextServer.AUTOWRAP_OFF
+	col.add_child(says)
+	return col
 
 
 ## After the last tier: the bonus chest, its bar and its Open.
