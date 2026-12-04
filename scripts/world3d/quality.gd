@@ -13,7 +13,8 @@ const SECTION := "graphics"
 const KEY := "quality"
 const AUTO_KEY := "auto"   # the level AutoQuality measured for this device, while the player hasn't chosen
 const AUTO_CAP_KEY := "auto_cap"   # and the frame cap it found the device needs (0: none beyond the level's)
-const FPS_KEY := "fps"   # the frame rate the player picked in Settings (0: the level's own; 30 or 60)
+const FPS_KEY := "fps"   # the frame rate the player picked in Settings (0: the level's own; 30, 60 or 120)
+const SCREEN_SLACK := 1.34   # a rate is offered up to the screen's refresh rate times this (90 Hz: 120)
 const LEVELS: Array[String] = ["low", "mid", "high", "ultra"]
 const AUTO_RULES: Array[String] = ["warmup", "frames", "max_frame_ms", "hold_ms", "down_ms", "up_ms",
 	"up_on_mobile", "ladder", "slow_run", "steady_ratio"]
@@ -170,10 +171,15 @@ static func fps_choice() -> int:
 	return int(PlayerSettings.value(SECTION, FPS_KEY, 0))
 
 
-static func fps_choices() -> Array[int]:
+## (A rate the screen can't show is left out: 120 is offered on a 90 Hz or faster screen. An unknown refresh rate,
+## -1, offers them all.)
+static func fps_choices(screen_hz := -1.0) -> Array[int]:
+	if screen_hz < 0.0:
+		screen_hz = DisplayServer.screen_get_refresh_rate()
 	var out: Array[int] = []
 	for f: Variant in _load().get("fps_choices", [0, 30, 60]):
-		out.append(int(f))
+		if screen_hz <= 0.0 or int(f) <= 60 or float(f) <= screen_hz * SCREEN_SLACK:
+			out.append(int(f))
 	return out
 
 

@@ -7,6 +7,12 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 
 
 
+
+## 120 fps in Settings, a flagship in the phone benchmark (4 Dec, branch fps-choice)
+- Settings' Frame rate offers 120 beside Auto, 30 and 60, on a screen of 90 Hz or more (`Quality.fps_choices`,
+  data/quality.json `fps_choices`). Auto stays the default (mid and high have no cap: the screen's own rate).
+- The daily phone benchmark adds a Galaxy S24 (SC-51E, Android 36): three phone runs a day of the Spark plan's free
+  five (no billing on the project, so it can't cost anything).
 ## Animals no longer shiver (4 Dec, branch no-shiver)
 - The owner: the animals' shiver looked weird. The coat shake (a long coat now and then, any coat after rain) no
   longer starts on its own (AnimalBehaviour._shake_coat); `shake()` still plays one if anything calls it. Test 634
