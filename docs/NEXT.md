@@ -1,6 +1,16 @@
 # Where work stands (handoff between sessions)
 
-Newest first. Do not read this file whole: `grep -n "^## The Farm Pass, calm: the vine is the track (4 Dec, branch pass-vine; owner)
+Newest first. Do not read this file whole: `grep -n "^## Build and upgrade times (4 Dec, branch build-times; owner)
+- BuildTimers (Game.builds, docs/BUILD_TIMES.md): a new home or crafting building is a frame for its build time
+  (after its materials), works when done; a size or star is paid and comes after its upgrade time, the building
+  working on; one builder (Why.BUILDER_BUSY; a frame done meanwhile waits, `queued`). Times: Township's factories
+  and Hay Day's buildings by unlock level (builds.bands), one band on per size; gems by time left (Township's
+  table); an ad a quarter off, 3 a build, 6 a day. The sheet's row: time left, Watch an ad, Finish now.
+- Rule tests build at once (BuildTimers.take_time off in the runner); test 741 turns it on.
+- Not done: the ad icon (owner picking from a sheet: clapperboard, TV, play badge); a bubble over a building
+  being built (only its sheet says the time); not seen on screen.
+
+## The Farm Pass, calm: the vine is the track (4 Dec, branch pass-vine; owner)
 - Owner: the first page was "all over the place". Now one moving thing (the stage's sky), the book's own frame
   (PassFrame, its shine, vine round the edge and snow are gone), no boxes round rewards.
 - PassTrack: a green stalk through the middle, grown as far as the points; each tier's number on a knot on it

@@ -85,6 +85,13 @@
   "star_parts": {"v": [2, 4, 6], "note": "building materials each star pays (1st, 2nd, 3rd), whichever of bricks, nails and boards the farm holds least of first: farming well is how homes grow (docs/PROGRESSION.md)"},
   "fertilized_points": {"v": 2, "note": "mastery points a fertilized crop's harvest counts for (a plain one counts 1)"}
  },
+ "builds": {
+  "bands": {"v": [[3, 40], [6, 3600], [8, 7200], [11, 21600], [20, 36000], [39, 86400], [999, 115200]], "note": "a building's build time by its unlock level: [up to level, seconds]; each size up or star counts one row on (owner 4 Dec: take others' times: Hay Day's Feed Mill 40 s, Township's Dairy 1h at level 4, Sugar 2h at 7, Textile 6h at 9, Tailor 10h at 12; Hay Day's later buildings 1 day to 1 day 8h)"},
+  "gems": {"v": [[300, 1], [780, 2], [1500, 3], [3000, 4], [4800, 5], [7200, 8], [10800, 11], [14400, 14], [19800, 17], [30600, 20]], "note": "gems to finish a build or upgrade now by the time left: [up to seconds, gems] (Township's table for buildings)"},
+  "gems_beyond": {"v": 3600, "note": "past the table's last row, one gem more for each this many seconds left"},
+  "ad_share": {"v": 0.25, "note": "a watched ad takes this share of the whole build or upgrade time off (owner 4 Dec: a portion, capped)"},
+  "ads_per_build": {"v": 3, "note": "ads one build or upgrade may take (so ads alone never finish it)"}
+ },
  "strays": {
   "stray_min_gap": {
    "v": 129600,
@@ -1242,6 +1249,7 @@
   "speed_per_day": {"v": 6, "note": "speed-up ads a day (inside per_day)"},
   "double_per_day": {"v": 5, "note": "doubling ads a day: a collected reward's coins and XP again (inside per_day)"},
   "fuel_per_day": {"v": 2, "note": "full-tank ads a day, offered when out of fuel (inside per_day)"},
+  "build_per_day": {"v": 6, "note": "ads a day that take time off builds and upgrades (inside per_day)"},
   "swap_per_day": {"v": 3, "note": "ads a day that swap a daily job, after the day's free swap (owner, 4 Dec; inside per_day)"},
   "rares_per_day": {
    "v": 2,

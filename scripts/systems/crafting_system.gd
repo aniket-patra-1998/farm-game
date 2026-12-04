@@ -413,8 +413,8 @@ func star_cost(obj: Dictionary) -> Dictionary:
 
 func can_add_star(uid: int, with_gems: bool) -> bool:
 	var obj := game.object_by_uid(uid)
-	if obj.is_empty() or not is_crafting(obj):
-		return false
+	if obj.is_empty() or not is_crafting(obj) or game.under_construction(obj) or game.builds.busy():
+		return false   # (one build at a time: a star waits for the builder, owner 4 Dec)
 	var cost := star_cost(obj)
 	if cost.is_empty():
 		return false
@@ -434,7 +434,17 @@ func add_star(uid: int, with_gems: bool) -> bool:
 		game.spend_gems(int(cost["gems"]))
 	else:
 		game.spend(int(cost["coins"]))
-	obj["level"] = game.level_of(obj) + 1
+	game.builds.start_upgrade(obj, game.level_of(obj) + 1)   # (the star comes when its time is up: finish_star)
+	game.objects_updated(uid)
+	return true
+
+
+## A star's upgrade time over (BuildTimers): the building has `to` stars, with its XP and its words.
+func finish_star(uid: int, to: int) -> void:
+	var obj := game.object_by_uid(uid)
+	if obj.is_empty():
+		return
+	obj["level"] = to
 	game.add_xp(LandSystem.size_xp(game.level_of(obj)))
 	game.message.emit(
 		tr("YOUR_NOW_HAS_STARS_A_NEW") % [
@@ -443,7 +453,6 @@ func add_star(uid: int, with_gems: bool) -> bool:
 		]
 	)
 	game.objects_updated(uid)
-	return true
 
 
 ## The Farmers Market: a few crops' bushels for coins, new each day (standing in for neighbours' stalls).

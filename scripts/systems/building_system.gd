@@ -12,7 +12,7 @@ extends GameSystem
 
 enum Why { OK, UNKNOWN, LEVEL, COINS, GEMS, LIMIT, GROUP_LIMIT, BIGGEST, FRAME, MATERIALS, SOMEONE_INSIDE, KEPT,
 	REQUIRES, OFF_FARM, TAKEN, PLANTED, CROWDED, WRONG_KIND, FULL, NOT_BUILT, HAS_ONE, BARN_BROKEN, BUILD_FIRST,
-	CANT_STORE, NOT_A_FRAME, NOT_TURNABLE, AT_WORK, DOWNLOAD, NO_SWAP }
+	CANT_STORE, NOT_A_FRAME, NOT_TURNABLE, AT_WORK, DOWNLOAD, NO_SWAP, BUILDER_BUSY }
 
 ## How a home's fit (HousingSystem.Fit, what lights homes up while dragging) reads as a rule's answer.
 const FIT_WHY := {
@@ -145,6 +145,8 @@ func can_buy(id: String) -> Verdict:
 		if def.limit_group() != "" and group_owned(def.limit_group()) >= def.group_limit():
 			return Verdict.new(Why.GROUP_LIMIT, tr("GROUP_LIMIT_REACHED") % def.group_limit(),
 				tr("LIMIT_SHORT") % def.group_limit())
+	if BuildTimers.KINDS.has(str(it.get("kind", ""))) and game.builds.busy():   # (one build at a time, owner 4 Dec)
+		return Verdict.new(Why.BUILDER_BUSY, tr("BUILDER_BUSY"), tr("BUILDER_BUSY_SHORT"))
 	var price := price_of(id)
 	if price.has("gems") and game.gems < int(price["gems"]):
 		return Verdict.new(Why.GEMS, tr("NOT_ENOUGH_GEMS_FOR_A") % it["name"])
@@ -194,6 +196,8 @@ func can_expand(b: Dictionary) -> Verdict:
 		return Verdict.new(Why.UNKNOWN)
 	if game.under_construction(b):
 		return Verdict.new(Why.FRAME, tr("FINISH_IT_FIRST"))
+	if game.builds.upgrading(b):
+		return Verdict.new(Why.AT_WORK, tr("UPGRADE_UNDER_WAY"))
 	if game.building_def(str(b["id"])).grows_with_finds():
 		return Verdict.new(Why.BIGGEST)  # it grows by itself, as more are found
 	var need := game.land.expansion_needs(b)
@@ -207,6 +211,8 @@ func can_expand(b: Dictionary) -> Verdict:
 		return Verdict.new(Why.MATERIALS, tr("MATERIALS_SHORT") % describe(short))
 	if game.coins < game.land.expansion_coins(b):
 		return Verdict.new(Why.COINS, tr("NOT_ENOUGH_COINS_TO_EXPAND"))
+	if game.builds.busy():
+		return Verdict.new(Why.BUILDER_BUSY, tr("BUILDER_BUSY"), tr("BUILDER_BUSY_SHORT"))
 	return yes()
 
 
