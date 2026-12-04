@@ -29,7 +29,7 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   white sticker edge for a darker rim of each shape's own colour, a soft shadow and a gloss; new crown and ticket.
   Item pictures keep their own "bold sticker" look (a separate pick).
 - Later (OPEN_ITEMS): a deeper pass that runs itself month after month. Not seen: the doors on a phone (the look
-  shot's farm view is under the guided start). Open with the owner: "every 5 levels" read as pass tiers.
+  shot's farm view is under the guided start). "Every 5 levels" means pass tiers (owner, 4 Dec).
 ## Accessibility: text size, reduce motion, a cross where it can't go (4 Dec, branch fps-choice)
 - Settings' Text size (Normal, Large, Largest: data/ui_theme.json `text_sizes`): `UiTheme.font` and `text_px` scale
   every text; panels take it when opened, the farm's bars on the next start. Test 735 sweeps every menu and the HUD
