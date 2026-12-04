@@ -79,7 +79,7 @@ static func paper_theme() -> Theme:
 
 ## The close button of every panel and sheet: the same round cross everywhere.
 static func close_button() -> Button:
-	var b := icon_button("cross", UiTheme.size("toggle_size") * 0.8)
+	var b := icon_button("cross", maxf(UiTheme.size("toggle_size") * 0.8, UiTheme.size("panel_button_height")))
 	b.tooltip_text = TranslationServer.translate("CLOSE")
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return b
@@ -193,7 +193,7 @@ static func meter(kind: String, plus := false) -> PanelContainer:
 	row.add_child(value)
 	box.set_meta("value_label", value)
 	if plus:
-		var add := icon_button("plus", UiTheme.size("bar_height") - 8.0)
+		var add := icon_button("plus", maxf(UiTheme.size("bar_height") - 8.0, UiTheme.size("panel_button_height")))
 		add.add_theme_stylebox_override("normal", meter_box(UiTheme.color("primary_face"), UiTheme.color("primary_edge")))
 		add.add_theme_stylebox_override("pressed", meter_box(UiTheme.color("primary_face_down"),
 			UiTheme.color("primary_edge")))

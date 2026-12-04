@@ -19,7 +19,7 @@ const LONG_BAR := 0.5   # a progress bar beside other things wider than this sha
 const RAW_ID := "\\b[a-z]+_[a-z0-9_]+\\b"        # snake_case: an item or feed id shown as it is stored
 const RAW_KEY := "\\b[A-Z]{2,}_[A-Z0-9_]+\\b"    # a strings.csv key never translated
 
-const TAP_SLACK := 2.0   # (units: the round close button is 38 across)
+const TAP_SLACK := 2.0   # (units: a measured size may round a unit or two under; the rule is about 48 dp, 4 Dec)
 const LEAST_CONTRAST := 3.0   # WCAG's least for large text: words on paper must reach it
 const POP_SETTLES := 1.1   # seconds the level-up's pop-in and its number's pulses take
 const BUSIEST_UP_TO := 70   # levels searched for the level-up with the most unlocks
@@ -495,6 +495,12 @@ func test_584_the_hud_fits_every_screen_without_overlaps() -> void:
 			for b in range(a + 1, rects.size()):
 				_check(not (rects[a][1] as Rect2).intersects(rects[b][1]),
 					"%dx%d: %s and %s don't overlap" % [shape.x, shape.y, rects[a][0], rects[b][0]])
+		# (and every button on the bars is big enough for a thumb, as in the panels: about 48 dp, 4 Dec)
+		for b: Control in hud.find_children("*", "BaseButton", true, false):
+			if b.is_visible_in_tree() and b.mouse_filter != Control.MOUSE_FILTER_IGNORE and not hud.book.is_ancestor_of(b):
+				var side := minf(b.size.x, b.size.y) * b.get_global_transform().get_scale().y
+				_check(side >= UiTheme.size("panel_button_height") - TAP_SLACK, "%dx%d: %s \"%s\" is big enough to tap (%d)"
+					% [shape.x, shape.y, b.name, str(b.get("text")).left(20), side])
 	window.size = was
 	Game.open_own_farm()
 	main.queue_free()

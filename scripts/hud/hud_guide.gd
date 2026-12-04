@@ -78,6 +78,7 @@ func build(root: Control, _y: float) -> void:
 	skip.add_theme_font_size_override("font_size", int(UiTheme.font(UiTheme.CAPTION)))
 	skip.add_theme_color_override("font_color", BookPanel.SOFT)
 	skip.underline = LinkButton.UNDERLINE_MODE_ALWAYS
+	UiKit.tappable(skip)   # (a thumb's size round its small words: about 48 dp, 4 Dec)
 	skip.pressed.connect(func() -> void:
 		if skip.text != tr("GUIDE_SKIP_SURE"):
 			skip.text = tr("GUIDE_SKIP_SURE")
