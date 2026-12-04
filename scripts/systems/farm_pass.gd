@@ -14,6 +14,8 @@ var points := 0                 # pass points this month
 var claimed_free: Array[int] = []
 var claimed_premium: Array[int] = []
 var premium := false            # the premium track unlocked this month
+var bonus_claimed := 0          # bonus chests opened this month (after the last tier: `bonus`)
+var perk_day := 0               # the last day premium's free Farmhand was given (`perks`)
 var data := {}                  # data/goals.json `pass`
 
 
@@ -28,11 +30,14 @@ func reset() -> void:
 	claimed_free = []
 	claimed_premium = []
 	premium = false
+	bonus_claimed = 0
+	perk_day = 0
 
 
 func save_to(d: Dictionary) -> void:
 	d["farm_pass"] = {"month": month, "points": points, "free": claimed_free.duplicate(),
-		"premium_claimed": claimed_premium.duplicate(), "premium": premium}
+		"premium_claimed": claimed_premium.duplicate(), "premium": premium, "bonus": bonus_claimed,
+		"perk_day": perk_day}
 
 
 func load_from(d: Dictionary) -> void:
@@ -43,6 +48,8 @@ func load_from(d: Dictionary) -> void:
 	month = maxi(0, int(p.get("month", 0)))
 	points = maxi(0, int(p.get("points", 0)))
 	premium = bool(p.get("premium", false))
+	bonus_claimed = maxi(0, int(p.get("bonus", 0)))
+	perk_day = maxi(0, int(p.get("perk_day", 0)))
 	for t: Variant in p.get("free", []):
 		claimed_free.append(int(t))
 	for t: Variant in p.get("premium_claimed", []):
@@ -87,11 +94,14 @@ func turn() -> void:
 				give(reward_of(t, false))
 			if premium and not claimed_premium.has(t):
 				give(reward_of(t, true))
+		for i in bonus_waiting():
+			give(bonus_reward())
 	month = now
 	points = 0
 	claimed_free = []
 	claimed_premium = []
 	premium = false
+	bonus_claimed = 0
 	game.queue_save()
 
 
@@ -123,6 +133,11 @@ func reward_of(t: int, on_premium: bool) -> Dictionary:
 		var item := str(theme().get("premium_item" if on_premium else "free_item", ""))
 		if item != "":
 			return {"item": item}
+	var steps: Dictionary = data.get("milestones", {})
+	if int(steps.get("every", 0)) > 0 and t % int(steps["every"]) == 0:
+		var r: Variant = steps.get("premium" if on_premium else "free")
+		if typeof(r) == TYPE_DICTIONARY:
+			return (r as Dictionary).duplicate(true)
 	var pattern: Array = data.get("premium" if on_premium else "free", [])
 	if pattern.is_empty():
 		return {}
@@ -154,9 +169,59 @@ func claim(t: int, on_premium: bool) -> Dictionary:
 	return r
 
 
-## Tiers waiting to be claimed (the board's badge).
+## Bonus chests earned and not opened: after the last tier, one every `bonus.every` points, with no end.
+func bonus_waiting() -> int:
+	var every := int((data.get("bonus", {}) as Dictionary).get("every", 0))
+	if every <= 0:
+		return 0
+	var past := points - tiers() * tier_points()
+	return maxi(0, past / every - bonus_claimed)
+
+
+## Points toward the next bonus chest (0..every), for its bar; 0 before the last tier.
+func bonus_progress() -> int:
+	var every := int((data.get("bonus", {}) as Dictionary).get("every", 0))
+	var past := points - tiers() * tier_points()
+	return posmod(past, every) if every > 0 and past >= 0 else 0
+
+
+func bonus_reward() -> Dictionary:
+	return ((data.get("bonus", {}) as Dictionary).get("reward", {}) as Dictionary).duplicate(true)
+
+
+func claim_bonus() -> Dictionary:
+	turn()
+	if bonus_waiting() <= 0:
+		return {}
+	bonus_claimed += 1
+	var r := bonus_reward()
+	give(r)
+	game.goals_changed.emit()
+	game.queue_save()
+	return r
+
+
+## Premium's perks this month (data `perks`): one more daily task, and a free Farmhand each day, given the first
+## time the day is seen (a new day's tasks, or premium bought today).
+func extra_daily_tasks() -> int:
+	return int((data.get("perks", {}) as Dictionary).get("daily_tasks", 0)) if premium and open() else 0
+
+
+func daily_perk() -> void:
+	turn()
+	if not premium or not open() or perk_day == game.day_number():
+		return
+	perk_day = game.day_number()
+	var n := int((data.get("perks", {}) as Dictionary).get("farmhands_a_day", 0))
+	if n > 0:
+		game.farmhands += n
+		game.tell({"title": TranslationServer.translate("PASS_PERK_FARMHAND") % n, "picture": "farmhand"})
+	game.queue_save()
+
+
+## Tiers waiting to be claimed (the board's badge), and bonus chests.
 func waiting() -> int:
-	var n := 0
+	var n := bonus_waiting()
 	for t in range(1, reached() + 1):
 		if not claimed_free.has(t):
 			n += 1
@@ -171,6 +236,8 @@ func buy_premium() -> bool:
 	if premium or not game.spend_gems(int(data.get("premium_gems", 0))):
 		return false
 	premium = true
+	game.goals.add_daily_jobs(extra_daily_tasks())   # (today's extra task at once)
+	daily_perk()
 	game.goals_changed.emit()
 	game.queue_save()
 	return true
@@ -195,4 +262,9 @@ func give(r: Dictionary) -> void:
 	if rest.has("unwither"):
 		game.add_unwithers(int(rest["unwither"]))
 		rest.erase("unwither")
+	# An animal as a prize comes as its baby, raised on the farm (owner, 4 Dec: a baby, not the grown animal).
+	var item := str(rest.get("item", ""))
+	if item != "" and str(game.item_data(item).get("kind", "")) == "animal" and Release.on("mystery_young"):
+		game.storage.welcome(NurtureSystem.RARE_BABY, {"fed": 0, "becomes": item})
+		rest.erase("item")
 	game.goals.give(rest)

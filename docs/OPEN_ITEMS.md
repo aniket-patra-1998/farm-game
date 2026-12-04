@@ -46,6 +46,10 @@ Kept in the order we agreed: stress round done first, then visual detail, then t
   while sketching it: at 7x7 with a pond that size the homes come out at about 60% of their size alone; homes
   bigger than today need about 9x9. No look has been approved and no game code exists. The write-up is in the
   claude.ai project (`claude/ecosystem-concept.md`).
+- **A deeper Farm Pass (owner, 4 Dec: later).** A recurring pass that runs itself month after month with no
+  hand work: seasons, themes, rewards and the grand prize made from data and rules (the catalog's limited and themed
+  items in turn), not authored by hand each month. Today's pass (30 tiers of 75, the bonus chest, the Farmhand and
+  5th-task perks, the grand prize given as a baby) is the version for now.
 - **The Water Wheel (parked by the owner, 4 Dec).** FarmVille's 2011 building: harvested once a day for Watering
   Cans (for Mystery Seedlings, 8 cans a tree), built in five stages from Axles, Gears and Ropes (stages 1-2 the
   kit; stage 3: 4 of each, 1 can a day; stage 4: 16 of each, 2 cans; stage 5: 30 of each, 3 cans; 150 parts in

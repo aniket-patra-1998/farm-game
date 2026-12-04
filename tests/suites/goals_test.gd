@@ -608,3 +608,38 @@ func test_683_daily_tiers_weekly_tasks_and_the_farm_pass() -> void:
 	_check(not g.farm_pass.claim(1, true).is_empty(), "then tier 1's premium reward")
 	_eq(g.farm_pass.waiting(), 2, "tier 2 waits on both tracks")
 	_done(g)
+
+
+## The Farm Pass as the owner settled it (4 Dec): 30 tiers of 75 points, a bigger reward every 5th tier, an endless
+## bonus chest after the last, premium's perks (a 5th daily task at once, a free Farmhand each day), and an animal
+## as the grand prize comes as its baby.
+func test_738_the_pass_pace_bonus_perks_and_a_baby_prize() -> void:
+	var g := _farm()
+	g.xp = g.xp_for_level(12)
+	g.goals.daily_day = 0
+	g.goals.refresh()
+	var fp := g.farm_pass
+	fp.turn()
+	_eq([fp.tiers(), fp.tier_points()], [30, 75], "30 tiers of 75 points")
+	_eq(fp.reward_of(5, false).get("box", ""), "mystery_box", "every 5th tier is a milestone")
+	_check(fp.reward_of(4, false) != fp.reward_of(5, false), "bigger than the tier before")
+	fp.points = fp.tiers() * fp.tier_points() + 2 * int(fp.data["bonus"]["every"]) + 10
+	_eq(fp.bonus_waiting(), 2, "two bonus chests past the last tier")
+	_eq(fp.bonus_progress(), 10, "and the next one ten points on")
+	var coins := g.coins
+	_check(not fp.claim_bonus().is_empty() and g.coins > coins, "a chest opens")
+	_eq(fp.bonus_waiting(), 1, "one left")
+	var tasks := g.goals.daily_jobs.size()
+	var hands := g.farmhands
+	g.gems = 1000
+	_check(fp.buy_premium(), "premium bought")
+	_eq(g.goals.daily_jobs.size(), tasks + 1, "a 5th task today, at once")
+	_eq(g.goals.daily_claimed.size(), g.goals.daily_jobs.size(), "and its claim slot")
+	_eq(g.farmhands, hands + 1, "today's free Farmhand")
+	fp.daily_perk()
+	_eq(g.farmhands, hands + 1, "once a day")
+	fp.give({"item": "galaxy_cow"})
+	var baby := func(o: Variant) -> bool:
+		return str(o).contains(NurtureSystem.RARE_BABY) and str(o).contains("galaxy_cow")
+	_check(g.storage.stored.any(baby) or g.social.inbox.any(baby), "the grand prize animal comes as a baby")
+	_check(not g.objects.any(func(o: Dictionary) -> bool: return str(o["id"]) == "galaxy_cow"), "not grown")
