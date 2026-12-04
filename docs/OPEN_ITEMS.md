@@ -46,6 +46,14 @@ Kept in the order we agreed: stress round done first, then visual detail, then t
   while sketching it: at 7x7 with a pond that size the homes come out at about 60% of their size alone; homes
   bigger than today need about 9x9. No look has been approved and no game code exists. The write-up is in the
   claude.ai project (`claude/ecosystem-concept.md`).
+- **The Water Wheel (parked by the owner, 4 Dec).** FarmVille's 2011 building: harvested once a day for Watering
+  Cans (for Mystery Seedlings, 8 cans a tree), built in five stages from Axles, Gears and Ropes (stages 1-2 the
+  kit; stage 3: 4 of each, 1 can a day; stage 4: 16 of each, 2 cans; stage 5: 30 of each, 3 cans; 150 parts in
+  all), bigger and grander with each stage; visitors could harvest it for a chance at a can. In FarmVille the
+  parts came from friends' gifts. Fits what exists: cans, seedlings, neighbours' gifts through the inbox, staged
+  builds. To decide: the pace (FarmVille's three steps, or two more levels of our own for 4 and 5 cans), where
+  parts come from (gifts only, or also a small chance from its own harvest: our own touch), and its five looks
+  (a sheet first). No code or look yet.
 - **Animals in the painted look (waiting on the owner).** A sample was shown (flat tones, no gloss, richer colour,
   bodies and motion untouched). To fix before building it: browns turn orange under the colour boost, and the
   tone edges are patchy on round bodies. Wild birds were not in the sample.
