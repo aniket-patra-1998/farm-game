@@ -1,6 +1,17 @@
 # Where work stands (handoff between sessions)
 
-Newest first. Do not read this file whole: `grep -n "^## The game's font: pick D (4 Dec, branch font-d; owner)
+Newest first. Do not read this file whole: `grep -n "^## The Farm Pass, calm: the vine is the track (4 Dec, branch pass-vine; owner)
+- Owner: the first page was "all over the place". Now one moving thing (the stage's sky), the book's own frame
+  (PassFrame, its shine, vine round the edge and snow are gone), no boxes round rewards.
+- PassTrack: a green stalk through the middle, grown as far as the points; each tier's number on a knot on it
+  (gold every 5th, a light on the latest); premium rewards above, free below, the icon and an outlined count on the
+  scene; a glow and a slow breath to claim, a tick claimed, a lock on premium until bought.
+- PassPage's head, one line: the season, days left, points to the next tier; Premium (perks behind an i) or
+  "Premium on"; the grand prize small on a glow (the turning rays gone).
+- Parked: "each level a branch with a big flower, the reward in the flower's middle" (owner wants it later; my
+  first try put the rewards beside the flowers, not in them).
+
+## The game's font: pick D (4 Dec, branch font-d; owner)
 - Titan One for titles, buttons and numbers (Barn Numbers: its digits one width); Baloo 2 for words (Barn Sans:
   SemiBold, Latin only, drawn 1.15 larger, its line cut to the Latin letters'). tools/make_fonts.py makes both
   from Google Fonts' files; Poppins is gone (licences: fonts/OFL-*.txt, shown in Settings, About). Every text in
