@@ -14,7 +14,7 @@ phones) · **Minor** (clarity, naming, small duplication) · **Nit** (style).
    - One responsibility per class. Game rules live in `autoload/game.gd` (the shared core), its
      subsystems (`scripts/systems/`, one per feature: crafting, vehicles, the beehive...) and the catalog
      classes (`scripts/catalog/`); a feature with its own state belongs in its own `GameSystem`, and a
-     system reaches others through `game`, never by copying their state; drawing lives in the world layers (`scripts/world/`) and `PlaceholderArt`;
+     system reaches others through `game`, never by copying their state; drawing lives in the 3D world (`scripts/world3d/`) and the overlay (`OverlayArt`);
      input lives in `FarmGrid` and `FarmCamera`; menus in `FarmHud`. Nothing crosses those lines without
      a reason.
    - Item behaviour belongs on its catalog class (`CropDef`, `AnimalDef`, `BuildingDef`...), chosen by

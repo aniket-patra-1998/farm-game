@@ -46,6 +46,16 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - Perches (`perches`, `Perches`): up to 3 birds fly in to sit on fences, hedges, scarecrows, statues, arches,
   hay bales (top measured from the model), and off when the farmer comes near, at dusk, in rain or snow.
 - Test 732. Not done: a journal of sights (idea 8), sound, tapping a sight, moths at lamps.
+## The game no longer loads the 2D world (4 Dec, branch no-2d; design step 2, first half)
+- The overlay's six marks (placing footprint, homes lit for what is carried, count sign, bonus tag, stray's heart)
+  moved from PlaceholderArt to `OverlayArt` (scripts/world/overlay_art.gd, 80 lines). FarmGrid no longer loads
+  PlaceholderArt and AnimalArt a frame after the farm opens; a probe of every session scene (new, showcase, filled:
+  panels, placing, harvest) never loaded them. Test 546 holds it.
+- Second half (branch no-2d-delete): the 2D world is deleted: placeholder_art.gd, AnimalArt and its three shape
+  scripts, GroundLayer, CropPlants, FarmGrid's 2D drawing (ground, scenery, objects, beds, plants, ready signs, the
+  carried thing's 2D picture), FarmPiece's drawing, the 2D harvest pop, tools/render_refs and its workflow (it drew
+  art references with the 2D art), the 2D animal sheets in tests/shots.gd. About 3,300 lines. The 2D pieces stay
+  as bookkeeping (positions, what is ready, the animals' minds), and `three_d` stays for the tests' grids.
 
 ## Undo for rearranging (3 Dec, branch decor-undo; the decorating design's S4)
 - `DecorEdits` (scripts/systems/decor_edits.gd, `Game.edits`): move, turn, store, take_out, begin/end_group, undo,

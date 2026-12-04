@@ -108,14 +108,6 @@ func _ready() -> void:
 	(cam as FarmCamera).snap(grid.to_global(grid.center_of(Game.index_of(8, 9))), 0.62)
 	await _frames(6)
 	_shot(dir + "/crafting_and_animals.png")
-	# Every animal family through its walk cycle (four phases), grazing or pecking, and flapping or
-	# displaying: a sheet for checking the rigs and gaits frame by frame.
-	await _animal_sheet(dir + "/animals_walk.png", ["cow", "bull", "horse", "sheep", "goat", "pig", "donkey",
-		"alpaca", "calf", "chicken", "turkey", "duck", "goose", "rabbit", "turtle", "bee"])
-	# Grown-ups beside their babies: every baby shares one look (and one temperament).
-	await _animal_sheet(dir + "/animals_babies.png", ["cow", "calf", "horse", "foal", "sheep", "lamb", "pig",
-		"piglet", "turkey", "baby_turkey", "duck", "ugly_duckling", "hereford_cow", "hereford_calf", "black_pony",
-		"gray_foal"])
 	# The same farm a moment later, so the animals are caught mid-stride.
 	await _frames(40)
 	_shot(dir + "/animals_moving.png")
@@ -125,18 +117,7 @@ func _ready() -> void:
 		await RenderingServer.frame_post_draw
 		process_ms += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
 	print("PERF animals=%d process_ms_avg=%.2f" % [Game.objects.size(), process_ms / 120.0])
-	# Where it goes: drawing one animal, timed directly; and the same farm with the animals hidden.
-	var probe := Node2D.new()
-	var draw_us := [0]
-	probe.draw.connect(func() -> void:
-		var t0 := Time.get_ticks_usec()
-		for k in 100:
-			AnimalArt.draw(probe, Vector2(100, 100), Game.item_data("cow"), false, null)
-		draw_us[0] = Time.get_ticks_usec() - t0)
-	add_child(probe)
-	await _frames(3)
-	print("PERF one_cow_draw_us=%.1f" % (draw_us[0] / 100.0))
-	probe.queue_free()
+	# Where it goes: the same farm with the animals' minds timed, and with the object layer off.
 	var objects_layer: Node = grid.get("pieces")
 	var behaviour_us := 0
 	for k in 30:
@@ -257,47 +238,6 @@ func _frames(n: int) -> void:
 
 func _shot(path: String) -> void:
 	get_viewport().get_texture().get_image().save_png(path)
-
-
-func _animal_sheet(path: String, ids: Array) -> void:
-	var layer := CanvasLayer.new()
-	layer.layer = 50
-	var bg := ColorRect.new()
-	bg.color = Color("#8fbf5a")
-	bg.size = Vector2(1280, 720)
-	layer.add_child(bg)
-	var sheet := Node2D.new()
-	sheet.draw.connect(func() -> void:
-		for row in ids.size():
-			var it := Game.item_data(ids[row])
-			if it.is_empty():
-				continue
-			var col_x := 45.0 + (row % 2) * 630.0
-			var y := 66.0 + int(row / 2.0) * 84.0
-			for k in 7:
-				var p := AnimalPose.new()
-				p.time = 0.4 * k
-				if k < 4:
-					p.stride = 1.0
-					p.gait = k * 0.25
-				elif k == 4:
-					p.head = 1.0
-					p.jaw = 0.6
-				elif k == 5:
-					p.wing = 1.0
-					p.display = 1.0
-					p.hop = 1.0
-				else:
-					p.look = 1.0
-					p.blink = 1.0
-					p.tail = 0.4
-				AnimalArt.draw(sheet, Vector2(col_x + 86.0 * k, y), it, k == 6, p))
-	layer.add_child(sheet)
-	add_child(layer)
-	await _frames(4)
-	_shot(path)
-	layer.queue_free()
-	await _frames(1)
 
 
 ## The same farm drawn in 3D (project setting farm/world/use_3d): a mixed farm at noon and at golden hour,
@@ -421,7 +361,6 @@ func _shots_3d(dir: String) -> void:
 	await _shots_progress(dir, cam, grid)
 	Game.weather_override = ""
 	ProjectSettings.set_setting(Farm3D.SETTING, false)
-
 
 
 ## Buildings going up and growing: a horse stable at every stage of construction, then the buildings with

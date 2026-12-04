@@ -208,7 +208,6 @@ func _use_3d() -> void:
 	add_child(world_3d)
 	sky.visible = false
 	shadows.visible = false
-	grid.ground.visible = false
 	grid.shadows.visible = false
 	light.color = Color.WHITE
 	grid.pieces.three_d = true

@@ -34,12 +34,7 @@ const TILE_W := 128.0
 const TILE_H := 64.0
 const EDGE_DEPTH := 28.0
 const HEADROOM := 230.0 # room above the back corner for tall things (the farmhouse sits there)
-const MEADOW_MARGIN := 40  # tiles of countryside drawn around the farm
 const SLAB := 10.0   # px a plowed plot's soil top is lifted over its tile (the 2D art's raised beds)
-## The 2D world's drawing (PlaceholderArt, ~1.7k lines): loaded by path when first drawn, or a frame after the farm
-## is made, so the start never compiles it (the 3D farm draws itself; docs/PERF_RUN.md, the start).
-const ART_SCRIPT := "res://scripts/placeholder_art.gd"
-const ANIMAL_ART_SCRIPT := "res://scripts/world/animals/animal_art.gd"   # the 2D animals' drawing (AnimalArt), likewise
 
 
 # Vibration on phones, in milliseconds: a light tick for a tap, firmer for a reward or a landing.
@@ -70,8 +65,6 @@ const HOLD_TO_LIFT := 0.45   # seconds a finger rests on something before it is 
 
 ## Trees around the farm, in tile coordinates outside your land: [row, col, decoration id] (see scenery()).
 static var _scenery: Array = []
-static var _art: GDScript
-static var _animal_art: GDScript
 
 
 var tool := "hand"   # plow, plant, fertilize, hand, harvest, move, store, sell, rotate or vehicle
@@ -88,10 +81,8 @@ var placing: Dictionary:     # what is in hand while placing (see Placement.stat
 		placement.state = value
 
 
-
 ## The farm is drawn in layers, back to front: ground, shadows, the depth-sorted pieces, then the overlay.
 ## Floating texts and sparkles are added on top as they happen.
-var ground: GroundLayer
 var shadows: ShadowLayer
 var pieces: ObjectLayer
 var overlay: OverlayLayer
@@ -109,7 +100,6 @@ var hatcher := Callable()        # (young uid, grown uid, then): the 3D world sh
 var ready_things := Callable()   # () -> int: how many things wear a ready sign now (the 3D world's; else counted)
 
 var fx: FxLayer          # rewards flying to the top bar (set by main)
-
 
 
 var last_tap_at := Vector2.ZERO   # where the finger last came down (this grid's space): where `info` is shown
@@ -152,7 +142,6 @@ var _dragged := false
 var _press_on_farm := false
 
 
-
 func _ready() -> void:
 	placement = Placement.new(self)
 	Game.player.action_done.connect(_on_action_done)
@@ -160,10 +149,6 @@ func _ready() -> void:
 	Game.player.queue_changed.connect(queue_redraw)
 	life = FarmLife.new()
 	add_child(life)
-	ground = GroundLayer.new()
-	ground.grid = self
-	ground.z_index = -3000
-	add_child(ground)
 	shadows = ShadowLayer.new()
 	shadows.grid = self
 	shadows.z_index = -2600
@@ -173,21 +158,17 @@ func _ready() -> void:
 	add_child(pieces)
 	overlay = OverlayLayer.new()
 	overlay.grid = self
-	overlay.objects = pieces
 	overlay.z_index = 5
 	add_child(overlay)
 	world_fx = WorldFx.new()
 	world_fx.grid = self
 	world_fx.z_index = 4
 	add_child(world_fx)
-	_load_art()
 	Game.plot_changed.connect(pieces.on_plot)
 	Game.plot_changed.connect(func(_i: int) -> void: _ripe = -1)   # (the kept ripe count is made again when asked)
 	Game.objects_changed.connect(_on_objects_changed)
 	Game.object_changed.connect(_on_object_changed)
-	Game.farm_expanded.connect(func(_n: int) -> void:
-		ground.queue_redraw()
-		pieces.queue_sync())
+	Game.farm_expanded.connect(func(_n: int) -> void: pieces.queue_sync())
 	placing_changed.connect(func(_t: String) -> void: _on_objects_changed())
 	pieces.sync()
 	Game.building_upgraded.connect(_on_building_upgraded)
@@ -203,35 +184,9 @@ func _ready() -> void:
 			show_find((box[0] + box[2]) / 2.0, text, rarity))
 
 
-
-
-## The 2D world's drawing (ART_SCRIPT, PlaceholderArt's static functions), compiled the first time it is needed.
-static func art() -> GDScript:
-	if _art == null:
-		_art = load(ART_SCRIPT)
-	return _art
-
-
-## The 2D animals' drawing (ANIMAL_ART_SCRIPT, AnimalArt's static functions), compiled the first time it is needed.
-static func animal_art() -> GDScript:
-	if _animal_art == null:
-		_animal_art = load(ANIMAL_ART_SCRIPT)
-	return _animal_art
-
-
-## Compiled a frame after the farm is made (under the loading cover), so the first footprint drawn does not wait.
-func _load_art() -> void:
-	await get_tree().process_frame
-	art()
-	await get_tree().process_frame
-	animal_art()
-
-
 ## A farm position on screen (for rewards that fly to the top bar).
 func to_screen(at: Vector2) -> Vector2:
 	return get_global_transform_with_canvas() * at
-
-
 
 
 ## Coins and XP fly from a farm position up to their counters.
@@ -243,8 +198,6 @@ func _reward(at: Vector2, coins: int, xp: int) -> void:
 		fx.coins(from, coins)
 	if xp > 0:  # collecting animals and trees gives none (FarmVille), so nothing flies
 		fx.xp(from, xp)
-
-
 
 
 func _on_objects_changed() -> void:
@@ -265,15 +218,10 @@ func _on_object_changed(uid: int) -> void:
 	pieces.refresh_one(uid)
 
 
-
-
 ## Everything redrawn from scratch, e.g. after new art was loaded.
 func redraw_world() -> void:
-	ground.queue_redraw()
 	shadows.queue_redraw()
 	pieces.redraw_all()
-
-
 
 
 ## The hand back in hand (a field tool left idle, or tapped on a thing it can't work): the bar says so too.
@@ -301,14 +249,10 @@ func set_tool(tool_name: String, crop_id: String) -> void:
 		Game.message.emit(hint)   # (from choosing a vehicle, not a tap on the farm: said at the top)
 
 
-
-
 func get_bounds() -> Rect2:
 	return Rect2(
 		Vector2(-Game.farm_size * TILE_W / 2.0, -HEADROOM),
 		Vector2(Game.farm_size * TILE_W, Game.farm_size * TILE_H + EDGE_DEPTH + HEADROOM))
-
-
 
 
 # ---------------------------------------------------------------- geometry
@@ -319,19 +263,13 @@ func top_of(row: int, col: int) -> Vector2:
 	return Vector2((col - row) * TILE_W / 2.0, (col + row) * TILE_H / 2.0)
 
 
-
-
 ## Same as top_of, for fractional rows and columns (used by things that drift, like fireflies).
 func top_of_f(row: float, col: float) -> Vector2:
 	return Vector2((col - row) * TILE_W / 2.0, (col + row) * TILE_H / 2.0)
 
 
-
-
 func center_of(i: int) -> Vector2:
 	return top_of(_row(i), _col(i)) + Vector2(0, TILE_H / 2.0)
-
-
 
 
 func index_at(local_pos: Vector2) -> int:
@@ -344,18 +282,12 @@ func index_at(local_pos: Vector2) -> int:
 	return Game.index_of(row, col)
 
 
-
-
 func _row(i: int) -> int:
 	return GameState.row_of(i)
 
 
-
-
 func _col(i: int) -> int:
 	return GameState.col_of(i)
-
-
 
 
 # ---------------------------------------------------------------- drawing
@@ -364,30 +296,17 @@ func _col(i: int) -> int:
 # ---------------------------------------------------------------- drawing (called by the layers)
 
 
-## Ground layer: countryside, trees around the farm, the next expansion and your grass.
-func draw_ground_on(ci: CanvasItem) -> void:
-	var n := Game.farm_size
-	art().draw_meadow(ci, n, TILE_W, TILE_H, MEADOW_MARGIN)
-	_draw_scenery(ci, n)
-	_draw_next_expansion(ci)
-	art().draw_field(ci, n, TILE_W, TILE_H)
-	art().draw_farm_border(ci, n, TILE_W, TILE_H)
-
-
-
-
 ## Overlay: vehicle area, count signs, twinkles and hearts, and the ghost of what's being placed.
-func draw_overlay_on(ci: CanvasItem, ready: Array) -> void:
+func draw_overlay_on(ci: CanvasItem) -> void:
 	if not _vehicle_flash.is_empty() and Time.get_ticks_msec() < int(_vehicle_flash["until"]):
-		art().draw_footprint(ci, corners_of(int(_vehicle_flash["row"]), int(_vehicle_flash["col"]),
+		OverlayArt.draw_footprint(ci, corners_of(int(_vehicle_flash["row"]), int(_vehicle_flash["col"]),
 			int(_vehicle_flash["w"]), int(_vehicle_flash["h"])), true)
 	# Plots waiting for the farmer, and the one a finger has just landed on.
 	for i: int in Game.player.queued_plots():
-		art().draw_footprint(ci, corners_of(_row(i), _col(i), 1, 1), true)
+		OverlayArt.draw_footprint(ci, corners_of(_row(i), _col(i), 1, 1), true)
 	if touched_plot() >= 0:
-		art().draw_footprint(ci, corners_of(_row(_touch_tile), _col(_touch_tile), 1, 1), true)
+		OverlayArt.draw_footprint(ci, corners_of(_row(_touch_tile), _col(_touch_tile), 1, 1), true)
 	var lifted := int(placing.get("uid", -1))
-	var t := Time.get_ticks_msec() / 1000.0
 	# In 3D a building shows how full it is on itself; the numbers come up only while you're placing
 	# something (deciding which home it goes in). So most frames only strays need a look at each object.
 	var counts_shown := not pieces.three_d or not placing.is_empty()
@@ -398,7 +317,7 @@ func draw_overlay_on(ci: CanvasItem, ready: Array) -> void:
 		var g := corners_of(int(o["row"]), int(o["col"]), fp.x, fp.y)
 		if o.get("stray", false):
 			var bob := sin(Time.get_ticks_msec() / 300.0) * 4.0
-			art().draw_stray_marker(ci, (g[0] + g[2]) / 2.0 + Vector2(0, -78 + bob))
+			OverlayArt.draw_stray_marker(ci, (g[0] + g[2]) / 2.0 + Vector2(0, -78 + bob))
 		if Game.under_construction(o):
 			continue
 		var counts := Vector2i(-1, -1)
@@ -407,47 +326,8 @@ func draw_overlay_on(ci: CanvasItem, ready: Array) -> void:
 		elif Game.is_home(o):
 			counts = Vector2i(Game.inside_total(o), Game.capacity(o))
 		if counts.x >= 0 and counts_shown:
-			art().draw_count_sign(ci, g, counts.x, counts.y)
-	# FarmVille's one ready sign: a soft pink triangle bobbing over each thing with something to collect (the
-	# same for buildings, trees and animals; crops show it by how they look). In 3D it is ReadyMarks'; here it is
-	# only for the 2D world.
-	if not pieces.three_d:
-		for p in ready:
-			var piece := p as FarmPiece
-			if piece.plot >= 0 or piece.is_animal():
-				continue   # (crops show it by how they look; an animal's sign is drawn with it, as it walks)
-			var o := Game.object_by_uid(piece.uid)
-			if o.is_empty():
-				continue
-			var fp := Game.footprint(o["id"])
-			var g := corners_of(int(o["row"]), int(o["col"]), fp.x, fp.y)
-			var high := -110.0 if Game.is_home(o) or Game.crafting.is_crafting(o) else -70.0
-			art().draw_ready_marker(ci, (g[0] + g[2]) / 2.0 + Vector2(0, high), t + float(piece.uid % 7))
+			OverlayArt.draw_count_sign(ci, g, counts.x, counts.y)
 	_draw_placing(ci)
-
-
-
-## The land the next expansion would add, drawn as dim wild grass around the farm.
-## Trees scattered along the back two sides of the farm (never in front, so nothing hides your land).
-func _draw_scenery(ci: CanvasItem, n: int) -> void:
-	for t in scenery():
-		var r: float = t[0]
-		var c: float = t[1]
-		if r >= -1.0 and c >= -1.0:
-			continue
-		if r > n + 4 or c > n + 4:
-			continue
-		var id: String = t[2]
-		var at := top_of_f(r + 0.5, c + 0.5) + Vector2(0, TILE_H / 2.0)
-		if SpriteBank.has(id):
-			SpriteBank.draw(ci, id, at)
-		else:
-			var g := PackedVector2Array(
-				[top_of_f(r, c), top_of_f(r, c + 1), top_of_f(r + 1, c + 1), top_of_f(r + 1, c)]
-			)
-			art().draw_object(ci, Game.item_data(id), g, false, 1, 0, 0)
-
-
 
 
 ## The trees scattered along the back two sides of the farm: the same every time (a fixed seed), sorted
@@ -467,60 +347,9 @@ static func scenery() -> Array:
 	return _scenery
 
 
-func _draw_next_expansion(ci: CanvasItem) -> void:
-	var step := Game.land.next_expansion()
-	if step.is_empty():
-		return
-	var size := int(step["size"])
-	var outer := corners_of(0, 0, size, size)
-	art().draw_wild_land(ci, outer)
-
-
-
-
 ## The four ground corners (top, right, bottom, left) of a footprint.
 func corners_of(row: int, col: int, w: int, h: int) -> PackedVector2Array:
 	return PackedVector2Array([top_of(row, col), top_of(row, col + w), top_of(row + h, col + w), top_of(row + h, col)])
-
-
-
-
-## One object (FarmPiece): its sprite or code drawing. Marks and twinkles are on the overlay.
-func draw_object_on(ci: CanvasItem, o: Dictionary, handle_flip := true) -> void:
-	var it := Game.item_data(o["id"])
-	var fp := Game.footprint(o["id"])
-	var corners := corners_of(int(o["row"]), int(o["col"]), fp.x, fp.y)
-	if Game.under_construction(o):
-		if Game.kind_of(o) == "vehicle":
-			art().draw_chassis(ci, corners, it)
-		else:
-			art().draw_frame(ci, corners, it)
-		return
-	var is_ready_now := Game.has_ready(o)
-	var building := Game.is_home(o)
-	var inside := Game.inside_total(o) if building else 0
-	var cap := Game.capacity(o) if building else 0
-	if Game.storage.is_barn(o):
-		inside = Game.storage.stored.size()
-		cap = Game.storage.barn_capacity()
-	if o["id"] == "mastery_sign" and Game.mastery.colour_of(str(o.get("crop", ""))) != "":
-		it = it.duplicate()
-		it["color"] = Game.mastery.colour_of(str(o["crop"]))
-	var flipped: bool = GameState.turned_across(o) and handle_flip  # pieces flip themselves
-	if flipped:
-		# Mirror around the object's own centre line.
-		var cx := (corners[1].x + corners[3].x) / 2.0
-		ci.draw_set_transform(Vector2(2.0 * cx, 0), 0.0, Vector2(-1, 1))
-	var art := "" if o.get("broken", false) else Game.art_for(o)
-	if art != "":
-		SpriteBank.draw(ci, art, (corners[0] + corners[2]) / 2.0)
-	else:
-		art().draw_object(ci, it, corners, is_ready_now, int(o.get("level", 1)),
-			inside, cap, o.get("broken", false), Game.links.mask(o))
-	if flipped:
-		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-
 
 
 func _draw_placing(ci: CanvasItem) -> void:
@@ -545,46 +374,24 @@ func _draw_placing(ci: CanvasItem) -> void:
 			continue   # (lit in 3D, round the building itself)
 		var hull: PackedVector2Array = outliner.call(int(uid)) if outliner.is_valid() else PackedVector2Array()
 		if hull.size() >= 4:
-			art().draw_home_outline(ci, hull, int(uid) == hovered, t)
+			OverlayArt.draw_home_outline(ci, hull, int(uid) == hovered, t)
 		else:
 			var bfp := Game.footprint(b["id"])
-			art().draw_home_highlight(ci, corners_of(int(b["row"]), int(b["col"]), bfp.x, bfp.y), true,
+			OverlayArt.draw_home_highlight(ci, corners_of(int(b["row"]), int(b["col"]), bfp.x, bfp.y), true,
 				int(uid) == hovered, t)
 	if placing.has("line"):   # (a line, ring or row being dragged: each piece's place, green or red)
 		var oks: Array = placing.get("line_ok", [])
 		var line: Array = placing["line"]
 		for i in line.size():
 			var at: Vector2i = line[i]
-			art().draw_footprint(ci, corners_of(at.x, at.y, fp.x, fp.y), i < oks.size() and bool(oks[i]))
+			OverlayArt.draw_footprint(ci, corners_of(at.x, at.y, fp.x, fp.y), i < oks.size() and bool(oks[i]))
 		return
 	if hovered == -1 and int(placing.get("refused", -1)) == -1:
 		var ok := int(placing.get("swap", -1)) != -1 or Game.can_place(placing["item"], row, col,
 			int(placing["uid"]))
-		art().draw_footprint(ci, corners, ok)
+		OverlayArt.draw_footprint(ci, corners, ok)
 		if ok:
 			_draw_layout_bonus(ci, corners, row, col, t)
-	var level := 1
-	var inside := 0
-	var cap := 0
-	if int(placing["uid"]) != -1:
-		var o := Game.object_by_uid(int(placing["uid"]))
-		level = int(o.get("level", 1))
-		if Game.is_home(o):
-			inside = Game.inside_total(o)
-			cap = Game.capacity(o)
-	elif it.get("kind", "") == "building":
-		cap = Game.building_def(it["id"]).capacity(1)
-	if not pieces.three_d:  # in 3D, Objects3D shows a see-through model instead
-		# Turned in hand: mirrored about its middle when turned across, as draw_object_on draws it on the farm.
-		var turn := int(placing.get("swap_turn" if int(placing.get("swap", -1)) != -1 else "turn", 0))
-		if turn % 2 == 1:
-			var cx := (corners[1].x + corners[3].x) / 2.0
-			ci.draw_set_transform(Vector2(2.0 * cx, 0), 0.0, Vector2(-1, 1))
-		art().draw_object(ci, it, corners, false, level, inside, cap)
-		if turn % 2 == 1:
-			ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-
 
 
 ## The homes that can take what is carried now, as uids (none when nothing is carried): Placement's `homes`, which
@@ -610,42 +417,9 @@ func _draw_layout_bonus(ci: CanvasItem, corners: PackedVector2Array, row: int, c
 	for uid in touching:
 		var n := Game.object_by_uid(uid)
 		var nfp := Game.footprint(n["id"])
-		art().draw_home_highlight(ci, corners_of(int(n["row"]), int(n["col"]), nfp.x, nfp.y), true, false, t)
+		OverlayArt.draw_home_highlight(ci, corners_of(int(n["row"]), int(n["col"]), nfp.x, nfp.y), true, false, t)
 	var pct := roundi(Game.adjacency.bonus_for(item, Game.adjacency.count_at(item, row, col, lifted)) * 100.0)
-	art().draw_bonus_tag(ci, (corners[0] + corners[2]) / 2.0 + Vector2(0, -60), tr("SYNERGY_TAG") % pct)
-
-
-## A plot's raised bed (FarmPiece): always drawn by the game, so every plot lines up into one tidy field.
-func draw_bed_on(ci: CanvasItem, i: int) -> void:
-	var top := top_of(_row(i), _col(i))
-	var ph := Game.field.phase(i)
-	if ph == GameState.Phase.GRASS:
-		return
-	art().draw_soil(ci, top, TILE_W, TILE_H, ph != GameState.Phase.PLOWED)
-	if Game.field.is_fertilized(i):
-		art().draw_fertilizer(ci, top + Vector2(0, -SLAB), TILE_W, TILE_H)
-
-
-
-
-## The plants on a plot (CropPlants): painted art if there is some, otherwise the code drawing.
-func draw_plants_on(ci: CanvasItem, i: int) -> void:
-	var ph := Game.field.phase(i)
-	if ph == GameState.Phase.GRASS or ph == GameState.Phase.PLOWED:
-		return
-	var at := center_of(i) + Vector2(0, -SLAB)
-	var art := Game.crop_art_for(i)
-	if art != "":
-		SpriteBank.draw(ci, art, at)
-		return
-	var stage := "growing"
-	if ph == GameState.Phase.RIPE:
-		stage = "ripe"
-	elif ph == GameState.Phase.WITHERED:
-		stage = "withered"
-	art().draw_crop(ci, at, TILE_W, TILE_H, Game.crops[Game.field.crop_at(i)], stage, Game.field.growth(i))
-
-
+	OverlayArt.draw_bonus_tag(ci, (corners[0] + corners[2]) / 2.0 + Vector2(0, -60), tr("SYNERGY_TAG") % pct)
 
 
 ## Called when a second finger lands: that's a pinch, so the first finger's tap is off.
@@ -656,8 +430,6 @@ func cancel_paint() -> void:
 	_touch_tile = -1
 
 
-
-
 ## True once the current press has moved far enough to count as a drag on the farm.
 func is_dragging() -> bool:
 	return _pressing and _dragged and _press_on_farm and not _swiping and not _gathering
@@ -666,8 +438,6 @@ func is_dragging() -> bool:
 ## Whether the current press is farming plot after plot (the view stays put).
 func is_swiping() -> bool:
 	return _pressing and (_swiping or _gathering)
-
-
 
 
 # ---------------------------------------------------------------- input
@@ -940,8 +710,6 @@ func plot_under(screen_pos: Vector2) -> int:
 	return index_at(to_local(world))
 
 
-
-
 ## Press and hold on anything on the farm to pick it up (the Move tool's drag, without choosing the tool):
 ## it lifts off, follows the finger, and lets go where you release: onto the grass, into a home that takes it
 ## (a vehicle into the Garage, an animal into its pen), or the Barn. Release it where it was to put it back.
@@ -981,16 +749,12 @@ func on_farm_area(_screen_pos: Vector2) -> bool:
 	return not Game.modal_open
 
 
-
-
 ## Tile (row, col) under a screen point, even outside the farm.
 func tile_at_screen(screen_pos: Vector2) -> Vector2i:
 	var local := to_local(get_canvas_transform().affine_inverse() * screen_pos)
 	var dx := local.x / (TILE_W / 2.0)
 	var dy := local.y / (TILE_H / 2.0)
 	return Vector2i(int(floor((dy - dx) / 2.0)), int(floor((dy + dx) / 2.0)))
-
-
 
 
 # ---------------------------------------------------------------- placing and moving
@@ -1088,8 +852,6 @@ func _catch_at(i: int) -> bool:
 	return true
 
 
-
-
 ## Something on the farm reacts to a tap: it bounces, and an animal looks round at you.
 func _poke(uid: int) -> void:
 	pieces.bounce(uid)
@@ -1107,17 +869,9 @@ func _poke(uid: int) -> void:
 	Feedback.moment("touch")
 
 
-
-
 ## A sound and a short vibration for something the player did (either may be left out).
 
 
-## A harvested plot's plants pop off: in 3D the 3D world shows it, in 2D the 2D effects layer.
-func _pop_plants(i: int, crop_id: String, art: String) -> void:
-	if pieces.three_d:
-		plants_popped.emit(i, crop_id)
-	else:
-		world_fx.pop_plants(i, crop_id, art)
 
 
 ## Sends the chosen vehicle over the area around the tapped plot.
@@ -1327,8 +1081,6 @@ func _show_vehicle(run: VehicleWork) -> void:
 		lift -= 32
 
 
-
-
 ## A find, said where it was made, the same way for every kind of find (a gopher, a collectible, a bird, a golden
 ## harvest, a baby born, a stray, what a mystery opens to): its words rise in the colour of how rare it is,
 ## sparks fly, and it chimes: one note for a common find up to a full run for a legendary one (Feedback.rarity,
@@ -1429,7 +1181,7 @@ func _show_nurture(job: Dictionary, result: Dictionary) -> void:
 func _show_harvest(i: int, job: Dictionary, result: Dictionary) -> void:
 	var at := center_of(i)
 	Feedback.moment("harvest", _run("harvest", i))
-	_pop_plants(i, job["crop"], job["art"])
+	plants_popped.emit(i, job["crop"])   # (the harvested plants pop off: the 3D world shows it)
 	world_fx.burst("leaves", at + Vector2(0, -SLAB))
 	if fx != null and ItemIcons.is_made(str(job["crop"])):   # the crop itself flies to the coins it sells for
 		fx.produce(to_screen(at + Vector2(0, -SLAB)), ItemIcons.of(str(job["crop"])))
@@ -1747,8 +1499,6 @@ func _act_on_object(obj: Dictionary, loud: bool) -> void:
 	_tell(obj)   # (its name and when it will be ready, above it; its panel, if it has one, from the bubble)
 
 
-
-
 ## Sell needs two taps on the same thing, so a stray tap can't sell a building.
 ## Sell from the thing's bubble: the same ask-again rule as the tool.
 func try_sell(obj: Dictionary) -> void:
@@ -1787,8 +1537,6 @@ func _try_sell(obj: Dictionary) -> void:
 	)
 
 
-
-
 ## Clears a plot back to grass: at once if it's bare soil, after a second tap if a crop would be lost.
 func _try_clear(i: int) -> void:
 	if not Game.field.can_clear_plot(i):
@@ -1821,8 +1569,6 @@ func _explain(i: int, ph: GameState.Phase) -> void:
 		GameState.Phase.WITHERED:
 			tapped_info.emit(center_of(i) + Vector2(0, -BUBBLE_LIFT), str(Game.crops[Game.field.crop_at(i)]["name"]),
 				tr("BUBBLE_WITHERED"), -2 - i)
-
-
 
 
 ## Shows what `obj` is and how it is doing in a bubble above it (FarmVille's way): its name, and a line: ready in
@@ -1876,8 +1622,6 @@ static func format_duration(seconds: int) -> String:
 	return "%dm" % m   # not-ui
 
 
-
-
 ## Celebrates an upgrade on the building itself: fireworks over it (the 3D world's: `fireworks`; a burst of
 ## sparkles without it) and a level popup.
 func _on_building_upgraded(uid: int, level: int) -> void:
@@ -1903,8 +1647,6 @@ func _on_vip_level_reached(_level: int) -> void:
 			fireworks.call(int(o["uid"]))
 
 
-
-
 ## A short burst of dots for surprise drops, so a find feels like an event.
 func _sparkle(pos: Vector2, look: Variant) -> void:
 	var color: Color = look if look is Color else Feedback.color(str(look))
@@ -1925,8 +1667,6 @@ func _sparkle(pos: Vector2, look: Variant) -> void:
 		tween.tween_property(dot, "rotation", PI, 0.7)
 		tween.tween_property(dot, "modulate:a", 0.0, 0.7).set_delay(0.2)
 		tween.chain().tween_callback(dot.queue_free)
-
-
 
 
 func float_words(pos: Vector2, text: String, look: Variant, duration := 1.0) -> void:

@@ -100,10 +100,6 @@ func sync() -> void:
 			p.grid = grid
 			if str(key).begins_with("p"):
 				p.plot = int(str(key).substr(1))
-				p.plants = CropPlants.new()
-				p.plants.piece = p
-				p.plants.position = Vector2(0, -FarmGrid.SLAB)
-				p.add_child(p.plants)
 			else:
 				p.uid = int(str(key).substr(1))
 			p.phase = randf() * TAU
@@ -217,8 +213,6 @@ func _place(p: FarmPiece) -> void:
 	if p.plot >= 0:
 		p.z_index = plot_z(GameState.row_of(p.plot), GameState.col_of(p.plot))
 		p.base = grid.center_of(p.plot)
-		# In 3D the bed is Plots3D's; the plants sit on its top.
-		p.plants.position = Vector2(0, -FarmGrid.SLAB)
 		p.visible = not three_d  # in 3D, Plots3D and Crops3D draw the plot
 	else:
 		var o := Game.object_by_uid(p.uid)
@@ -266,9 +260,7 @@ func _process(delta: float) -> void:
 	var every_frame := get_global_transform_with_canvas().get_scale().x >= FULL_RATE_ZOOM
 	for v in pieces.values():
 		var p := v as FarmPiece
-		if p.plants != null:
-			# Plants sway from the stem; each plot on its own beat, harder in wind.
-			p.plants.skew = sin(t * 1.7 + p.phase) * 0.05 * wind
+		if p.plot >= 0:
 			continue
 		match p.motion:
 			"tree":
