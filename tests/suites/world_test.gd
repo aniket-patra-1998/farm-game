@@ -290,7 +290,8 @@ func test_83_weather_is_steady_seasonal_and_eases_in() -> void:
 	for b in 500:
 		if Weather.state_at(t0 + b * Weather.block(), "Winter", 12.0) == "snow":
 			winter_snow += 1
-	_eq(winter_snow, 0, "no snow for now, winter too (owner, 2 Dec: snow broke the game; Balance weather.odds)")
+	_check(winter_snow > 0 and winter_snow < 150,
+		"winter snows now and then (owner, 5 Dec: back, as a build-up that never covers the farm) (%d)" % winter_snow)
 	_eq(Weather.strength_at(t0), 0.0, "weather starts faded out at a block's edge")
 	_eq(Weather.strength_at(t0 + Weather.block() / 2), 1.0, "and is full strength mid-block")
 	var storm := Weather.current(t0, "Summer", 12.0, "storm")
