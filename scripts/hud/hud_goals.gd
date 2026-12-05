@@ -700,7 +700,10 @@ func collect(key: String) -> void:
 	Feedback.moment("collect")
 	var card := {"title": tr("MOMENT_QUEST_DONE") % UiTheme.tidy(title), "gains": reward,
 		"words": reward_words(reward), "merge": "quest"}   # (its card, what it gave: owner, 2 Dec)
-	var double := Game.offers.double_action(reward)   # (watch an ad: its coins and XP again; then it waits for a tap)
+	# (watch an ad: its coins and XP again, then it waits for a tap; only a story's or a project's reward, not the
+	# day's or the week's jobs: owner, 4 Dec, fewer ads)
+	var double := Game.offers.double_action(reward) if not (key.begins_with("daily:") or key.begins_with("weekly:")) \
+		else {}
 	if not double.is_empty():
 		card["big"] = true
 		card["action"] = double

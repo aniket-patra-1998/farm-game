@@ -1237,8 +1237,8 @@
    "note": "see coins_most_base"
   },
   "per_day": {
-   "v": 15,
-   "note": "rewarded ads a player may watch a day in all (owner, 27 Nov: casual games cap at 15 to 20; past the day's rares the ladder gives commons)"
+   "v": 10,
+   "note": "rewarded ads a player may watch a day in all (owner, 4 Dec: 10, as other games cap theirs; players who watch see 3 to 8 a day; was 15; past the day's rares the ladder gives commons)"
   },
   "ladder": {
    "v": 4,
