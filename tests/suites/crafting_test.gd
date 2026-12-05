@@ -163,8 +163,11 @@ func test_81_bushels_craft_goods_sell_and_fuel() -> void:
 	# Buy the missing bushels with gems.
 	g.crafting.bushels = {}
 	g.gems = 100
+	var cost := g.crafting.gems_for_missing("strawberry_shortcake")
+	var each := func(c: String) -> int: return 4 * g.gems_for_coins(g.crafting.value_of(c))
+	_eq(cost, each.call("strawberries") + each.call("wheat"), "each bushel at its worth")
 	_check(g.crafting.buy_missing_and_craft(uid, "strawberry_shortcake"), "bought 8 bushels and started")
-	_eq(g.gems, 100 - 8 * Balance.i("crafting.bushel_gem_cost"), "1 gem a bushel")
+	_eq(g.gems, 100 - cost, "for those gems")
 	_done(g)
 
 

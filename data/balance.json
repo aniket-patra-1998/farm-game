@@ -149,7 +149,7 @@
   },
   "bushel_gem_cost": {
    "v": 1,
-   "note": "\"Buy all ingredients\" with premium currency"
+   "note": "the least gems one missing bushel costs in \"Buy all ingredients\"; a bushel worth more costs its worth at market.sell_coins_per_gem (exploit audit, 5 Dec)"
   },
   "craft_xp_per_star": {
    "v": 12,
@@ -566,7 +566,7 @@
   },
   "sell_coins_per_gem": {
    "v": 50,
-   "note": "our guess for items bought with gems"
+   "note": "what one gem is worth in coins, the one rate: a gem item sells back for this a gem, and gems buy goods at it (an order's missing goods, missing bushels: Game.gems_for_coins; exploit audit, 5 Dec)"
   }
  },
  "crops": {

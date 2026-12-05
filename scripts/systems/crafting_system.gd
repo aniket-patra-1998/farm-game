@@ -273,18 +273,26 @@ func start_craft(uid: int, rid: String) -> bool:
 ## FarmVille's "Buy all ingredients": the missing bushels for gems, then start crafting.
 func buy_missing_and_craft(uid: int, rid: String) -> bool:
 	var missing := missing_bushels(rid)
-	var n := 0
-	for c in missing:
-		n += int(missing[c])
+	var n := gems_for_missing(rid)
 	var obj := game.object_by_uid(uid)
 	if obj.is_empty() or not recipe_unlocked(obj, rid) or free_slots(obj) <= 0:
 		return false
-	if n > 0 and not game.spend_gems(n * Balance.i("crafting.bushel_gem_cost")):
+	if n > 0 and not game.spend_gems(n):
 		game.message.emit(tr("NOT_ENOUGH_GEMS"))
 		return false
 	for c in missing:
 		bushels[c] = int(bushels.get(c, 0)) + int(missing[c]) # may go past the cap: used straight away
 	return start_craft(uid, rid)
+
+
+## Gems for recipe `rid`'s missing bushels: each at its worth (Game.gems_for_coins), at least
+## crafting.bushel_gem_cost (the exploit audit, 5 Dec: 1 gem bought a 777-coin rose).
+func gems_for_missing(rid: String) -> int:
+	var missing := missing_bushels(rid)
+	var gems := 0
+	for c: String in missing:
+		gems += int(missing[c]) * game.gems_for_coins(value_of(c), Balance.i("crafting.bushel_gem_cost"))
+	return gems
 
 
 func crafts_done(obj: Dictionary) -> int:
@@ -484,8 +492,10 @@ func market_stall() -> Dictionary:
 	return stall
 
 
+## A Farmers Market bushel's price: its worth, and never less than an order pays for it (the exploit audit, 5 Dec:
+## bought here and sent in an order, it paid a quarter more).
 func bushel_price(crop_id: String) -> int:
-	return value_of(crop_id)
+	return maxi(value_of(crop_id), game.orders.pays_for(crop_id))
 
 
 func buy_bushel(crop_id: String) -> bool:

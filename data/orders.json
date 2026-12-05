@@ -37,7 +37,7 @@
  "wait_throw": [[10, 360], [25, 1200], [999, 1800]],
  "_waits": "seconds until a slot has a new order after one was sent, or thrown away (Hay Day's 6 to 30 minutes), up to each level",
  "gems_each": 1,
- "_gems_each": "gems to fill one missing good of a started order (the crafting's buy-missing price)",
+ "_gems_each": "the least gems one missing good costs to fill; a good worth more costs its worth at market.sell_coins_per_gem (Game.gems_for_coins; exploit audit, 5 Dec)",
  "ranks": [0, 5, 12, 22, 35, 50, 70, 95, 125, 160, 200, 250, 310, 380, 460, 550, 650, 760, 880, 1000],
  "_ranks": "delivery points for each rank (rank 1 at 0)",
  "slots": [[1, 2], [3, 3], [6, 4], [10, 5]],

@@ -14,7 +14,7 @@ rank; the crate from level 6. The design and its research: the project doc `clau
 - **The crate.** A started order takes its goods where the farm pays for them: FieldSystem.harvest (a requested
   crop goes in, unsold: "for Maple" floats instead of coins) and CollectSystem.collect (each animal or tree whose
   produce is needed gives its share, and those coins are not paid). Goods held (bushels, crafted goods) go in with
-  "Put in what I have". Fill the rest for gems (one a good).
+  "Put in what I have". Fill the rest for gems (each good at its worth, at least one: Game.gems_for_coins).
 - **Rarity** (the game's four, data/feedback.json): common, uncommon from 8, rare from 15, legendary from 25;
   chances by level in a line between table rows, raised by delivery rank; at most two rare and one legendary a
   week (rolls `order_rare`, `order_legendary`). Common and uncommon pay coins (their goods' worth, x1.25 to level

@@ -466,6 +466,12 @@ func add_gems(amount: int) -> void:
 	queue_save()
 
 
+## Gems that buy something worth `coins`, at least `least` (owner, 5 Dec, the exploit audit: one gem is worth
+## market.sell_coins_per_gem coins wherever gems buy goods, so no good is bought for a gem and sent or sold for more).
+func gems_for_coins(coins: int, least := 1) -> int:
+	return maxi(least, ceili(float(coins) / Balance.f("market.sell_coins_per_gem")))
+
+
 func spend_gems(amount: int) -> bool:
 	if gems < amount:
 		return false

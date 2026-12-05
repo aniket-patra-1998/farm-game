@@ -14,6 +14,11 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - balance_sim: finishes due builds each visit, `--set` fixed, the crafter crafts early and plants only lasting
   crops. The 60-day audit: goals, builder, casual meet all; plain and crafter miss only upkeep (docs/BALANCE.md).
 - Test 761 (orders_test); crafting_test 79 and 530, progression_test 13 follow the ladder.
+- Exploit audit (owner, 5 Dec: "fix all"): gems buy goods at one rate, market.sell_coins_per_gem (50 coins a gem;
+  `Game.gems_for_coins`): an order's missing goods (at their worth or the order's pay, the more; was 1 gem each, so 3
+  gems filled 16,500 coins of cordial) and Buy missing bushels (was 1 each, a 777-coin rose too). The Farmers Market
+  sells a bushel for no less than an order pays (`OrderSystem.pays_for`; it paid a quarter more to level 15). Test
+  762. Checked and left: the clock (TrustedClock), Undo, the Barn, reward claims, breeding's buy and sell, saves.
 
 ## Orders: the neighbours' orders with crates, rarity and rank (5 Dec, branch orders; owner)
 - docs/ORDERS.md. `OrderSystem` (`Game.orders`, data/orders.json), the crate hooks in FieldSystem.harvest and

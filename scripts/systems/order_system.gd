@@ -549,8 +549,22 @@ func missing(k: int) -> int:
 	return n
 
 
+## Gems to fill order `k`'s crate: each missing good at its worth or what an order pays for it, the more
+## (Game.gems_for_coins), at least `gems_each`: gems never buy an order's coins for less than a gem is worth.
 func gems_to_fill(k: int) -> int:
-	return missing(k) * int(data["gems_each"])
+	var o := _order(k)
+	var gems := 0
+	for id: String in o.get("goods", {}):
+		var n := maxi(0, int(o["goods"][id]) - int(o["crate"].get(id, 0)))
+		if n > 0:
+			var each := maxi(unit_value(id), pays_for(id))
+			gems += n * game.gems_for_coins(each, int(data["gems_each"]))
+	return gems
+
+
+## The coins an order pays for one of `id` now (0 before orders open): the Farmers Market sells no cheaper.
+func pays_for(id: String) -> int:
+	return roundi(float(unit_value(id)) * _coins_share()) if open() else 0
 
 
 ## Fills order `k`'s crate for gems. Returns whether it did.

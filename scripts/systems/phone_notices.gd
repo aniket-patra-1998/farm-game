@@ -77,15 +77,16 @@ static func plan(g: GameState) -> Array:
 	for r: Dictionary in raw:
 		r["at"] = _out_of_quiet(int(r["at"]), bias)
 	raw.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["at"]) < int(b["at"]))
+	# The come-back note, days later, past the others (never more than one: owner, 4 Dec, "a gentle message"). A note
+	# due after it waits for a later plan (the Farm Pass's month ending was planned weeks ahead, past it).
+	var back := _out_of_quiet(g.now() + Balance.i("notify.come_back_days") * 86400, bias)
 	var out: Array = []
 	for r: Dictionary in raw:
-		if out.size() >= Balance.i("notify.most"):
+		if out.size() >= Balance.i("notify.most") or int(r["at"]) > back - Balance.i("notify.gap"):
 			break
 		if not out.is_empty() and int(r["at"]) - int(out[-1]["at"]) < Balance.i("notify.gap"):
 			continue
 		out.append(r)
-	# The come-back note, days later, past the others (never more than one: owner, 4 Dec, "a gentle message").
-	var back := _out_of_quiet(g.now() + Balance.i("notify.come_back_days") * 86400, bias)
 	if out.is_empty() or back - int(out[-1]["at"]) >= Balance.i("notify.gap"):
 		out.append({"at": back, "text": TranslationServer.translate("NOTIFY_COME_BACK")})
 	return out

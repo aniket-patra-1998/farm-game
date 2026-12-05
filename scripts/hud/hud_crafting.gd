@@ -268,11 +268,9 @@ func show_recipe(about: VBoxContainer, uid: int, o: Dictionary) -> void:
 	row.add_child(make)
 	var missing := Game.crafting.missing_bushels(rid)
 	if Game.crafting.recipe_unlocked(o, rid) and not missing.is_empty() and Game.crafting.free_slots(o) > 0:
-		var n := 0
-		for c in missing:
-			n += int(missing[c])
-		var buy := hud.panel_button(tr("BUY_MISSING_GEMS") % (n * Balance.i("crafting.bushel_gem_cost")))
-		buy.disabled = Game.gems < n * Balance.i("crafting.bushel_gem_cost")
+		var gems := Game.crafting.gems_for_missing(rid)
+		var buy := hud.panel_button(tr("BUY_MISSING_GEMS") % gems)
+		buy.disabled = Game.gems < gems
 		buy.pressed.connect(func() -> void:
 			Game.crafting.buy_missing_and_craft(uid, rid)
 			hud.refresh_panels())

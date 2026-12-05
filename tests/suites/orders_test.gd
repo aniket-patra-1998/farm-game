@@ -158,8 +158,10 @@ func test_759_orders_are_saved_and_can_be_thrown_away_or_filled() -> void:
 	_eq(int(fresh.orders.slots[0]["crate"]["eggs"]), 3, "and the crate")
 	_check(fresh.orders.slots[1].has(OrderSystem.NEXT), "and a slot's wait")
 	var gems := fresh.gems
+	var cost := fresh.orders.gems_to_fill(0)
+	_check(cost >= 7, "at least a gem a missing good (%d)" % cost)
 	_check(fresh.orders.fill_for_gems(0), "the rest for gems")
-	_eq(gems - fresh.gems, 7, "a gem each")
+	_eq(gems - fresh.gems, cost, "for those gems")
 	_check(fresh.orders.throw_away(0), "thrown away")
 	_check(int(fresh.orders.slots[0][OrderSystem.NEXT]) > fresh.now(), "a new one after a wait")
 	_done(g)
@@ -216,3 +218,31 @@ func test_761_recipes_open_by_level_and_goods_go_to_orders() -> void:
 	var o := _order(g, "uncommon", {"strawberry_shortcake": 2})
 	_check(int(o["worth"]) >= 2 * shortcake.worth(g.catalog), "an order values a good at least at its ingredients")
 	_done(g)
+
+
+## The exploit audit (owner, 5 Dec): gems buy goods at one rate (a gem's worth in coins), so filling an order or
+## buying a recipe's bushels with gems never pays more than the gems are worth, and the Farmers Market sells no
+## bushel for less than an order pays for it.
+func test_762_gems_and_the_market_buy_nothing_below_its_worth() -> void:
+	var g := _board(12)
+	var rate := Balance.f("market.sell_coins_per_gem")
+	var good := "golden_corn_cordial"
+	var o := _order(g, "uncommon", {good: 3, "wheat": 3})
+	var gems := g.orders.gems_to_fill(0)
+	_check(float(gems) * rate >= float(o["pay"].get("coins", 0)),
+		"the crate's gems (%d) are worth its coins (%d)" % [gems, int(o["pay"].get("coins", 0))])
+	_check(gems > 6, "a crafted good costs more than a gem (%d for six goods)" % gems)
+	_eq(g.gems_for_coins(1), 1, "a cheap good still costs a gem")
+	var rid := "reserve_wine"
+	var worth := 0
+	for c: String in g.crafting.missing_bushels(rid):
+		worth += g.crafting.value_of(c) * int(g.crafting.missing_bushels(rid)[c])
+	_check(float(g.crafting.gems_for_missing(rid)) * rate >= float(worth),
+		"Buy missing: the bushels' worth (%d coins) in gems (%d)" % [worth, g.crafting.gems_for_missing(rid)])
+	var crop := "strawberries"
+	_check(g.crafting.bushel_price(crop) >= g.orders.pays_for(crop),
+		"the Market's %s (%d) cost what an order pays (%d)" % [crop, g.crafting.bushel_price(crop), g.orders.pays_for(crop)])
+	var young := _board(4)
+	_eq(young.crafting.bushel_price(crop), young.crafting.value_of(crop), "before orders open: its plain worth")
+	_done(g)
+	_done(young)
