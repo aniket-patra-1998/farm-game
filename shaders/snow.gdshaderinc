@@ -43,6 +43,12 @@ float snow_lying(vec3 at, float up, float hold) {
 	return smoothstep(0.0, 0.15, c - (1.0 - spot) * 0.6);   // bare between the patches, even on a top
 }
 
+// How much of the tops' share a surface `above` the ground (in tiles) holds: a floor, a yard or a step
+// near the ground holds as the open ground does (thin, in patches); a roof, a wall's top or a crate's lid more.
+float snow_hold(float above) {
+	return smoothstep(0.12, 0.5, above);
+}
+
 // The snow's colour: lit where it lies thick and flat, cool blue where it thins or the surface turns away.
 vec3 snow_colour(float amount, float up) {
 	return mix(SNOW_SHADE, SNOW_LIT, smoothstep(0.3, 0.9, amount) * smoothstep(0.6, 0.95, up));

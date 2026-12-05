@@ -83,7 +83,7 @@ static func at(unix_time: int, bias_minutes: int, region_id := "") -> String:
 
 
 ## The weather odds (a key of Balance `weather.odds`) a season uses in a region: the region's own for that season
-## when it has them (no snow in an Indian winter), else the season's.
+## when it has them (an Indian winter: drier, foggier), else the season's.
 static func odds_key(season: String, region_id := "") -> String:
 	if not enabled():
 		return season

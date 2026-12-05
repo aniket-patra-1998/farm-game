@@ -381,6 +381,7 @@ func _process(_delta: float) -> void:
 			AnimalBehaviour.night = night
 			AnimalBehaviour.hour = hour
 			AnimalBehaviour.rain = float(w["rain"])
+			AnimalBehaviour.frozen = PondLife.frozen()
 	else:
 		light.color = l
 	sky.weather = w

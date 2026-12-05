@@ -41,6 +41,8 @@ varying vec3 world_pos;
 
 #include "res://shaders/ground_common.gdshaderinc"
 
+const float YARD_SNOW = 0.95;   // a yard is trodden: thinner snow than the open ground's (1.25; owner, 5 Dec)
+
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
@@ -49,7 +51,7 @@ void fragment() {
 	float fine;
 	vec3 col = ground_static(world_pos.xz, fine);
 	col *= 1.0 - 0.25 * wetness;
-	float snowy = smoothstep(0.0, 0.2, snow_cover * 1.25 - (1.0 - fbm(world_pos.xz * 0.5 + 23.0)) * 0.4);
+	float snowy = smoothstep(0.0, 0.2, snow_cover * YARD_SNOW - (1.0 - fbm(world_pos.xz * 0.5 + 23.0)) * 0.4);
 	col = mix(col, vec3(0.92, 0.94, 1.0), snowy);
 	ALBEDO = col;
 	ROUGHNESS = 0.95;

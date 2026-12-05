@@ -19,7 +19,7 @@ func test_361_the_season_follows_the_calendar_where_the_player_lives() -> void:
 	_eq(Season.guess_region("en_US", 330), "monsoon", "so is one set to American English on India's clock")
 	_eq(Season.guess_region("en_AU", 600), "south", "Australia is in the south")
 	_eq(Season.guess_region("en_US", -300), "north", "and anywhere unknown has the north's four seasons")
-	_eq(Season.odds_key("Winter", "monsoon"), "Winter_monsoon", "an Indian winter has its own weather (no snow)")
+	_eq(Season.odds_key("Winter", "monsoon"), "Winter_monsoon", "an Indian winter: its own weather")
 	_eq(Season.odds_key("Winter", "north"), "Winter", "a northern one has winter's")
 	var odds: Dictionary = Balance.d("weather.odds")
 	var known: Array = Season.data()["seasons"]

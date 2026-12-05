@@ -52,7 +52,7 @@ void fragment() {
 	ROUGHNESS = style_k == 5 ? 0.45 : 0.9;
 	// Weather on the surface: wet things are darker and glossier; snow lies on what faces up.
 	float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
-	float snow_amt = snow_lying(world_pos, up, 1.0);
+	float snow_amt = snow_lying(world_pos, up, snow_hold(height));
 	ALBEDO = mix(ALBEDO * (1.0 - 0.22 * wetness), snow_colour(snow_amt, up), snow_amt);
 	ROUGHNESS = mix(ROUGHNESS * (1.0 - 0.45 * wetness), 0.9, snow_amt);
 

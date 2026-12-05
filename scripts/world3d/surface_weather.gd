@@ -7,6 +7,8 @@ extends Node
 ## Snow is the season's (owner, 5 Dec; data/weather.json `snow`): it builds up through early winter, lies all
 ## winter in patches (never over the whole farm: `snow_cover` is at most `snow.most`), and thaws early in the
 ## season after; a snowfall tops it up to the most at once, and it settles back to the season's depth after.
+## `ice` (0..1) is the ponds' and troughs' ice: it forms once deep winter's snow lies (`snow.ice_from` of the most)
+## and goes with the thaw (shaders/water3d.gdshader; PondLife.frozen: the pond's birds sit out on the bank).
 
 const WET_RISE := 1.0 / 30.0      # per second while it rains
 const WET_FALL := 1.0 / 150.0     # and drying out afterwards
@@ -14,6 +16,7 @@ const SNOW_RISE := 1.0 / 60.0      # of the most snow, per second, while a snowf
 const DAY := 86400
 const WINTER := "Winter"           # not-ui: the season snow builds up in
 const SEASON_DAYS_MAX := 120       # how far back a season's start is looked for, in days
+const ICE_EASE := 1.0 / 20.0       # how fast the ice forms and goes, per second (a day's change, not a jump)
 const RAIN_FOR_FULL := 0.7        # a rain level (Weather's "rain") that soaks everything
 const SNOW_FOR_FULL := 0.7
 const RAIN_EASE := 1.0 / 4.0       # how fast the rain on the water comes on and lets up, per second
@@ -25,9 +28,11 @@ static var _pack := 0.0
 var wet := 0.0
 var snow := 0.0
 var rain := 0.0                   # how hard it rains now, 0..1 (the rings on every water)
+var ice := 0.0                    # the ponds' ice, 0..1 (deep winter)
 var _sent_wet := -1.0
 var _sent_snow := -1.0
 var _sent_rain := -1.0
+var _sent_ice := -1.0
 var _started := false
 
 
@@ -44,11 +49,16 @@ func advance(weather: Dictionary, delta: float) -> void:
 	if not _started:   # the farm opens on the snow that lies, not on a bare farm that whitens
 		_started = true
 		snow = pack
+		ice = ice_for(pack)
 	var settle := float(WeatherEvents.rule("snow", "settle_per_minute")) / 60.0
 	snow = ease_toward(snow, maxf(pack, falling), delta, SNOW_RISE * most, settle)
 	if absf(wet - _sent_wet) > MIN_CHANGE:
 		_sent_wet = wet
 		ShaderGlobals.set_value(&"wetness", wet)
+	ice = ease_toward(ice, ice_for(pack), delta, ICE_EASE, ICE_EASE)
+	if absf(ice - _sent_ice) > MIN_CHANGE:
+		_sent_ice = ice
+		ShaderGlobals.set_value(&"water_ice", ice)
 	if absf(snow - _sent_snow) > MIN_CHANGE:
 		_sent_snow = snow
 		ShaderGlobals.set_value(&"snow_cover", snow)
@@ -87,7 +97,14 @@ static func snow_pack(unix_time: int) -> float:
 	return _pack
 
 
-## Whether this region's winter has snow in its weather odds (an Indian winter has none).
+## The ice on still water (0..1) for the season's snow `pack`: none until it is `snow.ice_from` of the most.
+static func ice_for(pack: float) -> float:
+	var most := float(WeatherEvents.rule("snow", "most"))
+	var from := float(WeatherEvents.rule("snow", "ice_from"))
+	return 1.0 if most > 0.0 and pack >= most * from else 0.0
+
+
+## Whether this region's winter has snow in its weather odds.
 static func snowy_winter() -> bool:
 	var odds: Dictionary = (Balance.d("weather.odds") as Dictionary).get(Season.odds_key(WINTER), {})
 	return float(odds.get("snow", 0.0)) > 0.0

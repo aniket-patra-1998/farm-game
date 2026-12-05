@@ -1372,6 +1372,8 @@ func test_743_winter_snow_builds_up_lies_all_winter_and_thaws() -> void:
 	_check(first < most * 0.05, "a winter's first day has hardly any (%.3f)" % first)
 	_check(mid > first and mid < most, "it builds up through early winter (%.3f)" % mid)
 	_eq(deep, most, "deep winter has the most, and no more: never the whole farm")
+	_eq(SurfaceWeather.ice_for(deep), 1.0, "deep winter's ponds are frozen over")
+	_eq(SurfaceWeather.ice_for(first), 0.0, "a winter's first days' are not")
 	SurfaceWeather.forget_pack()
 	var thaw := SurfaceWeather.snow_pack(dec_1 + 95 * day)   # early March: spring
 	SurfaceWeather.forget_pack()
@@ -1380,8 +1382,10 @@ func test_743_winter_snow_builds_up_lies_all_winter_and_thaws() -> void:
 	_eq(gone, 0.0, "and is gone by mid-spring")
 	Season.set_region("monsoon", false)
 	SurfaceWeather.forget_pack()
-	_check(not SurfaceWeather.snowy_winter(), "an Indian winter has no snow")
-	_eq(SurfaceWeather.snow_pack(dec_1 + 50 * day), 0.0, "so none lies there")
+	_check(SurfaceWeather.snowy_winter(), "an Indian winter has snow too (owner, 5 Dec)")
+	_eq(SurfaceWeather.snow_pack(dec_1 + 50 * day), most, "and it lies there in deep winter")
+	SurfaceWeather.forget_pack()
+	_eq(SurfaceWeather.snow_pack(dec_1 + 130 * day), 0.0, "and none in an Indian April")
 	Season.set_region("", false)
 	Season.active = false
 	SurfaceWeather.forget_pack()

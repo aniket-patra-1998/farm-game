@@ -27,6 +27,7 @@ var _centre := Vector3.ZERO       # the middle of the water's surface, here
 var _reach := Vector2.ONE         # the water's half sizes
 var _by_day: Array[Node3D] = []
 var _by_night: Node3D
+var _frog: Node3D                 # the frog and its lily pad (hidden under the ice)
 var _fish: Node3D
 var _leap := -1.0                 # seconds into a leap (under 0: none)
 var _leap_from := Vector3.ZERO
@@ -48,6 +49,7 @@ static func create(centre: Vector3, reach: Vector2, seed_value: int, to_rings: W
 func _build() -> void:
 	# A frog on its own lily pad, near the bank.
 	var seat := Node3D.new()
+	_frog = seat
 	var pad := ModelKit.cylinder(seat, Vector3.ZERO, 0.07, 0.006, ModelKit.paint(PAD), -1.0, 9)
 	pad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ModelKit.ball(seat, Vector3(0, 0.03, 0), 0.032, ModelKit.paint(FROG), Vector3(1.0, 0.75, 1.25))
@@ -114,14 +116,17 @@ func _process(delta: float) -> void:
 	_fish.rotation = Vector3(0, atan2(-_leap_way.z, _leap_way.x), cos(u * PI) * 0.9)
 
 
-## Whether the pond is frozen over (snow lies: the water's shader shows ice).
+## Whether the pond is frozen over (deep winter: SurfaceWeather's `ice`, the water's shader shows it).
 static func frozen() -> bool:
-	return float(ShaderGlobals.value(&"snow_cover", 0.0)) > 0.5
+	return float(ShaderGlobals.value(&"water_ice", 0.0)) > 0.5
 
 
-## Who is out now: dragonflies by day, fireflies by night, neither over ice.
+## Who is out now: dragonflies by day, fireflies by night, neither over ice; the frog and its lily pad are under
+## the ice, asleep till spring.
 func _look() -> void:
 	var night := float(ShaderGlobals.value(&"dark", 0.0)) > 0.35
+	if _frog != null:
+		_frog.visible = not frozen()
 	for fly in _by_day:
 		fly.visible = not night and not frozen()
 	_by_night.visible = night

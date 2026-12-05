@@ -1,7 +1,9 @@
 extends Node
 ## The raw pictures for the Play Store's screenshots (docs/STORE.md): fixed views of the showcase farm with the
 ## interface hidden, and the Market open, written to the folder given by --out=<dir> (default ci_shots/store).
-## tools/make_store_art.py puts each under its caption band. --hour=<h> and --weather=<state> as look_shot; --after=<state> takes them under another sky once the held weather has left its mark (--weather=snow --after=clear: a sunny winter's day);
+## tools/make_store_art.py puts each under its caption band. --hour=<h> and --weather=<state> as look_shot;
+## --after=<state> takes them under another sky once the held weather has left its mark (--weather=snow
+## --after=clear: a sunny winter's day);
 ## --views=<a,b,...> takes only the named pictures; --suffix=<s> is added to each picture's name (a second run at
 ## night: --hour=20.5 --views=landmarks --suffix=_night). Needs a renderer:
 ##   xvfb-run godot --rendering-method gl_compatibility --path . res://tools/store_shots.tscn -- --hour=16

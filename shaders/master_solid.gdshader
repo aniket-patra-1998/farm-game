@@ -53,7 +53,7 @@ void vertex() {
 
 void fragment() {
 	float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
-	float snow_amt = snow_lying(world_pos, up, 1.0);
+	float snow_amt = snow_lying(world_pos, up, snow_hold(height));
 	if (alpha_holds == 2) {
 		// A patterned surface (walls, roofs, stone): the pattern and the shade at its foot ride in the alpha.
 		int k = int(round(COLOR.a * 255.0));
