@@ -364,6 +364,9 @@ func _fill_extras(o: Dictionary) -> void:
 	_extras.visible = _extras.get_child_count() > 0
 	var details := PackedStringArray()
 	if _kind == Kind.HOME:
+		var pay := Game.object_payout(o)   # (what it pays, behind the i: owner, 4 Dec, fewer numbers on the sheet)
+		if pay != Vector2i.ZERO:
+			details.append(UiTheme.tidy(tr("SHEET_PAYS_LINE") % [UiTheme.number(pay.x), UiTheme.number(pay.y)]))
 		for line in [hud.feed.layout_line(o), hud.feed.boost_line(o)]:
 			if line != "":
 				details.append(line)
@@ -639,7 +642,8 @@ func _refill() -> void:
 			c.queue_free()
 		var held: Array = []
 		for kind: String in o.get("inside", {}):
-			held.append([kind, "×%d" % int(o["inside"][kind])])   # not-ui (a count)
+			var n := int(o["inside"][kind])   # (a count only from two: owner, 4 Dec, no "×1" on every picture)
+			held.append([kind, "×%d" % n if n > 1 else ""])   # not-ui (a count)
 		if not held.is_empty():
 			var held_row := UiKit.count_row(held, false)   # (the picture and the count: no cut-off names)
 			held_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -695,7 +699,7 @@ func _clock(o: Dictionary, ready: bool) -> void:
 	var along := clampf(1.0 - Game.seconds_until_ready(o) / cycle, 0.0, 1.0) if Game.inside_total(o) > 0 else 0.0
 	_ring.share = 1.0 if ready else along
 	var pays := Game.object_payout(o) != Vector2i.ZERO or ready
-	_pay.visible = pays
+	_pay.visible = false   # (what it pays is behind the i: owner, 4 Dec)
 	# The ring is the time to wait, with it written inside; nothing inside to wait for: no ring at all.
 	_ring.visible = pays and (ready or Game.inside_total(o) > 0)
 	_ring.words = "" if ready else FarmGrid.format_duration(Game.seconds_until_ready(o))

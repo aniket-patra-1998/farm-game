@@ -232,7 +232,13 @@ func card(key: String, titled := true) -> Control:
 		words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		words.add_theme_constant_override("separation", 0)
 		if titled:
-			words.add_child(BookPanel.text(UiTheme.tidy(title_of(key)), UiTheme.HEADING))
+			var title_row := HBoxContainer.new()
+			title_row.add_theme_constant_override("separation", int(UiTheme.size("hud_gap") * 0.5))
+			title_row.add_child(BookPanel.text(UiTheme.tidy(title_of(key)), UiTheme.HEADING))
+			var points := pass_points(key)
+			if points != null:
+				title_row.add_child(points)
+			words.add_child(title_row)
 		if say != "":
 			var line := BookPanel.text(UiTheme.tidy(say), UiTheme.BODY, BookPanel.SOFT)
 			line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -710,6 +716,22 @@ func collect(key: String) -> void:
 	Game.tell(card)
 
 
+## A daily or weekly job's pass points as a small ticket and its number (owner, 4 Dec: an icon, not words), or null.
+static func pass_points(key: String) -> Control:
+	if not (key.begins_with("daily:") or key.begins_with("weekly:")) or Game.goals.points_of(key) <= 0:
+		return null
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 2)
+	row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(UiIcon.make("ticket", BookPanel.font_px(UiTheme.HEADING) * 1.2))
+	var n := BookPanel.text(UiTheme.signed(Game.goals.points_of(key)), UiTheme.BODY, UiTheme.color("pass_wood"))
+	n.add_theme_font_override("font", UiTheme.bold())
+	n.autowrap_mode = TextServer.AUTOWRAP_OFF
+	row.add_child(n)
+	row.tooltip_text = TranslationServer.translate("PASS_PLUS") % Game.goals.points_of(key)
+	return row
+
+
 ## A reward in words: "+60 coins · +10 XP · a Mystery Box".
 static func reward_words(reward: Dictionary) -> String:
 	var parts: PackedStringArray = []
@@ -742,12 +764,10 @@ static func title_of(key: String) -> String:
 		var i := int(part[1])
 		var jobs: Array = Game.goals.daily_jobs
 		var tier := str((jobs[i] as Dictionary).get("tier", "")) if i >= 0 and i < jobs.size() else ""
-		if TIER_WORDS.has(tier):
-			return TranslationServer.translate(str(TIER_WORDS[tier])) + "  ·  " + \
-				TranslationServer.translate("PASS_PLUS") % Game.goals.points_of(key)
+		if TIER_WORDS.has(tier):   # (its pass points: a ticket beside the title, pass_points; owner, 4 Dec)
+			return TranslationServer.translate(str(TIER_WORDS[tier]))
 	if part[0] == "weekly":
-		return TranslationServer.translate("GOAL_WEEK_JOB") + "  ·  " + \
-			TranslationServer.translate("PASS_PLUS") % Game.goals.points_of(key)
+		return TranslationServer.translate("GOAL_WEEK_JOB")
 	return TranslationServer.translate("GOAL_TODAY_JOB")
 
 
