@@ -32,7 +32,8 @@ const SWAP := "swap"       # not-ui (a daily job swapped, after the free swap)
 const BUILD := "build"     # not-ui (time off a build or an upgrade: BuildTimers)
 const BREED := "breed"     # not-ui (time off a breeding stall's wait: BreedingSystem.hurry)
 const POTION := "potion"   # not-ui (a Love Potion for breeding)
-const KINDS := [SPEED, DOUBLE, FUEL, SWAP, BUILD, BREED, POTION]   # the placements with a cap of their own
+const ORDER := "order"     # not-ui (the next order now, not after its wait: OrderSystem)
+const KINDS := [SPEED, DOUBLE, FUEL, SWAP, BUILD, BREED, POTION, ORDER]   # the placements with a cap of their own
 const FUEL_ASK_EVERY := 600   # seconds: out of fuel again soon after, it is said in a line, not asked again
 
 static var ads_ready := Callable()   # tests: stands in for the player's loaded()
@@ -292,6 +293,25 @@ func give_potion() -> void:
 	_done(POTION, "")
 
 
+## Whether an ad may bring the next order now (a slot waits for one; one left today).
+func order_shown() -> bool:
+	return _can_watch() and _kind_left(ORDER) and game.orders.next_in() > 0
+
+
+func watch_order() -> void:
+	_watch(ORDER, give_order)
+
+
+func give_order() -> void:
+	_roll_day()
+	if watched >= Balance.i("ads.per_day") or not _kind_left(ORDER) or game.orders.next_in() <= 0:
+		return
+	watched += 1
+	kinds[ORDER] = int(kinds.get(ORDER, 0)) + 1
+	game.orders.skip_wait()
+	_done(ORDER, "")
+
+
 ## Whether a reward `gains` may be doubled now: it has coins or XP, and a doubling is left today.
 func double_shown(gains: Dictionary) -> bool:
 	return _can_watch() and _kind_left(DOUBLE) and (int(gains.get("coins", 0)) > 0 or int(gains.get("xp", 0)) > 0)
@@ -416,6 +436,8 @@ func _cap(kind: String) -> int:
 			return Balance.i("ads.breed_per_day")
 		POTION:
 			return Balance.i("ads.potion_per_day")
+		ORDER:
+			return Balance.i("ads.order_per_day")
 	return Balance.i("ads.fuel_per_day")
 
 

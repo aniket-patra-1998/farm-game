@@ -1,0 +1,219 @@
+class_name HudOrders
+extends RefCounted
+## The order board (OrderSystem; owner's pick B, 5 Dec: crates that fill). At the top, the delivery rank: its
+## rosette, its number and a bar to the next. Then one card for each order, edged in its rarity's colour
+## (Feedback.rarity, as finds are): a crate that fills as the goods come, with its bar; who asks (portrait, name, the
+## rarity); each good's picture with have/need; what it pays (coins, XP, a seal's points, or the young animal or
+## part's picture); one button (Start; Filling while it fills, a tap stops it; Send when full; Fill for gems), and
+## under it "Throw away". Goods already held go in with "Put in what I have". A slot waiting for its order says
+## when it comes, sooner with an ad. Built into the book panel; it is built again as the board changes.
+
+const CRATE := 1.6        # the crate's picture, of a count tile
+const FACE := 0.9         # a portrait, of a count tile
+const GOOD := 0.8         # a good's picture, of a count tile
+const PAY := 0.45         # a reward's small picture, of a count tile
+const NEXT_IN := "NextIn"   # not-ui (a node's name: the clock updates it)
+const EDGE_DARKER := 0.25   # a card's edge and its rarity pill's rim: this much darker than the rarity's colour
+
+var hud: FarmHud
+
+
+func _init(owner: FarmHud) -> void:
+	hud = owner
+
+
+func build(content: VBoxContainer) -> void:
+	Game.orders.refresh()
+	content.add_child(_rank())
+	for k in Game.orders.slots.size():
+		var s: Dictionary = Game.orders.slots[k]
+		content.add_child(_waiting() if s.has(OrderSystem.NEXT) else _order(k, s))
+	BookPanel.set_live(content, func() -> void: _tick(content))
+
+
+## The delivery rank: its rosette, "Rank 4" and a bar of the points to the next.
+func _rank() -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
+	row.add_child(UiIcon.make("rosette", UiTheme.size("count_tile") * FACE))
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_child(BookPanel.text(tr("ORDERS_RANK") % Game.orders.rank(), UiTheme.HEADING))
+	var p: Array = Game.orders.rank_progress()
+	if int(p[1]) > 0:
+		col.add_child(UiKit.thin_bar(float(p[0]), float(p[1])))
+		col.add_child(BookPanel.text(tr("ORDERS_POINTS") % [int(p[0]), int(p[1])], UiTheme.CAPTION))
+	row.add_child(col)
+	return row
+
+
+## One order's card.
+func _order(k: int, o: Dictionary) -> Control:
+	var card := PanelContainer.new()
+	var tint: Color = Feedback.rarity(str(o["rarity"]))["color"]   # (the finds' rarity colour)
+	var box := UiKit.card_box()
+	box.border_color = tint.darkened(EDGE_DARKER)
+	box.set_border_width_all(int(UiTheme.size("button_border")) * 2)
+	card.add_theme_stylebox_override("panel", box)
+	card.name = "Order%d" % k   # not-ui (a node's name)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
+	card.add_child(row)
+	# the crate, and how full it is
+	var crate := VBoxContainer.new()
+	crate.add_child(UiIcon.make("crate", UiTheme.size("count_tile") * CRATE))
+	var have := 0
+	var need := 0
+	for id: String in o["goods"]:
+		have += mini(int(o["crate"].get(id, 0)), int(o["goods"][id]))
+		need += int(o["goods"][id])
+	crate.add_child(UiKit.thin_bar(float(have), float(need)))
+	row.add_child(crate)
+	# who asks, what, and what it pays
+	var mid := VBoxContainer.new()
+	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var who := HBoxContainer.new()
+	who.add_theme_constant_override("separation", int(UiTheme.size("hud_gap") * 0.5))
+	who.add_child(PortraitIcon.of(Game.social.look_of(str(o["who"])), UiTheme.size("count_tile") * FACE * 0.6))
+	who.add_child(BookPanel.text(str(o["who"]), UiTheme.HEADING))
+	var pill := PanelContainer.new()   # (its rarity, in a pill of its colour)
+	var pill_box := StyleBoxFlat.new()
+	pill_box.bg_color = tint
+	pill_box.border_color = tint.darkened(EDGE_DARKER)
+	pill_box.set_border_width_all(int(UiTheme.size("button_border")))
+	pill_box.set_corner_radius_all(int(UiTheme.size("chip_height")))
+	pill_box.content_margin_left = UiTheme.size("hud_gap") * 0.6
+	pill_box.content_margin_right = UiTheme.size("hud_gap") * 0.6
+	pill.add_theme_stylebox_override("panel", pill_box)
+	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var called := BookPanel.text(tr("RARITY_" + str(o["rarity"]).to_upper()), UiTheme.CAPTION)
+	called.autowrap_mode = TextServer.AUTOWRAP_OFF
+	pill.add_child(called)
+	who.add_child(pill)
+	mid.add_child(who)
+	var goods := HFlowContainer.new()
+	goods.add_theme_constant_override("h_separation", int(UiTheme.size("hud_gap") * 0.5))
+	for id: String in o["goods"]:
+		var tile := UiKit.count_tile(ItemIcons.of(id), "%d/%d" % [mini(int(o["crate"].get(id, 0)), int(o["goods"][id])),
+			int(o["goods"][id])], Game.name_of(id), true)
+		tile.custom_minimum_size *= GOOD
+		goods.add_child(tile)
+	mid.add_child(goods)
+	mid.add_child(_pay(o["pay"]))
+	row.add_child(mid)
+	# the one button, and throwing away
+	var side := VBoxContainer.new()
+	side.alignment = BoxContainer.ALIGNMENT_CENTER
+	side.add_child(_button(k, o))
+	var held := 0
+	for id: String in o["goods"]:
+		held += int(Game.crafting.goods.get(id, Game.crafting.bushels.get(id, 0)))
+	if held > 0 and not Game.orders.is_full(o):
+		var put := UiKit.quiet_button(tr("ORDER_PUT_HELD"), BookPanel.font_px(UiTheme.CAPTION))
+		put.pressed.connect(func() -> void:
+			Game.orders.start(k)
+			Game.orders.put_held(k)
+			hud.refresh_panels())
+		side.add_child(put)
+	var bin := UiKit.quiet_button(tr("ORDER_THROW"), BookPanel.font_px(UiTheme.CAPTION))
+	bin.name = "Throw%d" % k   # not-ui
+	bin.pressed.connect(func() -> void:
+		Game.orders.throw_away(k)
+		hud.refresh_panels())
+	side.add_child(bin)
+	row.add_child(side)
+	return card
+
+
+## What an order pays, in one row: coins, XP, its points (the seal), and any young animal, prize or part.
+func _pay(pay: Dictionary) -> Control:
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", int(UiTheme.size("hud_gap") * 0.6))
+	var px := UiTheme.size("count_tile") * PAY
+	var add := func(picture: Variant, words: String) -> void:
+		var pic: Control = picture if picture is Control else null
+		if pic == null:
+			var shown := TextureRect.new()
+			shown.texture = picture
+			shown.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			shown.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			shown.custom_minimum_size = Vector2(px, px)
+			pic = shown
+		row.add_child(pic)
+		row.add_child(BookPanel.text(UiTheme.tidy(words), UiTheme.BODY))
+	if int(pay.get("coins", 0)) > 0:
+		add.call(UiIcon.make("coin", px), UiTheme.number(int(pay["coins"])))
+	add.call(UiIcon.make("star", px), tr("XP") % int(pay.get("xp", 0)))
+	add.call(UiIcon.make("seal", px), "+%d" % int(pay.get("points", 0)))
+	if str(pay.get("give", "")) != "":
+		var give := str(pay["give"])
+		add.call(ItemIcons.of(give), Game.breeding.name_of(give) if BreedId.is_bred(give) else Game.name_of(give))
+	if str(pay.get("part", "")) != "":
+		add.call(ItemIcons.of(str(pay["part"])), Game.name_of(str(pay["part"])))
+	if int(pay.get("potions", 0)) > 0:
+		add.call(UiIcon.make("star", px), tr("BREED_POTION_N") % int(pay["potions"]))
+	return row
+
+
+## Start, Filling (a tap stops it), Send, or Fill for gems once it is started and short.
+func _button(k: int, o: Dictionary) -> Control:
+	var col := VBoxContainer.new()
+	var b: Button
+	if Game.orders.is_full(o):
+		b = UiKit.primary(hud.panel_button(tr("ORDER_SEND")))
+		b.pressed.connect(func() -> void:
+			var pay := Game.orders.send(k)
+			if not pay.is_empty():
+				Feedback.moment("order_sent")
+			hud.refresh_panels())
+	elif bool(o.get("on", false)):
+		b = hud.panel_button(tr("ORDER_FILLING"))
+		b.pressed.connect(func() -> void:
+			Game.orders.start(k, false)
+			hud.refresh_panels())
+		var gems := Game.orders.gems_to_fill(k)
+		var fill := hud.panel_button(tr("ORDER_FILL") + "  ◆" + UiTheme.number(gems))
+		fill.disabled = Game.gems < gems
+		fill.pressed.connect(func() -> void:
+			Game.orders.fill_for_gems(k)
+			hud.refresh_panels())
+		col.add_child(b)
+		col.add_child(fill)
+		return col
+	else:
+		b = UiKit.primary(hud.panel_button(tr("ORDER_START")))
+		b.pressed.connect(func() -> void:
+			Game.orders.start(k)
+			hud.refresh_panels())
+	b.name = "Act%d" % k   # not-ui
+	col.add_child(b)
+	return col
+
+
+## A slot waiting for its order: when it comes, and an ad to bring it now.
+func _waiting() -> Control:
+	var row := HBoxContainer.new()
+	var words := BookPanel.text(tr("ORDER_NEXT_IN") % FarmGrid.format_duration(maxi(0, Game.orders.next_in())),
+		UiTheme.BODY)
+	words.name = NEXT_IN   # (the clock updates it)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(words)
+	if Game.offers.order_shown():
+		var now := UiKit.ad_mark(hud.panel_button(tr("ORDER_NOW")))
+		now.pressed.connect(func() -> void:
+			Game.offers.watch_order()
+			hud.refresh_panels())
+		row.add_child(now)
+	return row
+
+
+## The clock while the board is open: the wait counts down; an order that came is shown.
+func _tick(content: VBoxContainer) -> void:
+	var words := content.find_child(NEXT_IN, true, false) as Label
+	if words == null:
+		return
+	var left := Game.orders.next_in()
+	if left == 0:
+		hud.refresh_panels()
+		return
+	words.text = UiTheme.tidy(tr("ORDER_NEXT_IN") % FarmGrid.format_duration(maxi(0, left)))

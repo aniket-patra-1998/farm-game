@@ -188,6 +188,22 @@
     "breed_surprise": {
       "vip": false,
       "what": "a bred young's coat a colour of its line neither parent has (BreedingSystem; data/breeding.json surprise)"
+    },
+    "order_rare": {
+      "vip": false,
+      "what": "a rare order (a young animal), at most two a week (OrderSystem)",
+      "cap": {
+        "per": "week",
+        "most": 2
+      }
+    },
+    "order_legendary": {
+      "vip": false,
+      "what": "a legendary order (a prize), at most one a week (OrderSystem)",
+      "cap": {
+        "per": "week",
+        "most": 1
+      }
     }
   }
 }

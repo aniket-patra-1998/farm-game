@@ -36,6 +36,14 @@ Kept in the order we agreed: stress round done first, then visual detail, then t
 
 
 
+## Orders (5 Dec; docs/ORDERS.md)
+- Phase 2: the Wagon (FarmVille's co-op job alone: a big order every three days from rank 3, gold, silver and
+  bronze by how fast; medals drawn on the options sheet). Phase 3: neighbour hearts (each neighbour's own gift).
+- The order board standing on the farm by the farmhouse, a crate mark over a field whose harvest goes to an order,
+  the rank decorations at 5, 10, 15, 20 (new looks: a sheet first).
+- A legendary order asking for a bred coat; a notice when a crate fills.
+- The balance sim's orders player (two or three orders a day): idle days down, earnings within the audit's targets.
+
 ## Breeding (5 Dec; docs/BREEDING.md)
 - The chicken line's second trait: the egg colour a hen lays, as coloured Mystery Eggs (the line is in, with feather
   colours and patterns).

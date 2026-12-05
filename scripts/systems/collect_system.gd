@@ -49,6 +49,8 @@ func collect(uid: int) -> Dictionary:
 	if not drop.is_empty():
 		game.found_on.emit(uid, str(drop["text"]), str(drop["rarity"]))   # (said on the thing, in its rarity's colours)
 	obj["t"] = game.now()
+	var crated := game.orders.take_collect(obj, earned)   # (what started orders need goes to their crates, not sold)
+	earned -= crated
 	game.add_coins(earned)
 	game.rescued = false   # earned by farming: a later stuck farm may be rescued again
 	game.add_xp(gained)
@@ -105,4 +107,4 @@ func collect(uid: int) -> Dictionary:
 	game.objects_updated(uid)
 	return {"coins": earned, "xp": gained, "drop": drop.get("type", ""),
 		"drop_text": drop.get("text", ""), "name": name_before, "part": part, "extras": extras, "loved": loved,
-		"loved_share": loved_share}
+		"loved_share": loved_share, "crated": crated}

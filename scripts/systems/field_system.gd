@@ -326,6 +326,9 @@ func harvest(i: int) -> Dictionary:
 			gained += Balance.i("economy.bonus_xp")
 
 	game.plots[i] = {"state": "plowed"}
+	var crated := game.orders.taker_of(crop_id)   # (a started order needs it: it goes to the crate, not sold)
+	if crated != "" and game.orders.take(crop_id, 1) > 0:
+		earned = 0
 	game.add_coins(earned)
 	game.rescued = false   # earned by farming: a later stuck farm may be rescued again
 	game.add_xp(gained)
@@ -367,4 +370,4 @@ func harvest(i: int) -> Dictionary:
 	return {"coins": earned, "xp": gained, "crop": crop_id, "bee": bee_news,
 		"pollinated": seeds, "drop": drop.get("type", ""), "drop_text": drop.get("text", ""), "part": part,
 		"bushel": crop_id if bushels > 0 else "", "bushels": bushels, "bunch": bunch, "found": found,
-		"feed": feed_found, "feed_rich": rich, "rain": rained, "loved": loved, "off": off}
+		"feed": feed_found, "feed_rich": rich, "rain": rained, "loved": loved, "off": off, "crated": crated}
