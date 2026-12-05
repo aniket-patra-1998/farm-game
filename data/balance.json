@@ -1218,6 +1218,18 @@
   "wither_warning": {
    "v": 7200,
    "note": "seconds before a crop withers that its warning comes"
+  },
+  "come_back_days": {
+   "v": 3,
+   "note": "days after leaving that one gentle come-back note comes (owner, 5 Dec: once, never more)"
+  },
+  "pass_nudge": {
+   "v": 14400,
+   "note": "seconds after leaving with Farm Pass rewards unclaimed that a nudge comes"
+  },
+  "pass_end_days": {
+   "v": 2,
+   "note": "days before the month's Farm Pass ends that it says so"
   }
  },
  "ads": {
