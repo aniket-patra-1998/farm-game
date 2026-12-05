@@ -172,3 +172,21 @@ func test_680_only_the_homes_that_fit_are_lit_round_their_own_shape() -> void:
 	_eq(world.outline.picked().size(), 0, "cancelled: nothing lit")
 	_eq(lit.call(9302), 0, "and no part left on the layer")
 	main.queue_free()
+
+
+func test_746_collecting_animals_trees_and_homes_rolls_no_surprises() -> void:
+	# Owner, 5 Dec: FarmVille's collects paid coins and a collectible chance only; the golden and super harvests
+	# and bonus XP are the crops'. (Twenty loose animals rolled twenty times what their home did.)
+	var g := _farm(true)
+	for k in 10:
+		g.add_object({"uid": 7400 + k, "id": "cow", "row": 6, "col": 4 + k, "t": g.now()})
+	g.add_object({"uid": 7450, "id": "cow_shed", "row": 9, "col": 9, "t": g.now(), "level": 1, "inside": {"cow": 10}})
+	var surprises := 0
+	for d in 40:
+		_skip(g, 86400 + 5)
+		for k in 10:
+			surprises += 1 if str(g.collect(7400 + k).get("drop", "")) != "" else 0
+		surprises += 1 if str(g.collect(7450).get("drop", "")) != "" else 0
+	_eq(surprises, 0, "440 collects, no golden, super or bonus-XP surprise")
+	_check(Balance.i("economy.collect_surprises") == 0, "(the switch is the data's)")
+	_done(g)

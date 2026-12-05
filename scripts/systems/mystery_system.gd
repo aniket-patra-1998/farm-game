@@ -111,6 +111,7 @@ func open_mystery_egg(colour: String) -> String:
 
 
 func give_prize(prize: Array) -> String:
+	prize = released(prize)
 	var kind: String = prize[0]
 	match kind:
 		"coins":
@@ -195,8 +196,24 @@ static func rarity_of_prize(prizes: Array, prize: Array) -> String:
 
 ## Picks one prize from a weighted list: [kind, amount or item, weight].
 func _weighted_prize(prizes: Array) -> Array:
-	var k := RollSystem.weighted_index(game.rng, prizes.map(func(p: Array) -> int: return int(p[2])))
-	return prizes[k] if k >= 0 else prizes[-1]
+	# (only what the release has: a box or an egg never holds what the game does not sell; rules sweep, 5 Dec)
+	var real := prizes.filter(func(p: Array) -> bool: return released(p) == p)
+	if real.is_empty():
+		real = prizes
+	var k := RollSystem.weighted_index(game.rng, real.map(func(p: Array) -> int: return int(p[2])))
+	return real[k] if k >= 0 else real[-1]
+
+
+## A prize as the release can give it: a thing to place that the release leaves out (docs/V1.md) becomes its price
+## instead (gems for a gem item, coins for a coin one), so no prize, collection or egg hands out what the game does
+## not have (the rules sweep's side-door check, 5 Dec).
+func released(prize: Array) -> Array:
+	if prize.size() < 2 or not (str(prize[0]) in ["chicken", "item"]) or Release.has(str(prize[1])):
+		return prize
+	var it := game.item_data(str(prize[1]))
+	if int(it.get("gem_cost", 0)) > 0:
+		return ["gems", int(it["gem_cost"])]
+	return ["coins", maxi(int(it.get("cost", 0)), 1)]
 
 
 ## FarmVille's Mystery Box: bought with premium currency, opens into one random prize.

@@ -128,7 +128,7 @@ func theme() -> Dictionary:
 func reward_of(t: int, on_premium: bool) -> Dictionary:
 	if t == tiers():
 		var item := str(theme().get("premium_item" if on_premium else "free_item", ""))
-		if item != "":
+		if item != "" and Release.has(item):   # (a month's thing the release leaves out: the tier's usual prize)
 			return {"item": item}
 	var steps: Dictionary = data.get("milestones", {})
 	if int(steps.get("every", 0)) > 0 and t % int(steps["every"]) == 0:

@@ -460,6 +460,10 @@
    "v": 0.02,
    "note": "Chance per plow, plant or fertilize of finding a collectible."
   },
+  "collect_surprises": {
+   "v": 0,
+   "note": "1: collecting an animal, tree, bloom or home rolls the surprise drops too (golden and super harvests, bonus XP, a bird); 0: only crops do (owner, 5 Dec: FarmVille had none, and twenty loose animals rolled twenty times what their home did)"
+  },
   "animal_collectible_chance": {
    "v": 0.05,
    "note": "collecting animals, trees and buildings (barnyard and orchard sets)"
