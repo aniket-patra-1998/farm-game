@@ -198,7 +198,7 @@ func slot_face(o: Dictionary, id: String) -> Dictionary:
 
 
 ## A recipe's card (CardFace): the good's picture and name, what it sells for (a feed recipe: how long it takes),
-## and one line: the star it unlocks at, how many ingredients it is short of, or its mastery.
+## and one line: the level or star it unlocks at, how many ingredients it is short of, or its mastery.
 func recipe_face(o: Dictionary, id: String) -> Dictionary:
 	var r := Game.catalog.get_def(id) as RecipeDef
 	var unlocked := Game.crafting.recipe_unlocked(o, id)
@@ -207,8 +207,9 @@ func recipe_face(o: Dictionary, id: String) -> Dictionary:
 		short += int(c)
 	var line := tr("CRAFT_MASTERY") % Game.crafting.recipe_stars(id)
 	var colour := "tool_label"
-	if not unlocked:
-		line = tr("UNLOCKS_AT_STARS") % r.star()
+	if not unlocked:   # (its level first, then its building's star: RecipeDef.level)
+		line = tr("CRAFT_OPENS_AT_LEVEL") % r.level(Game.catalog) if Game.level() < r.level(Game.catalog) \
+			else tr("UNLOCKS_AT_STARS") % r.star()
 	elif short > 0:
 		line = tr("CRAFT_NEEDS_MORE") % short
 		colour = "price_short"

@@ -195,3 +195,24 @@ func test_760_the_board_starts_and_sends_in_taps() -> void:
 	g.orders.slots = was[2]
 	g.orders.points = was[3]
 	hud.queue_free()
+
+
+func test_761_recipes_open_by_level_and_goods_go_to_orders() -> void:
+	# Owner, 5 Dec: crafting on a ladder (the Bakery at level 5), each recipe at its own level, and crafted goods
+	# going to orders first (uncommon and rare orders may ask for them).
+	var g := _board(5)
+	var bakery := _home(g, "bakery", {})
+	var shortcake := g.catalog.get_def("strawberry_shortcake") as RecipeDef
+	var pie := g.catalog.get_def("three_berry_pie") as RecipeDef
+	_eq(shortcake.level(g.catalog), 5, "Strawberry Shortcake opens with the Bakery, at 5")
+	_eq(pie.level(g.catalog), 10, "Three Berry Pie at 10, when its cranberries come")
+	_check(g.crafting.recipe_unlocked(bakery, "strawberry_shortcake"), "at level 5 the shortcake can be made")
+	_check(not g.crafting.recipe_unlocked(bakery, "three_berry_pie"), "the pie cannot yet")
+	_check(g.crafting.craft_problem(int(bakery["uid"]), "three_berry_pie").contains("10"), "and it says its level")
+	g.xp = g.xp_for_level(12)
+	_check(g.crafting.recipe_unlocked(bakery, "three_berry_pie"), "at 12 it can")
+	_check(g.orders._pool("uncommon").has("strawberry_shortcake"), "an uncommon order may ask for a good")
+	_check(not g.orders._pool("common").has("strawberry_shortcake"), "a common one does not")
+	var o := _order(g, "uncommon", {"strawberry_shortcake": 2})
+	_check(int(o["worth"]) >= 2 * shortcake.worth(g.catalog), "an order values a good at least at its ingredients")
+	_done(g)

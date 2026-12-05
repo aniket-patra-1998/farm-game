@@ -913,14 +913,14 @@
     {
       "id": "crafting",
       "name": "Crafting",
-      "doc": "FarmVille's crafting cottages (level 25): bushels from your harvests in, goods out. Sell goods for coins or turn them into fuel.",
+      "doc": "FarmVille's crafting cottages, on a ladder (owner, 5 Dec: Bakery 5, Spa 10, Winery 15, Feed Mill 20; FarmVille opened all at 25): bushels from your harvests in, goods out. Goods go to orders first; sell them for a little, or turn them into fuel.",
       "variants": [
         {
           "id": "bakery",
           "name": "Bakery",
           "kind": "crafting",
-          "unlock_level": 25,
-          "cost": 100000,
+          "unlock_level": 5,
+          "cost": 2500,
           "extra_gem_cost": 80,
           "w": 3,
           "h": 3,
@@ -936,31 +936,31 @@
             {
               "capacity": 3,
               "name": "2-Star Bakery",
-              "coins": 50000,
+              "coins": 5000,
               "recipe_stars": 6,
               "gems": 15,
               "requires": {
-                "level": 28
+                "level": 8
               }
             },
             {
               "capacity": 4,
               "name": "3-Star Bakery",
-              "coins": 100000,
+              "coins": 12500,
               "recipe_stars": 18,
               "gems": 24,
               "requires": {
-                "level": 33
+                "level": 13
               }
             },
             {
               "capacity": 5,
               "name": "4-Star Bakery",
-              "coins": 400000,
+              "coins": 37500,
               "recipe_stars": 27,
               "gems": 40,
               "requires": {
-                "level": 40
+                "level": 20
               }
             }
           ],
@@ -970,8 +970,8 @@
           "id": "winery",
           "name": "Winery",
           "kind": "crafting",
-          "unlock_level": 25,
-          "cost": 100000,
+          "unlock_level": 15,
+          "cost": 25000,
           "extra_gem_cost": 80,
           "w": 3,
           "h": 3,
@@ -991,27 +991,27 @@
               "recipe_stars": 6,
               "gems": 15,
               "requires": {
-                "level": 28
+                "level": 18
               }
             },
             {
               "capacity": 4,
               "name": "3-Star Winery",
-              "coins": 100000,
+              "coins": 125000,
               "recipe_stars": 18,
               "gems": 24,
               "requires": {
-                "level": 33
+                "level": 23
               }
             },
             {
               "capacity": 5,
               "name": "4-Star Winery",
-              "coins": 400000,
+              "coins": 375000,
               "recipe_stars": 27,
               "gems": 40,
               "requires": {
-                "level": 40
+                "level": 30
               }
             }
           ],
@@ -1021,8 +1021,8 @@
           "id": "spa",
           "name": "Spa",
           "kind": "crafting",
-          "unlock_level": 25,
-          "cost": 100000,
+          "unlock_level": 10,
+          "cost": 10000,
           "extra_gem_cost": 80,
           "w": 3,
           "h": 3,
@@ -1038,31 +1038,31 @@
             {
               "capacity": 3,
               "name": "2-Star Spa",
-              "coins": 50000,
+              "coins": 20000,
               "recipe_stars": 6,
               "gems": 15,
               "requires": {
-                "level": 28
+                "level": 13
               }
             },
             {
               "capacity": 4,
               "name": "3-Star Spa",
-              "coins": 100000,
+              "coins": 50000,
               "recipe_stars": 18,
               "gems": 24,
               "requires": {
-                "level": 33
+                "level": 18
               }
             },
             {
               "capacity": 5,
               "name": "4-Star Spa",
-              "coins": 400000,
+              "coins": 150000,
               "recipe_stars": 27,
               "gems": 40,
               "requires": {
-                "level": 40
+                "level": 25
               }
             }
           ],
@@ -1082,8 +1082,8 @@
           "id": "feed_mill",
           "name": "Feed Mill",
           "kind": "crafting",
-          "unlock_level": 28,
-          "cost": 120000,
+          "unlock_level": 20,
+          "cost": 40000,
           "extra_gem_cost": 80,
           "w": 3,
           "h": 3,
@@ -1099,31 +1099,31 @@
             {
               "capacity": 3,
               "name": "2-Star Feed Mill",
-              "coins": 50000,
+              "coins": 80000,
               "recipe_stars": 6,
               "gems": 15,
               "requires": {
-                "level": 31
+                "level": 23
               }
             },
             {
               "capacity": 4,
               "name": "3-Star Feed Mill",
-              "coins": 100000,
+              "coins": 200000,
               "recipe_stars": 18,
               "gems": 24,
               "requires": {
-                "level": 36
+                "level": 28
               }
             },
             {
               "capacity": 5,
               "name": "4-Star Feed Mill",
-              "coins": 400000,
+              "coins": 600000,
               "recipe_stars": 27,
               "gems": 40,
               "requires": {
-                "level": 43
+                "level": 35
               }
             }
           ],

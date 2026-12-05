@@ -1,7 +1,8 @@
 extends TestSuite
 ## Crafting: bushels, recipes, mastery, goods and the Farmers Market.
 
-const CRAFT_MARKUP_MIN := 1.3   # Part 4: a good is worth at least 30% more than selling its ingredients
+const CRAFT_MARKUP_MIN := 1.2   # a good sells for at least 20% more than its ingredients (owner, 5 Dec: goods go to
+								# orders first, so selling pays only a little over; it was 30% when selling was all)
 
 
 func test_79_every_building_has_fifteen_recipes_over_four_stars_made_of_what_the_farm_gives() -> void:
@@ -46,16 +47,21 @@ func test_79_every_building_has_fifteen_recipes_over_four_stars_made_of_what_the
 	_eq(pie.craft_seconds(), 8 * 3600, "a 4-star one takes eight")
 	_check(pie.fuel(0) > bread.fuel(0) and pie.xp() > bread.xp(), "a higher star gives more fuel and XP")
 	var bakery := g.catalog.get_def("bakery") as CraftingDef
-	_eq(bakery.unlock_level, 25, "crafting unlocks at level 25, as in FarmVille")
+	# Owner, 5 Dec: crafting on a ladder (Hay Day's and Township's shape), not FarmVille's level 25 for all.
+	var ladder := {"bakery": [5, 2500], "spa": [10, 10000], "winery": [15, 25000], "feed_mill": [20, 40000]}
+	for id: String in ladder:
+		var d := g.catalog.get_def(id) as CraftingDef
+		_eq([d.unlock_level, d.coin_cost()], ladder[id],
+			"the %s opens at level %d for %d" % [id, ladder[id][0], ladder[id][1]])
 	_eq(
 		bakery.star_cost(1),
-		{"coins": 50000, "recipe_stars": 6, "gems": 15},
-		"2 stars: 50,000 coins and 6 recipe stars, or 15 gems"
+		{"coins": 5000, "recipe_stars": 6, "gems": 15},
+		"2 stars: twice its price and 6 recipe stars, or 15 gems"
 	)
 	_eq(
 		bakery.star_cost(3),
-		{"coins": 400000, "recipe_stars": 27, "gems": 40},
-		"4 stars: FarmVille's 400,000 coins and 27 recipe stars, or 40 gems"
+		{"coins": 37500, "recipe_stars": 27, "gems": 40},
+		"4 stars: fifteen times its price and 27 recipe stars, or 40 gems"
 	)
 	_eq(bakery.star_cost(4), {}, "4 stars is the top")
 	_eq(bakery.max_level(), 4, "a crafting building has four levels")
@@ -348,14 +354,14 @@ func test_520_a_goods_mastery_markup_is_data() -> void:
 
 ## Part 4's crafting target (step 8): every recipe's good, at no mastery star, sells for at least 30% more than its
 ## ingredients would at the Market (RecipeDef.worth), so crafting beats selling the crops.
-func test_530_every_good_is_worth_30_percent_more_than_its_ingredients() -> void:
+func test_530_every_good_is_worth_more_than_its_ingredients() -> void:
 	var cat := Game.catalog
 	var under := []
 	for d in cat.of_kind("recipe"):
 		var r := d as RecipeDef
 		if r.worth(cat) > 0 and r.sell_price(cat, 0) < r.worth(cat) * CRAFT_MARKUP_MIN:
 			under.append("%s %d < %d" % [r.id, r.sell_price(cat, 0), roundi(r.worth(cat) * CRAFT_MARKUP_MIN)])
-	_eq(under, [], "every good pays at least 30% over its ingredients")
+	_eq(under, [], "every good pays at least 20% over its ingredients")
 	_check(cat.of_kind("recipe").size() > 0, "there are recipes")
 
 

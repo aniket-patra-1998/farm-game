@@ -1206,18 +1206,18 @@ Shared: `tab` = "animal"
 
 ### Crafting
 
-FarmVille's crafting cottages (level 25): bushels from your harvests in, goods out. Sell goods for coins or turn them into fuel.
+FarmVille's crafting cottages, on a ladder (owner, 5 Dec: Bakery 5, Spa 10, Winery 15, Feed Mill 20; FarmVille opened all at 25): bushels from your harvests in, goods out. Goods go to orders first; sell them for a little, or turn them into fuel.
 
 Shared: `tab` = "crafting", `limit_group` = "crafting", `group_limit` = 3
 
 | | Item | id | Unlock | Cost | Size | Holds | Tab | Limit | Built from | Special |
 |---|---|---|---|---|---|---|---|---|---|---|
-| ✅ | Bakery | `bakery` | 25 | 100,000 | 3x3 | 2 / 3 / 4 / 5 | crafting | 3 crafting |  |  |
-| ✅ | Winery | `winery` | 25 | 100,000 | 3x3 | 2 / 3 / 4 / 5 | crafting | 3 crafting |  |  |
-| ✅ | Spa | `spa` | 25 | 100,000 | 3x3 | 2 / 3 / 4 / 5 | crafting | 3 crafting |  |  |
+| ✅ | Bakery | `bakery` | 5 | 2,500 | 3x3 | 2 / 3 / 4 / 5 | crafting | 3 crafting |  |  |
+| ✅ | Winery | `winery` | 15 | 25,000 | 3x3 | 2 / 3 / 4 / 5 | crafting | 3 crafting |  |  |
+| ✅ | Spa | `spa` | 10 | 10,000 | 3x3 | 2 / 3 / 4 / 5 | crafting | 3 crafting |  |  |
 | 🕓 | Juice Press | `juice_press` | 1 |  |  |  |  |  |  |  |
 | 🕓 | Spinning Mill | `spinning_mill` | 1 |  |  |  |  |  |  |  |
-| ✅ | Feed Mill | `feed_mill` | 28 | 120,000 | 3x3 | 2 / 3 / 4 / 5 | crafting | 3 crafting |  |  |
+| ✅ | Feed Mill | `feed_mill` | 20 | 40,000 | 3x3 | 2 / 3 / 4 / 5 | crafting | 3 crafting |  |  |
 
 ### Storage
 

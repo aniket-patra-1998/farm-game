@@ -5,6 +5,16 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Crafting on a ladder, and the simulator mended (5 Dec, branch crafting-ladder on orders; owner)
+- Bakery 5 (2,500), Spa 10 (10,000), Winery 15 (25,000), Feed Mill 20 (40,000); stars at +3 / +8 / +15 levels for 2 /
+  5 / 15 times the price (data/catalog/buildings.json). `RecipeDef.level`: a recipe opens at its crops' level, never
+  below its building's (CraftingSystem.recipe_unlocked; the card says "Opens at level N").
+- Goods go to orders first: uncommon and rare orders may ask for them (data/orders.json `goods`); recipes.sell_markup
+  2.0 -> 1.25. Design: the project's claude/crafting-unlock-design.md.
+- balance_sim: finishes due builds each visit, `--set` fixed, the crafter crafts early and plants only lasting
+  crops. The 60-day audit: goals, builder, casual meet all; plain and crafter miss only upkeep (docs/BALANCE.md).
+- Test 761 (orders_test); crafting_test 79 and 530, progression_test 13 follow the ladder.
+
 ## Orders: the neighbours' orders with crates, rarity and rank (5 Dec, branch orders; owner)
 - docs/ORDERS.md. `OrderSystem` (`Game.orders`, data/orders.json), the crate hooks in FieldSystem.harvest and
   CollectSystem.collect, `HudOrders` (the board, layout B), the side menu's Orders button, icons crate, seal and

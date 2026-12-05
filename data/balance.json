@@ -527,8 +527,8 @@
  },
  "recipes": {
   "sell_markup": {
-   "v": 2.0,
-   "note": "A 1-star good sells for its ingredients' worth times this (1.5 to 2.0, 20 Nov: at 1.5 a Bakery paid back in 42 days of crafting; at 2.0, 25)."
+   "v": 1.25,
+   "note": "A 1-star good sells for its ingredients' worth times this (owner, 5 Dec: crafted goods go to orders first, so selling pays only a little over what went in; it was 2.0 when crafting opened at level 25 and selling was its only outlet)"
   },
   "fuel_base": {
    "v": 20,

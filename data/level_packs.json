@@ -200,6 +200,20 @@
     "res://art/models/buildings/bloom_garden_site_7.glb",
     "res://art/models/buildings/bloom_garden_site_8.glb",
     "res://art/models/buildings/bloom_garden_site_9.glb",
+    "res://art/models/buildings/spa_1.glb",
+    "res://art/models/buildings/spa_2.glb",
+    "res://art/models/buildings/spa_3.glb",
+    "res://art/models/buildings/spa_4.glb",
+    "res://art/models/buildings/spa_site_0.glb",
+    "res://art/models/buildings/spa_site_1.glb",
+    "res://art/models/buildings/spa_site_2.glb",
+    "res://art/models/buildings/spa_site_3.glb",
+    "res://art/models/buildings/spa_site_4.glb",
+    "res://art/models/buildings/spa_site_5.glb",
+    "res://art/models/buildings/spa_site_6.glb",
+    "res://art/models/buildings/spa_site_7.glb",
+    "res://art/models/buildings/spa_site_8.glb",
+    "res://art/models/buildings/spa_site_9.glb",
     "res://art/models/trees/peach_tree.scn"
    ]
   },
@@ -251,6 +265,25 @@
     "res://art/models/trees/pomegranate_tree.scn"
    ]
   },
+  "level_15": {
+   "level": 15,
+   "files": [
+    "res://art/models/buildings/winery_1.glb",
+    "res://art/models/buildings/winery_2.glb",
+    "res://art/models/buildings/winery_3.glb",
+    "res://art/models/buildings/winery_4.glb",
+    "res://art/models/buildings/winery_site_0.glb",
+    "res://art/models/buildings/winery_site_1.glb",
+    "res://art/models/buildings/winery_site_2.glb",
+    "res://art/models/buildings/winery_site_3.glb",
+    "res://art/models/buildings/winery_site_4.glb",
+    "res://art/models/buildings/winery_site_5.glb",
+    "res://art/models/buildings/winery_site_6.glb",
+    "res://art/models/buildings/winery_site_7.glb",
+    "res://art/models/buildings/winery_site_8.glb",
+    "res://art/models/buildings/winery_site_9.glb"
+   ]
+  },
   "level_16": {
    "level": 16,
    "files": [
@@ -289,6 +322,20 @@
   "level_20": {
    "level": 20,
    "files": [
+    "res://art/models/buildings/feed_mill_1.glb",
+    "res://art/models/buildings/feed_mill_2.glb",
+    "res://art/models/buildings/feed_mill_3.glb",
+    "res://art/models/buildings/feed_mill_4.glb",
+    "res://art/models/buildings/feed_mill_site_0.glb",
+    "res://art/models/buildings/feed_mill_site_1.glb",
+    "res://art/models/buildings/feed_mill_site_2.glb",
+    "res://art/models/buildings/feed_mill_site_3.glb",
+    "res://art/models/buildings/feed_mill_site_4.glb",
+    "res://art/models/buildings/feed_mill_site_5.glb",
+    "res://art/models/buildings/feed_mill_site_6.glb",
+    "res://art/models/buildings/feed_mill_site_7.glb",
+    "res://art/models/buildings/feed_mill_site_8.glb",
+    "res://art/models/buildings/feed_mill_site_9.glb",
     "res://art/models/trees/pecan_tree.scn"
    ]
   },
@@ -327,53 +374,6 @@
     "res://art/models/trees/mandarin_tree.scn"
    ]
   },
-  "level_25": {
-   "level": 25,
-   "files": [
-    "res://art/models/buildings/bakery_1.glb",
-    "res://art/models/buildings/bakery_2.glb",
-    "res://art/models/buildings/bakery_3.glb",
-    "res://art/models/buildings/bakery_4.glb",
-    "res://art/models/buildings/bakery_site_0.glb",
-    "res://art/models/buildings/bakery_site_1.glb",
-    "res://art/models/buildings/bakery_site_2.glb",
-    "res://art/models/buildings/bakery_site_3.glb",
-    "res://art/models/buildings/bakery_site_4.glb",
-    "res://art/models/buildings/bakery_site_5.glb",
-    "res://art/models/buildings/bakery_site_6.glb",
-    "res://art/models/buildings/bakery_site_7.glb",
-    "res://art/models/buildings/bakery_site_8.glb",
-    "res://art/models/buildings/bakery_site_9.glb",
-    "res://art/models/buildings/spa_1.glb",
-    "res://art/models/buildings/spa_2.glb",
-    "res://art/models/buildings/spa_3.glb",
-    "res://art/models/buildings/spa_4.glb",
-    "res://art/models/buildings/spa_site_0.glb",
-    "res://art/models/buildings/spa_site_1.glb",
-    "res://art/models/buildings/spa_site_2.glb",
-    "res://art/models/buildings/spa_site_3.glb",
-    "res://art/models/buildings/spa_site_4.glb",
-    "res://art/models/buildings/spa_site_5.glb",
-    "res://art/models/buildings/spa_site_6.glb",
-    "res://art/models/buildings/spa_site_7.glb",
-    "res://art/models/buildings/spa_site_8.glb",
-    "res://art/models/buildings/spa_site_9.glb",
-    "res://art/models/buildings/winery_1.glb",
-    "res://art/models/buildings/winery_2.glb",
-    "res://art/models/buildings/winery_3.glb",
-    "res://art/models/buildings/winery_4.glb",
-    "res://art/models/buildings/winery_site_0.glb",
-    "res://art/models/buildings/winery_site_1.glb",
-    "res://art/models/buildings/winery_site_2.glb",
-    "res://art/models/buildings/winery_site_3.glb",
-    "res://art/models/buildings/winery_site_4.glb",
-    "res://art/models/buildings/winery_site_5.glb",
-    "res://art/models/buildings/winery_site_6.glb",
-    "res://art/models/buildings/winery_site_7.glb",
-    "res://art/models/buildings/winery_site_8.glb",
-    "res://art/models/buildings/winery_site_9.glb"
-   ]
-  },
   "level_26": {
    "level": 26,
    "files": [
@@ -384,25 +384,6 @@
    "level": 27,
    "files": [
     "res://art/models/trees/guava_tree.scn"
-   ]
-  },
-  "level_28": {
-   "level": 28,
-   "files": [
-    "res://art/models/buildings/feed_mill_1.glb",
-    "res://art/models/buildings/feed_mill_2.glb",
-    "res://art/models/buildings/feed_mill_3.glb",
-    "res://art/models/buildings/feed_mill_4.glb",
-    "res://art/models/buildings/feed_mill_site_0.glb",
-    "res://art/models/buildings/feed_mill_site_1.glb",
-    "res://art/models/buildings/feed_mill_site_2.glb",
-    "res://art/models/buildings/feed_mill_site_3.glb",
-    "res://art/models/buildings/feed_mill_site_4.glb",
-    "res://art/models/buildings/feed_mill_site_5.glb",
-    "res://art/models/buildings/feed_mill_site_6.glb",
-    "res://art/models/buildings/feed_mill_site_7.glb",
-    "res://art/models/buildings/feed_mill_site_8.glb",
-    "res://art/models/buildings/feed_mill_site_9.glb"
    ]
   },
   "level_29": {

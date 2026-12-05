@@ -164,7 +164,8 @@ func value_of(id: String) -> int:
 
 func recipe_unlocked(obj: Dictionary, rid: String) -> bool:
 	var r := _recipe(rid)
-	return r != null and r.building() == obj["id"] and r.star() <= game.level_of(obj)
+	return r != null and r.building() == obj["id"] and r.star() <= game.level_of(obj) \
+		and game.level() >= r.level(game.catalog)   # (its own level: RecipeDef.level)
 
 
 func recipe_stars(rid: String) -> int:
@@ -238,7 +239,11 @@ func craft_problem(uid: int, rid: String) -> String:
 	if obj.is_empty() or not is_crafting(obj):
 		return tr("THAT_ISN_T_A_CRAFTING_BUILDING")
 	if not recipe_unlocked(obj, rid):
-		return tr("UNLOCKS_AT_STARS") % _recipe(rid).star() if _recipe(rid) else tr("UNKNOWN_RECIPE")
+		if _recipe(rid) == null:
+			return tr("UNKNOWN_RECIPE")
+		if game.level() < _recipe(rid).level(game.catalog):
+			return tr("UNLOCKS_AT_LEVEL") % [_recipe(rid).name, _recipe(rid).level(game.catalog)]
+		return tr("UNLOCKS_AT_STARS") % _recipe(rid).star()
 	if game.wear.stopped(obj):
 		return tr("WEAR_STOPPED")
 	if free_slots(obj) <= 0:

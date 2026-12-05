@@ -138,7 +138,7 @@ func _ready() -> void:
 		elif arg == "--first-hour":
 			first_hour = true
 		elif arg.begins_with("--set="):
-			var kv := arg.get_slice("=", 1)
+			var kv := arg.substr("--set=".length())   # (key=value: the part after the flag's own "=")
 			var key := kv.get_slice("=", 0)
 			var value := float(kv.get_slice("=", 1))
 			Balance.override(key, int(value) if value == floorf(value) else value)
@@ -624,6 +624,7 @@ static func _visits_after(hours: Array, v: int) -> Array:
 ## a later visit finds it ripe.
 func _visit(next_visits: Array) -> void:
 	_actions = int(_minutes * 60.0 / SECONDS_PER_ACTION)
+	game.builds.finish_due()   # (the game's own timer does this as it runs; time skipped here, so at each visit)
 	game.check_rescue()   # (the game opened: a stuck or young farm is helped, as on a phone)
 	if follows_goals():
 		_claim_goals()   # yesterday's finished jobs first: the day's refresh replaces them
@@ -632,6 +633,8 @@ func _visit(next_visits: Array) -> void:
 	_place_gifts()
 	_place_named()
 	_collect_ready()
+	if style == "crafter":
+		_craft()   # (a few taps a player makes early in a visit: done goods out, new ones in, before the fields eat the time)
 	_feed_hungry()
 	_claim_goals()
 	_want_crops()
@@ -903,9 +906,10 @@ func _want_craft_crops(growing: Dictionary) -> void:
 			continue
 		var plantable := true   # every crop it needs can be planted, and its produce is held or at the stall
 		var short := cr.missing_bushels(r.id)
+		var gap := 86400.0 / float(_visits)   # (a crop that withers before the next visit is no use to it)
 		for c: String in r.inputs():
 			if game.crops.has(c):
-				plantable = plantable and game.can_plant(c)
+				plantable = plantable and game.can_plant(c) and 2.0 * float(game.crops[c]["grow_seconds"]) >= gap
 			elif short.has(c):
 				plantable = plantable and int(cr.market_stall().get(c, 0)) >= int(short[c])
 		if plantable and (best == null or cr.good_price(r.id) - r.worth(game.catalog)

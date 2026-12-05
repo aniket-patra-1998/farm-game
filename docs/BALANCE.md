@@ -22,6 +22,17 @@ audit then had nothing to buy on 45% of days and the Bakery paid back in 18.5 da
 all targets hold (14.6 days). Still open: an engaged builder holds about
 190,000 coins by day 30 (new sinks, or tuning from real players through data/remote/tuning.json).
 
+## Crafting ladder and two simulator fixes (5 Dec)
+- The sim never finished a timed building (the game's own timer calls BuildTimers.finish_due; the sim skips time,
+  so frames stood forever): its builder's homes and the crafter's Bakery never worked, and coins sat idle. Now each
+  visit finishes what is due. Its `--set=key=value` read the wrong part of the flag and set every value to 0. And the
+  crafter plants a recipe's crops only if they last until its next visit, and crafts early in a visit.
+- With the crafting ladder (Bakery 5 for 2,500 ... Feed Mill 20 for 40,000; goods sell for 1.25 times their
+  ingredients, orders pay more), 60 days, 3 visits, seed 1: goals, builder and casual (1 visit) meet every target;
+  plain and crafter miss only upkeep (1-2% of earnings, target 10%). The crafter builds the Bakery on day 1 and it
+  pays back in about a day (3 visits) or ten (1 visit, slower crops only). Level 20 on day 10-11 (3 visits), 18
+  (1 visit); level 25 on day 23-25 and 34.
+
 ## Pace (seed 1, 35 days; the bot also buys land, trees and animals, and has about 5 minutes of work per visit)
 Target: the FarmVille pace, level 20 in about two weeks for someone who visits three times a day, and four to five
 weeks for someone who visits once a day. Since 3 Dec the level table is FarmVille's own (`economy.level_xp`: 8,700 XP

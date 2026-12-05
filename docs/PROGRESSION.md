@@ -13,8 +13,10 @@ Every rule is data; this page says why each number is what it is. Checked by `te
   tree (`mastery.tree_points`, counted from zero). Animals keep theirs (FarmVille's first star took 3 to 9).
 - **Star rewards:** FarmVille's 25 / 75 / 250 XP and 500 / 1,500 / 5,000 coins; the materials (`mastery.star_parts`)
   are ours, standing in for neighbours' gifts.
-- **Crafting stars:** FarmVille's 50k / 100k / 400k coins and 6 / 18 / 27 recipe upgrades (its fifth level, 1M and
-  36, waits on the building-sizes change: claude/building-sizes-farmville.md in the project).
+- **Crafting:** on a ladder (owner, 5 Dec; our own touch, Hay Day's and Township's shape): Bakery at level 5 for
+  2,500, Spa 10 for 10,000, Winery 15 for 25,000, Feed Mill 20 for 40,000; each recipe opens at the level its crops
+  come (RecipeDef.level). Stars: 2 / 5 / 15 times the price and FarmVille's 6 / 18 / 27 recipe upgrades. FarmVille
+  opened all three at level 25 for 100,000 (docs: the project's claude/crafting-unlock-design.md).
 - **Vehicles:** already FarmVille's (2 / 5 / 10 / 15 parts, 2x2 to 4x4, past the second level from level 26).
 - **Saves** from before (version 2) keep every level and star: SaveMigrations moves XP and mastery points onto the
   new tables, the same share of the way to the next.
@@ -42,7 +44,7 @@ Every rule is data; this page says why each number is what it is. Checked by `te
 | Huge Orchard | level 12, 1 fruit-tree star (FarmVille asked none; trees master on its slow Cherry counts) |
 | Huge Bloom Garden | level 14, 4 flower stars |
 | Bigger Beehive | level 10, a Bloom Garden (bees need flowers), 2 flower stars |
-| Crafting 2 / 3 / 4 stars | its unlock level + 3 / + 8 / + 15; 50k / 100k / 400k coins and 6 / 18 / 27 recipe stars (FarmVille) |
+| Crafting 2 / 3 / 4 stars | its unlock level + 3 / + 8 / + 15; 2 / 5 / 15 times its price and 6 / 18 / 27 recipe stars (owner, 5 Dec: the ladder; FarmVille's were 50k / 100k / 400k at 25) |
 | Feed Mill (to buy) | a Chicken Coop |
 
 The nine animal homes have FarmVille's sizes (owner, 3 Dec), with its capacities and its materials for each
