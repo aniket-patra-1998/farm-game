@@ -56,6 +56,14 @@ BEDS = {
     "night": ("cricket-night.mp3", 20.0, 75.0),
     "rain": ("rain.mp3", 20.0, 75.0),
 }
+# name -> the stretches of its bed (seconds into the bed) that are kept, in this order, cross-faded STITCH_XFADE into
+# each other and the last into the first: the rest is left out. The rain was recorded in a village and people talk
+# under it (owner, 5 Dec: heard in a storm, when the rain is loudest); these are its voice-free stretches.
+BED_KEEP = {
+    "rain": [(0.12, 5.04), (24.17, 30.22), (12.63, 16.77), (69.92, 74.83), (5.76, 10.16), (33.51, 40.69),
+             (17.51, 22.0)],
+}
+STITCH_XFADE = 0.35
 
 
 def load(path: pathlib.Path, channels: int) -> np.ndarray:
@@ -136,13 +144,29 @@ def make_bed(x: np.ndarray, start: float, length: float) -> np.ndarray:
     return loop
 
 
+def keep_only(bed: np.ndarray, spans: list) -> np.ndarray:
+    """The bed made of `spans` alone, each laid over the next with an equal-power cross-fade, the last over the
+    first, so the loop has no seam."""
+    c = int(STITCH_XFADE * SR)
+    up = np.sin(np.linspace(0, np.pi / 2, c))[:, None]
+    down = np.cos(np.linspace(0, np.pi / 2, c))[:, None]
+    out = bed[int(spans[0][0] * SR):int(spans[0][1] * SR)]
+    for a, b in spans[1:]:
+        part = bed[int(a * SR):int(b * SR)]
+        out = np.concatenate([out[:-c], out[-c:] * down + part[:c] * up, part[c:]])
+    return np.concatenate([out[-c:] * down + out[:c] * up, out[c:-c]])
+
+
 def main(src: pathlib.Path) -> None:
     for name, (file, cuts) in VOICES.items():
         x = load(src / file, 1)
         for k, (a, b) in enumerate(cuts, 1):
             write(cut_voice(x, a, b), OUT / "voices" / f"{name}_{k}.ogg", 5)
     for name, (file, start, length) in BEDS.items():
-        bed = level(make_bed(load(src / file, 2), start, length), BED_TARGETS.get(name, BED_RMS_DB), BED_LOW_CUT)
+        bed = make_bed(load(src / file, 2), start, length)
+        if name in BED_KEEP:
+            bed = keep_only(bed, BED_KEEP[name])
+        bed = level(bed, BED_TARGETS.get(name, BED_RMS_DB), BED_LOW_CUT)
         write(bed, OUT / "ambience" / f"{name}.ogg", 3)
 
 
