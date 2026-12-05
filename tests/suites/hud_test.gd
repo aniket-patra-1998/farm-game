@@ -1783,3 +1783,36 @@ func test_692_a_tip_the_first_time_a_feature_is_met() -> void:
 	Game.modal_open = false
 	main.queue_free()
 	await get_tree().process_frame
+
+
+func test_745_a_snowflake_drifts_down_swaying_and_a_tap_catches_it() -> void:
+	Game.saving_enabled = false
+	Game.reset_game()
+	Game.drops_enabled = true
+	var hud := FarmHud.new()
+	add_child(hud)
+	await get_tree().process_frame
+	var drift := hud.drift
+	_check(drift.falling() == null, "nothing falls when it doesn't snow")
+	Game.weather_override = "snow"
+	drift.drop("crystal_star")
+	var flake := drift.falling()
+	_check(flake != null and flake.position.y < 0.0, "a flake starts above the screen")
+	var xs: Array[float] = []
+	for k in 8:
+		drift.call("_fall", 0.5)
+		xs.append(flake.position.x)
+	_check(flake.position.y > 0.0, "and drifts down")
+	_check(xs.max() - xs.min() > 10.0, "swaying side to side as it falls")
+	flake.pressed.emit()
+	_eq(Game.finds.count("crystal_star"), 1, "a tap catches it into the collection")
+	_check(flake.disabled, "once")
+	drift.call("_gone")
+	drift.drop("star_flake")
+	drift.call("_fall", SnowDrift.FALL_SECONDS + 1.0)
+	_check(drift.falling() == null, "one left alone drifts off the bottom")
+	_eq(Game.finds.count("star_flake"), 0, "and is not caught")
+	Game.weather_override = ""
+	Game.drops_enabled = false
+	hud.queue_free()
+	await get_tree().process_frame

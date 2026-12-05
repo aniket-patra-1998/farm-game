@@ -41,7 +41,7 @@ func test_417_a_pond_is_found_and_comes_to_life_and_a_tap_on_water_splashes() ->
 	_eq(rings.live(), WaterRings.SPLASH.size(), "a tap on the pond: a splash's rings")
 	rings.advance(WaterRings.SPLASH_LIFE + 0.5)
 	_check(rings.live() == 0 and not rings.is_processing(), "they spread and are gone, and the layer sleeps")
-	ShaderGlobals.set_value(&"snow_cover", 1.0)
+	ShaderGlobals.set_value(&"water_ice", 1.0)
 	objects.splash(9601, Vector3(3.0, 0, 3.0))
 	_eq(rings.live(), 0, "frozen over: no splash")
 	ShaderGlobals.reset()
@@ -83,9 +83,23 @@ func test_418_birds_on_a_pond_swim_low_and_dabble_and_stand_on_its_ice() -> void
 		fill._swim(BuildingFill.WAKE_EVERY + 0.01)
 	_eq(rings.live(), afloat, "one ring from each swimmer over a round of turns")
 	# Frozen over, they stand on the ice.
-	ShaderGlobals.set_value(&"snow_cover", 1.0)
+	ShaderGlobals.set_value(&"water_ice", 1.0)
 	fill._swim(0.1)
 	_check(not fill.residents.any(func(a: Animal3D) -> bool: return a.afloat), "on ice nobody swims")
+	# ..and they go and sit it out on the bank, where they roost (owner, 5 Dec).
+	AnimalBehaviour.frozen = true
+	var bird: Animal3D = fill.residents[0]
+	bird.behaviour.offset = Vector2.ZERO
+	bird.behaviour._choose_next()
+	_check(bird.behaviour.state == AnimalBehaviour.State.WALK and bird.behaviour._to_roost,
+		"a pond bird on a frozen day walks to the bank")
+	bird.behaviour.offset = bird.behaviour.roost_at
+	var sat := 0
+	for k in 40:
+		bird.behaviour._choose_next()
+		sat += 1 if bird.behaviour.state == AnimalBehaviour.State.SLEEP else 0
+	_check(sat > 10 and bird.behaviour.offset == bird.behaviour.roost_at, "and sits there, not on the ice (%d)" % sat)
+	AnimalBehaviour.frozen = false
 	ShaderGlobals.reset()
 	objects.queue_free()
 
@@ -125,7 +139,7 @@ func test_420_the_weather_shows_on_the_water() -> void:
 	_check(weather.wet > 0.1, "(the wetness lingers)")
 	_check(ItemIcons.MOODS.has(&"rain"), "a picture of a thing is never kept from a rainy moment")
 	_check(not PondLife.frozen(), "open water on a day without snow")
-	ShaderGlobals.set_value(&"snow_cover", 1.0)
+	ShaderGlobals.set_value(&"water_ice", 1.0)
 	_check(PondLife.frozen(), "snow lying: ponds are frozen over")
 	ShaderGlobals.reset()
 	weather.free()

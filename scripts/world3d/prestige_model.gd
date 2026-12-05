@@ -137,7 +137,7 @@ static func _flag(root: Node3D, foot: Vector3, tall: float, size: Vector2, strea
 
 ## A stone castle round a courtyard: a curtain wall with a wall-walk and merlons, four round corner towers under
 ## red cones, a gatehouse with its doors, iron bands and a ramp, banners on the walls, and a tall keep at the back
-## with lit windows and a turret flying the castle's banner.
+## with lit windows and a turret flying the castle's banner. Gold lines run along its walls' top and round its towers.
 static func _castle(root: Node3D, c: Vector3) -> void:
 	var stone := ModelKit.surface(STONE, "stone", 0.35, FINE)
 	var dark := ModelKit.surface(STONE_DARK, "stone", 0.35, FINE)
@@ -151,6 +151,9 @@ static func _castle(root: Node3D, c: Vector3) -> void:
 		_side_box(root, c, side, Vector2(-wall, wall), Vector2(wall - 0.26, wall), Vector2(0.1, 1.0), stone)
 		_side_box(root, c, side, Vector2(-wall, wall), Vector2(wall - 0.02, wall + 0.03), Vector2(0.1, 0.2), dark)
 		_side_box(root, c, side, Vector2(-wall, wall), Vector2(wall - 0.29, wall + 0.03), Vector2(1.0, 1.05), trim)
+		# A gold line along the wall's top course, on its face (owner's pick A, 5 Dec).
+		_side_box(root, c, side, Vector2(-wall, wall), Vector2(wall + 0.03, wall + 0.045), Vector2(0.99, 1.05),
+			ModelKit.gold(GOLD))
 		for x: float in [-0.85, 0.85]:   # a banner each side of the middle, and a slit beside it
 			_side_box(root, c, side, Vector2(x - 0.11, x + 0.11), Vector2(wall, wall + 0.012), Vector2(0.42, 0.92),
 				ModelKit.paint(FLAG))
@@ -163,7 +166,7 @@ static func _castle(root: Node3D, c: Vector3) -> void:
 		var at := c + Vector3(wall if k % 2 == 0 else -wall, 0, wall if k < 2 else -wall)
 		ModelKit.cylinder(root, at + Vector3(0, 0.1, 0), 0.44, 0.22, dark, 0.38, 16)
 		ModelKit.cylinder(root, at + Vector3(0, 0.32, 0), 0.38, 1.2, stone, -1.0, 16)
-		ModelKit.cylinder(root, at + Vector3(0, 1.52, 0), 0.38, 0.1, dark, 0.46, 16)
+		ModelKit.cylinder(root, at + Vector3(0, 1.52, 0), 0.38, 0.1, ModelKit.gold(GOLD), 0.46, 16)
 		ModelKit.cylinder(root, at + Vector3(0, 1.62, 0), 0.46, 0.1, stone, -1.0, 16)
 		_ring(root, at, 1.72, 0.42, 8, Vector3(0.17, 0.12, 0.09), stone)
 		ModelKit.cylinder(root, at + Vector3(0, 1.66, 0), 0.36, 0.78, roof, 0.0, 16)
@@ -183,6 +186,8 @@ static func _gatehouse(root: Node3D, c: Vector3, wall: float, stone: Material, d
 	var iron := ModelKit.paint(IRON)
 	_side_box(root, c, 0, Vector2(-0.46, 0.46), Vector2(wall - 0.34, GATE_FACE), Vector2(0.1, 1.42), stone)
 	_side_box(root, c, 0, Vector2(-0.5, 0.5), Vector2(wall - 0.38, GATE_FACE + 0.04), Vector2(1.42, 1.48), trim)
+	_side_box(root, c, 0, Vector2(-0.5, 0.5), Vector2(GATE_FACE + 0.04, GATE_FACE + 0.055), Vector2(1.41, 1.48),
+		ModelKit.gold(GOLD))
 	var top := c + Vector3(0, 0, wall - 0.07)
 	_battlements(root, top, 0.46, 1.48, 3, stone)
 	var face := GATE_FACE
@@ -241,11 +246,12 @@ static func _square(root: Node3D, c: Vector3) -> void:
 ## own merlons, and a round turret under a slate cone that flies the banner.
 static func _keep(root: Node3D, c: Vector3, stone: Material, dark: Material) -> void:
 	var trim := ModelKit.paint(TRIM)
+	var band := ModelKit.gold(GOLD)   # (the castle's gold lines: owner's pick A, 5 Dec)
 	var half := 0.64
 	ModelKit.box(root, c + Vector3(-half - 0.05, 0.1, -half - 0.05), c + Vector3(half + 0.05, 0.3, half + 0.05), dark)
 	ModelKit.box(root, c + Vector3(-half, 0.3, -half), c + Vector3(half, 2.0, half), stone)
-	ModelKit.box(root, c + Vector3(-half - 0.03, 1.22, -half - 0.03), c + Vector3(half + 0.03, 1.28, half + 0.03), trim)
-	ModelKit.box(root, c + Vector3(-half - 0.04, 2.0, -half - 0.04), c + Vector3(half + 0.04, 2.06, half + 0.04), trim)
+	ModelKit.box(root, c + Vector3(-half - 0.03, 1.22, -half - 0.03), c + Vector3(half + 0.03, 1.28, half + 0.03), band)
+	ModelKit.box(root, c + Vector3(-half - 0.04, 2.0, -half - 0.04), c + Vector3(half + 0.04, 2.06, half + 0.04), band)
 	_battlements(root, c, half + 0.02, 2.06, 5, stone)
 	for side in 4:
 		for x: float in [-0.3, 0.3]:

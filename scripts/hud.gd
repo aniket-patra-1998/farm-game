@@ -51,6 +51,7 @@ var reveals: HudReveal   # the tools and menu buttons a new farm sees as goals n
 var sheet   # a tapped home's sheet, a BuildingSheet (made when first needed, then kept; untyped, not named here)
 var bubble: HudBubble   # what a tapped thing says about itself, above it
 var tray: HudTray       # the tools a tapped plot wants, beside it (and its vehicles)
+var drift: SnowDrift      # snowflakes that drift down while it snows, to catch
 var moments: HudMoments   # the game's moments told as cards (a find, a star, the farm grown)
 var undo: HudUndo         # Undo for rearranging (DecorEdits)
 var login: HudLogin       # the daily login board (the week's gifts, VIP points)
@@ -183,6 +184,8 @@ func _ready() -> void:
 	root.add_child(bubble)
 	tray = HudTray.new(self)
 	root.add_child(tray)
+	drift = SnowDrift.new(self)   # (snowflakes drifting down while it snows, under the moments and panels)
+	root.add_child(drift)
 	moments = HudMoments.new(self)
 	root.add_child(moments)
 	Game.moment.connect(moments.tell)

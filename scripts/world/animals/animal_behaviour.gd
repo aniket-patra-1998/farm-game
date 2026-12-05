@@ -44,6 +44,7 @@ const FROLIC_AGAIN := 0.45       # chance a frolic runs straight into another
 const POKE_LOOK := 1.6           # seconds a tapped animal looks round at you
 const HUNGRY_SHARE := 0.7        # of a hungry animal's choices that are to look up and about for feed
 const SLEEP_SHARE := 0.85        # of an animal's choices at night that are to sleep
+const FROZEN_SIT_SHARE := 0.7   # of a pond bird's choices on a frozen day that are to sit down on the bank
 const SLEEP_HEAD := 0.75         # how low a sleeping animal's head hangs (1: grazing)
 const SLEEP_BREATH := 1.1        # a sleeper's breathing, slower than awake (2.1)
 const SLEEP_DOWN := 2.4          # how fast it settles into its sleeping pose (a second: 1 / this)..
@@ -67,6 +68,7 @@ const DURATIONS := {
 static var night := false
 static var rain := 0.0             ## how hard it rains, 0..1 (main.gd, the weather): see AnimalRig.weather
 static var hour := 12.0           ## the farm's hour of the day (main.gd): its rhythm, AnimalRig.busy_at
+static var frozen := false        ## the ponds are frozen over (main.gd, PondLife.frozen): their birds sit on the bank
 
 
 var rig: AnimalRig
@@ -219,6 +221,18 @@ func _choose_next() -> void:
 			_enter(State.WALK)
 		else:
 			_enter(State.SLEEP)
+		return
+	# A frozen pond (owner, 5 Dec): its birds keep to the bank by day too, sitting the cold out where they roost,
+	# now and then standing to look about.
+	if frozen and roost_at.is_finite():
+		if (roost_at - offset).length() > ARRIVED:
+			_target = roost_at
+			if absf(_target.x - offset.x) > 1.0:
+				facing = signf(_target.x - offset.x)
+			_to_roost = true
+			_enter(State.WALK)
+		else:
+			_enter(State.SLEEP if _rng.randf() < FROZEN_SIT_SHARE else State.IDLE)
 		return
 	# At night most of what an animal does is sleep where it stands: head low, eyes shut, breathing slow. Now and
 	# then one stirs (the rest of the time's choices), so a sleeping farm is still alive.

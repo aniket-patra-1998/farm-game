@@ -19,6 +19,8 @@ var families := {}        # family id -> its data
 ## What has popped up on the field and waits to be caught: plot index -> {family, id, crop, until}. Not saved:
 ## it lasts seconds.
 var loose := {}
+## Finds that drift down while their weather lasts (the snowflakes), caught today: {"day": day number, "n": count}.
+var drifted := {}
 
 
 func load_data() -> void:
@@ -30,17 +32,20 @@ func reset() -> void:
 	pity = {}
 	claimed = {}
 	loose = {}
+	drifted = {}
 
 
 func save_to(data: Dictionary) -> void:
 	data["finds_owned"] = owned
 	data["finds_pity"] = pity
 	data["finds_claimed"] = claimed
+	data["finds_drifted"] = drifted
 
 
 func load_from(data: Dictionary) -> void:
 	owned = int_map(data.get("finds_owned", {}))
 	pity = int_map(data.get("finds_pity", {}))
+	drifted = int_map(data.get("finds_drifted", {}))
 	claimed = {}
 	var saved: Variant = data.get("finds_claimed", {})
 	if saved is Dictionary:
@@ -353,3 +358,50 @@ func grow_homes(family: String) -> void:
 			game.message.emit(tr("HOME_GREW") % [game.item_data(o["id"])["name"], game.size_name(o)])
 			game.objects_updated(int(o["uid"]))   # (only a home that grew is drawn again: a find grows none, mostly)
 	game.release_updates()
+
+
+# ---------------------------------------------------------------- drifting down in their weather (snowflakes)
+
+
+## The family that drifts down in weather `state` ("snow": the snowflakes; owner, 5 Dec), "" for none.
+func drift_family(state: String) -> String:
+	for fid: String in families:
+		var trig: Dictionary = families[fid].get("trigger", {})
+		if str(trig.get("on", "")) == "weather" and str(trig.get("weather", "")) == state:
+			return fid
+	return ""
+
+
+## Seconds between two of `family` drifting down, at least and at most.
+func drift_every(family: String) -> Vector2:
+	var every: Array = families.get(family, {}).get("trigger", {}).get("every", [60, 120])
+	return Vector2(float(every[0]), float(every[1]))
+
+
+## How many of `family` may still be caught today (its `per_day` less today's).
+func drift_left(family: String) -> int:
+	var per_day := int(families.get(family, {}).get("trigger", {}).get("per_day", 0))
+	var today := int(drifted.get("n", 0)) if int(drifted.get("day", -1)) == game.day_number() else 0
+	return maxi(per_day - today, 0)
+
+
+## The kind of `family` that drifts down next ({} when none may: finds off, or today's are all caught).
+func drift_next(family: String) -> Dictionary:
+	if family == "" or not game.drops_enabled or not Release.on("finds") or drift_left(family) <= 0:
+		return {}
+	return pick(family)
+
+
+## `kind_id` of `family` was caught as it drifted down: one more owned, and one more of today's.
+func catch_drift(family: String, kind_id: String) -> Dictionary:
+	var kind := kind_of(family, kind_id)
+	if kind.is_empty() or drift_left(family) <= 0:
+		return {}
+	var day := game.day_number()
+	drifted = {"day": day, "n": (int(drifted.get("n", 0)) if int(drifted.get("day", -1)) == day else 0) + 1}
+	return add(family, kind)
+
+
+## Whether `family` is shown in the collections book though it has no home (`book` in the data).
+func in_book(family: String) -> bool:
+	return home_of(family) != "" or bool(families.get(family, {}).get("book", false))

@@ -23,7 +23,7 @@ func build_collections(content: VBoxContainer) -> void:
 		tr("ITEMS_TURN_UP_WHILE_YOU_FARM"), tr("ITEMS_TURN_UP_WHILE_YOU_FARM_INFO"), UiTheme.HEADING, BookPanel.SOFT))
 	var ids: Array[String] = []
 	for family: String in Game.finds.families:   # (what was found and has a home: shown here too, owner, 28 Nov)
-		if Game.finds.home_of(family) != "" and Game.finds.total(family) > 0:
+		if Game.finds.in_book(family) and Game.finds.total(family) > 0:
 			ids.append(FINDS + family)
 	for coll in Game.collectibles.collections:
 		ids.append(str(coll["id"]))

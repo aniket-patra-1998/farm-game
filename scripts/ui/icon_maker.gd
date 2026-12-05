@@ -243,6 +243,9 @@ static func model(id: String) -> Node3D:
 	var towards := Basis.from_euler(Vector3(ItemIcons.PITCH, ItemIcons.YAW, 0.0))
 	if str(Game.item_data(id).get("kind", "")) == "bloom":
 		return PaintedBloom.picture_card(id, towards)
+	var flake := SnowflakeModel.build(id, towards)   # (a snowflake: a flat star facing the picture)
+	if flake != null:
+		return flake
 	var art := AssetRegistry.instance(id, PICTURED)   # (made as a file: its picture is of the file)
 	if art != null:
 		return art

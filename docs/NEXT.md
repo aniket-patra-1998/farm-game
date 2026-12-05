@@ -1,6 +1,21 @@
 # Where work stands (handoff between sessions)
 
-Newest first. Do not read this file whole: `grep -n "^## Build and upgrade times (4 Dec, branch build-times; owner)
+Newest first. Do not read this file whole: `grep -n "^## " docs/NEXT.md`, then read the section for the area you
+touch. Ending a session, add a section at the top, ten lines at most: what exists now and where, the test
+numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
+the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
+
+## Winter: snow in patches, frozen ponds, snowflakes, castle gold, pen grounds (5 Dec, branch winter-snow, PR 76; owner)
+- Snow builds up over 21 days of winter to at most 0.22 of the ground (option A, level B), thaws in spring:
+  SurfaceWeather.snow_pack, data/weather.json `snow`; every region's winter snows (India too). shaders/snow.gdshaderinc
+  lays it on what faces up in the ground's patches (Quality `snow_patches`). Ponds freeze in deep winter (global
+  `water_ice`); pond birds sit on the bank (AnimalBehaviour.frozen). Tests 743, 210, 83, water_test.
+- Snowflakes drift down while it snows (SnowDrift; FindsSystem drift_*; family `snowflake`; SnowflakeModel for
+  their pictures). Tests 744, 745. The other weather finds are parked (OPEN_ITEMS, claude/weather-play-design.md).
+- Castle gold lines (pick A, prestige_model); top-size yards in the animal's own ground (pick B, `_own_ground`).
+- Not done: drifts at building bases; the flake's feel on a phone; PR 75 (notices) still open.
+
+## Build and upgrade times (4 Dec, branch build-times; owner)
 - BuildTimers (Game.builds, docs/BUILD_TIMES.md): a new home or crafting building is a frame for its build time
   (after its materials), works when done; a size or star is paid and comes after its upgrade time, the building
   working on; one builder (Why.BUILDER_BUSY; a frame done meanwhile waits, `queued`). Times: Township's factories
@@ -30,10 +45,6 @@ Newest first. Do not read this file whole: `grep -n "^## Build and upgrade times
   went (each changing the width, so the height, so the bar) froze the game in one frame; that scroll now has no
   bar (dragged), BuildingSheet's heights whole pixels.
 
-## " docs/NEXT.md`, then read the section for the area you
-touch. Ending a session, add a section at the top, ten lines at most: what exists now and where, the test
-numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
-the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
 
 

@@ -1,0 +1,55 @@
+// Snow that lies where it can sit (owner, 5 Dec; docs/WEATHER.md, "Winter snow"): on what faces up, in patches
+// laid out by the farm's own position, the ground's patches (ground3d: fbm(p * 0.5 + 23.0)), so a patch on the
+// grass carries on over the roof, the tree and the fence beside it, and no two trees of an orchard look alike.
+// Tops hold more than the open ground (SNOW_TOP_HOLD), yet never all: the cover itself is capped (SurfaceWeather).
+// On a quality level without `snow_patches` the tops are simply white (no noise per pixel).
+// Including it declares the globals `snow_cover` and `snow_patches`.
+
+global uniform float snow_cover;    // 0..1: how much snow lies on the open ground (SurfaceWeather)
+global uniform float snow_patches;  // 0: no patches (Quality `snow_patches`: they are worked out per pixel)
+
+const float SNOW_TOP_HOLD = 1.5;    // roofs, crowns and rails hold this much more than the open ground
+const vec3 SNOW_LIT = vec3(0.95, 0.97, 1.0);
+const vec3 SNOW_SHADE = vec3(0.80, 0.86, 0.95);   // the cool blue of snow on a slope and at a patch's edge
+
+float snow_hash(vec2 p) {
+	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float snow_noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	vec2 u = f * f * (3.0 - 2.0 * f);
+	return mix(mix(snow_hash(i), snow_hash(i + vec2(1.0, 0.0)), u.x),
+		mix(snow_hash(i + vec2(0.0, 1.0)), snow_hash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+
+// The ground's snow patches at world point `p` (in tiles): its two broad octaves, the two fine ones at their mean.
+float snow_patch(vec2 p) {
+	p = p * 0.5 + 23.0;
+	return 0.5 * snow_noise(p) + 0.25 * snow_noise(p * 2.03) + 0.1875;
+}
+
+// How much snow lies on a surface (0..1): `up` how far it faces up (1: straight up), `at` where it is (world),
+// `hold` how much it keeps of the tops' share (1: a roof or a crown; less: a crop's leaves).
+float snow_lying(vec3 at, float up, float hold) {
+	if (snow_cover <= 0.001) {
+		return 0.0;
+	}
+	// The steeper, the fewer patches hold, each still crisp (never a faded wash): a roof's pitch keeps some, a
+	// steep spire little, a wall none.
+	float c = snow_cover * mix(1.0, SNOW_TOP_HOLD, hold) * 1.25 * smoothstep(0.15, 0.6, up);
+	float spot = snow_patches > 0.0 ? snow_patch(at.xz) : 0.75;
+	return smoothstep(0.0, 0.15, c - (1.0 - spot) * 0.6);   // bare between the patches, even on a top
+}
+
+// How much of the tops' share a surface `above` the ground (in tiles) holds: a floor, a yard or a step
+// near the ground holds as the open ground does (thin, in patches); a roof, a wall's top or a crate's lid more.
+float snow_hold(float above) {
+	return smoothstep(0.12, 0.5, above);
+}
+
+// The snow's colour: lit where it lies thick and flat, cool blue where it thins or the surface turns away.
+vec3 snow_colour(float amount, float up) {
+	return mix(SNOW_SHADE, SNOW_LIT, smoothstep(0.3, 0.9, amount) * smoothstep(0.6, 0.95, up));
+}

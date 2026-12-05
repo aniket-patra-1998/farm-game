@@ -12,13 +12,13 @@ uniform float edge = 0.4;         // how dark the silhouette edge goes
 uniform bool shine_in_alpha = false;  // each part's shine rides in its vertex alpha (a skinned animal: one surface, mixed finishes)
 uniform float sway = 0.0;         // bends in the wind by height above its foot (trees, scarecrows); 0: still
 global uniform float wetness;     // 0..1: how wet everything is (SurfaceWeather): darker, glossier
-global uniform float snow_cover;  // 0..1: how much snow lies on what faces up (SurfaceWeather)
 global uniform float wind;        // the weather's wind, set once for everything (Farm3D)
 
 varying float height;
 varying float its_own;       // a number of this thing's own (finish_own): two of a kind differ a little
 varying vec3 world_pos;
 #include "res://shaders/finish.gdshaderinc"
+#include "res://shaders/snow.gdshaderinc"
 
 varying vec3 tint;  // the part's colour when baked into a merged mesh (white if none)
 varying float shine_v;
@@ -50,8 +50,8 @@ void fragment() {
 	ALBEDO *= mix(1.0 - edge, 1.0, smoothstep(0.0, 0.5, facing));
 	// Weather on the surface: wet things are darker and glossier; snow lies on what faces up.
 	float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
-	float snow_amt = snow_cover * smoothstep(0.5, 0.85, up);
-	ALBEDO = mix(ALBEDO * (1.0 - 0.22 * wetness), vec3(0.93, 0.95, 1.0), snow_amt);
+	float snow_amt = snow_lying(world_pos, up, snow_hold(height));
+	ALBEDO = mix(ALBEDO * (1.0 - 0.22 * wetness), snow_colour(snow_amt, up), snow_amt);
 	ROUGHNESS = mix(ROUGHNESS * (1.0 - 0.45 * wetness), 0.9, snow_amt);
 	float shine = shine_in_alpha ? shine_v : (1.0 - roughness) / 0.6;
 	if (shine >= GOLD_FROM) {   // (gold: metal, not paint)

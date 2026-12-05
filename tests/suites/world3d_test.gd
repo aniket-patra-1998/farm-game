@@ -1331,18 +1331,68 @@ func test_210_rain_wets_and_snow_settles_gradually_and_both_fade() -> void:
 	_eq(w.wet, 1.0, "a long shower soaks everything")
 	w.advance({"rain": 0.0, "snow": 0.0}, 10.0)
 	_check(w.wet < 1.0 and w.wet > 0.8, "it dries out slowly (%.3f)" % w.wet)
+	var most := float(WeatherEvents.rule("snow", "most"))
+	w.advance({"rain": 0.0, "snow": 0.7}, 1.0)
+	_check(w.snow > 0.0 and w.snow < most * 0.1, "a snowfall whitens a little at first (%.3f)" % w.snow)
 	w.advance({"rain": 0.0, "snow": 0.7}, 90.0)
-	_eq(w.snow, 1.0, "snow builds up")
+	_eq(w.snow, most, "snow builds up, never past the most: the farm is never all white")
 	w.advance({"rain": 0.0, "snow": 0.0}, 200.0)
-	_eq(w.snow, 0.0, "and melts away")
+	_check(w.snow < most and w.snow > 0.0, "after the fall it settles slowly (%.3f)" % w.snow)
+	w.advance({"rain": 0.0, "snow": 0.0}, 3600.0)
+	_eq(w.snow, 0.0, "back to the season's own depth (none outside winter)")
 	_eq(w.wet, 0.0, "the ground is dry again")
 	w.free()
-	for shader in ["ground3d", "wall3d", "paint3d", "crown3d"]:
+	for shader in ["ground3d", "wall3d", "paint3d", "crown3d", "frond3d", "master_solid", "painted3d"]:
 		var code := FileAccess.get_file_as_string("res://shaders/%s.gdshader" % shader)
 		if FileAccess.file_exists("res://shaders/%s.gdshaderinc" % shader):   # (the ground's shared body)
 			code += FileAccess.get_file_as_string("res://shaders/%s.gdshaderinc" % shader)
+		if code.contains("snow.gdshaderinc"):   # (snow that lies in patches, shared)
+			code += FileAccess.get_file_as_string("res://shaders/snow.gdshaderinc")
 		_check(code.contains("global uniform float snow_cover") and code.contains("global uniform float wetness"),
 			"%s shows the weather" % shader)
+
+
+func test_743_winter_snow_builds_up_lies_all_winter_and_thaws() -> void:
+	Season.active = true
+	Season.set_region("north", false)
+	var most := float(WeatherEvents.rule("snow", "most"))
+	var day := SurfaceWeather.DAY
+	var bias := DayCycle.device_bias_minutes()
+	var dec_1 := int(Time.get_unix_time_from_datetime_string("2026-12-01T12:00:00")) - bias * 60
+	SurfaceWeather.forget_pack()
+	_check(SurfaceWeather.snowy_winter(), "a northern winter has snow in its weather")
+	var nov := SurfaceWeather.snow_pack(dec_1 - 10 * day)
+	SurfaceWeather.forget_pack()
+	var first := SurfaceWeather.snow_pack(dec_1 + day / 2)
+	SurfaceWeather.forget_pack()
+	var mid := SurfaceWeather.snow_pack(dec_1 + 10 * day)
+	SurfaceWeather.forget_pack()
+	var deep := SurfaceWeather.snow_pack(dec_1 + 50 * day)
+	_eq(nov, 0.0, "no snow lies in autumn")
+	_check(first < most * 0.05, "a winter's first day has hardly any (%.3f)" % first)
+	_check(mid > first and mid < most, "it builds up through early winter (%.3f)" % mid)
+	_eq(deep, most, "deep winter has the most, and no more: never the whole farm")
+	_eq(SurfaceWeather.ice_for(deep), 1.0, "deep winter's ponds are frozen over")
+	_eq(SurfaceWeather.ice_for(first), 0.0, "a winter's first days' are not")
+	SurfaceWeather.forget_pack()
+	var thaw := SurfaceWeather.snow_pack(dec_1 + 95 * day)   # early March: spring
+	SurfaceWeather.forget_pack()
+	var gone := SurfaceWeather.snow_pack(dec_1 + 130 * day)
+	_check(thaw > 0.0 and thaw < most, "it thaws early in spring (%.3f)" % thaw)
+	_eq(gone, 0.0, "and is gone by mid-spring")
+	Season.set_region("monsoon", false)
+	SurfaceWeather.forget_pack()
+	_check(SurfaceWeather.snowy_winter(), "an Indian winter has snow too (owner, 5 Dec)")
+	_eq(SurfaceWeather.snow_pack(dec_1 + 50 * day), most, "and it lies there in deep winter")
+	SurfaceWeather.forget_pack()
+	_eq(SurfaceWeather.snow_pack(dec_1 + 130 * day), 0.0, "and none in an Indian April")
+	Season.set_region("", false)
+	Season.active = false
+	SurfaceWeather.forget_pack()
+	var low := FileAccess.get_file_as_string("res://shaders/snow.gdshaderinc")
+	_check(low.contains("snow_patches > 0.0"), "the patches are a quality level's: worked out per pixel")
+	_check(not bool(Quality.value("snow_patches", "low")) and bool(Quality.value("snow_patches", "mid")),
+		"low goes without them, mid has them")
 
 
 func test_211_a_timer_tick_looks_only_at_what_time_changes() -> void:

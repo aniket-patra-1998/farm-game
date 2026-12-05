@@ -11,7 +11,7 @@ render_mode blend_mix, depth_draw_opaque, cull_back;
 
 global uniform float wind;         // the weather's wind
 global uniform float rain;         // 0..1: how hard it rains now (SurfaceWeather)
-global uniform float snow_cover;   // 0..1: how much snow lies (SurfaceWeather): the water freezes over
+global uniform float water_ice;    // 0..1: still water frozen over (SurfaceWeather: deep winter)
 global uniform float dark;         // 0..1: how far into the night it is
 uniform float ripple = 1.0;        // how lively it is (0: glassy)
 // A pond (PondModel): UV.x runs from its middle (0) to its shore (1). 0 for water with no shore (troughs,
@@ -61,7 +61,7 @@ void vertex() {
 
 void fragment() {
 	vec2 p = world.xz;
-	float frozen = smoothstep(0.35, 0.7, snow_cover);
+	float frozen = water_ice;
 	float lively = ripple * (0.6 + 0.6 * wind) * (1.0 - frozen);
 	float t = TIME * (0.7 + 0.5 * wind);
 	// How deep it is here: 1 in the middle of a pond, 0 at its shore.

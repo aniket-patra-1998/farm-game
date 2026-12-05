@@ -141,3 +141,19 @@ data/weather_effects.json, by crop and tree family, from what growers know; `Wea
   (`blooms_spoil`): storms batter every open flower; frost takes sunflowers, daisies and lilies (tulips, irises and
   roses take it). `Game.bloom_withers_at` is the one wither time. Test 659.
 - Off on a young farm (`seasons.from_level`), in a new farm's clear spell, and with the seasons off. Test 655.
+
+## Winter snow (owner, 5 Dec)
+
+- **It builds up, never over the whole farm** (option A, level B): `SurfaceWeather.snow_pack` from the date and the
+  region: none outside winter, building over `snow.build_days` (21) of a winter with snow in its odds (every region,
+  India's too), all winter at `snow.most` (0.22 of the open ground), thawing over `snow.thaw_days` (10) of the
+  season after. A snowfall tops it up to the most within a minute; it settles back slowly. data/weather.json `snow`.
+- **Where it lies** (shaders/snow.gdshaderinc, every solid, canopy and crop shader): on what faces up, in the
+  ground's own patches by world position (a patch on the grass carries on over the roof and tree beside it);
+  raised tops hold half again more than the ground, floors near it as the ground; steep faces shed it; crops get
+  a light dusting. Quality `snow_patches` (off on low: tops simply white).
+- **Ponds freeze** once the season's snow is `snow.ice_from` of the most (global `water_ice`); the pond's birds sit
+  out on the bank (AnimalBehaviour.frozen), the frog is under the ice till spring.
+- **Snowflakes to catch** (SnowDrift, FindsSystem's drifting finds): while it snows, a big snowflake now and then
+  drifts down the screen, swaying and rocking; a tap catches it into the Snowflakes collection (five kinds, a
+  reward when complete, `per_day` a day). The other weather finds are parked (docs/OPEN_ITEMS.md).

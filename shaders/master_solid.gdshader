@@ -17,11 +17,11 @@ uniform float sway = 0.0;         // bends in the wind by height (foliage parts)
 // 0 nothing; 1 its shine (ModelKit.paint); 2 its surface pattern and ground shade (ModelKit.wall_pack).
 uniform int alpha_holds = 0;
 global uniform float wetness;
-global uniform float snow_cover;
 global uniform float wind;
 
 #include "res://shaders/surface_patterns.gdshaderinc"
 #include "res://shaders/finish.gdshaderinc"
+#include "res://shaders/snow.gdshaderinc"
 // A limited animal's coat touch (CoatTouch): 0 for everything else, which then pays nothing for it.
 uniform int touch = 0;
 uniform vec3 touch_colour = vec3(0.0);   // the coat's own colour (what a star fades into), as the file's colours are
@@ -53,7 +53,7 @@ void vertex() {
 
 void fragment() {
 	float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
-	float snow_amt = snow_cover * smoothstep(0.5, 0.85, up);
+	float snow_amt = snow_lying(world_pos, up, snow_hold(height));
 	if (alpha_holds == 2) {
 		// A patterned surface (walls, roofs, stone): the pattern and the shade at its foot ride in the alpha.
 		int k = int(round(COLOR.a * 255.0));
@@ -62,7 +62,7 @@ void fragment() {
 		col *= mix(0.9, 1.06, smoothstep(0.0, 1.3, height));   // (lighter towards the top, as the sky lights it)
 		col *= mix(1.0 - float(k % 32) * 0.02, 1.0, smoothstep(0.0, 0.35, height));
 		col = finish_painted(col, world_pos, its_own, height, FOOT_REACH_WALL);
-		ALBEDO = mix(col * (1.0 - 0.22 * wetness), vec3(0.93, 0.95, 1.0), snow_amt);
+		ALBEDO = mix(col * (1.0 - 0.22 * wetness), snow_colour(snow_amt, up), snow_amt);
 		ROUGHNESS = mix((style_k == 5 ? 0.45 : 0.9) * (1.0 - 0.45 * wetness), 0.9, snow_amt);
 		METALLIC = style_k == 5 ? 0.3 : 0.0;
 		SPECULAR = style_k == 5 ? 0.35 : 0.08;
@@ -75,7 +75,7 @@ void fragment() {
 		float ao = mix(1.0 - ground_ao, 1.0, smoothstep(0.0, ao_reach, height));
 		float facing = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
 		ALBEDO = base * ao * mix(1.0 - edge, 1.0, smoothstep(0.0, 0.5, facing));
-		ALBEDO = mix(ALBEDO * (1.0 - 0.22 * wetness), vec3(0.93, 0.95, 1.0), snow_amt);
+		ALBEDO = mix(ALBEDO * (1.0 - 0.22 * wetness), snow_colour(snow_amt, up), snow_amt);
 		// (a part's own shine: the same curve as ModelKit.paint's)
 		float rough = alpha_holds == 1 ? 1.0 - COLOR.a * 0.6 : roughness;
 		ROUGHNESS = mix(rough * (1.0 - 0.45 * wetness), 0.9, snow_amt);

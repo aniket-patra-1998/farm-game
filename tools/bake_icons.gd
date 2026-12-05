@@ -23,6 +23,8 @@ func _ready() -> void:
 			ids.append(d.id)
 	for kind in UiModels.KINDS:
 		ids.append(ItemIcons.UI + kind)
+	for id: String in SnowflakeModel.IDS:   # (the snowflakes that drift down in snow: SnowDrift)
+		ids.append(id)
 	for id in ids:
 		ItemIcons.of(id)
 	var frames := 0

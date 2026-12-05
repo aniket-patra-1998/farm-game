@@ -2,6 +2,8 @@ extends Node
 ## The raw pictures for the Play Store's screenshots (docs/STORE.md): fixed views of the showcase farm with the
 ## interface hidden, and the Market open, written to the folder given by --out=<dir> (default ci_shots/store).
 ## tools/make_store_art.py puts each under its caption band. --hour=<h> and --weather=<state> as look_shot;
+## --after=<state> takes them under another sky once the held weather has left its mark (--weather=snow
+## --after=clear: a sunny winter's day);
 ## --views=<a,b,...> takes only the named pictures; --suffix=<s> is added to each picture's name (a second run at
 ## night: --hour=20.5 --views=landmarks --suffix=_night). Needs a renderer:
 ##   xvfb-run godot --rendering-method gl_compatibility --path . res://tools/store_shots.tscn -- --hour=16
@@ -19,6 +21,7 @@ func _ready() -> void:
 	var out := "res://ci_shots/store"
 	var hour := 16.0
 	var weather := "clear"
+	var after := ""
 	var only: Array[String] = []
 	var suffix := ""
 	for a in OS.get_cmdline_user_args():
@@ -28,6 +31,8 @@ func _ready() -> void:
 			hour = a.trim_prefix("--hour=").to_float()
 		elif a.begins_with("--weather="):
 			weather = a.trim_prefix("--weather=")
+		elif a.begins_with("--after="):
+			after = a.trim_prefix("--after=")
 		elif a.begins_with("--suffix="):
 			suffix = a.trim_prefix("--suffix=")
 		elif a.begins_with("--views="):
@@ -45,6 +50,8 @@ func _ready() -> void:
 	Game.weather_override = weather
 	for sw: Node in get_tree().root.find_children("*", "SurfaceWeather", true, false):   # not-ui
 		(sw as SurfaceWeather).advance(Game.weather(), SETTLE_SECONDS)
+	if after != "":   # what the held weather left (snow lying, a wet farm), under this sky
+		Game.weather_override = after
 	Game.goals.showcase()
 	await Objects3D.until_settled(get_tree())
 	var cam: FarmCamera = main.get("camera")
