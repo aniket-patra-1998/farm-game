@@ -84,24 +84,24 @@ func test_166_a_fed_animal_pays_more_a_hungry_one_less_and_the_effect_ends_with_
 	_wait_cycle(g, o)
 	_eq(g.collect(int(o["uid"]))["coins"], roundi(base * (1.0 - Balance.f("feeds.hunger_penalty"))),
 		"a hungry animal pays less, never nothing")
-	_eq(g.feeds.problem(o, "grain", "produce"), "NOT_ENOUGH_FEED", "no feed in the Barn")
+	_eq(g.feeds.problem(o, "grain"), "NOT_ENOUGH_FEED", "no feed in the Barn")
 	g.feeds.add("grain")
 	g.feeds.add("greens")
 	g.feeds.add("roots")
-	_eq(g.feeds.problem(o, "roots", "produce"), "IT_WON_T_EAT_THAT", "a hen refuses roots")
+	_eq(g.feeds.problem(o, "roots"), "IT_WON_T_EAT_THAT", "a hen refuses roots")
 	_wait_cycle(g, o)
 	_eq(
-		g.feeds.problem(o, "grain", "produce"),
+		g.feeds.problem(o, "grain"),
 		"COLLECT_IT_FIRST",
 		"no feeding what is ready: a hungry round can't be undone"
 	)
 	g.collect(int(o["uid"]))
-	var r := g.feeds.feed(int(o["uid"]), "grain", "produce")
+	var r := g.feeds.feed(int(o["uid"]), "grain")
 	_eq(r["units"], 1, "one unit")
 	_eq(g.feeds.count("grain"), 0, "used up")
 	_check(absf(float(r["power"]) - Balance.f("feeds.produce_bonus")) < 0.0001, "a favourite gives the full effect")
 	_check(not g.feeds.is_hungry(o), "fed, it is not hungry")
-	_eq(g.feeds.problem(o, "greens", "produce"), "ALREADY_WELL_FED", "a lesser feed can't replace a better one")
+	_eq(g.feeds.problem(o, "greens"), "ALREADY_WELL_FED", "a lesser feed can't replace a better one")
 	_wait_cycle(g, o)
 	_eq(
 		g.collect(int(o["uid"]))["coins"],
@@ -109,15 +109,27 @@ func test_166_a_fed_animal_pays_more_a_hungry_one_less_and_the_effect_ends_with_
 		"paid with the bonus"
 	)
 	_check(g.feeds.is_hungry(o), "and hungry again for the next round")
-	# Accepted feed gives half; Rich adds; speed shortens the cycle; rare raises the chance.
+	# Accepted feed gives its share; a plain feed no rare boost; Rich adds the rare boost (owner, 5 Dec: no effect
+	# to pick, every feeding is for coins).
 	g.feeds.add("greens")
-	var half := g.feeds.feed(int(o["uid"]), "greens", "speed")
-	_check(absf(float(half["power"]) - Balance.f("feeds.speed_bonus") * Balance.f("feeds.accepted_share")) < 0.0001,
+	var half := g.feeds.feed(int(o["uid"]), "greens")
+	_check(absf(float(half["power"]) - Balance.f("feeds.produce_bonus") * Balance.f("feeds.accepted_share")) < 0.0001,
 		"an accepted feed gives its share")
+	_eq(g.feeds.rare_multiplier(o), 1.0, "a plain feed gives no rare boost")
 	var plain := int(g.item_data("chicken")["cycle_seconds"])
-	_check(g.cycle_of(o) < plain, "a speed feed shortens the cycle")
-	_eq(g.feeds.rare_multiplier(o), 1.0, "and gives no rare boost")
-	_check(g.feeds.power("produce", 1.0, true) > g.feeds.power("produce", 1.0, false), "Rich is stronger")
+	_eq(g.cycle_of(o), plain, "nor a shorter cycle")
+	var rich := g.feeds.power(1.0, true)
+	_eq(float(rich["power"]), float(g.feeds.power(1.0, false)["power"]), "Rich gives the same coins..")
+	_check(absf(float(rich["rare"]) - (Balance.f("feeds.rare_multiplier") - 1.0)) < 0.0001, "..and rarer finds")
+	g.feeds.add("greens", true)
+	_eq(g.feeds.problem(o, "greens", true), "", "a Rich feed is still worth giving to one fed plain")
+	_eq(g.feeds.problem(o, "greens"), "ALREADY_WELL_FED", "a second plain one is not")
+	# A feeding saved before 5 Dec, picked for speed: its cycle keeps the cut it was given for (no longer wait).
+	o[FeedSystem.FED] = {"effect": "speed", "power": 0.1, "t": int(o["t"])}
+	_check(g.cycle_of(o) < plain, "an old speed feeding keeps its shorter cycle")
+	_eq(g.feeds.coin_multiplier(o), 1.0, "and counts as fed (no hungry penalty), for no more coins")
+	o[FeedSystem.FED] = {"effect": "rare", "power": 0.5, "t": int(o["t"])}
+	_check(absf(g.feeds.rare_multiplier(o) - 1.5) < 0.0001, "an old rare feeding keeps its boost")
 	_done(g)
 
 
@@ -168,7 +180,7 @@ func test_169_the_farmer_feeds_as_a_queued_job() -> void:
 	var g := _feed_farm()
 	var o := _animal(g)
 	g.feeds.add("grain")
-	var job := {"kind": "feed", "uid": int(o["uid"]), "feed": "grain", "effect": "produce", "rich": false}
+	var job := {"kind": "feed", "uid": int(o["uid"]), "feed": "grain", "rich": false}
 	_eq(g.player.enqueue(job), PlayerSystem.Refused.NONE, "the job is accepted")
 	_eq(g.player.enqueue({"kind": "collect", "uid": int(o["uid"])}), PlayerSystem.Refused.NOTHING_TO_DO,
 		"collecting a hungry one that isn't ready is still nothing to do")
@@ -210,8 +222,9 @@ func test_171_feed_stock_and_what_a_home_was_fed_are_saved() -> void:
 	var g := _feed_farm()
 	var o := _animal(g)
 	g.feeds.add("grain")
+	g.feeds.add("grain", true)
 	g.feeds.add("greens", true)
-	g.feeds.feed(int(o["uid"]), "grain", "rare")
+	g.feeds.feed(int(o["uid"]), "grain", true)
 	var data := {}
 	g.feeds.save_to(data)
 	var h := _feed_farm()
@@ -222,3 +235,35 @@ func test_171_feed_stock_and_what_a_home_was_fed_are_saved() -> void:
 	_check(g.feeds.rare_multiplier(back) > 1.0, "and the rare boost")
 	_done(g)
 	_done(h)
+
+
+## The feed card (owner, 5 Dec: no effect to pick): one Feed button, the best feed it likes and what it gives;
+## pressing it sends the farmer to feed it.
+func test_763_the_feed_card_feeds_in_one_tap_for_more_coins() -> void:
+	var g := Game
+	var was := [g.objects.duplicate(true), g.feeds.stock.duplicate(), g.feeds.active, g.player.queue.duplicate()]
+	g.feeds.active = true
+	var spot := g.free_spot_for("chicken")
+	_check(g.buy_and_place("chicken", spot.x, spot.y), "a hen bought")
+	var o := g.object_at(g.index_of(spot.x, spot.y))
+	g.feeds.add("grain")
+	var hud := FarmHud.new()
+	add_child(hud)
+	await get_tree().process_frame
+	var page := VBoxContainer.new()
+	hud.add_child(page)
+	hud.feed.add_feed_card(page, o)
+	var now := page.find_child("FeedNow", true, false) as Button
+	_check(now != null and not now.disabled, "a hungry hen with grain in the Barn: Feed, ready")
+	if now != null:
+		_check(now.text.contains(tr("FEED_GIVES_COINS") % roundi(Balance.f("feeds.produce_bonus") * 100.0)),
+			"it says what it gives (%s)" % now.text)
+		var before := g.player.queue.size()
+		now.pressed.emit()
+		_eq(g.player.queue.size(), before + 1, "the farmer goes to feed it")
+		_check(not g.player.queue[-1].has("effect"), "with no effect picked")
+	hud.queue_free()
+	g.set_objects(was[0])
+	g.feeds.stock = was[1]
+	g.feeds.active = was[2]
+	g.player.queue = was[3]

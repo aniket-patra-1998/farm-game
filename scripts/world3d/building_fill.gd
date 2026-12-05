@@ -193,6 +193,11 @@ func refresh(o: Dictionary) -> void:
 		_show_produce(str(fill.get("produce", "")), step, fill.get("at", [0.78, 0.9]), o)
 	if not fill.has("plants") and (_feed != _trough_feed or who != _who):
 		_show_trough(fill.get("at", [0.78, 0.9]))   # (only when fed or hungry turned, or who lives here did)
+	if stage != _stage or who != _who:
+		var due: bool = Game.is_ready(o)
+		for a in residents:
+			if a.behaviour != null:
+				a.behaviour.ready = due   # (ready to collect: they call now and then)
 	_who = who
 	_stage = stage
 	var full := Game.capacity(o) > 0 and Game.inside_total(o) >= Game.capacity(o) and not fill.has("plants")
@@ -451,6 +456,32 @@ func _stand_residents(picks: Array, spots: Array, size: float) -> void:
 		a.update(0.0)
 		residents.append(a)
 	_place_roosts()
+	_find_mothers()
+
+
+## Each young one in the yard has the nearest grown one of its family there as its mother (owner, 5 Dec): it keeps
+## to her side (AnimalBehaviour.mother).
+func _find_mothers() -> void:
+	for young in residents:
+		if young.behaviour == null or not young.rig.young:
+			continue
+		var best := INF
+		for it in residents:
+			if it.behaviour == null or it.rig.young or it.rig.family != young.rig.family:
+				continue
+			var step: Vector2 = (it.get_meta(SPOT) as Vector2) - (young.get_meta(SPOT) as Vector2)
+			if step.length() < best:
+				best = step.length()
+				young.behaviour.mother = it.behaviour
+				young.behaviour.mother_from = IsoProjection.grid_of(Vector3(step.x, 0.0, step.y))
+
+
+## Fed (FarmGrid.object_fed): its animals eat at the trough, and the trough fills now, not at its next look.
+func fed() -> void:
+	for a in residents:
+		if a.behaviour != null:
+			a.behaviour.eat()
+	_feed = -2   # (asked again at the next refresh)
 
 
 ## An empty home's yard isn't bare dirt: a water trough, a pile of hay, a feed pan and a few tufts of grass stand

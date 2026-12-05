@@ -87,6 +87,13 @@ static func farmer(key: String, fallback: float) -> float:
 	return float((_data.get("farmer", {}) as Dictionary).get(key, fallback))
 
 
+## A number from the data's `life` (an animal's touches of life: calling when ready, following its mother,
+## glancing at a tapped neighbour, eating when fed), `fallback` when it has none.
+static func life(key: String, fallback: float) -> float:
+	_load()
+	return float((_data.get("life", {}) as Dictionary).get(key, fallback))
+
+
 ## This animal drawn at `size` times its size (a rig of its own: the shared one, from `of`, is never changed).
 static func scaled(it: Dictionary, size: float) -> AnimalRig:
 	var r := _build(it)

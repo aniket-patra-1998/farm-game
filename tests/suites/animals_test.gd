@@ -801,3 +801,119 @@ func test_574_a_test_skip_hurries_timers_never_the_sky() -> void:
 	_check(absi(h.look_now() - int(Time.get_unix_time_from_system())) <= 1, "an old save's sky is back on real time")
 	_done(g)
 	_done(h)
+
+
+## Owner, 5 Dec (touches of life, looks and calls only): a ready animal now and then turns to you and calls; one
+## that is not ready never does.
+func test_764_a_ready_animal_turns_to_you_and_calls_now_and_then() -> void:
+	var cow := AnimalRig.of(_farm().item_data("cow"))
+	var was := [AnimalBehaviour.night, AnimalBehaviour.rain]
+	AnimalBehaviour.night = false
+	AnimalBehaviour.rain = 0.0
+	var calls := [0, 0]
+	var looked := true
+	for k in 2:
+		var mind := AnimalBehaviour.new(cow, 21, Vector2(14, 7))
+		mind.ready = k == 1
+		for i in 3000:   # (five minutes)
+			mind.update(0.1)
+			if mind.calling:
+				calls[k] += 1
+				looked = looked and mind.noticed > 0.0 and mind.state == AnimalBehaviour.State.LOOK
+				mind.calling = false   # (its body voices it and says so: Animal3D._call)
+	_eq(calls[0], 0, "not ready: it never calls")
+	_check(calls[1] >= 3, "ready: it calls now and then (%d in five minutes)" % calls[1])
+	_check(calls[1] < 60, "but not all the time")
+	_check(looked, "turning round to look at you as it does")
+	AnimalBehaviour.night = was[0]
+	AnimalBehaviour.rain = was[1]
+
+
+## A young one keeps to its mother's side, goes after her soon after she sets off, and never strays past its own
+## ground to do it.
+func test_765_a_young_one_keeps_close_to_its_mother() -> void:
+	var g := _farm()
+	var was := [AnimalBehaviour.night, AnimalBehaviour.rain]
+	AnimalBehaviour.night = false
+	AnimalBehaviour.rain = 0.0
+	var range_px := Vector2(14, 7)
+	var mum := AnimalBehaviour.new(AnimalRig.of(g.item_data("sheep")), 31, range_px)
+	var apart := [0.0, 0.0]
+	var max_out := 0.0
+	for k in 2:
+		var lamb := AnimalBehaviour.new(AnimalRig.of(g.item_data("lamb")), 32, range_px)
+		var from := Vector2(20, 0)   # (her spot, a little to its right)
+		if k == 1:
+			lamb.mother = mum
+			lamb.mother_from = from
+		for i in 6000:
+			mum.update(0.05)
+			lamb.update(0.05)
+			apart[k] += (from + mum.offset - lamb.offset).length()
+			max_out = maxf(max_out, lamb.offset.length() / range_px.length()) if k == 1 else max_out
+	_check(apart[1] < apart[0] * 0.8, "with its mother it stays nearer her (%.0f vs %.0f px on average)"
+		% [apart[1] / 6000.0, apart[0] / 6000.0])
+	_check(max_out <= AnimalRig.life("follow_reach", 1.5) + 0.05, "never past its own ground (%.2f of its range)"
+		% max_out)
+	# She sets off: it goes after her within a moment.
+	var lamb := AnimalBehaviour.new(AnimalRig.of(g.item_data("lamb")), 33, range_px)
+	lamb.mother = mum
+	lamb.state = AnimalBehaviour.State.IDLE
+	mum.state = AnimalBehaviour.State.WALK
+	var went := false
+	for i in int(AnimalRig.life("follow_delay_max", 1.2) * 10.0) + 2:
+		mum.state = AnimalBehaviour.State.WALK
+		lamb.update(0.1)
+		went = went or lamb.state == AnimalBehaviour.State.WALK
+	_check(went, "she sets off: it follows within %.1f s" % AnimalRig.life("follow_delay_max", 1.2))
+	# At large: the nearest ewe within FarmLife.MOTHER_NEAR tiles is its mother; a cow is not, nor a far ewe.
+	var life := FarmLife.new()
+	var loose := AnimalBehaviour.new(AnimalRig.of(g.item_data("lamb")), 34, range_px)
+	var near_ewe := AnimalBehaviour.new(AnimalRig.of(g.item_data("sheep")), 35, range_px)
+	var far_ewe := AnimalBehaviour.new(AnimalRig.of(g.item_data("sheep")), 36, range_px)
+	var cow := AnimalBehaviour.new(AnimalRig.of(g.item_data("cow")), 37, range_px)
+	life.set("_minds", {1: {"mind": loose, "home": Vector2(5.5, 5.5)}, 2: {"mind": cow, "home": Vector2(5.5, 6.5)},
+		3: {"mind": near_ewe, "home": Vector2(7.5, 5.5)}, 4: {"mind": far_ewe, "home": Vector2(15.5, 5.5)}})
+	life._find_mothers()
+	_check(loose.mother == near_ewe, "at large: the nearest ewe is its mother, not the cow beside it")
+	_check(loose.mother_from.x > 0.0, "she is two columns along: to the screen's right")
+	_check(near_ewe.mother == null, "a grown one follows no one")
+	life.free()
+	AnimalBehaviour.night = was[0]
+	AnimalBehaviour.rain = was[1]
+	_done(g)
+
+
+## Fed, an animal puts its head down and eats, then gives a little hop; a tapped animal's neighbours glance round.
+func test_766_a_fed_animal_eats_and_neighbours_glance_at_a_tap() -> void:
+	var cow := AnimalRig.of(_farm().item_data("cow"))
+	var was_night := AnimalBehaviour.night
+	AnimalBehaviour.night = false
+	var mind := AnimalBehaviour.new(cow, 41, Vector2(14, 7))
+	mind.poke()
+	mind.eat()
+	_eq(mind.state, AnimalBehaviour.State.GRAZE, "fed: it eats")
+	_eq(mind.noticed, 0.0, "rather than looking round at you")
+	var head_down := false
+	var hopped := false
+	var eat_steps := int(AnimalRig.life("eat_time", 2.5) * 20.0)
+	for i in eat_steps + 20:
+		mind.update(0.05)
+		head_down = head_down or mind.pose.head > 0.8
+		hopped = hopped or (i >= eat_steps - 2 and mind.pose.hop > 0.05)
+	_check(head_down, "its head down to the feed")
+	_check(hopped, "then a little happy hop")
+	var life := FarmLife.new()
+	var tapped := AnimalBehaviour.new(cow, 42, Vector2(14, 7))
+	var near := AnimalBehaviour.new(cow, 43, Vector2(14, 7))
+	var far := AnimalBehaviour.new(cow, 44, Vector2(14, 7))
+	near.state = AnimalBehaviour.State.GRAZE
+	far.state = AnimalBehaviour.State.GRAZE
+	life.set("_minds", {1: {"mind": tapped, "home": Vector2(5.5, 5.5)}, 2: {"mind": near, "home": Vector2(5.5, 4.5)},
+		3: {"mind": far, "home": Vector2(12.5, 12.5)}})
+	_eq(life.glance_from(1), 1, "a tap: the neighbour glances round, the far one grazes on")
+	_eq(near.state, AnimalBehaviour.State.LOOK, "it looks")
+	_eq(near.facing, -1.0, "towards the tapped one (a row further along is to the screen's left)")
+	_eq(far.state, AnimalBehaviour.State.GRAZE, "the far one is left be")
+	life.free()
+	AnimalBehaviour.night = was_night
