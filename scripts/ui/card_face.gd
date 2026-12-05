@@ -65,7 +65,7 @@ func _notification(what: int) -> void:
 func needed_height() -> float:
 	var font := get_theme_default_font()
 	var total := UiTheme.size("card_icon") + SPACE + font.get_height(UiTheme.text_px("font_card")) * NAME_LINES + SPACE
-	total += UiTheme.size("badge_height") if face.has("badge") or face.has("bar") else 0.0
+	total += UiTheme.size("badge_height") if _badged(face) or face.has("bar") else 0.0
 	if not (face.get("stars", []) as Array).is_empty():
 		total += SPACE + UiTheme.size("mastery_star") + MasteryStars.BAR_GAP + UiTheme.size("mastery_bar")
 	total += (SPACE + font.get_height(UiTheme.text_px("font_card_small"))) if str(face.get("line", "")) != "" else 0.0
@@ -110,7 +110,7 @@ func _draw() -> void:
 	name = fitted_name(font, name, inside, name_px)
 	var line := str(face.get("line", ""))
 	var name_high := font.get_multiline_string_size(name, HORIZONTAL_ALIGNMENT_CENTER, inside, name_px, NAME_LINES).y
-	var badge_high := UiTheme.size("badge_height") if face.has("badge") or face.has("bar") else 0.0
+	var badge_high := UiTheme.size("badge_height") if _badged(face) or face.has("bar") else 0.0
 	var total := pic_side + SPACE + name_high + SPACE + badge_high
 	total += (SPACE + stars_high) if not stars.is_empty() else 0.0
 	total += (SPACE + font.get_height(line_px)) if line != "" else 0.0
@@ -166,7 +166,7 @@ func _draw() -> void:
 	_icon.visible = false
 	if face.has("bar"):
 		_draw_bar(font, y)
-	elif face.has("badge"):
+	elif _badged(face):
 		_draw_badge(font, y)
 
 
@@ -258,6 +258,12 @@ func _draw_bar(font: Font, y: float) -> void:
 	var w := font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 	draw_string(font, Vector2(rect.get_center().x - w / 2.0, y + (rect.size.y - font.get_height(px)) / 2.0
 		+ font.get_ascent(px)), words, HORIZONTAL_ALIGNMENT_LEFT, -1, px, UiTheme.color("ink"))
+
+
+## Whether a face has a badge to draw: an empty one is none (a card list that leaves its badge empty for some cards
+## crashed drawing it: owner, 5 Dec, the Breed tab's mothers).
+static func _badged(f: Dictionary) -> bool:
+	return not (f.get("badge", []) as Array).is_empty()
 
 
 ## The price badge: a pill with the coin, gem or lock and the words (red when there isn't enough).

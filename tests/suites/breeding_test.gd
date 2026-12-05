@@ -237,3 +237,47 @@ func test_754_the_stall_tab_breeds_in_three_taps() -> void:
 	g.breeding.xp = was[4]
 	g.breeding.book = was[5]
 	hud.queue_free()
+
+
+## Owner, 5 Dec: tapping a pen's mother slot ("her colour") on the Breed tab crashed the game. Each slot opens its
+## drawer of ready parents, and a pick from it fills the slot.
+func test_768_the_breed_tab_s_slots_open_their_drawers() -> void:
+	var g := Game
+	var was := [g.objects.duplicate(true), g.xp, g.coins]
+	g.xp = g.xp_for_level(30)
+	g.coins = 1000000
+	var spot := g.free_spot_for("sheep_pen")
+	_check(g.buy_and_place("sheep_pen", spot.x, spot.y), "a sheep pen placed")
+	var pen: Dictionary = g.objects[g.objects.size() - 1]
+	pen.erase("construction")
+	pen["inside"] = {"sheep": 2, "ram": 1}
+	var hud := FarmHud.new()
+	add_child(hud)
+	await get_tree().process_frame
+	for side: String in ["Mother", "Father"]:
+		var page := VBoxContainer.new()
+		hud.add_child(page)
+		hud.breeding.build(page, pen)
+		var slot := page.find_child("Pick" + side, true, false) as Button
+		_check(slot != null, "the %s slot is there" % side.to_lower())
+		if slot == null:
+			continue
+		slot.pressed.emit()
+		var again := VBoxContainer.new()
+		hud.add_child(again)
+		hud.breeding.build(again, pen)
+		await get_tree().process_frame
+		var drawer := again.find_child("Drawer", true, false)
+		_check(drawer != null, "a tap on the %s slot opens its drawer" % side.to_lower())
+		var faces := again.find_children("*", "CardFace", true, false)
+		_check(not faces.is_empty(), "with the ready %ss in it" % side.to_lower())
+		for f: Node in faces:
+			var face: Dictionary = (f as CardFace).face
+			_check(not face.has("badge") or not (face["badge"] as Array).is_empty(),
+				"no card has an empty badge (drawing one crashed: %s)" % face.get("name", ""))
+		page.queue_free()
+		again.queue_free()
+	hud.queue_free()
+	g.set_objects(was[0])
+	g.xp = was[1]
+	g.coins = was[2]
