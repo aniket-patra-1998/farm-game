@@ -1,11 +1,11 @@
 class_name CollectSystem
 extends GameSystem
-## Collecting what is ready from an animal, tree, bloom or home (FarmVille's way: coins and mastery, never XP but
-## a bonus drop's), with everything a collect sets off: its bonus drop, mastery for everyone inside, a bloom's
-## bulbs, a home's specials and young growing up, a young one becoming an adult, the feed it was given used up,
-## a tree's feed find and a collectible, and its produce for crafting (milk, eggs, apples, roses:
-## CraftingSystem.roll_produce). A bonus drop and a collectible are said on the thing itself, in their rarity's
-## colours (`Game.found_on`). Reached as `Game.collecting`; `Game.collect` asks it.
+## Collecting what is ready from an animal, tree, bloom or home (FarmVille's way: coins and mastery, never XP;
+## the surprise drops are the crops' unless Balance `economy.collect_surprises`), with everything a collect sets
+## off: mastery for everyone inside, a bloom's bulbs, a home's specials and young growing up, a young one becoming
+## an adult, the feed it was given used up, a tree's feed find and a collectible, and its produce for crafting
+## (milk, eggs, apples, roses: CraftingSystem.roll_produce). A collectible is said on the thing itself, in its
+## rarity's colours (`Game.found_on`). Reached as `Game.collecting`; `Game.collect` asks it.
 
 ## The specials of the homes that hold plants (an Orchard's trees, a Bloom Garden's blooms): the weather they
 ## loved pays for the share of them that had it (WeatherEffects.loved_inside).
