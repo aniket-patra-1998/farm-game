@@ -74,6 +74,10 @@ finish_grain={
 "type": "float",
 "value": 1.0
 }
+snow_patches={
+"type": "float",
+"value": 1.0
+}
 wind={
 "type": "float",
 "value": 0.6

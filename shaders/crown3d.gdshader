@@ -16,7 +16,6 @@ uniform float curve = 2.2;        // the painted tones are screen colours: this 
 uniform float depth = 0.56;       // ..and this much of that is the leaf's colour in full sun
 uniform float flat_light = 0.75;  // how far every leaf's facing is turned towards the sky: painted, not modelled
 global uniform float wetness;     // 0..1: how wet everything is (SurfaceWeather): darker, glossier
-global uniform float snow_cover;  // 0..1: how much snow lies on what faces up (SurfaceWeather)
 global uniform float wind;
 
 varying float height;
@@ -24,6 +23,7 @@ varying vec3 tint;
 
 #include "res://shaders/leaf_touch.gdshaderinc"
 #include "res://shaders/finish.gdshaderinc"
+#include "res://shaders/snow.gdshaderinc"
 varying float its_own;       // a number of this thing's own (finish_own): two of a kind differ a little
 uniform int touch = 0;   // a limited tree's touch on its leaves (leaf_touch.gdshaderinc); 0: none
 
@@ -54,8 +54,8 @@ void fragment() {
 	SPECULAR = specular;
 	float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
 	NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(-0.3, 0.9, 0.3, 0.0)).xyz, flat_light));
-	float snow_amt = snow_cover * smoothstep(0.5, 0.85, up);
-	ALBEDO = mix(ALBEDO * (1.0 - 0.22 * wetness), vec3(0.93, 0.95, 1.0), snow_amt);
+	float snow_amt = snow_lying((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, up, 1.0);
+	ALBEDO = mix(ALBEDO * (1.0 - 0.22 * wetness), snow_colour(snow_amt, up), snow_amt);
 	ROUGHNESS = mix(ROUGHNESS * (1.0 - 0.45 * wetness), 0.9, snow_amt);
 	AO = FINISH_AMBIENT;
 	EMISSION += ALBEDO * finish_night(INV_VIEW_MATRIX, VERTEX, NORMAL);   // (the night's lights near it)

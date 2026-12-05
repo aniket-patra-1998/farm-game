@@ -648,12 +648,12 @@
      "fog": 9
     },
     "Winter": {
-     "clear": 36,
+     "clear": 32,
      "partly_cloudy": 20,
-     "cloudy": 32,
+     "cloudy": 26,
      "rain": 4,
      "fog": 8,
-     "snow": 0
+     "snow": 10
     },
     "Monsoon": {
      "clear": 10,
@@ -686,7 +686,7 @@
      "fog": 15
     }
    },
-   "note": "Share of time each kind of weather is out, by season (weights). Fog only in the early morning; snow only in winter, and off for now (owner, 2 Dec: snow breaks the game; its weight went to clear and cloudy days). Looks only: FarmVille had no weather."
+   "note": "Share of time each kind of weather is out, by season (weights). Fog only in the early morning; snow only in winter (owner, 5 Dec: back, as a build-up that never covers the whole farm: data/weather.json `snow`; turned off on 2 Dec when a snowfall whitened everything). Looks only: FarmVille had no weather."
   }
  },
  "synergy": {

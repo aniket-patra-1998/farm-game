@@ -11,7 +11,6 @@ uniform float ground_ao = 0.45; // how dark the foot of the wall gets
 uniform bool packed_in_alpha = false;  // each part's style and ground shade ride in its vertex alpha (ModelKit.wall_pack)
 
 global uniform float wetness;     // 0..1: how wet everything is (SurfaceWeather): darker, glossier
-global uniform float snow_cover;  // 0..1: how much snow lies on what faces up (SurfaceWeather)
 
 varying vec3 local_pos;
 varying vec3 local_normal;
@@ -21,6 +20,7 @@ varying vec3 world_pos;
 
 #include "res://shaders/surface_patterns.gdshaderinc"
 #include "res://shaders/finish.gdshaderinc"
+#include "res://shaders/snow.gdshaderinc"
 
 varying vec3 tint;  // the part's colour when baked into a merged mesh (white if none)
 varying float pack; // and its style and ground shade, when they ride in the vertex alpha
@@ -52,8 +52,8 @@ void fragment() {
 	ROUGHNESS = style_k == 5 ? 0.45 : 0.9;
 	// Weather on the surface: wet things are darker and glossier; snow lies on what faces up.
 	float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
-	float snow_amt = snow_cover * smoothstep(0.5, 0.85, up);
-	ALBEDO = mix(ALBEDO * (1.0 - 0.22 * wetness), vec3(0.93, 0.95, 1.0), snow_amt);
+	float snow_amt = snow_lying(world_pos, up, 1.0);
+	ALBEDO = mix(ALBEDO * (1.0 - 0.22 * wetness), snow_colour(snow_amt, up), snow_amt);
 	ROUGHNESS = mix(ROUGHNESS * (1.0 - 0.45 * wetness), 0.9, snow_amt);
 
 	METALLIC = style_k == 5 ? 0.3 : 0.0;

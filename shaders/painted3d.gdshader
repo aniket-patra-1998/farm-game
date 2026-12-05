@@ -20,6 +20,7 @@ global uniform float wind;
 global uniform float wetness;
 
 #include "res://shaders/finish.gdshaderinc"
+#include "res://shaders/snow.gdshaderinc"
 
 varying float withered;   // 0 a living plot .. 1 a withered one
 varying float gold;       // 0..1: how far this crop is mastered: a golden cast
@@ -47,6 +48,10 @@ void fragment() {
 	col = mix(col, dry * (0.45 + 0.9 * dot(col, vec3(0.3, 0.55, 0.15))), withered);
 	col = mix(col, col * vec3(1.14, 1.05, 0.78), 0.5 * gold);
 	ALBEDO = finish_lean(col, its_own) * depth * (1.0 - 0.2 * wetness);
+	// A dusting of snow in winter: on the picture's lit tops (its tones are its shading), in the ground's patches,
+	// never more than half: a crop under snow still reads as the crop.
+	float dust = snow_lying((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, 1.0, 0.0) * smoothstep(0.12, 0.45, dot(col, vec3(0.3, 0.55, 0.15)));
+	ALBEDO = mix(ALBEDO, SNOW_LIT * 0.8, 0.55 * dust);
 	NORMAL = normalize((VIEW_MATRIX * vec4(-0.3, 0.9, 0.3, 0.0)).xyz);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;

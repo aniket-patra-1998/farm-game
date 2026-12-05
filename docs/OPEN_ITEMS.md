@@ -65,6 +65,8 @@ Kept in the order we agreed: stress round done first, then visual detail, then t
   from far; a tree still has four looks where two would halve its files; a flower's bud has not been looked at in
   the game; the kept-pictures cache (`user://painted`) has only run on a desktop; frame speed with painted crops
   has not been measured on a phone.
+- **Winter extras (parked by the owner, 5 Dec).** Two touches for after the winter snow: on a windy winter day a
+  puff of snow falls from the trees; icicles hang along the roof edges (new art: a sheet of options first).
 
 ## Performance (stress round, part 2)
 - Draw calls on the max farm: about 2,800 (was 8,000; the woods are baked per area and yard animals thin out

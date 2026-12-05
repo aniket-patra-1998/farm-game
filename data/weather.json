@@ -1,5 +1,5 @@
 {
- "_doc": "The weather's own numbers (docs/WEATHER.md; our own touch). fog: depth fog that begins past the farm (WeatherFog in Farm3D): it starts `begin` farm half-diagonals beyond the farm's middle (1.0: its far corner, as the camera sees it), thickens over `span` farm sizes, and is at most `most` (0..1) times the state's fog; `height` and `height_density` lay a thin ground mist. storm (WeatherEvents): strikes a minute at full lightning [least, most], the share that are near, how far (tiles past the farm's edge) near and far ones strike, thunder's delay in seconds [near, far], the flash's strength and the bolt's life in seconds.",
+ "_doc": "The weather's own numbers (docs/WEATHER.md; our own touch). fog: depth fog that begins past the farm (WeatherFog in Farm3D): it starts `begin` farm half-diagonals beyond the farm's middle (1.0: its far corner, as the camera sees it), thickens over `span` farm sizes, and is at most `most` (0..1) times the state's fog; `height` and `height_density` lay a thin ground mist. storm (WeatherEvents): strikes a minute at full lightning [least, most], the share that are near, how far (tiles past the farm's edge) near and far ones strike, thunder's delay in seconds [near, far], the flash's strength and the bolt's life in seconds. snow (SurfaceWeather; owner, 5 Dec): winter's snow builds up and never covers the whole farm: it lies on at most `most` of the open ground (the snow_cover the shaders read; roofs and crowns hold half again more), reached `build_days` into a winter that has snow in its weather odds, kept all winter, and gone `thaw_days` into the season after; a snowfall fills it to `most` at once (eased over a minute) and it settles back to the season's depth at `settle_per_minute`.",
  "fog": {"begin": 1.0, "span": 1.6, "most": 0.85, "height": 0.6, "height_density": 0.12},
  "storm": {
   "strikes_per_minute": [3.0, 7.0],
@@ -11,5 +11,6 @@
   "bolt_seconds": 0.32,
   "bolt_height": 26.0
  },
- "rain_sound": {"from": 0.05, "least_db": -12.0}
+ "rain_sound": {"from": 0.05, "least_db": -12.0},
+ "snow": {"most": 0.22, "build_days": 21, "thaw_days": 10, "settle_per_minute": 0.01}
 }
