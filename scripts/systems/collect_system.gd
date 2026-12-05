@@ -36,7 +36,8 @@ func collect(uid: int) -> Dictionary:
 		earned = roundi(earned * (1.0 + Balance.f("weather.loved_bonus") * loved_share))
 	game.feeds.rare_boost = game.feeds.rare_multiplier(obj)
 	var gained := 0
-	var drop := game.drops.roll_drop("", 0)
+	# (The surprise drops are the crops' (owner, 5 Dec): collecting rolls only FarmVille's collectible, below.)
+	var drop := game.drops.roll_drop("", 0) if Balance.i("economy.collect_surprises") != 0 else {}
 	match drop.get("type", ""):
 		"golden":
 			earned *= Balance.i("economy.golden_coin_multiplier")
