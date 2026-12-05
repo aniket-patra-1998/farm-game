@@ -328,7 +328,8 @@ func test_582_phone_notifications_are_few_true_and_never_at_night() -> void:
 	# animals, the next day's gift; at most notify.most, notify.gap apart, none in the quiet hours (moved to 8 am).
 	var g := _farm()
 	var plan := PhoneNotices.plan(g)
-	_check(not plan.is_empty() and plan.size() <= Balance.i("notify.most"), "a few: %d" % plan.size())
+	_check(not plan.is_empty() and plan.size() <= Balance.i("notify.most") + 1, "a few: %d" % plan.size())
+	_eq(str(plan[-1]["text"]), tr("NOTIFY_COME_BACK"), "the come-back note last, beside the few (owner, 5 Dec)")
 	var bias := DayCycle.device_bias_minutes() * 60
 	var quiet: Array = Balance.a("notify.quiet")
 	for k in plan.size():
@@ -345,6 +346,23 @@ func test_582_phone_notifications_are_few_true_and_never_at_night() -> void:
 	var day := floori((g.now() + bias) / 86400.0) * 86400
 	var late := day + 23 * 3600 - bias
 	_eq(PhoneNotices._out_of_quiet(late, bias), day + 86400 + int(float(quiet[1]) * 3600) - bias, "11 pm -> 8 am")
+	_done(g)
+
+
+## Owner, 5 Dec: notices for a build done, workshop goods, trees, a repair, the Farm Pass and the weather too.
+func test_742_more_phone_notices() -> void:
+	var g := _farm()
+	BuildTimers.take_time = true
+	g.coins = 1000000
+	g.add_xp(g.xp_for_level(4))
+	g.plots.fill({"state": "grass"})   # (no crops: the build's note is the soonest)
+	_check(g.buy_and_place("chicken_coop", 8, 8), "a coop on its way")
+	var plan := PhoneNotices.plan(g)
+	var texts := plan.map(func(r: Dictionary) -> String: return str(r["text"]))
+	_check(texts.has(tr("NOTIFY_BUILT") % g.name_of("chicken_coop")), "its build done: %s" % str(texts))
+	var more := PhoneNotices._more(g)
+	_check(more.size() >= 1, "the more notes")
+	BuildTimers.take_time = false
 	_done(g)
 
 

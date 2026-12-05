@@ -70,6 +70,7 @@ static func plan(g: GameState) -> Array:
 			worn = g.name_of(str(o["id"]))
 	if worn_at > 0:
 		raw.append({"at": g.now() + worn_at, "text": TranslationServer.translate("NOTIFY_WEAR") % worn})
+	raw.append_array(_more(g))
 	var bias := DayCycle.device_bias_minutes() * 60
 	var tomorrow := (g.day_number() + 1) * 86400 - bias
 	raw.append({"at": tomorrow, "text": TranslationServer.translate("NOTIFY_GIFT")})
@@ -83,6 +84,61 @@ static func plan(g: GameState) -> Array:
 		if not out.is_empty() and int(r["at"]) - int(out[-1]["at"]) < Balance.i("notify.gap"):
 			continue
 		out.append(r)
+	# The come-back note, days later, past the others (never more than one: owner, 4 Dec, "a gentle message").
+	var back := _out_of_quiet(g.now() + Balance.i("notify.come_back_days") * 86400, bias)
+	if out.is_empty() or back - int(out[-1]["at"]) >= Balance.i("notify.gap"):
+		out.append({"at": back, "text": TranslationServer.translate("NOTIFY_COME_BACK")})
+	return out
+
+
+## The owner's five more (4 Dec): a build or a size done; workshop goods, trees and a repair done; the Farm Pass (a
+## reward waiting, the month ending); the weather about to spoil crops. Each the soonest of its kind.
+static func _more(g: GameState) -> Array:
+	var out: Array = []
+	var built_at := -1
+	var built := ""
+	var grows := false
+	var goods_at := -1
+	var trees_at := -1
+	var mended_at := -1
+	var mended := ""
+	for o: Dictionary in g.objects:
+		var uid := int(o["uid"])
+		var left := g.builds.left(o) if g.builds.building(o) or g.builds.upgrading(o) else 0
+		if left > 0 and (built_at < 0 or left < built_at):
+			built_at = left
+			built = g.name_of(str(o["id"]))
+			grows = g.builds.upgrading(o)
+		if g.crafting.is_crafting(o):
+			for slot: Dictionary in o.get("slots", []):
+				var done := int(slot["done"]) - g.now()
+				if done > 0 and (goods_at < 0 or done < goods_at):
+					goods_at = done
+		if g.kind_of(o) == "tree" and not g.under_construction(o):
+			var ripe := g.seconds_until_ready(o)
+			if ripe > 0 and (trees_at < 0 or ripe < trees_at):
+				trees_at = ripe
+		if g.wear.repairing(uid):
+			var fixed := g.wear.repair_left(uid)
+			if fixed > 0 and (mended_at < 0 or fixed < mended_at):
+				mended_at = fixed
+				mended = g.name_of(str(o["id"]))
+	var say := func(after: int, key: String, what := "") -> void:
+		if after > 0:
+			var words := TranslationServer.translate(key)
+			out.append({"at": g.now() + after, "text": words % what if what != "" else words})
+	say.call(built_at, "NOTIFY_GROWN" if grows else "NOTIFY_BUILT", built)
+	say.call(goods_at, "NOTIFY_GOODS")
+	say.call(trees_at, "NOTIFY_TREES")
+	say.call(mended_at, "NOTIFY_MENDED", mended)
+	if g.farm_pass.waiting() > 0:   # (rewards left unclaimed: a nudge some hours on)
+		say.call(Balance.i("notify.pass_nudge"), "NOTIFY_PASS_WAITING")
+	var ends_in := (FarmPass.days_left() - Balance.i("notify.pass_end_days")) * 86400
+	if ends_in > 0:
+		say.call(ends_in, "NOTIFY_PASS_ENDING", str(Balance.i("notify.pass_end_days")))
+	var risk := g.field.at_risk()   # (the weather to come spoils crops: an hour ahead of it)
+	if not risk.is_empty():
+		say.call(int(risk["at"]) - g.now() - HOUR, "NOTIFY_WEATHER")
 	return out
 
 
