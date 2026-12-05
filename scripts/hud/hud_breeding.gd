@@ -170,9 +170,11 @@ func _drawer(o: Dictionary, uid: int, k: int, fathers: bool) -> Control:
 	var list := CardList.make(ids, func(id: String) -> Dictionary:
 		var l := Game.breeding.look(name, id)
 		var free := Game.breeding.free_count(o, id)
-		return {"name": Game.breeding.name_of(id),
-			"line": tr("BREED_READY_N") % free if free > 0 else tr("BREED_RESTING"),
-			"badge": ["star", tr("BREED_NEW"), true] if fathers and not Game.breeding.in_book(name, l) else []},
+		var face := {"name": Game.breeding.name_of(id),
+			"line": tr("BREED_READY_N") % free if free > 0 else tr("BREED_RESTING")}
+		if fathers and not Game.breeding.in_book(name, l):
+			face["badge"] = ["star", tr("BREED_NEW"), true]   # (a father new to the book; none at all otherwise)
+		return face,
 		func(id: String) -> void:
 			p["father" if fathers else "mother"] = id
 			p["drawer"] = ""
