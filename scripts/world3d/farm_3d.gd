@@ -163,6 +163,7 @@ func _ready() -> void:
 		grid.outliner = func(uid: int) -> PackedVector2Array: return objects.outline_of(uid)
 		grid.silhouettes = true   # (the homes that fit are lit here: _show_fitting_homes)
 		grid.object_poked.connect(_poked)
+		grid.object_fed.connect(_fed)
 		grid.plants_popped.connect(crops.pop)
 		grid.collected.connect(objects.celebrate)
 		grid.collected.connect(trees.harvested)
@@ -195,6 +196,18 @@ func _poked(uid: int) -> void:
 	var mind := grid.life.mind(uid)
 	if mind != null:
 		mind.poke()
+		grid.life.glance_from(uid)   # (its neighbours glance round at it)
+
+
+## An animal or a home was fed: the animal, or the home's animals in its yard, eat (owner, 5 Dec).
+func _fed(uid: int) -> void:
+	var fill := objects.fill_of(uid)
+	if fill != null:
+		fill.fed()
+		return
+	var mind := grid.life.mind(uid)
+	if mind != null:
+		mind.eat()
 
 
 ## Plots changed: only those plots' beds, plants and grass are brought up to date (a farmer's queue or a vehicle

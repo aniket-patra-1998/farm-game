@@ -30,6 +30,5 @@
     "donkey": {"favourite": ["grain"], "accepted": ["fruit", "roots"]},
     "rabbit": {"favourite": ["greens"], "accepted": ["roots"]},
     "turtle": {"favourite": ["greens"], "accepted": ["fruit"]}
-  },
-  "effects": ["produce", "speed", "rare"]
+  }
 }

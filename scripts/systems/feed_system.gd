@@ -6,11 +6,11 @@ extends GameSystem
 ## The field makes five feeds (data/feeds.json): harvesting a crop drops its family's feed now and then, a tree
 ## gives Fruit. They are kept in the Barn up to a cap. Each animal family takes some feeds as favourite and
 ## some as accepted (half the effect). Feeding a loose animal, or a home (one unit feeds a few animals inside),
-## gives it ONE effect for its current cycle: more coins from the next collect, a shorter cycle, or better odds
-## of a rare find. An animal not fed that cycle gives fewer coins (never none). A farmhand feeds every hungry
-## animal in one go (Game.use_helper). Rich feed comes from golden, super or pollinated harvests.
+## gives it more coins from its next collect (owner, 5 Dec: one outcome, no effect to pick), and a Rich feed
+## (from golden, super or pollinated harvests) better odds of a rare find besides. An animal not fed that cycle
+## gives fewer coins (never none). A farmhand feeds every hungry animal in one go (Game.use_helper).
 ##
-## A fed object carries `fed`: {"effect", "power", "t"} where `t` is its cycle's start, so the effect ends by
+## A fed object carries `fed`: {"power", "rare", "t"} where `t` is its cycle's start, so the effect ends by
 ## itself when the animal is collected (its `t` moves on).
 
 const DATA := "res://data/feeds.json"
@@ -28,7 +28,6 @@ var _feeds := {}            # feed id -> {"name", "color"}
 var _crop_feed := {}        # crop family -> feed id
 var _tree_feed := ""
 var _tastes := {}           # animal family -> {"favourite": [...], "accepted": [...]}
-var _effects: Array = []
 
 
 func _init(owner: GameState) -> void:
@@ -41,7 +40,6 @@ func load_data() -> void:
 	_crop_feed = d.get("crop_families", {})
 	_tree_feed = str(d.get("tree_feed", ""))
 	_tastes = d.get("tastes", {})
-	_effects = d.get("effects", [])
 
 
 func reset() -> void:
@@ -69,10 +67,6 @@ func feed_ids() -> Array[String]:
 	for k: String in _feeds:
 		out.append(k)
 	return out
-
-
-func effects() -> Array:
-	return _effects
 
 
 func feed_name(feed: String, rich := false) -> String:
@@ -235,11 +229,16 @@ func units_needed(obj: Dictionary) -> int:
 # ---------------------------------------------------------------- effects
 
 
-## What the object's feed does now: {"effect", "power"} or {} (not fed this cycle).
+## What the object's feed does now: {"power": its coins' share more, "rare": its finds' chance more} or {} (not fed
+## this cycle). (A save from before 5 Dec kept an "effect" each feeding picked: read as what that gives now.)
 func effect_of(obj: Dictionary) -> Dictionary:
 	var fed: Dictionary = obj.get(FED, {})
 	if fed.is_empty() or int(fed.get("t", -1)) != int(obj.get("t", 0)):
 		return {}
+	if fed.has("effect"):
+		var was := str(fed["effect"])
+		return {"power": float(fed["power"]) if was == "produce" else 0.0,
+			"rare": float(fed["power"]) if was == "rare" else 0.0, "t": fed["t"]}
 	return fed
 
 
@@ -247,24 +246,16 @@ func is_hungry(obj: Dictionary) -> bool:
 	return is_feedable(obj) and effect_of(obj).is_empty()
 
 
-## What a feed would give an object for an effect: favourite = full, accepted = share of it; rich adds a share.
-func power(effect: String, grade_of: float, rich: bool) -> float:
-	var base := 0.0
-	match effect:
-		"produce":
-			base = Balance.f("feeds.produce_bonus") * grade_of
-		"speed":
-			base = Balance.f("feeds.speed_bonus") * grade_of
-		"rare":
-			base = (Balance.f("feeds.rare_multiplier") - 1.0) * grade_of
-	return base * (1.0 + (Balance.f("feeds.rich_bonus") if rich else 0.0))
+## What a feed gives an object (owner, 5 Dec: no effect to pick; every feeding is for more coins): `power`, the
+## coins' share more (favourite full, accepted a share of it), and with a Rich feed `rare`, its finds' chance more.
+func power(grade_of: float, rich: bool) -> Dictionary:
+	return {"power": Balance.f("feeds.produce_bonus") * grade_of,
+		"rare": (Balance.f("feeds.rare_multiplier") - 1.0) * grade_of if rich else 0.0}
 
 
 ## Why a feeding can't happen, or "" when it can (for the card and for the farmer's job).
-func problem(obj: Dictionary, feed: String, effect: String, rich := false) -> String:
-	if not is_feedable(obj):
-		return "NOT_AN_ANIMAL_HOME"
-	if not effect in _effects or not _feeds.has(feed):
+func problem(obj: Dictionary, feed: String, rich := false) -> String:
+	if not is_feedable(obj) or not _feeds.has(feed):
 		return "NOT_AN_ANIMAL_HOME"
 	if game.is_ready(obj):
 		return "COLLECT_IT_FIRST"   # a feed is for the cycle ahead, so being fed late can't undo a hungry one
@@ -273,28 +264,30 @@ func problem(obj: Dictionary, feed: String, effect: String, rich := false) -> St
 	if count(feed, rich) < units_needed(obj):
 		return "NOT_ENOUGH_FEED"
 	var now_fed := effect_of(obj)
-	if not now_fed.is_empty() and float(now_fed["power"]) >= power(effect, grade(obj, feed), rich):
+	var would := power(grade(obj, feed), rich)
+	if not now_fed.is_empty() and float(now_fed["power"]) >= float(would["power"]) \
+			and float(now_fed.get("rare", 0.0)) >= float(would["rare"]):
 		return "ALREADY_WELL_FED"
 	return ""
 
 
-func can_feed(obj: Dictionary, feed: String, effect: String, rich := false) -> bool:
-	return problem(obj, feed, effect, rich) == ""
+func can_feed(obj: Dictionary, feed: String, rich := false) -> bool:
+	return problem(obj, feed, rich) == ""
 
 
-## Feeds one object. Returns {"feed", "effect", "power", "units"} or {} when it couldn't.
-func feed(uid: int, feed_id: String, effect: String, rich := false) -> Dictionary:
+## Feeds one object. Returns {"feed", "power", "rare", "units", "rich"} or {} when it couldn't.
+func feed(uid: int, feed_id: String, rich := false) -> Dictionary:
 	var obj := game.object_by_uid(uid)
-	if not can_feed(obj, feed_id, effect, rich):
+	if not can_feed(obj, feed_id, rich):
 		return {}
 	var units := units_needed(obj)
-	var p := power(effect, grade(obj, feed_id), rich)
+	var gives := power(grade(obj, feed_id), rich)
 	_take(feed_id, rich, units)
-	obj[FED] = {"effect": effect, "power": p, "t": int(obj["t"])}
+	obj[FED] = {"power": gives["power"], "rare": gives["rare"], "t": int(obj["t"])}
 	game.record("feed", str(obj["id"]))
 	game.inventory_changed.emit()
 	game.objects_updated(uid)
-	return {"feed": feed_id, "effect": effect, "power": p, "units": units, "rich": rich}
+	return {"feed": feed_id, "power": gives["power"], "rare": gives["rare"], "units": units, "rich": rich}
 
 
 ## The best feed in stock for an object (highest grade, plain before Rich), or {"feed", "rich"} / {}.
@@ -323,7 +316,7 @@ func feed_all(helper_kind: String) -> int:
 		var pick := best_feed_for(o)
 		if pick.is_empty():
 			continue
-		if not feed(int(o["uid"]), str(pick["feed"]), "produce", bool(pick["rich"])).is_empty():
+		if not feed(int(o["uid"]), str(pick["feed"]), bool(pick["rich"])).is_empty():
 			n += 1
 	return n
 
@@ -331,23 +324,25 @@ func feed_all(helper_kind: String) -> int:
 # ---------------------------------------------------------------- what it does at a collect
 
 
-## The coins multiplier for collecting this object: more with a produce feed, less (never none) when unfed.
+## The coins multiplier for collecting this object: more when fed, less (never none) when unfed.
 func coin_multiplier(obj: Dictionary) -> float:
 	if not is_feedable(obj):
 		return 1.0
 	var fx := effect_of(obj)
 	if fx.is_empty():
 		return 1.0 - Balance.f("feeds.hunger_penalty")
-	return 1.0 + float(fx["power"]) if str(fx["effect"]) == "produce" else 1.0
+	return 1.0 + float(fx["power"])
 
 
-## The share of the cycle a speed feed cuts off (0 when none).
+## The share of the cycle cut off: only by a feeding from before 5 Dec picked for speed, for the cycle it was given
+## for (so an animal fed that way does not wait longer after the update); 0 otherwise.
 func speed_cut(obj: Dictionary) -> float:
-	var fx := effect_of(obj)
-	return float(fx["power"]) if not fx.is_empty() and str(fx["effect"]) == "speed" else 0.0
+	var fed: Dictionary = obj.get(FED, {})
+	if str(fed.get("effect", "")) != "speed" or int(fed.get("t", -1)) != int(obj.get("t", 0)):
+		return 0.0
+	return float(fed["power"])
 
 
-## The chance multiplier a rare feed gives (1 when none).
+## The chance multiplier a Rich feed gives the finds of a collect (1 when none).
 func rare_multiplier(obj: Dictionary) -> float:
-	var fx := effect_of(obj)
-	return 1.0 + float(fx["power"]) if not fx.is_empty() and str(fx["effect"]) == "rare" else 1.0
+	return 1.0 + float(effect_of(obj).get("rare", 0.0))

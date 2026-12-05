@@ -1202,7 +1202,7 @@ func test_185_a_fed_animal_hops() -> void:
 	var mind := grid.life.mind(9101)
 	if mind != null:
 		mind.pose.hop = 0.0
-	grid._show_fed(9101, {"feed": "greens", "effect": "produce"})
+	grid._show_fed(9101, {"feed": "greens", "power": 0.2, "rare": 0.0})
 	if mind != null:
 		mind.update(1.0 / 60.0)   # (its jump takes off)
 		_check(mind.pose.hop > 0.0, "a fed animal hops")

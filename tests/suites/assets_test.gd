@@ -47,6 +47,22 @@ func test_347_an_unlisted_or_missing_asset_is_drawn_by_its_stand_in() -> void:
 	_check(not AssetRegistry.has_model("test_missing"), "a listed file that is missing counts as none")
 	_check(AssetRegistry.instance("test_missing") == null, "and its stand-in is drawn")
 	AssetRegistry.add("test_missing", {})
+	# An animal's stand-in (owner, 5 Dec: the code-built animals went; every animal is a file): one plain body of
+	# its rig's size, tappable, that still moves with its mind.
+	var it: Dictionary = Game.item_data("cow").duplicate()
+	it["id"] = "no_such_cow"
+	var mind := AnimalBehaviour.new(AnimalRig.of(it), 3, Vector2.ZERO)
+	var cow := Animal3D.create(it, mind, Vector3.ZERO)
+	var meshes := cow.find_children("*", "MeshInstance3D", true, false)
+	_eq(meshes.size(), 1, "a missing animal is one plain body")
+	_check(cow.pick_box().size.x > Animal3D.PICK_MIN, "of its rig's size, and tappable")
+	var before: Vector3 = (meshes[0] as Node3D).get_parent().position
+	mind.poke()
+	for k in 6:
+		mind.update(0.05)
+		cow.update(0.05)
+	_check((meshes[0] as Node3D).get_parent().position != before, "it moves with its mind (a tap's start)")
+	cow.free()
 
 
 func test_348_states_show_their_parts_and_plain_materials_become_the_master() -> void:
@@ -753,3 +769,33 @@ func test_684_every_collection_thing_has_its_drawn_picture() -> void:
 	_check(UiSvg.file(pail._file, 64.0) != null, "a look's file draws")
 	_eq(ThingIcon.drawn_path(["jar"]), "", "a look too short to name a file has none (the drawn shape stands in)")
 	pail.free()
+
+
+## Owner, 5 Dec (touches of life): in a yard, each young one has a grown one of its family as its mother; a ready
+## yard's animals are ready (they call now and then); a fed one's animals eat.
+func test_767_a_yard_s_young_keep_to_their_mothers_and_a_fed_yard_eats() -> void:
+	var objects := Objects3D.new()
+	var was_night := AnimalBehaviour.night
+	AnimalBehaviour.night = false
+	var pen := {"uid": 9401, "id": "sheep_pen", "row": 0, "col": 0, "level": 1, "built": true, "t": Game.now(),
+		"inside": {"sheep": 2, "lamb": 2}}
+	var node := AssetRegistry.instance("sheep_pen", objects.state_of(pen))
+	Objects3D.mark_parts(node)
+	var fill := BuildingFill.create(pen, node)
+	node.add_child(fill)
+	add_child(node)
+	var young := fill.residents.filter(func(a: Animal3D) -> bool: return a.rig.young)
+	_check(not young.is_empty(), "the pen's lambs are out in the yard (%d)" % young.size())
+	for a: Animal3D in young:
+		var mum := a.behaviour.mother
+		_check(mum != null and not mum.rig.young and mum.rig.family == a.rig.family, "each has a ewe for its mother")
+	_check(fill.residents.all(func(a: Animal3D) -> bool: return not a.behaviour.ready), "not ready: none calls")
+	pen["t"] = Game.now() - Game.cycle_of(pen) - 1
+	fill.refresh(pen)
+	_check(fill.residents.all(func(a: Animal3D) -> bool: return a.behaviour.ready), "ready: every one may call")
+	fill.fed()
+	_check(fill.residents.all(func(a: Animal3D) -> bool: return a.behaviour.state == AnimalBehaviour.State.GRAZE),
+		"fed: they all eat")
+	AnimalBehaviour.night = was_night
+	node.queue_free()
+	objects.free()

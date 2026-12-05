@@ -1195,7 +1195,7 @@ func _feed_hungry() -> void:
 		var pick := game.feeds.best_feed_for(o)
 		if pick.is_empty() or not _act():
 			continue
-		if not game.feeds.feed(int(o["uid"]), str(pick["feed"]), "produce", bool(pick["rich"])).is_empty():
+		if not game.feeds.feed(int(o["uid"]), str(pick["feed"]), bool(pick["rich"])).is_empty():
 			_fed += 1
 
 

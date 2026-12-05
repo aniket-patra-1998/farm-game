@@ -17,6 +17,7 @@ signal seeds_wanted(plot: int)   # a plowed plot tapped by hand: the Market's se
 signal placing_changed(text: String)  # "" when placement ends
 signal tool_changed(tool: String)     # the tool in hand changed here, not from the tool panel (a vehicle tapped)
 signal object_poked(uid: int)         # something on the farm was tapped: it reacts (bounce, an animal looks round)
+signal object_fed(uid: int)           # an animal or home was fed: its animals eat (AnimalBehaviour.eat)
 signal plants_popped(index: int, crop_id: String)  # a plot was harvested: its plants pop off
 signal collected(uid: int)                         # a building or animal was collected from
 
@@ -1225,7 +1226,8 @@ func _show_fed(uid: int, result: Dictionary) -> void:
 	var at := (g[0] + g[2]) / 2.0
 	Feedback.moment("collect_soft")
 	_poke(uid)
-	var line := tr("FED_FX_" + str(result["effect"]).to_upper())
+	object_fed.emit(uid)   # (after the poke: it eats rather than looks round at you)
+	var line := tr("FED_FX_RARE" if float(result.get("rare", 0.0)) > 0.0 else "FED_FX_PRODUCE")
 	float_words(at + Vector2(0, -96), line, Game.feeds.feed_color(str(result["feed"])), 1.6)
 	_sparkle(at, "find")
 
