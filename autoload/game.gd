@@ -158,6 +158,7 @@ var land: LandSystem
 var specials: BuildingSpecials
 var limited: LimitedSystem
 var mystery: MysterySystem
+var rewards: RewardRules            # where rewards come from and their rules (data/rewards.json): the one door
 var daily: DailySystem
 var storage: BarnStorage
 var bees: BeehiveSystem
@@ -240,6 +241,7 @@ func _init() -> void:
 	specials = BuildingSpecials.new(self)
 	limited = LimitedSystem.new(self)
 	mystery = MysterySystem.new(self)
+	rewards = RewardRules.new(self)
 	daily = DailySystem.new(self)
 	storage = BarnStorage.new(self)
 	bees = BeehiveSystem.new(self)
@@ -275,10 +277,10 @@ func _init() -> void:
 	goals = GoalSystem.new(self)
 	farm_pass = FarmPass.new(self)
 	persistence = Persistence.new(self)
-	systems = [field, drops, collectibles, shed, ribbons, land, specials, mystery, daily, storage, bees, links, pigpen,
-		vehicles, strays, crafting, homes, buildings, mastery, player, nurture, raising, finds, feeds, adjacency, boosts,
-		social, collecting, shop, helpers, vip, rust, wear, builds, rolls, goals, farm_pass, limited,
-		offers, weather_fx, purchases, edits]
+	systems = [rewards, field, drops, collectibles, shed, ribbons, land, specials, mystery, daily, storage, bees,
+		links, pigpen, vehicles, strays, crafting, homes, buildings, mastery, player, nurture, raising, finds,
+		feeds, adjacency, boosts, social, collecting, shop, helpers, vip, rust, wear, builds, rolls, goals,
+		farm_pass, limited, offers, weather_fx, purchases, edits]
 	StartMarks.mark("made")   # not-ui (the systems made)
 
 
@@ -1741,7 +1743,7 @@ func restore_mailbox() -> bool:
 	if buildings.can_place(MAILBOX, MAILBOX_SPOT.x, MAILBOX_SPOT.y).ok():
 		_add_starter_object(MAILBOX, MAILBOX_SPOT.x, MAILBOX_SPOT.y)
 	else:
-		storage.welcome(MAILBOX)
+		rewards.give("starter", MAILBOX)
 	return true
 
 

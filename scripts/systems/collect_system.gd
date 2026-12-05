@@ -1,7 +1,7 @@
 class_name CollectSystem
 extends GameSystem
 ## Collecting what is ready from an animal, tree, bloom or home (FarmVille's way: coins and mastery, never XP;
-## the surprise drops are the crops' unless Balance `economy.collect_surprises`), with everything a collect sets
+## the surprise drops are the crops': RewardRules' "collect" row), with everything a collect sets
 ## off: mastery for everyone inside, a bloom's bulbs, a home's specials and young growing up, a young one becoming
 ## an adult, the feed it was given used up, a tree's feed find and a collectible, and its produce for crafting
 ## (milk, eggs, apples, roses: CraftingSystem.roll_produce). A collectible is said on the thing itself, in its
@@ -36,8 +36,8 @@ func collect(uid: int) -> Dictionary:
 		earned = roundi(earned * (1.0 + Balance.f("weather.loved_bonus") * loved_share))
 	game.feeds.rare_boost = game.feeds.rare_multiplier(obj)
 	var gained := 0
-	# (The surprise drops are the crops' (owner, 5 Dec): collecting rolls only FarmVille's collectible, below.)
-	var drop := game.drops.roll_drop("", 0) if Balance.i("economy.collect_surprises") != 0 else {}
+	# (The surprise drops are the crops' (RewardRules' "collect": no luck): collecting rolls FarmVille's collectible.)
+	var drop := game.drops.roll_drop("", 0) if game.rewards.luck("collect") else {}
 	match drop.get("type", ""):
 		"golden":
 			earned *= Balance.i("economy.golden_coin_multiplier")

@@ -1,0 +1,20 @@
+{
+  "_doc": "Where rewards come from, and the rules each source obeys (RewardRules, `Game.rewards`; owner, 5 Dec: one global set of rules instead of a check in every system). Every thing handed to the player passes through `Game.rewards.give(source, id)`, and nothing else calls BarnStorage.welcome. Per source: `gates`, what a thing must pass to be given from it: `release` in this release (docs/V1.md), `unlocked` its unlock level reached, `coin_bought` an ordinary coin thing (not limited, no gem price); `else`, what a thing that fails becomes: `skip` (not given: the source gives something else or nothing), `price` (its price instead: gems for a gem thing, coins for a coin one); `luck` whether its harvests roll the surprise drops (golden and super harvests, bonus XP, a bird: FarmVille had none on animals or trees); `cap`, the Balance number that limits how often it gives (where it has one). A new source is a row here.",
+  "sources": {
+    "harvest": {"note": "harvesting a plot's crop", "gates": [], "else": "skip", "luck": true},
+    "collect": {"note": "collecting an animal, tree, bloom or home: coins, mastery and FarmVille's collectible chance", "gates": [], "else": "skip", "luck": false},
+    "home_baby": {"note": "a baby born at a home when it is collected (calves, foals, lambs, piglets...)", "gates": ["release"], "else": "skip", "luck": false},
+    "mystery_young": {"note": "a Mystery Baby, Seedling or Bulb found at a home, Orchard or Bloom Garden, and what it grows into", "gates": ["release"], "else": "skip", "luck": false},
+    "mystery_egg": {"note": "a Mystery Egg's prize", "gates": ["release"], "else": "price", "luck": false},
+    "mystery_box": {"note": "a Mystery Box's prize", "gates": ["release"], "else": "price", "luck": false},
+    "collection": {"note": "a collection's trade-in prize", "gates": ["release"], "else": "price", "luck": false},
+    "goal": {"note": "a goal's or quest's reward", "gates": ["release"], "else": "price", "luck": false},
+    "pass": {"note": "the Farm Pass's month thing on its last tier (failing: that tier's usual prize)", "gates": ["release"], "else": "skip", "luck": false},
+    "raising": {"note": "a baby grown up in the Nursery Barn's trough (the adult of one already owned)", "gates": [], "else": "skip", "luck": false},
+    "mastery": {"note": "a crop's mastery sign", "gates": [], "else": "skip", "luck": false},
+    "truffles": {"note": "a rare pig traded for truffles at the Pig Pen", "gates": ["release"], "else": "skip", "luck": false},
+    "stray": {"note": "an ordinary animal wandering onto the farm (owner, 4 Dec: only unlocked coin animals)", "gates": ["release", "unlocked", "coin_bought"], "else": "skip", "luck": false, "cap": "strays.week_most"},
+    "stray_rare": {"note": "FarmVille's lonely bull, wandering stallion, ram and boar, and its lost animals", "gates": ["release"], "else": "skip", "luck": false, "cap": "strays.week_most"},
+    "starter": {"note": "what the game itself puts back (the mailbox)", "gates": [], "else": "skip", "luck": false}
+  }
+}

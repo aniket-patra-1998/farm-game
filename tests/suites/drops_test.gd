@@ -188,5 +188,5 @@ func test_746_collecting_animals_trees_and_homes_rolls_no_surprises() -> void:
 			surprises += 1 if str(g.collect(7400 + k).get("drop", "")) != "" else 0
 		surprises += 1 if str(g.collect(7450).get("drop", "")) != "" else 0
 	_eq(surprises, 0, "440 collects, no golden, super or bonus-XP surprise")
-	_check(Balance.i("economy.collect_surprises") == 0, "(the switch is the data's)")
+	_check(not g.rewards.luck("collect") and g.rewards.luck("harvest"), "(the rule is data/rewards.json's)")
 	_done(g)

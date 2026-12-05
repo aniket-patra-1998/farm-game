@@ -246,7 +246,7 @@ func _grow(o: Dictionary) -> String:
 		if spot.x < 0:
 			# Nowhere at all: it arrives like any new thing.
 			game.next_uid -= 1
-			var went := game.storage.welcome(into)
+			var went := game.rewards.give("mystery_young", into)
 			game.message.emit(tr("GREW_INTO") % [game.item_data(o["id"])["name"], game.item_data(into)["name"]] + " "
 				+ tr("ARRIVED_IN_BARN" if went == BarnStorage.BARN else "ARRIVED_IN_INBOX"))
 			game.record("grow_up", into)
@@ -355,7 +355,9 @@ func _found(young_id: String, becomes: String, at_uid := -1) -> bool:
 		return false
 	if at_uid >= 0:
 		game.found_on.emit(at_uid, tr("FOUND") + str(game.item_data(young_id)["name"]), "rare")
-	var went := game.storage.welcome(young_id, {"fed": 0, "becomes": becomes})   # (placed from there, then fed)
+	if not game.rewards.allowed(becomes, "mystery_young"):
+		return false   # (what it would grow into is not the source's to give)
+	var went := game.rewards.give("mystery_young", young_id, {"fed": 0, "becomes": becomes})   # (placed, then fed)
 	game.tell({"title": game.storage.welcome_words("YOU_FOUND_A", young_id, went), "picture": young_id, "big": true})
 	return true
 

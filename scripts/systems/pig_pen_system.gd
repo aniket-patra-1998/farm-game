@@ -82,10 +82,11 @@ func rare_pigs() -> Array[String]:
 
 ## Trades 10 truffles for a rare pig breed, placed on the farm.
 func trade_truffles(breed: String) -> bool:
-	if not game.item_data(breed).get("rare_pig", false) or truffles < Balance.i("pigpen.truffles_per_pig"):
+	if not game.item_data(breed).get("rare_pig", false) or truffles < Balance.i("pigpen.truffles_per_pig") \
+			or not game.rewards.allowed(breed, "truffles"):
 		return false
 	truffles -= Balance.i("pigpen.truffles_per_pig")
-	game.message.emit(game.storage.welcome_words("A_JOINED_YOUR_FARM", breed, game.storage.welcome(breed)))
+	game.message.emit(game.storage.welcome_words("A_JOINED_YOUR_FARM", breed, game.rewards.give("truffles", breed)))
 	game.inventory_changed.emit()
 	game.objects_updated()
 	return true

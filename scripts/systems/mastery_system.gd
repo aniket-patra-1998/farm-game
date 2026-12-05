@@ -179,7 +179,7 @@ func award_star(id: String, star: int) -> void:
 		game.objects_updated(int(game.objects[-1]["uid"]))
 		return
 	# A farm with no free grass: it arrives like any new thing, never lost.
-	var went := game.storage.welcome("mastery_sign", {"crop": id})
+	var went := game.rewards.give("mastery", "mastery_sign", {"crop": id})
 	game.message.emit(tr("MASTERED_A_MASTERY_SIGN_IS_WAITING") % name_of(id) + " "
 		+ tr("ARRIVED_IN_BARN" if went == BarnStorage.BARN else "ARRIVED_IN_INBOX"))
 

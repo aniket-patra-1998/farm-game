@@ -80,7 +80,7 @@ func eat(o: Dictionary) -> Array[String]:
 	while not line.is_empty() and trough(o) >= need_each():
 		var baby := str(line[0][0])
 		var adult := adult_of(o, baby)
-		var went := game.storage.welcome(adult)   # (the Barn, or the inbox when it is full)
+		var went := game.rewards.give("raising", adult)   # (the Barn, or the inbox when it is full)
 		o[TROUGH] = trough(o) - need_each()
 		line.pop_front()
 		var inside: Dictionary = o.get("inside", {})

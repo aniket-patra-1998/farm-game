@@ -128,7 +128,7 @@ func theme() -> Dictionary:
 func reward_of(t: int, on_premium: bool) -> Dictionary:
 	if t == tiers():
 		var item := str(theme().get("premium_item" if on_premium else "free_item", ""))
-		if item != "" and Release.has(item):   # (a month's thing the release leaves out: the tier's usual prize)
+		if item != "" and game.rewards.allowed(item, "pass"):   # (one it may not give: the tier's usual prize)
 			return {"item": item}
 	var steps: Dictionary = data.get("milestones", {})
 	if int(steps.get("every", 0)) > 0 and t % int(steps["every"]) == 0:
@@ -262,6 +262,6 @@ func give(r: Dictionary) -> void:
 	# An animal as a prize comes as its baby, raised on the farm (owner, 4 Dec: a baby, not the grown animal).
 	var item := str(rest.get("item", ""))
 	if item != "" and str(game.item_data(item).get("kind", "")) == "animal" and Release.on("mystery_young"):
-		game.storage.welcome(NurtureSystem.RARE_BABY, {"fed": 0, "becomes": item})
+		game.rewards.give("pass", NurtureSystem.RARE_BABY, {"fed": 0, "becomes": item})
 		rest.erase("item")
 	game.goals.give(rest)
