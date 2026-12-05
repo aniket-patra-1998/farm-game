@@ -23,6 +23,10 @@ func test_153_every_number_the_code_asks_for_is_in_the_data_and_every_number_is_
 	for path: String in files:
 		for m in rx.search_all(FileAccess.get_file_as_string(path)):
 			used[m.get_string(1)] = path
+	var rules: Dictionary = DataFile.read(RewardRules.DATA).get("sources", {})
+	for source: String in rules:   # (a source's cap is a Balance number the rules ask for: data/rewards.json)
+		if (rules[source] as Dictionary).has("cap"):
+			used[str(rules[source]["cap"])] = RewardRules.DATA
 	for key: String in used:
 		_check(Balance.has(key), "%s (asked for in %s) is in balance.json" % [key, used[key]])
 	var idle: Array = []
