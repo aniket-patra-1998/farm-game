@@ -260,6 +260,22 @@ ICONS = {
 }
 ICONS["arrow"] = [ICONS["arrow"][0], HI("path", 0.0, d="M44 30 L44 44 L54 40 Z")]
 
+# Orders (owner's pick from a sheet, 5 Dec): the menu's crate of produce, the delivery points' wax seal, the
+# delivery rank's rosette.
+_WOOD, _WOOD_D, _WOOD_L = "#c98a4a", "#a86a32", "#e0a862"
+ICONS["crate"] = [P("circle", "#e5483b", cx=46, cy=44, r=15), P("circle", "#8fd05a", cx=66, cy=36, r=14),
+                  P("circle", "#f5a43a", cx=84, cy=46, r=15), P("rect", _WOOD, x=20, y=54, width=88, height=58, rx=6),
+                  F("rect", _WOOD_D, 0.5, x=26, y=72, width=76, height=5), F("rect", _WOOD_D, 0.5, x=26, y=92, width=76, height=5),
+                  P("rect", _WOOD_L, x=16, y=50, width=96, height=12, rx=5),
+                  HI("ellipse", 0.6, cx=41, cy=38, rx=5, ry=4), HI("ellipse", 0.6, cx=79, cy=40, rx=5, ry=4)]
+ICONS["seal"] = [P("circle", "#d9443a", cx=64, cy=66, r=44), F("circle", "#b02e26", 0.6, ring=4, cx=64, cy=66, r=32),
+                 P("path", "#f8c33a", d=star(64, 66, 22, 10)), HI("ellipse", 0.45, cx=46, cy=44, rx=12, ry=7)]
+ICONS["rosette"] = [P("path", "#3d78c9", d="M44 76 L32 118 L50 108 L60 120 L64 82 Z"),
+                    P("path", "#3d78c9", d="M84 76 L96 118 L78 108 L68 120 L64 82 Z"),
+                    P("circle", "#f8c33a", cx=64, cy=56, r=42), P("circle", "#fbe08a", cx=64, cy=56, r=29),
+                    HI("ellipse", 0.45, cx=48, cy=36, rx=12, ry=7)]
+
+
 
 def _arc_pts(x0, y0, rx, ry, phi, large, sweep, x1, y1, steps=24):
     """Points along an SVG arc (the spec's endpoint to centre conversion)."""

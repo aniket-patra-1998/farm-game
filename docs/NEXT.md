@@ -5,6 +5,14 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Orders: the neighbours' orders with crates, rarity and rank (5 Dec, branch orders; owner)
+- docs/ORDERS.md. `OrderSystem` (`Game.orders`, data/orders.json), the crate hooks in FieldSystem.harvest and
+  CollectSystem.collect, `HudOrders` (the board, layout B), the side menu's Orders button, icons crate, seal and
+  rosette (tools/make_ui_icons.py), ad `order`, rolls `order_rare` and `order_legendary`, rewards source `orders`.
+- Tests 755-760 (orders_test). look_shot has an `orders_panel` view.
+- Trap: Feedback.rarity's "color" is already a Color (Color(str(it)) is black).
+- Not done: docs/OPEN_ITEMS.md "Orders".
+
 ## Breeding: one system, lines for sheep, pigs, chickens and horses, coats in the shader, the stall (5 Dec, branch breeding; owner)
 - docs/BREEDING.md. `BreedingSystem` (`Game.breeding`, data/breeding.json), `BreedId`, `Catalog.add_bred`, `CoatLook`
   (data/coats.json, data/animal_coats.json; a material per coat worn), shaders/coat_pattern.gdshaderinc (in

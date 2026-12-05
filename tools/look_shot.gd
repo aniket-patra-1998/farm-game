@@ -1,7 +1,7 @@
 extends Node
 ## Before and after: fixed views of the showcase farm, for comparing one change at a time. Writes nine pictures
 ## (all, buildings, trees_animals, crops, fences, orchard, orchard_far, garden, garage, barn_broken, home_panel,
-## breed_panel, crafting_panel, seeds_panel, collections_panel, ribbons_panel,
+## breed_panel, orders_panel, crafting_panel, seeds_panel, collections_panel, ribbons_panel,
 ## inbox_panel, goals_panel: the goal sheet on Today, goals_story: on Story) into the folder given
 ## by --out=<dir> (default ci_shots/look).
 ## --hour=<h> shows another local hour than noon (6 dawn, 18.5 dusk, 22 night).
@@ -130,7 +130,7 @@ func _ready() -> void:
 			await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path(out + "/breed_panel.png"))
 		hud.close_panels()
-	for p: Array in [["seeds_panel", hud.show_seeds], ["market_panel", hud.show_market],
+	for p: Array in [["seeds_panel", hud.show_seeds], ["market_panel", hud.show_market], ["orders_panel", hud.show_orders],
 			["collections_panel", hud.show_collections],
 			["ribbons_panel", hud.show_ribbons], ["inbox_panel", hud.show_inbox],
 			["goals_panel", func() -> void: hud.show_goals(HudGoals.tab_of("daily:0"))],

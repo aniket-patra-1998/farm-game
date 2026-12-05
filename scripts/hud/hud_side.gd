@@ -1,6 +1,6 @@
 class_name HudSide
 extends RefCounted
-## The right side of the screen: the menu (Market, Collections, Ribbons, Neighbours, Settings) and, above the
+## The right side of the screen: the menu (Market, Orders, Collections, Ribbons, Neighbours, Settings) and, above the
 ## tools, Next ready and the whole-farm view. Nothing else: sound is in Settings, the interface rests by itself
 ## on an idle farm (Main's idle view), pinching zooms, and the neighbours wait in the inbox behind their button.
 
@@ -15,6 +15,7 @@ var buttons := {}    # menu entry ("MARKET", "INBOX") -> its button (HudReveal s
 var _ready: Button   # Next ready: goes to the nearest thing with something to take (hidden when nothing has)
 var _ready_badge: Label   # how many there are
 var _badge: Label   # the inbox's count on the Neighbours button
+var _orders_badge: Label   # the order board's crates ready to send
 var _news := {}      # menu entry ("MARKET", "COLLECTIONS") -> its dot: something new inside
 
 
@@ -36,7 +37,8 @@ func build(root: Control) -> void:
 	root.add_child(menu)
 	var w := UiTheme.size("side_width")
 	var h := UiTheme.size("side_height")
-	for entry: Array in [["market", "MARKET", hud.show_market], ["album", "COLLECTIONS", hud.show_collections],
+	for entry: Array in [["market", "MARKET", hud.show_market], ["crate", "ORDERS", hud.show_orders],
+			["album", "COLLECTIONS", hud.show_collections],
 			["ribbon", "RIBBONS", hud.show_ribbons], ["inbox", "INBOX", _show_neighbours],
 			["gear", "SETTINGS", hud.show_settings]]:
 		if (entry[1] == "COLLECTIONS" and not Release.on("collections")) or (entry[1] == "RIBBONS"
@@ -55,6 +57,11 @@ func build(root: Control) -> void:
 				b.pressed.connect(func() -> void:   # (opening the Market sees what is new in it)
 					PlayerSettings.keep(SEEN, {"market_level": Game.level()})
 					show_news())
+		if entry[1] == "ORDERS":   # (the board: from its level; its count is the crates full and ready to send)
+			_orders_badge = UiKit.count_badge(b)
+			Game.inventory_changed.connect(show_orders_count)
+			Game.leveled_up.connect(func(_l: int) -> void: show_orders_count())
+			show_orders_count.call_deferred()
 		if entry[1] == "INBOX":
 			_badge = UiKit.count_badge(b)   # how many things wait in the inbox
 			Game.inbox_changed.connect(show_inbox_count)
@@ -133,6 +140,18 @@ func show_ready_count() -> void:
 
 
 ## The inbox's count on the Neighbours button (hidden when nothing waits).
+## The order board's button: shown once orders open (OrderSystem.open), with the crates full and ready to send.
+func show_orders_count() -> void:
+	if not is_instance_valid(_orders_badge):   # (a HUD that has gone: the game's signals outlive it)
+		return
+	var b: Control = buttons.get("ORDERS")
+	b.visible = Game.orders.open()
+	var n := Game.orders.ready_count() if b.visible else 0
+	_orders_badge.text = str(n)
+	_orders_badge.get_parent().visible = n > 0
+	_glow(b, n > 0)
+
+
 func show_inbox_count() -> void:
 	if not is_instance_valid(_badge):   # (a HUD that has gone: the game's signals outlive it)
 		return

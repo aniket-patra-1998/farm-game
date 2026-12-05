@@ -13,7 +13,8 @@
     "goals": true,
     "next_ready": false,
     "limited": true,
-    "breeding": true
+    "breeding": true,
+    "orders": true
   },
   "balance": {},
   "items": [

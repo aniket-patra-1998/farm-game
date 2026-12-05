@@ -160,6 +160,7 @@ var limited: LimitedSystem
 var mystery: MysterySystem
 var rewards: RewardRules            # where rewards come from and their rules (data/rewards.json): the one door
 var breeding: BreedingSystem        # breeding: one farm-wide system, a line per animal family (data/breeding.json)
+var orders: OrderSystem             # the neighbours' orders: goods for rewards, by rarity and rank (data/orders.json)
 var daily: DailySystem
 var storage: BarnStorage
 var bees: BeehiveSystem
@@ -278,11 +279,12 @@ func _init() -> void:
 	goals = GoalSystem.new(self)
 	farm_pass = FarmPass.new(self)
 	breeding = BreedingSystem.new(self)
+	orders = OrderSystem.new(self)
 	persistence = Persistence.new(self)
 	systems = [rewards, breeding, field, drops, collectibles, shed, ribbons, land, specials, mystery, daily, storage, bees,
 		links, pigpen, vehicles, strays, crafting, homes, buildings, mastery, player, nurture, raising, finds,
 		feeds, adjacency, boosts, social, collecting, shop, helpers, vip, rust, wear, builds, rolls, goals,
-		farm_pass, limited, offers, weather_fx, purchases, edits]
+		farm_pass, limited, offers, weather_fx, purchases, edits, orders]
 	StartMarks.mark("made")   # not-ui (the systems made)
 
 

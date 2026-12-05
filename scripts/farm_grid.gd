@@ -1186,7 +1186,10 @@ func _show_harvest(i: int, job: Dictionary, result: Dictionary) -> void:
 	if fx != null and ItemIcons.is_made(str(job["crop"])):   # the crop itself flies to the coins it sells for
 		fx.produce(to_screen(at + Vector2(0, -SLAB)), ItemIcons.of(str(job["crop"])))
 	_reward(at, int(result["coins"]), int(result["xp"]))
-	float_words(at, "+%d" % result["coins"], "coins")
+	if str(result.get("crated", "")) != "":   # (it went to a started order's crate, not sold: OrderSystem)
+		float_words(at, tr("ORDER_FOR") % str(result["crated"]), "part")
+	else:
+		float_words(at, "+%d" % result["coins"], "coins")
 	float_words(at + Vector2(0, -30), tr("XP") % result["xp"], "xp")
 	if result.get("rain", false):   # (the rain that watered it, said where the coins are)
 		float_words(at + Vector2(0, 26), tr("RAINED_ON") % roundi(Balance.f("seasons.rain_bonus") * 100.0), RAIN_BLUE, 1.4)
@@ -1249,6 +1252,8 @@ func _show_collect(uid: int, result: Dictionary) -> Vector2:
 		fx.produce(to_screen(at + Vector2(0, -40)), ItemIcons.of(str(obj["id"])))
 	_reward(at + Vector2(0, -30), int(result["coins"]), int(result["xp"]))
 	float_words(at + Vector2(0, -20), "+%d" % result["coins"], "coins")
+	if int(result.get("crated", 0)) > 0:   # (some of it went to started orders' crates: OrderSystem)
+		float_words(at + Vector2(0, 32), tr("ORDER_CRATED"), "part")
 	if int(result["xp"]) > 0:
 		float_words(at + Vector2(0, -50), tr("XP") % result["xp"], "xp")
 	if str(result.get("loved", "")) != "":   # (the weather it loves: WeatherEffects)

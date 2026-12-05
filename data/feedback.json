@@ -35,6 +35,7 @@
   "breed_start": {"sound": "place", "buzz": 24},
   "breed_born": {"sound": "collect", "buzz": 16},
   "breed_born_new": {"sound": "find_rare", "buzz": 34},
+  "order_sent": {"sound": "collect", "buzz": 24},
     "dawn": {"sound": "crow", "gain_db": -6.0},
     "coin_land": {"sound": "coin", "gain_db": -8.0},
     "volume_check": {"sound": "coin"},

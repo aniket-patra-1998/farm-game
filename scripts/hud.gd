@@ -33,7 +33,8 @@ const PANEL_SCRIPTS := {   # a panel's name -> its script (loaded when first use
 	&"buildings": "res://scripts/hud/hud_buildings.gd", &"barn": "res://scripts/hud/hud_barn.gd",
 	&"feed": "res://scripts/hud/hud_feed.gd", &"books": "res://scripts/hud/hud_books.gd",
 	&"inbox": "res://scripts/hud/hud_inbox.gd", &"settings": "res://scripts/hud/hud_settings.gd",
-	&"seeds": "res://scripts/hud/hud_seeds.gd", &"breeding": "res://scripts/hud/hud_breeding.gd"}
+	&"seeds": "res://scripts/hud/hud_seeds.gd", &"breeding": "res://scripts/hud/hud_breeding.gd",
+	&"orders": "res://scripts/hud/hud_orders.gd"}
 const SHEET_SCRIPT := "res://scripts/hud/building_sheet.gd"   # a tapped building's sheet (loaded when first tapped)
 const REVEAL_SCRIPT := "res://scripts/hud/reveal_card.gd"   # a mystery's reveal (made when first opened)
 const AWAY_SCRIPT := "res://scripts/hud/away_card.gd"   # While you were away (made when first shown)
@@ -84,6 +85,8 @@ var feed:
 	get: return _panel(&"feed")
 var breeding:
 	get: return _panel(&"breeding")
+var orders:
+	get: return _panel(&"orders")
 var books:
 	get: return _panel(&"books")
 var inbox:
@@ -631,6 +634,11 @@ func show_panel(panel: String) -> void:
 	match panel:
 		"inbox":
 			show_inbox()
+
+
+## The order board (OrderSystem, HudOrders).
+func show_orders() -> void:
+	book.open_panel(tr("ORDERS"), orders.build, BookPanel.Shape.LIST)
 
 
 func show_inbox() -> void:
