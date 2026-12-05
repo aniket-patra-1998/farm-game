@@ -281,3 +281,27 @@ func test_768_the_breed_tab_s_slots_open_their_drawers() -> void:
 	g.set_objects(was[0])
 	g.xp = was[1]
 	g.coins = was[2]
+## Owner, 6 Dec ("the actual animals' pictures"): a bred animal's picture is photographed from its model wearing its
+## coat, never its plain kind's drawing (a building's size used "@" too, so every coat got the plain picture), and
+## any animal can be photographed so (`photo_of`).
+func test_769_a_bred_animal_s_picture_wears_its_coat() -> void:
+	var id := "sheep@dots@pink"
+	Game.breeding.know(id)
+	_eq(ItemIcons._drawn(id), "", "a bred sheep is photographed, not drawn")
+	_eq(ItemIcons._drawn(ItemIcons.PHOTO + "sheep"), "", "nor is a plain one asked for as a photo")
+	_check(ItemIcons._drawn("sheep").ends_with("sheep.svg"), "a plain sheep keeps its drawing elsewhere")
+	var sized := "%s%s%d" % ["cow_shed", ItemIcons.SIZED, 3]
+	_check(not BreedId.is_bred(sized), "a building at a size is not taken for a bred animal")
+	_eq(ItemIcons.base_of(sized), "cow_shed", "it is of its building")
+	_eq(ItemIcons.base_of(ItemIcons.PHOTO + "cow"), "cow", "a photo is of its item")
+	_check(ItemIcons._key(id) != ItemIcons._key("sheep@dots@mint"), "each coat its own picture")
+	var maker: GDScript = load(ItemIcons.MAKER)
+	var coated: Node3D = maker.call(&"model", id)
+	var plain: Node3D = maker.call(&"model", ItemIcons.PHOTO + "sheep")
+	_check(coated != null and plain != null, "both have a model")
+	if coated != null and plain != null:
+		var worn := Animal3D._first_mesh(coated).get_surface_override_material(0)
+		_check(worn != null and worn != Animal3D._first_mesh(plain).get_surface_override_material(0),
+			"the bred one wears its coat")
+		coated.free()
+		plain.free()

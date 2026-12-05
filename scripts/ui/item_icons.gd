@@ -22,7 +22,11 @@ const CALM := 0.01
 
 ## The renderer, loaded by path when started (a frame after the first screen), so the start never compiles it.
 const MAKER := "res://scripts/ui/icon_maker.gd"
-const SIZED := "@"            # "cow_shed@3": the picture of a building at that size (see `sized`)
+const SIZED := "#"            # "cow_shed#3": the picture of a building at that size (see `sized`; "@" is a bred
+                              # animal's: BreedId)
+## "3d:cow": the picture of an item photographed from its model even when it has a drawn one (`photo_of`: the Breed
+## tab's animals, owner 6 Dec: "the actual animals' pictures"). A bred animal is always photographed, coat and all.
+const PHOTO := "3d:"
 ## An item's drawn picture (tools/make_item_icons.py: the look the owner picked 2 Dec, "bold sticker"): a vector
 ## file, drawn here at the screen's size. An item with one never has its model photographed.
 const DRAWN := "res://art/icons/items/%s.svg"
@@ -63,6 +67,18 @@ static func of(item_id: String) -> Texture2D:
 	return _textures[item_id]
 
 
+## The picture of `item_id` photographed from its 3D model, never its drawn picture (an animal as the farm shows
+## it: a bred one wears its coat).
+static func photo_of(item_id: String) -> Texture2D:
+	return of(item_id if BreedId.is_bred(item_id) else PHOTO + item_id)
+
+
+## The item a picture is of: `id` without its photo mark or its size ("3d:cow" and "cow_shed#3" are of "cow" and
+## "cow_shed").
+static func base_of(id: String) -> String:
+	return id.trim_prefix(PHOTO).split(SIZED)[0]
+
+
 ## The picture of building `id` at size `level` (made once and kept, like any item's).
 static func sized(id: String, level: int) -> Texture2D:
 	return of("%s%s%d" % [id, SIZED, level])
@@ -89,6 +105,8 @@ static func is_made(item_id: String) -> bool:
 
 ## An item's drawn picture file (a building at any of its sizes has the building's own).
 static func _drawn(item_id: String) -> String:
+	if item_id.begins_with(PHOTO) or BreedId.is_bred(item_id):
+		return ""   # (photographed: a bred animal's drawn picture would be its plain kind's, every coat alike)
 	return DRAWN % item_id.split(SIZED)[0]
 
 
@@ -133,11 +151,12 @@ static func _shipped(item_id: String) -> String:
 
 static func _key(item_id: String) -> int:
 	# (a building at one of its sizes, "id@size", is keyed by the building's data and that size's numbers)
-	var sized := item_id.split(SIZED)
+	var sized := item_id.trim_prefix(PHOTO).split(SIZED)
 	var data: Variant = Game.item_data(sized[0])
 	if sized.size() > 1:
 		data = [data, BuildingSpec.spec(sized[0], int(sized[1]))]
-	return hash([data, ArtVersion.of(sized[0]), ProjectSettings.get_setting("application/config/version", "")])
+	var art := ArtVersion.of(BreedId.kind_of(sized[0]))   # (a bred animal's art is its kind's, with its coat)
+	return hash([data, art, ProjectSettings.get_setting("application/config/version", "")])
 
 
 ## The waiting item asked for most recently (the cards on screen), the first of those in order.

@@ -198,7 +198,7 @@ func _show_and_keep(job: IconDevelop) -> void:
 ## made again, of the files.
 static func remake(paths: Array[String]) -> void:
 	for id: String in ItemIcons._textures:
-		var file := AssetRegistry.file_of(AssetRegistry.entry(id.split(ItemIcons.SIZED)[0]), {})
+		var file := AssetRegistry.file_of(AssetRegistry.entry(ItemIcons.base_of(id)), {})
 		if file in paths and not ItemIcons._waiting.has(id):
 			ItemIcons._waiting.append(id)
 
@@ -211,7 +211,7 @@ func _set_up(k: int, id: String) -> bool:
 	var model := model(id)
 	AssetRegistry.fetches = true
 	ModelKit.lods = true
-	_stand_in[k] = AssetRegistry.away(id.split(ItemIcons.SIZED)[0])
+	_stand_in[k] = AssetRegistry.away(ItemIcons.base_of(id))
 	if model == null:
 		return false
 	var stage := Node3D.new()
@@ -231,11 +231,24 @@ func _set_up(k: int, id: String) -> bool:
 	return true
 
 
+## A bred animal as the farm shows it: its kind's file, wearing its coat (as Animal3D dresses it).
+static func _coated(id: String) -> Node3D:
+	var art := AssetRegistry.instance(id, PICTURED)
+	var mi := Animal3D._first_mesh(art) if art != null else null
+	if mi != null:
+		CoatTouch.dress(mi, Game.item_data(id))
+		CoatLook.dress(mi, BreedId.kind_of(id), BreedId.look_of(id))
+	return art
+
+
 ## The item as the shop sells it: a building at its first size, a crop as a ripe bed, a building part as itself,
 ## anything else as the farm draws it.
 static func model(id: String) -> Node3D:
 	if id.begins_with(ItemIcons.UI):
 		return UiModels.build(id.trim_prefix(ItemIcons.UI))   # an interface icon (UiIcon draws it)
+	id = id.trim_prefix(ItemIcons.PHOTO)   # (photographed: the model is the item's own)
+	if BreedId.is_bred(id):
+		return _coated(id)
 	if id.contains(ItemIcons.SIZED):   # a building at one of its sizes (what its next size looks like)
 		var sized := id.split(ItemIcons.SIZED)
 		return Objects3D.building_look(sized[0], int(sized[1]))   # (shared with the farm's: built once)
