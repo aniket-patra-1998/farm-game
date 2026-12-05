@@ -39,7 +39,7 @@ Licence for every row: [CC0 1.0](https://creativecommons.org/publicdomain/zero/1
 | `ambience/morning*` | [488051 Ambience_Farm_Birds_01.wav](https://freesound.org/s/488051/) | BenDrain | morning-bird.mp3 | 63.63 s |
 | `ambience/summer*` | [488067 Ambience_Farm_04.wav](https://freesound.org/s/488067/) | BenDrain | summer-ambience.mp3 | 59.53 s |
 | `ambience/night*` | [522299 Crickets At Night - Raw sound](https://freesound.org/s/522299/) | Defelozedd94 | cricket-night.mp3 | 222.58 s |
-| `ambience/rain*` | [673956 Rain in a village, light rain with wind](https://freesound.org/s/673956/) | felix.blume | rain.mp3 | 143.76 s |
+| `ambience/rain*` | [673956 Rain in a village, light rain with wind](https://freesound.org/s/673956/) | felix.blume | rain.mp3 | 143.76 s (5 Dec: the village's voices cut out; the loop is its seven voice-free stretches, 33.6 s, crossfaded) |
 
 ## Made here (ours, CC0)
 
