@@ -36,6 +36,16 @@ Kept in the order we agreed: stress round done first, then visual detail, then t
 
 
 
+## Breeding (5 Dec; docs/BREEDING.md)
+- The chicken line's second trait: the egg colour a hen lays, as coloured Mystery Eggs (the line is in, with feather
+  colours and patterns).
+- The other Love Potion sources of the design: the login's seventh day, a neighbour's weekly gift, the Farm Pass
+  (every tenth free tier, every fifth premium) and its free seasonal or weather father every third month.
+- The book's 80th milestone: a father of the player's choosing. The Flock Book page itself (patterns down, coats
+  across). The reveal moment for a new coat (now said in the stall and a message).
+- The balance sim's breeding player: a free player finds a new coat at least every few days.
+- A session probe run with every home full of patterned animals, and the Firebase phones.
+
 ## Parked ideas and open looks (owner, 27 Nov)
 - **The Ecosystem (parked by the owner, 27 Nov).** Once the Goat Pen, Dairy Farm, Chicken Coop, Beehive and Duck
   Pond are all at their biggest size they can be joined into one special building, after real integrated farms:

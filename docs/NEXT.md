@@ -5,6 +5,17 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Breeding: one system, lines for sheep, pigs, chickens and horses, coats in the shader, the stall (5 Dec, branch breeding; owner)
+- docs/BREEDING.md. `BreedingSystem` (`Game.breeding`, data/breeding.json), `BreedId`, `Catalog.add_bred`, `CoatLook`
+  (data/coats.json, data/animal_coats.json; a material per coat worn), shaders/coat_pattern.gdshaderinc (in
+  master_solid), `HudBreeding` (the home sheet's Breed tab), ads `breed` and `potion`, roll `breed_surprise`.
+- The breeding files re-exported with coat points (tools/animal_art `_coat_points`, `registry.COATED`); the rooster
+  (sickle tail, five-point comb) and chick are new (owner's pick of a sheet).
+- Tests 749-754 (breeding_test). look_shot has a `breed_panel` view.
+- Trap: per-animal shader values (instance uniforms) ran out of the renderer's room (4096) on the showcase farm, and
+  a rule forbids them (finds_test 375): a coat is a shared material's values.
+- Not done: docs/OPEN_ITEMS.md "Breeding".
+
 ## Winter: snow in patches, frozen ponds, snowflakes, castle gold, pen grounds (5 Dec, branch winter-snow, PR 76; owner)
 - Snow builds up over 21 days of winter to at most 0.22 of the ground (option A, level B), thaws in spring:
   SurfaceWeather.snow_pack, data/weather.json `snow`; every region's winter snows (India too). shaders/snow.gdshaderinc

@@ -1263,6 +1263,8 @@
   "double_per_day": {"v": 5, "note": "doubling ads a day: a collected reward's coins and XP again (inside per_day)"},
   "fuel_per_day": {"v": 2, "note": "full-tank ads a day, offered when out of fuel (inside per_day)"},
   "build_per_day": {"v": 6, "note": "ads a day that take time off builds and upgrades (inside per_day)"},
+  "breed_per_day": {"v": 4, "note": "ads a day that take a quarter off a breeding stall's wait (data/breeding.json hurry_ad; inside per_day)"},
+  "potion_per_day": {"v": 1, "note": "Love Potions a day from ads (owner, 5 Dec: stingy; inside per_day)"},
   "swap_per_day": {"v": 3, "note": "ads a day that swap a daily job, after the day's free swap (owner, 4 Dec; inside per_day)"},
   "rares_per_day": {
    "v": 2,

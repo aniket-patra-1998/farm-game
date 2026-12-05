@@ -27,6 +27,14 @@
       "model": "res://art/models/animals/chicken.glb",
       "budget": "animal"
     },
+    "chick": {
+      "model": "res://art/models/animals/chick.glb",
+      "budget": "animal"
+    },
+    "rooster": {
+      "model": "res://art/models/animals/rooster.glb",
+      "budget": "animal"
+    },
     "cow": {
       "model": "res://art/models/animals/cow.glb",
       "budget": "animal"

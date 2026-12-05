@@ -203,17 +203,42 @@ def _feet(p, c=BILL, y=478):
         p.line("M%d %d L%d %d M%d %d L%d %d" % (x, y - 44, x, y, x - 20, y + 2, x + 20, y + 2), c, 9)
 
 
-def chicken(p, c, a):
+def chicken(p, c, a, kind="hen"):
+    """A hen; a rooster (the breeding line's father: a tall arched tail, a five-point comb, two wattles); a chick (one
+    round fluffball with a tuft and no comb)."""
     comb = a or "#e2453c"
+    if kind == "chick":
+        _feet(p)
+        p.part([ell(256, 336, 138, 128), circ(256, 206, 86)], c, dark=[ell(300, 452, 150, 56)],
+               light=[ell(204, 158, 40, 28, -20)],
+               inside=[(ell(190, 240, 20, 13), "#f08a9a", 0.45), (ell(322, 240, 20, 13), "#f08a9a", 0.45)])
+        p.part([circ(240, 118, 16), circ(258, 108, 19), circ(276, 120, 15)], c)
+        p.part(ell(334, 356, 44, 34, -24), shade(c, 0.88), inside=[("M308 356 q16 14 32 2", shade(c, 0.66), 1, 5)],
+               line=0.8)
+        p.part(poly((240, 220), (272, 220), (256, 246)), BILL, light=[poly((244, 222), (262, 222), (254, 234))], line=0.8)
+        p.eyes(196, (220, 292), 14)
+        return
     _feet(p)
-    p.part([ell(372, 300, 30, 74, 34), ell(398, 330, 26, 60, 50), ell(404, 366, 22, 48, 70)], shade(c, 0.84))
-    p.part([circ(232, 100, 22), circ(258, 88, 27), circ(284, 104, 22)], comb, light=[circ(250, 82, 9)])
+    if kind == "rooster":
+        sheen = "#1f4a44"
+        p.part([ell(404, 236, 30, 116, 28), ell(432, 286, 26, 100, 52), ell(436, 340, 22, 76, 74)], sheen,
+               light=[ell(392, 170, 8, 40, 28)])
+        p.part([ell(372, 300, 30, 74, 34), ell(398, 330, 26, 60, 50)], shade(c, 0.84))
+        p.part([circ(214, 106, 20), circ(236, 86, 25), circ(260, 78, 27), circ(284, 88, 24), circ(304, 108, 19)], comb,
+               light=[circ(252, 70, 9)])
+    else:
+        p.part([ell(372, 300, 30, 74, 34), ell(398, 330, 26, 60, 50), ell(404, 366, 22, 48, 70)], shade(c, 0.84))
+        p.part([circ(232, 100, 22), circ(258, 88, 27), circ(284, 104, 22)], comb, light=[circ(250, 82, 9)])
     p.part([ell(256, 340, 130, 118), circ(256, 190, 86)], c, dark=[ell(300, 450, 150, 60)],
            light=[ell(206, 150, 40, 28, -20)],
            inside=[(ell(190, 232, 20, 13), "#f08a9a", 0.45), (ell(322, 232, 20, 13), "#f08a9a", 0.45)])
     p.part(ell(316, 352, 58, 46, -20), shade(c, 0.86), inside=[("M280 350 q20 20 40 4 M300 376 q20 16 40 0",
                                                                  shade(c, 0.66), 1, 5)], line=0.8)
-    p.part(ell(256, 252, 14, 22), comb, line=0.7)
+    if kind == "rooster":
+        for x in (244, 268):
+            p.part(ell(x, 258, 13, 26), comb, line=0.7)
+    else:
+        p.part(ell(256, 252, 14, 22), comb, line=0.7)
     p.part(poly((236, 206), (276, 206), (256, 240)), BILL, light=[poly((240, 208), (262, 208), (252, 222))], line=0.8)
     p.eyes(184, (222, 290), 12)
 
@@ -322,7 +347,7 @@ def animal(p, it):
     elif fam == "rabbit":
         rabbit(p, c, a)
     elif fam == "chicken":
-        chicken(p, c, a)
+        chicken(p, c, a, "rooster" if i == "rooster" else ("chick" if i == "chick" else "hen"))
     elif fam == "duck":
         goose(p, c, a) if i == "swan" else duck(p, c, a, young)
     elif fam == "goose":

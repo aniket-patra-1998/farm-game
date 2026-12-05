@@ -9,6 +9,8 @@ func footprint() -> Vector2i:
 
 
 func sell_value() -> int:
+	if data.has("sell_coins"):   # (a bred animal's own: BreedingSystem.know)
+		return int(data["sell_coins"])
 	if gem_cost() > 0:
 		return gem_cost() * Balance.i("market.sell_coins_per_gem")
 	return int(round(coin_cost() * Balance.f("market.sell_share")))

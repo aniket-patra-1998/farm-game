@@ -12,7 +12,8 @@
     "ribbons": true,
     "goals": true,
     "next_ready": false,
-    "limited": true
+    "limited": true,
+    "breeding": true
   },
   "balance": {},
   "items": [
@@ -39,6 +40,6 @@
     "bloom_garden", "gopher_garden", "winery", "spa", "rose_bloom", "tulip_bloom", "daisy_bloom", "sunflower_bloom",
     "lily_bloom", "iris_bloom", "rose_full_bloom", "tulip_full_bloom", "daisy_full_bloom", "sunflower_full_bloom",
     "lily_full_bloom", "iris_full_bloom", "mystery_seedling", "mystery_baby", "mystery_bulb", "perfect_bunch", "calf",
-    "piglet", "lamb", "foal", "ugly_duckling", "black_sheep", "bull", "donkey", "turtle", "stallion", "ram", "boar"
+    "piglet", "lamb", "foal", "ugly_duckling", "black_sheep", "bull", "donkey", "turtle", "stallion", "ram", "boar", "rooster", "chick"
   ]
 }

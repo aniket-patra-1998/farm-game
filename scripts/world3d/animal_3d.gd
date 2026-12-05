@@ -279,6 +279,8 @@ func _build_file() -> bool:
 	_body.add_child(model)
 	_file_mesh = mi
 	CoatTouch.dress(mi, Game.item_data(_id))
+	if BreedId.is_bred(_id):
+		CoatLook.dress(mi, BreedId.kind_of(_id), BreedId.look_of(_id))
 	_file_bones = AnimalBones.of(mi)
 	if _file_bones != null:
 		for k in _file_bones.moves.names.size():

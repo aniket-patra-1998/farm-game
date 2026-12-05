@@ -10,7 +10,7 @@ Every item in the game, generated from `data/catalog/` by `tools/make_catalog.py
 | Crops | 10 | 74 | 0 |
 | Materials | 2 | 13 | 0 |
 | Trees | 32 | 204 | 0 |
-| Animals | 15 | 145 | 0 |
+| Animals | 15 | 147 | 0 |
 | Buildings | 6 | 21 | 6 |
 | Vehicles | 4 | 4 | 0 |
 | Decorations | 10 | 81 | 0 |
@@ -19,7 +19,7 @@ Every item in the game, generated from `data/catalog/` by `tools/make_catalog.py
 | blooms | 6 | 12 | 0 |
 | Ingredients | 3 | 22 | 0 |
 | Collectibles | 22 sets | 110 | 0 |
-| **All** | **117** | **746** | **43** |
+| **All** | **117** | **748** | **43** |
 
 ## Adding an item
 
@@ -909,6 +909,8 @@ Live in the Chicken Coop; breeds decide which Mystery Eggs turn up.
 | ✅ | Black Chicken | `black_chicken` | never sold | free | Eggs | 1 day | 60 | breed: black |
 | ✅ | Golden Chicken | `golden_chicken` | never sold | free | Golden Eggs | 1 day | 90 | breed: golden |
 | ✅ | Cornish Hen | `cornish_chicken` | never sold | free | Eggs | 1 day | 70 | breed: cornish |
+| ✅ | Rooster | `rooster` | never sold | free | Nothing | 1 day | 0 | stray, needs a chicken coop |
+| ✅ | Chick | `chick` | never sold | free | Eggs | 1 day | 15 |  |
 | ✅ | Silkie Chicken (a limited coat: values estimated in FarmVille's style) | `silkie_chicken` | 1 | 20 gems | Eggs | 1 day | 60 |  |
 | ✅ | Peacock Chicken (a limited coat: values estimated in FarmVille's style) | `peacock_chicken` | 1 | 20 gems | Eggs | 1 day | 60 |  |
 | ✅ | Flame Chicken (a limited coat: values estimated in FarmVille's style) | `flame_chicken` | 1 | 20 gems | Eggs | 1 day | 60 |  |

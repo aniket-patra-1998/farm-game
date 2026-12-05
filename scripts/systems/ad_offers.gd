@@ -30,7 +30,9 @@ const DOUBLE := "double"   # not-ui
 const FUEL := "fuel"       # not-ui
 const SWAP := "swap"       # not-ui (a daily job swapped, after the free swap)
 const BUILD := "build"     # not-ui (time off a build or an upgrade: BuildTimers)
-const KINDS := [SPEED, DOUBLE, FUEL, SWAP, BUILD]   # the placements with a cap of their own
+const BREED := "breed"     # not-ui (time off a breeding stall's wait: BreedingSystem.hurry)
+const POTION := "potion"   # not-ui (a Love Potion for breeding)
+const KINDS := [SPEED, DOUBLE, FUEL, SWAP, BUILD, BREED, POTION]   # the placements with a cap of their own
 const FUEL_ASK_EVERY := 600   # seconds: out of fuel again soon after, it is said in a line, not asked again
 
 static var ads_ready := Callable()   # tests: stands in for the player's loaded()
@@ -251,6 +253,45 @@ func give_speed(uid: int) -> void:
 	_done(SPEED, tr("AD_SPEED_GOT") % Balance.i("ads.speed_minutes"))
 
 
+## Whether an ad may take time off breeding stall `k` of home `uid` now (its young has not come; one left today).
+func breed_shown(uid: int, k: int) -> bool:
+	return _can_watch() and _kind_left(BREED) and game.breeding.left(game.object_by_uid(uid), k) > 0
+
+
+func watch_breed(uid: int, k: int) -> void:
+	_watch(BREED, func() -> void: give_breed(uid, k))
+
+
+## A watched breeding ad: a share of the stall's wait taken off (BreedingSystem.hurry).
+func give_breed(uid: int, k: int) -> void:
+	_roll_day()
+	if watched >= Balance.i("ads.per_day") or not _kind_left(BREED) or game.breeding.left(game.object_by_uid(uid), k) <= 0:
+		return
+	watched += 1
+	kinds[BREED] = int(kinds.get(BREED, 0)) + 1
+	game.breeding.hurry(uid, k)
+	_done(BREED, tr("AD_BREED_GOT"))
+
+
+## Whether an ad may give a Love Potion now (ads.potion_per_day: stingy).
+func potion_shown() -> bool:
+	return _can_watch() and _kind_left(POTION) and not game.breeding.lines().is_empty()
+
+
+func watch_potion() -> void:
+	_watch(POTION, give_potion)
+
+
+func give_potion() -> void:
+	_roll_day()
+	if watched >= Balance.i("ads.per_day") or not _kind_left(POTION):
+		return
+	watched += 1
+	kinds[POTION] = int(kinds.get(POTION, 0)) + 1
+	game.breeding.add_potions(1)
+	_done(POTION, "")
+
+
 ## Whether a reward `gains` may be doubled now: it has coins or XP, and a doubling is left today.
 func double_shown(gains: Dictionary) -> bool:
 	return _can_watch() and _kind_left(DOUBLE) and (int(gains.get("coins", 0)) > 0 or int(gains.get("xp", 0)) > 0)
@@ -371,6 +412,10 @@ func _cap(kind: String) -> int:
 			return Balance.i("ads.swap_per_day")
 		BUILD:
 			return Balance.i("ads.build_per_day")
+		BREED:
+			return Balance.i("ads.breed_per_day")
+		POTION:
+			return Balance.i("ads.potion_per_day")
 	return Balance.i("ads.fuel_per_day")
 
 

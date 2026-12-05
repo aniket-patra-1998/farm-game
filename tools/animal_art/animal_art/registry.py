@@ -173,6 +173,20 @@ for _a, _n in (("cow", "dairy cow"), ("calf", "dairy calf"), ("pig", "pink pig")
         MADE[_a] = MADE[_n]
 
 
+# The animals that breed (the game's BreedingSystem, docs/BREEDING.md): each line's mother, father and young. Their
+# files carry where each point is on the coat, so the game's shader can draw any coat on them
+# (export._coat_points; shaders/coat_pattern.gdshaderinc).
+COATED = ("sheep", "ram", "lamb", "pig", "boar", "piglet", "chicken", "rooster", "chick", "horse", "stallion", "foal")
+
+
+def row_of(name):
+    """The row an animal is made from (its family's settings: coat, points, wing...)."""
+    if name in LIMITED:
+        return LIMITED[name]
+    made = MADE[name][0]
+    return (made.__defaults__ or [{}])[0]
+
+
 # ---------------------------------------------------------------- what the game has, and what is parked
 GAME = {
     "cow": ["cow", "brown cow", "pink cow", "jersey cow", "longhorn", "hereford cow", "gelbvieh cow", "galician blond cow", "red cow",
@@ -186,7 +200,8 @@ GAME = {
     "goat": ["goat", "boer goat", "arapawa goat"],
     "camelid": ["llama", "alpaca"],
     "dog": ["indie dog", "brown dog", "spotted dog", "black lab", "golden retriever"],
-    "chicken": ["chicken", "brown chicken", "red chicken", "grey chicken", "black chicken", "golden chicken", "cornish chicken"],
+    "chicken": ["chicken", "brown chicken", "red chicken", "grey chicken", "black chicken", "golden chicken", "cornish chicken",
+                "rooster", "chick"],
     "turkey": ["turkey", "wild turkey", "baby turkey"],
     "duck": ["duck", "belted duck", "swan", "ugly duckling"],
     "goose": ["goose"],

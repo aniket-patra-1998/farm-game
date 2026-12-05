@@ -131,6 +131,7 @@ static func _more(g: GameState) -> Array:
 	say.call(goods_at, "NOTIFY_GOODS")
 	say.call(trees_at, "NOTIFY_TREES")
 	say.call(mended_at, "NOTIFY_MENDED", mended)
+	say.call(g.breeding.soonest(), "NOTIFY_BREED")   # (a young come in a breeding stall: the one that matters most)
 	if g.farm_pass.waiting() > 0:   # (rewards left unclaimed: a nudge some hours on)
 		say.call(Balance.i("notify.pass_nudge"), "NOTIFY_PASS_WAITING")
 	var ends_in := (FarmPass.days_left() - Balance.i("notify.pass_end_days")) * 86400

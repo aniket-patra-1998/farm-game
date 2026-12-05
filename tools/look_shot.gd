@@ -1,7 +1,7 @@
 extends Node
 ## Before and after: fixed views of the showcase farm, for comparing one change at a time. Writes nine pictures
 ## (all, buildings, trees_animals, crops, fences, orchard, orchard_far, garden, garage, barn_broken, home_panel,
-## crafting_panel, seeds_panel, collections_panel, ribbons_panel,
+## breed_panel, crafting_panel, seeds_panel, collections_panel, ribbons_panel,
 ## inbox_panel, goals_panel: the goal sheet on Today, goals_story: on Story) into the folder given
 ## by --out=<dir> (default ci_shots/look).
 ## --hour=<h> shows another local hour than noon (6 dawn, 18.5 dusk, 22 night).
@@ -116,6 +116,20 @@ func _ready() -> void:
 			await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path(out + "/" + str(p[0]) + ".png"))
 		hud.book.close_panel()
+	var pens := Game.objects.filter(func(o: Dictionary) -> bool: return Game.breeding.stalls(o) > 0)
+	pens.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:   # (one with a stall at work first: more to see)
+		return not Game.breeding.stall(a, 0).is_empty() and Game.breeding.stall(b, 0).is_empty())
+	if not pens.is_empty() and (only.is_empty() or only.has("breed_panel")):   # (a home's Breed tab: HudBreeding)
+		hud.show_building(int(pens[0]["uid"]))
+		await RenderingServer.frame_post_draw
+		var specs: Array = hud.sheet._specs
+		for k in specs.size():
+			if str(specs[k][0]) == "SHEET_TAB_BREED":
+				hud.sheet._tabs.pick(k)
+		for k in 60:
+			await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path(out + "/breed_panel.png"))
+		hud.close_panels()
 	for p: Array in [["seeds_panel", hud.show_seeds], ["market_panel", hud.show_market],
 			["collections_panel", hud.show_collections],
 			["ribbons_panel", hud.show_ribbons], ["inbox_panel", hud.show_inbox],

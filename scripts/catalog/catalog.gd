@@ -75,6 +75,41 @@ func get_def(id: String) -> ItemDef:
 
 
 
+## A bred animal (BreedId; docs/BREEDING.md) made known: its kind's animal with its coat (`coat`), named `name`, with
+## `more` fields of its own (its sale value...); a young one grows into its grown id. Never in the Market (it comes
+## only from breeding). Not in `order`: the catalog's own lists stay the authored items. Null for an id whose kind
+## the catalog does not have.
+func add_bred(id: String, name: String, more := {}) -> ItemDef:
+	if defs.has(id):
+		return defs[id]
+	var kind := get_def(BreedId.kind_of(id))
+	if kind == null:
+		return null
+	var entry: Dictionary = kind.data.duplicate(true)
+	entry.merge(more, true)
+	entry["id"] = id
+	entry["name"] = name
+	entry["coat"] = BreedId.look_of(id)
+	entry["bred"] = true
+	entry["unlock_level"] = NEVER_IN_MARKET
+	for k in ["cost", "gem_cost"]:
+		entry[k] = 0
+	for k in ["stray_only", "lost", "limited", "baby", "touch", "variety", "look", "note"]:
+		entry.erase(k)
+	var grown := BreedId.grown(id)
+	if grown != "":
+		entry["young"] = true
+		entry["grows_into"] = grown
+	else:
+		entry.erase("young")
+		entry.erase("grows_into")
+	var d := new_def(str(entry.get("_class", "Animal")))
+	d.setup(entry)
+	defs[id] = d
+	return d
+
+
+
 
 ## In-game items of one class or kind, in catalog order.
 func of_kind(kind: String) -> Array[ItemDef]:

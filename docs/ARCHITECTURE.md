@@ -12,7 +12,8 @@ the hard rules and a short map; open the part of this file for the area you chan
 - Interface and play: UI.md (the kit), PLAYER_EXPERIENCE.md, SEARCH.md, FIRST_HOUR_RUN.md (the first hour and
   goals).
 - Systems: VIP.md (VIP and the Barn), RUST.md (vehicle rust), WEAR.md (building wear, upgrade prices), BUILD_TIMES.md (build and upgrade times, one builder), WATER.md,
-  WEATHER.md, ANIMAL_SLEEP.md, LIMITED.md (limited animals and trees), FARMING_CORE.md, BALANCE.md (the numbers),
+  WEATHER.md, ANIMAL_SLEEP.md, LIMITED.md (limited animals and trees), BREEDING.md (breeding lines, coats, the stall),
+  FARMING_CORE.md, BALANCE.md (the numbers),
   PROGRESSION.md (level, mastery, upgrades and land: what needs what), QUESTS.md (stories, daily, weekly, the
   monthly pass, where Go takes the player).
 - Shipping: PACKS.md (files fetched when first needed), ADS.md (rewarded ads), PURCHASES.md (gem packs),

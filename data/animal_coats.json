@@ -1,0 +1,56 @@
+{
+ "_doc": "what the game needs to put a coat on each breeding animal's file (CoatLook): the colours it is painted in, as its points carry them, which a coat is tinted from, and its coat's size in its heights (scale; written by tools/animal_art's export with each file: export.coat_record)",
+ "files": {
+  "boar": {
+   "coat": "#8e5947",
+   "scale": 0.8628
+  },
+  "chick": {
+   "coat": "#ffe04e",
+   "scale": 0.56
+  },
+  "chicken": {
+   "coat": "#fbfaf3",
+   "scale": 0.5381
+  },
+  "foal": {
+   "coat": "#a06432",
+   "scale": 0.4155,
+   "second": "#3c2414"
+  },
+  "horse": {
+   "coat": "#a06432",
+   "scale": 0.4422,
+   "second": "#3c2414"
+  },
+  "lamb": {
+   "coat": "#fcf6eb",
+   "scale": 0.5873
+  },
+  "pig": {
+   "coat": "#f9b3b6",
+   "scale": 0.9236
+  },
+  "piglet": {
+   "coat": "#fdc6c8",
+   "scale": 0.8946
+  },
+  "ram": {
+   "coat": "#e9e2d3",
+   "scale": 0.6515
+  },
+  "rooster": {
+   "coat": "#fbfaf3",
+   "scale": 0.4672
+  },
+  "sheep": {
+   "coat": "#efeadf",
+   "scale": 0.6391
+  },
+  "stallion": {
+   "coat": "#f5f1e9",
+   "scale": 0.4303,
+   "second": "#a49c8f"
+  }
+ }
+}

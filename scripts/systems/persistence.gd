@@ -165,6 +165,7 @@ func load_save() -> bool:
 		return false
 	# A field of the wrong kind (a hand-edited or damaged save: a word or nothing where a number goes) would stop the
 	# load halfway, and a new farm would start and be saved over this one: it takes its default instead.
+	game.breeding.know_all(data)   # (bred animals are made known first, so the check below keeps them)
 	var mended := SaveCheck.match_shape(data, snapshot())
 	mended += SaveCheck.clean(data, game.items, GameState.MAX_SIZE, {"state": "grass"})
 	if mended > 0:

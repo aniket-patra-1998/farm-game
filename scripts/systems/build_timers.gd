@@ -150,7 +150,11 @@ func _finish(o: Dictionary) -> void:
 ## Gems to finish `o` now: Township's price for the time left (builds.gems: [up to seconds, gems]), and one more
 ## each builds.gems_beyond seconds past its last row.
 func gems_to_finish(o: Dictionary) -> int:
-	var s := left(o)
+	return gems_for(left(o))
+
+
+## Gems to finish anything with `s` seconds left (builds.gems; a breeding stall's young too).
+func gems_for(s: int) -> int:
 	if s <= 0:
 		return 0
 	var table: Array = Balance.a("builds.gems")

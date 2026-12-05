@@ -11,6 +11,7 @@
     "goal": {"note": "a goal's or quest's reward", "gates": ["release"], "else": "price", "luck": false},
     "pass": {"note": "the Farm Pass's month thing on its last tier (failing: that tier's usual prize)", "gates": ["release"], "else": "skip", "luck": false},
     "raising": {"note": "a baby grown up in the Nursery Barn's trough (the adult of one already owned)", "gates": [], "else": "skip", "luck": false},
+  "breeding": {"note": "a young from a breeding stall, or a father bought for breeding, when its home has no room (BreedingSystem)", "gates": ["release"], "else": "skip", "luck": false},
     "mastery": {"note": "a crop's mastery sign", "gates": [], "else": "skip", "luck": false},
     "truffles": {"note": "a rare pig traded for truffles at the Pig Pen", "gates": ["release"], "else": "skip", "luck": false},
     "stray": {"note": "an ordinary animal wandering onto the farm (owner, 4 Dec: only unlocked coin animals)", "gates": ["release", "unlocked", "coin_bought"], "else": "skip", "luck": false, "cap": "strays.week_most"},

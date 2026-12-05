@@ -14,11 +14,11 @@ extends PanelContainer
 ## - an animal: its feeding; a young one: how it grows and its supply; a bloom: regrowing and upgrading it; a
 ##   vehicle: the fuel tank.
 ## Everything a building does is in its sheet; there is no other window. What a building has more of is a tab
-## (SheetTabs) whose page is filled by the panel builders (`HudBuildings`, `HudFeed`, `HudBarn`) and scrolls:
-## a home's Feed and Grow (its next size) and its own extras by name (`SPECIAL_TABS`: a nursery's Babies, Bees,
-## Eggs, the Garage's Vehicles, a Dog House's Finds), the Barn's Storage, Boosts and Fuel; a crafting building's
-## menu (HudCrafting.tabs). A site's missing materials to buy sit under its main part. The builders ask for a
-## page to be built again through `FarmHud.refresh_panels` (`refill_soon`).
+## (SheetTabs) whose page is filled by the panel builders (`HudBuildings`, `HudFeed`, `HudBarn`, `HudBreeding`) and
+## scrolls: a home's Breed (its breeding stalls), Feed and Grow (its next size) and its own extras by name
+## (`SPECIAL_TABS`: a nursery's Babies, Bees, Eggs, the Garage's Vehicles, a Dog House's Finds), the Barn's Storage,
+## Boosts and Fuel; a crafting building's menu (HudCrafting.tabs). A site's missing materials to buy sit under its
+## main part. The builders ask for a page to be built again through `FarmHud.refresh_panels` (`refill_soon`).
 ##
 ## It opens and closes in the interface's one motion (UiFx.open_with / close, on its timing and ease): it slides up
 ## from below the screen as it fades in, and back down as it fades out; `is_open` is whether it is up.
@@ -289,6 +289,9 @@ func _specs_for(o: Dictionary) -> Array:
 	match _kind:
 		Kind.HOME:
 			var out: Array = [["SHEET_TAB_HOME", main]]
+			if Game.breeding.stalls(o) > 0:   # (a home with a breeding line: its stalls, HudBreeding)
+				out.append(["SHEET_TAB_BREED", func(page: VBoxContainer) -> void:
+					hud.breeding.build(page, Game.object_by_uid(_uid))])
 			if not own.is_empty():
 				out.append(own)
 			if Game.feeds.is_feedable(o):

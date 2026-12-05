@@ -11130,6 +11130,30 @@
    "subject": "a plump Cornish hen with glossy chestnut-brown feathers laced with black, a farm animal, full body, standing calmly"
   },
   {
+   "id": "rooster",
+   "item": "rooster",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/rooster.png"
+   ],
+   "subject": "a white rooster with a tall red comb and a dark green sickle tail (the chicken breeding line's father), a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "chick",
+   "item": "chick",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/chick.png"
+   ],
+   "subject": "a cute baby farm animal: a round fluffy yellow chick (the chicken breeding line's young), small and young, full body, standing"
+  },
+  {
    "id": "silkie_chicken",
    "item": "silkie_chicken",
    "class": "Animal",
