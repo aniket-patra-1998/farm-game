@@ -145,6 +145,8 @@ func _pay(pay: Dictionary) -> Control:
 		add.call(UiIcon.make("coin", px), UiTheme.number(int(pay["coins"])))
 	add.call(UiIcon.make("star", px), tr("XP") % int(pay.get("xp", 0)))
 	add.call(UiIcon.make("seal", px), "+%d" % int(pay.get("points", 0)))
+	if int(pay.get("pass", 0)) > 0 and Game.farm_pass.open():
+		add.call(UiIcon.make("ticket", px), tr("PASS_PLUS") % int(pay["pass"]))
 	if str(pay.get("give", "")) != "":
 		var give := str(pay["give"])
 		add.call(ItemIcons.of(give), Game.breeding.name_of(give) if BreedId.is_bred(give) else Game.name_of(give))

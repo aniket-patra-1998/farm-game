@@ -246,3 +246,28 @@ func test_762_gems_and_the_market_buy_nothing_below_its_worth() -> void:
 	_eq(young.crafting.bushel_price(crop), young.crafting.value_of(crop), "before orders open: its plain worth")
 	_done(g)
 	_done(young)
+
+
+## Owner, 6 Dec (simpler): orders count for the Farm Pass (each rarity its points, said on the card), the daily
+## jobs are three, and a home's two bonuses are one line.
+func test_770_orders_earn_pass_points_three_daily_jobs_one_bonus_line() -> void:
+	var g := _board(12)
+	var o := _order(g, "uncommon", {"wheat": 3})
+	_eq(int(o["pay"]["pass"]), int(g.orders.data["rarities"]["uncommon"]["pass"]), "an uncommon order's Pass points")
+	g.orders.start(0)
+	g.orders.fill_for_gems(0)
+	var before := g.farm_pass.points
+	g.orders.send(0)
+	_eq(g.farm_pass.points - before, int(o["pay"]["pass"]) if g.farm_pass.open() else 0, "sent: the Pass has them")
+	var daily: Dictionary = DataFile.read("res://data/goals.json")["daily"]
+	_eq(int(daily["count"]), 3, "three daily jobs")
+	_eq((daily["tiers"] as Array).size(), 3, "an easy, a medium and a hard one")
+	var hud := FarmHud.new()
+	add_child(hud)
+	await get_tree().process_frame
+	var coop := {"uid": -5, "id": "chicken_coop", "row": 0, "col": 0, "inside": {"chicken": 4}}
+	var line: String = hud.feed.bonus_line(coop)
+	_check(line == "" or (line.begins_with(tr("BONUS_LINE").get_slice("%", 0)) and line.count("\n") == 0),
+		"a home's bonus is one line (%s)" % line)
+	hud.queue_free()
+	_done(g)

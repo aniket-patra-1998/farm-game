@@ -356,7 +356,7 @@ func _pay(rarity: String, worth: int) -> Dictionary:
 	var row: Dictionary = data["rarities"][rarity]
 	var need := game.xp_for_level(game.level() + 1) - game.xp_for_level(game.level())
 	var pay := {"xp": maxi(1, roundi(float(need) * float(data["xp_share"]) * float(row["xp"]))),
-		"points": int(row["points"])}
+		"points": int(row["points"]), "pass": int(row.get("pass", 0))}
 	if bool(row.get("coins", false)):
 		pay["coins"] = roundi(float(worth) * _coins_share())
 	if bool(row.get("part", false)):
@@ -601,6 +601,7 @@ func send(k: int) -> Dictionary:
 	if int(pay.get("potions", 0)) > 0:
 		game.breeding.add_potions(int(pay["potions"]))
 	points += int(pay.get("points", 0))
+	game.farm_pass.add_points(int(pay.get("pass", 0)))   # (orders count for the Farm Pass: owner, 6 Dec)
 	game.record("deliver", str(o["rarity"]))
 	slots[k] = {NEXT: game.now() + _wait("wait_send")}
 	for r in range(before + 1, rank() + 1):

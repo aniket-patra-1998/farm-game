@@ -370,9 +370,9 @@ func _fill_extras(o: Dictionary) -> void:
 		var pay := Game.object_payout(o)   # (what it pays, behind the i: owner, 4 Dec, fewer numbers on the sheet)
 		if pay != Vector2i.ZERO:
 			details.append(UiTheme.tidy(tr("SHEET_PAYS_LINE") % [UiTheme.number(pay.x), UiTheme.number(pay.y)]))
-		for line in [hud.feed.layout_line(o), hud.feed.boost_line(o)]:
-			if line != "":
-				details.append(line)
+		var bonus: String = hud.feed.bonus_line(o)
+		if bonus != "":
+			details.append(bonus)
 	BookPanel.set_more(_more, details)
 
 
