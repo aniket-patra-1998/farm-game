@@ -84,10 +84,7 @@ const LAMP_FOOT := 0.04
 const LAMP_PANE := 0.045
 const LAMP_PANE_TALL := 0.115
 const LAMP_CAP := 0.085
-const COURT_EDGE := 0.34       # a stone court leaves this much lawn inside the fence; its darker kerb's width
-const COURT_KERB := 0.035
-const COURT_STONE := Color("#ddd5c4")
-const COURT_KERB_STONE := Color("#b9b1a2")
+const COURT_EDGE := 0.34       # a top size's own ground leaves this much lawn inside the fence
 const OWN_EDGE_BITES := 14       # the soft edge of a yard's own ground: this many rounds along its sides
 const OWN_SPECKS := 22           # and this many specks of what lies on it (straw, pebbles, wet in the mud)
 const BUTTERFLIES := [[0.3, 0.3, 0.82, "#f2a03a"], [0.62, 0.42, 0.88, "#efe6ff"]]   # x, height, z (shares), colour
@@ -169,9 +166,6 @@ const RAIL := Color("#a07446")
 const GROUNDS := {"dirt": Color("#9a7a52"), "straw": Color("#d9bf6a"), "grass": Color("#79a845"),
 	"mud": Color("#6e5236")}
 
-## A top size's yard floor (owner, 5 Dec: the stone court looked bad; options sheet): "" the stone court,
-## "lawn" the farm's lawn carried in, "own" the animal's own ground (mud, straw, earth, grass) with a soft edge.
-static var court_look := ""
 
 ## (the description and the ground a building takes: BuildingSpec, which the farm uses without the builders)
 static func spec(id: String, level := 1) -> Dictionary:
@@ -1379,17 +1373,9 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 				ModelKit.cylinder(root, p + Vector3(0, LAMP_POST + LAMP_PANE_TALL, 0), LAMP_CAP, LAMP_CAP * 0.8, dark,
 					0.0, 4)
 		"court":
-			var edge := float(f.get("edge", COURT_EDGE))
-			if court_look == "lawn":
-				return
-			if court_look == "own":
-				_own_ground(root, fw, fd, edge, _yard_ground(ctx))
-				return
-			# A pale stone court with a darker kerb, a strip of lawn left round it inside the fence.
-			ModelKit.box(root, Vector3(edge - COURT_KERB, 0.012, edge - COURT_KERB), Vector3(fw - edge + COURT_KERB,
-				0.016, fd - edge + COURT_KERB), ModelKit.paint(COURT_KERB_STONE), false)
-			ModelKit.box(root, Vector3(edge, 0.012, edge), Vector3(fw - edge, 0.02, fd - edge),
-				ModelKit.paint(COURT_STONE), false)
+			# A top size's yard floor: the animal's own ground (mud, straw, earth, grass) with a soft edge and what
+			# lies on it, a strip of lawn left round it inside the fence (owner's pick B, 5 Dec: not a stone court).
+			_own_ground(root, fw, fd, float(f.get("edge", COURT_EDGE)), _yard_ground(ctx))
 		"feathers":
 			# A coop's feathers drifting down from under its roof now and then.
 			var up: float = ctx.get("top", hi.y)
