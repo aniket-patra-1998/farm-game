@@ -50,6 +50,10 @@ One feed per animal, used up. **One effect per feed** (kept simple):
 | Speed boost (the cycle finishes sooner) | -10% time | -5% | the current cycle |
 | Rare chance (rare baby, golden egg, twin, rare mystery young) | x1.5 | x1.2 | the current cycle |
 
+**Changed 5 Dec (owner): no effect to pick.** Every feeding is for more coins (the produce row); a Rich feed gives
+the same coins and the rare row besides; speed is gone (a feeding saved before keeps its cut for that cycle). The
+rest of this section is the first draft.
+
 The picker offers the three effects as the choice (Grain for a hen can be "produce", "speed" or "rare"): a Rich
 feed adds half again to the chosen effect. Effects of different animals do not stack on one animal: feeding again
 replaces the effect only if it is bigger. No penalty for not feeding: an unfed animal produces as it does today,

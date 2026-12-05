@@ -113,7 +113,7 @@ A farm is a base builder, so position should pay. One data-driven `Adjacency` ru
 
 ## Build order
 1. `FindsSystem` + data/finds.json + harvest hook; gophers as the first family (found, rarities, pop-up).
-1b. `Inputs`: feed types from harvests (data/feeds.json), tastes (data/animal_tastes.json), feeding a home and its effects (produce, speed, rare chance).
+1b. `Inputs`: feed types from harvests (data/feeds.json), tastes (data/animal_tastes.json), feeding a home for more coins, a Rich feed also for rarer finds (5 Dec: no effect to pick).
 2. `Requirements` checker + market checklist; Gopher Garden (needs 1 gopher; auto-upgrades).
 3. Move Queen Bees, birds, collectibles onto the same framework; beehive requires a queen found from flowers.
 3b. `Adjacency` (layout synergies) with the visible link glow and placement preview. DONE for orchards and animal homes (coins; `AdjacencySystem`, data/synergies.json). Still open: bloom gardens, same-crop plots, crafting beside crops, paths and decor, XP boosts, a tag shown on the farm outside placing.

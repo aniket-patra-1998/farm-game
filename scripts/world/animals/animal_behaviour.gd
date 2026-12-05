@@ -94,6 +94,14 @@ var stride_tiles := 0.0          ## the ground one cycle of its legs covers, in 
 var going := Vector2.ZERO        ## the way it is walking, in px (a direction; zero while it stays where it is)
 var showy := false               ## it shows off when tapped (a limited animal: its body says, Animal3D)
 var shakes := false              ## its coat has a shake of its own (a long coat: its body says), shown if one starts
+## Ready to be collected (FarmLife, BuildingFill; our own touch, owner 5 Dec): now and then it turns to you and
+## calls, so a ready animal is seen and heard on the farm, not only in its bubble.
+var ready := false
+var calling := false             ## it calls now: its body voices it once (Animal3D), if it is on screen
+## A young one's mother close by (FarmLife, BuildingFill; owner 5 Dec): it keeps to her side and, when she sets
+## off, goes after her.
+var mother: AnimalBehaviour
+var mother_from := Vector2.ZERO  ## her home spot from this one's, in px
 
 var _rng := RandomNumberGenerator.new()
 var _left := 0.0                 # seconds left in this state
@@ -115,6 +123,8 @@ var _farmer_again := 0.0        # seconds before it may turn to watch the farmer
 var _jump := 0.0                 # seconds left of the start it gives when tapped
 var _show := 0.0                 # seconds left of its showing off
 var _shake := 0.0                # seconds left of its coat's shake
+var _eat_hop := false            # its eating (eat) ends in a little hop
+var _follow_soon := false        # its mother has set off: its next choice is to go after her
 
 
 func _init(animal_rig: AnimalRig, seed_value: int, wander: Vector2) -> void:
@@ -148,7 +158,11 @@ func update(delta: float) -> void:
 		_walk(delta)
 	else:
 		going = Vector2.ZERO
+	_watch_mother()
 	if _left <= 0.0:
+		if _eat_hop:
+			_eat_hop = false
+			_jump = JUMP_TIME   # (fed: it lifts its head and gives a little happy hop)
 		_choose_next()
 	_ease_body(delta)
 	_idle_motions(delta)
@@ -158,10 +172,17 @@ func update(delta: float) -> void:
 ## The farmer walks by on its `side` (1 screen right, -1 left): one standing about, awake and not already
 ## looking turns to watch them a moment (AnimalRig.farmer), then carries on. Returns whether it did.
 func see_farmer(side: float) -> bool:
+	return notice(side, AnimalRig.farmer("look", 1.4))
+
+
+## Something near catches its eye (the farmer walking by, a neighbour tapped): one standing about, awake and not
+## already looking turns to it (`side`: 1 screen right, -1 left) for `seconds`, then carries on; not again for
+## AnimalRig.farmer `again`. Returns whether it did.
+func notice(side: float, seconds: float) -> bool:
 	if _farmer_again > 0.0 or noticed > 0.0 or state in [State.SLEEP, State.WALK, State.FROLIC, State.LOOK]:
 		return false
 	_farmer_again = AnimalRig.farmer("again", 9.0)
-	_enter(State.LOOK, AnimalRig.farmer("look", 1.4))
+	_enter(State.LOOK, seconds)
 	if side != 0.0:
 		facing = signf(side)   # (after: it turns to them even in the rain)
 	_look_to = 1.0
@@ -183,6 +204,13 @@ func poke() -> void:
 		_swish_left = SWISH_TIME
 
 
+## Fed (our own touch): it puts its head down to the feed and eats a moment, then gives a little happy hop.
+func eat() -> void:
+	noticed = 0.0
+	_enter(State.GRAZE, AnimalRig.life("eat_time", 2.5))
+	_eat_hop = true
+
+
 ## Its coat's shake starts now (it has one now and then on its own: `shakes`).
 func shake() -> void:
 	_shake = SHAKE_TIME
@@ -194,6 +222,7 @@ func time_left() -> float:
 
 
 func _choose_next() -> void:
+	calling = false
 	drinking = false
 	_to_shelter = false
 	_to_roost = false
@@ -243,6 +272,18 @@ func _choose_next() -> void:
 	if hungry and _rng.randf() < HUNGRY_SHARE:
 		_look_to = _rng.randf_range(0.2, 1.0)
 		_enter(State.LOOK)
+		return
+	# Ready to be collected: now and then it turns round to you and calls.
+	if ready and _rng.randf() < AnimalRig.life("ready_share", 0.2):
+		noticed = AnimalRig.life("call_look", 1.4)
+		_enter(State.LOOK, noticed)
+		_look_to = 1.0
+		calling = true
+		return
+	# A young one keeps close to its mother: it goes to her side now and then, and soon after she sets off.
+	if mother != null and (_follow_soon or _rng.randf() < AnimalRig.life("follow_share", 0.35)):
+		_follow_soon = false
+		_follow()
 		return
 	# Water near (a trough in its yard): now and then it walks up to it and drinks, its head down to the water.
 	if drink_at.is_finite() and _rng.randf() < DRINK_SHARE:
@@ -318,6 +359,31 @@ func _start_walk(frolic := false) -> void:
 	if absf(_target.x - offset.x) > 1.0:
 		facing = signf(_target.x - offset.x)
 	_enter(State.FROLIC if frolic else State.WALK)
+
+
+## A young one goes to its mother's side (a little to the left or right of her), as near as it may stray
+## (AnimalRig.life `follow_reach`, of its wander range): it never leaves its own ground to reach her.
+func _follow() -> void:
+	var side := 1.0 if _rng.randf() < 0.5 else -1.0
+	var to := mother_from + mother.offset + Vector2(side * range_px.x * AnimalRig.life("follow_beside", 0.4), 0)
+	var reach := AnimalRig.life("follow_reach", 1.5)
+	if _norm(to) > reach:
+		to *= reach / _norm(to)
+	_target = to
+	if absf(_target.x - offset.x) > 1.0:
+		facing = signf(_target.x - offset.x)
+	_enter(State.WALK)
+
+
+## Its mother has set off and it is standing about: it goes after her in a moment (AnimalRig.life
+## `follow_delay`), not at once, as a young one looks up first.
+func _watch_mother() -> void:
+	if mother == null or _follow_soon or noticed > 0.0 or night:
+		return
+	if (mother.state == State.WALK or mother.state == State.FROLIC) and state in [State.IDLE, State.GRAZE, State.LOOK]:
+		_follow_soon = true
+		_left = minf(_left, _rng.randf_range(AnimalRig.life("follow_delay_min", 0.4),
+			AnimalRig.life("follow_delay_max", 1.2)))
 
 
 ## Distance in units of the wander ellipse (1 = its edge).

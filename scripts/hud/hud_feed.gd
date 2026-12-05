@@ -3,13 +3,11 @@ extends RefCounted
 ## Feeding animals (FeedSystem): the feed card on an animal home or a loose animal, and the feed the Barn holds.
 ## Builds its content into the book panel; shared helpers (buttons, messages) are on `hud`.
 
-const EFFECT_NAMES := {"produce": "EFFECT_PRODUCE", "speed": "EFFECT_SPEED", "rare": "EFFECT_RARE"}
 const PROBLEM_TEXT := {
 	"NOT_AN_ANIMAL_HOME": "NOT_AN_ANIMAL_HOME", "IT_WON_T_EAT_THAT": "IT_WON_T_EAT_THAT",
 	"NOT_ENOUGH_FEED": "NOT_ENOUGH_FEED", "ALREADY_WELL_FED": "ALREADY_WELL_FED", "COLLECT_IT_FIRST": "COLLECT_IT_FIRST",
 }
 
-var last_effect := "produce"   # the effect the one-tap Feed gives (the last one picked by hand)
 var hud: FarmHud
 
 
@@ -18,7 +16,7 @@ func _init(owner: FarmHud) -> void:
 
 
 
-## How it is fed now, and what feeding it (with what, for which effect) would do.
+## How it is fed now, and what feeding it (with which feed) would do.
 func add_feed_card(content: VBoxContainer, o: Dictionary) -> void:
 	if not Game.feeds.is_feedable(o):
 		return
@@ -27,21 +25,14 @@ func add_feed_card(content: VBoxContainer, o: Dictionary) -> void:
 	card.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
 	card.add_child(BookPanel.text(tr("FEEDING_OUR_OWN_TOUCH"), UiTheme.BODY))
 	card.add_child(BookPanel.text(_status(o), UiTheme.HEADING))
-	# One tap (owner, 2 Dec: fewer taps): the best feed it likes, for the effect last picked; every hungry one at
-	# once with a farmhand; the full choice folded under "Choose".
+	# One tap (owner, 2 Dec: fewer taps): the best feed it likes; every hungry one at once with a farmhand; the
+	# other feeds folded under "Choose" (owner, 5 Dec: no effect to pick, a feeding is for more coins).
 	var best := Game.feeds.best_feed_for(o)
 	var quick := HFlowContainer.new()
 	quick.add_theme_constant_override("h_separation", int(UiTheme.size("hud_gap")))
 	if not best.is_empty() and Game.feeds.is_hungry(o):
-		var p := Game.feeds.power(last_effect, Game.feeds.grade(o, str(best["feed"])), bool(best["rich"]))
-		var feed_now := UiKit.primary(hud.panel_button(tr("FEED_NOW") % [Game.feeds.feed_name(str(best["feed"]),
-			bool(best["rich"])), tr(EFFECT_NAMES[last_effect]), roundi(p * 100.0)]))
+		var feed_now := UiKit.primary(_feed_button(o, uid, str(best["feed"]), bool(best["rich"])))
 		feed_now.name = "FeedNow"   # not-ui (a node's name)
-		feed_now.disabled = Game.feeds.problem(o, str(best["feed"]), last_effect, bool(best["rich"])) != ""
-		feed_now.pressed.connect(func() -> void:
-			Game.player.enqueue({"kind": "feed", "uid": uid, "feed": str(best["feed"]), "effect": last_effect,
-				"rich": bool(best["rich"])})
-			hud.close_panels())
 		quick.add_child(feed_now)
 	var hungry := Game.objects.filter(func(x: Dictionary) -> bool: return Game.feeds.is_hungry(x)).size()
 	if hungry > 1 and Game.farmhands > 0:
@@ -74,12 +65,9 @@ func add_feed_card(content: VBoxContainer, o: Dictionary) -> void:
 			var liking := tr("FAVOURITE") if Game.feeds.grade(o, f) >= 1.0 else tr("ACCEPTED")
 			card.add_child(BookPanel.text(tr("FEED_LINE") % [Game.feeds.feed_name(f, rich),
 				Game.feeds.count(f, rich), liking, Game.feeds.units_needed(o)], UiTheme.HEADING))
-			var row := HFlowContainer.new()
-			row.add_theme_constant_override("h_separation", int(UiTheme.size("hud_gap")))
-			row.add_theme_constant_override("v_separation", int(UiTheme.size("hud_gap")))
-			for effect: String in Game.feeds.effects():
-				row.add_child(_effect_button(o, uid, f, effect, rich))
-			card.add_child(row)
+			var b := _feed_button(o, uid, f, rich)
+			b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			card.add_child(b)
 	if not any:
 		card.add_child(BookPanel.text(tr("NO_FEED_THIS_ONE_LIKES_FARM_CROPS"), UiTheme.HEADING))
 		more.visible = true
@@ -90,19 +78,27 @@ func _status(o: Dictionary) -> String:
 	var fx := Game.feeds.effect_of(o)
 	if fx.is_empty():
 		return tr("HUNGRY_COLLECTS_LESS") % roundi(Balance.f("feeds.hunger_penalty") * 100.0)
-	return tr("FED_FOR_THIS_ROUND") % [tr(EFFECT_NAMES[str(fx["effect"])]), roundi(float(fx["power"]) * 100.0)]
+	return tr("FED_FOR_THIS_ROUND") % gains(fx)
 
 
-func _effect_button(o: Dictionary, uid: int, feed: String, effect: String, rich: bool) -> Button:
-	var p := Game.feeds.power(effect, Game.feeds.grade(o, feed), rich)
-	var b := hud.panel_button("%s +%d%%" % [tr(EFFECT_NAMES[effect]), roundi(p * 100.0)])
-	var why := Game.feeds.problem(o, feed, effect, rich)
+## What a feeding gives, in words: "coins +20%", and a Rich feed's "rarer finds +50%" after it.
+func gains(fx: Dictionary) -> String:
+	var out := tr("FEED_GIVES_COINS") % roundi(float(fx["power"]) * 100.0)
+	if float(fx.get("rare", 0.0)) > 0.0:
+		out += ", " + tr("FEED_GIVES_RARE") % roundi(float(fx["rare"]) * 100.0)
+	return out
+
+
+## Feed `feed` (Rich or not) to `o`: says the feed and what it gives; the farmer goes and does it.
+func _feed_button(o: Dictionary, uid: int, feed: String, rich: bool) -> Button:
+	var b := hud.panel_button(tr("FEED_NOW") % [Game.feeds.feed_name(feed, rich),
+		gains(Game.feeds.power(Game.feeds.grade(o, feed), rich))])
+	var why := Game.feeds.problem(o, feed, rich)
 	if why != "":
 		b.disabled = true
 		b.tooltip_text = tr(PROBLEM_TEXT.get(why, why))
 	b.pressed.connect(func() -> void:
-		last_effect = effect   # (the one-tap Feed uses it next time)
-		Game.player.enqueue({"kind": "feed", "uid": uid, "feed": feed, "effect": effect, "rich": rich})
+		Game.player.enqueue({"kind": "feed", "uid": uid, "feed": feed, "rich": rich})
 		hud.close_panels())
 	return b
 

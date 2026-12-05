@@ -5,6 +5,23 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Animals: the code-built ones gone, feeding without an effect to pick, touches of life (5 Dec, branch animal-life; owner)
+- Every animal is a file (147), so Animal3D's code-built animals went (~600 lines: quad, bird, turtle and bee builders,
+  their skinning and posing); a missing file shows a plain rounded stand-in that still moves (`_build_stand_in`,
+  docs/ASSETS.md's fallback). Test 347 extended.
+- Feeding (FeedSystem): no effect to pick; every feeding gives more coins (`produce_bonus` x taste), a Rich feed the
+  same coins and rarer finds (`rare_multiplier`); "faster" is gone (`speed_cut` only honours a feeding saved before).
+  The card: one Feed button per feed, saying what it gives (HudFeed.gains). Balance speed_bonus, rich_bonus and
+  feeds.json `effects` went. Tests 166 and 171 follow; 763 (the card).
+- Touches of life (AnimalBehaviour; data/animal_rigs.json `life`; looks and calls only): a ready animal now and then
+  turns to you and calls (Animal3D._call: on screen only, the farm at most once each `call_gap` s); a young one keeps
+  to its mother's side and goes after her when she sets off, never past its own ground (FarmLife._find_mothers at
+  large, BuildingFill._find_mothers in a yard); a tapped animal's neighbours glance round (FarmLife.glance_from); a
+  fed animal or yard eats, then hops (FarmGrid.object_fed -> Farm3D._fed). Tests 764-767.
+- Left out on purpose: hunger for animals at large (unfed is their usual state: a farm of restless animals is not
+  cozy; the yard's trough already shows it), a shared "grew up" moment (each way already says it; it would need a
+  new sound), renaming our feeds (a new name: the owner's pick).
+
 ## Crafting on a ladder, and the simulator mended (5 Dec, branch crafting-ladder on orders; owner)
 - Bakery 5 (2,500), Spa 10 (10,000), Winery 15 (25,000), Feed Mill 20 (40,000); stars at +3 / +8 / +15 levels for 2 /
   5 / 15 times the price (data/catalog/buildings.json). `RecipeDef.level`: a recipe opens at its crops' level, never

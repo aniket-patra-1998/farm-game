@@ -287,10 +287,8 @@ static func action_of(o: Dictionary) -> Dictionary:
 	var best := Game.feeds.best_feed_for(o)
 	if best.is_empty():
 		return {}
-	var effect := str(Game.feeds.effects()[0])
 	return {"words": TranslationServer.translate("BUBBLE_FEED"), "icon": "feed", "do": func() -> void:
-		Game.player.enqueue({"kind": "feed", "uid": uid, "feed": best["feed"], "effect": effect,
-			"rich": best["rich"]})}
+		Game.player.enqueue({"kind": "feed", "uid": uid, "feed": best["feed"], "rich": best["rich"]})}
 
 
 ## The repair of rusty vehicle `id` as a bubble's one thing to do (as action_of): it starts now, for coins.

@@ -232,7 +232,7 @@ func can_do(job: Dictionary) -> bool:
 			return game.nurture.can_feed(game.object_by_uid(int(job.get("uid", -1))))
 		"feed":
 			return game.feeds.can_feed(game.object_by_uid(int(job.get("uid", -1))), str(job.get("feed", "")),
-				str(job.get("effect", "")), bool(job.get("rich", false)))
+				bool(job.get("rich", false)))
 		"vehicle":
 			return game.items.has(str(job.get("item", ""))) and not game.vehicles.is_running(str(job["item"]))
 	return false
@@ -284,7 +284,7 @@ func _perform(job: Dictionary) -> Dictionary:
 		"nurture":
 			return game.nurture.feed(int(job["uid"]))
 		"feed":
-			return game.feeds.feed(int(job["uid"]), str(job["feed"]), str(job["effect"]), bool(job.get("rich", false)))
+			return game.feeds.feed(int(job["uid"]), str(job["feed"]), bool(job.get("rich", false)))
 		"vehicle":
 			# The vehicle sets off: it works each plot as it drives over it (VehicleWork), and the farmer goes on.
 			var run := game.vehicles.dispatch(str(job["item"]), int(job["row"]), int(job["col"]),
