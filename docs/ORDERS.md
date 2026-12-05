@@ -8,12 +8,13 @@ rank; the crate from level 6. The design and its research: the project doc `clau
 ## The parts
 - **Rules** (`OrderSystem`, `Game.orders`; data/orders.json, every number). The neighbours (data/social.json) ask
   for goods the farm makes now: crops unlocked (a common order only quick ones; never the first lesson's), the
-  produce of the animals and trees it keeps, from level 25 crafted goods and mastered crops. Amounts are visits of
+  produce of the animals and trees it keeps, crafted goods it can make (uncommon and rare orders: goods go to
+  orders first, owner 5 Dec), and for a legendary order a crafted good or a mastered crop. Amounts are visits of
   what the farm makes (a share of its plots for a crop, its givers for a produce), between `least` and `most`.
 - **The crate.** A started order takes its goods where the farm pays for them: FieldSystem.harvest (a requested
   crop goes in, unsold: "for Maple" floats instead of coins) and CollectSystem.collect (each animal or tree whose
   produce is needed gives its share, and those coins are not paid). Goods held (bushels, crafted goods) go in with
-  "Put in what I have". Fill the rest for gems (one a good).
+  "Put in what I have". Fill the rest for gems (each good at its worth, at least one: Game.gems_for_coins).
 - **Rarity** (the game's four, data/feedback.json): common, uncommon from 8, rare from 15, legendary from 25;
   chances by level in a line between table rows, raised by delivery rank; at most two rare and one legendary a
   week (rolls `order_rare`, `order_legendary`). Common and uncommon pay coins (their goods' worth, x1.25 to level

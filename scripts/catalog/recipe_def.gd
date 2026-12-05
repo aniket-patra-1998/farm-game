@@ -47,6 +47,35 @@ static func worth_of(catalog, id: String) -> int:
 	return int(d.data.get("sell_price", 0)) if d is CropDef else 0
 
 
+## The player level it opens at (owner, 5 Dec: crafting on a ladder, Hay Day's and Township's product levels; our
+## own touch): the level its ingredients can first be had (a crop's unlock level, a produce's earliest giver's),
+## never below its building's own. A recipe also waits for its building's star (`star`).
+func level(catalog) -> int:
+	if data.has("_level"):
+		return int(data["_level"])
+	var lv := 1
+	var b = catalog.get_def(building())
+	if b != null:
+		lv = maxi(lv, b.unlock_level)
+	for c: String in inputs():
+		lv = maxi(lv, _level_of(catalog, c))
+	data["_level"] = lv   # (worked out once: the catalog does not change while the game runs)
+	return lv
+
+
+## The level ingredient `id` can first be had: a crop's own; a produce's earliest giver's (1 for one nothing gives).
+static func _level_of(catalog, id: String) -> int:
+	var d = catalog.get_def(id)
+	if not d is IngredientDef:
+		return maxi(1, d.unlock_level) if d != null and d.unlock_level < Catalog.NEVER_IN_MARKET else 1
+	var best := Catalog.NEVER_IN_MARKET
+	for item_id: String in catalog.order:
+		var it = catalog.get_def(item_id)
+		if it != null and it.unlock_level < best and (d as IngredientDef).given_by(it.data):
+			best = it.unlock_level
+	return best if best < Catalog.NEVER_IN_MARKET else 1
+
+
 ## What everything that goes into it is worth.
 func worth(catalog) -> int:
 	var v := 0

@@ -365,7 +365,7 @@ Open:
   Gopher Garden and Dog House have four sizes today, and the Farmhouse grows in stages.
 - The plants' files (trees, crops, blooms) are still Godot scenes with shaders of their own, not glTF with the
   master shader; `tools/asset_lint` and the per-type import scripts docs/ASSETS.md names do not exist yet.
-- The balance bot (30 days, three visits a day, 2026-11-16) reaches level 25, where crafting unlocks, on day 25
+- (Before the crafting ladder of 5 Dec.) The balance bot (30 days, three visits a day, 2026-11-16) reaches level 25, where crafting unlocked, on day 25
   with about 670,000 coins, earning about 2,000 coins an hour by then. It does not buy or use crafting buildings,
   so the crafting numbers are checked by a table only: a craft gains 340 to 530 coins a slot-hour over its
   ingredients at every star. Teaching the bot to craft is open.

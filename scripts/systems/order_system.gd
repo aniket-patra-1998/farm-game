@@ -256,21 +256,30 @@ func _goods_for(rarity: String) -> Dictionary:
 ## produce of the animals and trees it keeps; a legendary one a crafted good it knows or a crop it has mastered.
 func _pool(rarity: String) -> Array:
 	if bool(data["rarities"][rarity].get("special", false)):
-		var special := []
-		for rid: String in game.crafting.goods:
-			special.append(rid)
-		for o: Dictionary in game.objects:
-			var rids := game.catalog.recipes_of(str(o["id"]))
-			for r: RecipeDef in rids:
-				if not special.has(r.id) and game.crafting.recipe_unlocked(o, r.id):
-					special.append(r.id)
+		var special := _crafted()
 		for id: String in game.goals.pick_candidates(CROPS):
 			if game.mastery.stars(id) >= 1:
 				special.append(id)
 		return special.filter(func(id: String) -> bool: return Release.has(id))
 	var crops: Array = game.goals.pick_candidates(QUICK_CROPS if rarity == "common" else CROPS).filter(
 		func(id: String) -> bool: return not bool(game.crops[id].get("starter", false)))   # (not the first lesson's)
-	return crops + _givers().keys()
+	var goods := _crafted() if bool(data["rarities"][rarity].get("goods", false)) else []
+	return crops + _givers().keys() + goods
+
+
+## The crafted goods the farm can make now (its buildings' recipes open at its level and star) or holds
+## (owner, 5 Dec: crafted goods go to orders first).
+func _crafted() -> Array:
+	var out := []
+	for rid: String in game.crafting.goods:
+		out.append(rid)
+	for o: Dictionary in game.objects:
+		if not game.crafting.is_crafting(o) or game.under_construction(o):
+			continue
+		for r: RecipeDef in game.crafting.recipes_of(str(o["id"])):
+			if not out.has(r.id) and not r.makes_feed() and game.crafting.recipe_unlocked(o, r.id):
+				out.append(r.id)
+	return out
 
 
 ## The produce the farm's animals and trees give, and how many give each: ingredient id -> givers.
@@ -540,8 +549,22 @@ func missing(k: int) -> int:
 	return n
 
 
+## Gems to fill order `k`'s crate: each missing good at its worth or what an order pays for it, the more
+## (Game.gems_for_coins), at least `gems_each`: gems never buy an order's coins for less than a gem is worth.
 func gems_to_fill(k: int) -> int:
-	return missing(k) * int(data["gems_each"])
+	var o := _order(k)
+	var gems := 0
+	for id: String in o.get("goods", {}):
+		var n := maxi(0, int(o["goods"][id]) - int(o["crate"].get(id, 0)))
+		if n > 0:
+			var each := maxi(unit_value(id), pays_for(id))
+			gems += n * game.gems_for_coins(each, int(data["gems_each"]))
+	return gems
+
+
+## The coins an order pays for one of `id` now (0 before orders open): the Farmers Market sells no cheaper.
+func pays_for(id: String) -> int:
+	return roundi(float(unit_value(id)) * _coins_share()) if open() else 0
 
 
 ## Fills order `k`'s crate for gems. Returns whether it did.

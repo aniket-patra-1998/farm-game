@@ -62,15 +62,16 @@ func test_12_a_home_grows_only_once_its_animals_are_mastered() -> void:
 
 func test_13_a_crafting_star_needs_its_level_even_with_gems() -> void:
 	var g := _farm()
-	g.xp = g.xp_for_level(25)
+	g.xp = g.xp_for_level(5)
 	g.coins = 5000000
 	g.gems = 500
-	_check(g.buy_and_place("bakery", 8, 8), "a Bakery at 25")
+	_check(g.buy_and_place("bakery", 8, 8), "a Bakery at 5")
 	var bakery := g.object_at(g.index_of(8, 8))
+	bakery.erase("construction")   # (built: its build time is BuildTimers')
 	var uid := int(bakery["uid"])
-	_check(not g.crafting.can_add_star(uid, true), "the 2-Star Bakery needs level 28: gems don't skip it")
-	g.xp = g.xp_for_level(28)
-	_check(g.crafting.can_add_star(uid, true), "at 28, gems do it")
+	_check(not g.crafting.can_add_star(uid, true), "the 2-Star Bakery needs level 8: gems don't skip it")
+	g.xp = g.xp_for_level(8)
+	_check(g.crafting.can_add_star(uid, true), "at 8, gems do it")
 	var xp := g.xp
 	_check(g.crafting.add_star(uid, true), "a second star")
 	_eq(g.xp - xp, LandSystem.size_xp(2), "and it pays XP")
