@@ -88,6 +88,8 @@ const COURT_EDGE := 0.34       # a stone court leaves this much lawn inside the 
 const COURT_KERB := 0.035
 const COURT_STONE := Color("#ddd5c4")
 const COURT_KERB_STONE := Color("#b9b1a2")
+const OWN_EDGE_BITES := 14       # the soft edge of a yard's own ground: this many rounds along its sides
+const OWN_SPECKS := 22           # and this many specks of what lies on it (straw, pebbles, wet in the mud)
 const BUTTERFLIES := [[0.3, 0.3, 0.82, "#f2a03a"], [0.62, 0.42, 0.88, "#efe6ff"]]   # x, height, z (shares), colour
 const MOBILE_TURN := 0.7       # how fast a nursery's mobile goes round at its biggest size (radians a second)
 const FEATHERS_AT := 0.85      # how far up to its top a coop's feathers drift from
@@ -166,6 +168,10 @@ const FENCE := Color("#f1ece0")
 const RAIL := Color("#a07446")
 const GROUNDS := {"dirt": Color("#9a7a52"), "straw": Color("#d9bf6a"), "grass": Color("#79a845"),
 	"mud": Color("#6e5236")}
+
+## A top size's yard floor (owner, 5 Dec: the stone court looked bad; options sheet): "" the stone court,
+## "lawn" the farm's lawn carried in, "own" the animal's own ground (mud, straw, earth, grass) with a soft edge.
+static var court_look := ""
 
 ## (the description and the ground a building takes: BuildingSpec, which the farm uses without the builders)
 static func spec(id: String, level := 1) -> Dictionary:
@@ -1373,8 +1379,13 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 				ModelKit.cylinder(root, p + Vector3(0, LAMP_POST + LAMP_PANE_TALL, 0), LAMP_CAP, LAMP_CAP * 0.8, dark,
 					0.0, 4)
 		"court":
-			# A pale stone court with a darker kerb, a strip of lawn left round it inside the fence.
 			var edge := float(f.get("edge", COURT_EDGE))
+			if court_look == "lawn":
+				return
+			if court_look == "own":
+				_own_ground(root, fw, fd, edge, _yard_ground(ctx))
+				return
+			# A pale stone court with a darker kerb, a strip of lawn left round it inside the fence.
 			ModelKit.box(root, Vector3(edge - COURT_KERB, 0.012, edge - COURT_KERB), Vector3(fw - edge + COURT_KERB,
 				0.016, fd - edge + COURT_KERB), ModelKit.paint(COURT_KERB_STONE), false)
 			ModelKit.box(root, Vector3(edge, 0.012, edge), Vector3(fw - edge, 0.02, fd - edge),
@@ -1988,3 +1999,47 @@ static func _rail(root: Node3D, a: Vector3, b: Vector3, y: float, mat: Material)
 	var lo := Vector3(minf(a.x, b.x) - 0.012, a.y + y, minf(a.z, b.z) - 0.012)
 	var hi := Vector3(maxf(a.x, b.x) + 0.012, a.y + y + 0.03, maxf(a.z, b.z) + 0.012)
 	ModelKit.box(root, lo, hi, mat)
+
+
+## The ground the yard of this size is laid in (its yard feature's `ground`: dirt, straw, grass or mud).
+static func _yard_ground(ctx: Dictionary) -> String:
+	for f: Dictionary in (ctx["spec"] as Dictionary).get("features", []):
+		if str(f.get("type", "")) == "yard":
+			return str(f.get("ground", "dirt"))
+	return "dirt"
+
+
+## A yard's own ground inside the fence, `edge` in from it: a soft-edged patch of the animal's ground (none for
+## grass: the lawn is its ground), with what lies on it: straw, pebbles in earth, wet hollows in mud.
+static func _own_ground(root: Node3D, fw: float, fd: float, edge: float, ground: String) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(ground) + int(fw * 100.0)
+	if ground != "grass":
+		var earth := ModelKit.surface(GROUNDS[ground], "plaster", 0.0)
+		ModelKit.box(root, Vector3(edge, 0.012, edge), Vector3(fw - edge, 0.018, fd - edge), earth, false)
+		for k in OWN_EDGE_BITES:   # rounds along the sides break the straight edge
+			var t := rng.randf()
+			var side := k % 4
+			var x := lerpf(edge, fw - edge, t) if side < 2 else (edge if side == 2 else fw - edge)
+			var z := (edge if side == 0 else fd - edge) if side < 2 else lerpf(edge, fd - edge, t)
+			ModelKit.cylinder(root, Vector3(x, 0.012, z), rng.randf_range(0.08, 0.16), 0.006, earth, -1.0, 10)
+	for k in OWN_SPECKS:
+		var at := Vector3(rng.randf_range(edge, fw - edge), 0.018, rng.randf_range(edge, fd - edge))
+		match ground:
+			"straw":
+				var wisp := ModelKit.box(root, Vector3(-0.05, 0, -0.008), Vector3(0.05, 0.008, 0.008),
+					ModelKit.paint(GROUNDS["straw"].lightened(0.25)), false)
+				wisp.position = at
+				wisp.rotation.y = rng.randf() * PI
+			"mud":
+				if k % 4 == 0:
+					ModelKit.cylinder(root, at, rng.randf_range(0.07, 0.14), 0.004,
+						ModelKit.paint(GROUNDS["mud"].darkened(0.3), 0.6), -1.0, 10)
+			"dirt":
+				if k % 2 == 0:
+					ModelKit.ball(root, at, rng.randf_range(0.012, 0.022), ModelKit.paint(Color("#a59c8c")),
+						Vector3(1.0, 0.6, 1.0))
+			_:
+				if k % 3 == 0:   # worn patches in the grass
+					ModelKit.cylinder(root, at - Vector3(0, 0.004, 0), rng.randf_range(0.06, 0.12), 0.004,
+						ModelKit.surface(GROUNDS["dirt"], "plaster", 0.0), -1.0, 10)

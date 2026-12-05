@@ -801,3 +801,36 @@ func test_709_the_gardens_levels_open_new_kinds_of_gopher() -> void:
 	_eq(seen.call(4000).size(), kinds.size(), "at the garden's biggest size every kind turns up")
 	_done(g)
 
+
+
+func test_744_snowflakes_drift_down_while_it_snows_and_a_tap_catches_one() -> void:
+	var g := _farm(true)
+	_eq(g.finds.drift_family("snow"), "snowflake", "snow has its own drifting finds: the snowflakes")
+	_eq(g.finds.drift_family("rain"), "", "(nothing drifts down in the rain)")
+	_check(g.finds.in_book("snowflake"), "they are in the collections book, though they have no home")
+	var every := g.finds.drift_every("snowflake")
+	_check(every.x > 0.0 and every.y >= every.x, "now and then, not all the time")
+	var cap := g.finds.drift_left("snowflake")
+	_check(cap > 0, "a day's worth may be caught")
+	var kind := g.finds.drift_next("snowflake")
+	_check(SnowflakeModel.IDS.has(str(kind["id"])), "the next is one of the five kinds")
+	var got := g.finds.catch_drift("snowflake", str(kind["id"]))
+	_eq(str(got["id"]), str(kind["id"]), "a tap catches it")
+	_eq(g.finds.total("snowflake"), 1, "into the collection")
+	_eq(g.finds.drift_left("snowflake"), cap - 1, "one of today's")
+	for k in cap:
+		g.finds.catch_drift("snowflake", "star_flake")
+	_eq(g.finds.drift_left("snowflake"), 0, "the day's are all caught")
+	_check(g.finds.drift_next("snowflake").is_empty(), "so no more drift down today")
+	_check(g.finds.catch_drift("snowflake", "star_flake").is_empty(), "and none more are caught")
+	var saved := {}
+	g.finds.save_to(saved)
+	g.finds.drifted = {}
+	g.finds.load_from(saved)
+	_eq(g.finds.drift_left("snowflake"), 0, "today's count is kept with the farm")
+	for id: String in SnowflakeModel.IDS:
+		var model := SnowflakeModel.build(id)
+		_check(model != null and model.get_child_count() > 0, "%s has a look of its own" % id)
+		model.free()
+	_check(SnowflakeModel.build("plain_gopher") == null, "(and only snowflakes are built as one)")
+	_done(g)
