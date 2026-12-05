@@ -28,6 +28,10 @@ ui() {   # seed: the interface audit (tools/ui_audit.gd, data/ui_targets.json)
 	echo "ui_seed$1: $verdict"
 	case "$verdict" in UI*) fail=1 ;; esac
 }
+# The rules sweep (tools/rules_sweep.gd): the owner's kind of check over every item; its findings are listed for
+# a person to weigh (design calls), not a failure.
+"$GODOT" --headless --path . res://tools/rules_sweep.tscn > "$OUT/rules_sweep.log" 2>&1
+grep -E "^SWEEP .*FINDING|^SWEEP done" "$OUT/rules_sweep.log"
 for s in 1 2; do
 	ui $s
 	run "first_hour_seed$s" --first-hour --seed=$s

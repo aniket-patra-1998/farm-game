@@ -362,3 +362,29 @@ func _built(g: GameState, id: String) -> Dictionary:
 				return b
 	_check(false, "%s finds room on the farm" % id)
 	return {}
+
+
+func test_747_no_prize_gives_what_the_release_leaves_out() -> void:
+	# The rules sweep (5 Dec): Mystery Boxes and Eggs, collections' trade-ins and the pass's month thing named
+	# items the first release does not have (a Garden Gnome, a Golden Chicken, a Gazebo) and gave them as they were.
+	var g := _farm()
+	Release.whole = false
+	var left_out := ""
+	for id: String in Game.item_order:
+		if not Release.has(id) and int(Game.items[id].get("cost", 0)) > 0 and not Game.items[id].has("gem_cost"):
+			left_out = id
+			break
+	_check(left_out != "", "(the release leaves some coin item out: %s)" % left_out)
+	_eq(g.mystery.released(["item", left_out]), ["coins", int(Game.items[left_out]["cost"])],
+		"a prize the release lacks becomes its price")
+	_eq(g.mystery.released(["coins", 50]), ["coins", 50], "(other prizes stay as they are)")
+	for k in 200:
+		var won := g.mystery._weighted_prize([["item", left_out, 90], ["coins", 10, 10]])
+		_check(won[0] == "coins", "a box or egg never draws what the release lacks")
+		if won[0] != "coins":
+			break
+	var coins := g.coins
+	g.mystery.give_prize(["item", left_out])
+	_eq(g.coins - coins, int(Game.items[left_out]["cost"]), "given, it pays its price instead")
+	Release.whole = true
+	_done(g)
