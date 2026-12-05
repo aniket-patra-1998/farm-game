@@ -45,7 +45,8 @@ tablets. Principle: first pure FarmVille, then our own touch, clearly marked.
 - A game moment's sound, buzz and float colour go through `Feedback` (data/feedback.json), never
   `Sound.play`/`Sound.buzz` directly; every sound has its row in art/sound/SOURCES.md (CC0 or made here).
 - Objects join and leave the farm only through `Game.add_object` / `remove_object` / `set_objects`; a change
-  in place says which: `Game.objects_updated(uid)`. New things arrive only through `BarnStorage.welcome`.
+  in place says which: `Game.objects_updated(uid)`. New things arrive only through
+  `Game.rewards.give(source, id)` (RewardRules): each source's gates, luck and cap are its row in data/rewards.json.
 - Every "can I?" about a building is a `BuildingSystem` `Verdict`; the UI asks, never repeats a rule.
 - A plot's row and column are `GameState.row_of`/`col_of`, `Game.on_farm(i)` whether it is on the farm.
 - Every new farm action is declared in `data/actions.json` for the helper that fits it (a test enforces it).

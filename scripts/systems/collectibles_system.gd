@@ -123,7 +123,7 @@ func trade_in(coll_id: String) -> bool:
 			owned[id] = int(owned[id]) - int(need[id])
 		game.add_coins(int(reward["coins"]))
 		game.add_xp(int(reward["xp"]))
-		var prize := game.mystery.give_prize(reward["prize"])
+		var prize := game.mystery.give_prize(reward["prize"], "collection")
 		coll_levels[coll_id] = int(coll_levels.get(coll_id, 0)) + 1
 		var first_item: Array = coll.get("items", [])
 		var gains := {"coins": int(reward["coins"]), "xp": int(reward["xp"])}

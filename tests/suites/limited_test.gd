@@ -375,16 +375,16 @@ func test_747_no_prize_gives_what_the_release_leaves_out() -> void:
 			left_out = id
 			break
 	_check(left_out != "", "(the release leaves some coin item out: %s)" % left_out)
-	_eq(g.mystery.released(["item", left_out]), ["coins", int(Game.items[left_out]["cost"])],
-		"a prize the release lacks becomes its price")
-	_eq(g.mystery.released(["coins", 50]), ["coins", 50], "(other prizes stay as they are)")
+	_check(not g.rewards.allowed(left_out, "mystery_box"), "a box may not give what the release lacks")
+	_eq(g.rewards.instead(left_out), ["coins", int(Game.items[left_out]["cost"])], "its price instead")
 	for k in 200:
-		var won := g.mystery._weighted_prize([["item", left_out, 90], ["coins", 10, 10]])
+		var won := g.mystery._weighted_prize([["item", left_out, 90], ["coins", 10, 10]], "mystery_box")
 		_check(won[0] == "coins", "a box or egg never draws what the release lacks")
 		if won[0] != "coins":
 			break
 	var coins := g.coins
-	g.mystery.give_prize(["item", left_out])
-	_eq(g.coins - coins, int(Game.items[left_out]["cost"]), "given, it pays its price instead")
+	g.mystery.give_prize(["item", left_out], "collection")
+	_eq(g.coins - coins, int(Game.items[left_out]["cost"]), "a trade-in's prize it lacks pays its price instead")
+	_eq(g.rewards.give("home_baby", left_out), "", "a home never gives one (skipped)")
 	Release.whole = true
 	_done(g)

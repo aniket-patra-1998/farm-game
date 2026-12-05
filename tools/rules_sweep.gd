@@ -336,15 +336,15 @@ func rewards_name_released_things() -> void:
 		for id: String in named:
 			if Release.has(id):
 				continue
-			if Game.mystery.released(["item", id]) != ["item", id]:
-				guarded += 1   # (named, but the prize layer pays its price instead: MysterySystem.released)
+			if not Game.rewards.allowed(id, "mystery_box"):
+				guarded += 1   # (named, but no source may give it: RewardRules' release gate)
 			else:
 				off.append(id)
 		if not off.is_empty():
 			_say("release", "data/%s gives %d things the release leaves out: %s" % [f, off.size(),
 				", ".join(off.slice(0, DOMINATED_SHOWN))])
 		elif guarded > 0:
-			print("SWEEP release: data/%s names %d things the release leaves out; each is paid as its price" % [f, guarded])
+			print("SWEEP release: data/%s names %d things the release leaves out; the rules keep them out" % [f, guarded])
 	_ok("release", "%d data files' prizes against the release" % files)
 
 

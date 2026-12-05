@@ -675,7 +675,7 @@ func give(reward: Dictionary) -> void:
 				"words": tr("MOMENT_REBUILT_SAYS"), "gains": {"xp": int(reward.get("xp", 0))}})
 			continue   # (the old Tractor rebuilt where it stands, not a second one in the Barn)
 		if reward.has(f):
-			game.storage.welcome(str(reward[f]), {"ready": true} if reward.get("ready", false) else {})
+			game.rewards.give("goal", str(reward[f]), {"ready": true} if reward.get("ready", false) else {})
 	var parts: Variant = reward.get("parts", {})
 	if typeof(parts) == TYPE_DICTIONARY:
 		for m: String in parts:

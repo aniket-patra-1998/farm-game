@@ -424,7 +424,7 @@ func _give(prize: Array) -> String:
 			p[1] = int(p[1]) + Balance.i("ads.coins_per_level") * game.level()
 		"xp":
 			p[1] = int(p[1]) + Balance.i("ads.xp_per_level") * game.level()
-	return game.mystery.give_prize(p)
+	return game.mystery.give_prize(p, "goal")
 
 
 func _done(kind: String, words: String) -> void:

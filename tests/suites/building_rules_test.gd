@@ -315,3 +315,44 @@ func test_665_the_mailbox_stays_and_a_lost_one_comes_back() -> void:
 	var back := g.objects.filter(func(o: Dictionary) -> bool: return str(o["id"]) == GameState.MAILBOX)
 	_eq(back.size(), 1, "one mailbox, at its spot")
 	_done(g)
+
+
+func test_748_every_reward_comes_through_the_one_door_and_its_rules() -> void:
+	# Owner, 5 Dec: "a global system and rules will be a lot cleaner": RewardRules (data/rewards.json) is the one
+	# door every thing given to the player passes, and its table holds every source's rules.
+	var offenders: Array[String] = []
+	var used := {}
+	var call := RegEx.create_from_string("rewards\\.(give|allowed|luck|cap|rule)\\(\"([a-z_]+)\"")
+	var call_id_first := RegEx.create_from_string("rewards\\.allowed\\([^,]+, \"([a-z_]+)\"\\)")
+	for path in _gd_files("res://scripts") + _gd_files("res://autoload"):
+		var code := FileAccess.get_file_as_string(path)
+		if code.contains("storage.welcome(") and not path.ends_with("reward_rules.gd"):
+			offenders.append(path)
+		for m in call.search_all(code):
+			used[m.get_string(2)] = path
+		for m in call_id_first.search_all(code):
+			used[m.get_string(1)] = path
+	_eq(offenders, [] as Array[String], "nothing hands a thing over but RewardRules.give")
+	var g := _farm()
+	for source: String in used:
+		_check(g.rewards.sources.has(source), "%s (asked in %s) is a row of data/rewards.json" % [source, used[source]])
+	for source: String in g.rewards.sources:
+		var row: Dictionary = g.rewards.sources[source]
+		for gate: String in row.get("gates", []):
+			_check(gate in RewardRules.GATES, "%s's gate %s is one the rules know" % [source, gate])
+		_check(str(row.get("else", "skip")) in RewardRules.ELSE, "%s's else is skip or price" % source)
+		if row.has("cap"):
+			_check(g.rewards.cap(source) > 0, "%s's cap %s is a Balance number" % [source, row["cap"]])
+	# The gates, each once: a stray is an unlocked coin animal of this release; a home never gives one left out.
+	g.xp = 0
+	var locked := ""
+	for id: String in g.item_order:
+		var it: Dictionary = g.items[id]
+		var at := int(it.get("unlock_level", 1))
+		if it["kind"] == "animal" and not it.has("gem_cost") and not it.get("limited", false) and at > 1 and at < 99:
+			locked = id
+			break
+	_check(locked != "" and not g.rewards.allowed(locked, "stray"), "a locked animal never wanders in (%s)" % locked)
+	_check(not g.rewards.allowed("galaxy_cow", "stray") or not g.items.has("galaxy_cow"), "nor a limited one")
+	_check(g.rewards.allowed(locked, "home_baby"), "(a home's own baby is not held to the level)")
+	_done(g)

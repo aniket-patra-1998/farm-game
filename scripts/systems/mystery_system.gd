@@ -8,6 +8,7 @@ extends GameSystem
 const RARE_SHARES: Array[float] = [0.3, 0.12, 0.04]
 
 const RARE_EGG := "rare"           # not-ui (the Rare Mystery Egg's key among data/mystery_eggs.json's colours)
+const THINGS := ["chicken", "item"]   # not-ui: the prizes that are a thing to place (RewardRules gives them)
 
 var mystery_eggs := {}             # egg colour -> count
 var egg_fates := {}                # egg colour -> the limited animals waiting in eggs of it (item ids, oldest first)
@@ -94,7 +95,7 @@ func open_mystery_egg(colour: String) -> String:
 	if int(mystery_eggs.get(colour, 0)) <= 0:
 		return ""
 	mystery_eggs[colour] = int(mystery_eggs[colour]) - 1
-	var won := _weighted_prize(egg_data["colours"][colour]["prizes"])
+	var won := _weighted_prize(egg_data["colours"][colour]["prizes"], "mystery_egg")
 	last_rarity = rarity_of_prize(egg_data["colours"][colour]["prizes"], won)
 	var waiting: Array = egg_fates.get(colour, [])
 	if not waiting.is_empty():
@@ -102,7 +103,7 @@ func open_mystery_egg(colour: String) -> String:
 		last_rarity = "legendary"   # not-ui
 		if waiting.is_empty():
 			egg_fates.erase(colour)
-	var text := give_prize(won)
+	var text := give_prize(won, "mystery_egg")
 	game.record("open_egg", colour)
 	game.message.emit("%s: %s" % [egg_data["colours"][colour]["name"], text])
 	game.inventory_changed.emit()
@@ -110,8 +111,10 @@ func open_mystery_egg(colour: String) -> String:
 	return text
 
 
-func give_prize(prize: Array) -> String:
-	prize = released(prize)
+func give_prize(prize: Array, source: String) -> String:
+	if str(prize[0]) in THINGS and not game.rewards.allowed(str(prize[1]), source) \
+			and str(game.rewards.rule(source).get("else", "")) == "price":
+		prize = game.rewards.instead(str(prize[1]))   # (a thing its source may not give: its price instead)
 	var kind: String = prize[0]
 	match kind:
 		"coins":
@@ -122,7 +125,9 @@ func give_prize(prize: Array) -> String:
 			game.add_gems(int(prize[1]))
 		"chicken", "item":
 			# (a prize to place arrives as every new thing does: the Barn, or the inbox when it is full)
-			var went := game.storage.welcome(str(prize[1]))
+			var went := game.rewards.give(source, str(prize[1]))
+			if went == "":
+				return ""
 			return tr("PRIZE_IN_BARN" if went == BarnStorage.BARN else "PRIZE_IN_INBOX") % game.item_data(prize[1])["name"]
 		"materials":
 			var got: Array[String] = []
@@ -195,25 +200,15 @@ static func rarity_of_prize(prizes: Array, prize: Array) -> String:
 
 
 ## Picks one prize from a weighted list: [kind, amount or item, weight].
-func _weighted_prize(prizes: Array) -> Array:
-	# (only what the release has: a box or an egg never holds what the game does not sell; rules sweep, 5 Dec)
-	var real := prizes.filter(func(p: Array) -> bool: return released(p) == p)
+func _weighted_prize(prizes: Array, source: String) -> Array:
+	# (only what the source may give: a box or an egg never holds what the game does not sell; RewardRules)
+	var real := prizes.filter(func(p: Array) -> bool:
+		return not (str(p[0]) in THINGS) or game.rewards.allowed(str(p[1]), source))
 	if real.is_empty():
 		real = prizes
 	var k := RollSystem.weighted_index(game.rng, real.map(func(p: Array) -> int: return int(p[2])))
 	return real[k] if k >= 0 else real[-1]
 
-
-## A prize as the release can give it: a thing to place that the release leaves out (docs/V1.md) becomes its price
-## instead (gems for a gem item, coins for a coin one), so no prize, collection or egg hands out what the game does
-## not have (the rules sweep's side-door check, 5 Dec).
-func released(prize: Array) -> Array:
-	if prize.size() < 2 or not (str(prize[0]) in ["chicken", "item"]) or Release.has(str(prize[1])):
-		return prize
-	var it := game.item_data(str(prize[1]))
-	if int(it.get("gem_cost", 0)) > 0:
-		return ["gems", int(it["gem_cost"])]
-	return ["coins", maxi(int(it.get("cost", 0)), 1)]
 
 
 ## FarmVille's Mystery Box: bought with premium currency, opens into one random prize.
@@ -232,9 +227,9 @@ func gift_box() -> String:
 
 
 func _open_box() -> String:
-	var won := _weighted_prize(box_data["prizes"])
+	var won := _weighted_prize(box_data["prizes"], "mystery_box")
 	last_rarity = rarity_of_prize(box_data["prizes"], won)
-	var text := give_prize(won)
+	var text := give_prize(won, "mystery_box")
 	game.record("open_box", "mystery_box")
 	game.message.emit(tr("MYSTERY_BOX_2") % text)
 	game.inventory_changed.emit()

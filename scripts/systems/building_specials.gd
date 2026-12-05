@@ -76,7 +76,9 @@ func _welcome_baby(b: Dictionary, baby: String) -> void:
 	var limited := game.limited.born_at(b)
 	if limited != "":
 		baby = limited
-	var went := game.storage.welcome(baby)
+	var went := game.rewards.give("home_baby", baby)
+	if went == "":
+		return   # (a baby its home may not give: none this time)
 	game.message.emit(game.storage.welcome_words("A_WAS_BORN", baby, went))
 	_born(b, baby)
 

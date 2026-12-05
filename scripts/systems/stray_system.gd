@@ -55,7 +55,7 @@ func check_strays() -> void:
 			game.remove_object(o)
 			changed = int(o["uid"])
 	if t >= next_stray_at and not _has_stray():
-		if this_week() < Balance.i("strays.week_most") and _spawn_stray():
+		if this_week() < game.rewards.cap("stray") and _spawn_stray():
 			arrived.append(t)
 			changed = int(game.objects[-1]["uid"])   # (the stray just added: add_object puts it last)
 		next_stray_at = t + game.rng.randi_range(Balance.i("strays.stray_min_gap"), Balance.i("strays.stray_max_gap"))
@@ -86,9 +86,11 @@ func _spawn_stray() -> bool:
 	var weights: Array[float] = []
 	for id in game.item_order:
 		var it: Dictionary = game.items[id]
-		if it["kind"] != "animal" or not Release.has(id):
+		if it["kind"] != "animal":
 			continue
 		var w := 0.0
+		if (it.get("stray_only", false) or it.get("lost", false)) and not game.rewards.allowed(id, "stray_rare"):
+			continue
 		if it.get("stray_only", false):
 			# FarmVille's lonely bull, wandering stallion, ram and boar: only once you have their home.
 			if _owns(str(it.get("home", ""))):
@@ -96,10 +98,9 @@ func _spawn_stray() -> bool:
 		elif it.get("lost", false):
 			# FarmVille's lost animals (Pink Cow, Black Sheep, Ugly Duckling...): never sold, only adopted.
 			w = Balance.f("strays.lost_weight")
-		elif it.get("limited", false) or it.has("gem_cost"):
-			continue   # (owner, 4 Dec: a limited-time or gem animal never wanders in; only coin animals do)
-		elif int(it["unlock_level"]) <= game.level():
-			# Only an animal the player has unlocked, at coin price; one he keeps already comes more often.
+		elif game.rewards.allowed(id, "stray"):
+			# Only an animal the player has unlocked, at coin price (owner, 4 Dec: never a limited or gem one;
+			# RewardRules' "stray" gates); one he keeps already comes more often.
 			w = 1.0 / maxf(1.0, float(it["cost"]) / 100.0) * (OWNED_WEIGHT if _owns(id) else 1.0)
 		if w > 0.0:
 			choices.append(id)
