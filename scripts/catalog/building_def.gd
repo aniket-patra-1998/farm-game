@@ -178,8 +178,12 @@ func grows_young() -> bool:
 	return str(data.get("special", "")) == "nursery"
 
 
-## Whether item item_kind/item_id can move in.
+## Whether item item_kind/item_id can move in. A bred animal moves in where its kind does (a bred lamb where the
+## sheep or ram it grows into does: BreedId.home_kind_of), and takes a space even where its kind lives free.
 func accepts(item_id: String, item_kind: String) -> bool:
+	if BreedId.is_bred(item_id):
+		var kind := BreedId.home_kind_of(item_id)
+		return holds().has(kind) or one_each().has(kind)
 	if holds().has(item_id) or one_each().has(item_id):
 		return true
 	return str(data.get("holds_kind", "")) != "" and str(data["holds_kind"]) == item_kind

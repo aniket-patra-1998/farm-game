@@ -43,6 +43,8 @@ static var _loading := {}    # paths asked of the loader's threads (preload_file
 ## Item `id`'s entry ({"model": path, "budget": kind...}), or {} when it is drawn by its stand-in.
 static func entry(id: String) -> Dictionary:
 	_load()
+	if BreedId.is_bred(id):   # (a bred animal is drawn from its kind's file, wearing its coat: CoatLook)
+		id = BreedId.kind_of(id)
 	if _extra.has(id):
 		return _extra[id]
 	return (_data.get("assets", {}) as Dictionary).get(id, {})

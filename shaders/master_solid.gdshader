@@ -26,6 +26,8 @@ global uniform float wind;
 uniform int touch = 0;
 uniform vec3 touch_colour = vec3(0.0);   // the coat's own colour (what a star fades into), as the file's colours are
 #include "res://shaders/coat_touch.gdshaderinc"
+// A breeding animal's coat (CoatLook): off for everything else, which then pays one comparison.
+#include "res://shaders/coat_pattern.gdshaderinc"
 
 varying float height;
 varying vec3 local_pos;
@@ -67,7 +69,7 @@ void fragment() {
 		METALLIC = style_k == 5 ? 0.3 : 0.0;
 		SPECULAR = style_k == 5 ? 0.35 : 0.08;
 	} else {
-		vec3 base = albedo * COLOR.rgb;
+		vec3 base = albedo * coat_dress(COLOR.rgb, UV, UV2);
 		if (use_texture) {
 			base *= texture(albedo_texture, UV).rgb;
 		}

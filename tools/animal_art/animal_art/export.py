@@ -34,7 +34,7 @@ from .build import lightest
 from .motion import deform, pose
 from .geometry import hx
 from .paint import coat_colours
-from .registry import LIMITED, MADE
+from .registry import COATED, LIMITED, MADE, row_of
 from .rig import rig_of
 
 WALK_FRAMES = 8          # (the game blends between neighbours; more frames add size, not smoothness)
@@ -128,20 +128,23 @@ def export(name, path):
     Gi = np.linalg.inv(G); there = lambda M: G @ M @ Gi
     stands = place(V0[src])   # (the box of the animal as it stands: the game's taps and sizes are measured by it)
     targets = []
-    uv = uv2 = None
+    uv = uv2 = coat = None
     row = LIMITED.get(name)
     if row is not None and row.get("touch"):
         uv, uv2 = _touch_points(a, row, src, np.array(raw))
         if row["touch"] == "shake":
             for mname, V in _shake_moves(a, V0).items():
                 targets.append((mname, place(V[src]) - place(V0[src]), None))
+    elif name in COATED:
+        uv, uv2 = _coat_points(a, row_of(name), src, np.array(raw))
+        coat = coat_record(name, uv, uv2)
     colours = np.c_[np.clip(np.array(vcol, np.float32), 0, 1), np.ones(len(vcol), np.float32)]
     rigging = dict(bones=bones[src], follow=follow[src], rest=[_flat(there(R)) for R in rest],
                    moves={m: {str(k): _flat(G @ D @ Gi) for k, D in c.items()} for m, c in changes},
                    box=[[round(float(v), 6) for v in stands.min(0)], [round(float(v), 6) for v in stands.max(0)]])
     _write(path, name, pos, nor, colours, idx.reshape(-1), targets, uv=uv, uv2=uv2, rigging=rigging)
     return dict(name=name, vertices=len(pos), triangles=len(T), targets=[m for m, _c in changes] + [t[0] for t in targets],
-                bones=len(rest), scale=scale, nose=_sleeping_nose(rig, place))
+                bones=len(rest), scale=scale, nose=_sleeping_nose(rig, place), coat=coat)
 
 
 def _flat(M):
@@ -182,6 +185,65 @@ def _touch_points(a, row, src, raw):
         own = P[:, 1] / max(top, 1e-6)
     return (np.stack([along, mark.astype(float)], 1).astype(np.float32),
             np.stack([_head_of(a)[src], own], 1).astype(np.float32))
+
+
+COAT_PARTS = dict(none=0, second=1, patterned=2, plain=3)   # (the shader's parts: coat_pattern.gdshaderinc;
+# patterned and plain are next to each other: a triangle with points of both reads as one or the other, never another)
+COAT_LOW = 0.95          # a coat point this far below the spine (of the body's height) is a leg: recoloured, no pattern
+
+
+def _coat_points(a, row, src, raw):
+    """Where each point is on a breeding animal's coat, carried in the file's two UV sets for the game's shader
+    (shaders/coat_pattern.gdshaderinc), which draws any pattern and colour on it from the same file. Lengths are in
+    the animal's heights, so a mark is the same size on every animal of a size.
+    UV.x: how far behind the middle of the coat (negative towards the nose). UV.y: which part the point is
+    (COAT_PARTS: the coat the pattern is drawn on; the second trait's part, a horse's mane, tail and points; coat that
+    takes the colour but no pattern, the head and legs; or none of it), plus 0..0.98 how far round the body from the
+    top line (0) to the belly (0.98), the same on both sides. UV2.x: how far round from the middle of the flank
+    (negative towards the back), so a mark on one flank is mirrored on the other. UV2.y: how high up (0..1).
+    Each point is one colour (a point on a colour border is one point per colour), so a part never blends into
+    another, and the seam where the two sides meet is under the belly."""
+    P = a["V"][src]; tall = max(float(P[:, 1].max()), 1e-6)
+    body = a["shapes"][0]
+    spine = float(body["c"][1]) if body["kind"] == "ell" else float((body["a"][1] + body["b"][1]) / 2)
+    deep = float(body["r"][1]) if body["kind"] == "ell" else float(body["ra"])
+    near = lambda cols: np.any([_shade_of(raw, np.array(c, float)) for c in cols], axis=0)
+    coat = near(list(coat_colours(row)) + ([hx(row["wing"])] if row.get("wing") else []))
+    second = near([hx(row["points"])]) if row.get("points") else np.zeros(len(P), bool)
+    bare = (_head_of(a)[src] > 0.5) | (P[:, 1] < spine - COAT_LOW * deep)
+    part = np.where(coat, np.where(bare, COAT_PARTS["plain"], COAT_PARTS["patterned"]),
+                    np.where(second, COAT_PARTS["second"], COAT_PARTS["none"]))
+    along = (P[:, 2].max() - P[:, 2]) / tall
+    body_pts = along[part == COAT_PARTS["patterned"]]
+    middle = float(body_pts.min() + body_pts.max()) / 2 if len(body_pts) else float(along.mean())
+    turn = np.arctan2(np.abs(P[:, 0]), P[:, 1] - spine)          # 0 on the top line, pi under the belly
+    return (np.stack([along - middle, part + 0.98 * turn / math.pi], 1).astype(np.float32),
+            np.stack([(turn - math.pi / 2) * deep / tall, P[:, 1] / tall], 1).astype(np.float32))
+
+
+COAT_SHADES = (0.6, 1.15)  # a colour this many times a coat colour is a shade of it (a sheep's under-wool): coat too
+
+
+def _shade_of(raw, col):
+    """Which points' colours are the colour `col` or a shade of it (COAT_SHADES)."""
+    k = raw @ col / max(float(col @ col), 1e-9)
+    return (np.abs(raw - k[:, None] * col[None, :]).max(axis=1) < 0.02) & (k > COAT_SHADES[0]) & (k < COAT_SHADES[1])
+
+
+def coat_record(name, uv, uv2):
+    """What the game needs to know of a breeding animal's file to put a coat on it (data/animal_coats.json, CoatLook):
+    the colours it was painted in, as its points carry them (with VIVID), which a coat is tinted from; and how big
+    its coat is (`scale`: the body's length and the flank's height together, in its heights), so a mark is the same
+    share of every family's body."""
+    row = row_of(name)
+    hexed = lambda h: "#" + "".join("%02x" % int(round(v * 255)) for v in _vivid(np.array(hx(h))))
+    body = np.floor(uv[:, 1]) == COAT_PARTS["patterned"]
+    long = float(np.ptp(uv[body, 0])) if body.any() else 1.0
+    flank = float(np.abs(uv2[body, 0]).max()) if body.any() else 1.0
+    out = {"coat": hexed(row["coat"]), "scale": round(math.sqrt(long * flank), 4)}
+    if row.get("points"):
+        out["second"] = hexed(row["points"])
+    return out
 
 
 SHAKE = dict(turn=0.2, locks=0.22, late=1.1, waves=7.5)   # a coat's shake: radians, the locks' extra and delay, waves along it

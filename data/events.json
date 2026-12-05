@@ -31,6 +31,7 @@
     "perfect_bunch": [{"stat": "perfect_bunches"}],
     "master": [{"stat": "mastery_stars"}],
     "raise": [{"stat": "babies_raised"}],
+    "breed": [],
     "grow_up": [{"stat": "young_raised"}],
     "adopt": [{"stat": "strays_adopted"}],
     "help": [{"stat": "neighbours_helped"}],

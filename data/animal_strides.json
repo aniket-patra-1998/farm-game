@@ -66,7 +66,7 @@
       "stride": 0.1468936401990152
     },
     "boar": {
-      "file": "58cd2366ded2f7c8",
+      "file": "189c38a3b2f27ae8",
       "stride": 0.23236902610909554
     },
     "boer_goat": {
@@ -126,7 +126,7 @@
       "stride": 0.4129772945757835
     },
     "chicken": {
-      "file": "34a8ef1035890f78",
+      "file": "fadaa20545b17b4e",
       "stride": 0.11996765050195879
     },
     "cloud_lamb": {
@@ -202,7 +202,7 @@
       "stride": 0.11996765050195879
     },
     "foal": {
-      "file": "6d09e84ba05daed1",
+      "file": "c1d96740dd5ac197",
       "stride": 0.36800841410313884
     },
     "galaxy_alpaca": {
@@ -322,7 +322,7 @@
       "stride": 0.30983954427703736
     },
     "horse": {
-      "file": "6c2ea18799c006f4",
+      "file": "a35dfb6d0f1f56ea",
       "stride": 0.44420878252675455
     },
     "indie_dog": {
@@ -342,7 +342,7 @@
       "stride": 0.1928889823536719
     },
     "lamb": {
-      "file": "5d670ba510df839a",
+      "file": "3490aa2ed14bfa71",
       "stride": 0.20548730127273068
     },
     "lavender_goat": {
@@ -410,11 +410,11 @@
       "stride": 0.24075535156073108
     },
     "pig": {
-      "file": "3bbf593fb1dc6d36",
+      "file": "b87c19debecdef4d",
       "stride": 0.19478877225229818
     },
     "piglet": {
-      "file": "773eff05b6bb689c",
+      "file": "17d8489dfedeb2db",
       "stride": 0.14529817046657686
     },
     "pink_calf": {
@@ -478,7 +478,7 @@
       "stride": 0.27513234846053586
     },
     "ram": {
-      "file": "1f3073c843c5f3af",
+      "file": "11c220ce0626ce7b",
       "stride": 0.2742757720331992
     },
     "red_calf": {
@@ -506,7 +506,7 @@
       "stride": 0.22142390089650307
     },
     "sheep": {
-      "file": "87108787e3be59b0",
+      "file": "b65af7c6b9094cc2",
       "stride": 0.27513234846053586
     },
     "shorn_lamb": {
@@ -534,7 +534,7 @@
       "stride": 0.2050177224220768
     },
     "stallion": {
-      "file": "b187f8e0514f95c1",
+      "file": "d3e24d70d3b233f8",
       "stride": 0.4129772945757835
     },
     "storm_goose": {

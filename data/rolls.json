@@ -184,6 +184,10 @@
     "limited_rare_find": {
       "vip": false,
       "what": "a rare find at a home is one of the limited animals living there (the owner's 5%)"
+    },
+    "breed_surprise": {
+      "vip": false,
+      "what": "a bred young's coat a colour of its line neither parent has (BreedingSystem; data/breeding.json surprise)"
     }
   }
 }

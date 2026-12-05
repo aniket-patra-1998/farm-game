@@ -12,7 +12,8 @@
     "ribbons": true,
     "goals": true,
     "next_ready": false,
-    "limited": true
+    "limited": true,
+    "breeding": true
   },
   "balance": {},
   "items": [

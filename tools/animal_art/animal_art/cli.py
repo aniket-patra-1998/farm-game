@@ -11,6 +11,23 @@ import sys
 from .registry import GAME, MADE, PARKED
 
 
+def _record_coats(path, coats):
+    """Keeps data/animal_coats.json (what the game needs to put a coat on each breeding animal's file: the colours
+    it was painted in and its coat's size; export.coat_record) in step with the files just made."""
+    import json
+    import os
+    doc = "what the game needs to put a coat on each breeding animal's file (CoatLook): the colours it is painted " \
+        "in, as its points carry them, which a coat is tinted from, and its coat's size in its heights (scale; " \
+        "written by tools/animal_art's export with each file: export.coat_record)"
+    old = {}
+    if os.path.exists(path):
+        with open(path) as f:
+            old = json.load(f).get("files", {})
+    old.update(coats)
+    with open(path, "w") as f:
+        f.write(json.dumps({"_doc": doc, "files": dict(sorted(old.items()))}, indent=1) + "\n")
+
+
 def _record_noses(path, noses):
     """Keeps data/animal_sleep.json (where each animal's nose is when it sleeps: the game's "z z z" rises from
     there) in step with the files just made: those animals' rows are replaced, the others' kept."""
@@ -68,6 +85,7 @@ def main(argv=None):
         from .export import export
         from .registry import LIMITED
         noses = {}
+        coats = {}
         for n in names:
             # (a limited animal's file goes to the folder beside: those files can be left out of the app and
             # brought when first needed, docs/PACKS.md)
@@ -76,7 +94,10 @@ def main(argv=None):
             print(made)
             if made.get("nose"):
                 noses[n.replace(" ", "_")] = made["nose"]
+            if made.get("coat"):
+                coats[n.replace(" ", "_")] = made["coat"]
         _record_noses(os.path.join(out, "..", "..", "..", "data", "animal_sleep.json"), noses)
+        _record_coats(os.path.join(out, "..", "..", "..", "data", "animal_coats.json"), coats)
         # Every game animal exported: the files are what the builder makes now. Record it, and the pictures'
         # fingerprints (tools/make_art_versions.py; CI fails when the builder changes without a new export).
         game = {g for row in GAME.values() for g in row}

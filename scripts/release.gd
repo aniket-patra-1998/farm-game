@@ -20,6 +20,8 @@ static func has(id: String) -> bool:
 		return true
 	if _items.has(id) or not (Game.items.has(id) or Game.crops.has(id)):
 		return true
+	if BreedId.is_bred(id):   # (a bred animal comes with breeding, on its kind)
+		return on("breeding") and has(BreedId.kind_of(id))
 	# A limited variety comes with its feature, on the plain kind it is a variety of (owner, 20 Nov: "I don't see
 	# the limited banner and animals"; they were listed nowhere, so the release had none).
 	return on("limited") and Game.limited.is_limited(id) and _plain_in(id)
