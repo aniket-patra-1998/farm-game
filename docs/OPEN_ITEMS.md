@@ -37,8 +37,8 @@ Kept in the order we agreed: stress round done first, then visual detail, then t
 
 
 ## Breeding (5 Dec; docs/BREEDING.md)
-- The chicken line (feather colour, and the egg colour a hen lays as coloured Mystery Eggs): needs a rooster and a
-  chick model, shown on a sheet first.
+- The chicken line's second trait: the egg colour a hen lays, as coloured Mystery Eggs (the line is in, with feather
+  colours and patterns).
 - The other Love Potion sources of the design: the login's seventh day, a neighbour's weekly gift, the Farm Pass
   (every tenth free tier, every fifth premium) and its free seasonal or weather father every third month.
 - The book's 80th milestone: a father of the player's choosing. The Flock Book page itself (patterns down, coats

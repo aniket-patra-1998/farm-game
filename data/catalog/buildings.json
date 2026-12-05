@@ -18,7 +18,11 @@
           "name": "Chicken Coop",
           "unlock_level": 4,
           "cost": 5000,
+          "one_each": [
+            "rooster"
+          ],
           "holds": [
+            "chick",
             "chicken",
             "brown_chicken",
             "red_chicken",

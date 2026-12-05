@@ -98,6 +98,34 @@
           "look": "a plump Cornish hen with glossy chestnut-brown feathers laced with black"
         },
         {
+          "id": "rooster",
+          "name": "Rooster",
+          "product": "Nothing",
+          "unlock_level": 99,
+          "cost": 0,
+          "payout": 0,
+          "xp": 0,
+          "color": "#fbfaf4",
+          "accent": "#e2453c",
+          "stray_only": true,
+          "home": "chicken_coop",
+          "look": "a white rooster with a tall red comb and a dark green sickle tail (the chicken breeding line's father)"
+        },
+        {
+          "id": "chick",
+          "name": "Chick",
+          "product": "Eggs",
+          "unlock_level": 99,
+          "cost": 0,
+          "payout": 15,
+          "xp": 1,
+          "color": "#f8dc5a",
+          "accent": "#f2a33a",
+          "young": true,
+          "grows_into": "chicken",
+          "look": "a round fluffy yellow chick (the chicken breeding line's young)"
+        },
+        {
           "id": "silkie_chicken",
           "name": "Silkie Chicken",
           "product": "Eggs",

@@ -5,6 +5,10 @@
    "coat": "#8e5947",
    "scale": 0.8628
   },
+  "chick": {
+   "coat": "#ffe04e",
+   "scale": 0.56
+  },
   "chicken": {
    "coat": "#fbfaf3",
    "scale": 0.5381
@@ -34,6 +38,10 @@
   "ram": {
    "coat": "#e9e2d3",
    "scale": 0.6515
+  },
+  "rooster": {
+   "coat": "#fbfaf3",
+   "scale": 0.4672
   },
   "sheep": {
    "coat": "#efeadf",

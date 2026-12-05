@@ -62,6 +62,20 @@
     "snowflake": "white", "raincloud": "sky", "sunbeam": "gold", "storm": "gold"},
    "words": {"line": "BREED_LINE_PIG", "book": "BREED_BOOK_PIG", "stall": "BREED_STALL_PEN"}
   },
+  "chicken": {
+   "home": "chicken_coop",
+   "mother": "chicken",
+   "father": "rooster",
+   "young": "chick",
+   "plain": {"chicken": {"coat": "white"}, "rooster": {"coat": "white"}},
+   "colours": ["white", "cream", "gold", "brown", "red", "grey", "black", "lavender", "sky", "mint", "pink", "coral"],
+   "patterns": {"speckled": 1, "two_tone": 1, "patches": 1, "hood": 3, "dots": 5, "stars": 10, "heart": 20,
+    "snowfall": 0, "sweetheart": 0, "harvest_leaf": 0, "festival_lights": 0, "snowflake": 0, "raincloud": 0, "sunbeam": 0, "storm": 0},
+   "fathers": {"speckled": "black", "two_tone": "red", "patches": "brown", "hood": "red", "dots": "brown", "stars": ["navy", "gold"],
+    "heart": "red", "snowfall": ["sky", "white"], "sweetheart": "red", "harvest_leaf": "coral", "festival_lights": ["plum", "gold"],
+    "snowflake": ["navy", "white"], "raincloud": ["grey", "navy"], "sunbeam": ["sky", "gold"], "storm": ["charcoal", "gold"]},
+   "words": {"line": "BREED_LINE_CHICKEN", "book": "BREED_BOOK_CHICKEN", "stall": "BREED_STALL_NEST"}
+  },
   "horse": {
    "home": "horse_stable",
    "mother": "horse",

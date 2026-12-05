@@ -125,6 +125,10 @@
       "file": "31cafa0a729a0795",
       "stride": 0.4129772945757835
     },
+    "chick": {
+      "file": "253fa8e591519e6b",
+      "stride": 0.09594281774855429
+    },
     "chicken": {
       "file": "fadaa20545b17b4e",
       "stride": 0.11996765050195879
@@ -492,6 +496,10 @@
     "red_cow": {
       "file": "9462b630321b97a7",
       "stride": 0.32352002397660284
+    },
+    "rooster": {
+      "file": "940e76b11e126998",
+      "stride": 0.1145750013810973
     },
     "royal_turkey": {
       "file": "31db699da60706ee",

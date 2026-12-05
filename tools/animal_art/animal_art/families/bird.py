@@ -62,6 +62,17 @@ for _n in list(BIRDS):
         BIRDS[_n] = chunky_bird(BIRDS[_n])
 
 
+# The chicken breeding line's father and young (owner's pick, 5 Dec: the white rooster and the plain yellow chick):
+# white, so every coat colour takes on him as on the hen; a rooster by his tall comb, paired wattles and sickle tail.
+_HEN = BIRDS["chicken"]
+BIRDS["rooster"] = dict(_HEN, tail="sickle", tail_k=1.15, comb=1.45, comb_n=5, wattle=1.5, legs=_HEN["legs"] * 1.12,
+                        neck=(_HEN["neck"][0] * 1.15, _HEN["neck"][1], _HEN["neck"][2]), neck_lean=0.3,
+                        tail_col="2c2a30", sheen="1f4a44", rel=0.4)
+BIRDS["chick"] = dict(body=(0.8, 0.8, 0.9), legs=0.48, neck=(0.42, 0.46, 0.42), neck_lean=0.3, head=(0.6, 0.58, 0.62),
+                      tail="none", beak="beak", beak_k=0.65, beak_col="f2a33a", leg_col="f2a33a", feet="toes",
+                      coat="f8dc5a", fluff=True, wing_k=0.55, eye_k=1.32, rel=0.17)
+
+
 def bird_t(b):
     coat = np.array(hx(b["coat"])); rx, ry, rz = b["body"]; ll = b["legs"]; pat = b.get("pattern", "solid")
     acc = hx(b.get("accent", "e2453c")); legc = hx(b.get("leg_col", "f2a33a")); beakc = hx(b.get("beak_col", "f2a33a"))
@@ -157,6 +168,19 @@ def bird_t(b):
             L = tk * (1.25 - 0.14 * i)
             s.append(E(base + L * 0.5 * np.array([0.0, math.cos(a), -math.sin(a)]), (0.2 * tk, L * 0.55, 0.27 * tk), tuple(tailc * (1 - 0.05 * i)), rx=-a, k=0.06))
         s += both(E, tuple(base + np.array([0.22, 0.42 * tk, -0.3 * tk])), (0.15, 0.5 * tk, 0.25 * tk), tuple(tailc * 0.92), rx=-0.6, k=0.06)
+    elif tail == "sickle":   # a rooster's: long arched sickle feathers over shorter coverts
+        base = np.array([0.0, yb + ry * 0.45, -rz * 0.72]); sk = tk * b.get("sickle", 1.0); sheen = np.array(hx(b.get("sheen", "1f4a44")))
+        for i, a in enumerate((0.15, 0.45, 0.75)):   # coverts
+            L = tk * (1.0 - 0.1 * i)
+            s.append(E(base + L * 0.5 * np.array([0.0, math.cos(a), -math.sin(a)]), (0.18 * tk, L * 0.5, 0.24 * tk), tuple(tailc * (1 - 0.06 * i)), rx=-a, k=0.06))
+        for j, (side, reach, lift) in enumerate(((0.0, 1.0, 1.0), (0.16, 0.9, 0.92), (-0.16, 0.9, 0.92), (0.1, 0.72, 0.78), (-0.1, 0.72, 0.78))):
+            pts = [base + np.array([side, 0.1, 0.0])]
+            for t in np.linspace(1.0 / 6, 1.0, 6):   # up and back, then over and down: a long arch
+                ang = math.pi * 0.92 * t
+                pts.append(base + np.array([side * (1 + 1.5 * t), lift * sk * 1.7 * math.sin(ang) + 0.1 + 0.3 * t, -reach * sk * (0.25 + 1.45 * t)]))
+            colour = tuple(sheen if j < 3 else tailc * 0.9)
+            for a_, b_ in zip(pts[:-1], pts[1:]):
+                s.append(C(a_, b_, 0.1 * tk, 0.075 * tk, colour, k=0.04, part="tail"))
     elif tail == "duck":
         s.append(E((0, yb + ry * 0.38, -rz * 0.95), (rx * 0.42, 0.22, 0.52), tuple(tailc), rx=0.45, k=0.12))
     elif tail == "swan":
@@ -200,11 +224,16 @@ def bird_t(b):
         hard.append((sphere((0, by - 0.15 * bk, bz + 0.2 * bk), (0.23 * bk, 0.06 * bk, 0.32 * bk), None, 8), tuple(np.array(beakc) * 0.85)))
         if b.get("knob"):
             hard.append((sphere((0, by + 0.07, bz + 0.02), (0.15, 0.14, 0.15), None, 6), (0.14, 0.13, 0.14)))
-    ck = b.get("comb", 0.0)
-    for i in range(3 if ck > 0 else 0):
-        hard.append((sphere((0, hy + (0.5 + 0.1 * ck) * f, hz + (0.1 - 0.22 * i) * f), (0.1, (0.26 - 0.04 * i) * ck * f, 0.17 * f), None, 6), acc))
+    ck = b.get("comb", 0.0); points = b.get("comb_n", 3)   # (a rooster's comb: five tall points)
+    for i in range(points if ck > 0 else 0):
+        if points > 3:
+            z, tall = 0.22 - 0.165 * i, 0.26 - 0.04 * abs(i - (points - 1) * 0.3)
+        else:
+            z, tall = 0.1 - 0.22 * i, 0.26 - 0.04 * i
+        hard.append((sphere((0, hy + (0.5 + 0.1 * ck) * f, hz + z * f), (0.1, tall * ck * f, 0.17 * f), None, 6), acc))
     if b.get("wattle", 0) > 0:
-        hard.append((sphere((0, hy - 0.4 * f, hz + 0.38 * f), (0.1, 0.21 * b["wattle"] * f, 0.12), None, 6), acc))
+        for dx in ((-0.07, 0.07) if b.get("wattle", 0) > 1.2 else (0.0,)):   # (a rooster's hang in a pair)
+            hard.append((sphere((dx, hy - 0.4 * f, hz + 0.38 * f), (0.1, 0.21 * b["wattle"] * f, 0.12), None, 6), acc))
     if b.get("snood"):
         hard.append((sphere((0.05, by - 0.16, bz + 0.2), (0.085, 0.3, 0.1), None, 6), acc))
         hard.append((sphere((0, hy - hh * 0.95, hz + hl * 0.35), (0.15, 0.28, 0.15), None, 6), acc))

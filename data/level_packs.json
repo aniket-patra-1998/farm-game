@@ -20,6 +20,7 @@
     "res://art/models/animals/brown_gopher.glb",
     "res://art/models/animals/bull.glb",
     "res://art/models/animals/calf.glb",
+    "res://art/models/animals/chick.glb",
     "res://art/models/animals/cornish_chicken.glb",
     "res://art/models/animals/donkey.glb",
     "res://art/models/animals/foal.glb",
@@ -39,16 +40,17 @@
     "res://art/models/animals/pink_cow.glb",
     "res://art/models/animals/plain_gopher.glb",
     "res://art/models/animals/ram.glb",
+    "res://art/models/animals/rooster.glb",
     "res://art/models/animals/spotted_dog.glb",
     "res://art/models/animals/spotted_gopher.glb",
-    "res://art/models/animals/spotted_pig.glb",
-    "res://art/models/animals/stallion.glb",
-    "res://art/models/animals/striped_gopher.glb"
+    "res://art/models/animals/spotted_pig.glb"
    ]
   },
   "extras_2": {
    "level": 0,
    "files": [
+    "res://art/models/animals/stallion.glb",
+    "res://art/models/animals/striped_gopher.glb",
     "res://art/models/animals/swan.glb",
     "res://art/models/animals/tamworth_pig.glb",
     "res://art/models/animals/turtle.glb",

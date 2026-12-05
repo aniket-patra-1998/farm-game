@@ -7,8 +7,8 @@ building. The design and its reasons: the project doc `claude/sheep-breeding-des
 ## The parts
 - **Rules** (`BreedingSystem`, `Game.breeding`; data/breeding.json). A line is data: its home, mother, father and
   young kinds, the patterns and colours it wears, what its plain animals wear, the fathers it sells, its words.
-  Lines now: sheep (Sheep Pen), pig (Pig Pen), horse (Horse Stable; mane colour its second trait). Chickens wait for
-  a rooster and a chick (a sheet first).
+  Lines now: sheep (Sheep Pen), pig (Pig Pen), chicken (Chicken Coop; the white rooster and yellow chick, owner's
+  pick 5 Dec, made for it), horse (Horse Stable; mane colour its second trait).
 - **Coats** (`CoatLook`; data/coats.json, the library: every pattern and colour once). Drawn per pixel by the master
   material's own shader (shaders/coat_pattern.gdshaderinc) on each family's own file: a coat is a material's values,
   one material shared by every animal of a file wearing that coat. The files carry where each point is on the coat
@@ -49,6 +49,6 @@ building. The design and its reasons: the project doc `claude/sheep-breeding-des
 - Stalls keep a start and an end like building timers; nothing runs every frame.
 
 ## Not done yet
-In docs/OPEN_ITEMS.md ("Breeding"): the chicken line, the other potion sources (the login's seventh day, a
+In docs/OPEN_ITEMS.md ("Breeding"): the hens' egg colour as their second trait, the other potion sources (the login's seventh day, a
 neighbour's weekly gift, the Farm Pass), the book's 80th milestone's father of the player's choosing, the Flock Book
 page, the reveal moment for a new coat, the balance sim's breeding player.
