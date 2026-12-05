@@ -140,8 +140,23 @@ func _volume_slider(value: float, on_change: Callable) -> HSlider:
 	return slider
 
 
+## Debug builds: try every weather in turn (owner, 5 Dec: "see all the weather systems with a button"): each tap the
+## next of Weather.STATES, held (Game.weather_override), then back to the real weather.
+func _weather_button() -> Button:
+	var b := hud.panel_button("")
+	var words := func() -> void:
+		b.text = tr("DEBUG_WEATHER") % (tr(str(Weather.NAMES[Game.weather_override])) if Game.weather_override != ""
+			else tr("DEBUG_WEATHER_REAL"))
+	words.call()
+	b.pressed.connect(func() -> void:
+		var at := Weather.STATES.find(Game.weather_override)
+		Game.weather_override = str(Weather.STATES[at + 1]) if at + 1 < Weather.STATES.size() else ""
+		words.call())
+	return b
+
+
 ## Debug builds: quick changes for testing (moved here from the tool bar): coins, bees, materials, a level, an hour,
-## a new farm (two taps).
+## the weather, a new farm (two taps).
 func debug_card() -> PanelContainer:
 	var inner := BookPanel.card()
 	inner.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
@@ -156,6 +171,7 @@ func debug_card() -> PanelContainer:
 		var b := hud.panel_button(tr(str(entry[0])))
 		b.pressed.connect(entry[1])
 		row.add_child(b)
+	row.add_child(_weather_button())
 	var reset := hud.panel_button(tr("DEBUG_NEW_FARM"))
 	reset.pressed.connect(func() -> void:
 		if reset.text == tr("TAP_AGAIN_TO_RESET"):
