@@ -47,13 +47,13 @@
    "centroid_hz": 1418
   },
   "ambience/rain.ogg": {
-   "sha256": "89175ecdb8897f91fd1306533c34d2e0fbefa0666035384bbb06336c19a9d9d5",
-   "seconds": 75.0,
-   "phone_db": -22.76,
-   "full_db": -21.69,
-   "lost_db": 1.07,
-   "peak_db": -2.47,
-   "centroid_hz": 1947
+   "sha256": "1b73b2a7e8007f08d4896b98d08c9a3e7b07a73d6ba351a77af3c1ddb2911616",
+   "seconds": 33.64,
+   "phone_db": -22.95,
+   "full_db": -21.83,
+   "lost_db": 1.12,
+   "peak_db": -4.97,
+   "centroid_hz": 2480
   },
   "ambience/summer.ogg": {
    "sha256": "52523d77ffc4b93d7bf86b91c7047961fb8f2c88cbe0ed27d45bd1a7404c5da9",
