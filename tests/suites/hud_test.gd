@@ -1983,3 +1983,24 @@ func test_776_a_level_up_waits_for_a_big_card_one_popup_at_a_time() -> void:
 	_check(UiFx.is_open(hud.level_popup()), "and then the level-up shows")
 	main.queue_free()
 	await get_tree().process_frame
+
+
+func test_778_the_gem_counter_rolls_up_like_the_coins() -> void:
+	Game.saving_enabled = false
+	Game.reset_game()
+	var main := MAIN_SCENE.instantiate()
+	add_child(main)
+	await get_tree().create_timer(1.0).timeout
+	var hud: FarmHud = main.get("hud")
+	var label: Label = hud.top.gems_label
+	var before := Game.gems
+	Game.add_gems(50)
+	await get_tree().create_timer(0.1).timeout
+	_check(label.text != UiTheme.number(before + 50), "it is still rolling a moment after (%s)" % label.text)
+	await get_tree().create_timer(FarmHud.ROLL_TIME + 0.4).timeout
+	_eq(label.text, UiTheme.number(before + 50), "then shows the new amount")
+	Game.spend_gems(20)
+	await get_tree().process_frame
+	_eq(label.text, UiTheme.number(before + 30), "a spend shows at once")
+	main.queue_free()
+	await get_tree().process_frame

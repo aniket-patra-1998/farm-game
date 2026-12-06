@@ -29,6 +29,11 @@ var wet := 0.0
 var snow := 0.0
 var rain := 0.0                   # how hard it rains now, 0..1 (the rings on every water)
 var ice := 0.0                    # the ponds' ice, 0..1 (deep winter)
+var rainbow := 0.0                # the rainbow after a shower, 0..1 (our own touch; data/weather.json `rainbow`)
+var _showered := false            # a real shower has fallen since the sky was last clear
+var _bow_left := 0.0              # seconds the rainbow still shows
+var _sent_bow := -1.0
+var _bow_luck := RandomNumberGenerator.new()   # (its own: the game's shared one stays as seeded plays expect)
 var _sent_wet := -1.0
 var _sent_snow := -1.0
 var _sent_rain := -1.0
@@ -66,6 +71,26 @@ func advance(weather: Dictionary, delta: float) -> void:
 	if absf(rain - _sent_rain) > MIN_CHANGE:
 		_sent_rain = rain
 		ShaderGlobals.set_value(&"rain", rain)
+	_bow(float(weather.get("rain", 0.0)), delta)
+
+
+## A rainbow, now and then, when a real shower ends by day: it fades in, shows a while and fades out (the skies
+## draw it from the `rainbow` global: every panel's live sky strip, SkyBand).
+func _bow(raining: float, delta: float) -> void:
+	if raining >= float(WeatherEvents.rule("rainbow", "after_rain")):
+		_showered = true
+		_bow_left = 0.0
+	elif raining <= 0.0 and _showered:
+		_showered = false
+		var day := float(ShaderGlobals.value(&"dark")) < float(WeatherEvents.rule("rainbow", "day_until_dark"))
+		if day and _bow_luck.randf() < float(WeatherEvents.rule("rainbow", "chance")):
+			_bow_left = float(WeatherEvents.rule("rainbow", "seconds"))
+	_bow_left = maxf(_bow_left - delta, 0.0)
+	var pace := 1.0 / maxf(float(WeatherEvents.rule("rainbow", "fade")), 0.01)
+	rainbow = ease_toward(rainbow, 1.0 if _bow_left > 0.0 else 0.0, delta, pace, pace)
+	if absf(rainbow - _sent_bow) > MIN_CHANGE or (rainbow == 0.0 and _sent_bow > 0.0):
+		_sent_bow = rainbow
+		ShaderGlobals.set_value(&"rainbow", rainbow)
 
 
 ## `current` moved toward `target` at `rise` per second going up, `fall` going down.
