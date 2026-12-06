@@ -150,6 +150,14 @@ static func tappable(b: Control) -> Control:
 ## words read the same whatever the sky is doing. The title's Label goes in it.
 static func title_plate() -> PanelContainer:
 	var plate := PanelContainer.new()
+	plate.add_theme_stylebox_override("panel", plate_box())
+	plate.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return plate
+
+
+## The title plate's paper: what stands on the live sky of a header stands on this, so it reads in any weather.
+static func plate_box() -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = UiTheme.color("paper")
 	sb.set_corner_radius_all(int(UiTheme.size("panel_button_height")))
@@ -160,10 +168,21 @@ static func title_plate() -> PanelContainer:
 	sb.shadow_color = Color(UiTheme.color("frame"), METER_SHADOW * 2.0)
 	sb.shadow_size = 4
 	sb.shadow_offset = Vector2(0, 2)
-	plate.add_theme_stylebox_override("panel", sb)
-	plate.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return plate
+	return sb
+
+
+## A small action on a header's sky (a sheet's Move, Turn, Sell): ink words on a paper pill, never grey on the sky
+## (the quiet button's grey vanished on a rainy or night sky, 6 Dec).
+static func sky_button(words: String, px: int) -> Button:
+	var b := quiet_button(words, px)
+	b.flat = false   # (a flat button draws no paper)
+	var pill := plate_box()
+	pill.content_margin_left = UiTheme.size("hud_gap") * 2.0
+	pill.content_margin_right = pill.content_margin_left
+	for st: String in ["normal", "hover", "pressed", "disabled"]:
+		b.add_theme_stylebox_override(st, pill)
+	b.add_theme_color_override("font_color", UiTheme.color("ink"))
+	return b
 
 
 ## Makes `b` the one main action of what it stands in (Collect, Make, Buy...): lantern gold with a darker gold
