@@ -5,6 +5,15 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Every panel checked at a phone's text size (6 Dec, branch phone-fit; owner: "check what are remaining such bugs")
+- Test 775 opens, with a phone's smallest text (`UiTheme.pretend(1.0, PHONE_LEAST)`), the book's panels, every
+  building's panel or sheet on the showcase farm, orders, inbox, goals, quests, each hub tab, gems, and the
+  Market's detail card for every building and three of each other kind; any shown button or words outside a
+  scroll that leave the screen fail it. Today: none. It caught the coop card when that bug was put back.
+- Probed too: an up-down drag starting on a card in a sideways row still scrolls the page (nested scrolls fine).
+- Not covered: a building sheet's other tabs, tablets' 4:3 screen (headless can't change the screen's shape),
+  real phones. The HUD suite takes ~28 s more.
+
 ## Quick crops (6 Dec, branch quick-crops; a tester: "shorter-time crops"; owner: 1+2, "why not all 3", "all crops should give xp")
 - Raspberries from level 2 (were 8). Three new crops, our own touch (the catalog has no field for it: this note says so), drawn by
   tools/paint_plants.py (new root kinds `radish`, `scallion`; lettuce is the leafy rosette): Lettuce 30 min L1
