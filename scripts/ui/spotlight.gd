@@ -67,7 +67,8 @@ static func _light_later(list: CardList, id: String) -> void:
 
 static func _light_after(c: Control) -> void:
 	await c.get_tree().process_frame   # (laid out and scrolled first)
-	light(c)
+	if is_instance_valid(c):   # (its panel may have closed meanwhile)
+		light(c)
 
 
 ## Scrolls every scroll box round `c` so it shows.
