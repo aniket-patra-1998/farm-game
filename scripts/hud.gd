@@ -649,7 +649,7 @@ func show_panel(panel: String) -> void:
 
 ## The order board (OrderSystem, HudOrders).
 func show_orders() -> void:
-	book.open_panel(tr("ORDERS"), orders.build, BookPanel.Shape.LIST)
+	book.open_panel(tr("ORDERS"), orders.build)   # (wide: the orders side by side as tiles)
 
 
 func show_inbox() -> void:
