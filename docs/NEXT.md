@@ -5,6 +5,18 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## One popup at a time; a sheet's header reads on any sky (6 Dec, branch one-popup; owner: "do everything except 2")
+- A level-up waits while a big card (a find, a visitor) is up (`FarmHud._celebrate`, `HudMoments.big_up`); before,
+  a level reached by the card's Collect or by a harvest under a find card popped over it. Test 776. (look_shot
+  still shows a visitor behind panels: it opens them by code under the card; a player can't, the card's dim stops
+  taps.)
+- A building sheet's header (it stands on the live sky, the owner's look, kept): Move, Turn, Sell were grey quiet
+  buttons, gone on a rainy or night sky; now `UiKit.sky_button` (ink on the title plate's paper, `plate_box`). The
+  ring shows only while waiting (ready: the Collect button says it; a full empty ring said nothing). The title
+  plate is as wide as its name (no empty paper strip).
+- Next (owner picked 3, 4, 5 and size/spacing): sheets of options for a calmer right-hand column, leaner Orders
+  cards, Goals like the Market, two panel widths, finger-size taps, one spacing scale.
+
 ## Every panel checked at a phone's text size (6 Dec, branch phone-fit; owner: "check what are remaining such bugs")
 - Test 775 opens, with a phone's smallest text (`UiTheme.pretend(1.0, PHONE_LEAST)`), the book's panels, every
   building's panel or sheet on the showcase farm, orders, inbox, goals, quests, each hub tab, gems, and the

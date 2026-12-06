@@ -1946,3 +1946,24 @@ func test_775_at_a_phones_text_size_no_panel_runs_off_the_screen() -> void:
 	Game.open_own_farm()
 	main.queue_free()
 	await get_tree().process_frame
+
+
+func test_776_a_level_up_waits_for_a_big_card_one_popup_at_a_time() -> void:
+	Game.saving_enabled = false
+	Game.reset_game()
+	var main := MAIN_SCENE.instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	var hud: FarmHud = main.get("hud")
+	Game.tell({"big": true, "title": "A visitor!", "name": "Goose", "picture": "goose"})
+	await get_tree().process_frame
+	_check(hud.moments.big_up(), "the big card is up")
+	Game.leveled_up.emit(2)
+	await get_tree().create_timer(0.3).timeout
+	_check(not UiFx.is_open(hud.level_popup()), "the level-up waits behind it, unseen")
+	hud.moments.back()
+	await get_tree().create_timer(1.2).timeout
+	_check(not hud.moments.big_up(), "the card is gone")
+	_check(UiFx.is_open(hud.level_popup()), "and then the level-up shows")
+	main.queue_free()
+	await get_tree().process_frame

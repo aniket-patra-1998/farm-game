@@ -117,6 +117,11 @@ func busy() -> bool:
 	return not _showing.is_empty()
 
 
+## Whether a big card (with its dim) is up: nothing else pops over it.
+func big_up() -> bool:
+	return bool(_showing.get("big", false))
+
+
 func _next() -> void:
 	if busy() or _queue.is_empty() or _waiting:
 		return
