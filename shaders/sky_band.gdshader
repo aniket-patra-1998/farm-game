@@ -6,6 +6,7 @@ shader_type canvas_item;
 
 global uniform float dark;   // 0..1
 global uniform float rain;   // 0..1
+global uniform float rainbow;   // 0..1: a rainbow after a shower (SurfaceWeather; our own touch)
 
 uniform vec2 size = vec2(600.0, 90.0);   // the strip, in the interface's units
 uniform float corner = 20.0;             // its top corners (the frame's own, inside the frame)
@@ -14,6 +15,7 @@ uniform float snowing = 0.0;             // 0..1
 uniform float side = 0.0;                // 1: the strip stands down the box's left side (a pop-up's picture)
 uniform float still = 0.0;               // 1: no clouds, stars, rain or snow (low quality)
 uniform float base_px = 0.0;            // >0: the sun, moon and clouds sized as on a strip this tall (a tall stage: the Pass)
+uniform float bow_strength = 0.45;     // how much of a rainbow's colour shows over the sky
 uniform float drift = 0.2;               // the clouds' pace, strip heights a second
 uniform float line = 3.0;                // the gold line under the strip
 uniform vec4 line_colour : source_color = vec4(0.95, 0.78, 0.35, 1.0);
@@ -104,6 +106,17 @@ void fragment() {
 		float far_size = mix(0.3, 0.38, heavy);
 		vec2 far = puffs(vec2(unit.x - pace * 0.55 + 7.0, unit.y - 0.36) / far_size, 11.0, mix(0.5, 0.85, heavy), soft / far_size);
 		sky = mix(sky, mix(top_colour, under_colour, far.y * 0.8), far.x * mix(0.6, 0.45, night_k));
+		// A rainbow after a shower: a soft arc of bands, red outside, faint at its feet, in front of the far
+		// clouds and behind the near ones.
+		if (rainbow > 0.0) {
+			float reach = size.x * 0.42 / base;   // the arc's radius: it spans most of the strip
+			vec2 foot = vec2(size.x * 0.5 / base, size.y * 0.3 / base + reach);   // (its middle, far below)
+			float band = (reach - distance(unit, foot)) / (size.y * 0.3 / base);   // 0 outside (red) .. 1 inside
+			vec3 hue = clamp(abs(fract(vec3(0.0, 0.67, 0.33) + band * 0.78) * 6.0 - 3.0) - 1.0, 0.0, 1.0);
+			float within = smoothstep(0.0, 0.15, band) * smoothstep(1.0, 0.85, band);
+			float feet = smoothstep(1.05, 0.5, unit.y / (size.y / base));   // (fading toward its feet)
+			sky = mix(sky, hue, within * feet * rainbow * bow_strength * (1.0 - night_k));
+		}
 		float near_size = mix(0.44, 0.56, heavy);
 		vec2 near = puffs(vec2(unit.x - pace, unit.y - 0.7) / near_size, 23.0, mix(0.55, 0.9, heavy), soft / near_size);
 		sky = mix(sky, mix(top_colour, under_colour, near.y * near.y), near.x * mix(0.96, 0.7, night_k));

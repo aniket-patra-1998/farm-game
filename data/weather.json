@@ -12,5 +12,6 @@
   "bolt_height": 26.0
  },
  "rain_sound": {"from": 0.05, "least_db": -12.0},
+ "rainbow": {"_doc": "our own touch (6 Dec): a soft rainbow in the sky after a real shower ends by day (SurfaceWeather); chance of one, seconds it shows, seconds to fade in or out, the rain level that counts as a shower, and how dark is still day", "chance": 0.5, "seconds": 75, "fade": 6, "after_rain": 0.3, "day_until_dark": 0.3},
  "snow": {"most": 0.22, "build_days": 21, "thaw_days": 10, "settle_per_minute": 0.01, "ice_from": 0.7}
 }

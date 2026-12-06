@@ -5,6 +5,15 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## A livelier farm: crops in the wind, gems roll, a rainbow after rain (6 Dec, branch farm-motion; owner: "do all")
+- Crops did sway (painted3d `sway` 0.018 tiles: unseen at the playing zoom); now 0.05 with a gust that rolls across
+  the field (`gust_share`), calm air keeps a little.
+- The gem counter rolls up like the coins (`FarmHud._roll`, one roller for both; a spend snaps). Test 778.
+- A rainbow after a real shower ends by day, by chance (data/weather.json `rainbow`; `SurfaceWeather._bow`, the
+  `rainbow` shader global), drawn in every panel's live sky (sky_band `bow_strength`). Test 777.
+- Found already there: rain rings on ponds (water3d). Parked: the farmhouse's chimney smoke at meal times: the
+  farmhouse is drawn baked, which drops moving parts (its chimney smoke is never built); a deeper change.
+
 ## Every panel checked at a phone's text size (6 Dec, branch phone-fit; owner: "check what are remaining such bugs")
 - Test 775 opens, with a phone's smallest text (`UiTheme.pretend(1.0, PHONE_LEAST)`), the book's panels, every
   building's panel or sheet on the showcase farm, orders, inbox, goals, quests, each hub tab, gems, and the

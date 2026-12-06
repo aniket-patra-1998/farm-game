@@ -2648,3 +2648,36 @@ func test_732_what_draws_life_gathers_it_and_birds_sit_only_where_they_may() -> 
 	sights.free()
 	Game.set_objects(before)
 
+
+
+func test_777_a_rainbow_now_and_then_after_a_real_shower_by_day() -> void:
+	var dry := {"rain": 0.0, "snow": 0.0}
+	var shower := {"rain": 0.6, "snow": 0.0}
+	var seconds := float(WeatherEvents.rule("rainbow", "seconds"))
+	var w := SurfaceWeather.new()
+	ShaderGlobals.set_value(&"dark", 0.0)
+	w.advance(dry, 60.0)
+	_eq(w.rainbow, 0.0, "no rainbow out of a clear sky")
+	var seen := false
+	for k in 30:   # (a rainbow is a chance: half the showers bring one)
+		w.advance(shower, 30.0)
+		_eq(w.rainbow, 0.0, "none while it rains")
+		w.advance(dry, 10.0)
+		if w.rainbow > 0.5:
+			seen = true
+			break
+	_check(seen, "a shower ending by day brings one now and then")
+	w.advance(dry, seconds + 30.0)
+	_eq(w.rainbow, 0.0, "and it fades after a while")
+	ShaderGlobals.set_value(&"dark", 1.0)
+	for k in 30:
+		w.advance(shower, 30.0)
+		w.advance(dry, 10.0)
+		_eq(w.rainbow, 0.0, "never at night")
+	ShaderGlobals.set_value(&"dark", 0.0)
+	w.advance({"rain": 0.1, "snow": 0.0}, 30.0)
+	w.advance(dry, 10.0)
+	_eq(w.rainbow, 0.0, "a drizzle is no shower: no rainbow")
+	w.free()
+	_check(FileAccess.get_file_as_string("res://shaders/sky_band.gdshader").contains("rainbow"),
+		"the panels' sky draws it")

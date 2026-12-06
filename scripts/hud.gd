@@ -15,6 +15,7 @@ const SHAPE_WORDS := {Placement.LINE: "SHAPE_LINE", Placement.RING: "SHAPE_RING"
 	Placement.ROW: "SHAPE_ROW"}   # how the placing bar names each way to lay a purchase
 const REST_FADE := 1.4     # seconds the interface takes to fade away over an idle farm..
 const WAKE_FADE := 0.2     # ..and to come back at a touch
+const ROLL_TIME := 0.75    # seconds a counter (coins, gems) takes to roll up to a new amount
 const AWAY_WAIT := 0.5     # seconds between looks for a panel to close before the away card shows
 const TOAST_SECONDS := 1.8 # seconds a message stays before it fades (FloatText.FADE_TIME)
 const UPDATE_LOOK_SECONDS := 5.0   # how often a waiting update offer looks for the farm to be free
@@ -115,9 +116,9 @@ var _shape_row: HBoxContainer   # the placing bar's way to lay a purchase: Line 
 var _shape_key := ""            # what the chips show now: rebuilt only when it changes, not at every tile dragged
 
 
-var _shown_coins := -1.0   # the number the coin counter shows while it rolls toward Game.coins
+var _shown := {"coins": -1.0, "gems": -1.0}   # what each counter shows while it rolls toward the real amount
 
-var _coin_roll: Tween
+var _rolls := {}   # counter -> its rolling Tween
 
 # The panels moved out of this class (scripts/hud/): each builds its content into the book.
 var _root: Control   # the interface's root, kept inside the safe area
@@ -554,37 +555,36 @@ func pulse(which: String) -> void:
 	UiFx.pulse(top.coins if which == "coins" else top.xp)
 
 
-func _set_shown_coins(v: float) -> void:
-	_shown_coins = v
-	top.coins_label.text = UiTheme.number(int(round(v)))
+func _set_shown(which: String, v: float) -> void:
+	_shown[which] = v
+	(top.coins_label if which == "coins" else top.gems_label).text = UiTheme.number(int(round(v)))
 
 
-## The coin counter rolls to the new amount instead of jumping (spends snap down at once).
-func _roll_coins() -> void:
-	if _shown_coins < 0.0 or Game.coins < _shown_coins:
-		if _coin_roll != null and _coin_roll.is_valid():
-			_coin_roll.kill()
-		_set_shown_coins(Game.coins)
+## A counter (coins, gems) rolls up to the new amount instead of jumping; a spend snaps down at once.
+func _roll(which: String, to: int) -> void:
+	var at := float(_shown[which])
+	var rolling: Tween = _rolls.get(which)
+	if at < 0.0 or to < at:
+		if rolling != null and rolling.is_valid():
+			rolling.kill()
+		_set_shown(which, to)
 		return
-	if is_equal_approx(_shown_coins, float(Game.coins)):
+	if is_equal_approx(at, float(to)):
 		return
-	if _coin_roll != null and _coin_roll.is_valid():
-		_coin_roll.kill()
-	_coin_roll = create_tween()
-	_coin_roll.tween_method(
-		_set_shown_coins,
-		_shown_coins,
-		float(Game.coins),
-		0.75
-	).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	if rolling != null and rolling.is_valid():
+		rolling.kill()
+	rolling = create_tween()
+	rolling.tween_method(func(v: float) -> void: _set_shown(which, v),
+		at, float(to), ROLL_TIME).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_rolls[which] = rolling
 
 
 func _refresh() -> void:
 	var lvl := Game.level()
 	var lo := Game.xp_for_level(lvl)
 	var hi := Game.xp_for_level(lvl + 1)
-	_roll_coins()
-	top.gems_label.text = UiTheme.number(Game.gems)
+	_roll("coins", Game.coins)
+	_roll("gems", Game.gems)
 	var ratio := clampf(float(Game.xp - lo) / maxf(hi - lo, 1.0), 0.0, 1.0)
 	# The bar fills smoothly; on a level-up it starts again from the new level.
 	if top.xp.level != lvl or ratio < top.xp.ratio:

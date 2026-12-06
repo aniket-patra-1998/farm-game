@@ -14,7 +14,10 @@ uniform float vivid = 0.94;       // its colours' strength, of the painted ones 
 uniform vec3 dry : source_color = vec3(0.60, 0.48, 0.26);   // a withered plant (CropModels.DRY)
 uniform float droop = 0.16;       // how much lower a withered plot stands
 uniform float rich_size = 1.08;   // a fertilised plot's size, of an ordinary one's
-uniform float sway = 0.018;       // how far the top of a card leans in the wind, in tiles
+uniform float sway = 0.05;        // how far the top of a card leans in the wind, in tiles (0.018 was too little to
+                                  // see at the playing zoom: 6 Dec)
+uniform float gust_share = 0.6;   // of that lean, how much is the gust rolling across the field (the rest: each
+                                  // plant's own flutter)
 uniform float dried = 0.0;        // 1: the whole picture is withered (a card on its own: a flower; a plot says so itself)
 global uniform float wind;
 global uniform float wetness;
@@ -36,7 +39,12 @@ void vertex() {
 	VERTEX.x *= size;
 	VERTEX.y = foot + (VERTEX.y - foot) * size * (1.0 - droop * withered);
 	vec3 root = MODEL_MATRIX[3].xyz;   // this plot's own place: every plot sways on its own beat
-	VERTEX.x += sin(TIME * 1.9 + root.x * 1.3 + root.z * 0.9) * up * up * sway * (0.4 + wind) * (1.0 - 0.6 * withered);
+	// A gust rolls across the field (its phase follows the ground, so neighbours lean one after another, as wind
+	// moves through wheat), with each plant's own flutter on it; calm air leaves a little of both.
+	float gust = 0.5 + 0.5 * sin(TIME * 0.8 - (root.x + root.z) * 0.45);
+	float flutter = sin(TIME * 1.9 + root.x * 1.3 + root.z * 0.9);
+	float lean = mix(flutter, gust, gust_share);
+	VERTEX.x += lean * up * up * sway * (0.3 + wind) * (1.0 - 0.6 * withered);
 }
 
 void fragment() {
