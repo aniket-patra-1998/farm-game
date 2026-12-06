@@ -41,10 +41,11 @@ const LOOKS := {
 		"fog": 0.0,
 		"lightning": 0.0
 	},
-	"rain":          {
+	"rain":          {   # (cool and cozy, not gloomy: owner's rain pass, 6 Dec; "cool": the blue cast, windows lit)
 		"cover": 0.95,
-		"dim": 0.22,
-		"desat": 0.30,
+		"dim": 0.10,
+		"desat": 0.12,
+		"cool": 0.6,
 		"rain": 0.7,
 		"snow": 0.0,
 		"fog": 0.10,
@@ -52,8 +53,9 @@ const LOOKS := {
 	},
 	"storm":         {
 		"cover": 1.00,
-		"dim": 0.38,
-		"desat": 0.40,
+		"dim": 0.22,
+		"desat": 0.20,
+		"cool": 0.9,
 		"rain": 1.0,
 		"snow": 0.0,
 		"fog": 0.15,

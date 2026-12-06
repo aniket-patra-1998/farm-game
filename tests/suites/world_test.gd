@@ -297,7 +297,8 @@ func test_83_weather_is_steady_seasonal_and_eases_in() -> void:
 	var storm := Weather.current(t0, "Summer", 12.0, "storm")
 	_eq(storm["state"], "storm", "an override forces the weather")
 	_eq(float(storm["rain"]), 1.0, "a storm rains hard")
-	_check(float(storm["lightning"]) > 0.0 and float(storm["dim"]) > 0.3, "with lightning, and dark")
+	_check(float(storm["lightning"]) > 0.0 and float(storm["dim"]) > float(Weather.LOOKS["rain"]["dim"]),
+		"with lightning, and darker than rain")
 	var g := _farm()
 	g.weather_override = "fog"
 	_eq(tr(g.weather()["name"]), "Fog", "the game reports its weather, by a key in the strings file")

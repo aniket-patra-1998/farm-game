@@ -11,6 +11,10 @@ const WARM_WEATHERS: Array[String] = ["rain", "storm", "snow", "fog"]   # under 
 const WARM_WEATHER_FRAMES := 4
 const SCREEN_FLASH_3D := 0.35 # in 3D the frame lights itself (Lightning3D.flash): the screen adds a little
 const INK := 0.0   # the dark outline drawn round things (grade.gdshader), 0 off: FarmVille's inked look
+const COOL_LIGHT := Color(0.80, 0.88, 1.0)   # the cool blue-grey of rain light (scaled to the light's brightness)
+const COOL_SHARE := 0.35   # how far the rain's `cool` turns the light toward COOL_LIGHT
+const COOL_LIFT := Vector3(0.0, 0.012, 0.04)   # the blue the colour grade lifts into the shadows in rain
+const RAIN_GLOW := 0.45   # windows lit in the rain: this much of their night glow at full rain
 const INK_FROM := 0.22    # how small a jump in light or colour is an edge (lower: more lines)
 const INK_REACH := 1.0    # how many pixels out it looks, so how thick the line is
 const TAP_WORDS_MS := 300   # the game's words this soon after a tap belong to it (shown in its bubble)
@@ -357,12 +361,14 @@ func _process(_delta: float) -> void:
 	# Light on the farm: the time of day's colour, greyer and dimmer under cloud.
 	var l: Color = look["light"]
 	l = l.lerp(Color(l.v, l.v, l.v), float(w["desat"]) * 0.5).darkened(float(w["dim"]))
+	var cool := float(w.get("cool", 0.0))   # (rain's light: cool blue-grey, not dark)
+	l = l.lerp(COOL_LIGHT * l.v, cool * COOL_SHARE)
 	if world_3d != null:
 		_since_daylight += _delta
 		if _since_daylight >= DAYLIGHT_EVERY:   # the sun moves slowly: ten times a second is smooth
 			_since_daylight = 0.0
 			world_3d.set_daylight(hour, w)
-			ModelKit.set_window_glow(dark)
+			ModelKit.set_window_glow(maxf(dark, float(w["rain"]) * RAIN_GLOW))   # (warm windows in the rain too)
 			world_3d.set_night(dark)
 			# Night and day for the animals (they sleep in the dark), and the rooster at first light.
 			var night := dark > NIGHT_FROM
@@ -397,7 +403,7 @@ func _process(_delta: float) -> void:
 	var m := grade.material as ShaderMaterial
 	var sat := lerpf(Grade.value("day_saturation"), Grade.value("night_saturation"), dark) * (1.0 - float(w["desat"]))
 	var contrast := lerpf(Grade.value("day_contrast"), Grade.value("night_contrast"), dark)
-	var lift := Vector3(0.02, 0.035, 0.08) * dark
+	var lift := Vector3(0.02, 0.035, 0.08) * dark + COOL_LIFT * cool
 	if world_3d != null:
 		# In 3D the frame's own adjustments take the grade and the 3D fog the haze; the full-screen pass is left
 		# with the low sun's warmth and the vignette, and runs only where the quality level asks for it.

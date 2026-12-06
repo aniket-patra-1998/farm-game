@@ -5,6 +5,18 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Cozy rain (6 Dec, branch cozy-rain; owner picked B "cool and cozy" from a sheet of three)
+- Rain was gloomy: it darkened and greyed everything. Now Weather.LOOKS rain dim 0.22 -> 0.10, desat 0.30 -> 0.12
+  (storm 0.38 -> 0.22, 0.40 -> 0.20) and a new `cool` (rain 0.6, storm 0.9): main turns the light toward
+  `COOL_LIGHT` and the grade lifts a little blue into the shadows (`COOL_LIFT`); windows glow in the rain
+  (`RAIN_GLOW` of their night glow).
+- Puddles read as water: fewer and smaller (`puddle_from` 0.68), holding the sky's cool light (`puddle_sky`),
+  rings while it rains, a darker wet rim; the ground around only a little darker (`wet_darken`). The rings are one
+  function for ponds and puddles (shaders/rain_rings.gdshaderinc).
+- Rain you can see: streaks 3 x 38 (were 2 x 22), a little brighter, more slant. Test 779.
+- Seen in stills only; the rings and the falling rain move. Faint pale vertical bands show in every rain still,
+  before this change too: cause not found yet.
+
 ## Unused code out (6 Dec, branch tidy-dead; owner: "go ahead")
 - The Goals book panel (`FarmHud.show_goals`, `HudGoals.show_goals`/`tabs`/`build_tab`/`job_tile`/`tab_of`, its TABS)
   was reachable only from tools and a debug scene: players see goals in the Quests pop-up. Removed; the tests,
