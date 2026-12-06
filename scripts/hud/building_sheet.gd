@@ -525,9 +525,12 @@ func _build_head(gap: int) -> Control:
 	words.add_child(title)
 	words.add_child(_state)
 	var plate := UiKit.title_plate()   # (its name and state stand on paper over the sky: docs/UI.md)
-	plate.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	plate.add_child(words)
-	row.add_child(plate)
+	row.add_child(plate)   # (as wide as its words: no empty paper strip after a short name)
+	var room := Control.new()
+	room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(room)
 	_ring = ProgressRing.new()
 	_ring.custom_minimum_size = Vector2.ONE * UiTheme.size("panel_icon") * 0.7
 	_ring.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -617,7 +620,7 @@ func _build_actions(gap: int) -> Control:
 
 ## A small quiet button (Move, Turn, Sell): the kit's, as on every panel.
 func _small(words: String) -> Button:
-	return UiKit.quiet_button(words, BookPanel.font_px(16))
+	return UiKit.sky_button(words, BookPanel.font_px(UiTheme.BODY))
 
 
 ## Sets everything the sheet says from the home as it is now. Nothing is built here but the row of who lives in
@@ -707,7 +710,7 @@ func _clock(o: Dictionary, ready: bool) -> void:
 	var pays := Game.object_payout(o) != Vector2i.ZERO or ready
 	_pay.visible = false   # (what it pays is behind the i: owner, 4 Dec)
 	# The ring is the time to wait, with it written inside; nothing inside to wait for: no ring at all.
-	_ring.visible = pays and (ready or Game.inside_total(o) > 0)
+	_ring.visible = pays and not ready and Game.inside_total(o) > 0   # (ready: Collect says it, no full empty ring)
 	_ring.words = "" if ready else FarmGrid.format_duration(Game.seconds_until_ready(o))
 	# One fact once: while waiting, the ring says how long (no line, no greyed button saying it again); ready,
 	# the big button says Collect.
@@ -715,7 +718,7 @@ func _clock(o: Dictionary, ready: bool) -> void:
 	_collect.disabled = false
 	_collect.text = tr("COLLECT")
 	_collect.modulate.a = 1.0
-	_state.visible = not (_ring.visible and not ready) and not _collect.visible
+	_state.visible = not _ring.visible and not _collect.visible
 
 
 ## What the next size of home `o` adds, in a line ("" at its biggest size): more spaces, and the one new thing
