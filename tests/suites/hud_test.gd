@@ -2,7 +2,7 @@ extends TestSuite
 ## Every panel the HUD can open builds without a script error, with a full farm behind it (the panels live in
 ## scripts/hud/ and are only built when opened, so a broken one would otherwise show only to a player).
 
-const SETTLE := UiFx.OPEN_TIME + 0.08   # seconds for a panel's opening to finish
+const SETTLE_FRAMES := 60   # frames a sweep waits at most for a panel to stop moving
 const PHONE_LEAST := 28   # a dense phone's smallest text (UiTheme: 14 dp at 480 dpi on a 1080-pixel-high screen)
 
 
@@ -1893,6 +1893,22 @@ func _off_screen(root: Node, screen: Rect2, where: String, out: Array[String]) -
 			out.append("%s: %s \"%s\"" % [where, c.get_class(), str(c.get("text")).left(30)])
 
 
+## Waits until nothing in `root` moves any more (a panel's opening slide or pop is over), at most a second.
+func _settled(root: Node) -> void:
+	var last := ""
+	var same := 0
+	for f in SETTLE_FRAMES:
+		await get_tree().process_frame
+		var now := ""
+		for c in root.find_children("*", "Control", true, false):
+			if (c as Control).is_visible_in_tree():
+				now += str((c as Control).get_global_rect())
+		same = same + 1 if now == last else 0
+		last = now
+		if same >= 3:
+			return
+
+
 func test_775_at_a_phones_text_size_no_panel_runs_off_the_screen() -> void:
 	Game.saving_enabled = false
 	Game.reset_game()
@@ -1907,7 +1923,7 @@ func test_775_at_a_phones_text_size_no_panel_runs_off_the_screen() -> void:
 	var off: Array[String] = []
 	for panel in ["show_collections", "show_ribbons", "show_settings"]:
 		hud.call(panel)
-		await get_tree().create_timer(SETTLE).timeout
+		await _settled(hud)
 		_off_screen(book, screen, panel, off)
 	var seen := {}
 	for o in Game.objects.duplicate():
@@ -1916,7 +1932,7 @@ func test_775_at_a_phones_text_size_no_panel_runs_off_the_screen() -> void:
 			continue
 		seen[key] = true
 		hud.show_building(int(o["uid"]))
-		await get_tree().create_timer(SETTLE).timeout
+		await _settled(hud)
 		_off_screen(book, screen, key, off)
 		if hud.sheet != null and hud.sheet.is_open():
 			_off_screen(hud.sheet, screen, key, off)
@@ -1925,7 +1941,7 @@ func test_775_at_a_phones_text_size_no_panel_runs_off_the_screen() -> void:
 			hud.show_hub.bind("me"), hud.show_hub.bind("rewards"), hud.show_hub.bind("trophies"),
 			hud.show_hub.bind("account"), hud.show_gems]:
 		opener.call()
-		await get_tree().create_timer(SETTLE).timeout
+		await _settled(hud)
 		_off_screen(hud, screen, opener.get_method() + str(opener.get_bound_arguments()), off)
 		book.close_panel()
 	hud.show_market()
@@ -1939,7 +1955,7 @@ func test_775_at_a_phones_text_size_no_panel_runs_off_the_screen() -> void:
 			picks.append(id)
 	for id: String in picks:
 		stall.show_detail(id)
-		await get_tree().create_timer(SETTLE).timeout
+		await _settled(hud)
 		_off_screen(stall, screen, id, off)
 	_eq(off.slice(0, 30), [] as Array[String], "nothing runs off a phone's screen (%d found)" % off.size())
 	UiTheme.rescale()
