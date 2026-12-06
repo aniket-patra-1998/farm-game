@@ -292,6 +292,9 @@ func _specs_for(o: Dictionary) -> Array:
 			if Game.breeding.stalls(o) > 0:   # (a home with a breeding line: its stalls, HudBreeding)
 				out.append(["SHEET_TAB_BREED", func(page: VBoxContainer) -> void:
 					hud.breeding.build(page, Game.object_by_uid(_uid))])
+				var line := Game.breeding.line(Game.breeding.line_of_home(str(o["id"])))   # (its book: "Flock Book")
+				out.append([str(line["words"]["book"]), func(page: VBoxContainer) -> void:
+					hud.breeding.build_book(page, Game.object_by_uid(_uid))])
 			if not own.is_empty():
 				out.append(own)
 			if Game.feeds.is_feedable(o):

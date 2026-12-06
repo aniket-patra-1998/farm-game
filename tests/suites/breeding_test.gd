@@ -191,7 +191,8 @@ func _rebuild(hud: FarmHud, page: VBoxContainer, pen: Dictionary) -> void:
 
 
 func test_754_the_stall_tab_breeds_in_three_taps() -> void:
-	# Owner's pick A (5 Dec): tap the mother's slot and pick her, the father's and pick him, Breed; later, Welcome.
+	# Owner, 6 Dec: the first sheet's layout A. The pen's ready father and mother are in the pair when the tab
+	# opens, the likely young beside them; Breed; later the reveal, and Into the pen.
 	var g := Game
 	var was := [g.coins, g.gems, g.xp, g.breeding.potions, g.breeding.xp.duplicate(), g.breeding.book.duplicate(true)]
 	var pen := _pen(g)
@@ -202,32 +203,22 @@ func test_754_the_stall_tab_breeds_in_three_taps() -> void:
 	var page := VBoxContainer.new()
 	hud.add_child(page)
 	_rebuild(hud, page, pen)
+	_check(page.find_child("PairFather", true, false) != null and page.find_child("PairMother", true, false) != null,
+		"the pair is there")
+	var likely := page.find_children("*", "Label", true, false).filter(func(l: Label) -> bool:
+		return l.text == UiTheme.tidy(tr("BREED_LIKELY_HEAD") % g.name_of("lamb")))
+	_check(not likely.is_empty(), "with the likely young beside it")
 	var breed := page.find_child("Breed", true, false) as Button
-	_check(breed != null and breed.disabled, "Breed waits until both are picked")
-	(page.find_child("PickMother", true, false) as Button).pressed.emit()
-	_rebuild(hud, page, pen)
-	var drawer := page.find_child("Drawer", true, false) as CardList
-	_check(drawer != null, "a tap on her slot opens the drawer")
-	_eq(drawer.ids, ["sheep"] as Array[String], "of the home's mothers")
-	drawer.tap("sheep")
-	_rebuild(hud, page, pen)
-	(page.find_child("PickFather", true, false) as Button).pressed.emit()
-	_rebuild(hud, page, pen)
-	(page.find_child("Drawer", true, false) as CardList).tap("ram")
-	_rebuild(hud, page, pen)
-	breed = page.find_child("Breed", true, false) as Button
-	_check(not breed.disabled, "both picked: Breed is ready")
-	_check(not page.find_children("*", "Button", true, false).filter(func(b: Button) -> bool:
-		return b.text.contains(tr("BREED_LIKELY").get_slice("%", 0))).is_empty(), "the likely young is said in words")
+	_check(breed != null and not breed.disabled, "Breed is ready at once")
 	breed.pressed.emit()
 	_check(not g.breeding.stall(pen, 0).is_empty(), "Breed starts the stall")
 	_skip(g, int(g.breeding.data["wait"]))
 	_rebuild(hud, page, pen)
 	var welcome := page.find_child("Welcome", true, false) as Button
-	_check(welcome != null, "the young has come: Welcome")
+	_check(welcome != null, "the young has come: its reveal, and Into the pen")
 	var young := str(g.breeding.stall(pen, 0)["young"])
 	welcome.pressed.emit()
-	_eq(int(pen["inside"].get(young, 0)), 1, "Welcome takes it into the pen")
+	_eq(int(pen["inside"].get(young, 0)), 1, "Into the pen takes it in")
 	g.debug_time_offset -= int(g.breeding.data["wait"])
 	g.remove_object(pen)
 	g.coins = was[0]   # (the game every suite shares, as it was)
@@ -239,45 +230,81 @@ func test_754_the_stall_tab_breeds_in_three_taps() -> void:
 	hud.queue_free()
 
 
-## Owner, 5 Dec: tapping a pen's mother slot ("her colour") on the Breed tab crashed the game. Each slot opens its
-## drawer of ready parents, and a pick from it fills the slot.
-func test_768_the_breed_tab_s_slots_open_their_drawers() -> void:
+
+## Owner, 5 Dec: tapping a pen's mother slot crashed the game (a card's empty badge). 6 Dec: the flock strip puts a
+## tapped father or mother in the pair, a bottle tapped uses that many Love Potions, and the Flock Book shows every
+## coat, found or not; nothing drawn errs.
+func test_768_the_breed_tab_swaps_from_the_flock_and_the_book_shows_every_coat() -> void:
 	var g := Game
-	var was := [g.objects.duplicate(true), g.xp, g.coins]
+	var was := [g.objects.duplicate(true), g.xp, g.coins, g.breeding.potions, g.breeding.book.duplicate(true)]
 	g.xp = g.xp_for_level(30)
 	g.coins = 1000000
 	var spot := g.free_spot_for("sheep_pen")
 	_check(g.buy_and_place("sheep_pen", spot.x, spot.y), "a sheep pen placed")
 	var pen: Dictionary = g.objects[g.objects.size() - 1]
 	pen.erase("construction")
-	pen["inside"] = {"sheep": 2, "ram": 1}
+	var pink := "sheep@dots@pink"
+	g.breeding.know(pink)
+	pen["inside"] = {"sheep": 2, pink: 1, "ram": 1}
+	g.breeding.potions = 2
 	var hud := FarmHud.new()
 	add_child(hud)
 	await get_tree().process_frame
-	for side: String in ["Mother", "Father"]:
-		var page := VBoxContainer.new()
-		hud.add_child(page)
-		hud.breeding.build(page, pen)
-		var slot := page.find_child("Pick" + side, true, false) as Button
-		_check(slot != null, "the %s slot is there" % side.to_lower())
-		if slot == null:
-			continue
-		slot.pressed.emit()
-		var again := VBoxContainer.new()
-		hud.add_child(again)
-		hud.breeding.build(again, pen)
-		await get_tree().process_frame
-		var drawer := again.find_child("Drawer", true, false)
-		_check(drawer != null, "a tap on the %s slot opens its drawer" % side.to_lower())
-		var faces := again.find_children("*", "CardFace", true, false)
-		_check(not faces.is_empty(), "with the ready %ss in it" % side.to_lower())
-		for f: Node in faces:
-			var face: Dictionary = (f as CardFace).face
-			_check(not face.has("badge") or not (face["badge"] as Array).is_empty(),
-				"no card has an empty badge (drawing one crashed: %s)" % face.get("name", ""))
-		page.queue_free()
-		again.queue_free()
+	var page := VBoxContainer.new()
+	hud.add_child(page)
+	_rebuild(hud, page, pen)
+	var tile := page.find_child("Flock_" + pink.validate_node_name(), true, false) as Button
+	_check(tile != null, "the flock strip has the pink ewe")
+	if tile != null:
+		tile.pressed.emit()
+		_rebuild(hud, page, pen)
+		var mum := page.find_child("PairMother", true, false)
+		var words := mum.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)
+		_check(words.has(UiTheme.tidy(hud.breeding.coat_words(pink))), "a tap puts her in the pair (%s)" % [words])
+	var bottle := page.find_child("Potion2", true, false)
+	_check(bottle != null, "a bottle for each potion that may go in")
+	if bottle != null:
+		bottle.tapped.emit()
+		_eq(int(hud.breeding._picks["%d/0" % int(pen["uid"])]["potions"]), 2, "tapping the second uses two")
+	var book := VBoxContainer.new()
+	hud.add_child(book)
+	g.breeding.book["sheep"] = {"dots/pink/brown": true}
+	hud.breeding.build_book(book, pen)
+	var grid := book.find_child("Book", true, false) as GridContainer
+	var l := g.breeding.line("sheep")
+	_check(grid != null and grid.get_child_count() == ((l["colours"] as Array).size() + 1) * ((l["patterns"] as Dictionary)
+		.size() + 2), "the book: a row for each pattern and plain, a column for each colour")
+	for c in [page, book]:
+		c.queue_free()
+	await get_tree().process_frame
 	hud.queue_free()
 	g.set_objects(was[0])
 	g.xp = was[1]
 	g.coins = was[2]
+	g.breeding.potions = was[3]
+	g.breeding.book = was[4]
+
+## Owner, 6 Dec ("the actual animals' pictures"): a bred animal's picture is photographed from its model wearing its
+## coat, never its plain kind's drawing (a building's size used "@" too, so every coat got the plain picture), and
+## any animal can be photographed so (`photo_of`).
+func test_769_a_bred_animal_s_picture_wears_its_coat() -> void:
+	var id := "sheep@dots@pink"
+	Game.breeding.know(id)
+	_eq(ItemIcons._drawn(id), "", "a bred sheep is photographed, not drawn")
+	_eq(ItemIcons._drawn(ItemIcons.PHOTO + "sheep"), "", "nor is a plain one asked for as a photo")
+	_check(ItemIcons._drawn("sheep").ends_with("sheep.svg"), "a plain sheep keeps its drawing elsewhere")
+	var sized := "%s%s%d" % ["cow_shed", ItemIcons.SIZED, 3]
+	_check(not BreedId.is_bred(sized), "a building at a size is not taken for a bred animal")
+	_eq(ItemIcons.base_of(sized), "cow_shed", "it is of its building")
+	_eq(ItemIcons.base_of(ItemIcons.PHOTO + "cow"), "cow", "a photo is of its item")
+	_check(ItemIcons._key(id) != ItemIcons._key("sheep@dots@mint"), "each coat its own picture")
+	var maker: GDScript = load(ItemIcons.MAKER)
+	var coated: Node3D = maker.call(&"model", id)
+	var plain: Node3D = maker.call(&"model", ItemIcons.PHOTO + "sheep")
+	_check(coated != null and plain != null, "both have a model")
+	if coated != null and plain != null:
+		var worn := Animal3D._first_mesh(coated).get_surface_override_material(0)
+		_check(worn != null and worn != Animal3D._first_mesh(plain).get_surface_override_material(0),
+			"the bred one wears its coat")
+		coated.free()
+		plain.free()

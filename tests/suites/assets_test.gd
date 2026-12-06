@@ -752,7 +752,7 @@ func test_679_every_item_has_its_drawn_picture() -> void:
 	_eq(img.load_svg_from_string(FileAccess.get_file_as_string(ItemIcons.DRAWN % "cow"), 1.0), OK, "its file reads")
 	var mid := int(ItemIcons.DRAWN_UNIT * 0.5)
 	_check(img.get_pixel(mid, mid).a > 0.5, "..as the cow itself, not a blank")
-	_eq(ItemIcons._drawn("cow_shed@3"), ItemIcons.DRAWN % "cow_shed",
+	_eq(ItemIcons._drawn("cow_shed" + ItemIcons.SIZED + "3"), ItemIcons.DRAWN % "cow_shed",
 		"a building at any size shows the building's picture")
 
 
