@@ -13,7 +13,7 @@ const MAX_NEAR_FLAKES := 80
 const SCREEN := 1080.0     # sizes and speeds are for a screen this tall (in pixels), scaled to the real one
 const FLASH_FALL := 2.8    # a flash fades this fast (a second)
 const DROP_SECONDS := 0.75 # a raindrop's fall across the screen
-const RAIN_SLANT := -0.11  # the rain's lean (x per y)
+const RAIN_SLANT := -0.16  # the rain's lean (x per y)
 ## Frames the weather is drawn under the first loading cover, all but unseen: the A05s froze 2.3 s the first time
 ## rain fell (its marks drawn the first time), so every emitter runs once where nobody sees it.
 const WARM_FRAMES := 3
@@ -55,7 +55,7 @@ func _process(delta: float) -> void:
 		_warm_left -= 1
 		rain = WARM_ALPHA
 		snow = WARM_ALPHA
-	_tune(_rain, rain, Color(0.82, 0.88, 0.98, 0.32 + 0.2 * rain))
+	_tune(_rain, rain, Color(0.86, 0.91, 1.0, 0.4 + 0.25 * rain))
 	_tune(_splash, rain, Color(0.85, 0.9, 1.0, 0.5 * rain))
 	_tune(_far, snow, Color(1, 1, 1, 0.6 * snow))
 	_tune(_near, snow, Color(1, 1, 1, 0.85 * snow))
@@ -147,8 +147,8 @@ static func _streak() -> Texture2D:
 	g.set_color(1, Color(1, 1, 1, 1))
 	var t := GradientTexture2D.new()
 	t.gradient = g
-	t.width = 2
-	t.height = 22
+	t.width = 3   # (2 x 22 read as specks at the playing zoom: owner's rain pass, 6 Dec)
+	t.height = 38
 	t.fill_from = Vector2(0.5, 0.0)
 	t.fill_to = Vector2(0.5, 1.0)
 	return t

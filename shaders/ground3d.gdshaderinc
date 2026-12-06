@@ -11,6 +11,9 @@ uniform vec3 grass_dark : source_color = vec3(0.22, 0.33, 0.14);
 uniform vec3 dry : source_color = vec3(0.74, 0.74, 0.38);
 uniform float checker = 0.035;  // how much alternate tiles differ; 0 for the meadow
 uniform float dryness = 0.18;   // how much straw-coloured grass shows through
+uniform float puddle_from = 0.68;   // how deep a hollow fills with a puddle (higher: fewer, smaller puddles)
+uniform float wet_darken = 0.12;    // how much darker the ground is when wet
+uniform vec3 puddle_sky : source_color = vec3(0.40, 0.48, 0.58);   // the cool sky a puddle holds
 // The farm lawn (farm_n > 0, in tiles): mown in bands, with a lip of bare earth along its edge, so the farm
 // reads as a place cut out of the countryside.
 uniform float farm_n = 0.0;
@@ -42,6 +45,7 @@ uniform vec3 litter : source_color = vec3(0.42, 0.28, 0.13);
 uniform float edge_n = 0.0;     // the meadow: the farm's size in tiles (0: none), for the contact shade at its edge
 
 global uniform float wetness;     // 0..1: how wet everything is (SurfaceWeather): darker, glossier
+global uniform float rain;        // 0..1: how hard it rains now (SurfaceWeather): rings in the puddles
 global uniform float snow_cover;  // 0..1: how much snow lies on what faces up (SurfaceWeather)
 
 // The still look painted once into a texture (Ground3D.bake), its colour; bake_rect is the
@@ -55,6 +59,7 @@ const float GRAIN = 0.1;   // the live grain over the baked look
 varying vec3 world_pos;
 
 #include "res://shaders/ground_common.gdshaderinc"
+#include "res://shaders/rain_rings.gdshaderinc"
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -90,8 +95,17 @@ void fragment() {
 	float puddle = 0.0;
 	float snowy = 0.0;
 	if (wetness > 0.001) {
-		puddle = smoothstep(0.55, 0.7, fbm(p * 0.8 + 41.0)) * wetness;
-		col *= 1.0 - 0.25 * wetness - 0.2 * puddle;
+		// A puddle reads as water, not a stain: it holds the sky's cool light and, while it rains, the rings of
+		// the drops, inside a darker rim of wet earth; the ground around is only a little darker.
+		float hollow = fbm(p * 0.8 + 41.0);
+		puddle = smoothstep(puddle_from, puddle_from + 0.06, hollow) * wetness;
+		float rim = smoothstep(puddle_from - 0.07, puddle_from, hollow) * wetness - puddle;
+		col *= 1.0 - wet_darken * wetness - 0.3 * rim;
+		vec3 held = puddle_sky * (0.85 + 0.2 * fine);
+		if (rain > 0.01) {
+			held = mix(held, vec3(0.92, 0.95, 1.0), clamp(rings(p * 5.0, TIME), 0.0, 1.0) * 0.6 * rain);
+		}
+		col = mix(col, held, puddle * 0.7);
 	}
 	if (snow_cover > 0.001) {
 		snowy = smoothstep(0.0, 0.2, snow_cover * 1.25 - (1.0 - fbm(p * 0.5 + 23.0)) * 0.4);
