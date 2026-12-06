@@ -13,6 +13,12 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   Test 771. Not seen on her phone: ask what she tapped if it still happens.
 - "Where do I get Animal Feed?": a young one's care card says where its supply comes from (SUPPLY_FROM_*), and the
   Nursery's info names the sources (animal homes now and then, the Nursery each time, the Feed Mill's sacks).
+## The goals' job picker in its own file (6 Dec, branch split-files; owner: "yes", nothing changed for the player)
+- `GoalJobs` (scripts/systems/goal_jobs.gd, `Game.goals.jobs`): picking a job from the daily templates, its size,
+  what the farm gives in a day, a pick's choices. GoalSystem makes, swaps and claims jobs and forwards
+  `affordable_plots`, `per_day_of`, `pick_candidates`, so no caller changed. goal_system.gd 979 -> 882 lines.
+- AdOffers (512 lines) left whole on purpose: a dozen small offers, each "shown, watch, give", on one shared
+  cap-and-watch core; split, they would be scattered, not simpler.
 
 ## Upkeep: building wear and vehicle rust are one system (6 Dec, branch upkeep; owner: "yes")
 - RustSystem went into WearSystem (`Game.wear`): one `worn` record per thing (a building by uid, a vehicle as
