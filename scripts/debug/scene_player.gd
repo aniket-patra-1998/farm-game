@@ -74,7 +74,7 @@ func play(scene: String) -> Dictionary:
 			view()
 		"panels":
 			var opens: Array[Callable] = [hud.show_seeds, hud.show_market, hud.show_collections, hud.show_ribbons,
-				hud.show_inbox, func() -> void: hud.show_goals(0)]
+				hud.show_inbox, func() -> void: hud.show_quests()]
 			for o in Game.objects:
 				if opens.size() >= PANELS_MOST:
 					break

@@ -12,21 +12,11 @@ func _init(owner: FarmHud) -> void:
 	hud = owner
 
 
-
-## The fill button's words: how many would move in, else why none would (the home is full, or none are loose).
-static func fill_words(o: Dictionary, room: int) -> String:
-	if room > 0:
-		return move_in_words(o, room)
-	return TranslationServer.translate("FILL_FULL" if Game.homes.loose_matching(o) > 0 else "NONE_ON_FARM")
-
-
 ## The words on a home's fill button: "Add 10 animals" for an animal home, "Add 3" for one that holds vehicles,
 ## trees or blooms (the home's picture says what).
 static func move_in_words(o: Dictionary, n: int) -> String:
 	var holds := str(Game.item_data(str(o.get("id", ""))).get("holds_kind", ""))
 	return TranslationServer.translate("MOVE_IN_ANIMALS" if holds == "" else "MOVE_IN") % n
-
-
 
 
 ## A building's state in a few words: a frame and how far along, broken, ready, or how long until it is.
@@ -89,7 +79,6 @@ static func finds_card(family: String, heading: String) -> PanelContainer:
 			roundi(float(fam["helps"][target]) * 100.0),
 			str(Game.finds.families.get(target, {}).get("name", target)).to_lower()], UiTheme.HEADING, BookPanel.HEAD))
 	return BookPanel.card_frame(card)
-
 
 
 ## FarmVille sold building materials for Farm Cash: a button to buy what's still missing with gems, then

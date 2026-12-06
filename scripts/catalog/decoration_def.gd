@@ -36,11 +36,6 @@ func statue_of() -> String:
 	return str(data.get("animal", ""))
 
 
-## The set it came in ("" for the farm's first decorations).
-func in_set() -> String:
-	return str(data.get("set", ""))
-
-
 ## Whether its pieces join their neighbours (see Linking): they turn themselves, so the player doesn't.
 ## Whether the farmer walks over it: a path is ground to walk on, not a thing to walk round.
 func walked_on() -> bool:

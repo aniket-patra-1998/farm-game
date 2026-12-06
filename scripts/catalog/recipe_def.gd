@@ -32,13 +32,6 @@ func inputs() -> Dictionary:
 	return data.get("inputs", {})
 
 
-func bushel_count() -> int:
-	var n := 0
-	for c in inputs():
-		n += int(inputs()[c])
-	return n
-
-
 ## What one of ingredient `id` is worth in coins: a crop's bushel what the crop sells for, produce its own value.
 static func worth_of(catalog, id: String) -> int:
 	var d = catalog.get_def(id)

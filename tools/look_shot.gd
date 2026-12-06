@@ -133,8 +133,7 @@ func _ready() -> void:
 	for p: Array in [["seeds_panel", hud.show_seeds], ["market_panel", hud.show_market], ["orders_panel", hud.show_orders],
 			["collections_panel", hud.show_collections],
 			["ribbons_panel", hud.show_ribbons], ["inbox_panel", hud.show_inbox],
-			["goals_panel", func() -> void: hud.show_goals(HudGoals.tab_of("daily:0"))],
-			["goals_story", func() -> void: hud.show_goals(0)],
+			["quests_panel", func() -> void: hud.show_quests()],
 			["pass_panel", func() -> void: PassPage.open(hud)],
 			["rewards_panel", func() -> void: hud.hub.open("rewards")],
 			["login_panel", func() -> void: hud.login.view()]]:

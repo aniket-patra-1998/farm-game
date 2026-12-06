@@ -71,13 +71,3 @@ static func action(icon_kind: String, words: String, side := 0.0) -> Button:
 static func bold() -> Font:
 	return UiTheme.bold()
 
-
-## Floats `control` in: up from a little below where it ends and from clear to seen.
-static func rise_in(control: Control) -> void:
-	control.modulate.a = 0.0
-	var t := control.create_tween().set_parallel()
-	t.tween_property(control, "modulate:a", 1.0, RISE_TIME)
-	if not control.get_parent() is Container:   # (a container places its children itself)
-		var to := control.position
-		control.position = to + Vector2(0, RISE)
-		t.tween_property(control, "position", to, RISE_TIME).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)

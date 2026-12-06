@@ -7,7 +7,6 @@ extends ItemDef
 const STARTER_WINDOW := 100 * 365 * 86400   # (seconds: a ripe window that never ends)
 
 
-
 func grow_seconds() -> int:
 	return int(data["grow_seconds"])
 
@@ -18,11 +17,6 @@ func ripe_window() -> int:
 	# (twice as long as before, 4 hours to 4 days: a return is a harvest, owner's pick 2B, 29 Nov)
 	return clampi(grow_seconds(), Balance.i("crops.min_ripe_window"), Balance.i("crops.max_ripe_window")) \
 		* Balance.i("crops.ripe_window_mult")
-
-
-## Coins earned per hour of growing, after the seed cost.
-func profit_per_hour() -> float:
-	return (int(data["sell_price"]) - int(data["seed_cost"])) / (grow_seconds() / 3600.0)
 
 
 func validate(_catalog) -> Array[String]:

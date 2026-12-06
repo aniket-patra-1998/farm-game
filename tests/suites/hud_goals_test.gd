@@ -36,9 +36,9 @@ func test_465_every_task_has_its_words_and_a_real_show_me() -> void:
 		if part[0] == "tool":
 			var tools := HudTools.TOOLS.map(func(e: Array) -> String: return str(e[0]))
 			_check(part.size() > 1 and part[1] in tools, "show's %s names a tool (%s)" % [verb, how])
-	for k in ["GOALS", "GOAL_COLLECT", "GOAL_SWAP", "GOALS_NONE_INFO", "GOALS_TODAY_HEAD"]:
+	for k in ["GOAL_COLLECT", "GOAL_SWAP", "GOALS_NONE_INFO", "GOALS_TODAY_HEAD"]:
 		_check(tr(k) != k, "%s has its words" % k)
-	for t: Array in HudGoals.TABS:
+	for t: Array in HudQuests.TABS:
 		_check(tr(str(t[1])) != str(t[1]), "the %s tab has its words" % t[0])
 		_check(tr("GOALS_NONE_" + str(t[0]).to_upper()) != "GOALS_NONE_" + str(t[0]).to_upper(),
 			"the %s tab says when it is empty" % t[0])
@@ -71,10 +71,10 @@ func test_466_faces_show_the_first_three_and_collect_once() -> void:
 	await get_tree().process_frame
 	var face: HudGoals.GoalFace = faces.get_child(0)
 	_check(face.done and is_equal_approx(face.share, 1.0), "a done goal's face is full, with its dot")
-	hud.show_goals(HudGoals.tab_of(key))
+	hud.show_quests(key)
 	await get_tree().process_frame
-	var collect := hud.book.find_child("Collect", true, false) as Button
-	_check(collect != null, "a done goal can be collected in the sheet")
+	var collect := hud.quests.find_child("Collect", true, false) as Button
+	_check(collect != null, "a done goal can be collected in the quests")
 	var coins := Game.coins
 	if collect != null:
 		collect.pressed.emit()
@@ -94,14 +94,7 @@ func test_466_faces_show_the_first_three_and_collect_once() -> void:
 	await get_tree().process_frame
 	_check(hud.stall().is_open(), "Show me on Buy opens the Market")
 	hud.stall().close()
-	hud.book.close_panel()
-	Game.modal_open = false
-	# Every tab builds, and an empty one says so.
-	hud.show_goals(0)
-	await get_tree().process_frame
-	var tabs: Array = hud.book.get("_tabs")
-	_check(tabs.size() == HudGoals.TABS.size(), "the sheet has Story, Today and Projects")
-	hud.book.close_panel()
+	hud.quests.close()
 	Game.modal_open = false
 	main.queue_free()
 	await get_tree().process_frame

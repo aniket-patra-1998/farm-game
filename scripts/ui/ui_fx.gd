@@ -68,15 +68,6 @@ static func press_bounce(control: BaseButton) -> void:
 			.set_ease(Tween.EASE_OUT))
 
 
-## `control` pops in when it joins the screen, if a panel is opening (`pop_next`), a little after the one before.
-static func pop_in(control: Control) -> void:
-	if not pop_next:
-		return
-	var order := popped
-	popped += 1
-	control.tree_entered.connect(func() -> void: pop_now(control, order), CONNECT_ONE_SHOT)
-
-
 ## `control` (in the tree) pops in now, `order` cards after the first (a CardList's cards as a panel opens).
 static func pop_now(control: Control, order: int) -> void:
 	control.pivot_offset = control.custom_minimum_size / 2.0

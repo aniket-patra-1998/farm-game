@@ -27,11 +27,8 @@ var _settled := false   # after the first sync, new pieces arrive with an animat
 var _ready_list: Array = []  # pieces showing something ready, kept fresh by refresh_all and sync
 
 
-
 var _clock := 0.0
 var _frame := 0
-
-
 
 
 func _ready() -> void:
@@ -42,18 +39,12 @@ func _ready() -> void:
 	add_child(timer)
 
 
-
-
 static func plot_z(row: int, col: int) -> int:
 	return Z_BASE + 2 * (row + col)
 
 
-
-
 static func object_z(row: int, col: int, fp: Vector2i) -> int:
 	return Z_BASE + 2 * (row + col + mini(fp.x, fp.y) - 1) + 1
-
-
 
 
 ## Coalesces many change signals in one frame into a single sync.
@@ -63,16 +54,12 @@ func queue_sync() -> void:
 		call_deferred("sync")
 
 
-
-
 ## A single plot changed: add, drop or redraw just its piece.
 func on_plot(i: int) -> void:
 	if i < 0:
 		queue_sync()
 		return
 	_sync_plot(i)
-
-
 
 
 func sync() -> void:
@@ -125,8 +112,6 @@ func sync() -> void:
 	_settled = true
 
 
-
-
 ## Thing `uid` changed where it stands (Game.object_changed): its piece is drawn again, nothing else looked at.
 func refresh_one(uid: int) -> void:
 	var p: FarmPiece = pieces.get("o%d" % uid)
@@ -141,8 +126,6 @@ func bounce(uid: int) -> void:
 	var p: FarmPiece = pieces.get("o%d" % uid)
 	if p != null:
 		p.bounce()
-
-
 
 
 func refresh_all() -> void:
@@ -168,31 +151,14 @@ func _note_ready() -> void:
 	_ready_list = [] if three_d else pieces.values().filter(func(p): return p.is_ready())
 
 
-
-
 ## Every piece redrawn (art arrived, day changed...).
 func redraw_all() -> void:
 	for p in pieces.values():
 		(p as FarmPiece).force_redraw()
 
 
-
-
-## Pieces showing something ready to collect (the overlay twinkles over them).
-func ready_pieces() -> Array:
-	var out: Array = []
-	for p: FarmPiece in _ready_list:
-		if is_instance_valid(p) and p.is_ready():
-			out.append(p)
-	return out
-
-
-
-
 func _wants_plot(i: int) -> bool:
 	return not three_d and Game.field.phase(i) != GameState.Phase.GRASS and not Game.is_occupied(i)
-
-
 
 
 func _sync_plot(i: int) -> void:
@@ -205,8 +171,6 @@ func _sync_plot(i: int) -> void:
 		p.refresh()
 		if p.is_ready() and not _ready_list.has(p):
 			_ready_list.append(p)
-
-
 
 
 func _place(p: FarmPiece) -> void:
@@ -232,8 +196,6 @@ func _place(p: FarmPiece) -> void:
 	p._apply_pose()
 
 
-
-
 ## How a thing moves: animals wander and breathe, birds also peck, trees sway; buildings stay put.
 static func motion_of(o: Dictionary) -> String:
 	if o.get("stray", false):
@@ -245,8 +207,6 @@ static func motion_of(o: Dictionary) -> String:
 		"tree":
 			return "tree"
 	return ""
-
-
 
 
 # ---------------------------------------------------------------- motion (FarmVille's farm was never still)

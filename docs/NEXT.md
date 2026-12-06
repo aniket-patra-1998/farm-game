@@ -5,6 +5,16 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Unused code out (6 Dec, branch tidy-dead; owner: "go ahead")
+- The Goals book panel (`FarmHud.show_goals`, `HudGoals.show_goals`/`tabs`/`build_tab`/`job_tile`/`tab_of`, its TABS)
+  was reachable only from tools and a debug scene: players see goals in the Quests pop-up. Removed; the tests,
+  look_shot (`quests_panel`), ui_audit and the scene player use the pop-up. (PR 94's Goals tiles were on that
+  panel: they went with it.) `HudGoals.card` stays (a wreck's project, `show_goal`).
+- Eleven public functions nothing called are gone (and two strings and GOALS nothing showed). Kept on purpose:
+  `TreeModel.far_model` (removing it re-exports every tree file), a debug tool's `start_mark`.
+- Not removed, waiting on the owner: the social outbox (asking neighbours for parts and fuel, sharing young, gifts
+  to neighbours: built and tested, no button reaches it).
+
 ## A livelier farm: crops in the wind, gems roll, a rainbow after rain (6 Dec, branch farm-motion; owner: "do all")
 - Crops did sway (painted3d `sway` 0.018 tiles: unseen at the playing zoom); now 0.05 with a gust that rolls across
   the field (`gust_share`), calm air keeps a little.

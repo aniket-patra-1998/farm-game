@@ -1439,13 +1439,13 @@ func test_583_a_young_farm_sees_its_seeds_and_short_panels() -> void:
 	_eq(locked.size(), mini(HudSeeds.NEXT_LOCKED, hud.seeds.ids().size() - (shelf.size() - locked.size())),
 		"only the next locked seeds")
 	_check(shelf.size() < hud.seeds.ids().size(), "a young farm's shelf is not a wall of locks")
-	hud.show_goals(0)
+	hud.show_ribbons()   # (a young farm's few ribbons: a short sheet)
 	for k in 4:
 		await get_tree().process_frame
 	var view := main.get_viewport().get_visible_rect().size
 	var scroll: ScrollContainer = hud.book.get("_scroll")
 	_check(scroll.custom_minimum_size.y < view.y * BookPanel.HEIGHT_SHARE - 1.0,
-		"a sheet with one goal is short (%.0f of %.0f)" % [scroll.custom_minimum_size.y, view.y])
+		"a sheet with little in it is short (%.0f of %.0f)" % [scroll.custom_minimum_size.y, view.y])
 	hud.book.close_panel()
 	if Game.tutorial_text() != "":
 		hud.call("_refresh_tutorial")
@@ -1937,7 +1937,7 @@ func test_775_at_a_phones_text_size_no_panel_runs_off_the_screen() -> void:
 		if hud.sheet != null and hud.sheet.is_open():
 			_off_screen(hud.sheet, screen, key, off)
 	book.close_panel()
-	for opener: Callable in [hud.show_orders, hud.show_inbox, hud.show_goals, hud.show_quests,
+	for opener: Callable in [hud.show_orders, hud.show_inbox, hud.show_quests,
 			hud.show_hub.bind("me"), hud.show_hub.bind("rewards"), hud.show_hub.bind("trophies"),
 			hud.show_hub.bind("account"), hud.show_gems]:
 		opener.call()

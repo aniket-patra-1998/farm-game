@@ -82,7 +82,6 @@ var life: FarmLife  # the animals' minds (shared with the 2D world)
 var grid: FarmGrid  # for what's being placed: its ghost follows the finger, and the thing being moved hides
 
 
-
 var _views := {}   # uid -> {"node": Node3D, "key": String}
 var _animals: Array[Animal3D] = []
 var _synced_once := false   # the farm's first sync places everything quietly; later ones drop new things in
@@ -128,12 +127,8 @@ var _rings: WaterRings         # the rings on water: swimmers' wakes, splashes, 
 var _links_due := true          # the farm changed since the fences and hedges were last joined up
 
 
-
-
 static func handles(o: Dictionary) -> bool:
 	return o.get("stray", false) or MODELLED.has(Game.kind_of(o))
-
-
 
 
 func _ready() -> void:
@@ -166,8 +161,6 @@ func _ready() -> void:
 	timer.autostart = true
 	timer.timeout.connect(_on_tick)
 	add_child(timer)
-
-
 
 
 ## Shows or hides the vehicle `id` where it stands on the farm.
@@ -219,8 +212,6 @@ func queue_sync() -> void:
 	if not _queued:
 		_queued = true
 		sync.call_deferred()
-
-
 
 
 ## One thing changed where it stands (Game.object_changed): only it is looked at, at the end of the frame.
@@ -565,11 +556,6 @@ func _mark_stars() -> void:
 	_crown_stars.show_at(tops, radii)
 
 
-## The star layer (tests and tools).
-func crown_stars_node() -> CrownStars:
-	return _crown_stars
-
-
 ## The rust sign (RustMarks; docs/RUST.md) over every vehicle that needs a repair: over the vehicle where it
 ## stands outside, or over its Garage, which wears the sign of the rustiest vehicle in it.
 func _mark_rust() -> void:
@@ -694,11 +680,6 @@ static func until_settled(tree: SceneTree, most := 3000) -> void:
 		await tree.process_frame
 
 
-
-
-
-
-
 ## Animals move every frame, with their 2D twin's mind; those off screen keep their place but aren't posed.
 func _process(delta: float) -> void:
 	if _carry_on and not _queued:   # the rest of a sync that ran out of time
@@ -734,12 +715,8 @@ func _process(delta: float) -> void:
 	PerfReadout.stop("animals_pose", pt)
 
 
-
-
 func _mind_of(a: Animal3D) -> AnimalBehaviour:
 	return life.mind(int(a.get_meta("uid", -1))) if life != null else null
-
-
 
 
 ## What a view shows: when this changes, it's rebuilt.
@@ -788,8 +765,6 @@ func _key(o: Dictionary) -> String:
 		_mask(o),
 		str(o.get("broken", false)) + shows_of(o) + "|%d|%s|%s" % [int(o.get("fed", 0)),
 			false, false]]   # (withering, work and fill are shown in place: no new model)
-
-
 
 
 ## Who stands beside `o` (Crowding.mask), kept until things come, go or move: looking around it costs more than
@@ -1302,8 +1277,6 @@ static func dressing_id(uid: int) -> int:
 	return -(uid + 1)
 
 
-
-
 ## Woods along the back two sides of the farm (FarmGrid.scenery(), the same spots as the 2D world).
 func _build_scenery() -> void:
 	for c in _scenery.get_children():
@@ -1375,8 +1348,6 @@ func _scenery_tree(holder: Node3D, t: Array) -> void:
 		_:
 			TreeSpec.builder().build_at(holder, at, {"id": str(t[2])}, 1.2, false, int(r * 31 + c), false, TreeSpec.UNSET,
 				GROVE_MASK)
-
-
 
 
 ## A pine: a short trunk and five stacked, overlapping skirts of needles, widest and darkest at the bottom,
@@ -1475,8 +1446,6 @@ func _update_placing() -> void:
 		_ghost.position = Vector3(col + fp.x / 2.0, lift, row + fp.y / 2.0)
 
 
-
-
 ## A line of fence (or hedge, wall, path) being laid: each piece shows the shape it will take once the whole
 ## line stands, joined to itself and to what's beside it, green where it will be laid and red where it won't
 ## (taken, or more than the coins reach). Rebuilt only when something in it changes; the meshes are shared.
@@ -1573,8 +1542,6 @@ static func _ghost_material(tint: String) -> Material:
 	return _ghost_materials[tint]
 
 
-
-
 func _show(uid: int, on: bool) -> void:
 	_links.set_hidden(uid, not on)
 	decor.set_hidden(uid, not on)
@@ -1582,8 +1549,6 @@ func _show(uid: int, on: bool) -> void:
 	var v: Dictionary = _views.get(uid, {})
 	if v.has("node"):
 		(v["node"] as Node3D).visible = on
-
-
 
 
 static func _tint(node: Node, col: Color) -> void:
@@ -1594,16 +1559,12 @@ static func _tint(node: Node, col: Color) -> void:
 	_tint_with(node, m)
 
 
-
-
 static func _tint_with(node: Node, m: Material) -> void:
 	if node is GeometryInstance3D:
 		(node as GeometryInstance3D).material_override = m
 		(node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for c in node.get_children():
 		_tint_with(c, m)
-
-
 
 
 # ---------------------------------------------------------------- touch and reactions
@@ -1638,8 +1599,6 @@ func pick(camera: Camera3D, screen_pos: Vector2) -> int:
 			best_d = d
 			best = int(uid)
 	return best
-
-
 
 
 ## The water in what is drawn at a view: its biggest sheet of the kit's water, as {"at": the middle of its
@@ -1729,11 +1688,6 @@ func fireworks_over(uid: int) -> void:
 	var box: AABB = _views[uid]["box"]
 	_fireworks.launch(Vector3(box.get_center().x, box.end.y, box.get_center().z),
 		Game.building_def(str(o["id"])).grand())
-
-
-## The fireworks (for tests and tools).
-func fireworks_node() -> Fireworks3D:
-	return _fireworks
 
 
 ## The rusty vehicle whose sign is under a screen point ("" if none).
@@ -1862,8 +1816,6 @@ func _bounds(node: Node3D, o: Dictionary) -> AABB:
 	return node.transform * box
 
 
-
-
 ## Tapped: it grows a touch, whole, and back (DecorLayer.TAP_POP; the squash and spring-back read as jelly, owner
 ## 3 Dec). Scaled from its base, so it stays on the ground.
 func bounce(uid: int) -> void:
@@ -1881,8 +1833,6 @@ func bounce(uid: int) -> void:
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	tw.tween_property(node, "scale", Vector3.ONE, DecorLayer.TAP_TIME / 2.0).set_trans(Tween.TRANS_SINE) \
 		.set_ease(Tween.EASE_IN_OUT)
-
-
 
 
 ## Finished or upgraded: it swells up past its size and settles back, with sparkles at its feet.
@@ -1966,8 +1916,6 @@ func drop_in(uid: int) -> void:
 	landed.emit(ground)
 
 
-
-
 ## What shows how full building `uid` is (null for things that show nothing of what's inside).
 func fill_of(uid: int) -> BuildingFill:
 	var node := _node(uid)
@@ -2007,8 +1955,6 @@ func celebrate(uid: int) -> void:
 func _node(uid: int) -> Node3D:
 	var v: Dictionary = _views.get(uid, {})
 	return v.get("node") as Node3D
-
-
 
 
 func _tween(node: Node3D) -> Tween:

@@ -224,10 +224,6 @@ func speed_left(uid: int) -> int:
 	return most
 
 
-func speed_words() -> String:
-	return tr("AD_SPEED") % Balance.i("ads.speed_minutes")
-
-
 func watch_speed(uid: int) -> void:
 	_watch(SPEED, func() -> void: give_speed(uid))
 
