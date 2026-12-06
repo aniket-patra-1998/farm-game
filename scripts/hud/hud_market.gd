@@ -8,6 +8,7 @@ const SHELVES := [["tree", "TREES"], ["bloom", "BLOOMS"], ["animal", "ANIMALS"],
 	["vehicle", "VEHICLES"], ["decor", "DECORATIONS"], [LIMITED, "LIMITED"]]
 ## The Limited shelf is not a kind of item: the limited animals and trees (LimitedSystem) have it to themselves,
 ## last (owner, 20 Nov), and are not on their kinds' own shelves.
+const HOLDS_NAMED := 3   # kinds a building's card names; the rest are "and N more"
 const LIMITED := "limited"   # not-ui
 const FARMING := [["seed", "SEED_LIST"], ["tree", "TREES"], ["bloom", "BLOOMS"]]   # not-ui (Farming's chips)
 const DECOR := [["decor", "DECORATIONS"], [LIMITED, "LIMITED"]]   # not-ui (Decor's chips)
@@ -630,9 +631,11 @@ func detail_of(id: String, it: Dictionary) -> String:
 				holds = tr("HOLDS_VEHICLES") if it["holds_kind"] == "vehicle" else tr("FRUIT_TREES")
 			else:
 				var names: Array[String] = []
-				for a in it["holds"]:
+				for a: String in it["holds"]:
 					names.append(Game.item_data(a)["name"].to_lower() + "s")
-				holds = ", ".join(PackedStringArray(names))
+				holds = ", ".join(PackedStringArray(names.slice(0, HOLDS_NAMED)))
+				if names.size() > HOLDS_NAMED:   # (a long list ran off a phone's card: the coop's 21 kinds, 6 Dec)
+					holds = tr("HOLDS_AND_MORE") % [holds, names.size() - HOLDS_NAMED]
 			var fp := Game.footprint(id)
 			var def := Game.building_def(id)
 			detail = tr("HOLDS_X_TILES_UPGRADES_TO") % [def.capacity(1), holds, fp.x, fp.y, def.capacity(def.max_level())]

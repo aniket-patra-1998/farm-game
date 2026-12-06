@@ -157,6 +157,8 @@ static func bottom_h() -> float:
 
 func _ready() -> void:
 	layer = 10 # above the sky, the farm and the night lights
+	if not get_tree().node_added.is_connected(UiKit.let_drag_through):   # (every list scrolls under a finger's drag)
+		get_tree().node_added.connect(UiKit.let_drag_through)
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
