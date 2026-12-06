@@ -5,6 +5,15 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Quick crops (6 Dec, branch quick-crops; a tester: "shorter-time crops"; owner: 1+2, "why not all 3", "all crops should give xp")
+- Raspberries from level 2 (were 8). Three new crops, our own touch (each variant's `doc` says so), drawn by
+  tools/paint_plants.py (new root kinds `radish`, `scallion`; lettuce is the leafy rosette): Lettuce 30 min L1
+  10/28, Radishes 1 h L1 15/36, Green Onions 90 min L4 20/44; ~6 coins an hour a plot after the 15-coin plow.
+- Every crop gives XP now: raspberries 0 -> 1 (FarmVille's was 0), the three new ones 1. Watch: a lettuce plot
+  gives 2 XP (plow + harvest) each 30 min, so active play levels faster than on FarmVille.
+- In data/v1.json and data/seasons.json (lettuce and radishes cool seasons, green onions all year); not in any
+  collection (those are FarmVille's). The plant export re-ran (its builders' hash), rewriting the tree .scn files.
+
 ## A tap's finger reach, and where supplies come from (6 Dec, branch finger-reach; a tester's two reports)
 - "When I tap, it doesn't happen; the plot beside it gets selected": a thing was hit only by an exact ray, so a tap
   just off an animal, a tree or a building fell to the grass under the finger. A tap that hits nothing exactly, on

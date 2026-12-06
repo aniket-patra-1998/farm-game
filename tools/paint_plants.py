@@ -281,6 +281,17 @@ def root(p, r, kind, c):
             for i in range(4):
                 s += stalk(q, -6, q + (i - 1.5) * 9, -r.uniform(44, 58), (i - 1.5) * 3, "#5fa046", 3.4)
             s += ell(p, q, -5, 11, 9, c) + shine(q - 4, -8, 3, 1.6)
+    elif kind == "radish":   # (our own touch: red roots half out of the ground under a tuft)
+        for q in (-17, 0, 17):
+            for i in range(5):
+                s += leaf(p, q, -12, r.uniform(28, 40), 9, -90 + (i - 2) * 22 + r.uniform(-6, 6), [light(LEAF, 0.15), LEAF][i % 2], True)
+            s += shape(p, "M-3,3 L0,13 L3,3 Z", "#f4ece4", 1.0, extra=tf(q, -2))
+            s += ell(p, q, -6, 10, 10, c) + shine(q - 4, -10, 3, 1.8)
+    elif kind == "scallion":   # (our own touch: tall thin greens on white bulbs)
+        for q in (-17, 0, 17):
+            for i in range(5):
+                s += stalk(q + (i - 2) * 2, -12, q + (i - 2) * 7, -r.uniform(58, 74), (i - 2) * 2, ["#4f9a3a", "#62ad48"][i % 2], 3.6)
+            s += ell(p, q, -6, 7, 9, c, 1.4) + shape(p, "M-6,-10 L6,-10 L4,-16 L-4,-16 Z", "#cfe0b0", 1.0, extra=tf(q, 0))
     else:   # potatoes, ginger, peanuts: a leafy top, the crop lying at its foot
         s += mound_leaves(p, r, 12, 40, LEAF)
         for q in ((-18, 2), (16, 4), (0, 8)):
@@ -406,7 +417,8 @@ FRUITS = {"tomatoes": ("tomato", True), "eggplant": ("eggplant", True), "bell_pe
           "soybeans": ("pod", False), "coffee": ("cluster", False), "grapes": ("bunch", True), "white_grapes": ("bunch", True),
           "cotton": ("boll", False), "strawberries": ("heart", False), "starter_seeds": ("heart", False)}
 HEADS = {"cabbage": "cabbage", "broccoli": "broccoli", "artichokes": "artichoke", "clover": "clover"}
-ROOTS = {"carrots": "carrot", "heirloom_carrots": "carrot", "onions": "onion", "potatoes": "potato", "ginger": "potato", "peanuts": "peanut"}
+ROOTS = {"carrots": "carrot", "heirloom_carrots": "carrot", "onions": "onion", "potatoes": "potato", "ginger": "potato", "peanuts": "peanut",
+         "radishes": "radish", "green_onions": "scallion"}
 
 
 # How big a half-grown plot's plants are painted, of ripe ones: its bed is already mostly green.

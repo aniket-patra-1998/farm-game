@@ -1988,6 +1988,102 @@
    "subject": "wilted, dried-out brown heirloom carrots plants drooping over"
   },
   {
+   "id": "crop_radishes_planted",
+   "item": "radishes",
+   "class": "Crop",
+   "stage": "planted",
+   "tiles": 1,
+   "fill": 0.92,
+   "refs": [
+    "refs/crop_radishes_planted.png"
+   ],
+   "subject": "tiny radishes seedlings just sprouting, a few small leaves each; no fruit, no flowers, nothing ripe yet"
+  },
+  {
+   "id": "crop_radishes_growing",
+   "item": "radishes",
+   "class": "Crop",
+   "stage": "growing",
+   "tiles": 1,
+   "fill": 0.92,
+   "refs": [
+    "refs/crop_radishes_growing.png"
+   ],
+   "subject": "half-grown leafy radishes plants, healthy and green but not ripe yet"
+  },
+  {
+   "id": "crop_radishes_ripe",
+   "item": "radishes",
+   "class": "Crop",
+   "stage": "ripe",
+   "tiles": 1,
+   "fill": 0.92,
+   "refs": [
+    "refs/crop_radishes_ripe.png"
+   ],
+   "subject": "lush radishes plants full of ripe radishes, ready to harvest"
+  },
+  {
+   "id": "crop_radishes_withered",
+   "item": "radishes",
+   "class": "Crop",
+   "stage": "withered",
+   "tiles": 1,
+   "fill": 0.92,
+   "refs": [
+    "refs/crop_radishes_withered.png"
+   ],
+   "subject": "wilted, dried-out brown radishes plants drooping over"
+  },
+  {
+   "id": "crop_green_onions_planted",
+   "item": "green_onions",
+   "class": "Crop",
+   "stage": "planted",
+   "tiles": 1,
+   "fill": 0.92,
+   "refs": [
+    "refs/crop_green_onions_planted.png"
+   ],
+   "subject": "tiny green onions seedlings just sprouting, a few small leaves each; no fruit, no flowers, nothing ripe yet"
+  },
+  {
+   "id": "crop_green_onions_growing",
+   "item": "green_onions",
+   "class": "Crop",
+   "stage": "growing",
+   "tiles": 1,
+   "fill": 0.92,
+   "refs": [
+    "refs/crop_green_onions_growing.png"
+   ],
+   "subject": "half-grown leafy green onions plants, healthy and green but not ripe yet"
+  },
+  {
+   "id": "crop_green_onions_ripe",
+   "item": "green_onions",
+   "class": "Crop",
+   "stage": "ripe",
+   "tiles": 1,
+   "fill": 0.92,
+   "refs": [
+    "refs/crop_green_onions_ripe.png"
+   ],
+   "subject": "lush green onions plants full of ripe green onions, ready to harvest"
+  },
+  {
+   "id": "crop_green_onions_withered",
+   "item": "green_onions",
+   "class": "Crop",
+   "stage": "withered",
+   "tiles": 1,
+   "fill": 0.92,
+   "refs": [
+    "refs/crop_green_onions_withered.png"
+   ],
+   "subject": "wilted, dried-out brown green onions plants drooping over"
+  },
+  {
    "id": "crop_pumpkins_planted",
    "item": "pumpkins",
    "class": "Crop",
@@ -2994,6 +3090,54 @@
     "refs/crop_rhubarb_withered.png"
    ],
    "subject": "wilted, dried-out brown rhubarb plants drooping over"
+  },
+  {
+   "id": "crop_lettuce_planted",
+   "item": "lettuce",
+   "class": "Crop",
+   "stage": "planted",
+   "tiles": 1,
+   "fill": 0.92,
+   "refs": [
+    "refs/crop_lettuce_planted.png"
+   ],
+   "subject": "tiny lettuce seedlings just sprouting, a few small leaves each; no fruit, no flowers, nothing ripe yet"
+  },
+  {
+   "id": "crop_lettuce_growing",
+   "item": "lettuce",
+   "class": "Crop",
+   "stage": "growing",
+   "tiles": 1,
+   "fill": 0.92,
+   "refs": [
+    "refs/crop_lettuce_growing.png"
+   ],
+   "subject": "half-grown leafy lettuce plants, healthy and green but not ripe yet"
+  },
+  {
+   "id": "crop_lettuce_ripe",
+   "item": "lettuce",
+   "class": "Crop",
+   "stage": "ripe",
+   "tiles": 1,
+   "fill": 0.92,
+   "refs": [
+    "refs/crop_lettuce_ripe.png"
+   ],
+   "subject": "lush lettuce plants full of ripe lettuce, ready to harvest"
+  },
+  {
+   "id": "crop_lettuce_withered",
+   "item": "lettuce",
+   "class": "Crop",
+   "stage": "withered",
+   "tiles": 1,
+   "fill": 0.92,
+   "refs": [
+    "refs/crop_lettuce_withered.png"
+   ],
+   "subject": "wilted, dried-out brown lettuce plants drooping over"
   },
   {
    "id": "crop_sugarcane_planted",

@@ -450,6 +450,18 @@
     "aloe_vera": [
       "Summer",
       "Monsoon"
-    ]
+    ],
+    "radishes": [
+      "Winter",
+      "Spring",
+      "Monsoon",
+      "Autumn"
+    ],
+    "lettuce": [
+      "Winter",
+      "Spring",
+      "Autumn"
+    ],
+    "green_onions": []
   }
 }

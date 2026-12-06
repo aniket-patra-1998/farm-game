@@ -45,7 +45,7 @@
           "seed_cost": 20,
           "grow_seconds": 7200,
           "sell_price": 46,
-          "xp": 0,
+          "xp": 1,
           "mastery_steps": [
             1500,
             3000,
@@ -703,6 +703,39 @@
           ],
           "shape": "root",
           "color": "#a04ab0"
+        },
+        {
+          "id": "radishes",
+          "name": "Radishes",
+          "doc": "Our own touch (6 Dec, a tester: shorter crops): a 1-hour crop for short visits; FarmVille had none under 2 hours.",
+          "seed_cost": 15,
+          "grow_seconds": 3600,
+          "sell_price": 36,
+          "xp": 1,
+          "mastery_steps": [
+            3000,
+            6000,
+            9000
+          ],
+          "shape": "root",
+          "color": "#e0436a"
+        },
+        {
+          "id": "green_onions",
+          "name": "Green Onions",
+          "doc": "Our own touch (6 Dec): a 90-minute crop.",
+          "unlock_level": 4,
+          "seed_cost": 20,
+          "grow_seconds": 5400,
+          "sell_price": 44,
+          "xp": 1,
+          "mastery_steps": [
+            2000,
+            4000,
+            6000
+          ],
+          "shape": "root",
+          "color": "#f3efe0"
         }
       ]
     },
@@ -1052,6 +1085,22 @@
             960,
             1440
           ]
+        },
+        {
+          "id": "lettuce",
+          "name": "Lettuce",
+          "doc": "Our own touch (6 Dec): a 30-minute crop, the shortest visit.",
+          "seed_cost": 10,
+          "grow_seconds": 1800,
+          "sell_price": 28,
+          "xp": 1,
+          "mastery_steps": [
+            6000,
+            12000,
+            18000
+          ],
+          "shape": "leafy",
+          "color": "#9ccc5a"
         }
       ]
     },
