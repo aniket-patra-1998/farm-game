@@ -100,9 +100,3 @@ func eat(o: Dictionary) -> Array[String]:
 func adult_of(o: Dictionary, baby: String) -> String:
 	return str(game.item_data(o["id"]).get("grows_into", {}).get(baby, baby))
 
-
-## How far the oldest baby is from growing up (0..1), for the panel.
-func next_share(o: Dictionary) -> float:
-	if babies(o).is_empty():
-		return 0.0
-	return clampf(float(trough(o)) / need_each(), 0.0, 1.0)

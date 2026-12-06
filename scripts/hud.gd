@@ -750,9 +750,6 @@ func show_hub(to := "me") -> void:
 	hub.open(to)
 
 
-func show_goals(first := 0) -> void:
-	goals.show_goals(first)
-
 
 ## Opened when a building that isn't ready is tapped.
 func show_building(uid: int) -> void:

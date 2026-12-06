@@ -154,7 +154,7 @@ func _check_hud(when: String, shape: Vector2i) -> void:
 func _check_panels(when: String, shape: Vector2i) -> void:
 	var opens: Array = [["seeds", _hud.show_seeds], ["market", _hud.show_market],
 		["collections", _hud.show_collections], ["ribbons", _hud.show_ribbons], ["inbox", _hud.show_inbox],
-		["goals", func() -> void: _hud.show_goals(0)]]
+		["quests", func() -> void: _hud.show_quests()]]
 	for o in Game.objects:   # (a home, a crafting building and the Barn, when the farm has them)
 		var id := str(o["id"])
 		if Game.is_building_item(id) and not Game.under_construction(o) and not opens.any(
