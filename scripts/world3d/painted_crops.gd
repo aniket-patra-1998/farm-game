@@ -2,14 +2,16 @@ class_name PaintedCrops
 extends Node3D
 ## Every crop on the farm as a painted picture (docs/WORLD.md "Crops are painted pictures"): one flat card to a plot,
 ## facing the camera, which never turns, so the card is the plant. A picture is a recipe of shapes
-## (tools/paint_plants.py writes art/painted/crops/<name>.paint.gz, gzipped SVG text) turned into a texture here
+## (tools/paint_plants.py writes art/painted/crops/<name>.paintz, gzipped SVG text) turned into a texture here
 ## the first time it is shown, so a crop ships as a few kilobytes. Four looks to a crop: the sprouts every crop
 ## shares, its plants part grown, ripe, and the ripe picture gone dry (painted3d.gdshader).
 ## One MultiMesh per picture; a plot's card stands on its bed's nearest corner, so it is in front of the bed it
 ## covers and behind whatever stands in front of the plot.
 
 const SHADER := preload("res://shaders/painted3d.gdshader")
-const ART := "res://art/painted/crops/%s.paint.gz"
+## (Not ".paint.gz": Android's Gradle packaging strips a ".gz" ending and unzips the file, so the Play build found
+## no picture at all under the name the game asks for: 6 Dec.)
+const ART := "res://art/painted/crops/%s.paintz"
 const PICTURE := Vector2(512, 400)   # a picture's size, in its own pixels..
 const TILE_PX := 500.0               # ..its plot's width across (corner to corner)..
 const FRONT := Vector2(256, 387)     # ..and where the plot's nearest corner is (tools/paint_plants.py)
@@ -72,7 +74,7 @@ static func _paint(name: String) -> Image:
 	return paint_at(ART % name)
 
 
-## The image a recipe file paints (`path`: a .paint.gz file), or null.
+## The image a recipe file paints (`path`: a .paintz file), or null.
 ## A picture already made on this device is read back, not painted again: kept under its recipe's own mark, so a
 ## changed recipe is painted afresh (only where models are kept too: ModelStore; tests and tools keep nothing).
 static func paint_at(path: String) -> Image:

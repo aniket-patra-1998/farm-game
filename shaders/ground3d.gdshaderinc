@@ -18,8 +18,8 @@ uniform vec3 puddle_sky : source_color = vec3(0.40, 0.48, 0.58);   // the cool s
 // reads as a place cut out of the countryside.
 uniform float farm_n = 0.0;
 uniform vec3 verge : source_color = vec3(0.50, 0.37, 0.22);
-uniform float mow = 0.09;       // how much alternate bands differ
-uniform float mow_width = 4.0;  // tiles across one mown band (the farm's lawn: diagonal stripes)
+uniform float mow = 0.06;       // how much alternate bands differ
+uniform float mow_width = 4.0;  // tiles across one mown band (the farm's lawn: stripes along the tile rows)
 uniform float hue_drift = 0.0;  // how far big patches lean sunlit yellow-green or cool blue-green
 uniform float blades = 0.0;     // how much the tiny light blade tips and dark gaps show
 uniform float patchy = 0.0;     // the meadow: how strongly patches of lush and thin grass differ

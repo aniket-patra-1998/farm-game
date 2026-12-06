@@ -799,3 +799,23 @@ func test_767_a_yard_s_young_keep_to_their_mothers_and_a_fed_yard_eats() -> void
 	AnimalBehaviour.night = was_night
 	node.queue_free()
 	objects.free()
+
+
+## Every folder the export ships whole (its include_filter), walked for names Android's packaging would change.
+func _shipped_gz(dir: String, out: Array[String]) -> void:
+	for f in DirAccess.get_files_at(dir):
+		if f.ends_with(".gz"):
+			out.append(dir.path_join(f))
+	for d in DirAccess.get_directories_at(dir):
+		_shipped_gz(dir.path_join(d), out)
+
+
+func test_780_no_shipped_file_ends_in_gz_android_would_rename_it() -> void:
+	# Android's Gradle packaging (the Play build) strips a ".gz" ending and unzips the file, so the game finds
+	# nothing under the name it asks for: every painted crop and flower was missing from the Play build (6 Dec).
+	var found: Array[String] = []
+	for dir: String in ["res://art", "res://data", "res://fonts", "res://locale"]:
+		_shipped_gz(dir, found)
+	_eq(found, [] as Array[String], "no shipped file ends in .gz")
+	_check(FileAccess.file_exists(PaintedCrops.ART % "strawberries_ripe"), "the painted crops are where the game asks")
+	_check(PaintedCrops.paint_at(PaintedCrops.ART % "strawberries_ripe") != null, "and they still paint")

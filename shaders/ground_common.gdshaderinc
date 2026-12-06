@@ -57,8 +57,10 @@ vec3 ground_static(vec2 p, out float fine) {
 		float leaf = smoothstep(0.55, 0.8, noise(p * 9.0 + 5.0));
 		col = mix(col, col * vec3(0.8, 0.94, 0.86), clover * leaf * 0.7);
 		col = mix(col, vec3(0.9, 0.93, 0.85), clover * step(0.955, noise(p * 21.0 + 9.0)) * 0.85);
-		// Mown in diagonal bands, lighter and darker by the way the mower went, with soft edges.
-		col *= 1.0 + mow * (smoothstep(0.42, 0.58, abs(fract((p.x - p.y) / mow_width) - 0.5) * 2.0) - 0.5);
+		// Mown in bands along the tile rows, lighter and darker by the way the mower went, with soft edges. (Bands
+		// along the diagonal stood straight up and down on the screen, the camera's own axis, and read as pale
+		// light columns over everything, not mowing: 6 Dec.)
+		col *= 1.0 + mow * (smoothstep(0.42, 0.58, abs(fract(p.x / mow_width) - 0.5) * 2.0) - 0.5);
 		float d = min(min(p.x, p.y), min(farm_n - p.x, farm_n - p.y));
 		float ragged = (fine - 0.5) * 0.2 + (noise(p * 1.7) - 0.5) * 0.12;
 		// A mown border a tile wide just in from the edge (lighter, cut short), a lip of bare earth along the

@@ -184,6 +184,7 @@ func new_farm() -> void:
 	# Every run starts on the same date (SIM_START) whenever it runs: seasons, weather and day turns follow the
 	# calendar, so a run started on another day played another game (the audit gave 31% and 4% upkeep for one seed).
 	# The farm is made on that date, not moved there.
+	game.clock.frozen_at = game.clock.now_f()   # (time moves only as the bot moves it: a run is the same however fast)
 	game.debug_time_offset += SIM_START - game.now()
 	game.keep_clock = true
 	game.reset_game()

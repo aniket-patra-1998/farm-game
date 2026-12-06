@@ -98,10 +98,14 @@ func ask_consent() -> void:
 					form.show(func(_e: FormError) -> void:
 						_note("consent given, privacy choices required %s" % privacy_required())   # not-ui (the ad check's log)
 						_start()),
-				func(_e: FormError) -> void: _start())
+				func(e: FormError) -> void:
+					_note("consent form failed to load %d %s" % [e.error_code, e.message])   # not-ui (the ad check's log)
+					_start())
 		else:
 			_start(),
-		func(_e: FormError) -> void: _start())
+		func(e: FormError) -> void:
+			_note("consent update failed %d %s" % [e.error_code, e.message])   # not-ui (the ad check's log)
+			_start())
 
 
 func _start() -> void:
@@ -112,6 +116,7 @@ func _start() -> void:
 	# start check 28 Nov), and only from the level the offers start at (a new farm loads none: a lighter start).
 	var ready_now := OnInitializationCompleteListener.new()
 	ready_now.on_initialization_complete = func(_status: InitializationStatus) -> void:
+		_note("ads ready")   # not-ui (the ad check's log)
 		_ads_ready = true
 		_load()
 	MobileAds.initialize(ready_now)
@@ -130,6 +135,7 @@ func _load() -> void:
 	if Game.level() < Balance.i("ads.min_level"):
 		_retry.start()   # (no offers yet: look again in a minute)
 		return
+	_note("loading rescue")   # not-ui (the ad check's log)
 	_loading = true
 	var cb := RewardedAdLoadCallback.new()
 	cb.on_ad_loaded = func(ad: RewardedAd) -> void:

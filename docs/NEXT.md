@@ -5,6 +5,26 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Launch polish: the lawn's pale bands, fresh store pictures, the ad check (6 Dec, branch launch-polish)
+- The pale vertical bands in every still were the farm lawn's mown stripes: along the world diagonal, which is
+  straight up and down on this camera, so they read as light columns. Now along the tile rows (diagonal on the
+  screen, with the field rows), a little softer (`mow` 0.09 -> 0.06): ground_common.gdshaderinc.
+- store/: the eight screenshots and the feature graphic taken again (docs/STORE.md) after the day's looks.
+- **Painted crops and flowers were missing from the Play build.** Android's Gradle packaging (the Play AAB and the
+  debug APK; not the player APK testers use) strips a ".gz" ending and unzips the file, so `x.paint.gz` shipped as
+  `x.paint` and the game found nothing. Now `.paintz` (the same gzip bytes): 256 files renamed, PaintedCrops /
+  PaintedBloom / paint_plants.py; test 780 fails on any shipped file ending in .gz. Seen in the debug APK's list
+  and the emulator's log ("Can't open pack-referenced file ... strawberries_ripe.paint.gz").
+- The emulator ad check (Start check, `check: ads`, run 47675706064 on 6 Dec's build): the game starts now (28 Nov
+  it didn't); UMP says the EU form is required and available, but the form never showed and no ad ever loaded,
+  and the log said nothing of why (the error callbacks dropped Google's error). Now each step and failure is
+  logged ("consent form failed to load <code> <message>", "ads ready", "loading rescue"): run the check again
+  once this is on main. Expected cause of the form: no consent message set up in AdMob for the app id yet (the
+  owner's AdMob, Privacy & messaging).
+- Goal test 483 flaked twice on 6 Dec: the balance bot moved the clock itself, but real seconds leaked in on top
+  (TrustedClock read the device), so a run's timing shifted when animals came ready. `TrustedClock.frozen_at`:
+  the bot freezes the clock at its start, so only the bot moves time.
+
 ## Cozy rain (6 Dec, branch cozy-rain; owner picked B "cool and cozy" from a sheet of three)
 - Rain was gloomy: it darkened and greyed everything. Now Weather.LOOKS rain dim 0.22 -> 0.10, desat 0.30 -> 0.12
   (storm 0.38 -> 0.22, 0.40 -> 0.20) and a new `cool` (rain 0.6, storm 0.9): main turns the light toward
