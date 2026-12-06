@@ -2004,3 +2004,13 @@ func test_778_the_gem_counter_rolls_up_like_the_coins() -> void:
 	_eq(label.text, UiTheme.number(before + 30), "a spend shows at once")
 	main.queue_free()
 	await get_tree().process_frame
+
+
+func test_781_ads_never_hang_on_a_silent_consent_step() -> void:
+	var ads: GDScript = load("res://scripts/systems/rewarded_ads.gd")
+	var limit := float(ads.get_script_constant_map()["CONSENT_SECONDS"])
+	_check(limit > 0.0 and limit <= 30.0, "the consent step has a time limit (%.0f s)" % limit)
+	var src := ads.source_code
+	_check(src.contains("ConsentStatus.NOT_REQUIRED") and src.contains("ConsentStatus.OBTAINED"),
+		"past it, ads go on only where consent allows them")
+	_eq(src.count("\t_start()"), 1, "ads are started in one place (_go: once, whichever answer comes first)")
