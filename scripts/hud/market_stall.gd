@@ -18,6 +18,7 @@ const CARD_TALL := 1.45     # a card's height, of its width (at most the page's 
 const NAME_PX := 18
 const PRICE_PX := 18
 const DIM := 0.4
+const DETAIL_WORDS_HIGH := 0.5   # the detail card's words at most this share of the screen's height (title, Buy kept)
 const STAGE_LIGHT := Color(1.0, 0.93, 0.7)
 const LOCK_SHADE := Color(0.55, 0.55, 0.55, 0.85)
 const SEEDS := "seed"       # not-ui (the seeds' page)
@@ -606,13 +607,14 @@ func show_detail(id: String) -> void:
 	var it := _data(id)
 	var face := _face(id)
 	col.add_child(_words(str(it.get("name", id)), UiTheme.TITLE, BookPanel.INK, false))
+	var words := _words_box(col)   # (what it is, its needs, why not: scrolls when taller than the screen allows)
 	var about: String = hud.market.detail_of(id, it) if not Game.crops.has(id) else str(face.get("long", ""))
 	if about != "":
 		var a := BookPanel.text(UiTheme.tidy(about), UiTheme.HEADING, BookPanel.SOFT)
 		a.custom_minimum_size.x = col.custom_minimum_size.x
-		col.add_child(a)
+		words.add_child(a)
 	if MasteryStars.values(id).size() > 0:
-		col.add_child(MasteryStars.of(id))
+		words.add_child(MasteryStars.of(id))
 	for n: Dictionary in Requirements.list(Game, id):   # (each need not met, with Go: where to get it)
 		var line := HBoxContainer.new()
 		line.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
@@ -626,12 +628,12 @@ func show_detail(id: String) -> void:
 			var go := UiKit.quiet_button(tr("GOAL_GO"), BookPanel.font_px(UiTheme.BODY))
 			go.pressed.connect(func() -> void: hud.get_thing(what))
 			line.add_child(go)
-		col.add_child(line)
+		words.add_child(line)
 	var why := str(face.get("why", ""))
 	if why != "":
 		var w := BookPanel.text(UiTheme.tidy(why), UiTheme.HEADING, UiTheme.color("price_short"))
 		w.custom_minimum_size.x = col.custom_minimum_size.x
-		col.add_child(w)
+		words.add_child(w)
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", int(UiTheme.size("row_gap")))
 	var buy := UiKit.primary(hud.panel_button(_buy_words(id, face)))
@@ -651,6 +653,24 @@ func show_detail(id: String) -> void:
 		buttons.add_child(watch)
 	col.add_child(buttons)
 	UiFx.open(_detail, card, null, true)
+
+
+## The detail card's words, in a scroll as tall as they are up to what the screen leaves (the title and the Buy
+## button always show: a building's long line once pushed Buy off a phone's screen, 6 Dec).
+func _words_box(col: VBoxContainer) -> VBoxContainer:
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	col.add_child(scroll)
+	var words := VBoxContainer.new()
+	words.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(words)
+	var fit := func() -> void:
+		scroll.custom_minimum_size.y = minf(words.get_combined_minimum_size().y, size.y * DETAIL_WORDS_HIGH)
+	words.minimum_size_changed.connect(fit)
+	fit.call_deferred()
+	return words
 
 
 func _buy_words(id: String, face: Dictionary) -> String:

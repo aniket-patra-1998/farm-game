@@ -2,6 +2,8 @@ extends TestSuite
 ## Every panel the HUD can open builds without a script error, with a full farm behind it (the panels live in
 ## scripts/hud/ and are only built when opened, so a broken one would otherwise show only to a player).
 
+const PHONE_LEAST := 28   # a dense phone's smallest text (UiTheme: 14 dp at 480 dpi on a 1080-pixel-high screen)
+
 
 func test_145_every_hud_panel_opens_on_the_showcase_farm() -> void:
 	Game.saving_enabled = false
@@ -1839,4 +1841,39 @@ func test_772_the_markets_cards_let_a_drag_scroll_their_row() -> void:
 				stopped += 1
 	_check(cards > 0, "the seeds page has cards in a scrolling row")
 	_eq(stopped, 0, "none of them stops a finger's drag (the row scrolls on a phone; a tap still buys)")
+	main.queue_free()
+
+
+func test_773_a_buildings_card_names_a_few_kinds_then_how_many_more() -> void:
+	Game.saving_enabled = false
+	Game.reset_game()
+	var main := MAIN_SCENE.instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	var hud: FarmHud = main.get("hud")
+	var coop: String = hud.market.detail_of("chicken_coop", Game.item_data("chicken_coop"))
+	_check(coop.contains(tr("HOLDS_AND_MORE").split(" ")[1]), "the coop's 21 kinds end in \"and N more\"")
+	for id: String in ["chicken_coop", "nursery_barn", "cow_shed", "duck_pond"]:
+		var line: String = hud.market.detail_of(id, Game.item_data(id))
+		_check(line.length() <= 110, "%s's line fits a phone's card (%d letters)" % [id, line.length()])
+	main.queue_free()
+
+
+func test_774_the_detail_card_keeps_its_buy_button_on_the_screen() -> void:
+	Game.saving_enabled = false
+	Game.reset_game()
+	var main := MAIN_SCENE.instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	var hud: FarmHud = main.get("hud")
+	UiTheme.pretend(1.0, PHONE_LEAST)   # (a phone's larger text: where the card ran off its screen)
+	var stall := hud.stall()
+	stall.open()
+	for id: String in ["nursery_barn", "chicken_coop"]:
+		stall.show_detail(id)
+		await get_tree().create_timer(0.6).timeout   # (past the card's opening pop)
+		var buy := stall.find_child("MarketBuy", true, false) as Control
+		var screen := stall.get_global_rect()
+		_check(buy != null and screen.encloses(buy.get_global_rect()), "%s's Buy button is on the screen" % id)
+	UiTheme.rescale()
 	main.queue_free()
