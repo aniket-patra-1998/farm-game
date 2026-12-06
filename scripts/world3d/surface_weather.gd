@@ -33,6 +33,7 @@ var rainbow := 0.0                # the rainbow after a shower, 0..1 (our own to
 var _showered := false            # a real shower has fallen since the sky was last clear
 var _bow_left := 0.0              # seconds the rainbow still shows
 var _sent_bow := -1.0
+var _bow_luck := RandomNumberGenerator.new()   # (its own: the game's shared one stays as seeded plays expect)
 var _sent_wet := -1.0
 var _sent_snow := -1.0
 var _sent_rain := -1.0
@@ -82,7 +83,7 @@ func _bow(raining: float, delta: float) -> void:
 	elif raining <= 0.0 and _showered:
 		_showered = false
 		var day := float(ShaderGlobals.value(&"dark")) < float(WeatherEvents.rule("rainbow", "day_until_dark"))
-		if day and randf() < float(WeatherEvents.rule("rainbow", "chance")):
+		if day and _bow_luck.randf() < float(WeatherEvents.rule("rainbow", "chance")):
 			_bow_left = float(WeatherEvents.rule("rainbow", "seconds"))
 	_bow_left = maxf(_bow_left - delta, 0.0)
 	var pace := 1.0 / maxf(float(WeatherEvents.rule("rainbow", "fade")), 0.01)
