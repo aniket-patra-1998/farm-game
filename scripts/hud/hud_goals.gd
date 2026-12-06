@@ -19,7 +19,7 @@ const PASS_ICONS := {"box": "gift", "gems": "gem", "coins": "coin", "fertilizer"
 const DAILY_ICON := "calendar"
 const PROJECT_ICON := "barn"     # a project with no thing for its reward
 const TILE_LINES := 2   # a task tile's words: up to two lines
-const JOB_COLUMNS := 3  # today's and the week's jobs: tiles this many to a row
+const JOB_COLUMNS := 3  # today's and the week's jobs: at most this many tiles to a row
 const VERB_ICONS := {"plow": "hoe", "plant": "seeds", "harvest": "basket", "fertilize": "fertilizer",
 	"level": "star", "buy": "market", "build": "market", "own": "market"}   # a task with no thing's picture
 ## A task's `what` that names a kind, not a thing: Show me goes to the nearest of it.
@@ -167,7 +167,7 @@ func build_tab(content: VBoxContainer, kind: String) -> void:
 			content.add_child(BookPanel.card_frame(card(key)))
 		return
 	var grid := GridContainer.new()   # (today's and the week's jobs as tiles, all in view: owner's pick C, 6 Dec)
-	grid.columns = mini(JOB_COLUMNS, maxi(keys.size(), 1))
+	UiKit.fit_columns(grid, JOB_COLUMNS)
 	grid.add_theme_constant_override("h_separation", int(UiTheme.size("row_gap")))
 	grid.add_theme_constant_override("v_separation", int(UiTheme.size("row_gap")))
 	for key in keys:

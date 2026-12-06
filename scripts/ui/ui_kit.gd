@@ -42,6 +42,25 @@ static func let_drag_through(node: Node) -> void:
 		up = up.get_parent()
 
 
+## Tiles in `grid` as many to a row as fit the room it is given (at most `most`): never a row wider than its
+## panel, whatever the text size (a week's jobs three to a row ran off a 1024-wide screen at the largest, 6 Dec).
+static func fit_columns(grid: GridContainer, most: int) -> void:
+	grid.columns = 1   # (until it knows its room: a wide grid would widen its panel first)
+	var fit := func() -> void:
+		var room := grid.get_parent_control()
+		if room == null or room.size.x <= 0.0:
+			return
+		var widest := 0.0
+		for c in grid.get_children():
+			widest = maxf(widest, (c as Control).get_combined_minimum_size().x)
+		var gap := float(grid.get_theme_constant("h_separation"))
+		var n := int((room.size.x + gap) / maxf(widest + gap, 1.0))
+		grid.columns = clampi(n, 1, maxi(mini(most, grid.get_child_count()), 1))
+	grid.ready.connect(func() -> void:
+		grid.get_parent_control().resized.connect(fit)
+		fit.call_deferred())
+
+
 ## The one surface of the interface (the look "Barnlight", docs/UI.md; the owner's pick A, 3 Dec): a warm page
 ## with round corners in a dusk-blue frame, a soft shadow under it. Every panel, sheet and card that floats stands
 ## on it; `paper` also gives a box the gold line inside its frame.

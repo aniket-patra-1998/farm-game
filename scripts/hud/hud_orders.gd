@@ -12,7 +12,7 @@ const FACE := 0.9         # a portrait, of a count tile
 const GOOD := 1.0         # a good's picture, of a count tile
 const PAY := 0.45         # a reward's small picture, of a count tile
 const NEXT_IN := "NextIn"   # not-ui (a node's name: the clock updates it)
-const COLUMNS := 3        # the board's tiles, this many to a row
+const COLUMNS := 3        # the board's tiles: at most this many to a row
 const THROW := 0.7        # the throw-away x, of the panel's close button
 const EDGE_DARKER := 0.25   # a card's edge and its rarity pill's rim: this much darker than the rarity's colour
 
@@ -27,7 +27,7 @@ func build(content: VBoxContainer) -> void:
 	Game.orders.refresh()
 	content.add_child(_rank())
 	var grid := GridContainer.new()   # (the orders as tiles side by side, like the Market: owner's pick C, 6 Dec)
-	grid.columns = mini(COLUMNS, maxi(Game.orders.slots.size(), 1))
+	UiKit.fit_columns(grid, COLUMNS)
 	grid.add_theme_constant_override("h_separation", int(UiTheme.size("row_gap")))
 	grid.add_theme_constant_override("v_separation", int(UiTheme.size("row_gap")))
 	for k in Game.orders.slots.size():

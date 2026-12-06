@@ -12,6 +12,8 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   tile too.
 - Goals: Today and This week are tiles (`HudGoals.job_tile`, `JOB_COLUMNS`), the panel wide; the Story tab keeps
   its cards. Collect is gold everywhere (a grey Collect read as not yet ready).
+- Tiles to a row fit the panel (`UiKit.fit_columns`, at most 3): test 735 caught a week's 7 jobs three to a row
+  running off the screen at the largest text.
 - Not seen on a real phone. Next: the five animations the owner said yes to (crops in the wind, rain rings on
   ponds, gems roll, farmhouse smoke at meal times, a rainbow after rain).
 
