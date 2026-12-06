@@ -5,7 +5,7 @@ extends Node3D
 ## bud until it is ready, open while it stands ready, and the open picture gone dry once it has withered.
 ## Its pictures are recipes (tools/paint_plants.py, art/painted/blooms), made into textures when first shown.
 
-const ART := "res://art/painted/blooms/%s.paint.gz"
+const ART := "res://art/painted/blooms/%s.paintz"
 const PICTURE := Vector2(256, 330)   # a picture's size, in its own pixels..
 const FOOT := Vector2(128, 300)      # ..and where the flower stands in it (tools/paint_plants.py)
 const CHECK := 1.0                   # seconds between looks at the clock
