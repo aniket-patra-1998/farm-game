@@ -187,6 +187,9 @@ func build_young(content: VBoxContainer) -> void:
 	var bar := UiKit.thin_bar(Game.nurture.fed(o), Game.nurture.needs(o))
 	card.add_child(bar)
 	card.add_child(BookPanel.text(tr("YOU_HAVE_N") % [Game.nurture.has_supply(supply), name], UiTheme.HEADING))
+	var from := BookPanel.text(tr("SUPPLY_FROM_" + supply.to_upper()), UiTheme.CAPTION, BookPanel.SOFT)
+	from.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # (where more comes from: owner, 6 Dec, a tester asked)
+	card.add_child(from)
 	content.add_child(BookPanel.card_frame(card))
 	var uid := hud.building_uid
 	var give := hud.panel_button(tr("GIVE_ONE"))

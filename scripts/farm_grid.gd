@@ -27,6 +27,9 @@ const ITEM_SPOT := "item:"   # not-ui (spots_of: the things of one id)
 const READY_SPOT := "readyitem:"   # not-ui: the things of one id with something to take now (a collect task)
 const KIND_SPOT := "kind:"   # not-ui (spots_of: the things of one kind, and the homes animals live in)
 const TAP_REACH: Array[Vector2] = [Vector2.ZERO, Vector2(0, 18), Vector2(0, -12), Vector2(16, 0), Vector2(-16, 0)]
+const NEAR_TRIES := 8         # points round a ring a tap that hit nothing tries (near_thing)
+const MM_PER_INCH := 25.4
+const FALLBACK_DPI := 160.0   # a screen that says nothing of its dots an inch (a desktop window)
 const TAPPABLE_TRIES := 24   # nearest spots tried for one a tap reaches (each a pick against the farm's things)
 const FILE_WAIT_MOST := 10.0   # seconds a thing to carry waits for its file to be read (then it is built anyway)
 const READY_SAY_AFTER := 0.4   # seconds of waiting for a thing's file before the player is told
@@ -630,6 +633,43 @@ func nearest_tappable(spots: Array[Dictionary], from: Vector2) -> Dictionary:
 	return nearest_spot(spots, from)
 
 
+## The thing a tap at `screen_pos` meant when it hit nothing exactly: the nearest within half a fingertip (Balance
+## input.finger_mm, on this screen's glass) -1 if none, or if the plot under the finger is the tap's own (a crop,
+## a plot the tool in hand works, something standing on it). A phone's finger covers far more than a pixel (owner,
+## 6 Dec: a tester's taps just off an animal or a tree picked the plot beside it).
+func near_thing(screen_pos: Vector2) -> int:
+	if not picker.is_valid():
+		return -1
+	var i := plot_under(screen_pos)
+	if i >= 0 and (not Game.object_at(i).is_empty() or would_act(i) or Game.field.phase(i) != GameState.Phase.GRASS):
+		return -1
+	var reach := finger_px() / 2.0
+	for ring: float in [0.5, 1.0]:   # (nearer first)
+		var best := -1
+		var best_d := INF
+		for k in NEAR_TRIES:
+			var d: Vector2 = Vector2.RIGHT.rotated(TAU * k / NEAR_TRIES) * reach * ring
+			var uid := int(picker.call(screen_pos + d))
+			if uid >= 0 and d.length() < best_d:
+				best = uid
+				best_d = d.length()
+		if best >= 0:
+			return best
+	return -1
+
+
+## A fingertip's width in this viewport's pixels: Balance input.finger_mm on this screen's glass (its dots an inch),
+## turned into the viewport's own pixels (the window may be stretched to it).
+func finger_px() -> float:
+	var dpi := float(DisplayServer.screen_get_dpi())
+	if dpi <= 0.0:
+		dpi = FALLBACK_DPI
+	var window := Vector2(DisplayServer.window_get_size())
+	var seen := get_viewport().get_visible_rect().size
+	var scale := seen.x / window.x if window.x > 0.0 else 1.0
+	return Balance.f("input.finger_mm") / MM_PER_INCH * dpi * scale
+
+
 ## Whether nothing stands over the screen around `screen_pos` (the tip of the arrow and a finger's width round
 ## it), so a tap there reaches the ground.
 func _clear_at(screen_pos: Vector2) -> bool:
@@ -822,6 +862,8 @@ func _apply_at(screen_pos: Vector2) -> void:
 			return
 	if picker.is_valid() and tool != "vehicle":
 		var uid: int = picker.call(screen_pos)
+		if uid < 0:
+			uid = near_thing(screen_pos)   # (a finger's width: a tap just off a thing is that thing's)
 		var picked := Game.object_by_uid(uid)
 		if not picked.is_empty():
 			# A rusty vehicle tapped by hand offers its repair first, wherever the tap lands on it (owner, 19 Nov:

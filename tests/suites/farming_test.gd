@@ -541,3 +541,38 @@ class StillClock extends TrustedClock:
 
 	func now_f() -> float:
 		return at
+
+
+## Owner, 6 Dec (a tester: "when I tap, it doesn't happen, the plot beside it gets selected"): a tap that hits
+## nothing exactly takes the nearest thing within half a fingertip, unless the plot under the finger is its own
+## (a crop, a plot the tool works); a thing beyond a finger's reach is not taken.
+func test_771_a_tap_just_off_a_thing_takes_that_thing() -> void:
+	Game.saving_enabled = false
+	Game.reset_game()
+	var grid := FarmGrid.new()
+	add_child(grid)
+	grid.tool = "hand"
+	var grass := -1
+	var crop := -1
+	for i in Game.farm_size * Game.farm_size:
+		if Game.on_farm(i) and Game.object_at(i).is_empty():
+			if grass < 0 and Game.field.phase(i) == GameState.Phase.GRASS and not grid.would_act(i):
+				grass = i
+			elif crop < 0 and Game.field.phase(i) == GameState.Phase.GROWING:
+				crop = i
+	_check(grass >= 0, "a plot of plain grass")
+	var at := grid.to_screen(grid.center_of(grass))
+	var reach := grid.finger_px() / 2.0
+	_check(reach > 4.0, "a fingertip is more than a few pixels (%.0f)" % reach)
+	var thing := at + Vector2(reach * 0.5, 0)
+	grid.picker = func(p: Vector2) -> int: return 7 if p.distance_to(thing) < 2.0 else -1
+	_eq(grid.near_thing(at), 7, "a thing half a finger off the tap is the tap's")
+	var far := at + Vector2(reach * 3.0, 0)
+	grid.picker = func(p: Vector2) -> int: return 7 if p.distance_to(far) < 2.0 else -1
+	_eq(grid.near_thing(at), -1, "one beyond a finger's reach is not")
+	if crop >= 0:
+		var on_crop := grid.to_screen(grid.center_of(crop))
+		var by_crop := on_crop + Vector2(reach * 0.5, 0)
+		grid.picker = func(p: Vector2) -> int: return 7 if p.distance_to(by_crop) < 2.0 else -1
+		_eq(grid.near_thing(on_crop), -1, "a tap on a crop is the crop's, whatever stands near")
+	grid.queue_free()

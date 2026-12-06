@@ -5,6 +5,15 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## A tap's finger reach, and where supplies come from (6 Dec, branch finger-reach; a tester's two reports)
+- "When I tap, it doesn't happen; the plot beside it gets selected": a thing was hit only by an exact ray, so a tap
+  just off an animal, a tree or a building fell to the grass under the finger. A tap that hits nothing exactly, on
+  grass the tool would not work, now takes the nearest thing within half a fingertip (Balance input.finger_mm 7, on
+  the screen's own dots an inch: FarmGrid.near_thing, finger_px). A crop, or a plot the tool works, keeps its tap.
+  Test 771. Not seen on her phone: ask what she tapped if it still happens.
+- "Where do I get Animal Feed?": a young one's care card says where its supply comes from (SUPPLY_FROM_*), and the
+  Nursery's info names the sources (animal homes now and then, the Nursery each time, the Feed Mill's sacks).
+
 ## Upkeep: building wear and vehicle rust are one system (6 Dec, branch upkeep; owner: "yes")
 - RustSystem went into WearSystem (`Game.wear`): one `worn` record per thing (a building by uid, a vehicle as
   `WearSystem.VEHICLE` + id), one clock, one repair rule (a share of the thing's worth, `farm_price`, and time),
