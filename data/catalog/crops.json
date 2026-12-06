@@ -41,7 +41,7 @@
         {
           "id": "raspberries",
           "name": "Raspberries",
-          "unlock_level": 8,
+          "unlock_level": 2,
           "seed_cost": 20,
           "grow_seconds": 7200,
           "sell_price": 46,
