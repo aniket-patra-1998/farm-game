@@ -1816,3 +1816,27 @@ func test_745_a_snowflake_drifts_down_swaying_and_a_tap_catches_it() -> void:
 	Game.drops_enabled = false
 	hud.queue_free()
 	await get_tree().process_frame
+
+
+func test_772_the_markets_cards_let_a_drag_scroll_their_row() -> void:
+	Game.saving_enabled = false
+	Game.reset_game()
+	var main := MAIN_SCENE.instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	var hud: FarmHud = main.get("hud")
+	hud.stall().open(MarketStall.SEEDS)
+	await get_tree().process_frame
+	var cards := 0
+	var stopped := 0
+	for n in hud.stall().find_children("*", "BaseButton", true, false):
+		var up := n.get_parent()
+		while up != null and not up is ScrollContainer:
+			up = up.get_parent()
+		if up != null:
+			cards += 1
+			if (n as Control).mouse_filter == Control.MOUSE_FILTER_STOP:
+				stopped += 1
+	_check(cards > 0, "the seeds page has cards in a scrolling row")
+	_eq(stopped, 0, "none of them stops a finger's drag (the row scrolls on a phone; a tap still buys)")
+	main.queue_free()

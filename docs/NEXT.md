@@ -5,6 +5,14 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Lists scroll under a finger on a card (6 Dec, branch market-scroll; a tester: the Market won't scroll sideways)
+- Buttons and panels stop input by default, so a drag that began on a Market card never reached its ScrollContainer.
+  `UiKit.let_drag_through`, hooked on `node_added` in FarmHud, sets every button or panel inside a scroll to PASS:
+  every list in the game, not only the Market. A tap still presses; a drag that scrolls presses nothing (probed
+  with touch events in a scratch scene). Test 772. BookPanel's own `_let_drags_through` stays (it also catches
+  panels set to STOP after they join).
+- Not seen on a real phone.
+
 ## A tap's finger reach, and where supplies come from (6 Dec, branch finger-reach; a tester's two reports)
 - "When I tap, it doesn't happen; the plot beside it gets selected": a thing was hit only by an exact ray, so a tap
   just off an animal, a tree or a building fell to the grass under the finger. A tap that hits nothing exactly, on
