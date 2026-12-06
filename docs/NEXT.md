@@ -5,6 +5,13 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## The goals' job picker in its own file (6 Dec, branch split-files; owner: "yes", nothing changed for the player)
+- `GoalJobs` (scripts/systems/goal_jobs.gd, `Game.goals.jobs`): picking a job from the daily templates, its size,
+  what the farm gives in a day, a pick's choices. GoalSystem makes, swaps and claims jobs and forwards
+  `affordable_plots`, `per_day_of`, `pick_candidates`, so no caller changed. goal_system.gd 979 -> 882 lines.
+- AdOffers (512 lines) left whole on purpose: a dozen small offers, each "shown, watch, give", on one shared
+  cap-and-watch core; split, they would be scattered, not simpler.
+
 ## Upkeep: building wear and vehicle rust are one system (6 Dec, branch upkeep; owner: "yes")
 - RustSystem went into WearSystem (`Game.wear`): one `worn` record per thing (a building by uid, a vehicle as
   `WearSystem.VEHICLE` + id), one clock, one repair rule (a share of the thing's worth, `farm_price`, and time),
