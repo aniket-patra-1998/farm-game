@@ -13,6 +13,19 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   gives 2 XP (plow + harvest) each 30 min, so active play levels faster than on FarmVille.
 - In data/v1.json and data/seasons.json (lettuce and radishes cool seasons, green onions all year); a test wants
   every crop in a collection: radishes and green onions joined Root Cellar, lettuce the vegetables one. The plant export re-ran (its builders' hash), rewriting the tree .scn files.
+## Lists scroll under a finger on a card (6 Dec, branch market-scroll; a tester: the Market won't scroll sideways)
+- Buttons and panels stop input by default, so a drag that began on a Market card never reached its ScrollContainer.
+  `UiKit.let_drag_through`, hooked on `node_added` in FarmHud, sets every button or panel inside a scroll to PASS:
+  every list in the game, not only the Market. A tap still presses; a drag that scrolls presses nothing (probed
+  with touch events in a scratch scene). Test 772. BookPanel's own `_let_drags_through` stays (it also catches
+  panels set to STOP after they join).
+- Same branch, a tester's second report: a building's card in the Market ran off a phone's screen (text cut, Buy
+  gone). Two causes: the holds line named every kind (the coop 21, the Nursery Barn 36), now three then "and N
+  more" (`HOLDS_NAMED`); and the card had no height cap, now its words scroll within `DETAIL_WORDS_HIGH` of the
+  screen, title and Buy always shown. Why the tests missed it: a phone raises the smallest text to ~25-28 units
+  (UiTheme `MIN_FONT_DP`), the tests draw at 14. Test 774 uses `UiTheme.pretend(1.0, 28)` and failed before the
+  fix. Open: no sweep yet of every panel at a phone's text size (others may run off the same way).
+- Not seen on a real phone.
 
 ## A tap's finger reach, and where supplies come from (6 Dec, branch finger-reach; a tester's two reports)
 - "When I tap, it doesn't happen; the plot beside it gets selected": a thing was hit only by an exact ray, so a tap

@@ -25,6 +25,23 @@ const FLOAT_ICON := 0.94     # a floating button's icon, of its size (no disc ro
 
 static var _paper_theme: Theme
 
+## A button or card inside a scroll lets a drag through to it, so a list moves wherever a finger drags, as on any
+## phone (a Button stops input by default: the Market's row of cards would not scroll on a phone, 6 Dec). A tap
+## still presses it; a drag that scrolls presses nothing. Called for every node that joins the tree (FarmHud).
+static func let_drag_through(node: Node) -> void:
+	if not (node is BaseButton or node is Panel or node is PanelContainer):
+		return
+	var c := node as Control
+	if c.mouse_filter != Control.MOUSE_FILTER_STOP:
+		return
+	var up := node.get_parent()
+	while up != null:
+		if up is ScrollContainer:
+			c.mouse_filter = Control.MOUSE_FILTER_PASS
+			return
+		up = up.get_parent()
+
+
 ## The one surface of the interface (the look "Barnlight", docs/UI.md; the owner's pick A, 3 Dec): a warm page
 ## with round corners in a dusk-blue frame, a soft shadow under it. Every panel, sheet and card that floats stands
 ## on it; `paper` also gives a box the gold line inside its frame.
