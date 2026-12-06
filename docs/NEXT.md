@@ -5,6 +5,14 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Launch polish: the lawn's pale bands, fresh store pictures, the ad check (6 Dec, branch launch-polish)
+- The pale vertical bands in every still were the farm lawn's mown stripes: along the world diagonal, which is
+  straight up and down on this camera, so they read as light columns. Now along the tile rows (diagonal on the
+  screen, with the field rows), a little softer (`mow` 0.09 -> 0.06): ground_common.gdshaderinc.
+- store/: the eight screenshots and the feature graphic taken again (docs/STORE.md) after the day's looks.
+- The emulator ad check (Start check, `check: ads`) last ran 28 Nov and never reached the ads: the game didn't
+  start on the emulator then. Run again on 6 Dec's build (run 47675706064): see the PR for its result.
+
 ## Cozy rain (6 Dec, branch cozy-rain; owner picked B "cool and cozy" from a sheet of three)
 - Rain was gloomy: it darkened and greyed everything. Now Weather.LOOKS rain dim 0.22 -> 0.10, desat 0.30 -> 0.12
   (storm 0.38 -> 0.22, 0.40 -> 0.20) and a new `cool` (rain 0.6, storm 0.9): main turns the light toward
