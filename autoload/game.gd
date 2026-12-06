@@ -182,7 +182,6 @@ var pigpen: PigPenSystem
 var vehicles: VehicleSystem
 var vip: VipSystem
 var rolls: RollSystem
-var rust: RustSystem
 var wear: WearSystem                # building wear (docs/WEAR.md)
 var builds: BuildTimers             # build and upgrade times (docs/BUILD_TIMES.md)
 var field: FieldSystem
@@ -253,7 +252,6 @@ func _init() -> void:
 	vehicles = VehicleSystem.new(self)
 	vip = VipSystem.new(self)
 	rolls = RollSystem.new(self)
-	rust = RustSystem.new(self)
 	wear = WearSystem.new(self)
 	field = FieldSystem.new(self)
 	player = PlayerSystem.new(self)
@@ -283,7 +281,7 @@ func _init() -> void:
 	persistence = Persistence.new(self)
 	systems = [rewards, breeding, field, drops, collectibles, shed, ribbons, land, specials, mystery, daily, storage, bees,
 		links, pigpen, vehicles, strays, crafting, homes, buildings, mastery, player, nurture, raising, finds,
-		feeds, adjacency, boosts, social, collecting, shop, helpers, vip, rust, wear, builds, rolls, goals,
+		feeds, adjacency, boosts, social, collecting, shop, helpers, vip, wear, builds, rolls, goals,
 		farm_pass, limited, offers, weather_fx, purchases, edits, orders]
 	StartMarks.mark("made")   # not-ui (the systems made)
 
@@ -335,8 +333,7 @@ func _ready() -> void:
 	stray_timer.autostart = true
 	stray_timer.timeout.connect(strays.check_strays)
 	stray_timer.timeout.connect(daily.check_daily_gift)
-	stray_timer.timeout.connect(rust.finish_repairs)   # (a mended vehicle comes back: RustSystem)
-	stray_timer.timeout.connect(wear.finish_repairs)   # (..and a repaired building is like new: WearSystem)
+	stray_timer.timeout.connect(wear.finish_repairs)   # (a repaired building or vehicle is like new: WearSystem)
 	stray_timer.timeout.connect(builds.finish_due)   # (..a building built or grown: BuildTimers)
 	add_child(stray_timer)
 	StartMarks.mark("game")   # not-ui (data and the save loaded)

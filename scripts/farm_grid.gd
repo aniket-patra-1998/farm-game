@@ -1405,7 +1405,7 @@ func offers_repair(obj: Dictionary) -> bool:
 	if tool != "hand" or obj.get(Game.WRECK, false):
 		return false
 	if Game.kind_of(obj) == "vehicle":
-		return Game.rust.needs_repair(str(obj["id"]))
+		return Game.wear.vehicle_needs_repair(str(obj["id"]))
 	return Game.wear.stopped(obj)
 
 

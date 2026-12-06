@@ -28,8 +28,8 @@ func _place(g: GameState, id: String, row: int, col: int, extra := {}) -> Dictio
 
 ## Sets building `o`'s wear to `level` (just past it), from now.
 func _wear(g: GameState, o: Dictionary, level: int) -> void:
-	g.wear.buildings[str(o["uid"])] = {"w": level * Balance.f("wear.level_days") * DAY + 60.0, "t": g.now(),
-		"p": 1.0, "fix": 0}
+	g.wear.worn[str(o["uid"])] = {"w": level * Balance.f("wear.level_days") * DAY + 60.0, "t": g.now(),
+		"p": 1.0, "out": false, "fix": 0, "span": 0}
 
 
 func test_587_a_building_wears_with_time_faster_when_bigger_never_while_young() -> void:
@@ -97,17 +97,18 @@ func test_589_a_worn_crafting_building_crafts_slower_and_worn_out_starts_nothing
 	_done(g)
 
 
-func test_590_a_worn_out_garage_keeps_no_rust_off() -> void:
+func test_590_a_worn_out_garage_keeps_no_wear_off_its_vehicles() -> void:
 	var g := _grown_farm()
 	g.buy_and_place("tractor", 11, 0)
 	var garage := _place(g, "garage", 4, 0)
 	var tractor: Dictionary = g.objects.filter(func(o: Dictionary) -> bool: return o["id"] == "tractor")[0]
 	g.homes.put_in_home(int(garage["uid"]), "tractor", {"uid": int(tractor["uid"])})
 	_wear(g, g.object_by_uid(int(garage["uid"])), 5)
-	var start := g.rust.gathered("tractor")
+	var start := g.wear.vehicle_gathered("tractor")
 	_skip(g, DAY)
-	_check(is_equal_approx(g.rust.gathered("tractor") - start, DAY * Balance.f("rust.outside_rate")),
-		"rusts as fast as outside")
+	var outside := Balance.f("wear.vehicle_pace") * Balance.f("wear.outside_pace")
+	_check(is_equal_approx(g.wear.vehicle_gathered("tractor") - start, DAY * outside),
+		"its tractor wears as fast as outside")
 	_done(g)
 
 
@@ -182,7 +183,7 @@ func test_608_a_repair_takes_its_time_and_the_building_works_as_worn_as_it_is() 
 	_check(g.wear.repair_share(uid) < 0.01, "just begun")
 	_skip(g, int(cost["seconds"]) / 2)
 	_check(absf(g.wear.repair_share(uid) - 0.5) < 0.02, "half way after half its time")
-	_eq(g.wear.finish_repairs(), [] as Array[int], "not done yet")
+	_eq(g.wear.finish_repairs(), [] as Array[String], "not done yet")
 	_eq(g.wear.level_of(coop), 2, "still as worn")
 	# Saved and loaded half way, it is still half way.
 	var kept := {}
@@ -191,10 +192,10 @@ func test_608_a_repair_takes_its_time_and_the_building_works_as_worn_as_it_is() 
 	_check(absf(g.wear.repair_share(uid) - 0.5) < 0.02, "a repair's progress is saved")
 	_skip(g, int(cost["seconds"]) / 2 + 1)
 	said.clear()
-	_eq(g.wear.finish_repairs(), [uid] as Array[int], "done when its time is up")
+	_eq(g.wear.finish_repairs(), [str(uid)] as Array[String], "done when its time is up")
 	_eq(g.wear.level_of(coop), 0, "like new")
 	_eq(said, [tr("WEAR_REPAIR_DONE") % g.name_of("chicken_coop")] as Array[String], "and says so, once")
-	_eq(g.wear.finish_repairs(), [] as Array[int], "only once")
+	_eq(g.wear.finish_repairs(), [] as Array[String], "only once")
 	_check(not g.wear.repairing(uid) and g.wear.repair_share(uid) == 0.0, "no repair now")
 	# Worn out, it does not work, and a repair does not start it again until it is done.
 	_wear(g, coop, g.wear.max_level())
@@ -247,7 +248,7 @@ func test_609_the_repair_offer_is_laid_out_and_a_building_in_repair_says_how_lon
 	# In for its repair, the bubble says how long is left and offers nothing more.
 	_check(Game.wear.repair(uid), "the repair starts")
 	bubble.show_repair(Vector2(300, 300), WearSystem.key_of(uid))
-	_eq(bubble._line.text, UiTheme.tidy(tr("RUST_REPAIR_LEFT") % FarmGrid.format_duration(Game.wear.repair_left(uid))),
+	_eq(bubble._line.text, UiTheme.tidy(tr("WEAR_REPAIR_LEFT") % FarmGrid.format_duration(Game.wear.repair_left(uid))),
 		"being repaired: how long is left")
 	_check(not bubble._act.visible and not bubble._costs.visible and not bubble._takes.visible, "and no offer")
 	# Its sign stays over it, and is told how far the repair is (the gear turns, the pips fill).
@@ -289,7 +290,7 @@ func test_594_wear_is_saved() -> void:
 	_wear(g, coop, 3)
 	var data := {}
 	g.wear.save_to(data)
-	g.wear.buildings = {}
+	g.wear.worn = {}
 	g.wear.load_from(JSON.parse_string(JSON.stringify(data)))
 	_eq(g.wear.level_of(coop), 3, "wear survives a save")
 	_done(g)

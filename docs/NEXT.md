@@ -5,6 +5,16 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Upkeep: building wear and vehicle rust are one system (6 Dec, branch upkeep; owner: "yes")
+- RustSystem went into WearSystem (`Game.wear`): one `worn` record per thing (a building by uid, a vehicle as
+  `WearSystem.VEHICLE` + id), one clock, one repair rule (a share of the thing's worth, `farm_price`, and time),
+  one XP (`fixed.xp`), one word ("Wear"); each kind keeps its own effects. A vehicle repair now costs the
+  buildings' share of its worth (4-40%, was 5-50% of its price), and vehicles get the new farm's 14-day grace too.
+- Old saves: `rust` loads as the vehicle's wear at the level it had (scaled by `wear.vehicle_pace`).
+- Balance `rust.*` became `wear.vehicle_pace`, `outside_pace`, `fuel_more`, `area_less`; texts RUST_* became WEAR_*;
+  docs/RUST.md folded into docs/WEAR.md. Internal names kept: RustMarks, FarmGrid.tapped_rust, the "rust" look key.
+- Tests: rust_test (vehicles) ported, wear_test, saving, progression, showcase, invariants, guided play, scale.
+
 ## Simpler: treats, orders count for the Farm Pass, one bonus line (6 Dec, branch simpler; owner)
 - Our crop feeds are "treats" to the player (locale only: FeedSystem keeps its name), so they no longer clash with
   FarmVille's Animal Feed (babies, the Nursery, the Feed Mill's sacks).

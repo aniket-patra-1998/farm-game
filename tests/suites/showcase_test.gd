@@ -103,7 +103,7 @@ func test_421_the_showcase_shows_each_system_at_its_best_and_its_looks_can_be_wa
 		var own: Array = (system.get_script() as Script).get_script_method_list()
 		if own.any(func(m: Dictionary) -> bool: return m["name"] == "showcase"):   # not-ui
 			dressed.append(str((system.get_script() as Script).get_global_name()))
-	for name: String in ["VipSystem", "RustSystem", "CraftingSystem", "FieldSystem", "MasterySystem", "StraySystem",
+	for name: String in ["VipSystem", "WearSystem", "CraftingSystem", "FieldSystem", "MasterySystem", "StraySystem",
 			"BeehiveSystem", "PigPenSystem", "BarnStorage", "CollectiblesSystem", "RibbonsSystem", "FeedSystem",
 			"VehicleSystem", "MysterySystem"]:   # not-ui
 		_check(dressed.has(name), "%s says what the showcase shows of it" % name)
@@ -146,9 +146,9 @@ func test_421_the_showcase_shows_each_system_at_its_best_and_its_looks_can_be_wa
 	_check(g.vip.active() and g.vip.level() == g.vip.max_level(), "VIP is at its top level and active")
 	_eq(g.look_level(barns[0]), g.look_levels("barn"), "so the Barn wears its grandest look")
 	# Vehicles at every stage of rust between them, some in the Garage and some left out.
-	var rusts: Array = g.vehicles.owned_vehicles().map(func(id: String) -> int: return g.rust.level(id))
-	_check(rusts.has(0) and rusts.has(g.rust.max_level()), "vehicles from clean to seized %s" % [rusts])
-	var out := g.vehicles.owned_vehicles().filter(func(id: String) -> bool: return g.rust.stands_outside(id))
+	var rusts: Array = g.vehicles.owned_vehicles().map(func(id: String) -> int: return g.wear.vehicle_level(id))
+	_check(rusts.has(0) and rusts.has(g.wear.max_level()), "vehicles from like new to worn out %s" % [rusts])
+	var out := g.vehicles.owned_vehicles().filter(func(id: String) -> bool: return g.wear.stands_outside(id))
 	_check(out.size() > 0 and out.size() < rusts.size(), "some left out on the farm, some in the Garage")
 	# Crafting buildings at work, finished and idle.
 	var states := {}

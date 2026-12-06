@@ -1,4 +1,8 @@
-# Building wear and climbing upgrade prices (our own addition, not FarmVille 2009)
+# Upkeep: wear on buildings and vehicles, and climbing upgrade prices (our own addition, not FarmVille 2009)
+
+Owner, 6 Dec: building wear and vehicle rust are one upkeep, one rule: the same levels, the same clock, the same
+repair (a share of the thing's worth, and time), one sign, one word ("Wear 3 of 5"). What each level costs is the
+thing's own. A vehicle's wear still shows as rust in its paint.
 
 Owner, 19 Nov: "More utilities/upgrades should come at the cost of more maintenance." Built after the design
 review (Claude Doc "Farm game: a harder late game", section 6 holds the owner's decisions).
@@ -6,7 +10,7 @@ review (Claude Doc "Farm game: a harder late game", section 6 holds the owner's 
 ## Wear
 - **Pace**: a utility building gains a level of wear every 10 days at its first size, 25% faster for each size
   it has grown (an animal home, whose sizes are FarmVille's finer steps, by how far it has grown: 25% faster
-  at its biggest, `BuildingDef.grown`). Time only, as vehicle rust; nothing wears in a farm's first 14 days.
+  at its biggest, `BuildingDef.grown`). Time only; nothing wears in a farm's first 14 days.
   Levels 1 to 5.
 - **What it costs** (BuildingDef.wear_kind):
   - a home (animal buildings, orchard, beehive, Gopher Garden, Dog House): 10% fewer coins a collect each level;
@@ -21,13 +25,28 @@ review (Claude Doc "Farm game: a harder late game", section 6 holds the owner's 
   as worn as it is until the repair is done, then it is like new. Worn out (level 5) it does not work, and the
   repair does not start it again until it is done (owner, 20 Nov). A finished repair is said once
   (`finish_repairs`, on the farm's half-minute timer, as the vehicles' are).
-- **Sign**: the rust sign (RustMarks), one draw for vehicles and buildings; a tap on it offers the repair. A
+- **Sign**: the one sign (RustMarks), one draw for vehicles and buildings; a tap on it offers the repair. A
   building worn out offers its repair on any tap by hand. (Its own picture is a new look: options first.)
   While it is repaired the building keeps the sign, blue, its gear whole and turning and its pips filling as the
   repair goes (`repair_share`), so a repair is never taken for done; a tap says how long is left.
 - **The offer** (HudBubble): the name, "Wear 3 of 5", then a tile each for the coins and every material (what the
   farm has of what it needs, a short one marked red), "Takes 1 h" on its own line, and the Repair button. Not one
   line (owner, 20 Nov). A vehicle's offer is laid out the same way.
+
+## Vehicles (rust until 6 Dec)
+- **Where a vehicle works from**: any vehicle you own can be driven, parked in a Garage or standing on the farm.
+  After a job a vehicle standing outside goes straight into a Garage that has room; with no Garage it stays out.
+- **Pace**: parked in a Garage a vehicle gains a level every 14 days (`wear.vehicle_pace` of a building's);
+  standing outside, every 7 (`wear.outside_pace`). A worn Garage keeps less off. The weather makes no difference.
+  Nothing wears in a farm's first 14 days, vehicles too.
+- **What it costs**: each level burns 10% more fuel a plot and works 20% fewer plots of the vehicle's area (rounded
+  down, never under one). At level 5 it does not work at all.
+- **Repair**: the buildings' rule: 4 to 40% of its worth (its price, at least `farm_price`), 10 minutes to 4
+  hours. It cannot work while it is repaired, and comes out like new.
+- **Look and sign**: wear spreads over the vehicle's paint as rust, in the paint it already has. From the first
+  level it wears the sign over it standing outside; a Garage wears the sign of its most worn vehicle. A vehicle in
+  for repair wears none. A tap on a sign offers only that vehicle's repair (`HudBubble.show_repair`).
+- A save from before 6 Dec kept rust apart (`rust`): it loads as the vehicle's wear, at the level it had.
 
 ## Upgrade prices
 - A building's next size costs coins as well as materials: half its price at the second size, 1.6 times more
@@ -36,8 +55,9 @@ review (Claude Doc "Farm game: a harder late game", section 6 holds the owner's 
   coins and materials (crafting stars: coins). An animal home is one upgrade when fully grown and a share of
   one on the way, so its three or five sizes climb the price no more than two did.
 
-Switch: `Release.on("wear")`. Numbers: Balance `wear.*`, `upgrade.*`. Rules: `scripts/systems/wear_system.gd`,
-`LandSystem.expansion_coins` / `price_climb`; held by `tests/suites/wear_test.gd`. Worked out from the clock
+Switch: `Release.on("wear")`. Numbers: Balance `wear.*`, `upgrade.*`, `fixed.xp`. Rules:
+`scripts/systems/wear_system.gd`, `LandSystem.expansion_coins` / `price_climb`; held by `tests/suites/wear_test.gd` and
+(vehicles) `tests/suites/rust_test.gd`. Worked out from the clock
 (as rust): kept is the wear gathered when its pace last changed, and when. (A Garage's wear changes its
 vehicles' rust pace from the moment each was last settled, not level by level: close enough at these paces.)
 

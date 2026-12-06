@@ -1,6 +1,6 @@
 class_name RustMarks
 extends MultiMeshInstance3D
-## The rust sign over every rusty vehicle (docs/RUST.md; our own touch): a bubble with a broken gear, coloured
+## The rust sign over every rusty vehicle (docs/WEAR.md; our own touch): a bubble with a broken gear, coloured
 ## by how bad the rust is, and a pip for each level (shaders/rust3d.gdshader). One draw for all of them, as the
 ## ready signs (ReadyMarks), and kept a steady size on screen the same way (`follow`). Objects3D says where:
 ## over a vehicle standing outside, or over the Garage it stands in. A tap on a sign offers that vehicle's
