@@ -3,10 +3,10 @@
  "level": 6,
  "_level": "orders open at this level",
  "rarities": {
-  "common": {"from": 1, "kinds": [1, 2], "visits": [0.6, 1.0], "points": 1, "xp": 1.0, "coins": true},
-  "uncommon": {"from": 8, "kinds": [2, 3], "visits": [1.0, 2.0], "points": 2, "xp": 1.5, "coins": true, "part": true, "goods": true},
-  "rare": {"from": 15, "kinds": [3, 3], "visits": [1.5, 2.5], "points": 4, "xp": 2.0, "young": true, "needs_produce": true, "goods": true},
-  "legendary": {"from": 25, "kinds": [1, 2], "visits": [2.0, 3.0], "points": 8, "xp": 3.0, "prize": true, "special": true}
+  "common": {"from": 1, "kinds": [1, 2], "visits": [0.6, 1.0], "points": 1, "pass": 3, "xp": 1.0, "coins": true},
+  "uncommon": {"from": 8, "kinds": [2, 3], "visits": [1.0, 2.0], "points": 2, "pass": 5, "xp": 1.5, "coins": true, "part": true, "goods": true},
+  "rare": {"from": 15, "kinds": [3, 3], "visits": [1.5, 2.5], "points": 4, "pass": 10, "xp": 2.0, "young": true, "needs_produce": true, "goods": true},
+  "legendary": {"from": 25, "kinds": [1, 2], "visits": [2.0, 3.0], "points": 8, "pass": 20, "xp": 3.0, "prize": true, "special": true}
  },
  "_rarities": "per rarity: the level it can come from, how many kinds of goods and how many visits' worth of the farm's making it asks, its delivery points, its XP (times the base), and what it pays besides XP: coins (its worth, by `coins_by_level`), a building part, a young animal of a kind the farm keeps, or a prize. An uncommon or rare order may ask for crafted goods the farm can make (owner, 5 Dec: goods go to orders first); a rare order asks for an animal's or a tree's produce or a good among its goods; a legendary one for something special (a crafted good, a mastered crop).",
  "chances": [[10, {"common": 80, "uncommon": 18, "rare": 2, "legendary": 0}],
@@ -42,5 +42,6 @@
  "_ranks": "delivery points for each rank (rank 1 at 0)",
  "slots": [[1, 2], [3, 3], [6, 4], [10, 5]],
  "_slots": "[from rank, order slots]",
+ "_pass": "Farm Pass points an order of each rarity gives when sent (owner, 6 Dec: orders count for the Pass; daily jobs went from 4 to 3)",
  "rank_potion_every": 5
 }

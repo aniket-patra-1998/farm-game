@@ -5,6 +5,16 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Simpler: treats, orders count for the Farm Pass, one bonus line (6 Dec, branch simpler; owner)
+- Our crop feeds are "treats" to the player (locale only: FeedSystem keeps its name), so they no longer clash with
+  FarmVille's Animal Feed (babies, the Nursery, the Feed Mill's sacks).
+- Orders give Farm Pass points when sent (data/orders.json rarities `pass`: 3 / 5 / 10 / 20, said on the card);
+  the daily jobs are three (easy, medium, hard), so a day's Pass points stay about the same.
+- A home's two bonuses (beside its own kind; what it gives the whole farm) are one line behind its i
+  (HudFeed.bonus_line). Test 770.
+- Still to do from the owner's "yes" (6 Dec): building wear and vehicle rust as one Upkeep; the two biggest code
+  files (goal_system, ad_offers) split. Paused: how animals at large react to weather.
+
 ## Animals: the code-built ones gone, feeding without an effect to pick, touches of life (5 Dec, branch animal-life; owner)
 - Every animal is a file (147), so Animal3D's code-built animals went (~600 lines: quad, bird, turtle and bee builders,
   their skinning and posing); a missing file shows a plain rounded stand-in that still moves (`_build_stand_in`,

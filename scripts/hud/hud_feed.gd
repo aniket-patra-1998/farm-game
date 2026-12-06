@@ -117,25 +117,20 @@ func add_barn_stock(content: VBoxContainer) -> void:
 	content.add_child(BookPanel.card_frame(card))
 
 
-## The layout line of a building panel (our own touch): how many of its own kind touch it and what that pays.
-## "" when its kind has no synergy or the feature is off.
-func layout_line(o: Dictionary) -> String:
-	if not Game.adjacency.is_on() or Game.adjacency.group_of(str(o["id"])).is_empty():
-		return ""
-	var n := Game.adjacency.count(o)
-	if n == 0:
-		return ""   # (nothing to say until one of its kind stands beside it)
-	return tr("SYNERGY_LINE") % [n, roundi(Game.adjacency.bonus_for(str(o["id"]), n) * 100.0)]
-
-
-## The boost lines of a building panel (our own touch): what this home gives back to the farm once stocked.
-func boost_line(o: Dictionary) -> String:
-	if not Game.boosts.is_on():
-		return ""
-	var given := Game.boosts.given_by(o)
-	if given.is_empty():
-		return ""
+## A home's bonus, in one line (our own touches; owner, 6 Dec: one bonus, not two lines): the coins it gets for
+## standing beside its own kind (AdjacencySystem), and what it adds to the whole farm once stocked (HomeBoostSystem).
+## "" when it has neither.
+func bonus_line(o: Dictionary) -> String:
 	var parts: Array[String] = []
-	for b: String in given:
-		parts.append(tr("BOOST_" + b.to_upper()) % roundi(float(given[b]) * 100.0))
-	return tr("BOOST_LINE") % ", ".join(parts)
+	if Game.adjacency.is_on() and not Game.adjacency.group_of(str(o["id"])).is_empty():
+		var n := Game.adjacency.count(o)
+		if n > 0:   # (nothing to say until one of its kind stands beside it)
+			parts.append(tr("BONUS_KIND") % [roundi(Game.adjacency.bonus_for(str(o["id"]), n) * 100.0), n])
+	if Game.boosts.is_on():
+		var given := Game.boosts.given_by(o)
+		var farm: Array[String] = []
+		for b: String in given:
+			farm.append(tr("BOOST_" + b.to_upper()) % roundi(float(given[b]) * 100.0))
+		if not farm.is_empty():
+			parts.append(tr("BONUS_FARM") % ", ".join(farm))
+	return tr("BONUS_LINE") % ", ".join(parts) if not parts.is_empty() else ""

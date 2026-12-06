@@ -599,9 +599,9 @@ func test_683_daily_tiers_weekly_tasks_and_the_farm_pass() -> void:
 	g.goals.daily_day = 0
 	g.goals.weekly_week = 0
 	g.goals.refresh()
-	_eq(g.goals.daily_jobs.size(), 4, "four tasks today")
+	_eq(g.goals.daily_jobs.size(), 3, "three tasks today (owner, 6 Dec: orders count for the Pass too)")
 	_eq(g.goals.daily_jobs.map(func(j: Dictionary) -> String: return str(j.get("tier", ""))),
-		["easy", "medium", "medium", "hard"], "one easy, two medium, one hard")
+		["easy", "medium", "hard"], "one easy, one medium, one hard")
 	_check(g.goals.weekly_jobs.size() >= 5, "this week's tasks (%d)" % g.goals.weekly_jobs.size())
 	var asks := func(jobs: Array) -> int:
 		return jobs.reduce(func(sum: int, j: Dictionary) -> int: return sum + int(j["n"]), 0)
@@ -652,7 +652,7 @@ func test_738_the_pass_pace_bonus_perks_and_a_baby_prize() -> void:
 	var tasks := g.goals.daily_jobs.size()
 	g.gems = 1000
 	_check(fp.buy_premium(), "premium bought")
-	_eq(g.goals.daily_jobs.size(), tasks + 1, "a 5th task today, at once")
+	_eq(g.goals.daily_jobs.size(), tasks + 1, "one more task today, at once")
 	_eq(g.goals.daily_claimed.size(), g.goals.daily_jobs.size(), "and its claim slot")
 	var hands := g.farmhands
 	fp.points = maxi(fp.points, fp.tier_points() * 5)

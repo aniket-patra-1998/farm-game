@@ -86,8 +86,9 @@
     ]}
   ],
   "daily": {
-    "count": 4,
-    "tiers": ["easy", "medium", "medium", "hard"],
+    "count": 3,
+    "_count": "owner, 6 Dec: three jobs a day (was four); orders now count for the Farm Pass too",
+    "tiers": ["easy", "medium", "hard"],
     "tier_scale": {"easy": 0.6, "medium": 1.0, "hard": 1.6},
     "points": {"easy": 10, "medium": 15, "hard": 25},
     "level": 5,
