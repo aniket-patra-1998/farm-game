@@ -19,6 +19,7 @@ const PASS_ICONS := {"box": "gift", "gems": "gem", "coins": "coin", "fertilizer"
 const DAILY_ICON := "calendar"
 const PROJECT_ICON := "barn"     # a project with no thing for its reward
 const TILE_LINES := 2   # a task tile's words: up to two lines
+const JOB_COLUMNS := 3  # today's and the week's jobs: tiles this many to a row
 const VERB_ICONS := {"plow": "hoe", "plant": "seeds", "harvest": "basket", "fertilize": "fertilizer",
 	"level": "star", "buy": "market", "build": "market", "own": "market"}   # a task with no thing's picture
 ## A task's `what` that names a kind, not a thing: Show me goes to the nearest of it.
@@ -122,7 +123,7 @@ static func tab_of(key: String) -> int:
 ## Opens the goal sheet on tab `first`.
 func show_goals(first := 0) -> void:
 	Game.goals.refresh()
-	hud.book.open_tabs(tr("GOALS"), tabs(), first, BookPanel.Shape.LIST)
+	hud.book.open_tabs(tr("GOALS"), tabs(), first, BookPanel.Shape.CARDS)   # (wide: the jobs side by side)
 
 
 ## Opens one goal's card on its own (a face tapped), the panel no wider than a column, titled with its name.
@@ -161,8 +162,52 @@ func build_tab(content: VBoxContainer, kind: String) -> void:
 	if keys.is_empty():
 		content.add_child(BookPanel.info(tr("GOALS_NONE_" + kind.to_upper()), tr("GOALS_NONE_INFO"),
 			UiTheme.BODY, BookPanel.SOFT))
+	if kind == "chain":
+		for key in keys:
+			content.add_child(BookPanel.card_frame(card(key)))
+		return
+	var grid := GridContainer.new()   # (today's and the week's jobs as tiles, all in view: owner's pick C, 6 Dec)
+	grid.columns = mini(JOB_COLUMNS, maxi(keys.size(), 1))
+	grid.add_theme_constant_override("h_separation", int(UiTheme.size("row_gap")))
+	grid.add_theme_constant_override("v_separation", int(UiTheme.size("row_gap")))
 	for key in keys:
-		content.add_child(BookPanel.card_frame(card(key)))
+		grid.add_child(job_tile(key))
+	content.add_child(grid)
+
+
+## A job as a tile: its name (and pass points), its task (a tap shows the way), what it pays, and its button
+## across the foot (Collect when done, Swap while not started).
+func job_tile(key: String) -> Control:
+	var tile := PanelContainer.new()
+	tile.add_theme_stylebox_override("panel", UiKit.card_box())
+	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
+	tile.add_child(col)
+	var head := HBoxContainer.new()
+	head.alignment = BoxContainer.ALIGNMENT_CENTER
+	head.add_theme_constant_override("separation", int(UiTheme.size("hud_gap") * 0.5))
+	head.add_child(BookPanel.text(UiTheme.tidy(title_of(key)), UiTheme.HEADING))
+	var points := pass_points(key)
+	if points != null:
+		head.add_child(points)
+	col.add_child(head)
+	var tasks := Game.goals.tasks_of(key)
+	var at := Game.goals.progress_of(key)
+	for t in tasks.size():
+		var task := task_tile(tasks[t], at[t] if t < at.size() else [0, 1])
+		task.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		col.add_child(task)
+	var room := Control.new()   # (tiles in a row end level: the room goes between the task and its foot)
+	room.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(room)
+	var pay := reward_row(Game.goals.reward_of(key))
+	pay.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	col.add_child(pay)
+	for b in _buttons(key):
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.add_child(b)
+	return tile
 
 
 ## Seconds to the player's midnight (today's tasks are new then).
@@ -339,7 +384,7 @@ func _buttons(key: String) -> Array[Button]:
 			swap.pressed.connect(s[1])
 			out.append(swap)
 	if done:
-		var claim := hud.panel_button(tr("GOAL_COLLECT"))
+		var claim := UiKit.primary(hud.panel_button(tr("GOAL_COLLECT")))   # (gold: a grey Collect read as not yet)
 		claim.name = "Collect"   # not-ui (a node's name)
 		claim.pressed.connect(func() -> void: collect(key))
 		out.append(claim)
