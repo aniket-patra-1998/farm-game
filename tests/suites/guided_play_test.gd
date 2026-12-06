@@ -372,7 +372,7 @@ func _what_he_finds() -> String:
 			ripe += 1
 		if Game.feeds.is_hungry(o):
 			hungry += 1
-		if Game.rust.is_on() and Game.rust.needs_repair(str(o["id"])):
+		if Game.wear.is_on() and Game.wear.vehicle_needs_repair(str(o["id"])):
 			rusted += 1
 		if Game.wear.is_on() and Game.wear.wears(o) and Game.wear.level_of(o) > 0:
 			worn += 1

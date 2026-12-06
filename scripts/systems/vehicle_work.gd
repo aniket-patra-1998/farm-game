@@ -29,7 +29,7 @@ var _system: VehicleSystem
 var _stops: Array[Dictionary] = []   # {"dist": tiles along the road, "plot": index}, in driving order
 var _next := 0
 var _per := 1                         # fuel per plot
-var _fuel_factor := 1.0               # ..times this for the vehicle's rust (RustSystem.fuel_factor)
+var _fuel_factor := 1.0               # ..times this for the vehicle's rust (WearSystem.fuel_factor)
 var _owed := 0.0                      # fuel burned so far in parts of one: whole ones leave the tank
 var _allowed := -1                    # the plots of its area it works with its rust (-1: all of them)
 var _passed := 0                      # the plots of its area passed so far
@@ -46,7 +46,7 @@ static func create(system: VehicleSystem, vehicle_id: String, r: int, c: int, cr
 	w.job = str(it["job"])
 	w.crop = crop_id
 	w._per = int(it.get("fuel_per_plot", 1))
-	w._fuel_factor = system.game.rust.fuel_factor(vehicle_id)
+	w._fuel_factor = system.game.wear.fuel_factor(vehicle_id)
 	var full := system.vehicle_area(vehicle_id)
 	var game := system.game
 	var r0 := maxi(r, 0)
@@ -60,7 +60,7 @@ static func create(system: VehicleSystem, vehicle_id: String, r: int, c: int, cr
 	if w.area.x > 0 and w.area.y > 0:
 		w._plan()
 		# A rusty vehicle gives up early: it works only so many of its area's plots, in the order it drives them.
-		var worked := system.game.rust.plots_worked(vehicle_id, w._stops.size())
+		var worked := system.game.wear.plots_worked(vehicle_id, w._stops.size())
 		w._allowed = worked if worked < w._stops.size() else -1
 	else:
 		w.done = true

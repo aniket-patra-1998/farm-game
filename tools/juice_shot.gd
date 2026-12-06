@@ -169,16 +169,16 @@ func _mended(grid: FarmGrid, cam: FarmCamera, every: int, out: String) -> void:
 			break
 	Game.buy_and_place("tractor", GameState.row_of(at), GameState.col_of(at))
 	Game.debug_time_offset += 21 * 86400
-	Game.rust.settle()
-	Game.rust.repair("tractor")
+	Game.wear.settle()
+	Game.wear.repair_vehicle("tractor")
 	Game.objects_updated()
 	var g := grid.corners_of(GameState.row_of(at), GameState.col_of(at), 2, 2)
 	cam.snap(grid.to_global((g[0] + g[2]) / 2.0), 1.8)
 	for k in 90:
 		await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path(out + "/f000.png"))
-	Game.debug_time_offset += Game.rust.repair_left("tractor") + 1
-	Game.rust.finish_repairs()
+	Game.debug_time_offset += Game.wear.vehicle_repair_left("tractor") + 1
+	Game.wear.finish_repairs()
 	var shot := 1
 	for k in 36:
 		await RenderingServer.frame_post_draw

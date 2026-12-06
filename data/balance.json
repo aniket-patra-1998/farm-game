@@ -1012,6 +1012,22 @@
   }
  },
  "wear": {
+  "vehicle_pace": {
+   "v": 0.7143,
+   "note": "how fast a vehicle parked in a Garage wears, as a share of a size-1 building (a level every 14 days: 10 / 14; was rust.level_days until 6 Dec, owner: one upkeep)"
+  },
+  "outside_pace": {
+   "v": 2.0,
+   "note": "how many times as fast a vehicle wears standing outside as parked in a Garage"
+  },
+  "fuel_more": {
+   "v": 0.1,
+   "note": "a vehicle's fuel a plot is this much more for each level of wear"
+  },
+  "area_less": {
+   "v": 0.2,
+   "note": "a vehicle works this share fewer plots of its area for each level of wear (rounded down, never under one)"
+  },
   "level_days": {
    "v": 10,
    "note": "days a utility building takes to gain a level of wear at its first size (docs/WEAR.md)"
@@ -1096,13 +1112,9 @@
   }
  },
  "fixed": {
-  "vehicle_xp": {
+  "xp": {
    "v": 25,
-   "note": "XP when a vehicle's rust repair is done (a fix is rewarded: owner, 2 Dec)"
-  },
-  "building_xp": {
-   "v": 25,
-   "note": "XP when a worn building's repair is done"
+   "note": "XP when a repair is done, a building's or a vehicle's (one upkeep: owner, 6 Dec)"
   }
  },
  "profile": {
@@ -1111,44 +1123,6 @@
      {"id": "gold", "color": "#e2b93b", "level": 15}, {"id": "rose", "color": "#e06c8a", "level": 25},
      {"id": "vip", "color": "#8a5cc4", "vip": 1}, {"id": "pass", "color": "#5fb7a4", "pass": true}],
    "note": "the frames round the player's picture (HudHub): open at a level, a VIP level, or the Farm Pass's last tier"
-  }
- },
- "rust": {
-  "level_days": {
-   "v": 14,
-   "note": "days a vehicle parked in a Garage takes to gain a level of rust (docs/RUST.md)"
-  },
-  "outside_rate": {
-   "v": 2.0,
-   "note": "times as fast a vehicle standing outside rusts (a level every 7 days)"
-  },
-  "fuel_more": {
-   "v": 0.1,
-   "note": "more fuel a plot at each level of rust"
-  },
-  "area_less": {
-   "v": 0.2,
-   "note": "share fewer plots a vehicle works at each level of rust (rounded down, never under one)"
-  },
-  "repair_share": {
-   "v": [
-    0.05,
-    0.12,
-    0.22,
-    0.35,
-    0.5
-   ],
-   "note": "the repair's coins at each level of rust, as a share of the vehicle's price; as many levels as there are entries, and at the last the vehicle does not work"
-  },
-  "repair_seconds": {
-   "v": [
-    600,
-    1800,
-    3600,
-    7200,
-    14400
-   ],
-   "note": "how long the repair takes at each level of rust"
   }
  },
  "goals": {

@@ -254,10 +254,10 @@ func test_619_wear_and_the_grass_follow_a_narrow_change_as_a_whole_one_would() -
 	var b := {"uid": uid, "id": shed, "row": 4, "col": 4, "t": Game.now(), "level": 1, "inside": {}}
 	Game.add_object(b)   # (as the shop places a building: then the farm is told of it alone)
 	Game.objects_updated(uid)
-	_check(Game.wear.buildings.has(str(uid)), "wear knows a building placed (%s)" % shed)
+	_check(Game.wear.worn.has(str(uid)), "wear knows a building placed (%s)" % shed)
 	Game.remove_object(b)
 	Game.objects_updated(uid)
-	_check(not Game.wear.buildings.has(str(uid)), "and lets it go when it is taken away")
+	_check(not Game.wear.worn.has(str(uid)), "and lets it go when it is taken away")
 	var ground := Ground3D.new()
 	add_child(ground)
 	Game.objects_changed.connect(ground.queue_rebuild)

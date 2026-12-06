@@ -98,11 +98,11 @@ func owned_vehicles() -> Array[String]:
 	return ordered
 
 
-## Vehicles you can drive. With rust on (our own rule, docs/RUST.md) every finished vehicle you own, parked or
+## Vehicles you can drive. With rust on (our own rule, docs/WEAR.md) every finished vehicle you own, parked or
 ## standing on the farm: one left outside only rusts faster. Without it, only those parked inside a finished
 ## Garage (FarmVille's tools live in the garage).
 func usable_vehicles() -> Array[String]:
-	return owned_vehicles() if game.rust.is_on() else parked_vehicles()
+	return owned_vehicles() if game.wear.is_on() else parked_vehicles()
 
 
 ## Vehicles parked inside a finished Garage (where they are upgraded, and rust half as fast).
@@ -184,11 +184,11 @@ func make_run(id: String, row: int, col: int, crop_id := "") -> VehicleWork:
 		if owned_vehicles().has(id):
 			game.message.emit(tr("PARK_IT_IN_THE_GARAGE_TO_USE_IT"))
 		return null
-	if game.rust.repairing(id):
-		game.message.emit(tr("RUST_BEING_REPAIRED") % game.item_data(id)["name"])
+	if game.wear.vehicle_repairing(id):
+		game.message.emit(tr("WEAR_BEING_REPAIRED") % game.item_data(id)["name"])
 		return null
-	if game.rust.seized(id):
-		game.message.emit(tr("RUST_TOO_RUSTY") % game.item_data(id)["name"])
+	if game.wear.vehicle_seized(id):
+		game.message.emit(tr("WEAR_TOO_WORN") % game.item_data(id)["name"])
 		return null
 	var job: String = game.item_data(id)["job"]
 	if job == "plant" and crop_id == "":
@@ -242,9 +242,9 @@ func use_vehicle(id: String, row: int, col: int, crop_id := "") -> Dictionary:
 
 
 ## A vehicle standing on the farm goes straight into a Garage that has room for it (after a job: it rusts
-## half as fast in there, docs/RUST.md). True when it went in.
+## half as fast in there, docs/WEAR.md). True when it went in.
 func park(id: String) -> bool:
-	if not game.rust.is_on():
+	if not game.wear.is_on():
 		return false
 	for o in game.objects:
 		if str(o["id"]) != id or game.kind_of(o) != "vehicle" or game.under_construction(o):

@@ -26,7 +26,7 @@ func buy_item(item_id: String) -> bool:
 	game.record("buy", item_id)   # (a decoration counts for the Decorator ribbon: data/events.json)
 	if it["kind"] == "vehicle":
 		game.vehicles.on_vehicle_bought()
-		game.rust.bought(item_id)   # (a new one starts clean: docs/RUST.md)
+		game.wear.vehicle_bought(item_id)   # (a new one starts like new: docs/WEAR.md)
 	return true
 
 

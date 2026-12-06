@@ -332,7 +332,8 @@ func test_436_a_clock_set_back_moves_every_timer_not_just_crops_and_objects() ->
 	g.vip.until = t + 5000
 	g.strays.next_stray_at = t + 700
 	g.bees.pollinated = {"wheat": [3, t + 900]}
-	g.rust.vehicles = {"tractor": {"w": 0.0, "t": t - 20, "out": true, "fix": t + 300}}
+	g.wear.worn[WearSystem.VEHICLE + "tractor"] = {"w": 0.0, "t": t - 20, "p": 1.0, "out": true, "fix": t + 300,
+		"span": 300}
 	g.clear_until = t + 400
 	g.add_object({"uid": 900, "id": "chicken_coop", "row": 1, "col": 1, "t": t, "forage_until": t + 600,
 		"slots": [{"r": "x", "done": t + 800, "took": 800}]})
@@ -352,9 +353,9 @@ func test_436_a_clock_set_back_moves_every_timer_not_just_crops_and_objects() ->
 	_check(near.call(h.vip.until, t + 5000 - BACK), "active VIP keeps its time left, not an hour more")
 	_check(near.call(h.strays.next_stray_at, t + 700 - BACK), "the next stray")
 	_check(near.call(int(h.bees.pollinated["wheat"][1]), t + 900 - BACK), "pollinated seeds' end")
-	var r: Dictionary = h.rust.vehicles.get("tractor", {})
+	var r: Dictionary = h.wear.worn.get(WearSystem.VEHICLE + "tractor", {})
 	_check(not r.is_empty() and near.call(int(r["fix"]), t + 300 - BACK) and near.call(int(r["t"]), t - 20 - BACK),
-		"a vehicle's rust and its repair under way")
+		"a vehicle's wear and its repair under way")
 	_check(near.call(h.clear_until, t + 400 - BACK), "a new farm's clear weather")
 	var o := h.object_by_uid(900)
 	_check(not o.is_empty() and near.call(int(o["forage_until"]), t + 600 - BACK), "an object's own moments")

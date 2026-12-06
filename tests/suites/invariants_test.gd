@@ -129,7 +129,7 @@ func _act_more(g: GameState, dice: RandomNumberGenerator, action: String, any: D
 				g.vip.buy_points(dice.randi_range(1, 20))
 		"repair":
 			if not any.is_empty():
-				g.rust.repair(str(any["id"]))
+				g.wear.repair_vehicle(str(any["id"]))
 		"mystery":
 			if dice.randf() < 0.5:
 				g.mystery.buy_mystery_box()

@@ -164,7 +164,7 @@ func show_at(at: Vector2, title: String, line: String, uid: int) -> void:
 	reset_size()
 
 
-## Offers the repair of rusty vehicle `id` over grid point `at` (its rust sign was tapped; docs/RUST.md): what it
+## Offers the repair of rusty vehicle `id` over grid point `at` (its rust sign was tapped; docs/WEAR.md): what it
 ## costs and how long it takes, and the one button that starts it. Nothing more: the vehicle's own bubble and
 ## sheet are a tap on the vehicle.
 func show_repair(at: Vector2, id: String) -> void:
@@ -172,7 +172,7 @@ func show_repair(at: Vector2, id: String) -> void:
 	if uid >= 0:
 		_show_wear_repair(at, uid, id)
 		return
-	var cost := Game.rust.repair_cost(id)
+	var cost := Game.wear.vehicle_repair_cost(id)
 	if cost.is_empty():
 		return
 	_uid = -1
@@ -192,7 +192,7 @@ func _show_wear_repair(at: Vector2, uid: int, key: String) -> void:
 	_rusty = key
 	if Game.wear.repairing(uid):
 		_present(at, Game.name_of(str(o["id"])),
-			tr("RUST_REPAIR_LEFT") % FarmGrid.format_duration(Game.wear.repair_left(uid)), false, {})
+			tr("WEAR_REPAIR_LEFT") % FarmGrid.format_duration(Game.wear.repair_left(uid)), false, {})
 		return
 	var cost := Game.wear.repair_cost(uid)
 	if cost.is_empty():
@@ -294,12 +294,12 @@ static func action_of(o: Dictionary) -> Dictionary:
 ## The repair of rusty vehicle `id` as a bubble's one thing to do (as action_of): it starts now, for coins.
 static func repair_of(id: String) -> Dictionary:
 	var uid := WearSystem.uid_of(id)
-	return {"words": TranslationServer.translate("RUST_REPAIR"), "icon": "repair", "do": func() -> void:
+	return {"words": TranslationServer.translate("WEAR_REPAIR"), "icon": "repair", "do": func() -> void:
 		if uid >= 0:
 			if not Game.wear.repair(uid):
 				Game.message.emit(Game.wear.repair_short(uid))
-		elif not Game.rust.repair(id):
-			Game.message.emit(TranslationServer.translate("RUST_REPAIR_NO_COINS"))}
+		elif not Game.wear.repair_vehicle(id):
+			Game.message.emit(TranslationServer.translate("WEAR_REPAIR_NO_COINS"))}
 
 
 func _process(delta: float) -> void:

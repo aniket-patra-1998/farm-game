@@ -250,17 +250,18 @@ func test_684_the_old_tractor_waits_on_the_farm_and_its_project_mends_it() -> vo
 	_done(g)
 
 
-## Every fix is rewarded with its card (owner, 2 Dec): a vehicle's rust repair and a worn building's repair give
+## Every fix is rewarded with its card (owner, 2 Dec): a worn vehicle's repair and a worn building's repair give
 ## XP when done; the Barn mended and a frame finished say so on a big card with what they gave.
 func test_685_a_fix_pays_and_says_so() -> void:
 	var g := _farm()
 	var cards: Array = []
 	g.moment.connect(func(c: Dictionary) -> void: cards.append(c))
-	g.rust.vehicles["tractor"] = {"w": 0.0, "t": g.now(), "out": true, "fix": g.now() - 1}
+	g.wear.worn[WearSystem.VEHICLE + "tractor"] = {"w": 0.0, "t": g.now(), "p": 1.0, "out": true, "fix": g.now() - 1,
+		"span": 600}
 	var xp := g.xp
-	if g.rust.is_on():
-		g.rust.finish_repairs()
-		_eq(g.xp - xp, Balance.i("fixed.vehicle_xp"), "a vehicle's repair done gives XP")
+	if g.wear.is_on():
+		g.wear.finish_repairs()
+		_eq(g.xp - xp, Balance.i("fixed.xp"), "a vehicle's repair done gives XP")
 		_check(cards.any(func(c: Dictionary) -> bool: return c.has("gains")), "with its card")
 	var parts: Dictionary = g.storage.repair_needs()
 	for p in parts:

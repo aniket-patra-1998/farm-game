@@ -29,7 +29,7 @@ The four parts, in the order to build them:
   crafting; Barley: animals; Maple: the orchard; Poppy: decorating). Finishing one gives a reward worth having
   (an item to place, a building at a discount, a rare breed) and opens the next.
 - **Farm projects** (our own touch): a few long goals of 1 to 4 weeks that change the farm where you can see them:
-  rebuild the broken old Tractor (parked rusted on the starter farm; RUST.md's look), plant an orchard of 9 trees of 3 kinds, raise a
+  rebuild the broken old Tractor (parked rusted on the starter farm; WEAR.md's vehicle look), plant an orchard of 9 trees of 3 kinds, raise a
   full coop of rare breeds, build the Bakery and master three recipes, a flower garden with a Bloom Garden full.
   Each has stages (a stage is a step), and its reward stands on the farm (a sign, a statue, a ribbon on the
   building).

@@ -577,10 +577,8 @@ func _mark_rust() -> void:
 	var ids: Array[String] = []
 	var shares: Array[float] = []
 	var mends: Array[float] = []
-	var rust := Game.rust
 	var wear := Game.wear
-	var rusting := rust.is_on() and not rust.vehicles.is_empty()
-	if rusting or (wear.is_on() and not wear.buildings.is_empty()):
+	if wear.is_on() and not wear.worn.is_empty():   # (one sign for all that wears: a vehicle, a Garage, a building)
 		for uid: int in _rust_watch:
 			var v: Dictionary = _views.get(uid, {})
 			if v.is_empty():
@@ -592,12 +590,12 @@ func _mark_rust() -> void:
 			var o := Game.object_by_uid(uid)
 			if o.is_empty() or Game.under_construction(o):
 				continue
-			if rusting and kind == "vehicle":
-				id = str(o["id"]) if (_views[uid]["node"] as Node3D).visible and rust.needs_repair(str(o["id"])) else ""
-			elif rusting and v.get("garage", false):
-				id = rust.rustiest(o.get("inside", {}))
+			if kind == "vehicle":
+				id = str(o["id"]) if (_views[uid]["node"] as Node3D).visible and wear.vehicle_needs_repair(str(o["id"])) else ""
+			elif v.get("garage", false):
+				id = wear.worst_vehicle(o.get("inside", {}))
 			if id != "":
-				share = float(rust.level(id)) / rust.max_level()
+				share = float(wear.vehicle_level(id)) / wear.max_level()
 			elif wear.needs_repair(o) or wear.repairing(uid):
 				# (A worn building wears the same sign, and keeps it while it is repaired, its gear turning and its
 				# pips filling as the repair goes: docs/WEAR.md.)
@@ -750,7 +748,7 @@ func _mind_of(a: Animal3D) -> AnimalBehaviour:
 ## upgraded: see grow_in.) A vehicle in for repair counts for nothing too, so it swells back in mended.
 func _step(o: Dictionary) -> int:
 	if Game.kind_of(o) == "vehicle":
-		return 0 if Game.rust.repairing(str(o["id"])) else STEP_LEVEL
+		return 0 if Game.wear.vehicle_repairing(str(o["id"])) else STEP_LEVEL
 	if not Game.kind_of(o) in ["building", "barn", "crafting"]:
 		return 0
 	if Game.under_construction(o) or bool(o.get("broken", false)):
@@ -1086,8 +1084,8 @@ static func shows_of(o: Dictionary) -> String:
 	if Game.kind_of(o) == "vehicle":
 		var id := str(o["id"])   # (its rust shows in its paint, VehicleModel.build; in for repair, it is built again)
 		if o.get(Game.WRECK, false):
-			return RUST + str(Game.rust.max_level()) + Game.WRECK
-		return RUST + str(Game.rust.level(id)) + (REPAIRING if Game.rust.repairing(id) else "")
+			return RUST + str(Game.wear.max_level()) + Game.WRECK
+		return RUST + str(Game.wear.vehicle_level(id)) + (REPAIRING if Game.wear.vehicle_repairing(id) else "")
 	return str(o.get("crop", o.get("flower", "")))
 
 
@@ -1187,7 +1185,7 @@ func _build(o: Dictionary) -> Node3D:
 				if mask == 0:
 					turn = _tree_turn(o)
 			"vehicle":
-				var rust := Game.rust.max_level() if o.get(Game.WRECK, false) else Game.rust.level(str(o["id"]))
+				var rust := Game.wear.max_level() if o.get(Game.WRECK, false) else Game.wear.vehicle_level(str(o["id"]))
 				node = SpaceFit.fit_model(VehicleModel.build(it, Game.under_construction(o), false, rust), fp)
 				node.visible = not Game.vehicles.is_running(str(o["id"]))   # (out at work: it is drawn driving)
 			"decor":

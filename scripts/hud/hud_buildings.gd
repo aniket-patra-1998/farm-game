@@ -254,9 +254,9 @@ func add_garage_info(content: VBoxContainer) -> void:
 		content.add_child(BookPanel.card_frame(card))
 
 
-## A vehicle's rust as a card of its own (the sheet of one standing on the farm).
+## A vehicle's wear as a card of its own (the sheet of one standing on the farm).
 func add_rust_card(content: VBoxContainer, id: String) -> void:
-	if id == "" or not Game.rust.is_on():
+	if id == "" or not Game.wear.is_on():
 		return
 	var card := BookPanel.card()
 	card.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
@@ -264,32 +264,33 @@ func add_rust_card(content: VBoxContainer, id: String) -> void:
 	content.add_child(BookPanel.card_frame(card))
 
 
-## A vehicle's rust (docs/RUST.md): its level and what that costs, where it stands, and its repair.
+## A vehicle's wear (docs/WEAR.md; its paint rusts with it): its level and what that costs, where it stands, and
+## its repair.
 func add_rust_lines(card: Container, id: String) -> void:
-	var rust := Game.rust
-	if not rust.is_on():
+	var wear := Game.wear
+	if not wear.is_on():
 		return
-	var at := rust.level(id)
-	if rust.repairing(id):
-		card.add_child(BookPanel.text(tr("RUST_REPAIR_LEFT") % FarmGrid.format_duration(rust.repair_left(id)),
+	var at := wear.vehicle_level(id)
+	if wear.vehicle_repairing(id):
+		card.add_child(BookPanel.text(tr("WEAR_REPAIR_LEFT") % FarmGrid.format_duration(wear.vehicle_repair_left(id)),
 				UiTheme.HEADING))
 	elif at <= 0:
-		card.add_child(BookPanel.text(tr("RUST_NONE"), UiTheme.HEADING, BookPanel.SOFT))
-	elif rust.seized(id):
-		card.add_child(BookPanel.text(tr("RUST_SEIZED_LINE") % at, UiTheme.HEADING))
+		card.add_child(BookPanel.text(tr("WEAR_NONE"), UiTheme.HEADING, BookPanel.SOFT))
+	elif wear.vehicle_seized(id):
+		card.add_child(BookPanel.text(tr("WEAR_SEIZED_LINE"), UiTheme.HEADING))
 	else:
-		card.add_child(BookPanel.text(tr("RUST_LEVEL_LINE") % [at, rust.max_level(),
-			roundi(Balance.f("rust.fuel_more") * at * 100.0), roundi(Balance.f("rust.area_less") * at * 100.0)],
+		card.add_child(BookPanel.text(tr("WEAR_VEHICLE_LINE") % [at, wear.max_level(),
+			roundi(Balance.f("wear.fuel_more") * at * 100.0), roundi(Balance.f("wear.area_less") * at * 100.0)],
 				UiTheme.HEADING))
-	if rust.stands_outside(id):
-		card.add_child(BookPanel.text(tr("RUST_OUTSIDE_LINE"), UiTheme.BODY, BookPanel.SOFT))
-	var cost := rust.repair_cost(id)
-	if not cost.is_empty() and not rust.repairing(id):
-		var fix := hud.panel_button(tr("RUST_REPAIR_BUTTON") % [int(cost["coins"]),
+	if wear.stands_outside(id):
+		card.add_child(BookPanel.text(tr("WEAR_OUTSIDE_LINE"), UiTheme.BODY, BookPanel.SOFT))
+	var cost := wear.vehicle_repair_cost(id)
+	if not cost.is_empty() and not wear.vehicle_repairing(id):
+		var fix := hud.panel_button(tr("WEAR_REPAIR_BUTTON") % [int(cost["coins"]),
 			FarmGrid.format_duration(int(cost["seconds"]))])
-		fix.disabled = not rust.can_repair(id)
+		fix.disabled = not wear.can_repair_vehicle(id)
 		fix.pressed.connect(func() -> void:
-			Game.rust.repair(id)
+			Game.wear.repair_vehicle(id)
 			hud.refresh_panels())
 		card.add_child(fix)
 
