@@ -7,7 +7,7 @@ Every item in the game, generated from `data/catalog/` by `tools/make_catalog.py
 
 | Category | Families | In game | Planned |
 |---|---|---|---|
-| Crops | 10 | 74 | 0 |
+| Crops | 10 | 77 | 0 |
 | Materials | 2 | 13 | 0 |
 | Trees | 32 | 204 | 0 |
 | Animals | 15 | 147 | 0 |
@@ -19,7 +19,7 @@ Every item in the game, generated from `data/catalog/` by `tools/make_catalog.py
 | blooms | 6 | 12 | 0 |
 | Ingredients | 3 | 22 | 0 |
 | Collectibles | 22 sets | 110 | 0 |
-| **All** | **117** | **748** | **43** |
+| **All** | **117** | **751** | **43** |
 
 ## Adding an item
 
@@ -279,7 +279,7 @@ Berries.
 |---|---|---|---|---|---|---|---|
 | ✅ | Strawberries | `strawberries` | 1 | 10 | 4 h | 35 | 1 |
 | ✅ | Starter Seeds | `starter_seeds` | never sold | 0 | 3 min | 20 | 2 |
-| ✅ | Raspberries | `raspberries` | 8 | 20 | 2 h | 46 | 0 |
+| ✅ | Raspberries | `raspberries` | 2 | 20 | 2 h | 46 | 1 |
 | ✅ | Blueberries | `blueberries` | 16 | 50 | 4 h | 91 | 1 |
 | ✅ | Cranberries | `cranberries` | 10 | 55 | 10 h | 98 | 1 |
 | ✅ | Blackberries | `blackberries` | 29 | 75 | 4 h | 117 | 1 |
@@ -346,6 +346,8 @@ Roots.
 | ✅ | Onions | `onions` | 34 | 170 | 12 h | 275 | 1 |
 | ✅ | Ginger | `ginger` | 42 | 170 | 18 h | 320 | 2 |
 | ✅ | Heirloom Carrots | `heirloom_carrots` | 57 | 110 | 12 h | 210 | 1 |
+| ✅ | Radishes | `radishes` | 1 | 15 | 1 h | 36 | 1 |
+| ✅ | Green Onions | `green_onions` | 4 | 20 | 90 min | 44 | 1 |
 
 ### Gourds and Melons
 
@@ -381,6 +383,7 @@ Vegetables.
 | ✅ | Asparagus | `asparagus` | 37 | 220 | 16 h | 357 | 2 |
 | ✅ | Peppers | `peppers` | 12 | 70 | 1 day | 162 | 2 |
 | ✅ | Rhubarb | `rhubarb` | 11 | 65 | 16 h | 150 | 1 |
+| ✅ | Lettuce | `lettuce` | 1 | 10 | 30 min | 28 | 1 |
 
 ### Sweet Crops
 
@@ -1741,7 +1744,7 @@ Ribbon Bow, Flower Snips, Tulip Bulb, Lavender Sachet, Glass Vase
 
 ### Root Cellar
 
-Found from potatoes, carrots.
+Found from potatoes, carrots, radishes, green onions.
 
 Oil Lantern, Pickle Jar, Rusty Key, Old Almanac, Spinning Top
 
@@ -1753,7 +1756,7 @@ Carving Knife, Vine Clip, Melon Baller, Gourd Rattle, Prize Ribbon
 
 ### Market Garden
 
-Found from tomatoes, eggplant, bell peppers, peppers, rhubarb, spinach, artichokes.
+Found from tomatoes, eggplant, bell peppers, peppers, rhubarb, spinach, artichokes, lettuce.
 
 Trowel, Garden Twine, Pepper Pot, Salad Spinner, Seed Packet
 

@@ -157,7 +157,9 @@
    "name": "Root Cellar",
    "crops": [
     "potatoes",
-    "carrots"
+    "carrots",
+    "radishes",
+    "green_onions"
    ],
    "items": [
     {"id": "oil_lantern", "name": "Oil Lantern", "rarity": "common", "look": ["lantern", "#7a7f86", "#f2c23a"]},
@@ -221,7 +223,8 @@
     "peppers",
     "rhubarb",
     "spinach",
-    "artichokes"
+    "artichokes",
+    "lettuce"
    ],
    "items": [
     {"id": "market_garden_trowel", "name": "Trowel", "rarity": "common", "look": ["trowel", "#9aa3aa", "#b7834a"]},

@@ -5,6 +5,14 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Quick crops (6 Dec, branch quick-crops; a tester: "shorter-time crops"; owner: 1+2, "why not all 3", "all crops should give xp")
+- Raspberries from level 2 (were 8). Three new crops, our own touch (the catalog has no field for it: this note says so), drawn by
+  tools/paint_plants.py (new root kinds `radish`, `scallion`; lettuce is the leafy rosette): Lettuce 30 min L1
+  10/28, Radishes 1 h L1 15/36, Green Onions 90 min L4 20/44; ~6 coins an hour a plot after the 15-coin plow.
+- Every crop gives XP now: raspberries 0 -> 1 (FarmVille's was 0), the three new ones 1. Watch: a lettuce plot
+  gives 2 XP (plow + harvest) each 30 min, so active play levels faster than on FarmVille.
+- In data/v1.json and data/seasons.json (lettuce and radishes cool seasons, green onions all year); a test wants
+  every crop in a collection: radishes and green onions joined Root Cellar, lettuce the vegetables one. The plant export re-ran (its builders' hash), rewriting the tree .scn files.
 ## Lists scroll under a finger on a card (6 Dec, branch market-scroll; a tester: the Market won't scroll sideways)
 - Buttons and panels stop input by default, so a drag that began on a Market card never reached its ScrollContainer.
   `UiKit.let_drag_through`, hooked on `node_added` in FarmHud, sets every button or panel inside a scroll to PASS:
