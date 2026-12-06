@@ -1744,7 +1744,7 @@ Ribbon Bow, Flower Snips, Tulip Bulb, Lavender Sachet, Glass Vase
 
 ### Root Cellar
 
-Found from potatoes, carrots.
+Found from potatoes, carrots, radishes, green onions.
 
 Oil Lantern, Pickle Jar, Rusty Key, Old Almanac, Spinning Top
 
@@ -1756,7 +1756,7 @@ Carving Knife, Vine Clip, Melon Baller, Gourd Rattle, Prize Ribbon
 
 ### Market Garden
 
-Found from tomatoes, eggplant, bell peppers, peppers, rhubarb, spinach, artichokes.
+Found from tomatoes, eggplant, bell peppers, peppers, rhubarb, spinach, artichokes, lettuce.
 
 Trowel, Garden Twine, Pepper Pot, Salad Spinner, Seed Packet
 

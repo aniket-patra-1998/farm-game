@@ -707,7 +707,6 @@
         {
           "id": "radishes",
           "name": "Radishes",
-          "doc": "Our own touch (6 Dec, a tester: shorter crops): a 1-hour crop for short visits; FarmVille had none under 2 hours.",
           "seed_cost": 15,
           "grow_seconds": 3600,
           "sell_price": 36,
@@ -723,7 +722,6 @@
         {
           "id": "green_onions",
           "name": "Green Onions",
-          "doc": "Our own touch (6 Dec): a 90-minute crop.",
           "unlock_level": 4,
           "seed_cost": 20,
           "grow_seconds": 5400,
@@ -1089,7 +1087,6 @@
         {
           "id": "lettuce",
           "name": "Lettuce",
-          "doc": "Our own touch (6 Dec): a 30-minute crop, the shortest visit.",
           "seed_cost": 10,
           "grow_seconds": 1800,
           "sell_price": 28,
