@@ -12,7 +12,7 @@ const REVEAL_PATH := "res://data/reveal.json"   # which buttons a new farm waits
 const STATE_VERBS := ["level", "own"]   # true or not now, read from the farm rather than counted
 const PICK := "@"                         # a `what` starting with it is a pick for daily jobs (@crop_unlocked...)
 const ANY := ""                           # a `what` that matches anything done with the verb
-const PER_WHAT := "?"                      # a key in _gives_by_id: a `what` already added up (not an id)
+const PER_WHAT := "?"                      # a key in GoalJobs._gives: a `what` already added up (not an id)
 
 var chains: Array = []          # data: [{id, giver, after, level, steps: [{say, tasks, reward}]}]
 var daily_data := {}            # data: {count, swap, bonus, templates}
@@ -41,11 +41,16 @@ var revealed: Array[String] = []   # listed buttons this farm has been shown (th
 var sure_spent: Array[String] = []  # goal keys whose `sure` find was handed to a harvest (take_sure_find)
 var recent := {}                # today's work not yet spent on a collected goal: "verb|subject" -> how many
 var recent_day := 0             # the day `recent` is for
+var jobs: GoalJobs             # how jobs are picked (goal_jobs.gd)
 
 var _chain_by_id := {}
-var _gives_by_id := {}   # what each id gives today, while the day's jobs are picked (_gives_today)
 var _ready_next := ""           # a thing just bought that a `ready` task counted (take_ready)
 var _project_by_id := {}
+
+
+func _init(owner: GameState) -> void:
+	super(owner)
+	jobs = GoalJobs.new(owner)
 
 
 func load_data() -> void:
@@ -600,7 +605,7 @@ func week_number() -> int:
 
 ## Makes this week's tasks: `count` picks from the daily templates, each asking `days` days' worth.
 func make_weekly_jobs() -> void:
-	_gives_by_id = _gives_today()
+	jobs.begin()
 	weekly_week = week_number()
 	weekly_jobs = []
 	weekly_chests = []
@@ -608,7 +613,7 @@ func make_weekly_jobs() -> void:
 	rng.seed = hash([weekly_week, game.level(), "week"])
 	var days := float(weekly_data.get("days", 5))
 	for i in int(weekly_data.get("count", 7)):
-		var job := _pick_job(rng, weekly_jobs, days, days)
+		var job := jobs.pick(rng, weekly_jobs, days, days)
 		if job.is_empty():
 			break
 		weekly_jobs.append(job)
@@ -617,7 +622,7 @@ func make_weekly_jobs() -> void:
 	weekly_claimed.fill(false)
 	for i in weekly_jobs.size():
 		_take("weekly:%d" % i)
-	_gives_by_id = {}
+	jobs.end()
 
 
 func _claim_chain(id: String) -> Dictionary:
@@ -701,7 +706,7 @@ func give(reward: Dictionary) -> void:
 ## Makes today's jobs: picked from the templates for what this farm can do now, the same for the same day and
 ## farm, sized by level.
 func make_daily_jobs() -> void:
-	_gives_by_id = _gives_today()   # (looked at once for all of today's picks)
+	jobs.begin()   # (the farm looked at once for all of today's picks)
 	daily_day = game.day_number()
 	daily_jobs = []
 	daily_swaps = 0
@@ -713,7 +718,7 @@ func make_daily_jobs() -> void:
 	for i in count + game.farm_pass.extra_daily_tasks():   # (premium's extra task: FarmPass perks)
 		var tier := str(tiers[i]) if i < tiers.size() else "medium"
 		var scale := float((daily_data.get("tier_scale", {}) as Dictionary).get(tier, 1.0))
-		var job := _pick_job(rng, daily_jobs, scale)
+		var job := jobs.pick(rng, daily_jobs, scale)
 		if job.is_empty():
 			break
 		job["tier"] = tier
@@ -723,26 +728,26 @@ func make_daily_jobs() -> void:
 	daily_claimed.fill(false)
 	for i in daily_jobs.size():
 		_take("daily:%d" % i)
-	_gives_by_id = {}
+	jobs.end()
 
 
 ## `n` more of today's jobs (premium bought today: its extra task at once), each medium.
 func add_daily_jobs(n: int) -> void:
 	if n <= 0 or daily_day != game.day_number():
 		return
-	_gives_by_id = _gives_today()
+	jobs.begin()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([daily_day, game.level(), "more", daily_jobs.size()])
 	var scale := float((daily_data.get("tier_scale", {}) as Dictionary).get("medium", 1.0))
 	for k in n:
-		var job := _pick_job(rng, daily_jobs, scale)
+		var job := jobs.pick(rng, daily_jobs, scale)
 		if job.is_empty():
 			break
 		job["tier"] = "medium"
 		daily_jobs.append(job)
 		daily_claimed.append(false)
 		_take("daily:%d" % (daily_jobs.size() - 1))
-	_gives_by_id = {}
+	jobs.end()
 
 
 ## Whether today's job `i` can be swapped at all (not done, not claimed).
@@ -769,10 +774,10 @@ func swap_daily(i: int, paid := false) -> bool:
 		return false
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([daily_day, game.level(), "swap", i, daily_swaps])
-	_gives_by_id = _gives_today()
+	jobs.begin()
 	var tier := str(daily_jobs[i].get("tier", "medium"))
-	var job := _pick_job(rng, daily_jobs, float((daily_data.get("tier_scale", {}) as Dictionary).get(tier, 1.0)))
-	_gives_by_id = {}
+	var job := jobs.pick(rng, daily_jobs, float((daily_data.get("tier_scale", {}) as Dictionary).get(tier, 1.0)))
+	jobs.end()
 	if job.is_empty():
 		return false
 	job["tier"] = tier
@@ -784,106 +789,17 @@ func swap_daily(i: int, paid := false) -> bool:
 	return true
 
 
-## A job from the daily templates, not one of `taken`: its size from the template's range by level, times `scale`
-## (a tier's, or a week's), never more than the farm can do in `days` days.
-func _pick_job(rng: RandomNumberGenerator, taken: Array, scale := 1.0, days := 1.0) -> Dictionary:
-	var options := []
-	var weights := PackedFloat32Array()
-	for t: Dictionary in daily_data.get("templates", []):
-		if game.level() < int(t.get("level", 1)):
-			continue
-		if t.has("needs") and own_count(str(t["needs"])) == 0:   # a job for bees waits for a beehive
-			continue
-		for what in pick_candidates(str(t.get("what", ANY))):
-			if taken.any(func(j: Dictionary) -> bool: return j["do"] == t["do"] and j["what"] == what):
-				continue
-			if t.get("per_owned", false) and per_day_of(str(what)) <= 0:
-				continue   # (nothing of it will be ready in today's play: a job it can't be done today)
-			options.append([t, what])
-			weights.append(float(t.get("weight", 1)))
-	if options.is_empty():
-		return {}
-	var o: Array = options[rng.rand_weighted(weights)]
-	var t: Dictionary = o[0]
-	var n: Variant = t.get("n", 1)
-	var size := int(n) if typeof(n) != TYPE_ARRAY else 1
-	if typeof(n) == TYPE_ARRAY:
-		var share := clampf(float(game.level()) / maxf(1.0, Balance.f("goals.daily_full_level")), 0.0, 1.0)
-		size = roundi(lerpf(float(n[0]), float(n[1]), share))
-	size = roundi(size * scale)
-	if t.get("per_owned", false):
-		size = mini(size, roundi(per_day_of(str(o[1])) * days))
-	if str(t["do"]) in ["plant", "harvest"] and game.crops.has(str(o[1])) and days <= 1.0:
-		size = mini(size, affordable_plots(str(o[1])))
-	return {"do": str(t["do"]), "what": o[1], "n": maxi(1, size)}
-
-
-## How many plots of crop `id` the farm's coins plow and sow now: a job to plant or harvest a named crop asks no
-## more, so today's job can be done today (a new farm with 55 coins was asked to plant 8 Eggplant, 320 coins).
+## Forwarded to the job picker (GoalJobs), as callers ask the goals.
 func affordable_plots(id: String) -> int:
-	var each := int(game.crops[id].get("seed_cost", 0)) + Balance.i("economy.plow_cost")
-	return game.coins / maxi(1, each)
+	return jobs.affordable_plots(id)
 
 
-## How many times the things standing on the farm that `what` names give in a day's play from now (a job to
-## collect from them asks no more): each one when it is next ready, then once a cycle, within
-## goals.daily_play_hours. A chicken just collected gives nothing more today (the bot was asked for 3 chickens'
-## eggs the morning it had collected them all: a job that could not be done that day).
 func per_day_of(what: String) -> int:
-	if _gives_by_id.has(PER_WHAT + what):
-		return int(_gives_by_id[PER_WHAT + what])
-	var by_id := _gives_by_id if not _gives_by_id.is_empty() else _gives_today()
-	var n := 0
-	for id: String in by_id:
-		if not id.begins_with(PER_WHAT) and matches(what, id):
-			n += int(by_id[id])
-	if not _gives_by_id.is_empty():
-		_gives_by_id[PER_WHAT + what] = n   # (asked again for the next pick: known)
-	return n
+	return jobs.per_day_of(what)
 
 
-## What each kind of thing on the farm gives in a day's play from now, by item id (per_day_of adds up the ids a
-## job names): the farm looked at once, not once for each job's candidate (a full farm's day turning took 8 s
-## on a PC, every item asked of all 614 things).
-func _gives_today() -> Dictionary:
-	var out := {}
-	var window := Balance.f("goals.daily_play_hours") * 3600.0
-	for o: Dictionary in game.objects:
-		var id := str(o["id"])
-		var cycle := maxf(float(game.item_data(id).get("cycle_seconds", 86400)), 1.0)
-		var wait := float(game.seconds_until_ready(o)) if o.has("t") else 0.0
-		if wait <= window:
-			out[id] = int(out.get(id, 0)) + 1 + floori((window - wait) / cycle)
-	return out
-
-
-## What a daily template's `what` can be on this farm now: a pick (@crop_unlocked, @crop_quick, @animal_owned,
-## @tree_owned, @recipe_known, @building_owned) gives the choices, anything else is itself.
 func pick_candidates(what: String) -> Array:
-	match what:
-		"@crop_unlocked":
-			return _unlocked_crops()
-		"@crop_quick":   # one that ripens within a day's play (a job to harvest it can be done today)
-			var hours := Balance.f("goals.daily_crop_hours") * 3600.0
-			return _unlocked_crops().filter(
-				func(id: String) -> bool: return float(game.crops[id]["grow_seconds"]) <= hours)
-		"@animal_owned":
-			return _owned_of_kind("animal")
-		"@tree_owned":
-			return _owned_of_kind("tree")
-		"@building_owned":
-			return _owned_of_kind("building")
-		"@recipe_known":
-			var out := []
-			var ids := {}
-			for o: Dictionary in game.objects:
-				ids[str(o["id"])] = true   # (each kind of building asked once, not each one on the farm)
-			for id: String in ids:
-				for r: RecipeDef in game.crafting.recipes_of(id):
-					if not out.has(r.id) and game.level() >= r.unlock_level:
-						out.append(r.id)
-			return out
-	return [] if what.begins_with(PICK) else [what]
+	return jobs.pick_candidates(what)
 
 
 ## The open new-farm chain's line for the floating words ("" when none is open).
@@ -924,19 +840,6 @@ func take_seed(crop_id: String) -> bool:
 	if seeds[crop_id] == 0:
 		seeds.erase(crop_id)
 	return true
-
-
-func _unlocked_crops() -> Array:
-	return game.crops.keys().filter(func(id: String) -> bool: return game.is_unlocked(id) and Release.has(id))
-
-
-func _owned_of_kind(kind: String) -> Array:
-	var out := []
-	for o: Dictionary in game.objects:
-		var id := str(o["id"])
-		if not out.has(id) and str(game.item_data(id).get("kind", "")) == kind:
-			out.append(id)
-	return out
 
 
 # ---------------------------------------------------------------- showing the interface as it is needed
