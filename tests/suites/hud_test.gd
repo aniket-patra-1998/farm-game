@@ -3,6 +3,7 @@ extends TestSuite
 ## scripts/hud/ and are only built when opened, so a broken one would otherwise show only to a player).
 
 const SETTLE_FRAMES := 60   # frames a sweep waits at most for a panel to stop moving
+const ADS_SCRIPT := "res://scripts/systems/rewarded_ads.gd"   # (Android only: read, never run, here)
 const PHONE_LEAST := 28   # a dense phone's smallest text (UiTheme: 14 dp at 480 dpi on a 1080-pixel-high screen)
 
 
@@ -1490,7 +1491,7 @@ func test_671_settings_offer_the_ad_privacy_choices_where_the_law_asks() -> void
 	_check(card.find_child("PrivacyChoices", true, false) != null, "Privacy choices where the law asks")
 	card.free()
 	AdOffers.privacy_needed = was
-	_check(load("res://scripts/systems/rewarded_ads.gd").get_script_constant_map()["TEST_UNITS"]["android_unit"] \
+	_check(load(ADS_SCRIPT).get_script_constant_map()["TEST_UNITS"]["android_unit"] \
 		.begins_with("ca-app-pub-3940256099942544/"), "a debug build plays only Google's test ads")
 	hud.queue_free()
 	await get_tree().process_frame
@@ -2007,7 +2008,7 @@ func test_778_the_gem_counter_rolls_up_like_the_coins() -> void:
 
 
 func test_781_ads_never_hang_on_a_silent_consent_step() -> void:
-	var ads: GDScript = load("res://scripts/systems/rewarded_ads.gd")
+	var ads: GDScript = load(ADS_SCRIPT)
 	var limit := float(ads.get_script_constant_map()["CONSENT_SECONDS"])
 	_check(limit > 0.0 and limit <= 30.0, "the consent step has a time limit (%.0f s)" % limit)
 	var src := ads.source_code
