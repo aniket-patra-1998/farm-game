@@ -2,6 +2,7 @@ extends TestSuite
 ## Every panel the HUD can open builds without a script error, with a full farm behind it (the panels live in
 ## scripts/hud/ and are only built when opened, so a broken one would otherwise show only to a player).
 
+const SETTLE := UiFx.OPEN_TIME + 0.08   # seconds for a panel's opening to finish
 const PHONE_LEAST := 28   # a dense phone's smallest text (UiTheme: 14 dp at 480 dpi on a 1080-pixel-high screen)
 
 
@@ -1877,3 +1878,71 @@ func test_774_the_detail_card_keeps_its_buy_button_on_the_screen() -> void:
 		_check(buy != null and screen.encloses(buy.get_global_rect()), "%s's Buy button is on the screen" % id)
 	UiTheme.rescale()
 	main.queue_free()
+
+
+## What runs off the screen in `root`: shown buttons and words not inside a scroll (those may be out of view).
+func _off_screen(root: Node, screen: Rect2, where: String, out: Array[String]) -> void:
+	for n in root.find_children("*", "Control", true, false):
+		var c := n as Control
+		if not c.is_visible_in_tree() or not (c is BaseButton or c is Label) or c.size == Vector2.ZERO:
+			continue
+		var up := c.get_parent()
+		while up != null and not up is ScrollContainer:
+			up = up.get_parent()
+		if up == null and not screen.grow(1.0).encloses(c.get_global_rect()):
+			out.append("%s: %s \"%s\"" % [where, c.get_class(), str(c.get("text")).left(30)])
+
+
+func test_775_at_a_phones_text_size_no_panel_runs_off_the_screen() -> void:
+	Game.saving_enabled = false
+	Game.reset_game()
+	Game.open_showcase()
+	UiTheme.pretend(1.0, PHONE_LEAST)
+	var main := MAIN_SCENE.instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	var hud: FarmHud = main.get("hud")
+	var book: BookPanel = hud.get("book")
+	var screen := hud.get_viewport().get_visible_rect()
+	var off: Array[String] = []
+	for panel in ["show_collections", "show_ribbons", "show_settings"]:
+		hud.call(panel)
+		await get_tree().create_timer(SETTLE).timeout
+		_off_screen(book, screen, panel, off)
+	var seen := {}
+	for o in Game.objects.duplicate():
+		var key := str(o["id"])
+		if seen.has(key) or not Game.kind_of(o) in ["building", "bloom"]:
+			continue
+		seen[key] = true
+		hud.show_building(int(o["uid"]))
+		await get_tree().create_timer(SETTLE).timeout
+		_off_screen(book, screen, key, off)
+		if hud.sheet != null and hud.sheet.is_open():
+			_off_screen(hud.sheet, screen, key, off)
+	book.close_panel()
+	for opener: Callable in [hud.show_orders, hud.show_inbox, hud.show_goals, hud.show_quests,
+			hud.show_hub.bind("me"), hud.show_hub.bind("rewards"), hud.show_hub.bind("trophies"),
+			hud.show_hub.bind("account"), hud.show_gems]:
+		opener.call()
+		await get_tree().create_timer(SETTLE).timeout
+		_off_screen(hud, screen, opener.get_method() + str(opener.get_bound_arguments()), off)
+		book.close_panel()
+	hud.show_market()
+	var stall := hud.stall()
+	var per_kind := {}
+	var picks: Array[String] = []
+	for id: String in hud.market.all_for_sale():   # (every building; a few of each other kind)
+		var kind := Game.kind_of({"id": id})
+		per_kind[kind] = int(per_kind.get(kind, 0)) + 1
+		if kind == "building" or int(per_kind[kind]) <= 3:
+			picks.append(id)
+	for id: String in picks:
+		stall.show_detail(id)
+		await get_tree().create_timer(SETTLE).timeout
+		_off_screen(stall, screen, id, off)
+	_eq(off.slice(0, 30), [] as Array[String], "nothing runs off a phone's screen (%d found)" % off.size())
+	UiTheme.rescale()
+	Game.open_own_farm()
+	main.queue_free()
+	await get_tree().process_frame
