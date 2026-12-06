@@ -8,11 +8,12 @@ extends RefCounted
 ## under it "Throw away". Goods already held go in with "Put in what I have". A slot waiting for its order says
 ## when it comes, sooner with an ad. Built into the book panel; it is built again as the board changes.
 
-const CRATE := 1.6        # the crate's picture, of a count tile
 const FACE := 0.9         # a portrait, of a count tile
-const GOOD := 0.8         # a good's picture, of a count tile
+const GOOD := 1.0         # a good's picture, of a count tile
 const PAY := 0.45         # a reward's small picture, of a count tile
 const NEXT_IN := "NextIn"   # not-ui (a node's name: the clock updates it)
+const COLUMNS := 3        # the board's tiles: at most this many to a row
+const THROW := 0.7        # the throw-away x, of the panel's close button
 const EDGE_DARKER := 0.25   # a card's edge and its rarity pill's rim: this much darker than the rarity's colour
 
 var hud: FarmHud
@@ -25,9 +26,14 @@ func _init(owner: FarmHud) -> void:
 func build(content: VBoxContainer) -> void:
 	Game.orders.refresh()
 	content.add_child(_rank())
+	var grid := GridContainer.new()   # (the orders as tiles side by side, like the Market: owner's pick C, 6 Dec)
+	UiKit.fit_columns(grid, COLUMNS)
+	grid.add_theme_constant_override("h_separation", int(UiTheme.size("row_gap")))
+	grid.add_theme_constant_override("v_separation", int(UiTheme.size("row_gap")))
 	for k in Game.orders.slots.size():
 		var s: Dictionary = Game.orders.slots[k]
-		content.add_child(_waiting() if s.has(OrderSystem.NEXT) else _order(k, s))
+		grid.add_child(_waiting() if s.has(OrderSystem.NEXT) else _order(k, s))
+	content.add_child(grid)
 	BookPanel.set_live(content, func() -> void: _tick(content))
 
 
@@ -47,64 +53,45 @@ func _rank() -> Control:
 	return row
 
 
-## One order's card.
+## One order's tile: who asks (its edge in the order's rarity colour), the goods with their counts, what it pays,
+## and its button across the foot; a small x throws it away.
 func _order(k: int, o: Dictionary) -> Control:
-	var card := PanelContainer.new()
-	var tint: Color = Feedback.rarity(str(o["rarity"]))["color"]   # (the finds' rarity colour)
-	var box := UiKit.card_box()
-	box.border_color = tint.darkened(EDGE_DARKER)
-	box.set_border_width_all(int(UiTheme.size("button_border")) * 2)
-	card.add_theme_stylebox_override("panel", box)
+	var card := _tile(Feedback.rarity(str(o["rarity"]))["color"])
 	card.name = "Order%d" % k   # not-ui (a node's name)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
-	card.add_child(row)
-	# the crate, and how full it is
-	var crate := VBoxContainer.new()
-	crate.add_child(UiIcon.make("crate", UiTheme.size("count_tile") * CRATE))
-	var have := 0
-	var need := 0
-	for id: String in o["goods"]:
-		have += mini(int(o["crate"].get(id, 0)), int(o["goods"][id]))
-		need += int(o["goods"][id])
-	crate.add_child(UiKit.thin_bar(float(have), float(need)))
-	row.add_child(crate)
-	# who asks, what, and what it pays
-	var mid := VBoxContainer.new()
-	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var who := HBoxContainer.new()
-	who.add_theme_constant_override("separation", int(UiTheme.size("hud_gap") * 0.5))
-	who.add_child(PortraitIcon.of(Game.social.look_of(str(o["who"])), UiTheme.size("count_tile") * FACE * 0.6))
-	who.add_child(BookPanel.text(str(o["who"]), UiTheme.HEADING))
-	var pill := PanelContainer.new()   # (its rarity, in a pill of its colour)
-	var pill_box := StyleBoxFlat.new()
-	pill_box.bg_color = tint
-	pill_box.border_color = tint.darkened(EDGE_DARKER)
-	pill_box.set_border_width_all(int(UiTheme.size("button_border")))
-	pill_box.set_corner_radius_all(int(UiTheme.size("chip_height")))
-	pill_box.content_margin_left = UiTheme.size("hud_gap") * 0.6
-	pill_box.content_margin_right = UiTheme.size("hud_gap") * 0.6
-	pill.add_theme_stylebox_override("panel", pill_box)
-	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var called := BookPanel.text(tr("RARITY_" + str(o["rarity"]).to_upper()), UiTheme.CAPTION)
-	called.autowrap_mode = TextServer.AUTOWRAP_OFF
-	pill.add_child(called)
-	who.add_child(pill)
-	mid.add_child(who)
+	var col := card.get_child(0) as VBoxContainer
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", int(UiTheme.size("hud_gap") * 0.5))
+	top.add_child(PortraitIcon.of(Game.social.look_of(str(o["who"])), UiTheme.size("count_tile") * FACE * 0.6))
+	var who := BookPanel.text(str(o["who"]), UiTheme.HEADING)
+	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	who.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top.add_child(who)
+	var bin := UiKit.close_button()   # (throwing it away: a small x in its corner)
+	bin.custom_minimum_size *= THROW
+	bin.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	bin.tooltip_text = tr("ORDER_THROW")
+	bin.name = "Throw%d" % k   # not-ui
+	bin.pressed.connect(func() -> void:
+		Game.orders.throw_away(k)
+		hud.refresh_panels())
+	top.add_child(bin)
+	col.add_child(top)
 	var goods := HFlowContainer.new()
-	goods.add_theme_constant_override("h_separation", int(UiTheme.size("hud_gap") * 0.5))
+	goods.alignment = FlowContainer.ALIGNMENT_CENTER
+	goods.add_theme_constant_override("h_separation", int(UiTheme.size("hud_gap")))
 	for id: String in o["goods"]:
 		var tile := UiKit.count_tile(ItemIcons.of(id), "%d/%d" % [mini(int(o["crate"].get(id, 0)), int(o["goods"][id])),
 			int(o["goods"][id])], Game.name_of(id), true)
 		tile.custom_minimum_size *= GOOD
 		goods.add_child(tile)
-	mid.add_child(goods)
-	mid.add_child(_pay(o["pay"]))
-	row.add_child(mid)
-	# the one button, and throwing away
-	var side := VBoxContainer.new()
-	side.alignment = BoxContainer.ALIGNMENT_CENTER
-	side.add_child(_button(k, o))
+	col.add_child(goods)
+	var room := Control.new()   # (tiles in a row end level: the room goes above the reward)
+	room.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(room)
+	var pay := _pay(o["pay"])
+	pay.alignment = FlowContainer.ALIGNMENT_CENTER
+	col.add_child(pay)
+	col.add_child(_button(k, o))
 	var held := 0
 	for id: String in o["goods"]:
 		held += int(Game.crafting.goods.get(id, Game.crafting.bushels.get(id, 0)))
@@ -114,14 +101,22 @@ func _order(k: int, o: Dictionary) -> Control:
 			Game.orders.start(k)
 			Game.orders.put_held(k)
 			hud.refresh_panels())
-		side.add_child(put)
-	var bin := UiKit.quiet_button(tr("ORDER_THROW"), BookPanel.font_px(UiTheme.CAPTION))
-	bin.name = "Throw%d" % k   # not-ui
-	bin.pressed.connect(func() -> void:
-		Game.orders.throw_away(k)
-		hud.refresh_panels())
-	side.add_child(bin)
-	row.add_child(side)
+		col.add_child(put)
+	return card
+
+
+## A tile of the board: paper, edged in `edge` (a waiting slot: none), its parts in a column.
+func _tile(edge: Variant = null) -> PanelContainer:
+	var card := PanelContainer.new()
+	var box := UiKit.card_box()
+	if edge is Color:
+		box.border_color = (edge as Color).darkened(EDGE_DARKER)
+		box.set_border_width_all(int(UiTheme.size("button_border")) * 2)
+	card.add_theme_stylebox_override("panel", box)
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
+	card.add_child(col)
 	return card
 
 
@@ -194,19 +189,22 @@ func _button(k: int, o: Dictionary) -> Control:
 
 ## A slot waiting for its order: when it comes, and an ad to bring it now.
 func _waiting() -> Control:
-	var row := HBoxContainer.new()
+	var card := _tile()
+	var col := card.get_child(0) as VBoxContainer
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	var words := BookPanel.text(tr("ORDER_NEXT_IN") % FarmGrid.format_duration(maxi(0, Game.orders.next_in())),
 		UiTheme.BODY)
 	words.name = NEXT_IN   # (the clock updates it)
-	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(words)
+	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	words.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(words)
 	if Game.offers.order_shown():
 		var now := UiKit.ad_mark(hud.panel_button(tr("ORDER_NOW")))
 		now.pressed.connect(func() -> void:
 			Game.offers.watch_order()
 			hud.refresh_panels())
-		row.add_child(now)
-	return row
+		col.add_child(now)
+	return card
 
 
 ## The clock while the board is open: the wait counts down; an order that came is shown.

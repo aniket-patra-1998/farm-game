@@ -13,6 +13,28 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   `rainbow` shader global), drawn in every panel's live sky (sky_band `bow_strength`). Test 777.
 - Found already there: rain rings on ponds (water3d). Parked: the farmhouse's chimney smoke at meal times: the
   farmhouse is drawn baked, which drops moving parts (its chimney smoke is never built); a deeper change.
+## Orders and Goals as tiles (6 Dec, branch panel-tiles; owner's picks from sheets: Orders C, Goals C; the rail stays)
+- Orders: the board opens wide (Shape.CARDS) with the orders as tiles three to a row (`HudOrders.COLUMNS`): who asks,
+  a small x to throw away (`THROW`), the goods (count tiles at full size), what it pays, the button across the
+  foot; the rarity is the tile's edge colour (the pill and the crate with its bar are gone). A waiting slot is a
+  tile too.
+- Goals: Today and This week are tiles (`HudGoals.job_tile`, `JOB_COLUMNS`), the panel wide; the Story tab keeps
+  its cards. Collect is gold everywhere (a grey Collect read as not yet ready).
+- Tiles to a row fit the panel (`UiKit.fit_columns`, at most 3): test 735 caught a week's 7 jobs three to a row
+  running off the screen at the largest text.
+- Not seen on a real phone. Next: the five animations the owner said yes to (crops in the wind, rain rings on
+  ponds, gems roll, farmhouse smoke at meal times, a rainbow after rain).
+## One popup at a time; a sheet's header reads on any sky (6 Dec, branch one-popup; owner: "do everything except 2")
+- A level-up waits while a big card (a find, a visitor) is up (`FarmHud._celebrate`, `HudMoments.big_up`); before,
+  a level reached by the card's Collect or by a harvest under a find card popped over it. Test 776. (look_shot
+  still shows a visitor behind panels: it opens them by code under the card; a player can't, the card's dim stops
+  taps.)
+- A building sheet's header (it stands on the live sky, the owner's look, kept): Move, Turn, Sell were grey quiet
+  buttons, gone on a rainy or night sky; now `UiKit.sky_button` (ink on the title plate's paper, `plate_box`). The
+  ring shows only while waiting (ready: the Collect button says it; a full empty ring said nothing). The title
+  plate is as wide as its name (no empty paper strip).
+- Next (owner picked 3, 4, 5 and size/spacing): sheets of options for a calmer right-hand column, leaner Orders
+  cards, Goals like the Market, two panel widths, finger-size taps, one spacing scale.
 
 ## Every panel checked at a phone's text size (6 Dec, branch phone-fit; owner: "check what are remaining such bugs")
 - Test 775 opens, with a phone's smallest text (`UiTheme.pretend(1.0, PHONE_LEAST)`), the book's panels, every
