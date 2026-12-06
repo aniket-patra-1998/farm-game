@@ -31,6 +31,8 @@ const MONTHS := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", 
 const DATE := "date:"        # not-ui (the header's name, lower case)
 
 var mode := Mode.DEVICE
+var frozen_at := -1.0         # the balance bot: the clock stands still at this unix time, so only the bot moves it
+                              # (-1: it runs; real seconds leaking into a run made goal test 483 flaky, 6 Dec)
 var url := ""                # where the Date is read ("" for none: DEVICE always)
 var _base := 0.0             # the clock's time (unix seconds) at _base_usec
 var _base_usec := 0
@@ -42,6 +44,8 @@ var _timer: Timer
 
 ## The clock's time now, in seconds (a float: a fruit swells by less than a second).
 func now_f() -> float:
+	if frozen_at >= 0.0:
+		return frozen_at
 	if mode == Mode.DEVICE:
 		return Time.get_unix_time_from_system()
 	return _base + float(Time.get_ticks_usec() - _base_usec) / 1000000.0

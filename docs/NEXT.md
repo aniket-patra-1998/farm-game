@@ -21,6 +21,9 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   logged ("consent form failed to load <code> <message>", "ads ready", "loading rescue"): run the check again
   once this is on main. Expected cause of the form: no consent message set up in AdMob for the app id yet (the
   owner's AdMob, Privacy & messaging).
+- Goal test 483 flaked twice on 6 Dec: the balance bot moved the clock itself, but real seconds leaked in on top
+  (TrustedClock read the device), so a run's timing shifted when animals came ready. `TrustedClock.frozen_at`:
+  the bot freezes the clock at its start, so only the bot moves time.
 
 ## Cozy rain (6 Dec, branch cozy-rain; owner picked B "cool and cozy" from a sheet of three)
 - Rain was gloomy: it darkened and greyed everything. Now Weather.LOOKS rain dim 0.22 -> 0.10, desat 0.30 -> 0.12
