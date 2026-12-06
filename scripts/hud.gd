@@ -222,7 +222,7 @@ func _ready() -> void:
 	_level_slot.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_level_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_level_slot)
-	Game.leveled_up.connect(func(lvl: int) -> void: level_popup().call("celebrate", lvl))
+	Game.leveled_up.connect(_celebrate)
 	Game.leveled_up.connect(func(_l: int) -> void:
 		Feedback.moment("level_up"))
 	Game.collections_changed.connect(_refresh_book)
@@ -430,6 +430,15 @@ func set_resting(on: bool) -> void:
 ## fade from under it.
 func reading() -> bool:
 	return (sheet != null and sheet.is_open()) or (_away != null and UiFx.is_open(_away))
+
+
+## A level-up waits while a big card (a find, a visitor) is up, so one popup shows at a time (a level reached by
+## the card's own Collect, or by a harvest while a find shows, once popped over it, 6 Dec).
+func _celebrate(lvl: int) -> void:
+	if moments.big_up():
+		get_tree().create_timer(HudMoments.WAIT).timeout.connect(_celebrate.bind(lvl))
+		return
+	level_popup().call("celebrate", lvl)
 
 
 ## The level-up celebration (LevelUpPopup), made the first time it is needed.
