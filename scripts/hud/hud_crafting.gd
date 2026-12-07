@@ -119,7 +119,8 @@ func build_make(content: VBoxContainer) -> void:
 	var row := HFlowContainer.new()
 	row.add_theme_constant_override("h_separation", int(UiTheme.size("hud_gap")))
 	for with_gems: bool in [false, true]:
-		var b := hud.panel_button(tr("UPGRADE_GEMS") % int(cost["gems"]) if with_gems else tr("UPGRADE_WITH_COINS"))
+		var b := UiKit.priced(hud.panel_button(""), tr("UPGRADE_GEMS"), int(cost["gems"])) if with_gems \
+			else hud.panel_button(tr("UPGRADE_WITH_COINS"))
 		b.disabled = not Game.crafting.can_add_star(uid, with_gems)
 		b.pressed.connect(func() -> void:
 			Game.crafting.add_star(uid, with_gems)
@@ -269,7 +270,7 @@ func show_recipe(about: VBoxContainer, uid: int, o: Dictionary) -> void:
 	var missing := Game.crafting.missing_bushels(rid)
 	if Game.crafting.recipe_unlocked(o, rid) and not missing.is_empty() and Game.crafting.free_slots(o) > 0:
 		var gems := Game.crafting.gems_for_missing(rid)
-		var buy := hud.panel_button(tr("BUY_MISSING_GEMS") % gems)
+		var buy := UiKit.priced(hud.panel_button(""), tr("BUY_MISSING_GEMS"), gems)
 		buy.disabled = Game.gems < gems
 		buy.pressed.connect(func() -> void:
 			Game.crafting.buy_missing_and_craft(uid, rid)

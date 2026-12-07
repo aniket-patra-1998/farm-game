@@ -2133,3 +2133,40 @@ func test_782_ads_never_hang_on_a_silent_consent_step() -> void:
 	_check(src.contains("ConsentStatus.NOT_REQUIRED") and src.contains("ConsentStatus.OBTAINED"),
 		"past it, ads go on only where consent allows them")
 	_eq(src.count("\t_start()"), 1, "ads are started in one place (_go: once, whichever answer comes first)")
+
+
+func test_783_every_box_has_one_way_out() -> void:
+	Game.saving_enabled = false
+	Game.reset_game()
+	Game.open_showcase()
+	var main := MAIN_SCENE.instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	var hud: FarmHud = main.get("hud")
+	var none: Array[String] = []
+	for opener: Callable in [hud.show_collections, hud.show_ribbons, hud.show_settings, hud.show_seeds,
+			hud.show_orders, hud.show_inbox, hud.show_quests, hud.show_hub.bind("me"), hud.show_gems,
+			PassPage.open.bind(hud), hud.login.view, hud.show_market]:
+		opener.call()
+		await _settled(hud)
+		if _close_of(hud) == null:
+			none.append(opener.get_method() + str(opener.get_bound_arguments()))
+		hud.close_panels()
+		await _settled(hud)
+	_eq(none, [] as Array[String], "every panel has its close button")
+	Game.tell({"big": true, "title": "A visitor!", "name": "Goose", "picture": "goose"})
+	await _settled(hud)
+	_check(hud.moments.big_up(), "the popup card is up")
+	var extra := _close_of(hud.moments)
+	_check(extra == null, "its own button is its way out: no close as well (%s)" % (extra.get_path() if extra else ""))
+	Game.open_own_farm()
+	main.queue_free()
+	await get_tree().process_frame
+
+
+## The close button on the screen in `root`, if one shows (its tip is "Close").
+func _close_of(root: Node) -> BaseButton:
+	for b in root.find_children("*", "BaseButton", true, false):
+		if (b as Control).is_visible_in_tree() and (b as Control).tooltip_text == tr("CLOSE"):
+			return b
+	return null

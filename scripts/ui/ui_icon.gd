@@ -11,7 +11,7 @@ extends Control
 const KINDS: Array[String] = ["coin", "gem", "star", "eye", "speaker", "note", "zoom_in", "zoom_out", "fit", "camera",
 	"arrow", "ribbon", "plus", "hoe", "seeds", "basket", "fertilizer", "move", "barn", "tag", "market", "album",
 	"neighbours", "inbox", "gear", "cross", "lock", "ready", "helpers", "farmhand", "arborist", "gardener", "unwither",
-	"fuel", "search", "calendar", "gift", "crown", "ticket", "ad"]
+	"fuel", "search", "calendar", "gift", "crown", "ticket", "ad", "close", "clock"]
 const READY_PINK := Color(1.0, 0.48, 0.72)   # the ready sign's pink (shaders/ready3d.gdshader)
 const STAR_POINTS := 5
 const STAR_INNER := 0.45   # the inner radius of a star, of its outer
@@ -300,6 +300,14 @@ func _paint() -> void:
 			_draw_menu(light)
 		"sun", "moon", "cloud", "rain", "storm", "fog", "snow", "sun_cloud", "flower", "leaf", "flake", "drops":
 			_draw_sky()
+		"clock":   # a clock face: what is on its way (an order's waiting slot)
+			_shape(_ring(0, 0, 0.9), UiTheme.color("soft"))
+			_shape(_ring(0, 0, 0.72), UiTheme.color("cream"), false, false)
+			_shape(_pts([-0.07, 0.06, -0.07, -0.56, 0.07, -0.56, 0.07, 0.06]), UiTheme.color("soft"), false, false)
+			_shape(_pts([-0.04, -0.05, 0.42, 0.22, 0.36, 0.32, -0.1, 0.05]), UiTheme.color("soft"), false, false)
+		"close":   # the close button's white cross (UiKit.close_button: on its round red face)
+			_shape(_pts([-0.62, -0.42, -0.42, -0.62, 0.0, -0.2, 0.42, -0.62, 0.62, -0.42, 0.2, 0.0, 0.62, 0.42,
+				0.42, 0.62, 0.0, 0.2, -0.42, 0.62, -0.62, 0.42, -0.2, 0.0]), UiTheme.color("close_mark"), false)
 		"cross":
 			_shape(_pts([-0.62, -0.42, -0.42, -0.62, 0.0, -0.2, 0.42, -0.62, 0.62, -0.42, 0.2, 0.0, 0.62, 0.42,
 				0.42, 0.62, 0.0, 0.2, -0.42, 0.62, -0.62, 0.42, -0.2, 0.0]), UiTheme.color("berry"), false)

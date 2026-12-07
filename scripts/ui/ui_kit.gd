@@ -9,6 +9,16 @@ extends RefCounted
 const FINGERS := {   # not-ui (a plain button's class: the script that gives it a fingertip's tap)
 	"Button": preload("res://scripts/ui/finger_button.gd"), "LinkButton": preload("res://scripts/ui/finger_link.gd"),
 	"CheckButton": preload("res://scripts/ui/finger_check.gd")}
+const CLOSE_SIZE := 0.82   # the close button, of a panel button's height
+const CLOSE_RIM := 0.07     # its white rim, of its size
+const CLOSE_MARK := 0.46    # its cross, of its size
+const CLOSE_SHADOW := 0.28  # how dark the shadow under it
+const CORNER_OUT := 0.35    # how much of a corner close button stands out past its card's edge
+const PRICE_GAP := 0.3     # a priced button's gap between its words, gem and number, of its text size
+const PRICE_GEM := 1.2     # the gem on a priced button, of its text size
+const DISABLED_ALPHA := 0.5   # a disabled priced button's gem
+const AD_ROUND := 1.15    # a round ad button, of a panel button's height
+const AD_ROUND_ICON := 0.6   # its clapperboard, of its size
 const AD_ICON := 1.35   # an ad button's clapperboard, of its words' size
 const NAME_SPILL := 1.5   # a count tile's name may be this many tiles wide before it is cut
 const LONG_PRESS := 0.45     # seconds held before a button's name shows (and the press is let go)
@@ -137,10 +147,121 @@ static func paper_theme() -> Theme:
 
 
 ## The close button of every panel and sheet: the same round cross everywhere.
-static func close_button() -> Button:
-	var b := icon_button("cross", maxf(UiTheme.size("toggle_size") * 0.8, UiTheme.size("panel_button_height")))
+static func close_button(share := 1.0, quiet := false) -> Button:
+	var px := maxf(UiTheme.size("toggle_size") * 0.8, UiTheme.size("panel_button_height")) * CLOSE_SIZE * share
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(px, px)
+	b.focus_mode = Control.FOCUS_NONE
 	b.tooltip_text = TranslationServer.translate("CLOSE")
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		var sb := StyleBoxFlat.new()   # (the owner's pick A, 7 Dec: a round red button with a white rim and cross)
+		var down := (state as String).contains("pressed")
+		sb.bg_color = UiTheme.color(("track" if quiet else "close_face_down") if down else ("card_face" if quiet
+			else "close_face"))
+		sb.border_color = UiTheme.color("close_rim")
+		sb.set_border_width_all(maxi(2, int(px * CLOSE_RIM)))
+		sb.set_corner_radius_all(int(px / 2.0))
+		sb.shadow_color = Color(0, 0, 0, CLOSE_SHADOW)
+		sb.shadow_size = int(px * 0.06)
+		sb.shadow_offset = Vector2(0, px * 0.05)
+		b.add_theme_stylebox_override(state, sb)
+	var icon := UiIcon.make("cross" if quiet else "close", px * CLOSE_MARK)
+	icon.size = icon.custom_minimum_size
+	icon.position = (Vector2(px, px) - icon.size) / 2.0
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(icon)
+	b.set_meta("icon", icon)
+	UiFx.press_bounce(b)
+	return b
+
+
+## The close button in a card's top right corner, standing a little over its edge (every popup has one, the owner
+## 7 Dec: a popup with only "Later" or "Collect" read as one you can't leave). `card` is a PanelContainer; the
+## button rides an overlay over its whole face, so the card's own layout is untouched.
+static func corner_close(card: PanelContainer, on_close: Callable) -> Button:
+	var over := Control.new()
+	over.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(over)
+	var b := close_button()
+	b.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	var px := b.custom_minimum_size.x
+	b.offset_left = -px * (1.0 - CORNER_OUT) - card.get_theme_stylebox("panel").content_margin_right
+	b.offset_right = b.offset_left + px
+	b.offset_top = -px * CORNER_OUT - card.get_theme_stylebox("panel").content_margin_top * 0.0
+	b.offset_bottom = b.offset_top + px
+	b.pressed.connect(on_close)
+	over.add_child(b)
+	return b
+
+
+## A button that costs gems: its words, then the gem itself and the price (the owner, 7 Dec: a price shows the gem,
+## never a "◆" or the word "gems"). The words, gem and number ride a row over the button, sized to it once it is up.
+static func priced(b: Button, words: String, gems: int) -> Button:
+	b.text = ""
+	var row := HBoxContainer.new()
+	row.name = "Price"   # not-ui (a node's name)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var said := Label.new()
+	said.text = UiTheme.tidy(words)
+	said.visible = words != ""
+	var price := Label.new()
+	price.text = UiTheme.number(gems)
+	b.add_child(row)
+	b.set_meta("price", gems)
+	var fit := func() -> void:
+		var px := b.get_theme_font_size("font_size")
+		var colour := b.get_theme_color("font_disabled_color" if b.disabled else "font_color")
+		for l: Label in [said, price]:
+			l.add_theme_font_override("font", b.get_theme_font("font"))
+			l.add_theme_font_size_override("font_size", px)
+			l.add_theme_color_override("font_color", colour)
+			l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		row.add_theme_constant_override("separation", int(px * PRICE_GAP))
+		if row.get_child_count() == 0:
+			row.add_child(said)
+			var gem := UiIcon.make("gem", px * PRICE_GEM)
+			gem.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			gem.modulate.a = DISABLED_ALPHA if b.disabled else 1.0
+			row.add_child(gem)
+			row.add_child(price)
+		var sb := b.get_theme_stylebox("normal")
+		b.custom_minimum_size.x = maxf(b.custom_minimum_size.x,
+			row.get_combined_minimum_size().x + sb.content_margin_left + sb.content_margin_right)
+	b.ready.connect(fit, CONNECT_ONE_SHOT)
+	return b
+
+
+## A small round button with the ad's clapperboard on it: an ad offered quietly, inside a card (the owner, 7 Dec:
+## "the ad options can be small icons, not a big box"). Its words are its tip.
+static func ad_round(words: String, side := -1.0) -> Button:
+	var px := side if side > 0.0 else UiTheme.size("panel_button_height") * AD_ROUND
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(px, px)
+	b.focus_mode = Control.FOCUS_NONE
+	b.tooltip_text = UiTheme.tidy(words)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	for state in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = UiTheme.color("primary_face_down" if (state as String).contains("pressed") else "primary_face")
+		sb.border_color = UiTheme.color("close_rim")
+		sb.set_border_width_all(maxi(2, int(px * CLOSE_RIM)))
+		sb.set_corner_radius_all(int(px / 2.0))
+		sb.shadow_color = Color(0, 0, 0, CLOSE_SHADOW)
+		sb.shadow_size = int(px * 0.06)
+		sb.shadow_offset = Vector2(0, px * 0.05)
+		b.add_theme_stylebox_override(state, sb)
+	var clap := TextureRect.new()
+	clap.texture = UiSvg.of("ad", px * AD_ROUND_ICON)
+	clap.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	clap.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	clap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	clap.size = Vector2.ONE * px * AD_ROUND_ICON
+	clap.position = (Vector2(px, px) - clap.size) / 2.0
+	b.add_child(clap)
+	UiFx.press_bounce(b)
 	return b
 
 

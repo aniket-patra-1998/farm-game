@@ -14,6 +14,8 @@ const PAY := 0.45         # a reward's small picture, of a count tile
 const NEXT_IN := "NextIn"   # not-ui (a node's name: the clock updates it)
 const COLUMNS := 3        # the board's tiles: at most this many to a row
 const THROW := 0.7        # the throw-away x, of the panel's close button
+const WAIT_FACE := 0.35     # a waiting slot's face: the track's quiet beige, this much toward the paper
+const CLOCK := 0.55         # its clock, of a count tile
 const EDGE_DARKER := 0.25   # a card's edge and its rarity pill's rim: this much darker than the rarity's colour
 
 var hud: FarmHud
@@ -66,8 +68,7 @@ func _order(k: int, o: Dictionary) -> Control:
 	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	who.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(who)
-	var bin := UiKit.close_button()   # (throwing it away: a small x in its corner)
-	bin.custom_minimum_size *= THROW
+	var bin := UiKit.close_button(THROW, true)   # (throwing it away: a small quiet x, not the panel's red close)
 	bin.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	bin.tooltip_text = tr("ORDER_THROW")
 	bin.name = "Throw%d" % k   # not-ui
@@ -169,7 +170,7 @@ func _button(k: int, o: Dictionary) -> Control:
 			Game.orders.start(k, false)
 			hud.refresh_panels())
 		var gems := Game.orders.gems_to_fill(k)
-		var fill := hud.panel_button(tr("ORDER_FILL") + "  ◆" + UiTheme.number(gems))
+		var fill := UiKit.priced(hud.panel_button(""), tr("ORDER_FILL"), gems)
 		fill.disabled = Game.gems < gems
 		fill.pressed.connect(func() -> void:
 			Game.orders.fill_for_gems(k)
@@ -187,19 +188,29 @@ func _button(k: int, o: Dictionary) -> Control:
 	return col
 
 
-## A slot waiting for its order: when it comes, and an ad to bring it now.
+## A slot waiting for its order, as a quiet card (the owner's pick A, 7 Dec): a clock, "Next order in 6m", and the ad
+## to bring it now as a small round button, not a box across the card.
 func _waiting() -> Control:
 	var card := _tile()
+	var box := (card.get_theme_stylebox("panel") as StyleBoxFlat).duplicate() as StyleBoxFlat
+	box.bg_color = UiTheme.color("track").lerp(UiTheme.color("paper"), WAIT_FACE)
+	card.add_theme_stylebox_override("panel", box)
 	var col := card.get_child(0) as VBoxContainer
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	var words := BookPanel.text(tr("ORDER_NEXT_IN") % FarmGrid.format_duration(maxi(0, Game.orders.next_in())),
-		UiTheme.BODY)
+	var clock := UiIcon.make("clock", UiTheme.size("count_tile") * CLOCK)
+	clock.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	col.add_child(clock)
+	var head := BookPanel.text(tr("ORDER_NEXT_HEAD"), UiTheme.CAPTION, UiTheme.color("soft"))
+	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(head)
+	var words := BookPanel.text(tr("ORDER_NEXT_WHEN") % FarmGrid.format_duration(maxi(0, Game.orders.next_in())),
+		UiTheme.HEADING)
 	words.name = NEXT_IN   # (the clock updates it)
 	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	words.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(words)
 	if Game.offers.order_shown():
-		var now := UiKit.ad_mark(hud.panel_button(tr("ORDER_NOW")))
+		var now := UiKit.ad_round(tr("ORDER_NOW"))
+		now.name = "OrderNow"   # not-ui (a node's name)
 		now.pressed.connect(func() -> void:
 			Game.offers.watch_order()
 			hud.refresh_panels())
@@ -216,4 +227,4 @@ func _tick(content: VBoxContainer) -> void:
 	if left == 0:
 		hud.refresh_panels()
 		return
-	words.text = UiTheme.tidy(tr("ORDER_NEXT_IN") % FarmGrid.format_duration(maxi(0, left)))
+	words.text = UiTheme.tidy(tr("ORDER_NEXT_WHEN") % FarmGrid.format_duration(maxi(0, left)))
