@@ -1891,6 +1891,21 @@ func _off_screen(root: Node, screen: Rect2, where: String, out: Array[String]) -
 			up = up.get_parent()
 		if up == null and not screen.grow(1.0).encloses(c.get_global_rect()):
 			out.append("%s: %s \"%s\"" % [where, c.get_class(), str(c.get("text")).left(30)])
+		elif c is Label and _cut(c as Label):   # (inside the screen but its words clipped: ".emo" for Lemons, 7 Dec)
+			out.append("%s: cut \"%s\"" % [where, (c as Label).text.left(30)])
+
+
+## Whether a one-line label's words are wider than the label, so the screen shows only part of them: clipped
+## anywhere, or a name of one word ended with "…" (a long sentence of a list's row may end so, on purpose).
+func _cut(l: Label) -> bool:
+	if l.autowrap_mode != TextServer.AUTOWRAP_OFF or l.text.contains("\n") or l.text.contains("…"):
+		return false
+	if l.text_overrun_behavior != TextServer.OVERRUN_NO_TRIMMING and l.text.strip_edges().contains(" "):
+		return false
+	var font := l.get_theme_font("font")
+	var wide := font.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).x
+	var pad := l.get_theme_stylebox("normal").get_minimum_size().x
+	return wide + pad > l.size.x + 1.0
 
 
 ## Waits until nothing in `root` moves any more (a panel's opening slide or pop is over), at most a second.
@@ -2004,3 +2019,24 @@ func test_778_the_gem_counter_rolls_up_like_the_coins() -> void:
 	_eq(label.text, UiTheme.number(before + 30), "a spend shows at once")
 	main.queue_free()
 	await get_tree().process_frame
+
+
+func test_781_a_goods_name_fits_its_tile_whole_at_a_phones_text_size() -> void:
+	UiTheme.pretend(1.0, PHONE_LEAST)
+	var font := UiKit.theme_font()
+	for id: String in ["lemons", "lettuce", "feathers", "strawberries", "wheat"]:
+		if Game.catalog.get_def(id) == null:
+			continue
+		var tile := UiKit.count_tile(ItemIcons.of(id), "0/3", Game.name_of(id), true)
+		var caption: Label
+		for c in tile.find_children("*", "Label", true, false):
+			if c.has_meta(&"count_name"):
+				caption = c
+		var px := caption.get_theme_font_size("font_size")
+		var wide := font.get_string_size(caption.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		_check(not caption.clip_text and caption.get_combined_minimum_size().x >= wide - 0.5,
+			"%s's name (%s at %d px) has its whole width, never cut at the edges" % [id, caption.text, px])
+		_check(wide <= UiTheme.size("count_tile") * UiKit.NAME_SPILL + 0.5, "and runs at most a little past its tile")
+		_check(caption.text == Game.name_of(id) or caption.text.contains("…"), "whole, or cut with …: %s" % caption.text)
+		tile.free()
+	UiTheme.rescale()
