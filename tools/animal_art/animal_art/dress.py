@@ -111,7 +111,7 @@ def royal(at, outfit="crimson"):
     # The mantle hangs like cloth (owner, 7 Dec: "it should flow down the body"): over the back, then down each
     # side as a row of soft folds from the back line to the hem, flaring a little as they fall, the front fold
     # bordered in ermine; and a short train falling behind the tail.
-    s = [E((0, yb + ry * 0.62, -rz * 0.22), (rx * 1.0, ry * 0.7, rz * 1.0), velvet, k=FOLD)]
+    s = [E((0, yb + ry * 0.62, -rz * 0.22), (rx * 1.0, ry * 0.7, rz * 1.0), velvet, k=FOLD, part="cloth")]
     folds = 7
     for side in (-1, 1):
         for i in range(folds):
@@ -119,11 +119,12 @@ def royal(at, outfit="crimson"):
             z = rz * 0.5 - f * rz * 1.45
             top = np.array([side * rx * 0.72, yb + ry * 0.8, z])
             hem = np.array([side * rx * (1.2 + 0.1 * (i % 2)), low, z - rz * 0.1])   # (flaring as it falls)
-            s.append(C(top, hem, rx * 0.2, rx * (0.27 + 0.05 * (i % 2)), trim if i == 0 else velvet, k=FOLD))
+            s.append(C(top, hem, rx * 0.2, rx * (0.27 + 0.05 * (i % 2)), trim if i == 0 else velvet, k=FOLD,
+                       part="cloth"))
     for x in (-0.45, 0.0, 0.45):   # the train
         s.append(C((x * rx, yb + ry * 0.45, -rz * 0.92), (x * rx * 1.3, low, -rz * 1.35), rx * 0.22, rx * 0.3, velvet,
-                   k=FOLD))
-    s.append(E((0, yb + ry * 0.7, rz * 0.32), (rx * 1.2, ry * 0.36, rz * 0.4), trim, k=WORN))   # the ermine tippet
+                   k=FOLD, part="cloth"))
+    s.append(E((0, yb + ry * 0.7, rz * 0.32), (rx * 1.2, ry * 0.36, rz * 0.4), trim, k=WORN, part="cloth"))   # tippet
     s.append(E((0, yb + ry * 0.55, rz * 0.78), (rx * 0.2, rx * 0.2, 0.08), GOLD, k=WORN))      # the clasp
     s.append(E((0, yb + ry * 0.55, rz * 0.84), (rx * 0.09, rx * 0.09, 0.05), RUBY, k=WORN))
     r = hw * 0.95
