@@ -6,6 +6,9 @@ extends RefCounted
 
 
 ## A wooden panel's style (the frame of the HUD's bars and of every panel).
+const FINGERS := {   # not-ui (a plain button's class: the script that gives it a fingertip's tap)
+	"Button": preload("res://scripts/ui/finger_button.gd"), "LinkButton": preload("res://scripts/ui/finger_link.gd"),
+	"CheckButton": preload("res://scripts/ui/finger_check.gd")}
 const AD_ICON := 1.35   # an ad button's clapperboard, of its words' size
 const NAME_SPILL := 1.5   # a count tile's name may be this many tiles wide before it is cut
 const LONG_PRESS := 0.45     # seconds held before a button's name shows (and the press is let go)
@@ -41,6 +44,21 @@ static func let_drag_through(node: Node) -> void:
 			c.mouse_filter = Control.MOUSE_FILTER_PASS
 			return
 		up = up.get_parent()
+
+
+## Gives a plain button its fingertip's reach on a phone (FingerButton): its tap lands on `touch_rect`, not only
+## on what is drawn. Called for every node that joins the tree (FarmHud); nothing changes off a phone.
+static func fit_finger(node: Node) -> void:
+	if FINGERS.has(node.get_class()) and node.get_script() == null and UiTheme.touch() > 0.0:
+		node.set_script(FINGERS[node.get_class()])
+
+
+## Where a tap on `c` lands, in its own units: its rect, grown about its middle to a fingertip across on a phone.
+static func touch_rect(c: Control) -> Rect2:
+	var rect := Rect2(Vector2.ZERO, c.size)
+	var room := UiTheme.touch() / maxf(c.get_global_transform().get_scale().x, 0.01)
+	return rect.grow_individual(maxf(0.0, (room - c.size.x) * 0.5), maxf(0.0, (room - c.size.y) * 0.5),
+		maxf(0.0, (room - c.size.x) * 0.5), maxf(0.0, (room - c.size.y) * 0.5))
 
 
 ## Tiles in `grid` as many to a row as fit the room it is given (at most `most`): never a row wider than its

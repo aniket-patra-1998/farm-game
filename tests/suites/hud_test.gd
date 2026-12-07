@@ -4,6 +4,12 @@ extends TestSuite
 
 const SETTLE_FRAMES := 60   # frames a sweep waits at most for a panel to stop moving
 const PHONE_LEAST := 28   # a dense phone's smallest text (UiTheme: 14 dp at 480 dpi on a 1080-pixel-high screen)
+const SCREENS := [   # the shapes the panels are held to: a name, the screen's pixels (held sideways), its dpi
+	["small phone 20:9", Vector2i(1600, 720), 270], ["phone 16:9", Vector2i(1920, 1080), 440],
+	["phone 20:9", Vector2i(2400, 1080), 400], ["tall phone 21:9", Vector2i(2520, 1080), 410],
+	["tablet 16:10", Vector2i(2560, 1600), 280], ["tablet 4:3", Vector2i(2048, 1536), 320]]
+const TOUCH_MM := 7.0   # the least a button may be across, on the screen (Android asks 48 dp: 7.6 mm)
+const OVERLAP_SHARE := 0.25   # two buttons overlap when this share of the smaller one lies under the other
 
 
 func test_145_every_hud_panel_opens_on_the_showcase_farm() -> void:
@@ -393,6 +399,12 @@ func test_337_the_interface_scales_with_the_screen() -> void:
 	var phone := UiTheme.scale_for(720.0, 64.0, 2.0, 440.0, true, rules)
 	_check(64.0 * phone * 2.0 / 440.0 * 25.4 >= 6.99, "a dense phone: never under 7 mm to touch")
 	_eq(UiTheme.scale_for(4000.0, 64.0, 1.0, 96.0, false, rules), 1.2, "never past the most")
+	var capped := {"short_share": 0.075, "touch_mm": 7.0, "least": 0.7, "most": 1.0, "phone_most": 1.15}
+	_eq(UiTheme.scale_for(720.0, 64.0, 1.5, 440.0, true, capped), 1.15, "a phone grows past the most, up to its own")
+	_eq(UiTheme.scale_for(960.0, 64.0, 1.6, 320.0, true, capped), 1.0, "a tablet a fingertip covers stays at the most")
+	_check(is_equal_approx(UiTheme.touch_for(440.0, 1.5, true, capped), 7.0 / 25.4 * 440.0 / 1.5),
+		"a fingertip, in units")
+	_eq(UiTheme.touch_for(96.0, 1.0, false, capped), 0.0, "off a phone a mouse points: no reach added")
 	_eq(UiTheme.size("round_share"), 0.5, "shares aren't scaled")
 
 
@@ -1881,10 +1893,11 @@ func test_774_the_detail_card_keeps_its_buy_button_on_the_screen() -> void:
 
 
 ## What runs off the screen in `root`: shown buttons and words not inside a scroll (those may be out of view).
-func _off_screen(root: Node, screen: Rect2, where: String, out: Array[String]) -> void:
+func _off_screen(root: Node, screen: Rect2, where: String, out: Array[String], mm_per_unit := 0.0) -> void:
+	var taps: Array[Control] = []
 	for n in root.find_children("*", "Control", true, false):
 		var c := n as Control
-		if not c.is_visible_in_tree() or not (c is BaseButton or c is Label) or c.size == Vector2.ZERO:
+		if not (c is BaseButton or c is Label) or not _shown(c) or c.size == Vector2.ZERO:
 			continue
 		var up := c.get_parent()
 		while up != null and not up is ScrollContainer:
@@ -1893,6 +1906,55 @@ func _off_screen(root: Node, screen: Rect2, where: String, out: Array[String]) -
 			out.append("%s: %s \"%s\"" % [where, c.get_class(), str(c.get("text")).left(30)])
 		elif c is Label and _cut(c as Label):   # (inside the screen but its words clipped: ".emo" for Lemons, 7 Dec)
 			out.append("%s: cut \"%s\"" % [where, (c as Label).text.left(30)])
+		elif c is BaseButton and mm_per_unit > 0.0 and c.mouse_filter != Control.MOUSE_FILTER_IGNORE \
+				and (up == null or (up as Control).get_global_rect().grow(1.0).encloses(c.get_global_rect())):
+			taps.append(c)
+	for i in taps.size():
+		var c := taps[i]
+		var hit := UiKit.touch_rect(c).size if c.get_script() in UiKit.FINGERS.values() else c.size
+		var mm := minf(hit.x, hit.y) * c.get_global_transform().get_scale().x * mm_per_unit
+		if mm < TOUCH_MM - 0.05:
+			out.append("%s: small %.1f mm %s" % [where, mm, _called(c)])
+		for j in range(i + 1, taps.size()):
+			var d := taps[j]
+			if c.is_ancestor_of(d) or d.is_ancestor_of(c) or _piece(c) != _piece(d):
+				continue   # (a panel floats over the bars under it by design: only one piece's own buttons may not)
+			var both := c.get_global_rect().intersection(d.get_global_rect())
+			var least := minf(c.get_global_rect().get_area(), d.get_global_rect().get_area())
+			if both.get_area() > OVERLAP_SHARE * least:
+				out.append("%s: overlap %s / %s" % [where, _called(c), _called(d)])
+
+
+## Whether `c` is on the screen to be seen: shown, and not faded out (a bar that fades away under a sheet).
+func _shown(c: CanvasItem) -> bool:
+	if not c.is_visible_in_tree():
+		return false
+	var alpha := c.self_modulate.a
+	var up: Node = c
+	while up is CanvasItem:
+		alpha *= (up as CanvasItem).modulate.a
+		up = up.get_parent()
+	return alpha > 0.05
+
+
+## The piece of the interface `c` is part of: its outermost framed panel, else the part two steps under its layer
+## (the rail, the tool bar, the Market's shelves).
+func _piece(c: Node) -> Node:
+	var piece: Node = null
+	var up := c
+	while up != null and not up is CanvasLayer:
+		if up is PanelContainer:
+			piece = up
+		if piece == null and up.get_parent() != null and up.get_parent().get_parent() is CanvasLayer:
+			return up
+		up = up.get_parent()
+	return piece
+
+
+## A button as a finding names it: its words, else its tip, else its node's name.
+func _called(b: Control) -> String:
+	var words := str(b.get("text"))
+	return "\"%s\"" % (words if words != "" else b.tooltip_text if b.tooltip_text != "" else str(b.name)).left(24)
 
 
 ## Whether a one-line label's words are wider than the label, so the screen shows only part of them: clipped
@@ -1924,22 +1986,45 @@ func _settled(root: Node) -> void:
 			return
 
 
-func test_775_at_a_phones_text_size_no_panel_runs_off_the_screen() -> void:
+func test_775_on_every_screen_shape_no_panel_runs_off_is_cut_overlaps_or_is_too_small_to_touch() -> void:
 	Game.saving_enabled = false
-	Game.reset_game()
-	Game.open_showcase()
-	UiTheme.pretend(1.0, PHONE_LEAST)
-	var main := MAIN_SCENE.instantiate()
-	add_child(main)
+	var root := get_tree().root
+	var was := root.size
+	var found: Array[String] = []
+	for shape: Array in SCREENS:
+		root.size = Vector2i(shape[1])
+		await get_tree().process_frame
+		var view := root.get_visible_rect().size
+		UiTheme.pretend_screen(Vector2(shape[1]), view, float(shape[2]))
+		Game.reset_game()
+		Game.open_showcase()
+		var main := MAIN_SCENE.instantiate()
+		add_child(main)
+		await get_tree().process_frame
+		var mm_per_unit := float(shape[1].y) / view.y / float(shape[2]) * 25.4
+		for f in await _sweep(main.get("hud"), mm_per_unit):
+			found.append("%s: %s" % [shape[0], f])
+		main.queue_free()
+		await get_tree().process_frame
+	root.size = was
+	UiTheme.rescale()
+	Game.open_own_farm()
 	await get_tree().process_frame
-	var hud: FarmHud = main.get("hud")
+	_eq(found.slice(0, 40), [] as Array[String], "every panel fits every screen (%d found)" % found.size())
+
+
+## Opens every panel of `hud` in turn (each building's, the books, the hub, the Market's detail of every building
+## and a few of each other kind) and lists what runs off the screen, is cut, overlaps or is under a fingertip.
+func _sweep(hud: FarmHud, mm_per_unit: float) -> Array[String]:
 	var book: BookPanel = hud.get("book")
 	var screen := hud.get_viewport().get_visible_rect()
 	var off: Array[String] = []
-	for panel in ["show_collections", "show_ribbons", "show_settings"]:
+	for panel in ["show_collections", "show_ribbons", "show_settings", "show_seeds"]:
 		hud.call(panel)
 		await _settled(hud)
-		_off_screen(book, screen, panel, off)
+		_off_screen(hud, screen, panel, off, mm_per_unit)
+		hud.close_panels()
+		await _settled(hud)
 	var seen := {}
 	for o in Game.objects.duplicate():
 		var key := str(o["id"])
@@ -1948,22 +2033,22 @@ func test_775_at_a_phones_text_size_no_panel_runs_off_the_screen() -> void:
 		seen[key] = true
 		hud.show_building(int(o["uid"]))
 		await _settled(hud)
-		_off_screen(book, screen, key, off)
-		if hud.sheet != null and hud.sheet.is_open():
-			_off_screen(hud.sheet, screen, key, off)
-	book.close_panel()
+		_off_screen(hud, screen, key, off, mm_per_unit)
+	hud.close_panels()
 	for opener: Callable in [hud.show_orders, hud.show_inbox, hud.show_quests,
 			hud.show_hub.bind("me"), hud.show_hub.bind("rewards"), hud.show_hub.bind("trophies"),
-			hud.show_hub.bind("account"), hud.show_gems]:
+			hud.show_hub.bind("account"), hud.show_gems, PassPage.open.bind(hud), hud.login.view]:
 		opener.call()
 		await _settled(hud)
-		_off_screen(hud, screen, opener.get_method() + str(opener.get_bound_arguments()), off)
-		book.close_panel()
+		_off_screen(hud, screen, opener.get_method() + str(opener.get_bound_arguments().filter(
+			func(a: Variant) -> bool: return a is String)), off, mm_per_unit)
+		hud.close_panels()
+		await _settled(hud)
 	hud.show_market()
 	var stall := hud.stall()
 	var per_kind := {}
 	var picks: Array[String] = []
-	for id: String in hud.market.all_for_sale():   # (every building; a few of each other kind)
+	for id: String in hud.market.all_for_sale():
 		var kind := Game.kind_of({"id": id})
 		per_kind[kind] = int(per_kind.get(kind, 0)) + 1
 		if kind == "building" or int(per_kind[kind]) <= 3:
@@ -1971,12 +2056,9 @@ func test_775_at_a_phones_text_size_no_panel_runs_off_the_screen() -> void:
 	for id: String in picks:
 		stall.show_detail(id)
 		await _settled(hud)
-		_off_screen(stall, screen, id, off)
-	_eq(off.slice(0, 30), [] as Array[String], "nothing runs off a phone's screen (%d found)" % off.size())
-	UiTheme.rescale()
-	Game.open_own_farm()
-	main.queue_free()
-	await get_tree().process_frame
+		_off_screen(stall, screen, id, off, mm_per_unit)
+	hud.close_panels()
+	return off
 
 
 func test_776_a_level_up_waits_for_a_big_card_one_popup_at_a_time() -> void:
