@@ -125,8 +125,9 @@ full rain, then it eases off, and the farm is wet and alive for a while after.
 ## Weather and the harvest (owner, 27 Nov)
 
 data/weather_effects.json, by crop and tree family, from what growers know; `WeatherEffects` (`Game.weather_fx`).
-- **Spoils when ripe.** A ripe crop left out in weather it can't take withers `weather.spoil_grace_seconds`
-  (1 hour) after the weather comes: rain on berries and flowers; storms on those, grain and cotton; snow (frost)
+- **Withers faster when ripe.** A ripe crop left out in weather it can't take keeps `weather.spoil_share` (half)
+  of the ripe time it had left when the weather came (`WeatherEffects.hastened`; owner, 7 Dec; it was an hour
+  after the weather came): rain on berries and flowers; storms on those, grain and cotton; snow (frost)
   on gourds, vegetables, beans, herbs, sweets, cotton and flowers. Growing crops are never harmed, so harvesting
   in time always saves them; a withered field can be rescued (Unwither, or a rescue ad: docs/ADS.md).
   `FieldSystem.withers_at` is the one wither time (phase, the away report, glints, phone notices use it).

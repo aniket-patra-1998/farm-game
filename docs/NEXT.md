@@ -5,6 +5,13 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Accelerated withering (7 Dec, branch weather-wither; owner: "that's the rule I want")
+- A ripe crop (or open Single Bloom) caught in weather it can't take used to wither an hour after the weather came
+  (`weather.spoil_grace_seconds`). Now it keeps `weather.spoil_share` (0.5) of the ripe time it had left
+  (`WeatherEffects.hastened`): it withers faster, not at once. The families each weather hurts are unchanged
+  (data/weather_effects.json). The showcase's tried weather still withers at once (owner, 27 Nov: to show it).
+  seasons_test updated; docs/WEATHER.md.
+
 ## Launch polish: the lawn's pale bands, fresh store pictures, the ad check (6 Dec, branch launch-polish)
 - The pale vertical bands in every still were the farm lawn's mown stripes: along the world diagonal, which is
   straight up and down on this camera, so they read as light columns. Now along the tile rows (diagonal on the
