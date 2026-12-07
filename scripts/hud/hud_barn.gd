@@ -151,8 +151,8 @@ func build_bloom(content: VBoxContainer) -> void:
 			Game.player.enqueue({"kind": "nurture", "uid": uid})
 			hud.close_panels())
 		content.add_child(regrow)
-		var buy := hud.panel_button(tr("BUY_ONE_FOR_GEMS") % [Game.nurture.supply_name("flower_food"),
-			NurtureSystem.gem_cost("flower_food")])
+		var buy := UiKit.priced(hud.panel_button(""), tr("BUY_ONE_FOR_GEMS") % Game.nurture.supply_name("flower_food"),
+			NurtureSystem.gem_cost("flower_food"))
 		buy.disabled = Game.gems < NurtureSystem.gem_cost("flower_food")
 		buy.pressed.connect(func() -> void:
 			if Game.nurture.buy_supply("flower_food", 1):
@@ -165,7 +165,7 @@ func build_bloom(content: VBoxContainer) -> void:
 		var stands := FarmGrid.format_duration(Balance.i("blooms.wither_after"))
 		content.add_child(BookPanel.info(tr("A_SINGLE_BLOOM_WITHERS") % stands,
 			tr("A_SINGLE_BLOOM_WITHERS_INFO") % stands, UiTheme.HEADING, BookPanel.SOFT))
-		var up := hud.panel_button(tr("UPGRADE_TO_A_FULL_BLOOM_GEMS") % d.upgrade_gems())
+		var up := UiKit.priced(hud.panel_button(""), tr("UPGRADE_TO_A_FULL_BLOOM_GEMS"), d.upgrade_gems())
 		up.disabled = Game.gems < d.upgrade_gems()
 		up.pressed.connect(func() -> void:
 			if Game.nurture.upgrade_bloom(uid):
@@ -199,7 +199,7 @@ func build_young(content: VBoxContainer) -> void:
 		hud.close_panels())
 	content.add_child(give)
 	var gems := NurtureSystem.gem_cost(supply)
-	var buy := hud.panel_button(tr("BUY_ONE_FOR_GEMS") % [name, gems])
+	var buy := UiKit.priced(hud.panel_button(""), tr("BUY_ONE_FOR_GEMS") % name, gems)
 	buy.disabled = Game.gems < gems
 	buy.pressed.connect(func() -> void:
 		if Game.nurture.buy_supply(supply, 1):

@@ -612,7 +612,7 @@ func land_card() -> Control:
 		with_coins.disabled = Game.coins < int(step["coins"])
 		with_coins.pressed.connect(func() -> void: Game.land.expand(false))
 		row.add_child(with_coins)
-		var with_gems := hud.panel_button(tr("EXPAND_NOW_GEMS") % int(step["gems"]))
+		var with_gems := UiKit.priced(hud.panel_button(""), tr("EXPAND_NOW_GEMS"), int(step["gems"]))
 		with_gems.disabled = Game.gems < int(step["gems"])
 		with_gems.pressed.connect(func() -> void: Game.land.expand(true))
 		row.add_child(with_gems)
@@ -687,7 +687,7 @@ func mystery_box_card() -> Control:
 		)
 	)
 	var cost := int(Game.mystery.box_data.get("gem_cost", Balance.i("mystery.mystery_box_gem_cost")))
-	var buy := hud.panel_button(tr("OPEN_ONE_GEMS") % cost)
+	var buy := UiKit.priced(hud.panel_button(""), tr("OPEN_ONE_GEMS"), cost)
 	buy.disabled = Game.gems < cost
 	buy.pressed.connect(func() -> void:
 		var prize := Game.mystery.buy_mystery_box()
