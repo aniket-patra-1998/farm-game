@@ -160,32 +160,32 @@ def regalia(at):
     r = hw * 0.9
     top = np.array([0.0, hy + hh * 0.9, hz - hl * 0.1])
     hard.append((sphere(top + (0, r * 0.45, 0), (r * 0.82, r * 0.55, r * 0.82), None, 10), VELVET_RED))   # the cap
-    hard.append((ring(top + (0, r * 0.12, 0), r, r * 0.16), GOLD))
-    hard.append((ring(top + (0, r * 0.38, 0), r * 0.96, r * 0.1), GOLD_DARK))
+    hard.append((ring(top + (0, r * 0.12, 0), r, r * 0.16), GOLD, "gold"))
+    hard.append((ring(top + (0, r * 0.38, 0), r * 0.96, r * 0.1), GOLD_DARK, "gold"))
     for i in range(5):
         a = 2 * math.pi * i / 5 + math.pi / 2
         base = top + np.array([math.cos(a) * r, r * 0.3, math.sin(a) * r])
         tip = base + (0, r * 0.75, 0)
-        hard.append((cone(base, tip, r * 0.2, 8), GOLD))
-        hard.append((sphere(tip, (r * 0.15,) * 3, None, 6), (0.97, 0.95, 0.9)))   # a pearl
+        hard.append((cone(base, tip, r * 0.2, 8), GOLD, "gold"))
+        hard.append((sphere(tip, (r * 0.15,) * 3, None, 6), (0.97, 0.95, 0.9), "pearl"))
     for i, a in enumerate((-0.55, 0.0, 0.55)):
         hard.append((sphere(top + (math.sin(a) * r * 1.12, r * 0.14, math.cos(a) * r * 1.12), (r * 0.14, r * 0.16, r * 0.08),
-                            None, 6), RUBY if i != 1 else hx("3a7ad0")))
+                            None, 6), RUBY if i != 1 else hx("3a7ad0"), "pearl"))
     # The collar sits round the neck square to it (round the head's back where a pig has no neck), clear of the
     # fur, its medallion hanging at its lowest, most forward point (owner, 7 Dec: the necklace hid on some animals)
     nb, nr, d = np.array(at["neck"], float), at["neck_r"], np.array(at["neck_dir"], float)
     d /= np.linalg.norm(d)
-    hard.append((ring_around(nb, d, nr, nr * 0.13), GOLD))
+    hard.append((ring_around(nb, d, nr, nr * 0.13), GOLD, "gold"))
     down = np.array([0.0, -1.0, 0.0]) - d * (-d[1]); down /= np.linalg.norm(down)
     pend = nb + down * nr * 1.08 + d * nr * 0.12
-    hard.append((sphere(pend, (nr * 0.3, nr * 0.3, nr * 0.3), None, 10), GOLD))
-    hard.append((sphere(pend + down * nr * 0.06 + d * nr * 0.22, (nr * 0.15, nr * 0.15, nr * 0.15), None, 8), RUBY))
+    hard.append((sphere(pend, (nr * 0.3, nr * 0.3, nr * 0.3), None, 10), GOLD, "gold"))
+    hard.append((sphere(pend + down * nr * 0.06 + d * nr * 0.22, (nr * 0.15, nr * 0.15, nr * 0.15), None, 8), RUBY, "pearl"))
     hard += mantle(at)
     for x, z in at["legs"]:   # a velvet cuff on every leg, ermine round its top, gold round its foot
         y0, lr = at["ankle"], at["leg_r"]
         hard.append((tube((x, y0, z), (x, y0 + lr * 2.2, z), lr * 1.28, lr * 1.38, 10), VELVET_RED))
         hard.append((ring((x, y0 + lr * 2.2, z), lr * 1.4, lr * 0.32), (0.98, 0.97, 0.94)))
-        hard.append((ring((x, y0, z), lr * 1.3, lr * 0.22), GOLD))
+        hard.append((ring((x, y0, z), lr * 1.3, lr * 0.22), GOLD, "gold"))
     return hard
 
 
@@ -222,7 +222,7 @@ def mantle(at, outfit="crimson"):
     o = OUTFITS[outfit]
     NZ, NA, ND = 22, 10, 9   # along the body; round the back to the widest (each side); the fall to the hem
     lift = 0.045             # the cloth's distance off the skin
-    zs = np.linspace(rz * 0.42, -rz * 1.02, NZ)
+    zs = np.linspace(rz * 0.42, -rz * at.get("mantle_back", 1.02), NZ)   # (a hen's ends before her tail)
     rows = []
     for z in zs:
         origin = np.array([0.0, yb + ry * 0.05, z])
@@ -271,9 +271,10 @@ def mantle(at, outfit="crimson"):
     for name, col in (("velvet", hx(o["robe"])), ("gold", GOLD), ("ermine", (0.98, 0.97, 0.94))):
         T = _grid(P, NZ, cols, lambda r, c, name=name: part(r, c) == name)
         if len(T):
-            out.append(((both_sides.copy(), np.vstack([T, T[:, ::-1] + len(P)])), col))
+            out.append(((both_sides.copy(), np.vstack([T, T[:, ::-1] + len(P)])), col,
+                        "cloth+gold" if name == "gold" else "cloth"))
     for r in range(1, NZ, 3):   # the ermine's black tail-tips
         for c in list(range(0, hem, 2)) + list(range(cols - hem, cols, 2)):
             p = P[r * cols + c]
-            out.append((sphere(p + np.array([0, 0, 0.0]), (0.035, 0.06, 0.035), None, 5), (0.12, 0.11, 0.1)))
+            out.append((sphere(p, (0.035, 0.06, 0.035), None, 5), (0.12, 0.11, 0.1), "cloth"))
     return out

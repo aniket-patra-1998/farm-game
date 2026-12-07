@@ -93,7 +93,7 @@ def pig(b):
     if b.get("dress"):   # (royal dress: dress.py)
         at = dict(shapes=list(s), yb=yb, rx=rx, ry=ry, rz=rz, hy=hy, hz=hz, hw=skw, hh=skh, hl=skl, ankle=0.27, leg_r=lr,
                   legs=[(sx * lx, z) for sx in (-1, 1) for z in (lz, -lz)],
-                  neck=(0.0, hy - skh * 0.15, hz - skl * 0.72), neck_r=skw * 1.02, neck_dir=(0.0, 0.25, 1.0))
+                  neck=(0.0, yb + ry * 0.08, rz * 0.8), neck_r=ry * 0.98, neck_dir=(0.0, 0.3, 1.0))
         s += apply_dress(b["dress"], at)
         if b["dress"].startswith("royal"):
             hard += regalia(at)
