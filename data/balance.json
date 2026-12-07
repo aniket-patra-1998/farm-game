@@ -590,9 +590,9 @@
   }
  },
  "weather": {
-  "spoil_grace_seconds": {
-   "v": 3600,
-   "note": "a ripe crop that spoils in this weather (data/weather_effects.json) withers this long after the weather comes: time to harvest it"
+  "spoil_share": {
+   "v": 0.5,
+   "note": "a ripe crop or open bloom caught in weather it can't take (data/weather_effects.json) keeps this share of the ripe time it had left when the weather came: it withers faster, not at once (owner, 7 Dec)"
   },
   "love_share": {
    "v": 0.34,

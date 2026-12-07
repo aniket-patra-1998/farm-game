@@ -76,12 +76,19 @@ func spoils_at(i: int, ripe_at: int, withers_at: int) -> int:
 			break
 		var hurt: Dictionary = _spoils.get(game.weather_state_at(t), {})
 		if hurt.has(family):
-			at = maxi(t, ripe_at) + Balance.i("weather.spoil_grace_seconds")
+			at = hastened(maxi(t, ripe_at), withers_at)
 			break
 		t += length
 	at = at if at >= 0 and at < withers_at else -1
 	_kept[key] = at
 	return at
+
+
+## When a ripe crop or an open bloom withers once weather it can't take comes at `t` (its usual end `withers_at`):
+## it keeps Balance weather.spoil_share of the ripe time it had left, so it withers faster, not at once (owner,
+## 7 Dec: "accelerated withering"; it was an hour after the weather came).
+static func hastened(t: int, withers_at: int) -> int:
+	return t + int(float(withers_at - t) * Balance.f("weather.spoil_share"))
 
 
 ## When an open Single Bloom (`family`, ready at `ready_at`) is spoiled by weather it can't take before
@@ -99,7 +106,7 @@ func bloom_spoils_at(family: String, ready_at: int, withers_at: int) -> int:
 		if t >= withers_at:
 			break
 		if (_bloom_spoils.get(game.weather_state_at(t), {}) as Dictionary).has(family):
-			var at := maxi(t, ready_at) + Balance.i("weather.spoil_grace_seconds")
+			var at := hastened(maxi(t, ready_at), withers_at)
 			return at if at < withers_at else -1
 		t += length
 	return -1
