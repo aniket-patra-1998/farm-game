@@ -57,9 +57,11 @@ const TOWER_UP := 0.3        # how much taller the round towers stand than the w
 const CONE := Vector2(0.48, 1.0)   # a tower's roof: its radius (past the tower: it overhangs) and its height
 const WALL_GRAND := 1.32   # the raised curtain wall of the grand finish (1.0 before)
 
-## The finished castle's royal look: a storey more on every tower and on the keep (its last stage; until the
-## castle is a project, only a scratch tool sets it).
-static var grand := false
+## The castle's stage (docs: claude/castle-project-design.md): 0 a ruined site, 1 the keep, 2 the curtain wall,
+## 3 corner towers, 4 gate and moat, 5 roofs and banners (the decoration as it was), 6 the grand finish. Until the
+## castle is a staged project every castle is drawn at STAGE_NOW, and only a scratch tool sets another.
+const STAGE_NOW := 5
+static var stage := STAGE_NOW
 
 static func build(id: String, root: Node3D, c: Vector3, col: Color, accent: Color) -> void:
 	match id:
@@ -77,7 +79,8 @@ static func build(id: String, root: Node3D, c: Vector3, col: Color, accent: Colo
 			body.scale = Vector3(1.0, CASTLE_RISE, 1.0)
 			root.add_child(body)
 			_castle(body, c)
-			_moat(root, c)
+			if stage >= 4:
+				_moat(root, c)
 
 
 ## A box on one of a square's four sides: `x0`..`x1` along the side, `z0`..`z1` out from the middle `c`, the
@@ -155,43 +158,66 @@ static func _castle(root: Node3D, c: Vector3) -> void:
 	var roof := ModelKit.surface(ROOF_RED, "shingles", 0.1)
 	var hollow := ModelKit.paint(HOLLOW)
 	var wall := 1.38
-	var wh := WALL_GRAND if grand else 1.0   # (at its grandest the walls are raised, as a castle's were)
+	var wh := WALL_GRAND if stage >= 6 else 1.0   # (at its grandest the walls are raised, as a castle's were)
 	ModelKit.box(root, c + Vector3(-1.86, 0, -1.86), c + Vector3(1.86, 0.1, 1.86), dark)
+	if stage <= 3:   # the builders' camp: a tent and the next stage's materials stacked by it
+		_camp(root, c + Vector3(1.25, 0.1, 1.55))
+	if stage == 0:
+		_ruin(root, c, wall, stone, dark)
+		return
 	ModelKit.box(root, c + Vector3(-wall, 0.1, -wall), c + Vector3(wall, 0.14, wall), dark)   # the courtyard
+	_keep(root, c + Vector3(-0.42, 0, -0.42), stone, dark)
+	if stage == 1:
+		_palisade(root, c, wall)
+		_scaffold(root, c + Vector3(-0.42, 0, -0.42), 0.72, 2.1)
+		return
 	for side in 4:
 		_side_box(root, c, side, Vector2(-wall, wall), Vector2(wall - 0.26, wall), Vector2(0.1, wh), stone)
 		_side_box(root, c, side, Vector2(-wall, wall), Vector2(wall - 0.02, wall + 0.03), Vector2(0.1, 0.2), dark)
 		_side_box(root, c, side, Vector2(-wall, wall), Vector2(wall - 0.29, wall + 0.03), Vector2(wh, wh + 0.05), dark)
-		# A gold line along the wall's top course, on its face (owner's pick A, 5 Dec).
-		_side_box(root, c, side, Vector2(-wall, wall), Vector2(wall + 0.03, wall + 0.045), Vector2(wh - 0.01, wh + 0.05),
-			ModelKit.gold(GOLD))
+		if stage >= 5:   # a gold line along the wall's top course, on its face (owner's pick A, 5 Dec)
+			_side_box(root, c, side, Vector2(-wall, wall), Vector2(wall + 0.03, wall + 0.045),
+				Vector2(wh - 0.01, wh + 0.05), ModelKit.gold(GOLD))
 		for x: float in [-0.85, 0.85]:   # a banner each side of the middle, and a slit beside it
-			var low := 0.22 if grand else 0.42   # (at its grandest the banners hang longer, a gold crest on each)
+			_side_box(root, c, side, Vector2(x * 0.45 - 0.02, x * 0.45 + 0.02), Vector2(wall, wall + 0.01),
+				Vector2(0.5, 0.82), hollow)
+			if stage < 5:
+				continue
+			var low := 0.22 if stage >= 6 else 0.42   # (at its grandest the banners hang longer, a gold crest on each)
 			_side_box(root, c, side, Vector2(x - 0.11, x + 0.11), Vector2(wall, wall + 0.012), Vector2(low, wh - 0.08),
 				ModelKit.paint(FLAG))
-			if grand:
+			if stage >= 6:
 				_side_disc(root, c, side, Vector3(x, 0.8, wall + 0.016), 0.06, 0.01, ModelKit.gold(GOLD), 6)
 			_side_box(root, c, side, Vector2(x - 0.11, x + 0.11), Vector2(wall, wall + 0.014), Vector2(low, low + 0.08),
 				ModelKit.gold(GOLD))
-			_side_box(root, c, side, Vector2(x * 0.45 - 0.02, x * 0.45 + 0.02), Vector2(wall, wall + 0.01),
-				Vector2(0.5, 0.82), hollow)
-		if grand:   # corbels under the raised parapet: its shadow line
+		if stage >= 6:   # corbels under the raised parapet: its shadow line
 			for i in 13:
 				var at := -wall + 0.2 + i * (2.0 * wall - 0.4) / 12.0
 				_side_box(root, c, side, Vector2(at - 0.035, at + 0.035), Vector2(wall, wall + 0.06),
 					Vector2(wh - 0.1, wh - 0.01), dark)
 	_battlements(root, c, wall, wh + 0.05, 9, stone)
+	if stage == 2:
+		_scaffold(root, c + Vector3(wall, 0, wall), 0.5, 1.3)   # (where the first tower will rise)
+		_wall_gate(root, c, wall, dark)
+		return
 	var up := TOWER_UP
 	for k in 4:   # round corner towers, taller than the wall, under tall red cones that overhang them
 		var at := c + Vector3(wall if k % 2 == 0 else -wall, 0, wall if k < 2 else -wall)
 		ModelKit.cylinder(root, at + Vector3(0, 0.1, 0), 0.44, 0.22, dark, 0.38, 16)
 		ModelKit.cylinder(root, at + Vector3(0, 0.32, 0), 0.38, 1.2 + up, stone, -1.0, 16)
-		ModelKit.cylinder(root, at + Vector3(0, 1.52 + up, 0), 0.38, 0.1, ModelKit.gold(GOLD), 0.46, 16)
+		ModelKit.cylinder(root, at + Vector3(0, 1.52 + up, 0), 0.38, 0.1, ModelKit.gold(GOLD) if stage >= 5 else dark,
+			0.46, 16)
 		ModelKit.cylinder(root, at + Vector3(0, 1.62 + up, 0), 0.46, 0.1, stone, -1.0, 16)
 		var outward := Vector3(signf(at.x - c.x), 0, signf(at.z - c.z))
 		var top := 1.72 + up
 		_corbels(root, at, 1.62 + up, 0.42, 14, dark)   # (a shadow line under the parapet: the storeys read)
-		if grand:   # a second storey of its own: a plastered drum set back behind the merlons, the back towers taller
+		if stage < 5:   # no roofs yet: the towers stand open-topped behind their merlons
+			_ring(root, at, top, 0.42, 8, Vector3(0.15, 0.1, 0.08), stone)
+			var slit := ModelKit.box(root, Vector3(-0.022, 0, -0.01), Vector3(0.022, 0.3, 0.01), hollow)
+			slit.position = at + Vector3(outward.x, 0, 0) * 0.375 + Vector3(0, 0.72, 0)
+			slit.rotation.y = PI / 2.0
+			continue
+		if stage >= 6:   # a second storey of its own: a plastered drum set back behind the merlons, the back towers taller
 			_ring(root, at, top, 0.42, 8, Vector3(0.15, 0.1, 0.08), stone)
 			var storey := 0.7 + (0.28 if at.z < c.z else 0.0)
 			var plaster := ModelKit.surface(PLASTER, "plaster", 0.12)
@@ -202,8 +228,8 @@ static func _castle(root: Node3D, c: Vector3) -> void:
 			_corbels(root, at, top + storey, 0.31, 12, dark)
 			ModelKit.cylinder(root, at + Vector3(0, top + storey, 0), 0.34, 0.07, ModelKit.gold(GOLD), -1.0, 16)
 			top += storey + 0.07
-		ModelKit.cylinder(root, at + Vector3(0, top, 0), CONE.x * (0.82 if grand else 1.0), CONE.y, roof, 0.0, 16)
-		if grand:   # gilded eaves
+		ModelKit.cylinder(root, at + Vector3(0, top, 0), CONE.x * (0.82 if stage >= 6 else 1.0), CONE.y, roof, 0.0, 16)
+		if stage >= 6:   # gilded eaves
 			ModelKit.cylinder(root, at + Vector3(0, top - 0.01, 0), CONE.x * 0.84, 0.05, ModelKit.gold(GOLD),
 				CONE.x * 0.78, 16)
 		_flag(root, at + Vector3(0, top + CONE.y - 0.04, 0), 0.38, Vector2(0.3, 0.14), true)
@@ -213,8 +239,11 @@ static func _castle(root: Node3D, c: Vector3) -> void:
 			slit.rotation.y = 0.0 if absf(out.z) > 0.5 else PI / 2.0
 			_window(root, at, _side_of(out), 0.0, 0.07, Vector2(1.1 + up * 0.5, 1.34 + up * 0.5), 0.375, true)
 		_ivy(root, at + outward * 0.3, outward)
+	if stage == 3:
+		_scaffold(root, c + Vector3(0, 0, wall + 0.12), 0.55, 1.5)   # (the gatehouse to come)
+		_wall_gate(root, c, wall, dark)
+		return
 	_gatehouse(root, c, wall, stone, dark)
-	_keep(root, c + Vector3(-0.42, 0, -0.42), stone, dark)
 
 
 ## A ring of `n` stone corbels hanging under height `y` at radius `r` round `at`: the deep shadow line under a
@@ -269,8 +298,8 @@ static func _ivy(root: Node3D, foot: Vector3, out: Vector3) -> void:
 static func _gatehouse(root: Node3D, c: Vector3, wall: float, stone: Material, dark: Material) -> void:
 	var trim := ModelKit.paint(TRIM)
 	var iron := ModelKit.paint(IRON)
-	var lift := WALL_GRAND - 1.0 if grand else 0.0
-	if grand:   # a barbican: two round towers stand forward each side of the gate, as a castle grew its gateway
+	var lift := WALL_GRAND - 1.0 if stage >= 6 else 0.0
+	if stage >= 6:   # a barbican: two round towers stand forward each side of the gate, as a castle grew its gateway
 		for x: float in [-0.62, 0.62]:
 			var at := c + Vector3(x, 0, GATE_FACE - 0.12)
 			ModelKit.cylinder(root, at + Vector3(0, 0.1, 0), 0.3, 0.16, dark, 0.26, 14)
@@ -292,16 +321,16 @@ static func _gatehouse(root: Node3D, c: Vector3, wall: float, stone: Material, d
 	var top := c + Vector3(0, 0, wall - 0.07)
 	_battlements(root, top, 0.46, 1.48 + lift, 3, stone)
 	var face := GATE_FACE
-	_arch(root, c, 0, 0.0, 0.24, Vector2(0.1, 0.66), face, ModelKit.gold(GOLD) if grand else dark,
+	_arch(root, c, 0, 0.0, 0.24, Vector2(0.1, 0.66), face, ModelKit.gold(GOLD) if stage >= 6 else dark,
 		ModelKit.paint(HOLLOW))   # (at its grandest the gateway is framed in gold)
 	_side_box(root, c, 0, Vector2(-0.24, 0.24), Vector2(face + 0.03, face + 0.045), Vector2(0.6, 0.66), iron)
 	for k in 6:   # the portcullis, drawn up: its teeth show under the arch
 		var x := -0.2 + 0.08 * k
 		_side_box(root, c, 0, Vector2(x - 0.012, x + 0.012), Vector2(face + 0.03, face + 0.045), Vector2(0.5, 0.74), iron)
-	var crest := 1.5 if grand else 1.0
+	var crest := 1.5 if stage >= 6 else 1.0
 	_side_disc(root, c, 0, Vector3(0, 1.16, face + 0.012), 0.12 * crest, 0.024, ModelKit.gold(GOLD), 6)
 	_side_disc(root, c, 0, Vector3(0, 1.16, face + 0.02), 0.075 * crest, 0.024, ModelKit.paint(FLAG), 6)
-	if grand:   # a gold crown over the crest
+	if stage >= 6:   # a gold crown over the crest
 		for x: float in [-0.08, 0.0, 0.08]:
 			_side_box(root, c, 0, Vector2(x - 0.025, x + 0.025), Vector2(face + 0.01, face + 0.04),
 				Vector2(1.34, 1.42 + (0.04 if x == 0.0 else 0.0)), ModelKit.gold(GOLD))
@@ -327,11 +356,11 @@ static func _moat(root: Node3D, c: Vector3) -> void:
 	var deck := 0.1 * CASTLE_RISE
 	ModelKit.box(root, c + Vector3(-0.3, deck, GATE_FACE), c + Vector3(0.3, deck + 0.04, MOAT + 0.09),
 		ModelKit.surface(WOOD, "planks", 0.2))
-	var rail := ModelKit.gold(GOLD) if grand else ModelKit.paint(DOOR)
+	var rail := ModelKit.gold(GOLD) if stage >= 6 else ModelKit.paint(DOOR)
 	for x: float in [-0.3, 0.3]:
 		ModelKit.box(root, c + Vector3(x - 0.025, deck, GATE_FACE), c + Vector3(x + 0.025, deck + 0.075, MOAT + 0.09), rail)
 		_chain(root, c + Vector3(x * 0.9, 1.3, GATE_FACE + 0.03), c + Vector3(x, deck + 0.08, MOAT - 0.05), iron)
-	if grand:   # a red carpet down the bridge and a lantern each side of its foot
+	if stage >= 6:   # a red carpet down the bridge and a lantern each side of its foot
 		ModelKit.box(root, c + Vector3(-0.17, deck + 0.04, GATE_FACE), c + Vector3(0.17, deck + 0.047, MOAT + 0.09),
 			ModelKit.paint(FLAG))
 		var pools := []
@@ -361,6 +390,74 @@ static func _chain(root: Node3D, a: Vector3, b: Vector3, iron: Material) -> void
 	ModelKit.box(root, b + Vector3(-0.035, -0.035, -0.05), b + Vector3(0.035, 0.0, 0.05), iron)
 
 
+## Stage 0: what is left of an old castle: broken courses of the walls, the keep's footing, fallen stones, and
+## scaffolding where the builders have begun.
+static func _ruin(root: Node3D, c: Vector3, wall: float, stone: Material, dark: Material) -> void:
+	var heights := [0.42, 0.18, 0.6, 0.3, 0.12, 0.5, 0.26, 0.38]
+	for side in 4:
+		for k in 4:
+			var x0 := -wall + k * wall * 0.5
+			var h: float = heights[(side * 4 + k) % heights.size()]
+			if h > 0.15:
+				_side_box(root, c, side, Vector2(x0 + 0.04, x0 + wall * 0.5 - 0.04), Vector2(wall - 0.26, wall),
+					Vector2(0.1, 0.1 + h), stone)
+	var keep := c + Vector3(-0.42, 0, -0.42)
+	ModelKit.box(root, keep + Vector3(-0.69, 0.1, -0.69), keep + Vector3(0.69, 0.34, 0.69), dark)
+	for k in 7:   # fallen stones
+		var a := TAU * k / 7.0 + 0.4
+		ModelKit.box(root, c + Vector3(cos(a) * 0.9 - 0.08, 0.1, sin(a) * 0.9 - 0.06),
+			c + Vector3(cos(a) * 0.9 + 0.08, 0.2, sin(a) * 0.9 + 0.06), stone)
+	_scaffold(root, keep, 0.72, 0.9)
+
+
+## A timber fence round the site (stage 1, before the stone wall): stakes with sharpened tops on a rail.
+static func _palisade(root: Node3D, c: Vector3, wall: float) -> void:
+	var wood := ModelKit.surface(WOOD, "planks", 0.2)
+	for side in 4:
+		_side_box(root, c, side, Vector2(-wall, wall), Vector2(wall - 0.06, wall), Vector2(0.1, 0.62), wood)
+		for k in 12:
+			var x := -wall + (k + 0.5) * 2.0 * wall / 12.0
+			var turn := Basis(Vector3.UP, PI / 2.0 * side)
+			ModelKit.cylinder(root, c + turn * Vector3(x, 0, wall - 0.03) + Vector3(0, 0.62, 0), 0.06, 0.14, wood, 0.0, 4)
+	_wall_gate(root, c, wall, ModelKit.paint(DOOR))
+
+
+## A plain gate in the wall's front (before the gatehouse): an arch with its two plank doors.
+static func _wall_gate(root: Node3D, c: Vector3, wall: float, frame: Material) -> void:
+	_arch(root, c, 0, 0.0, 0.22, Vector2(0.1, 0.5), wall, frame, ModelKit.surface(DOOR, "planks", 0.2))
+
+
+## Scaffolding round a block `half` out from `foot`, `tall` high: a pole at each corner and two decks of planks.
+static func _scaffold(root: Node3D, foot: Vector3, half: float, tall: float) -> void:
+	var wood := ModelKit.paint(WOOD)
+	var planks := ModelKit.surface(WOOD, "planks", 0.2)
+	for k in 4:
+		var at := foot + Vector3(half if k % 2 == 0 else -half, 0.1, half if k < 2 else -half)
+		ModelKit.cylinder(root, at, 0.022, tall, wood, -1.0, 5)
+	for y: float in [tall * 0.45, tall * 0.9]:
+		for side in 4:
+			_side_box(root, foot, side, Vector2(-half, half), Vector2(half - 0.1, half + 0.02), Vector2(y, y + 0.025),
+				planks)
+
+
+## The builders' camp: a canvas tent on its pole, and the three castle materials stacked by it (cut stone, oak
+## beams, a rolled royal banner).
+static func _camp(root: Node3D, at: Vector3) -> void:
+	var canvas := ModelKit.paint(Color("#e9dcc0"))
+	var tent := ModelKit.cylinder(root, at, 0.26, 0.36, canvas, 0.0, 4)
+	tent.rotation.y = PI / 4.0
+	ModelKit.cylinder(root, at, 0.012, 0.44, ModelKit.paint(WOOD), -1.0, 4)
+	var pile := at + Vector3(-0.55, 0, 0.05)
+	var stone := ModelKit.surface(CASTLE_STONE, "stone", MORTAR, FINE)
+	for k in 3:
+		ModelKit.box(root, pile + Vector3(k * 0.1 - 0.15, 0, -0.06), pile + Vector3(k * 0.1 - 0.06, 0.08, 0.06), stone)
+	ModelKit.box(root, pile + Vector3(-0.16, 0.08, -0.05), pile + Vector3(0.14, 0.12, -0.01), ModelKit.paint(WOOD))
+	ModelKit.box(root, pile + Vector3(-0.16, 0.08, 0.01), pile + Vector3(0.14, 0.12, 0.05), ModelKit.paint(WOOD))
+	var roll := ModelKit.cylinder(root, Vector3.ZERO, 0.035, 0.26, ModelKit.paint(FLAG), -1.0, 8)
+	roll.position = pile + Vector3(0.22, 0.035, 0.0)
+	roll.rotation.z = PI / 2.0
+
+
 ## The paved square the clock tower stands on: flagstones, a step up to the door, and a stone post with a gold
 ## ball at each corner.
 static func _square(root: Node3D, c: Vector3) -> void:
@@ -378,7 +475,7 @@ static func _square(root: Node3D, c: Vector3) -> void:
 ## own merlons, and a round turret under a slate cone that flies the banner.
 static func _keep(root: Node3D, c: Vector3, stone: Material, dark: Material) -> void:
 	var trim := ModelKit.paint(TRIM)
-	var band := ModelKit.gold(GOLD)   # (the castle's gold lines: owner's pick A, 5 Dec)
+	var band: Material = ModelKit.gold(GOLD) if stage >= 5 else dark   # (the castle's gold lines: owner's pick A, 5 Dec)
 	var half := 0.64
 	ModelKit.box(root, c + Vector3(-half - 0.05, 0.1, -half - 0.05), c + Vector3(half + 0.05, 0.3, half + 0.05), dark)
 	ModelKit.box(root, c + Vector3(-half, 0.3, -half), c + Vector3(half, 2.0, half), stone)
@@ -387,12 +484,12 @@ static func _keep(root: Node3D, c: Vector3, stone: Material, dark: Material) -> 
 	_battlements(root, c, half + 0.02, 2.06, 5, stone)
 	for side in 4:
 		for x: float in [-0.3, 0.3]:
-			_window(root, c, side, x, 0.09, Vector2(1.45, 1.7), half)
+			_window(root, c, side, x, 0.09, Vector2(1.45, 1.7), half, stage >= 5)
 		_side_box(root, c, side, Vector2(-0.02, 0.02), Vector2(half, half + 0.01), Vector2(0.62, 0.98),
 			ModelKit.paint(HOLLOW))
 	_arch(root, c, 0, 0.0, 0.14, Vector2(0.14, 0.5), half, dark, ModelKit.surface(DOOR, "planks", 0.2))
 	var base := 2.06
-	if grand:   # a storey more: a plastered hall set back behind the merlons, stone corners, corbels under its eaves,
+	if stage >= 6:   # a storey more: a plastered hall set back behind the merlons, stone corners, corbels under its eaves,
 		# windows each side, and a little turret on each corner (bartizans): stacked, each storey its own
 		var upper := 0.5
 		var plaster := ModelKit.surface(PLASTER, "plaster", 0.12)
@@ -421,10 +518,13 @@ static func _keep(root: Node3D, c: Vector3, stone: Material, dark: Material) -> 
 	ModelKit.cylinder(root, c + Vector3(0, base, 0), 0.34, 0.56, stone, -1.0, 16)
 	ModelKit.cylinder(root, c + Vector3(0, base + 0.56, 0), 0.34, 0.08, dark, 0.41, 16)
 	_ring(root, c, base + 0.64, 0.37, 8, Vector3(0.15, 0.1, 0.08), stone)
+	if stage < 5:   # no roof yet: a plain banner pole on the turret
+		_flag(root, c + Vector3(0, base + 0.72, 0), 0.5, Vector2(0.3, 0.16), stage >= 2)
+		return
 	ModelKit.cylinder(root, c + Vector3(0, base + 0.6, 0), 0.42, 1.0, ModelKit.surface(SLATE, "shingles", 0.1), 0.0, 16)
 	ModelKit.ball(root, c + Vector3(0, base + 1.6, 0), 0.04, ModelKit.gold(GOLD))
-	_flag(root, c + Vector3(0, base + 1.56, 0), 0.7 if grand else 0.62,
-		Vector2(0.56, 0.28) if grand else Vector2(0.42, 0.22), true)
+	_flag(root, c + Vector3(0, base + 1.56, 0), 0.7 if stage >= 6 else 0.62,
+		Vector2(0.56, 0.28) if stage >= 6 else Vector2(0.42, 0.22), true)
 
 
 ## A brick clock tower on a stepped stone foot: stone corners and bands, an arched door and a lit window to each
