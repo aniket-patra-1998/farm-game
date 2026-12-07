@@ -9,7 +9,7 @@ extends RefCounted
 const FINGERS := {   # not-ui (a plain button's class: the script that gives it a fingertip's tap)
 	"Button": preload("res://scripts/ui/finger_button.gd"), "LinkButton": preload("res://scripts/ui/finger_link.gd"),
 	"CheckButton": preload("res://scripts/ui/finger_check.gd")}
-const CLOSE_SIZE := 0.82   # the close button, of a panel button's height
+const CLOSE_SIZE := 1.0    # the close button, of a panel button's height (a fingertip's 48 dp, held by menus_test)
 const CLOSE_RIM := 0.07     # its white rim, of its size
 const CLOSE_MARK := 0.46    # its cross, of its size
 const CLOSE_SHADOW := 0.28  # how dark the shadow under it
