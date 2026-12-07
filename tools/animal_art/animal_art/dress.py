@@ -124,9 +124,8 @@ def royal(at, outfit="crimson"):
     for x in (-0.45, 0.0, 0.45):   # the train
         s.append(C((x * rx, yb + ry * 0.45, -rz * 0.92), (x * rx * 1.3, low, -rz * 1.35), rx * 0.22, rx * 0.3, velvet,
                    k=FOLD, part="cloth"))
-    s.append(E((0, yb + ry * 0.7, rz * 0.32), (rx * 1.2, ry * 0.36, rz * 0.4), trim, k=WORN, part="cloth"))   # tippet
-    s.append(E((0, yb + ry * 0.55, rz * 0.78), (rx * 0.2, rx * 0.2, 0.08), GOLD, k=WORN))      # the clasp
-    s.append(E((0, yb + ry * 0.55, rz * 0.84), (rx * 0.09, rx * 0.09, 0.05), RUBY, k=WORN))
+    # (no ermine tippet over the shoulders: as a lump of its own it read as a blob at the neck, owner 7 Dec; the
+    # mantle's own front edges carry the ermine there)
     r = hw * 0.95
     top = np.array([0.0, hy + hh * 0.92, hz - hl * 0.1])
     s.append(E(top + (0, r * 0.55, 0), (r * 0.86, r * 0.62, r * 0.86), robe, k=WORN))        # the velvet cap
