@@ -30,6 +30,7 @@ static var _data := {}
 static var _scale := 0.0   # worked out once (and again after a resize: `rescale`)
 static var _digits: RegEx   # (tidy: whole numbers in digits)
 static var _least := MIN_FONT   # the smallest text on this screen (`min_font`), worked out with the scale
+static var _touch := 0.0   # the units a fingertip covers on this phone (`touch`; none off a phone)
 static var _text := 0.0   # the player's Text size as a factor (`text_factor`), read once
 
 
@@ -222,21 +223,54 @@ static func scale() -> float:
 	var px_per_unit := Vector2(DisplayServer.window_get_size()).y / maxf(view.y, 1.0)
 	var dpi := float(DisplayServer.screen_get_dpi())
 	_scale = scale_for(minf(view.x, view.y), tool, px_per_unit, dpi, OS.has_feature("mobile"), rules)
-	_least = MIN_FONT
-	if OS.has_feature("mobile") and dpi > 0.0:
-		_least = maxi(MIN_FONT, ceili(MIN_FONT_DP * dpi / 160.0 / maxf(px_per_unit, 0.01)))
+	_least = least_for(dpi, px_per_unit, OS.has_feature("mobile"))
+	_touch = touch_for(dpi, px_per_unit, OS.has_feature("mobile"), rules)
 	return _scale
+
+
+## The smallest text, in units, on a screen of `dpi` showing `px_per_unit` pixels a unit (pure: for tests).
+static func least_for(dpi: float, px_per_unit: float, phone: bool) -> int:
+	if not phone or dpi <= 0.0:
+		return MIN_FONT
+	return maxi(MIN_FONT, ceili(MIN_FONT_DP * dpi / 160.0 / maxf(px_per_unit, 0.01)))
+
+
+## Draws the interface as a phone or tablet would whose screen is `window` pixels at `dpi`, showing `view`
+## units of the game: the same scale and smallest text `scale` works out on that device (tools and tests).
+static func pretend_screen(window: Vector2, view: Vector2, dpi: float) -> void:
+	_load()
+	var tool := float((_data.get("sizes", {}) as Dictionary).get("tool_size", 64))
+	var px_per_unit := window.y / maxf(view.y, 1.0)
+	var rules: Dictionary = _data.get("scale", {})
+	pretend(scale_for(minf(view.x, view.y), tool, px_per_unit, dpi, true, rules), least_for(dpi, px_per_unit, true))
+	_touch = touch_for(dpi, px_per_unit, true, rules)
 
 
 ## The scale for a view whose shorter side is `short` units, a tool button `tool` units across, `px_per_unit`
 ## screen pixels a unit, a screen of `dpi` (pure: for tests).
 static func scale_for(short: float, tool: float, px_per_unit: float, dpi: float, phone: bool,
 		rules: Dictionary) -> float:
-	var s := float(rules.get("short_share", 0.085)) * short / maxf(tool, 1.0)
-	if phone and dpi > 0.0:
+	var most := float(rules.get("most", 1.2))
+	var s := clampf(float(rules.get("short_share", 0.085)) * short / maxf(tool, 1.0), float(rules.get("least", 0.7)),
+		most)
+	if phone and dpi > 0.0:   # (a phone may grow past `most`, up to `phone_most`, for a tool a fingertip wide)
 		var touch := float(rules.get("touch_mm", 8.0)) / 25.4 * dpi / maxf(tool * px_per_unit, 1.0)
-		s = maxf(s, touch)
-	return clampf(s, float(rules.get("least", 0.7)), float(rules.get("most", 1.2)))
+		s = maxf(s, minf(touch, float(rules.get("phone_most", most))))
+	return s
+
+
+## The units a fingertip covers (data/ui_theme.json scale.touch_mm) on a screen of `dpi` showing `px_per_unit`
+## pixels a unit; none off a phone, where a mouse points (pure: for tests).
+static func touch_for(dpi: float, px_per_unit: float, phone: bool, rules: Dictionary) -> float:
+	if not phone or dpi <= 0.0:
+		return 0.0
+	return float(rules.get("touch_mm", 8.0)) / 25.4 * dpi / maxf(px_per_unit, 0.01)
+
+
+## The least a button's tap reaches across on this screen, in units (UiKit.touch_rect): none off a phone.
+static func touch() -> float:
+	scale()
+	return _touch
 
 
 ## Works the scale out again (the window was resized or the phone turned).
@@ -248,6 +282,7 @@ static func rescale() -> void:
 static func pretend(ui_scale: float, least: int) -> void:
 	_scale = ui_scale
 	_least = least
+	_touch = 0.0
 
 
 ## The glow behind an icon of `kind` drawn `px` across (data/ui_theme.json "glow", the owner's pick C): blue-white

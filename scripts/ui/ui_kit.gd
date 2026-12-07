@@ -6,7 +6,11 @@ extends RefCounted
 
 
 ## A wooden panel's style (the frame of the HUD's bars and of every panel).
+const FINGERS := {   # not-ui (a plain button's class: the script that gives it a fingertip's tap)
+	"Button": preload("res://scripts/ui/finger_button.gd"), "LinkButton": preload("res://scripts/ui/finger_link.gd"),
+	"CheckButton": preload("res://scripts/ui/finger_check.gd")}
 const AD_ICON := 1.35   # an ad button's clapperboard, of its words' size
+const NAME_SPILL := 1.5   # a count tile's name may be this many tiles wide before it is cut
 const LONG_PRESS := 0.45     # seconds held before a button's name shows (and the press is let go)
 const BUBBLE_SECONDS := 1.2   # how long a name bubble stays
 const PAPER_RADIUS := 26       # a sheet's or a panel's corners
@@ -40,6 +44,24 @@ static func let_drag_through(node: Node) -> void:
 			c.mouse_filter = Control.MOUSE_FILTER_PASS
 			return
 		up = up.get_parent()
+
+
+## Gives a plain button its fingertip's reach on a phone (FingerButton): its tap lands on `touch_rect`, not only
+## on what is drawn. Called for every node that joins the tree (FarmHud); nothing changes off a phone.
+static func fit_finger(node: Node) -> void:
+	if not node is BaseButton or node.get_script() != null or UiTheme.touch() <= 0.0:
+		return   # (first the cheap asks: every node of the farm passes here)
+	var kind := node.get_class()
+	if FINGERS.has(kind):
+		node.set_script(FINGERS[kind])
+
+
+## Where a tap on `c` lands, in its own units: its rect, grown about its middle to a fingertip across on a phone.
+static func touch_rect(c: Control) -> Rect2:
+	var rect := Rect2(Vector2.ZERO, c.size)
+	var room := UiTheme.touch() / maxf(c.get_global_transform().get_scale().x, 0.01)
+	return rect.grow_individual(maxf(0.0, (room - c.size.x) * 0.5), maxf(0.0, (room - c.size.y) * 0.5),
+		maxf(0.0, (room - c.size.x) * 0.5), maxf(0.0, (room - c.size.y) * 0.5))
 
 
 ## Tiles in `grid` as many to a row as fit the room it is given (at most `most`): never a row wider than its
@@ -589,18 +611,32 @@ static func count_tile(picture: Variant, count: String, name: String, short := f
 	tile.add_child(label)
 	if name == "":   # (no name under it: its picture and count say it; the name is its tooltip)
 		return col
+	# The name may run into the gap beside its tile (NAME_SPILL of it), smaller until its longest word fits whole,
+	# then its too-long word cut with "…", as a card's name is (CardFace): clipped at the tile's own edges it read
+	# ".emo" for Lemons on a phone (7 Dec). The column is as wide as the name; the tile stays square in it.
+	var font := theme_font()
+	var room := side * NAME_SPILL
+	var px := CardFace.fitted_px(font, name, room, UiTheme.text_px("font_count_name"))
 	var caption := Label.new()
-	caption.text = name
+	caption.text = CardFace.fitted_name(font, name, room, px)
 	caption.set_meta(&"count_name", true)
-	caption.clip_text = true
-	caption.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	caption.custom_minimum_size.x = side
+	caption.custom_minimum_size.x = clampf(font.get_string_size(caption.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x,
+		side, room)
+	caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # (a name of words wider than that: a second line)
+	tile.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	caption.add_theme_font_size_override("font_size", UiTheme.text_px("font_count_name"))
+	caption.add_theme_font_size_override("font_size", px)
 	caption.add_theme_color_override("font_color", UiTheme.color("tool_label"))
 	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(caption)
 	return col
+
+
+## The interface's font, for measuring words before a control is on the screen (the project theme's, else
+## Godot's own).
+static func theme_font() -> Font:
+	var theme := ThemeDB.get_project_theme()
+	return theme.default_font if theme != null and theme.default_font != null else ThemeDB.fallback_font
 
 
 ## The picture on a button made by `tool_button` or `icon_button` (null when it has none).

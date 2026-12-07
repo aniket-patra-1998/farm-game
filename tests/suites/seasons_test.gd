@@ -204,15 +204,17 @@ func test_655_rain_spoils_ripe_berries_left_out_and_loved_weather_pays_more() ->
 	for i in [berries, roots]:   # (both ripe just before the rain, with time left to wait)
 		var grow := int(g.crops[g.plots[i]["crop"]]["grow_seconds"])
 		g.plots[i]["planted_at"] = wet - 3600 - grow
-	var grace := Balance.i("weather.spoil_grace_seconds")
-	_eq(g.field.withers_at(berries), mini(wet + grace, g.plots[berries]["planted_at"]
-		+ int(g.crops["strawberries"]["grow_seconds"]) + g.field.window_of(g.plots[berries], g.crops["strawberries"])),
-		"ripe berries spoil an hour into the rain (unless they wither sooner anyway)")
+	var usual := int(g.plots[berries]["planted_at"]) + int(g.crops["strawberries"]["grow_seconds"]) \
+		+ g.field.window_of(g.plots[berries], g.crops["strawberries"])
+	var hastened := wet + int(float(usual - wet) * Balance.f("weather.spoil_share"))
+	_eq(g.field.withers_at(berries), hastened,
+		"ripe berries in the rain keep half the ripe time they had left: they wither faster, not at once")
+	_check(hastened > wet and hastened < usual, "later than the rain's start, sooner than their usual end")
 	var end := int(g.plots[roots]["planted_at"]) + int(g.crops["potatoes"]["grow_seconds"]) \
 		+ g.field.window_of(g.plots[roots], g.crops["potatoes"])
 	_eq(g.field.withers_at(roots), end, "potatoes don't mind the rain")
 	var risk := g.field.at_risk()
-	_check(int(risk.get("count", 0)) >= 1 and int(risk.get("at", 0)) == wet + grace,
+	_check(int(risk.get("count", 0)) >= 1 and int(risk.get("at", 0)) == hastened,
 		"the forecast warns of the berries before the rain spoils them")
 	# The showcase's clock tries snow: ripe berries (frost-proof) stay, a ripe flower withers at once.
 	var bloom := free[0]
