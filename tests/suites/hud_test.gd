@@ -3,6 +3,7 @@ extends TestSuite
 ## scripts/hud/ and are only built when opened, so a broken one would otherwise show only to a player).
 
 const SETTLE_FRAMES := 60   # frames a sweep waits at most for a panel to stop moving
+const ADS_SCRIPT := "res://scripts/systems/rewarded_ads.gd"   # (Android only: read, never run, here)
 const PHONE_LEAST := 28   # a dense phone's smallest text (UiTheme: 14 dp at 480 dpi on a 1080-pixel-high screen)
 const SCREENS := [   # the shapes the panels are held to: a name, the screen's pixels (held sideways), its dpi
 	["small phone 20:9", Vector2i(1600, 720), 270], ["phone 16:9", Vector2i(1920, 1080), 440],
@@ -1502,7 +1503,7 @@ func test_671_settings_offer_the_ad_privacy_choices_where_the_law_asks() -> void
 	_check(card.find_child("PrivacyChoices", true, false) != null, "Privacy choices where the law asks")
 	card.free()
 	AdOffers.privacy_needed = was
-	_check(load("res://scripts/systems/rewarded_ads.gd").get_script_constant_map()["TEST_UNITS"]["android_unit"] \
+	_check(load(ADS_SCRIPT).get_script_constant_map()["TEST_UNITS"]["android_unit"] \
 		.begins_with("ca-app-pub-3940256099942544/"), "a debug build plays only Google's test ads")
 	hud.queue_free()
 	await get_tree().process_frame
@@ -2122,3 +2123,13 @@ func test_781_a_goods_name_fits_its_tile_whole_at_a_phones_text_size() -> void:
 		_check(caption.text == Game.name_of(id) or caption.text.contains("…"), "whole, or cut with …: %s" % caption.text)
 		tile.free()
 	UiTheme.rescale()
+
+
+func test_782_ads_never_hang_on_a_silent_consent_step() -> void:
+	var ads: GDScript = load(ADS_SCRIPT)
+	var limit := float(ads.get_script_constant_map()["CONSENT_SECONDS"])
+	_check(limit > 0.0 and limit <= 30.0, "the consent step has a time limit (%.0f s)" % limit)
+	var src := ads.source_code
+	_check(src.contains("ConsentStatus.NOT_REQUIRED") and src.contains("ConsentStatus.OBTAINED"),
+		"past it, ads go on only where consent allows them")
+	_eq(src.count("\t_start()"), 1, "ads are started in one place (_go: once, whichever answer comes first)")

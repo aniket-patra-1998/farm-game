@@ -7,6 +7,9 @@ extends Node
 ## Android only (AdOffers.begin_ads): its plugin classes make stand-in nodes wherever they are first loaded.
 
 const RETRY_SECONDS := 60.0
+## How long the consent step may take before ads go on without its answer (Google's form once never answered
+## on the emulator, neither the form nor an error, and ads never started at all: 6 Dec).
+const CONSENT_SECONDS := 20.0
 const CHECK_FLAG := "user://ad_check"
 const FRESH_MS := 55 * 60 * 1000   # a loaded ad is dropped and loaded again after this (Google: they expire in an hour)
 ## Google's own test units (developers.google.com/admob/android/test-ads): what a debug build always plays, so no
@@ -22,6 +25,7 @@ var _loading := false
 var _loading_short := false
 var _on_reward := Callable()
 var _ads_ready := false   # AdMob said it is ready (MobileAds.initialize's listener)
+var _started := false     # ads were started (once: by the consent step's answer, or its time limit)
 var _retry: Timer
 ## The emulator's ad check (tools/ad_check.sh; a debug build with user://ad_check): the EU consent form, then
 ## each format played once, each step written to the log as "ADCHECK ...".
@@ -87,6 +91,15 @@ func ask_consent() -> void:
 		info.reset()
 		asking.consent_debug_settings = ConsentDebugSettings.new()
 		asking.consent_debug_settings.debug_geography = DebugGeography.Values.EEA
+	get_tree().create_timer(CONSENT_SECONDS).timeout.connect(func() -> void:
+		if _started:
+			return
+		_note("consent never answered: status %d" % info.get_consent_status())   # not-ui (the ad check's log)
+		var st := info.get_consent_status()
+		if st == info.ConsentStatus.NOT_REQUIRED or st == info.ConsentStatus.OBTAINED:
+			_go()   # (allowed without the form: Google's own rule for when ads may be asked for)
+		else:
+			_note("no ads: consent required and not given"))   # not-ui (the ad check's log)
 	info.update(asking, func() -> void:
 		var status := "consent status %d form %s"   # not-ui (the ad check's log)
 		_note(status % [info.get_consent_status(), info.get_is_consent_form_available()])
@@ -97,15 +110,23 @@ func ask_consent() -> void:
 					_note("consent form shown")   # not-ui (the ad check's log)
 					form.show(func(_e: FormError) -> void:
 						_note("consent given, privacy choices required %s" % privacy_required())   # not-ui (the ad check's log)
-						_start()),
+						_go()),
 				func(e: FormError) -> void:
 					_note("consent form failed to load %d %s" % [e.error_code, e.message])   # not-ui (the ad check's log)
-					_start())
+					_go())
 		else:
-			_start(),
+			_go(),
 		func(e: FormError) -> void:
 			_note("consent update failed %d %s" % [e.error_code, e.message])   # not-ui (the ad check's log)
-			_start())
+			_go())
+
+
+## Ads start once, whichever comes first: the consent step's answer, or its time limit where consent allows.
+func _go() -> void:
+	if _started:
+		return
+	_started = true
+	_start()
 
 
 func _start() -> void:

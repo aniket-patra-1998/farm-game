@@ -5,6 +5,13 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Ads never hang on a silent consent step (7 Dec, branch consent-timeout)
+- The emulator ad check on 6 Dec's build (run 47685943566): no more "Can't open" painted files; UMP says the EU form
+  is required and available, then load_consent_form never answered at all (no form, no error), and ads waited
+  for it for ever. Now `CONSENT_SECONDS` (20): past it, ads start only if consent is NOT_REQUIRED or OBTAINED
+  (Google's rule for asking ads), else none; every path starts ads through `_go` (once). Whether the form itself
+  shows needs the owner's AdMob app with a consent message (Privacy & messaging).
+
 ## Accelerated withering (7 Dec, branch weather-wither; owner: "that's the rule I want")
 - A ripe crop (or open Single Bloom) caught in weather it can't take used to wither an hour after the weather came
   (`weather.spoil_grace_seconds`). Now it keeps `weather.spoil_share` (0.5) of the ripe time it had left
