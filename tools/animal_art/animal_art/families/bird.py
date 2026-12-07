@@ -240,7 +240,7 @@ def bird_t(b):
         hard.append((sphere((0, hy - hh * 0.95, hz + hl * 0.35), (0.15, 0.28, 0.15), None, 6), acc))
     if b.get("dress"):   # (royal dress: dress.py)
         at = dict(shapes=list(s), yb=yb, rx=rx, ry=ry, rz=rz, hy=hy, hz=hz, hw=hw, hh=hh, hl=hl, ankle=ll * 0.35, leg_r=0.1 * fk,
-                  legs=[(sx * lx, zl) for sx in (-1, 1)], neck=tuple(nb + (nt - nb) * 0.5), neck_r=(nr1 + nr2) * 0.5 + 0.12, neck_dir=tuple(nt - nb), mantle_back=0.75)
+                  legs=[(sx * lx, zl) for sx in (-1, 1)], neck=tuple(nb + (nt - nb) * 0.5), neck_r=(nr1 + nr2) * 0.5 + 0.12, neck_dir=tuple(nt - nb), mantle_front=0.55, mantle_back=0.75, cape=0.45)
         s += apply_dress(b["dress"], at)
         if b["dress"].startswith("royal"):
             hard += regalia(at)

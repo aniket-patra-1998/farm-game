@@ -218,11 +218,15 @@ def mantle(at, outfit="crimson"):
     body round to its widest, then falls straight down each side to a hem near the ground, flaring a little and
     gathering into soft folds as it falls; the hem and the front edge are ermine, a gold line runs above the hem."""
     body = at["shapes"]; yb, rx, ry, rz = at["yb"], at["rx"], at["ry"], at["rz"]
-    low = max(HEM_LOWEST, yb - ry * 1.9)
+    # A bird wears it as a short cape over the back and the folded wings (owner, 7 Dec: down to the ground on a
+    # round hen it looked weird): its hem stops just below the wings, clear of the legs
+    low = yb - ry * at["cape"] if at.get("cape") else max(HEM_LOWEST, yb - ry * 1.9)
     o = OUTFITS[outfit]
     NZ, NA, ND = 22, 10, 9   # along the body; round the back to the widest (each side); the fall to the hem
     lift = 0.045             # the cloth's distance off the skin
-    zs = np.linspace(rz * 0.42, -rz * at.get("mantle_back", 1.02), NZ)   # (a hen's ends before her tail)
+    # From the shoulders, where the neck rises, to the rump, no further (owner, 7 Dec: it left a gap in front and ran
+    # on past the back)
+    zs = np.linspace(rz * at.get("mantle_front", 0.78), -rz * at.get("mantle_back", 0.9), NZ)
     rows = []
     for z in zs:
         origin = np.array([0.0, yb + ry * 0.05, z])
