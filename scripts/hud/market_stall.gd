@@ -373,7 +373,10 @@ func _tile(p: String, title: String, picture: String, at: Vector2) -> Control:
 	var words_h := f.get_height(UiTheme.font(UiTheme.TITLE)) + f.get_height(UiTheme.font(UiTheme.BODY))
 	col.add_child(_stage(picture, clampf(at.y - words_h - 3.0 * CARD_GAP, at.y * 0.3, minf(at.x, at.y) * 0.56),
 		false))
-	col.add_child(_words(title, UiTheme.TITLE, BookPanel.INK))
+	var head := _words(title, UiTheme.TITLE, BookPanel.INK)   # (smaller until it fits its card: "Decorat…" on a phone)
+	head.add_theme_font_size_override("font_size", CardFace.fitted_px(f, title, at.x - 2.0 * CARD_GAP,
+		head.get_theme_font_size("font_size")))
+	col.add_child(head)
 	if p != GEMS:
 		var ids := ids_of(p)
 		var can := ids.filter(func(id: String) -> bool: return bool(_face(id).get("buyable", false))).size()
