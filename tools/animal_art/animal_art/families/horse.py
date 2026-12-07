@@ -2,7 +2,7 @@
 import numpy as np
 import math
 from ..geometry import hx
-from ..dress import apply as apply_dress
+from ..dress import apply as apply_dress, regalia
 from ..shapes import C, E, both
 
 
@@ -127,6 +127,12 @@ def horse(b):
     opt = dict(eye_k=1.55 * b.get("eye", 1.0))
     if b["blaze"]:
         opt["blaze"] = tuple(white)
+    hard = []
     if b.get("dress"):   # (royal dress: dress.py)
-        s += apply_dress(b["dress"], dict(yb=yb, rx=rx, ry=ry, rz=rz, hy=hy, hz=hz, hw=skw, hh=skh, hl=skl))
-    return s, [], opt
+        at = dict(yb=yb, rx=rx, ry=ry, rz=rz, hy=hy, hz=hz, hw=skw, hh=skh, hl=skl, ankle=0.34, leg_r=lr * 0.9,
+                  legs=[(sx * lx, z) for sx in (-1, 1) for z in (lz, -lz - 0.04)],
+                  neck=tuple(nb + (nt - nb) * 0.3), neck_r=b["neck"] * 1.3 if "neck" in b else 0.45)
+        s += apply_dress(b["dress"], at)
+        if b["dress"].startswith("royal"):
+            hard += regalia(at)
+    return s, hard, opt

@@ -7,7 +7,7 @@ import math
 
 import numpy as np
 
-from .geometry import hx
+from .geometry import cone, hx, sphere, tube
 from .shapes import C, E, both
 
 GOLD = hx("f2c230")
@@ -126,13 +126,6 @@ def royal(at, outfit="crimson"):
                    k=FOLD, part="cloth"))
     # (no ermine tippet over the shoulders: as a lump of its own it read as a blob at the neck, owner 7 Dec; the
     # mantle's own front edges carry the ermine there)
-    r = hw * 0.95
-    top = np.array([0.0, hy + hh * 0.92, hz - hl * 0.1])
-    s.append(E(top + (0, r * 0.55, 0), (r * 0.86, r * 0.62, r * 0.86), robe, k=WORN))        # the velvet cap
-    s += crown(top, r)
-    for i, a in enumerate((-0.6, 0.0, 0.6)):   # jewels round the band's front
-        s.append(E((math.sin(a) * r * 1.0, top[1] + r * 0.22, top[2] + math.cos(a) * r * 1.0),
-                   (r * 0.15, r * 0.17, r * 0.08), RUBY if i != 1 else hx("3a7ad0"), k=WORN))
     return s
 
 
@@ -154,3 +147,53 @@ def apply(kind, at):
     if kind == "steed":
         return steed(at)
     return []
+
+
+def ring(c, R, r, n=18, k=6):
+    """A level ring (a band round a leg, a crown's band): a torus lying flat, its middle at `c`."""
+    vs, ts = [], []
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        for j in range(k):
+            bb = 2 * math.pi * j / k
+            rr = R + r * math.cos(bb)
+            vs.append([c[0] + rr * math.cos(a), c[1] + r * math.sin(bb), c[2] + rr * math.sin(a)])
+    for i in range(n):
+        for j in range(k):
+            a0, a1 = i * k + j, i * k + (j + 1) % k
+            b0, b1 = ((i + 1) % n) * k + j, ((i + 1) % n) * k + (j + 1) % k
+            ts += [[a0, a1, b0], [a1, b1, b0]]
+    return np.array(vs, float), np.array(ts)
+
+
+def regalia(at):
+    """The hard pieces of the royal outfit (metal and stitched cuffs, crisp, not melted into the animal), the same on
+    every royal animal: a gold crown with a velvet cap, pearls and jewels; a gold collar round the neck with a
+    medallion; and on every leg a crimson velvet cuff, ermine at its top and a gold band at its foot."""
+    hy, hz, hw, hh, hl = at["hy"], at["hz"], at["hw"], at["hh"], at["hl"]
+    hard = []
+    r = hw * 0.9
+    top = np.array([0.0, hy + hh * 0.9, hz - hl * 0.1])
+    hard.append((sphere(top + (0, r * 0.45, 0), (r * 0.82, r * 0.55, r * 0.82), None, 10), VELVET_RED))   # the cap
+    hard.append((ring(top + (0, r * 0.12, 0), r, r * 0.16), GOLD))
+    hard.append((ring(top + (0, r * 0.38, 0), r * 0.96, r * 0.1), GOLD_DARK))
+    for i in range(5):
+        a = 2 * math.pi * i / 5 + math.pi / 2
+        base = top + np.array([math.cos(a) * r, r * 0.3, math.sin(a) * r])
+        tip = base + (0, r * 0.75, 0)
+        hard.append((cone(base, tip, r * 0.2, 8), GOLD))
+        hard.append((sphere(tip, (r * 0.15,) * 3, None, 6), (0.97, 0.95, 0.9)))   # a pearl
+    for i, a in enumerate((-0.55, 0.0, 0.55)):
+        hard.append((sphere(top + (math.sin(a) * r * 1.12, r * 0.14, math.cos(a) * r * 1.12), (r * 0.14, r * 0.16, r * 0.08),
+                            None, 6), RUBY if i != 1 else hx("3a7ad0")))
+    nb, nr = np.array(at["neck"], float), at["neck_r"]
+    hard.append((ring(nb, nr * 1.08, nr * 0.14), GOLD))   # the collar
+    pend = nb + np.array([0.0, -nr * 0.45, nr * 1.05])
+    hard.append((sphere(pend, (nr * 0.34, nr * 0.34, nr * 0.1), None, 10), GOLD))
+    hard.append((sphere(pend + (0, 0, nr * 0.08), (nr * 0.16, nr * 0.16, nr * 0.06), None, 8), RUBY))
+    for x, z in at["legs"]:   # a velvet cuff on every leg, ermine round its top, gold round its foot
+        y0, lr = at["ankle"], at["leg_r"]
+        hard.append((tube((x, y0, z), (x, y0 + lr * 2.2, z), lr * 1.28, lr * 1.38, 10), VELVET_RED))
+        hard.append((ring((x, y0 + lr * 2.2, z), lr * 1.4, lr * 0.32), (0.98, 0.97, 0.94)))
+        hard.append((ring((x, y0, z), lr * 1.3, lr * 0.22), GOLD))
+    return hard
