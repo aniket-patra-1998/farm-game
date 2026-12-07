@@ -21,7 +21,7 @@ WORN = 0.02   # how thinly a piece melts into the animal: worn, not grown
 
 def _ermine(P):
     """White fur with the small black tail-tips of ermine."""
-    spot = (np.sin(P[:, 0] * 41.0) * np.sin(P[:, 2] * 37.0 + P[:, 1] * 23.0)) > 0.93
+    spot = (np.sin(P[:, 0] * 13.0 + P[:, 1] * 4.0) * np.sin(P[:, 2] * 12.0 + P[:, 1] * 9.0)) > 0.78   # (big enough to read)
     return np.where(spot[:, None], np.array([0.12, 0.11, 0.1])[None, :], np.array([0.98, 0.97, 0.94])[None, :])
 
 
@@ -34,7 +34,7 @@ def crown(top, r, points=5, jewel=RUBY):
         base = top + np.array([math.cos(a) * r * 0.82, r * 0.35, math.sin(a) * r * 0.82])
         tip = base + np.array([0, r * 0.95, 0])
         s.append(C(base, tip, r * 0.24, r * 0.08, GOLD, k=WORN))
-        s.append(E(tip, (r * 0.16,) * 3, GOLD_DARK, k=WORN))
+        s.append(E(tip, (r * 0.17,) * 3, (0.97, 0.95, 0.9), k=WORN))   # a pearl
     s.append(E(top + (0, r * 0.2, r * 0.98), (r * 0.18, r * 0.2, r * 0.1), jewel, k=WORN))
     return s
 
@@ -80,8 +80,51 @@ def knight(at):
     return s
 
 
+OUTFITS = {   # the royal outfit's options (one is picked; every royal animal then wears it alike)
+    "crimson": dict(robe="a8243a", trim="ermine", chain=False),
+    "sapphire": dict(robe="2a4aa8", trim="gold", chain=False, flecks=True),
+    "amethyst": dict(robe="5a2f8a", trim="gold", chain=True),
+}
+
+
+def royal(at, outfit="crimson"):
+    """The royal outfit every animal of the castle wears alike (owner, 7 Dec: "the animals in this theme have to
+    have the same clothes"), designed as a king's coronation dress: a long velvet mantle hung from the shoulders,
+    open at the chest, falling down both flanks almost to the ground and trailing past the tail, bordered all round
+    in wide ermine; a gold clasp at the throat; and a tall crown, a velvet cap inside its band of jewels, its points
+    tipped with pearls."""
+    o = OUTFITS[outfit]
+    yb, rx, ry, rz = at["yb"], at["rx"], at["ry"], at["rz"]
+    hy, hz, hw, hh, hl = at["hy"], at["hz"], at["hw"], at["hh"], at["hl"]
+    robe = np.array(hx(o["robe"])); gold = np.array(GOLD)
+    low = yb - ry * 1.25    # the mantle's hem, near the ground
+    def trim(P):
+        return _ermine(P) if o["trim"] == "ermine" else np.repeat(gold[None, :], len(P), 0)
+    def velvet(P):
+        border = (P[:, 1] < low + ry * 0.32) | (P[:, 2] > rz * 0.38)   # the hem and the front edges
+        inner = (P[:, 1] < low + ry * 0.42) & ~border                    # a gold line inside the ermine
+        out = np.where(inner[:, None], gold[None, :], robe[None, :])
+        return np.where(border[:, None], trim(P), out)
+    s = [E((0, yb - ry * 0.12, -rz * 0.32), (rx * 1.3, ry * 1.25, rz * 1.12), velvet, k=WORN)]
+    s.append(E((0, yb + ry * 0.7, rz * 0.32), (rx * 1.2, ry * 0.36, rz * 0.4), trim, k=WORN))   # the ermine tippet
+    s.append(E((0, yb + ry * 0.55, rz * 0.78), (rx * 0.2, rx * 0.2, 0.08), GOLD, k=WORN))      # the clasp
+    s.append(E((0, yb + ry * 0.55, rz * 0.84), (rx * 0.09, rx * 0.09, 0.05), RUBY, k=WORN))
+    r = hw * 0.95
+    top = np.array([0.0, hy + hh * 0.92, hz - hl * 0.1])
+    s.append(E(top + (0, r * 0.55, 0), (r * 0.86, r * 0.62, r * 0.86), robe, k=WORN))        # the velvet cap
+    s += crown(top, r)
+    for i, a in enumerate((-0.6, 0.0, 0.6)):   # jewels round the band's front
+        s.append(E((math.sin(a) * r * 1.0, top[1] + r * 0.22, top[2] + math.cos(a) * r * 1.0),
+                   (r * 0.15, r * 0.17, r * 0.08), RUBY if i != 1 else hx("3a7ad0"), k=WORN))
+    return s
+
+
 def apply(kind, at):
     """The royal pieces of `kind` (king, queen, knight, steed) for an animal measured `at`."""
+    if kind == "royal":
+        return royal(at)
+    if kind.startswith("royal:"):   # ("royal:sapphire": one of the outfit's options)
+        return royal(at, kind.split(":")[1])
     if kind == "king":
         return crown((0, at["hy"] + at["hh"] * 0.95, at["hz"] - at["hl"] * 0.05), at["hw"] * 0.85) \
             + robe(at["yb"], at["rx"], at["ry"], at["rz"], VELVET_RED)

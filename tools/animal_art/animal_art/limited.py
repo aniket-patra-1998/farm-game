@@ -23,7 +23,11 @@ COWS = {
     "rainbow cow": dict(_COW, coat="f7a8b8", coat2="fff6e0", muzzle_col="fff6e0", paint=dict(kind="rainbow", hues=PASTEL)),
 }
 HORSES = {
-    "royal horse": dict(_HORSES["white stallion"], coat="f8f4ea", points="f2c230", dark_legs=False, mane=1.3, tail=1.35, dress="steed"),
+    "royal horse": dict(_HORSES["white stallion"], mane=1.3, tail=1.35, dress="royal"),
+    "royal bay horse": dict(_HORSES["horse"], mane=1.3, tail=1.35, dress="royal"),
+    "crimson horse": dict(_HORSES["white stallion"], mane=1.3, tail=1.35, dress="royal:crimson"),
+    "sapphire horse": dict(_HORSES["white stallion"], mane=1.3, tail=1.35, dress="royal:sapphire"),
+    "amethyst horse": dict(_HORSES["white stallion"], mane=1.3, tail=1.35, dress="royal:amethyst"),
     "candy horse": dict(_HORSES["white stallion"], coat="f7b5d0", points="6ac8f0"),
     "zebra horse": dict(_HORSES["horse"], coat="f6f2ea", points="2b2624", dark_legs=False, paint=dict(kind="stripes", c2="2b2624")),
     "galaxy horse": dict(_HORSES["horse"], coat="2a2a6e", points="c9a8ff", dark_legs=False, mane=1.2, tail=1.3, paint=dict(STARS, seed=2)),
@@ -31,7 +35,10 @@ HORSES = {
     "feather horse": dict(_HORSES["draft horse"], coat="2b2624", points="f6f2ea", mane=1.5, tail=1.45),
 }
 PIGS = {
-    "royal pig": dict(_PIGS["pink pig"], dress="king"),
+    "royal pig": dict(_PIGS["pink pig"], dress="royal"),
+    "crimson pig": dict(_PIGS["pink pig"], dress="royal:crimson"),
+    "sapphire pig": dict(_PIGS["pink pig"], dress="royal:sapphire"),
+    "amethyst pig": dict(_PIGS["pink pig"], dress="royal:amethyst"),
     "blueberry pig": dict(_PIGS["pink pig"], coat="8f9be8", coat2="6a74c8", paint=dict(kind="dots", c2="4a54a8", seed=3)),
     "bumblebee pig": dict(_PIGS["pink pig"], coat="f8d030", coat2="d9a520", paint=dict(kind="stripes", c2="2b2624", f=7.0)),
     "woolly pig": dict(_PIGS["pink pig"], coat="efe2c8", coat2="d9c4a0", ears="up", tufts=1),
@@ -46,7 +53,7 @@ SHEEP = {
     "golden ram": dict(_SHEEP["ram"], coat="f2c230", face="3a2a20", legs_col="3a2a20", paint=dict(kind="dip", c2="e0a01c")),
 }
 GOATS = {
-    "royal goat": dict(_GOATS["goat"], coat="8a6a4a", coat2="5a4030", dress="knight"),
+    "royal goat": dict(_GOATS["goat"], dress="royal"),
     "angora goat": dict(_GOATS["billy goat"], horns=0.9, beard=0.7, ears="droop", coat="f8f4ea", coat2="e6dcc8", tufts=1),
     "lavender goat": dict(_GOATS["goat"], coat="c0a8e8", coat2="6a4aa8"),
     "dalmatian goat": dict(_GOATS["goat"], coat="f6f2ea", coat2="3a2f27", paint=dict(kind="dots", c2="3a2f27", seed=4)),
@@ -61,7 +68,7 @@ CAMELIDS = {
     "cocoa llama": dict(_CAMELIDS["brown llama"], coat="4a2e20", coat2="f3d9a8", paint=dict(kind="dots", c2="e0a860", seed=6)),
 }
 CHICKENS = {
-    "royal chicken": dict(_BIRDS["chicken"], coat="f8f4ea", dress="queen"),
+    "royal chicken": dict(_BIRDS["chicken"], dress="royal"),
     "silkie chicken": dict(_BIRDS["chicken"], feathers=0.5, tufts=1),
     "peacock chicken": dict(_BIRDS["chicken"], coat="1f8a8a", wing="2a5ad0", tail_col="2fbf71", tail_k=1.4),
     "flame chicken": dict(_BIRDS["chicken"], coat="e0452a", wing="f08a2a", tail_col="f8d030", paint=dict(kind="dip", c2="f8c030")),
