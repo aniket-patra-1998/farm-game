@@ -2,6 +2,7 @@
 import numpy as np
 import math
 from ..geometry import cone, hx, sphere
+from ..dress import apply as apply_dress
 from ..shapes import C, E, both
 
 
@@ -89,4 +90,6 @@ def pig(b):
         for sx in (-1, 1):
             base = np.array([sx * sw * 0.78, hy - skh * 0.5, hz + skl * 0.55 + sl * 0.62])
             hard.append((cone(base, base + np.array([sx * 0.16, 0.42, 0.1]), 0.1, 8), hx("f3ecd8")))
+    if b.get("dress"):   # (royal dress: dress.py)
+        s += apply_dress(b["dress"], dict(yb=yb, rx=rx, ry=ry, rz=rz, hy=hy, hz=hz, hw=skw, hh=skh, hl=skl))
     return s, hard, dict(eye_k=1.25 * b.get("eye", 1.0))

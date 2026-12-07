@@ -2,6 +2,7 @@
 import numpy as np
 import math
 from ..geometry import hx
+from ..dress import apply as apply_dress
 from ..shapes import C, E, both
 
 
@@ -84,4 +85,6 @@ def goat_t(b):
     opt = dict(eye_k=1.35 * b.get("eye", 1.0))
     if pat == "head":
         opt["blaze"] = (0.97, 0.96, 0.93)
+    if b.get("dress"):   # (royal dress: dress.py)
+        s += apply_dress(b["dress"], dict(yb=yb, rx=rx, ry=ry, rz=rz, hy=hy, hz=hz, hw=skw, hh=skh, hl=skl))
     return s, [], opt

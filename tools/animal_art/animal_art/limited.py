@@ -23,9 +23,7 @@ COWS = {
     "rainbow cow": dict(_COW, coat="f7a8b8", coat2="fff6e0", muzzle_col="fff6e0", paint=dict(kind="rainbow", hues=PASTEL)),
 }
 HORSES = {
-    "gilt horse": dict(_HORSES["white stallion"], coat="f8f4ea", points="6a3aa8", dark_legs=False, mane=1.3, tail=1.35, paint=dict(kind="dip", c2="e0b040")),
-    "velvet horse": dict(_HORSES["horse"], coat="5a2f8a", points="f2c230", dark_legs=False, mane=1.3, tail=1.35, paint=dict(kind="stars", c2="f2c230", c3="ffe9a8", seed=2, n=26)),
-    "ermine horse": dict(_HORSES["white stallion"], coat="f8f4ea", points="6a3aa8", dark_legs=False, mane=1.3, tail=1.35, paint=dict(kind="dots", c2="2b2624", seed=5, n=18)),
+    "royal horse": dict(_HORSES["white stallion"], coat="f8f4ea", points="f2c230", dark_legs=False, mane=1.3, tail=1.35, dress="steed"),
     "candy horse": dict(_HORSES["white stallion"], coat="f7b5d0", points="6ac8f0"),
     "zebra horse": dict(_HORSES["horse"], coat="f6f2ea", points="2b2624", dark_legs=False, paint=dict(kind="stripes", c2="2b2624")),
     "galaxy horse": dict(_HORSES["horse"], coat="2a2a6e", points="c9a8ff", dark_legs=False, mane=1.2, tail=1.3, paint=dict(STARS, seed=2)),
@@ -33,9 +31,7 @@ HORSES = {
     "feather horse": dict(_HORSES["draft horse"], coat="2b2624", points="f6f2ea", mane=1.5, tail=1.45),
 }
 PIGS = {
-    "gilt pig": dict(_PIGS["pink pig"], coat="f8f2e6", coat2="ece0c8", paint=dict(kind="dip", c2="e0b040")),
-    "velvet pig": dict(_PIGS["pink pig"], coat="5a2f8a", coat2="4a2575", paint=dict(kind="stars", c2="f2c230", c3="ffe9a8", seed=3, n=20)),
-    "ermine pig": dict(_PIGS["pink pig"], coat="f8f2e6", coat2="ece0c8", paint=dict(kind="dots", c2="2b2624", seed=4, n=14)),
+    "royal pig": dict(_PIGS["pink pig"], dress="king"),
     "blueberry pig": dict(_PIGS["pink pig"], coat="8f9be8", coat2="6a74c8", paint=dict(kind="dots", c2="4a54a8", seed=3)),
     "bumblebee pig": dict(_PIGS["pink pig"], coat="f8d030", coat2="d9a520", paint=dict(kind="stripes", c2="2b2624", f=7.0)),
     "woolly pig": dict(_PIGS["pink pig"], coat="efe2c8", coat2="d9c4a0", ears="up", tufts=1),
@@ -50,9 +46,7 @@ SHEEP = {
     "golden ram": dict(_SHEEP["ram"], coat="f2c230", face="3a2a20", legs_col="3a2a20", paint=dict(kind="dip", c2="e0a01c")),
 }
 GOATS = {
-    "gilt goat": dict(_GOATS["goat"], coat="f8f4ea", coat2="ece0c8", paint=dict(kind="dip", c2="e0b040")),
-    "velvet goat": dict(_GOATS["goat"], coat="5a2f8a", coat2="4a2575", paint=dict(kind="stars", c2="f2c230", c3="ffe9a8", seed=4, n=20)),
-    "ermine goat": dict(_GOATS["goat"], coat="f8f4ea", coat2="ece0c8", paint=dict(kind="dots", c2="2b2624", seed=8, n=14)),
+    "royal goat": dict(_GOATS["goat"], coat="8a6a4a", coat2="5a4030", dress="knight"),
     "angora goat": dict(_GOATS["billy goat"], horns=0.9, beard=0.7, ears="droop", coat="f8f4ea", coat2="e6dcc8", tufts=1),
     "lavender goat": dict(_GOATS["goat"], coat="c0a8e8", coat2="6a4aa8"),
     "dalmatian goat": dict(_GOATS["goat"], coat="f6f2ea", coat2="3a2f27", paint=dict(kind="dots", c2="3a2f27", seed=4)),
@@ -67,9 +61,7 @@ CAMELIDS = {
     "cocoa llama": dict(_CAMELIDS["brown llama"], coat="4a2e20", coat2="f3d9a8", paint=dict(kind="dots", c2="e0a860", seed=6)),
 }
 CHICKENS = {
-    "gilt chicken": dict(_BIRDS["chicken"], coat="f8f4ea", wing="e0b040", tail_col="6a3aa8"),
-    "velvet chicken": dict(_BIRDS["chicken"], coat="5a2f8a", wing="4a2575", tail_col="f2c230", paint=dict(kind="stars", c2="f2c230", c3="ffe9a8", seed=7, n=18)),
-    "ermine chicken": dict(_BIRDS["chicken"], coat="f8f4ea", wing="f8f4ea", tail_col="2b2624", paint=dict(kind="dots", c2="2b2624", seed=6, n=12)),
+    "royal chicken": dict(_BIRDS["chicken"], coat="f8f4ea", dress="queen"),
     "silkie chicken": dict(_BIRDS["chicken"], feathers=0.5, tufts=1),
     "peacock chicken": dict(_BIRDS["chicken"], coat="1f8a8a", wing="2a5ad0", tail_col="2fbf71", tail_k=1.4),
     "flame chicken": dict(_BIRDS["chicken"], coat="e0452a", wing="f08a2a", tail_col="f8d030", paint=dict(kind="dip", c2="f8c030")),
@@ -126,7 +118,8 @@ TOUCH = {
     "stars": ["galaxy cow", "galaxy horse", "galaxy alpaca", "galaxy chicken", "galaxy duck", "galaxy rabbit", "midnight turkey"],
     "rainbow": ["rainbow cow", "rainbow pig", "rainbow sheep", "rainbow llama", "rainbow duck", "rainbow goose"],
     "sunset": ["sunset goat", "sunset rabbit"],
-    "glint": ["golden pig", "golden ram", "golden goose", "royal turkey", "rubber duck"],
+    "glint": ["golden pig", "golden ram", "golden goose", "royal turkey", "rubber duck", "royal horse", "royal pig",
+              "royal chicken", "royal goat"],
     "shake": ["highland cow", "feather horse", "woolly pig", "cloud sheep", "cotton candy sheep", "angora goat", "cotton candy alpaca", "mint alpaca", "silkie chicken"],
     "embers": ["flame chicken", "autumn turkey"],
 }
