@@ -49,8 +49,11 @@ static func let_drag_through(node: Node) -> void:
 ## Gives a plain button its fingertip's reach on a phone (FingerButton): its tap lands on `touch_rect`, not only
 ## on what is drawn. Called for every node that joins the tree (FarmHud); nothing changes off a phone.
 static func fit_finger(node: Node) -> void:
-	if FINGERS.has(node.get_class()) and node.get_script() == null and UiTheme.touch() > 0.0:
-		node.set_script(FINGERS[node.get_class()])
+	if not node is BaseButton or node.get_script() != null or UiTheme.touch() <= 0.0:
+		return   # (first the cheap asks: every node of the farm passes here)
+	var kind := node.get_class()
+	if FINGERS.has(kind):
+		node.set_script(FINGERS[kind])
 
 
 ## Where a tap on `c` lands, in its own units: its rect, grown about its middle to a fingertip across on a phone.
