@@ -209,6 +209,8 @@ static func priced(b: Button, words: String, gems: int) -> Button:
 	said.visible = words != ""
 	var price := Label.new()
 	price.text = UiTheme.number(gems)
+	row.add_child(said)   # (in the button from the start: freed with it even if it never shows)
+	row.add_child(price)
 	b.add_child(row)
 	b.set_meta("price", gems)
 	var fit := func() -> void:
@@ -220,13 +222,12 @@ static func priced(b: Button, words: String, gems: int) -> Button:
 			l.add_theme_color_override("font_color", colour)
 			l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		row.add_theme_constant_override("separation", int(px * PRICE_GAP))
-		if row.get_child_count() == 0:
-			row.add_child(said)
+		if row.get_child_count() == 2:
 			var gem := UiIcon.make("gem", px * PRICE_GEM)
 			gem.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			gem.modulate.a = DISABLED_ALPHA if b.disabled else 1.0
 			row.add_child(gem)
-			row.add_child(price)
+			row.move_child(gem, 1)
 		var sb := b.get_theme_stylebox("normal")
 		b.custom_minimum_size.x = maxf(b.custom_minimum_size.x,
 			row.get_combined_minimum_size().x + sb.content_margin_left + sb.content_margin_right)
