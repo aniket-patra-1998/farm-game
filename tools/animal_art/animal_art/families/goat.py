@@ -87,9 +87,9 @@ def goat_t(b):
         opt["blaze"] = (0.97, 0.96, 0.93)
     hard = []
     if b.get("dress"):   # (royal dress: dress.py)
-        at = dict(yb=yb, rx=rx, ry=ry, rz=rz, hy=hy, hz=hz, hw=skw, hh=skh, hl=skl, ankle=0.3, leg_r=lr,
+        at = dict(shapes=list(s), yb=yb, rx=rx, ry=ry, rz=rz, hy=hy, hz=hz, hw=skw, hh=skh, hl=skl, ankle=0.3, leg_r=lr,
                   legs=[(sx * lx, z) for sx in (-1, 1) for z in (lz, -lz - 0.03)],
-                  neck=tuple(nb + (nt - nb) * 0.25), neck_r=b["neck"] * 1.2)
+                  neck=tuple(nb + (nt - nb) * 0.45), neck_r=b["neck"] * 1.32, neck_dir=tuple(nt - nb))
         s += apply_dress(b["dress"], at)
         if b["dress"].startswith("royal"):
             hard += regalia(at)

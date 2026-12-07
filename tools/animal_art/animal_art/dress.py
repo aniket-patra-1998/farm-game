@@ -8,7 +8,7 @@ import math
 import numpy as np
 
 from .geometry import cone, hx, sphere, tube
-from .shapes import C, E, both
+from .shapes import C, E, both, field
 
 GOLD = hx("f2c230")
 GOLD_DARK = hx("c8901c")
@@ -19,6 +19,7 @@ VELVET_RED = hx("a8243a")
 WORN = 0.02   # how thinly a piece melts into the animal: worn, not grown
 FOLD = 0.08   # how a mantle's folds melt into each other: one cloth, its folds still read
 HEM_LOWEST = 0.3   # a mantle's hem stays this far over the ground
+CLOTH_THICK = 0.025   # the mantle's two faces this far apart
 
 
 def _ermine(P):
@@ -90,43 +91,8 @@ OUTFITS = {   # the royal outfit's options (one is picked; every royal animal th
 
 
 def royal(at, outfit="crimson"):
-    """The royal outfit every animal of the castle wears alike (owner, 7 Dec: "the animals in this theme have to
-    have the same clothes"), designed as a king's coronation dress: a long velvet mantle hung from the shoulders,
-    open at the chest, falling down both flanks almost to the ground and trailing past the tail, bordered all round
-    in wide ermine; a gold clasp at the throat; and a tall crown, a velvet cap inside its band of jewels, its points
-    tipped with pearls."""
-    o = OUTFITS[outfit]
-    yb, rx, ry, rz = at["yb"], at["rx"], at["ry"], at["rz"]
-    hy, hz, hw, hh, hl = at["hy"], at["hz"], at["hw"], at["hh"], at["hl"]
-    robe = np.array(hx(o["robe"])); gold = np.array(GOLD)
-    low = max(HEM_LOWEST, yb - ry * 1.9)   # the hem: near the ground (a horse's long legs show below it)
-    band = (yb - low) * 0.2
-    def trim(P):
-        return _ermine(P) if o["trim"] == "ermine" else np.repeat(gold[None, :], len(P), 0)
-    def velvet(P):
-        hem = P[:, 1] < low + band
-        line = (P[:, 1] < low + band * 1.35) & ~hem   # a gold line above the ermine hem
-        out = np.where(line[:, None], gold[None, :], robe[None, :])
-        return np.where(hem[:, None], trim(P), out)
-    # The mantle hangs like cloth (owner, 7 Dec: "it should flow down the body"): over the back, then down each
-    # side as a row of soft folds from the back line to the hem, flaring a little as they fall, the front fold
-    # bordered in ermine; and a short train falling behind the tail.
-    s = [E((0, yb + ry * 0.62, -rz * 0.22), (rx * 1.0, ry * 0.7, rz * 1.0), velvet, k=FOLD, part="cloth")]
-    folds = 7
-    for side in (-1, 1):
-        for i in range(folds):
-            f = i / (folds - 1)
-            z = rz * 0.5 - f * rz * 1.45
-            top = np.array([side * rx * 0.72, yb + ry * 0.8, z])
-            hem = np.array([side * rx * (1.2 + 0.1 * (i % 2)), low, z - rz * 0.1])   # (flaring as it falls)
-            s.append(C(top, hem, rx * 0.2, rx * (0.27 + 0.05 * (i % 2)), trim if i == 0 else velvet, k=FOLD,
-                       part="cloth"))
-    for x in (-0.45, 0.0, 0.45):   # the train
-        s.append(C((x * rx, yb + ry * 0.45, -rz * 0.92), (x * rx * 1.3, low, -rz * 1.35), rx * 0.22, rx * 0.3, velvet,
-                   k=FOLD, part="cloth"))
-    # (no ermine tippet over the shoulders: as a lump of its own it read as a blob at the neck, owner 7 Dec; the
-    # mantle's own front edges carry the ermine there)
-    return s
+    """The royal outfit is all worn pieces (regalia): nothing soft melts into the animal any more."""
+    return []
 
 
 def apply(kind, at):
@@ -166,6 +132,25 @@ def ring(c, R, r, n=18, k=6):
     return np.array(vs, float), np.array(ts)
 
 
+def ring_around(c, d, R, r, n=18, k=6):
+    """A ring round an axis `d` (a collar round a neck that leans), its middle at `c`."""
+    d = np.array(d, float); d /= np.linalg.norm(d)
+    u = np.cross(d, [0.0, 1.0, 0.0] if abs(d[1]) < 0.9 else [1.0, 0.0, 0.0]); u /= np.linalg.norm(u); w = np.cross(d, u)
+    vs, ts = [], []
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        out = math.cos(a) * u + math.sin(a) * w
+        for j in range(k):
+            bb = 2 * math.pi * j / k
+            vs.append(np.array(c, float) + (R + r * math.cos(bb)) * out + r * math.sin(bb) * d)
+    for i in range(n):
+        for j in range(k):
+            a0, a1 = i * k + j, i * k + (j + 1) % k
+            b0, b1 = ((i + 1) % n) * k + j, ((i + 1) % n) * k + (j + 1) % k
+            ts += [[a0, a1, b0], [a1, b1, b0]]
+    return np.array(vs), np.array(ts)
+
+
 def regalia(at):
     """The hard pieces of the royal outfit (metal and stitched cuffs, crisp, not melted into the animal), the same on
     every royal animal: a gold crown with a velvet cap, pearls and jewels; a gold collar round the neck with a
@@ -186,14 +171,109 @@ def regalia(at):
     for i, a in enumerate((-0.55, 0.0, 0.55)):
         hard.append((sphere(top + (math.sin(a) * r * 1.12, r * 0.14, math.cos(a) * r * 1.12), (r * 0.14, r * 0.16, r * 0.08),
                             None, 6), RUBY if i != 1 else hx("3a7ad0")))
-    nb, nr = np.array(at["neck"], float), at["neck_r"]
-    hard.append((ring(nb, nr * 1.08, nr * 0.14), GOLD))   # the collar
-    pend = nb + np.array([0.0, -nr * 0.45, nr * 1.05])
-    hard.append((sphere(pend, (nr * 0.34, nr * 0.34, nr * 0.1), None, 10), GOLD))
-    hard.append((sphere(pend + (0, 0, nr * 0.08), (nr * 0.16, nr * 0.16, nr * 0.06), None, 8), RUBY))
+    # The collar sits round the neck square to it (round the head's back where a pig has no neck), clear of the
+    # fur, its medallion hanging at its lowest, most forward point (owner, 7 Dec: the necklace hid on some animals)
+    nb, nr, d = np.array(at["neck"], float), at["neck_r"], np.array(at["neck_dir"], float)
+    d /= np.linalg.norm(d)
+    hard.append((ring_around(nb, d, nr, nr * 0.13), GOLD))
+    down = np.array([0.0, -1.0, 0.0]) - d * (-d[1]); down /= np.linalg.norm(down)
+    pend = nb + down * nr * 1.08 + d * nr * 0.12
+    hard.append((sphere(pend, (nr * 0.3, nr * 0.3, nr * 0.3), None, 10), GOLD))
+    hard.append((sphere(pend + down * nr * 0.06 + d * nr * 0.22, (nr * 0.15, nr * 0.15, nr * 0.15), None, 8), RUBY))
+    hard += mantle(at)
     for x, z in at["legs"]:   # a velvet cuff on every leg, ermine round its top, gold round its foot
         y0, lr = at["ankle"], at["leg_r"]
         hard.append((tube((x, y0, z), (x, y0 + lr * 2.2, z), lr * 1.28, lr * 1.38, 10), VELVET_RED))
         hard.append((ring((x, y0 + lr * 2.2, z), lr * 1.4, lr * 0.32), (0.98, 0.97, 0.94)))
         hard.append((ring((x, y0, z), lr * 1.3, lr * 0.22), GOLD))
     return hard
+
+
+def _surface(body, origin, way, reach):
+    """Where a ray from `origin` going `way` leaves the animal's skin (the field of its own shapes)."""
+    lo, hi = 0.0, reach
+    for _ in range(22):   # (bisect the field's crossing; the origin is inside, `reach` is outside)
+        mid = (lo + hi) / 2
+        if field((origin + way * mid)[None, :], body)[0] < 0:
+            lo = mid
+        else:
+            hi = mid
+    return origin + way * hi
+
+
+def _grid(P, rows, cols, keep):
+    """Triangles of a rows x cols grid of points `P` (row-major), only the cells `keep(r, c)` says, both faces."""
+    T = []
+    for r in range(rows - 1):
+        for c in range(cols - 1):
+            if keep(r, c):
+                a, b, d, e = r * cols + c, r * cols + c + 1, (r + 1) * cols + c, (r + 1) * cols + c + 1
+                T += [[a, d, b], [b, d, e]]
+    return np.array(T) if T else np.zeros((0, 3), int)
+
+
+def mantle(at, outfit="crimson"):
+    """The royal mantle as cloth draped over the animal (owner, 7 Dec: "it looks as if the dress is not draped on the
+    animals, it is just drawn"): across the body from the shoulders to the rump, it lies on the back, follows the
+    body round to its widest, then falls straight down each side to a hem near the ground, flaring a little and
+    gathering into soft folds as it falls; the hem and the front edge are ermine, a gold line runs above the hem."""
+    body = at["shapes"]; yb, rx, ry, rz = at["yb"], at["rx"], at["ry"], at["rz"]
+    low = max(HEM_LOWEST, yb - ry * 1.9)
+    o = OUTFITS[outfit]
+    NZ, NA, ND = 22, 10, 9   # along the body; round the back to the widest (each side); the fall to the hem
+    lift = 0.045             # the cloth's distance off the skin
+    zs = np.linspace(rz * 0.42, -rz * 1.02, NZ)
+    rows = []
+    for z in zs:
+        origin = np.array([0.0, yb + ry * 0.05, z])
+        if field(origin[None, :], body)[0] >= 0:   # (past the rump's end: keep the last cross-section's shape)
+            origin = np.array([0.0, yb + ry * 0.05, max(z, zs[-1])])
+        side_pts = []
+        for sx in (-1, 1):
+            arc = []
+            for j in range(NA):
+                th = (math.pi / 2) * j / (NA - 1)   # 0 at the top, pi/2 level out to the side
+                way = np.array([sx * math.sin(th), math.cos(th), 0.0])
+                p = _surface(body, origin, way, rx * 3.0)
+                arc.append(p + way * lift)
+            widest = max(range(NA), key=lambda j: abs(arc[j][0]))
+            arc = arc[:widest + 1]
+            top = arc[-1]
+            fall = []
+            for j in range(1, ND + 1):
+                f = j / ND
+                y = top[1] + (low - top[1]) * f
+                fold = math.sin(z * 9.0 + sx * 0.7) * rx * 0.07 * f   # folds gather as it falls
+                x = top[0] + sx * (rx * 0.12 * f + fold)
+                fall.append(np.array([x, y, z + rz * 0.05 * f * math.sin(z * 9.0)]))
+            side_pts.append(arc + fall)
+        n = min(len(side_pts[0]), len(side_pts[1]))
+        left, right = side_pts[0][:n], side_pts[1][:n]
+        rows.append(list(reversed(left)) + right[1:])
+    cols = min(len(r) for r in rows)
+    rows = [r[:cols // 2] + r[len(r) - (cols - cols // 2):] if len(r) > cols else r for r in rows]
+    P = np.array([p for r in rows for p in r])
+    hem = max(2, cols // 9)   # the ermine hem: this many points in from each bottom edge
+    def part(r, c):
+        if c < hem or c >= cols - 1 - hem:
+            return "ermine"
+        if c < hem + 1 or c >= cols - 2 - hem:
+            return "gold"
+        if r == 0:
+            return "ermine"   # the front edge
+        return "velvet"
+    # Both faces of the cloth, the inner one a hair nearer the body: drawn on the same points the two fought over
+    # every pixel and the velvet came out speckled.
+    inward = P - np.stack([np.zeros(len(P)), np.full(len(P), yb), P[:, 2]], 1)
+    inward = -inward / np.maximum(np.linalg.norm(inward, axis=1), 1e-6)[:, None]
+    both_sides = np.vstack([P, P + inward * CLOTH_THICK])
+    out = []
+    for name, col in (("velvet", hx(o["robe"])), ("gold", GOLD), ("ermine", (0.98, 0.97, 0.94))):
+        T = _grid(P, NZ, cols, lambda r, c, name=name: part(r, c) == name)
+        if len(T):
+            out.append(((both_sides.copy(), np.vstack([T, T[:, ::-1] + len(P)])), col))
+    for r in range(1, NZ, 3):   # the ermine's black tail-tips
+        for c in list(range(0, hem, 2)) + list(range(cols - hem, cols, 2)):
+            p = P[r * cols + c]
+            out.append((sphere(p + np.array([0, 0, 0.0]), (0.035, 0.06, 0.035), None, 5), (0.12, 0.11, 0.1)))
+    return out

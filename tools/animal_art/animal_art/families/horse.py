@@ -129,9 +129,9 @@ def horse(b):
         opt["blaze"] = tuple(white)
     hard = []
     if b.get("dress"):   # (royal dress: dress.py)
-        at = dict(yb=yb, rx=rx, ry=ry, rz=rz, hy=hy, hz=hz, hw=skw, hh=skh, hl=skl, ankle=0.34, leg_r=lr * 0.9,
+        at = dict(shapes=list(s), yb=yb, rx=rx, ry=ry, rz=rz, hy=hy, hz=hz, hw=skw, hh=skh, hl=skl, ankle=0.34, leg_r=lr * 0.9,
                   legs=[(sx * lx, z) for sx in (-1, 1) for z in (lz, -lz - 0.04)],
-                  neck=tuple(nb + (nt - nb) * 0.3), neck_r=b["neck"] * 1.3 if "neck" in b else 0.45)
+                  neck=tuple(nb + (nt - nb) * 0.38), neck_r=b["neck"] * 1.38, neck_dir=tuple(nt - nb))
         s += apply_dress(b["dress"], at)
         if b["dress"].startswith("royal"):
             hard += regalia(at)
