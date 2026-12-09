@@ -243,6 +243,6 @@ def bird_t(b):
                   legs=[(sx * lx, zl) for sx in (-1, 1)], neck=tuple(nb + (nt - nb) * 0.5), neck_r=(nr1 + nr2) * 0.5 + 0.12, neck_dir=tuple(nt - nb), mantle_front=0.55, mantle_back=0.75, cape=0.45)
         s += apply_dress(b["dress"], at)
         if b["dress"].startswith("royal"):
-            hard += regalia(at)
+            hard += regalia(at, b["dress"].partition(":")[2] or "crimson")
     return s, hard, dict(mouth=False, nostril=False, eye_k=b.get("eye_k", 1.15), eye_t=0.56, eye_s=0.6, lid=b.get("lid", 0.6), wrap=True,
                          res=56 if fs > 0 else None)

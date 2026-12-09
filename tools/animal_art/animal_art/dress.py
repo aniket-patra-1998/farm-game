@@ -19,6 +19,10 @@ VELVET_RED = hx("a8243a")
 WORN = 0.02   # how thinly a piece melts into the animal: worn, not grown
 FOLD = 0.08   # how a mantle's folds melt into each other: one cloth, its folds still read
 HEM_LOWEST = 0.3   # a mantle's hem stays this far over the ground
+FOLDS = 13.0   # folds along the body: this many radians of them a unit of its length
+FOLD_DEEP = 0.15   # a fold's depth at the hem, of the body's half width
+FLARE = 0.18   # how far the cloth stands out at the hem, of the body's half width
+HEM_WAVE = 0.12   # how far the hem rises in a fold, of the body's half height
 CLOTH_THICK = 0.025   # the mantle's two faces this far apart
 
 
@@ -115,7 +119,7 @@ def apply(kind, at):
     return []
 
 
-def ring(c, R, r, n=18, k=6):
+def ring(c, R, r, n=12, k=4):
     """A level ring (a band round a leg, a crown's band): a torus lying flat, its middle at `c`."""
     vs, ts = [], []
     for i in range(n):
@@ -132,7 +136,7 @@ def ring(c, R, r, n=18, k=6):
     return np.array(vs, float), np.array(ts)
 
 
-def ring_around(c, d, R, r, n=18, k=6):
+def ring_around(c, d, R, r, n=14, k=4):
     """A ring round an axis `d` (a collar round a neck that leans), its middle at `c`."""
     d = np.array(d, float); d /= np.linalg.norm(d)
     u = np.cross(d, [0.0, 1.0, 0.0] if abs(d[1]) < 0.9 else [1.0, 0.0, 0.0]); u /= np.linalg.norm(u); w = np.cross(d, u)
@@ -151,15 +155,18 @@ def ring_around(c, d, R, r, n=18, k=6):
     return np.array(vs), np.array(ts)
 
 
-def regalia(at):
+def regalia(at, outfit="crimson"):
     """The hard pieces of the royal outfit (metal and stitched cuffs, crisp, not melted into the animal), the same on
     every royal animal: a gold crown with a velvet cap, pearls and jewels; a gold collar round the neck with a
     medallion; and on every leg a crimson velvet cuff, ermine at its top and a gold band at its foot."""
     hy, hz, hw, hh, hl = at["hy"], at["hz"], at["hw"], at["hh"], at["hl"]
     hard = []
+    o = OUTFITS[outfit]
+    velvet = hx(o["robe"])   # (the outfit's colour: its cap, mantle and cuffs alike)
+    fur = GOLD if o["trim"] == "gold" else (0.98, 0.97, 0.94)
     r = hw * 0.9
     top = np.array([0.0, hy + hh * 0.9, hz - hl * 0.1])
-    hard.append((sphere(top + (0, r * 0.45, 0), (r * 0.82, r * 0.55, r * 0.82), None, 10), VELVET_RED))   # the cap
+    hard.append((sphere(top + (0, r * 0.45, 0), (r * 0.82, r * 0.55, r * 0.82), None, 8), velvet))   # the cap
     hard.append((ring(top + (0, r * 0.12, 0), r, r * 0.16), GOLD, "gold"))
     hard.append((ring(top + (0, r * 0.38, 0), r * 0.96, r * 0.1), GOLD_DARK, "gold"))
     for i in range(5):
@@ -167,10 +174,10 @@ def regalia(at):
         base = top + np.array([math.cos(a) * r, r * 0.3, math.sin(a) * r])
         tip = base + (0, r * 0.75, 0)
         hard.append((cone(base, tip, r * 0.2, 8), GOLD, "gold"))
-        hard.append((sphere(tip, (r * 0.15,) * 3, None, 6), (0.97, 0.95, 0.9), "pearl"))
+        hard.append((sphere(tip, (r * 0.15,) * 3, None, 4), (0.97, 0.95, 0.9), "pearl"))
     for i, a in enumerate((-0.55, 0.0, 0.55)):
         hard.append((sphere(top + (math.sin(a) * r * 1.12, r * 0.14, math.cos(a) * r * 1.12), (r * 0.14, r * 0.16, r * 0.08),
-                            None, 6), RUBY if i != 1 else hx("3a7ad0"), "pearl"))
+                            None, 4), RUBY if i != 1 else hx("3a7ad0"), "pearl"))
     # The collar sits round the neck square to it (round the head's back where a pig has no neck), clear of the
     # fur, its medallion hanging at its lowest, most forward point (owner, 7 Dec: the necklace hid on some animals)
     nb, nr, d = np.array(at["neck"], float), at["neck_r"], np.array(at["neck_dir"], float)
@@ -178,13 +185,15 @@ def regalia(at):
     hard.append((ring_around(nb, d, nr, nr * 0.13), GOLD, "gold"))
     down = np.array([0.0, -1.0, 0.0]) - d * (-d[1]); down /= np.linalg.norm(down)
     pend = nb + down * nr * 1.08 + d * nr * 0.12
-    hard.append((sphere(pend, (nr * 0.3, nr * 0.3, nr * 0.3), None, 10), GOLD, "gold"))
-    hard.append((sphere(pend + down * nr * 0.06 + d * nr * 0.22, (nr * 0.15, nr * 0.15, nr * 0.15), None, 8), RUBY, "pearl"))
-    hard += mantle(at)
+    hard.append((sphere(pend, (nr * 0.3, nr * 0.3, nr * 0.3), None, 6), GOLD, "gold"))
+    hard.append((sphere(pend + down * nr * 0.06 + d * nr * 0.22, (nr * 0.15, nr * 0.15, nr * 0.15), None, 4), RUBY, "pearl"))
+    if o.get("chain"):   # a second, longer chain lying lower on the chest
+        hard.append((ring_around(nb - d * nr * 0.3, d, nr * 1.16, nr * 0.07), GOLD_DARK, "gold"))
+    hard += mantle(at, outfit)
     for x, z in at["legs"]:   # a velvet cuff on every leg, ermine round its top, gold round its foot
         y0, lr = at["ankle"], at["leg_r"]
-        hard.append((tube((x, y0, z), (x, y0 + lr * 2.2, z), lr * 1.28, lr * 1.38, 10), VELVET_RED))
-        hard.append((ring((x, y0 + lr * 2.2, z), lr * 1.4, lr * 0.32), (0.98, 0.97, 0.94)))
+        hard.append((tube((x, y0, z), (x, y0 + lr * 2.2, z), lr * 1.28, lr * 1.38, 10), velvet))
+        hard.append((ring((x, y0 + lr * 2.2, z), lr * 1.4, lr * 0.32), fur))
         hard.append((ring((x, y0, z), lr * 1.3, lr * 0.22), GOLD, "gold"))
     return hard
 
@@ -222,7 +231,7 @@ def mantle(at, outfit="crimson"):
     # round hen it looked weird): its hem stops just below the wings, clear of the legs
     low = yb - ry * at["cape"] if at.get("cape") else max(HEM_LOWEST, yb - ry * 1.9)
     o = OUTFITS[outfit]
-    NZ, NA, ND = 22, 10, 9   # along the body; round the back to the widest (each side); the fall to the hem
+    NZ, NA, ND = 18, 7, 6   # along the body; round the back to the widest (each side); the fall to the hem
     lift = 0.045             # the cloth's distance off the skin
     # From the shoulders, where the neck rises, to the rump, no further (owner, 7 Dec: it left a gap in front and ran
     # on past the back)
@@ -246,10 +255,12 @@ def mantle(at, outfit="crimson"):
             fall = []
             for j in range(1, ND + 1):
                 f = j / ND
-                y = top[1] + (low - top[1]) * f
-                fold = math.sin(z * 9.0 + sx * 0.7) * rx * 0.07 * f   # folds gather as it falls
-                x = top[0] + sx * (rx * 0.12 * f + fold)
-                fall.append(np.array([x, y, z + rz * 0.05 * f * math.sin(z * 9.0)]))
+                wave = math.sin(z * FOLDS + sx * 0.7)
+                # (the hem rises and dips with the folds: cloth hanging, not a board's straight edge)
+                y = top[1] + (low + (wave + 1.0) * ry * HEM_WAVE - top[1]) * f
+                fold = wave * rx * FOLD_DEEP * f   # folds gather as it falls
+                x = top[0] + sx * (rx * FLARE * f + fold)
+                fall.append(np.array([x, y, z + rz * 0.05 * f * math.sin(z * FOLDS)]))
             side_pts.append(arc + fall)
         n = min(len(side_pts[0]), len(side_pts[1]))
         left, right = side_pts[0][:n], side_pts[1][:n]
@@ -272,13 +283,19 @@ def mantle(at, outfit="crimson"):
     inward = -inward / np.maximum(np.linalg.norm(inward, axis=1), 1e-6)[:, None]
     both_sides = np.vstack([P, P + inward * CLOTH_THICK])
     out = []
-    for name, col in (("velvet", hx(o["robe"])), ("gold", GOLD), ("ermine", (0.98, 0.97, 0.94))):
+    gilt = o["trim"] == "gold"   # (a gold hem in the ermine's place, with no tail-tips)
+    for name, col in (("velvet", hx(o["robe"])), ("gold", GOLD), ("ermine", GOLD_DARK if gilt else (0.98, 0.97, 0.94))):
         T = _grid(P, NZ, cols, lambda r, c, name=name: part(r, c) == name)
         if len(T):
             out.append(((both_sides.copy(), np.vstack([T, T[:, ::-1] + len(P)])), col,
-                        "cloth+gold" if name == "gold" else "cloth"))
-    for r in range(1, NZ, 3):   # the ermine's black tail-tips
-        for c in list(range(0, hem, 2)) + list(range(cols - hem, cols, 2)):
-            p = P[r * cols + c]
-            out.append((sphere(p, (0.035, 0.06, 0.035), None, 5), (0.12, 0.11, 0.1), "cloth"))
+                        "cloth+gold" if name == "gold" or (gilt and name == "ermine") else "cloth"))
+    for r in range(1, NZ, 2) if not gilt else []:   # the ermine's black tail-tips (a few triangles each)
+        for c in (hem // 2, cols - 1 - hem // 2):
+            way = P[r * cols + c] - np.array([0.0, P[r * cols + c][1], P[r * cols + c][2]])
+            p = P[r * cols + c] + way / max(np.linalg.norm(way), 1e-6) * 0.02   # (standing just off the fur)
+            out.append((sphere(p, (0.035, 0.06, 0.035), None, 3), (0.12, 0.11, 0.1), "cloth"))
+    if o.get("flecks"):   # small gold flecks sewn over the velvet
+        for r in range(2, NZ - 1, 3):
+            for c in range(hem + 3, cols - hem - 3, 4):
+                out.append((sphere(P[r * cols + c + (r // 3) % 2], (0.03, 0.03, 0.03), None, 2), GOLD, "cloth+gold"))
     return out

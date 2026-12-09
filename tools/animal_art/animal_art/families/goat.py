@@ -92,5 +92,5 @@ def goat_t(b):
                   neck=tuple(nb + (nt - nb) * 0.45), neck_r=b["neck"] * 1.32, neck_dir=tuple(nt - nb))
         s += apply_dress(b["dress"], at)
         if b["dress"].startswith("royal"):
-            hard += regalia(at)
+            hard += regalia(at, b["dress"].partition(":")[2] or "crimson")
     return s, hard, opt

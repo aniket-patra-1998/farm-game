@@ -61,6 +61,9 @@ const WALL_GRAND := 1.32   # the raised curtain wall of the grand finish (1.0 be
 ## 3 corner towers, 4 gate and moat, 5 roofs and banners (the decoration as it was), 6 the grand finish. Until the
 ## castle is a staged project every castle is drawn at STAGE_NOW, and only a scratch tool sets another.
 const STAGE_NOW := 5
+const TURRET_FROM := 3                     # the stage the keep's turret rises at (with the corner towers)
+const HOARDING := Vector3(0.5, 0.12, 0.2)   # a wall's timber gallery: clear of each corner, out from the face, deep
+const PENNANT := Vector3(0.34, 0.2, 0.1)    # a new tower's pennant: its pole's height, the flag's length and drop
 static var stage := STAGE_NOW
 
 static func build(id: String, root: Node3D, c: Vector3, col: Color, accent: Color) -> void:
@@ -196,6 +199,8 @@ static func _castle(root: Node3D, c: Vector3) -> void:
 				_side_box(root, c, side, Vector2(at - 0.035, at + 0.035), Vector2(wall, wall + 0.06),
 					Vector2(wh - 0.1, wh - 0.01), dark)
 	_battlements(root, c, wall, wh + 0.05, 9, stone)
+	if stage <= 3:   # the wall is new: a timber gallery hangs from its top (hoarding), until the gate and moat guard it
+		_hoarding(root, c, wall, wh)
 	if stage == 2:
 		_scaffold(root, c + Vector3(wall, 0, wall), 0.5, 1.3)   # (where the first tower will rise)
 		_wall_gate(root, c, wall, dark)
@@ -213,6 +218,7 @@ static func _castle(root: Node3D, c: Vector3) -> void:
 		_corbels(root, at, 1.62 + up, 0.42, 14, dark)   # (a shadow line under the parapet: the storeys read)
 		if stage < 5:   # no roofs yet: the towers stand open-topped behind their merlons
 			_ring(root, at, top, 0.42, 8, Vector3(0.15, 0.1, 0.08), stone)
+			_flag(root, at + Vector3(0, top, 0), PENNANT.x, Vector2(PENNANT.y, PENNANT.z))   # (a pennant on each new tower)
 			var slit := ModelKit.box(root, Vector3(-0.022, 0, -0.01), Vector3(0.022, 0.3, 0.01), hollow)
 			slit.position = at + Vector3(outward.x, 0, 0) * 0.375 + Vector3(0, 0.72, 0)
 			slit.rotation.y = PI / 2.0
@@ -422,6 +428,24 @@ static func _palisade(root: Node3D, c: Vector3, wall: float) -> void:
 	_wall_gate(root, c, wall, ModelKit.paint(DOOR))
 
 
+## A timber gallery hung from the top of each wall's outer face (stages 2-3): a plank front on brackets under a
+## plank roof, set between the corners so the towers rise clear of it.
+static func _hoarding(root: Node3D, c: Vector3, wall: float, top: float) -> void:
+	var planks := ModelKit.surface(WOOD, "planks", 0.2)
+	var run := wall - HOARDING.x
+	for side in 4:
+		_side_box(root, c, side, Vector2(-run, run), Vector2(wall + 0.02, wall + HOARDING.y),
+			Vector2(top - HOARDING.z, top + 0.02), planks)
+		_side_box(root, c, side, Vector2(-run - 0.03, run + 0.03), Vector2(wall - 0.02, wall + HOARDING.y + 0.03),
+			Vector2(top + 0.16, top + 0.19), planks)
+		for k in 6:
+			var x := -run + k * 2.0 * run / 5.0
+			_side_box(root, c, side, Vector2(x - 0.02, x + 0.02), Vector2(wall, wall + HOARDING.y),
+				Vector2(top - HOARDING.z - 0.1, top - HOARDING.z), ModelKit.paint(WOOD))
+			_side_box(root, c, side, Vector2(x - 0.015, x + 0.015), Vector2(wall + HOARDING.y - 0.03, wall + HOARDING.y),
+				Vector2(top + 0.02, top + 0.16), ModelKit.paint(WOOD))
+
+
 ## A plain gate in the wall's front (before the gatehouse): an arch with its two plank doors.
 static func _wall_gate(root: Node3D, c: Vector3, wall: float, frame: Material) -> void:
 	_arch(root, c, 0, 0.0, 0.22, Vector2(0.1, 0.5), wall, frame, ModelKit.surface(DOOR, "planks", 0.2))
@@ -515,6 +539,9 @@ static func _keep(root: Node3D, c: Vector3, stone: Material, dark: Material) -> 
 				0.0, 10)
 			ModelKit.ball(root, corner + Vector3(0, 0.8, 0), 0.025, ModelKit.gold(GOLD))
 		base += 0.86
+	if stage < TURRET_FROM:   # the keep alone, its turret still to come: a banner pole on its roof
+		_flag(root, c + Vector3(0, base, 0), 0.5, Vector2(0.3, 0.16), stage >= 2)
+		return
 	ModelKit.cylinder(root, c + Vector3(0, base, 0), 0.34, 0.56, stone, -1.0, 16)
 	ModelKit.cylinder(root, c + Vector3(0, base + 0.56, 0), 0.34, 0.08, dark, 0.41, 16)
 	_ring(root, c, base + 0.64, 0.37, 8, Vector3(0.15, 0.1, 0.08), stone)
