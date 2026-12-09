@@ -151,6 +151,10 @@ for _rows, _fn, _baby, _word in ((limited.COWS, cow, _calf, "calf"), (limited.HO
             _y = _baby(_b)
             MADE[limited.baby_name(_n, _word)] = (_made(_fn, _y), _y["rel"])
             LIMITED[limited.baby_name(_n, _word)] = _y
+# The parked royal outfit (limited.ROYAL): made by name for the preview sheets and clips, never exported.
+for _k, _fn in (("horse", horse), ("pig", pig), ("goat", goat_t), ("chicken", bird_t)):
+    for _n, _b in limited.ROYAL.get(_k, {}).items():
+        MADE[_n] = (_made(_fn, _b), _b["rel"])
 # The gophers found while farming (data/finds.json; each name is its kind's id there): one template, a coat a kind.
 GOPHERS = {
     "plain gopher": dict(coat="a58660", pale="e9d6b4"),
