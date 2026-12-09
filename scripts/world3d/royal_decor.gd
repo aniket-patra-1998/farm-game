@@ -140,7 +140,8 @@ static func _banner_post(root: Node3D, c: Vector3, id: String) -> void:
 	var cloth := ModelKit.paint(CLOTH)
 	ModelKit.box(root, c + Vector3(-0.17, 0, -0.17), c + Vector3(0.17, 0.06, 0.17), ModelKit.paint(STONE.darkened(0.3)))
 	_masonry(root, c + Vector3(-0.13, 0.06, -0.13), c + Vector3(0.13, 0.2, 0.13), rng, 0.13)
-	ModelKit.box(root, c + Vector3(-0.16, 0.2, -0.16), c + Vector3(0.16, 0.25, 0.16), ModelKit.paint(MASON.lightened(0.12)))
+	ModelKit.box(root, c + Vector3(-0.16, 0.2, -0.16), c + Vector3(0.16, 0.25, 0.16),
+		ModelKit.paint(MASON.lightened(0.12)))
 	for k in 8:
 		var a := rng.randf() * TAU
 		ModelKit.ball(root, c + Vector3(cos(a) * 0.16, rng.randf_range(0.03, 0.16), sin(a) * 0.16),
@@ -200,7 +201,8 @@ static func _topiary(root: Node3D, c: Vector3, id: String) -> void:
 static func _wall(root: Node3D, c: Vector3, id: String) -> void:
 	var rng := _rng(id)
 	var cap := ModelKit.paint(MASON.lightened(0.12))
-	ModelKit.box(root, c + Vector3(-0.5, 0, -0.17), c + Vector3(0.5, 0.06, 0.17), ModelKit.paint(STONE.darkened(0.4)), false)
+	ModelKit.box(root, c + Vector3(-0.5, 0, -0.17), c + Vector3(0.5, 0.06, 0.17),
+		ModelKit.paint(STONE.darkened(0.4)), false)
 	_masonry(root, c + Vector3(-0.5, 0.06, -0.13), c + Vector3(0.5, WALL_TALL, 0.13), rng)
 	ModelKit.box(root, c + Vector3(-0.5, WALL_TALL, -0.17), c + Vector3(0.5, WALL_TALL + 0.05, 0.17), cap)
 	for k in 3:

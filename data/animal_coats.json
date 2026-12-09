@@ -3,7 +3,7 @@
  "files": {
   "boar": {
    "coat": "#8e5947",
-   "scale": 0.8628
+   "scale": 0.863
   },
   "chick": {
    "coat": "#ffe04e",
@@ -15,12 +15,12 @@
   },
   "foal": {
    "coat": "#a06432",
-   "scale": 0.4155,
+   "scale": 0.3804,
    "second": "#3c2414"
   },
   "horse": {
    "coat": "#a06432",
-   "scale": 0.4422,
+   "scale": 0.4401,
    "second": "#3c2414"
   },
   "lamb": {
@@ -29,11 +29,11 @@
   },
   "pig": {
    "coat": "#f9b3b6",
-   "scale": 0.9236
+   "scale": 0.8945
   },
   "piglet": {
    "coat": "#fdc6c8",
-   "scale": 0.8946
+   "scale": 0.8754
   },
   "ram": {
    "coat": "#e9e2d3",
@@ -49,7 +49,7 @@
   },
   "stallion": {
    "coat": "#f5f1e9",
-   "scale": 0.4303,
+   "scale": 0.4382,
    "second": "#a49c8f"
   }
  }
