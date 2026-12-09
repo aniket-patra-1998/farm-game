@@ -118,7 +118,8 @@ static func can_buy_another(o: Dictionary) -> bool:
 func _do_thing(key: String) -> void:
 	var uid := _uid
 	var grid := hud.grid
-	if key == "sell" and _sell_armed != uid:   # (a sale asks once: the button's second press sells)
+	if key == "sell" and _sell_armed != uid and not Game.buildings.sell_asks(Game.object_by_uid(uid)):
+		# (a sale asks once: the button's second press sells; one worth keeping asks "Are you sure?" in a box: SellCheck)
 		_sell_armed = uid
 		var o0 := Game.object_by_uid(uid)
 		_line.text = UiTheme.tidy(tr("BUBBLE_SELL_AGAIN") % UiTheme.number(Game.sell_value(o0)))

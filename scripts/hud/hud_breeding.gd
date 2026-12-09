@@ -45,6 +45,7 @@ const BORN_FROM := 0.4          # a newborn pops in from this size
 const BORN_TIME := 0.55         # over this long
 const BADGE := 0.34             # a coat badge on a picture, of its side
 const PLAIN_COAT := "white"     # not-ui (the coat a plain parent wears: its colour's name, COAT_WHITE)
+const FATHER_KEY := "father:"     # not-ui (GemAsk's key for a father offered for gems, before his id)
 
 var hud: FarmHud
 var _picks := {}                # "uid/stall" -> {"mother", "father", "potions"}
@@ -426,7 +427,7 @@ func _potions(name: String, p: Dictionary, key: String, both: bool, why: String)
 		var buy := UiKit.priced(hud.panel_button(""), tr("BREED_POTION_BUY") % int(pack[0]), int(pack[1]))
 		buy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		buy.disabled = Game.gems < int(pack[1])
-		buy.pressed.connect(func() -> void:
+		GemAsk.on_press(buy, func() -> void:
 			Game.breeding.buy_potions()
 			hud.refresh_panels())
 		row.add_child(buy)
@@ -530,16 +531,24 @@ func _fathers_for_sale(card: VBoxContainer, name: String, open_now: bool) -> voi
 		Game.breeding.know(str(offer["id"]))
 		ids.append(str(offer["id"]))
 		prices[str(offer["id"])] = offer
-	more.add_child(CardList.make(ids, func(id: String) -> Dictionary:
+	var fathers: Array[CardList] = []   # (the list, for its cards to show an ask: GemAsk)
+	fathers.append(CardList.make(ids, func(id: String) -> Dictionary:
 		var offer: Dictionary = prices[id]
 		var gems := offer.has("gems")
+		var asking := GemAsk.is_armed(FATHER_KEY + id)
 		return {"name": Game.breeding.name_of(id),
-			"badge": ["gem" if gems else "coin", UiTheme.number(int(offer.get("gems", offer.get("coins", 0)))), false],
+			"badge": ["gem" if gems else "coin", UiTheme.tidy(tr("GEM_CONFIRM")) if asking
+				else UiTheme.number(int(offer.get("gems", offer.get("coins", 0)))), asking],
 			"buyable": Game.gems >= int(offer["gems"]) if gems else Game.coins >= int(offer.get("coins", 0))},
-		func(id: String) -> void:
-			Game.breeding.buy_father(name, id)
-			hud.refresh_panels(),
+		func(id: String) -> void:   # (a father for gems: his card asks first, its badge saying Confirm)
+			var again := func() -> void:
+				if is_instance_valid(fathers[0]):
+					fathers[0].refresh()
+			if GemAsk.tap(FATHER_KEY + id, int(prices[id].get("gems", 0)), again, again):
+				Game.breeding.buy_father(name, id)
+				hud.refresh_panels(),
 		hud.get_viewport().get_visible_rect().size.x))
+	more.add_child(fathers[0])
 	card.add_child(more)
 
 
@@ -579,7 +588,7 @@ func _waiting(card: VBoxContainer, o: Dictionary, uid: int, k: int, s: Dictionar
 	var now := UiKit.priced(hud.panel_button(""), tr("BREED_NOW"), Game.breeding.gems_now(o, k))
 	now.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	now.disabled = Game.gems < Game.breeding.gems_now(o, k)
-	now.pressed.connect(func() -> void:
+	GemAsk.on_press(now, func() -> void:
 		Game.breeding.finish_now(uid, k)
 		hud.refresh_panels())
 	foot.add_child(now)

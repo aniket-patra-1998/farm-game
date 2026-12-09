@@ -622,7 +622,7 @@ func land_card() -> Control:
 		row.add_child(with_coins)
 		var with_gems := UiKit.priced(hud.panel_button(""), tr("EXPAND_NOW_GEMS"), int(step["gems"]))
 		with_gems.disabled = Game.gems < int(step["gems"])
-		with_gems.pressed.connect(func() -> void: Game.land.expand(true))
+		GemAsk.on_press(with_gems, func() -> void: Game.land.expand(true))
 		row.add_child(with_gems)
 	inner.add_child(row)
 	return BookPanel.card_frame(inner)
@@ -697,7 +697,7 @@ func mystery_box_card() -> Control:
 	var cost := int(Game.mystery.box_data.get("gem_cost", Balance.i("mystery.mystery_box_gem_cost")))
 	var buy := UiKit.priced(hud.panel_button(""), tr("OPEN_ONE_GEMS"), cost)
 	buy.disabled = Game.gems < cost
-	buy.pressed.connect(func() -> void:
+	GemAsk.on_press(buy, func() -> void:
 		var prize := Game.mystery.buy_mystery_box()
 		if prize != "":
 			hud.reveal(RevealCard.BOX, tr("MYSTERY_BOX"), prize, Game.mystery.last_rarity)

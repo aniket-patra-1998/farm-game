@@ -89,7 +89,7 @@ func add_buy_missing(content: Control, need: Dictionary, then: Callable) -> void
 		return
 	var buy := UiKit.priced(hud.panel_button(""), tr("BUY_MISSING_FOR_GEMS"), gems)
 	buy.disabled = Game.gems < gems
-	buy.pressed.connect(func() -> void:
+	GemAsk.on_press(buy, func() -> void:
 		if Game.buildings.buy_missing(need):
 			then.call()
 		hud.refresh_panels())
@@ -309,7 +309,7 @@ func build_fuel(content: VBoxContainer) -> void:
 	card.add_child(bar)
 	var buy := UiKit.priced(hud.panel_button(""), tr("BUY_A_FULL_TANK_GEMS"), Balance.i("vehicles.fuel_tank_gem_cost"))
 	buy.disabled = Game.gems < Balance.i("vehicles.fuel_tank_gem_cost")
-	buy.pressed.connect(func() -> void: Game.vehicles.buy_fuel_tank())
+	GemAsk.on_press(buy, func() -> void: Game.vehicles.buy_fuel_tank())
 	card.add_child(buy)
 	content.add_child(BookPanel.card_frame(card))
 
@@ -373,7 +373,7 @@ func add_hive_info(content: VBoxContainer, o: Dictionary) -> void:
 		row.add_child(put)
 		var buy := UiKit.priced(hud.panel_button(""), tr("BUY_QUEEN_BEE_GEMS"), Balance.i("bees.queen_gem_cost"))
 		buy.disabled = Game.gems < Balance.i("bees.queen_gem_cost")
-		buy.pressed.connect(func() -> void: Game.bees.add_queen(uid, true))
+		GemAsk.on_press(buy, func() -> void: Game.bees.add_queen(uid, true))
 		row.add_child(buy)
 		content.add_child(row)
 	content.add_child(

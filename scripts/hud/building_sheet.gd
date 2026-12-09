@@ -778,6 +778,11 @@ func _on_sell() -> void:
 	var o := Game.object_by_uid(_uid)
 	if o.is_empty():
 		return
+	if Game.buildings.sell_asks(o):   # (worth keeping: "Are you sure?" in a box, docs/QOL.md)
+		var at := _uid
+		close()
+		hud.sell_check.open(at)
+		return
 	if not _sell.has_meta(&"sure"):   # (selling asks twice)
 		_sell.set_meta(&"sure", true)
 		_sell.text = tr("SELL_FOR_COINS") % UiTheme.number(Game.sell_value(o))
@@ -819,7 +824,7 @@ func _build_row(o: Dictionary) -> Control:
 		var now := UiKit.priced(UiKit.primary(hud.panel_button("")), tr("BUILD_FINISH_NOW"),
 			Game.builds.gems_to_finish(o))
 		now.disabled = Game.gems < Game.builds.gems_to_finish(o)
-		now.pressed.connect(func() -> void: Game.builds.finish_now(uid))
+		GemAsk.on_press(now, func() -> void: Game.builds.finish_now(uid))
 		row.add_child(now)
 	return row
 

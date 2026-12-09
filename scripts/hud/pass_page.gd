@@ -213,7 +213,7 @@ static func _premium(hud: FarmHud) -> Control:
 	buy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	UiKit.priced(buy, TranslationServer.translate("PASS_UNLOCK"), gems)
 	buy.disabled = Game.gems < gems
-	buy.pressed.connect(func() -> void:
+	GemAsk.on_press(buy, func() -> void:
 		if Game.farm_pass.buy_premium():
 			Feedback.moment("level_up_soft")
 			hud.refresh_panels())

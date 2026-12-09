@@ -175,6 +175,48 @@ func test_81_bushels_craft_goods_sell_and_fuel() -> void:
 
 
 
+func test_784_a_craft_under_way_stops_with_every_ingredient_back_and_counts_once() -> void:
+	var g := _farm()
+	g.born_day = g.day_number() + 100000   # (no wear here)
+	var uid := _crafting_building(g)
+	g.crafting.bushels = {"pumpkins": 4, "wheat": 5}
+	_check(g.crafting.start_craft(uid, "pumpkin_bread"), "baking")
+	_eq(g.ribbons.stat("crafts_started"), 1, "a start is counted")
+	_check(g.crafting.can_stop(uid, 0), "a craft under way can be stopped")
+	_eq(g.crafting.craft_age(g.object_by_uid(uid), 0), 0, "it started just now")
+	_skip(g, 600)
+	_eq(g.crafting.craft_age(g.object_by_uid(uid), 0), 600, "ten minutes on")
+	var back := g.crafting.stop_craft(uid, 0)
+	_eq(back, {"pumpkins": 4, "wheat": 4}, "every ingredient comes back")
+	_eq(g.crafting.bushels, {"pumpkins": 4, "wheat": 5}, "held again, as before")
+	_eq(g.crafting.free_slots(g.object_by_uid(uid)), 2, "the slot is free at once")
+	_check(not g.crafting.can_stop(uid, 0), "nothing left to stop")
+	_eq(g.crafting.stop_craft(uid, 0), {}, "stopping nothing gives nothing")
+	_check(g.crafting.start_craft(uid, "pumpkin_bread"), "started again")
+	_eq(g.ribbons.stat("crafts_started"), 1, "a restart is not counted again (start and stop can't fill goals)")
+	_eq(g.crafting.restarts, {}, "its credit is used")
+	g.crafting.bushels = {"pumpkins": 4, "wheat": 4}
+	_check(g.crafting.start_craft(uid, "pumpkin_bread"), "a second loaf in the other slot")
+	_eq(g.ribbons.stat("crafts_started"), 2, "a new start counts")
+	g.crafting.stop_craft(uid, 1)
+	var saved := {}
+	g.crafting.save_to(saved)
+	var again := _farm()
+	again.crafting.load_from(saved)
+	_eq(again.crafting.restarts, {"pumpkin_bread": 1}, "the credit is saved")
+	_done(again)
+	# Past the cap: what was yours comes back whole.
+	g.crafting.bushels = {"pumpkins": Balance.i("crafting.bushel_kind_cap"), "wheat": 4}
+	_check(g.crafting.start_craft(uid, "pumpkin_bread"), "baking with a full stall")
+	g.crafting.bushels["pumpkins"] = Balance.i("crafting.bushel_kind_cap")
+	g.crafting.stop_craft(uid, 1)
+	_eq(int(g.crafting.bushels["pumpkins"]), Balance.i("crafting.bushel_kind_cap") + 4, "back even past the cap")
+	# A finished craft is collected, not stopped.
+	_skip(g, 4 * 3600)
+	_check(not g.crafting.can_stop(uid, 0), "a finished craft can't be stopped")
+	_done(g)
+
+
 func test_82_stars_mastery_and_the_farmers_market() -> void:
 	var g := _farm()
 	var uid := _crafting_building(g, "winery")

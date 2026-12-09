@@ -18,6 +18,7 @@ const SPIN := -PI / 2.0      # a petal turns in from this far as it opens
 const HAT_TURN := 0.35       # the hat tilts this much while open (rad)
 const FADED := 0.4           # a petal with none left
 
+const UNWITHER_KEY := "petal:unwither"   # not-ui (GemAsk's key for the petal)
 var hud: FarmHud
 var hat: Button
 var is_open := false
@@ -58,7 +59,8 @@ func build(root: Control) -> void:
 		func() -> void:   # (none left: a rescue ad first, when one is offered, before gems: docs/ADS.md)
 			if Game.unwithers <= 0 and Game.offers.rescue_shown():
 				Game.offers.watch_rescue()
-			else:
+			elif GemAsk.tap(UNWITHER_KEY, unwither_gems(), func() -> void:   # (gems: asked first, docs/QOL.md)
+					hud.show_message(UiTheme.tidy(tr("GEM_TAP_AGAIN_UNWITHER") % UiTheme.number(unwither_gems())))):
 				Game.use_unwither())
 	_add_petal("farmhand", "FARMHANDS", func() -> int: return Game.farmhands,
 		func() -> void: Game.use_helper("animal"))
@@ -169,6 +171,11 @@ func _add_petal(kind: String, name_key: String, left: Callable, use: Callable) -
 	_counts.append(UiKit.count_badge(b))
 	_uses.append(use)
 	_left.append(left)
+
+
+## What using an Unwither would cost in gems now: none while one is left or nothing has withered.
+static func unwither_gems() -> int:
+	return 0 if Game.unwithers > 0 or Game.withered_count() == 0 else Balance.i("economy.unwither_gem_cost")
 
 
 func _show_count(k: int) -> void:

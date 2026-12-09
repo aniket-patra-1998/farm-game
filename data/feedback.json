@@ -40,7 +40,9 @@
     "dawn": {"sound": "crow", "gain_db": -6.0},
     "coin_land": {"sound": "coin", "gain_db": -8.0},
     "volume_check": {"sound": "coin"},
-    "vibration_check": {"buzz": 60}
+    "vibration_check": {"buzz": 60},
+    "gem_ask": {"sound": "snap", "buzz": 14},
+    "craft_stop": {"sound": "collect", "gain_db": -4.0, "buzz": 16}
   },
   "hums": {
     "engine": {"sound": "engine", "gain_db": -16},
