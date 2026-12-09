@@ -18,7 +18,7 @@ func _init(owner: FarmHud) -> void:
 	hud = owner
 
 
-func build(root: Control, menu: VBoxContainer) -> void:
+func build(root: Control, menu: Container) -> void:
 	gift = UiKit.tool_button("ad", tr("AD_GIFT_BUTTON"), UiTheme.size("side_width"), UiTheme.size("side_height"),
 		0.0, null, false)
 	gift.name = "FreeGift"   # not-ui (a node's name)

@@ -29,7 +29,8 @@ func add_boosts(content: VBoxContainer) -> void:
 		[tr("FERTILIZE_ALL_LEFT") % Game.fertilize_alls, Game.fertilize_alls > 0,
 			func() -> void: Game.bees.use_fertilize_all()],
 		[tr("UNWITHER_LEFT") % Game.unwithers if Game.unwithers > 0
-			else tr("UNWITHER_GEMS") % Balance.i("economy.unwither_gem_cost"), true, Game.use_unwither],
+			else tr("UNWITHER_GEMS") % Balance.i("economy.unwither_gem_cost"), true, Game.use_unwither,
+			HudHelpers.unwither_gems],   # (gems only when none are left: asked first, GemAsk)
 		[tr("FARMHAND_LEFT") % Game.farmhands, Game.farmhands > 0, func() -> void: Game.use_helper("animal")],
 		[tr("ARBORIST_LEFT") % Game.arborists, Game.arborists > 0, func() -> void: Game.use_helper("tree")],
 		[tr("GARDENER_LEFT") % Game.gardeners, Game.gardeners > 0, func() -> void: Game.use_helper("bloom")],
@@ -45,7 +46,7 @@ func add_boosts(content: VBoxContainer) -> void:
 	for entry: Array in boosts:
 		var use := hud.panel_button(str(entry[0]))
 		use.disabled = not bool(entry[1])
-		use.pressed.connect(entry[2])
+		GemAsk.on_press(use, entry[2], entry[3] if entry.size() > 3 else 0)
 		row.add_child(use)
 
 
@@ -154,7 +155,7 @@ func build_bloom(content: VBoxContainer) -> void:
 		var buy := UiKit.priced(hud.panel_button(""), tr("BUY_ONE_FOR_GEMS") % Game.nurture.supply_name("flower_food"),
 			NurtureSystem.gem_cost("flower_food"))
 		buy.disabled = Game.gems < NurtureSystem.gem_cost("flower_food")
-		buy.pressed.connect(func() -> void:
+		GemAsk.on_press(buy, func() -> void:
 			if Game.nurture.buy_supply("flower_food", 1):
 				hud.show_building(uid))
 		content.add_child(buy)
@@ -167,7 +168,7 @@ func build_bloom(content: VBoxContainer) -> void:
 			tr("A_SINGLE_BLOOM_WITHERS_INFO") % stands, UiTheme.HEADING, BookPanel.SOFT))
 		var up := UiKit.priced(hud.panel_button(""), tr("UPGRADE_TO_A_FULL_BLOOM_GEMS"), d.upgrade_gems())
 		up.disabled = Game.gems < d.upgrade_gems()
-		up.pressed.connect(func() -> void:
+		GemAsk.on_press(up, func() -> void:
 			if Game.nurture.upgrade_bloom(uid):
 				hud.show_building(uid))
 		content.add_child(up)
@@ -201,7 +202,7 @@ func build_young(content: VBoxContainer) -> void:
 	var gems := NurtureSystem.gem_cost(supply)
 	var buy := UiKit.priced(hud.panel_button(""), tr("BUY_ONE_FOR_GEMS") % name, gems)
 	buy.disabled = Game.gems < gems
-	buy.pressed.connect(func() -> void:
+	GemAsk.on_press(buy, func() -> void:
 		if Game.nurture.buy_supply(supply, 1):
 			hud.show_building(uid))
 	content.add_child(buy)

@@ -239,6 +239,20 @@ func can_sell(o: Dictionary) -> Verdict:
 	return yes()
 
 
+## Whether selling `o` asks "Are you sure?" in a box (docs/QOL.md, 3) rather than on the quick second tap: it was
+## bought with gems, is limited or a prize the Market doesn't sell, is built from materials (or a frame with some
+## in), upgraded, holding animals or things, crafting, or cost market.sell_ask_coins and up.
+func sell_asks(o: Dictionary) -> bool:
+	var d := game.catalog.get_def(str(o.get("id", "")))
+	if o.is_empty() or not d is PlaceableDef or not can_sell(o).ok():
+		return false
+	var p := d as PlaceableDef
+	return p.gem_cost() > 0 or game.limited.is_limited(p.id) or not p.in_market() or p.built_in_place() \
+		or (game.under_construction(o) and game.land.construction_progress(o) > 0.0) or game.level_of(o) > 1 \
+		or game.inside_total(o) > 0 or not (o.get("slots", []) as Array).is_empty() \
+		or p.coin_cost() >= Balance.i("market.sell_ask_coins")
+
+
 ## Can `item_id` stand at row, col (its top-left tile)? On the farm, on grass or empty plowed plots, never on
 ## crops or other things (`ignore_uid`: the thing being moved). `strict` also keeps a tree and a building off
 ## each other's edges (a tree's crown overhangs its tile, so it is never planted hard against a wall); laying

@@ -20,6 +20,7 @@ const NEXT := "next"     # not-ui (the slot the next star adds)
 var hud: FarmHud
 var _recipe := ""        # the recipe picked on Make..
 var _good := ""          # ..and the good picked on Goods
+var _picked := []        # [recipe id, done] of the craft under way picked in the slot row: it can be stopped
 
 
 func _init(owner: FarmHud) -> void:
@@ -101,8 +102,11 @@ func build_make(content: VBoxContainer) -> void:
 	var recipes := CardList.make(ids, func(id: String) -> Dictionary: return recipe_face(o, id),
 		func(id: String) -> void:
 			_recipe = id
+			_picked = []
 			if Game.crafting.craft_problem(uid, id) == "" and Game.crafting.start_craft(uid, id):
 				Feedback.moment("tap")   # (Township's way: a recipe that can be made is made with one tap)
+				var started: Dictionary = (o["slots"] as Array).back()   # (picked: a mis-tap stops in one tap)
+				_picked = [id, int(started["done"])]
 				hud.refresh_panels()
 				return
 			show_recipe(about, uid, o)   # (one that can't: what it needs, with Get for each thing short)
@@ -122,7 +126,7 @@ func build_make(content: VBoxContainer) -> void:
 		var b := UiKit.priced(hud.panel_button(""), tr("UPGRADE_GEMS"), int(cost["gems"])) if with_gems \
 			else hud.panel_button(tr("UPGRADE_WITH_COINS"))
 		b.disabled = not Game.crafting.can_add_star(uid, with_gems)
-		b.pressed.connect(func() -> void:
+		GemAsk.on_press(b, func() -> void:
 			Game.crafting.add_star(uid, with_gems)
 			hud.refresh_panels())   # (a new star: its slots and recipes)
 		row.add_child(b)
@@ -156,8 +160,9 @@ func _add_slots(content: VBoxContainer, uid: int, o: Dictionary) -> void:
 		ids.append(NEXT)
 	var list := CardList.make(ids, func(id: String) -> Dictionary: return slot_face(o, id),
 		func(id: String) -> void:
-			if id.begins_with(SLOT):
-				_recipe = str(_slot(o, id).get("r", _recipe))
+			if id.begins_with(SLOT) and not _slot(o, id).is_empty():
+				_recipe = str(_slot(o, id)["r"])
+				_picked = [_recipe, int(_slot(o, id)["done"])]   # (shown with Stop under the slots)
 				hud.refresh_panels(),
 		_view_width(), func(id: String) -> Texture2D:
 			return ItemIcons.of(str(_slot(o, id)["r"])) if id.begins_with(SLOT) and not _slot(o, id).is_empty() else null)
@@ -241,6 +246,7 @@ func show_recipe(about: VBoxContainer, uid: int, o: Dictionary) -> void:
 	_about(about, r.id, [[r.name, UiTheme.HEADING, BookPanel.HEAD], [gives(r), UiTheme.BODY, BookPanel.INK],
 		[tr("CRAFT_MASTERY_MADE") % [Game.crafting.recipe_stars(r.id), int(Game.crafting.crafted.get(r.id, 0))], UiTheme.BODY,
 			BookPanel.SOFT]])
+	_stop_row(about, uid, o)
 	var need: Array = []
 	for c: String in r.inputs():
 		var have := int(Game.crafting.bushels.get(c, 0))
@@ -272,12 +278,69 @@ func show_recipe(about: VBoxContainer, uid: int, o: Dictionary) -> void:
 		var gems := Game.crafting.gems_for_missing(rid)
 		var buy := UiKit.priced(hud.panel_button(""), tr("BUY_MISSING_GEMS"), gems)
 		buy.disabled = Game.gems < gems
-		buy.pressed.connect(func() -> void:
+		GemAsk.on_press(buy, func() -> void:
 			Game.crafting.buy_missing_and_craft(uid, rid)
 			hud.refresh_panels())
 		row.add_child(buy)
 	elif problem != "":
 		about.add_child(BookPanel.text(problem, UiTheme.HEADING, UiTheme.color("note")))   # (locked, or every slot is busy)
+
+
+## The slot index of the craft picked in the slot row, or -1 when it is gone (finished, stopped).
+func _picked_slot(o: Dictionary) -> int:
+	var slots: Array = o.get("slots", [])
+	for k in slots.size():
+		if _picked.size() == 2 and str(slots[k]["r"]) == str(_picked[0]) and int(slots[k]["done"]) == int(_picked[1]):
+			return k
+	return -1
+
+
+## The picked craft under way (docs/QOL.md, 2): its time left and Stop, which gives every ingredient back. A craft
+## started a moment ago (crafting.stop_free_seconds: a mis-tap) stops on one tap; an older one asks again first.
+func _stop_row(about: VBoxContainer, uid: int, o: Dictionary) -> void:
+	var k := _picked_slot(o)
+	if k < 0 or not Game.crafting.can_stop(uid, k):
+		return
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", int(UiTheme.size("hud_gap")))
+	var left := BookPanel.text("", UiTheme.BODY, BookPanel.INK)
+	left.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var tell := func() -> void:
+		var i := _picked_slot(o)
+		left.text = UiTheme.tidy(tr("CRAFT_UNDER_WAY") % FarmGrid.format_duration(
+			maxi(0, int(o["slots"][i]["done"]) - Game.now()))) if i >= 0 else ""
+	tell.call()
+	row.add_child(left)
+	var stop := UiKit.quiet_button(tr("CRAFT_STOP"), BookPanel.font_px(UiTheme.BODY))
+	stop.name = "CraftStop"   # not-ui (a node's name)
+	var armed := [false]
+	stop.pressed.connect(func() -> void:
+		var i := _picked_slot(o)
+		if i < 0:
+			return
+		if not armed[0] and Game.crafting.craft_age(o, i) >= Balance.i("crafting.stop_free_seconds"):
+			armed[0] = true   # (its time would be lost: a second tap, as gems ask)
+			stop.text = UiTheme.tidy(tr("CRAFT_STOP_SURE"))
+			UiFx.pulse(stop)
+			Feedback.moment("gem_ask")
+			var id := stop.get_instance_id()   # (by its id: the button may be gone when the time is up)
+			stop.get_tree().create_timer(Balance.f("gems.ask_seconds")).timeout.connect(func() -> void:
+				var still := instance_from_id(id) as Button
+				if still != null:
+					armed[0] = false
+					still.text = UiTheme.tidy(tr("CRAFT_STOP")))
+			return
+		if not Game.crafting.stop_craft(uid, i).is_empty():
+			Feedback.moment("craft_stop")
+			_picked = []
+			hud.refresh_panels())
+	row.add_child(stop)
+	var timer := Timer.new()
+	timer.wait_time = TICK
+	timer.autostart = true
+	timer.timeout.connect(tell)
+	row.add_child(timer)
+	about.add_child(row)
 
 
 ## Goods: everything made here as cards; the one picked can be sold for coins or used for fuel, and all of them

@@ -12,12 +12,24 @@ extends RefCounted
 ## colour, and the next potions it gives. Builds into the building sheet's pages; `hud.refresh_panels` fills them
 ## again.
 
-const PAIR_SIDE := 84.0         # a parent's picture (the first sheet's, about a third smaller: owner, 6 Dec)
-const LIKELY_SIDE := 62.0       # a likely young's picture
-const FLOCK_SIDE := 52.0        # a picture in the flock to swap in from
-const BOOK_SIDE := 34.0         # a coat's picture in the book
-const BOOK_LABEL := 84.0        # the book's column of pattern names
-const BORN_SIDE := 120.0        # the young in its reveal
+const PAIR_SIDE := 116.0        # a parent's picture (in the page's units: a phone's type is about 26 of them)
+const LIKELY_SIDE := 76.0       # a likely young's picture
+const PARENT_WIDE := 2.0        # a parent's card in the pair: its least width, in pictures
+const CHOICE_WIDE := 1.7        # a parent to choose from: its card's width, in pictures
+const CHOICE_LINES := 3.0       # ..and the lines of words under its picture (a coat's two, how many are ready)
+const BOOK_SIDE := 54.0         # a coat's picture in the book
+const BOOK_GAP := 4             # between the book's pictures
+const BOOK_PALE := 0.22         # a coat not found yet: the animal's shape, this faint
+const BOOK_HEAD_ALPHA := 0.35   # the book's head band
+const NEW_ALPHA := 0.55         # the "New!" tag's gold
+const TICK := 1.0               # seconds between the page's looks at the clock
+const BORN_SIDE := 190.0        # the young in its reveal
+const BORN_WIDE := 2.2          # its burst of light, in pictures: across..
+const BORN_TALL := 1.5          # ..and up
+const ODDS_OUT_OF: Array[int] = [2, 3, 4, 5, 10, 20, 25, 33, 50, 100]   # "n in d": the plainest d that fits
+const ODDS_NEAR := 2.0          # ..within this many points of the chance
+const ODDS_SURE := 99.5         # a chance from here is "always"
+const LINE_WORD := "BREED_LINE_"   # not-ui (a line's name: its key's start)
 const CLOSE := 0.12             # of a picture cut from each side: the animal, not the ground round it
 const SWATCH := 14.0            # a coat's colour dot
 const LIKELY_MOST := 2          # likely young shown (the likeliest first)
@@ -33,11 +45,17 @@ const BORN_FROM := 0.4          # a newborn pops in from this size
 const BORN_TIME := 0.55         # over this long
 const BADGE := 0.34             # a coat badge on a picture, of its side
 const PLAIN_COAT := "white"     # not-ui (the coat a plain parent wears: its colour's name, COAT_WHITE)
+const FATHER_KEY := "father:"     # not-ui (GemAsk's key for a father offered for gems, before his id)
 
 var hud: FarmHud
 var _picks := {}                # "uid/stall" -> {"mother", "father", "potions"}
 var _selected := {}             # home uid -> the pair shown
 var _just := {}                 # what just happened, for its little moment: uid -> "started", "uid/stall" -> potion
+var _book := {}                 # home uid -> whether its page shows the book
+var _drawer := {}               # "uid/stall" -> "father" or "mother": the parent being chosen
+var _greeted := {}              # "uid/stall/end" -> a young whose coming has opened the page once
+var _shown := {}                # home uid -> what its page last showed (a change fades over)
+var _pale_box: StyleBoxFlat     # the book's tile for a coat not found (one for all)
 var _coats := {}                # colour name -> Color (data/coats.json), read once
 
 
@@ -48,19 +66,67 @@ func _init(owner: FarmHud) -> void:
 # ---------------------------------------------------------------- the Breed tab
 
 
-## The Breed tab's page of home `o` (redone, owner 7 Dec: "very confusing, looks bad, does not work"): a row of its
-## pairs as tabs (Pair 1, Pair 2, and the next one locked with the size that opens it), one line saying what a pair
-## is, then the chosen pair: to fill (father and mother, fathers and mothers apart, potions, Breed with why it is
-## grey), at work (the pair, its heart beating, the time left, Sooner and Now) or with its young come (the reveal).
+## Opens the breeding page of home `uid` (its own page: owner, 9 Dec; on a phone the sheet's tab was a strip a third
+## of the screen high): the pairs as chips in its head, the chosen pair under them, the line's book a chip away.
+func open(uid: int, book := false) -> void:
+	var o := Game.object_by_uid(uid)
+	var name := Game.breeding.line_of_home(str(o.get("id", "")))
+	if name == "":
+		return
+	_book[uid] = book
+	_drawer.clear()
+	_shown.erase(uid)
+	hud.close_panels()   # (the home's sheet makes way: the page is the whole screen's)
+	hud.book.open_panel(tr("BREED_TITLE") % tr(LINE_WORD + name.to_upper()), func(content: VBoxContainer) -> void:
+		var now := Game.object_by_uid(uid)
+		if not now.is_empty():
+			build(content, now))
+
+
+## A tap on home `o` whose young has come: opens its page at that pair, once for each young (a second tap is the
+## home's own sheet, so the home is never locked behind a newborn there is no room for). Returns whether it opened.
+func greet(o: Dictionary) -> bool:
+	var uid := int(o["uid"])
+	for k in Game.breeding.stalls(o):
+		var mark := "%d/%d/%d" % [uid, k, int(Game.breeding.stall(o, k).get("end", 0))]
+		if Game.breeding.ready(o, k) and not _greeted.has(mark):
+			_greeted[mark] = true
+			_selected[uid] = k
+			open(uid)
+			return true
+	return false
+
+
+## The page of home `o`: its pairs as chips (Pair 1, Pair 2, the next one locked with the size that opens it) and
+## its book's chip, then the chosen pair: to fill (father and mother, their likely young, potions and Breed with why
+## it is grey, all in view), at work (the pair, its heart beating, the time left, Sooner and Now), with its young
+## come (the reveal); or the book.
 func build(page: VBoxContainer, o: Dictionary) -> void:
 	var uid := int(o["uid"])
 	var name := Game.breeding.line_of_home(str(o["id"]))
 	if name == "":
 		return
+	var pt := PerfReadout.start()
 	var k := _chosen(o, uid)
-	page.add_child(_pairs(o, uid, k))
+	var s := Game.breeding.stall(o, k)
+	var view := "%d/%s/%s/%s" % [k, _book.get(uid, false), _drawer.get("%d/%d" % [uid, k], ""),   # not-ui
+		"" if s.is_empty() else "born" if Game.breeding.ready(o, k) else "work"]   # not-ui
+	if _shown.has(uid) and str(_shown[uid]) != view:
+		UiFx.crossfade(page)   # (another pair, the book, a parent to choose, a birth: the page fades over, not snaps)
+	_shown[uid] = view
+	page.add_child(_pairs(o, uid, k, name))
+	if bool(_book.get(uid, false)):
+		build_book(page, o)
+		PerfReadout.stop("breeding_page", pt)
+		return
 	page.add_child(_stall(o, uid, k, name))
-	BookPanel.set_live(page, func() -> void: _tick(page, o))
+	var clock := Timer.new()   # (its own clock: a live page is not built again on a refresh, and this one must be)
+	clock.wait_time = TICK
+	clock.autostart = true
+	clock.timeout.connect(func() -> void: _tick(page, o))
+	page.add_child(clock)
+	PerfReadout.stop("breeding_page", pt)
+
 
 
 ## The pair shown: the one picked, else one whose young has come, else the first free one, else the first.
@@ -77,38 +143,48 @@ func _chosen(o: Dictionary, uid: int) -> int:
 	return 0
 
 
-## The pairs as tabs: each with what it is doing (free, at work with its time, its young come), the locked ones with
-## the home's size that opens them; and one line saying what a pair is.
-func _pairs(o: Dictionary, uid: int, chosen: int) -> Control:
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", int(UiTheme.size("hud_gap") * 0.5))
+## What pair `k` of home `o` is doing, in a chip's words: free, at work with its time, its young come, or the home's
+## size that opens it.
+func _pair_words(o: Dictionary, k: int) -> String:
+	if k >= Game.breeding.stalls(o):
+		return tr("BREED_PAIR_LOCKED") % [k + 1, 1 + k * maxi(int(Game.breeding.data["stall_every"]), 1)]
+	if Game.breeding.stall(o, k).is_empty():
+		return tr("BREED_PAIR") % (k + 1)
+	if Game.breeding.ready(o, k):
+		return tr("BREED_PAIR_BORN") % (k + 1)
+	return tr("BREED_PAIR_BUSY") % [k + 1, FarmGrid.format_duration(Game.breeding.left(o, k))]
+
+
+## The page's head: the pairs as chips, each with what it is doing, and the line's book at the end of the row.
+func _pairs(o: Dictionary, uid: int, chosen: int, name: String) -> Control:
 	var row := HBoxContainer.new()
 	row.name = "Pairs"   # not-ui (a node's name)
 	row.add_theme_constant_override("separation", int(UiTheme.size("hud_gap") * 0.5))
 	var n := Game.breeding.stalls(o)
-	var every := maxi(int(Game.breeding.data["stall_every"]), 1)
+	var book := bool(_book.get(uid, false))
 	for k in int(Game.breeding.data["stalls_most"]):
-		var words := tr("BREED_PAIR") % (k + 1)
-		if k >= n:
-			words = tr("BREED_PAIR_LOCKED") % [k + 1, 1 + k * every]
-		elif not Game.breeding.stall(o, k).is_empty():
-			words = tr("BREED_PAIR_BORN") % (k + 1) if Game.breeding.ready(o, k) \
-				else tr("BREED_PAIR_BUSY") % [k + 1, FarmGrid.format_duration(Game.breeding.left(o, k))]
-		var tab := UiKit.chip_button(UiTheme.tidy(words), k == chosen)
+		var tab := UiKit.chip_button(UiTheme.tidy(_pair_words(o, k)), k == chosen and not book)
 		tab.name = "Pair%d" % (k + 1)   # not-ui (a node's name)
 		tab.disabled = k >= n
 		if k >= n:
 			tab.modulate.a = LOCKED_ALPHA
 		tab.pressed.connect(func() -> void:
 			_selected[uid] = k
+			_book[uid] = false
+			_drawer.clear()
 			hud.refresh_panels())
 		row.add_child(tab)
-	col.add_child(row)
-	var info := BookPanel.text(tr("BREED_PAIRS_INFO") % Game.name_of(str(o["id"])), UiTheme.CAPTION,
-		UiTheme.color("soft"))
-	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	col.add_child(info)
-	return col
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(gap)
+	var chip := UiKit.chip_button(UiTheme.tidy(tr(str(Game.breeding.line(name)["words"]["book"]))), book)
+	chip.name = "BookChip"   # not-ui (a node's name)
+	chip.pressed.connect(func() -> void:
+		_book[uid] = true
+		hud.refresh_panels())
+	row.add_child(chip)
+	return row
+
 
 
 func _pick(o: Dictionary, uid: int, k: int) -> Dictionary:
@@ -140,115 +216,165 @@ func _stall(o: Dictionary, uid: int, k: int, name: String) -> Control:
 	return card
 
 
-## A free pair: father ♥ mother and their likely young; the fathers and the mothers of the home apart, each a row to
-## tap (none: what to do about it, a father to get right there); the potions; Breed, and under it why it is grey.
+## A free pair, all on one screen: father ♥ mother (each a card with Change) and their likely young in words; under
+## them one row: the potions and what they do, and Breed with its time (why it is grey said beside it). Choosing a
+## parent takes the stage's place until one is picked.
 func _choose(card: VBoxContainer, o: Dictionary, uid: int, k: int, name: String) -> void:
 	var p := _pick(o, uid, k)
-	var l := Game.breeding.line(name)
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
-	top.add_child(_parent(str(p["father"]), "BREED_FATHER"))
-	var heart := _heart()
-	top.add_child(heart)
-	top.add_child(_parent(str(p["mother"]), "BREED_MOTHER"))
+	var key := "%d/%d" % [uid, k]
+	if _drawer.has(key):
+		_chooser(card, o, p, key, name)
+		return
+	var stage := HBoxContainer.new()
+	stage.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
+	stage.add_child(_parent(str(p["father"]), "father", key))
+	stage.add_child(_heart())
+	stage.add_child(_parent(str(p["mother"]), "mother", key))
 	var both := str(p["mother"]) != "" and str(p["father"]) != ""
 	if both:
-		top.add_child(_likely(name, p))
-	card.add_child(top)
-	card.add_child(_flock(o, p, true, str(l["father"]), name))
-	card.add_child(_flock(o, p, false, str(l["mother"]), name))
-	if both:
-		card.add_child(_potions(name, p, "%d/%d" % [uid, k]))
+		stage.add_child(_likely(name, p))
+	else:   # (the young's place, until both are in: what to do to see them)
+		var hint := BookPanel.text(tr("BREED_LIKELY_NONE") % Game.name_of(str(Game.breeding.line(name)["young"])).to_lower(),
+			UiTheme.BODY, UiTheme.color("soft"))
+		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		stage.add_child(hint)
+	card.add_child(stage)
 	var n := int(p["potions"]) if both else 0
 	var why := tr("BREED_PICK_FATHER_FIRST") if str(p["father"]) == "" else tr("BREED_PICK_MOTHER_FIRST") \
 		if str(p["mother"]) == "" else Game.breeding.why_not(o, k, str(p["mother"]), str(p["father"]), n)
+	var foot := HBoxContainer.new()
+	foot.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
+	foot.add_child(_potions(name, p, key, both, why))
 	var go := UiKit.primary(hud.panel_button(tr("BREED_GO") % FarmGrid.format_duration(_wait(n))))
 	go.name = "Breed"   # not-ui (a node's name)
-	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	go.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	go.disabled = why != ""
 	go.pressed.connect(func() -> void:
 		if Game.breeding.start(uid, k, str(p["mother"]), str(p["father"]), n):
-			_picks.erase("%d/%d" % [uid, k])
+			_picks.erase(key)
 			_just[uid] = "started"
 			Feedback.moment("breed_start")
 		hud.refresh_panels())
-	card.add_child(go)
-	if why != "":
-		var reason := BookPanel.text(why, UiTheme.CAPTION, UiTheme.color("berry"))
-		reason.name = "Why"   # not-ui (a node's name)
-		reason.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		card.add_child(reason)
+	foot.add_child(go)
+	card.add_child(foot)
+
 
 
 func _wait(n: int) -> int:
 	return int(int(Game.breeding.data["wait"]) / pow(2.0, n))
 
 
-## A parent's place in the pair: its picture, its coat and its kind; empty, a "?" and whose place it is.
-func _parent(id: String, role: String) -> Control:
+## A parent's card in the pair: whose place it is and what it gives the young, its picture and coat (empty: a
+## "?"), and Change, which opens the home's fathers (or mothers) to choose from.
+func _parent(id: String, side: String, key: String) -> Control:
+	var fathers := side == "father"
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 2)
-	col.name = "Pair" + role.trim_prefix("BREED_").capitalize()   # not-ui (a node's name)
+	col.add_theme_constant_override("separation", 0)
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	var role := _caption(tr("BREED_FATHER" if fathers else "BREED_MOTHER"), "ink")
+	role.add_theme_font_size_override("font_size", BookPanel.font_px(UiTheme.BODY))
+	col.add_child(role)
+	var gives := _caption(tr("BREED_FATHER_GIVES" if fathers else "BREED_MOTHER_GIVES"), "soft")
+	gives.autowrap_mode = TextServer.AUTOWRAP_OFF
+	col.add_child(gives)
 	if id == "":
 		var ask := BookPanel.text("?", UiTheme.DISPLAY, UiTheme.color("soft"))
 		ask.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		ask.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		ask.custom_minimum_size = Vector2.ONE * PAIR_SIDE
 		col.add_child(ask)
-		col.add_child(_caption(tr(role), "soft"))
 	else:
-		col.add_child(_photo(id, PAIR_SIDE))
+		var pic := _photo(id, PAIR_SIDE)
+		pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		col.add_child(pic)
 		col.add_child(_caption(coat_words(id), "ink"))
-		col.add_child(_caption(Game.name_of(BreedId.kind_of(id)).to_lower(), "soft"))
-	return _box(col, "card_face")
+	var change := UiKit.chip_button(UiTheme.tidy(tr("BREED_CHANGE" if id != "" else "BREED_CHOOSE")), false)
+	change.name = "Change"   # not-ui (a node's name)
+	change.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	change.pressed.connect(func() -> void:
+		_drawer[key] = side
+		hud.refresh_panels())
+	col.add_child(change)
+	var box := _box(col, "card_face")
+	box.custom_minimum_size.x = PAIR_SIDE * PARENT_WIDE
+	box.name = "PairFather" if fathers else "PairMother"   # not-ui (a node's name)
+	return box
 
 
-## The likely young of the pair: the likeliest first, each a picture, its coat and its chance; gold round one new to
-## the book and patterned.
+## The likely young of the pair, in words: the likeliest first, each a picture, its coat, how often it comes ("3 in
+## 4") and "New!" on one not in the book yet; gold round a patterned one new to the book, the one to hope for.
 func _likely(name: String, p: Dictionary) -> Control:
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 2)
+	col.name = "Likely"   # not-ui (a node's name)
+	col.add_theme_constant_override("separation", int(UiTheme.size("hud_gap") * 0.5))
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_child(BookPanel.text(tr("BREED_LIKELY_HEAD") % Game.name_of(str(Game.breeding.line(name)["young"])),
-		UiTheme.CAPTION))
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", int(UiTheme.size("hud_gap") * 0.5))
 	var young := str(Game.breeding.line(name)["young"])
+	col.add_child(BookPanel.text(tr("BREED_LIKELY_HEAD") % Game.name_of(young), UiTheme.HEADING))
 	var all := Game.breeding.outcomes(name, str(p["mother"]), str(p["father"]), int(p["potions"]))
 	for i in mini(all.size(), LIKELY_MOST):
 		var look: Dictionary = all[i]["look"]
 		var id := BreedId.make(young, look)
 		Game.breeding.know(id)
-		var c := VBoxContainer.new()
-		c.add_theme_constant_override("separation", 0)
-		c.add_child(_photo(id, LIKELY_SIDE))
-		c.add_child(_caption(coat_words(id), "ink"))
-		var pct := _caption(tr("BREED_CHANCE") % roundi(float(all[i]["chance"])), "accent" if i == 0 else "wood_light")
-		pct.add_theme_font_size_override("font_size", BookPanel.font_px(UiTheme.HEADING))
-		c.add_child(pct)
-		var rare := str(look.get("pattern", BreedId.PLAIN)) != BreedId.PLAIN and not Game.breeding.in_book(name, look)
-		row.add_child(_box(c, "card_face", rare))   # (gold: a patterned coat new to the book, the one to hope for)
-	col.add_child(row)
+		var fresh := not Game.breeding.in_book(name, look)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
+		var pic := _photo(id, LIKELY_SIDE)
+		pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(pic)
+		var says := VBoxContainer.new()
+		says.add_theme_constant_override("separation", 0)
+		says.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		says.alignment = BoxContainer.ALIGNMENT_CENTER
+		var coat := BookPanel.text(coat_words(id), UiTheme.BODY)
+		coat.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		says.add_child(coat)
+		says.add_child(_line(tr("BREED_ODDS_LINE") % [tr("BREED_MOST" if i == 0 else "BREED_SOME"),
+			_odds(float(all[i]["chance"]))], UiTheme.CAPTION, BookPanel.GOOD if i == 0 else UiTheme.color("soft")))
+		row.add_child(says)
+		if fresh:
+			var tag := _band(_line(tr("BREED_NEW_TAG"), UiTheme.CAPTION), "glow_gold", NEW_ALPHA)
+			tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			row.add_child(tag)
+		var rare := fresh and str(look.get("pattern", BreedId.PLAIN)) != BreedId.PLAIN
+		col.add_child(_box(row, "card_face", rare))
 	return col
 
 
-## The Love Potions: a bottle for each that may go in (tap one to use that many, again to use none; it fills with a
-## little pop and hearts rise from it), what they do in one line, and one more from an ad (or a few for gems).
-func _potions(name: String, p: Dictionary, key: String) -> Control:
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", int(UiTheme.size("hud_gap") * 0.5))
+## A chance in a player's words: "3 in 4" (the plainest fraction within ODDS_NEAR points of it), "always" at 100.
+func _odds(chance: float) -> String:
+	if chance >= ODDS_SURE:
+		return tr("BREED_ODDS_SURE")
+	var best := [1, 2]
+	var miss := INF
+	for d: int in ODDS_OUT_OF:
+		var n := clampi(roundi(chance * d / 100.0), 1, d - 1)
+		var off := absf(100.0 * n / d - chance)
+		if off < miss:
+			best = [n, d]
+			miss = off
+		if off <= ODDS_NEAR:
+			break
+	return tr("BREED_ODDS") % best
+
+
+## The Love Potions, beside Breed: a bottle for each that may go in (tap one to use that many, again to use none; it
+## fills with a little pop and hearts rise from it), what they do in one line and how many are held, and one more
+## from an ad (or a few for gems). Why Breed is grey takes the line's place.
+func _potions(name: String, p: Dictionary, key: String, both: bool, why: String) -> Control:
 	var row := HBoxContainer.new()
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_theme_constant_override("separation", int(UiTheme.size("hud_gap") * 0.5))
-	row.add_child(BookPanel.text(tr("BREED_POTIONS_HEAD"), UiTheme.BODY))
-	var most := int(Game.breeding.data["potion"]["most"])
 	var poured := int(_just.get(key, -1))
 	_just.erase(key)
-	for i in most:
+	for i in int(Game.breeding.data["potion"]["most"]) if both else 0:
 		var b := _Bottle.new()
 		b.name = "Potion%d" % (i + 1)   # not-ui (a node's name)
 		b.full = i < int(p["potions"])
 		b.can = i < Game.breeding.potions
-		b.custom_minimum_size = Vector2.ONE * UiTheme.size("panel_button_height") * 0.8
+		b.custom_minimum_size = Vector2.ONE * UiTheme.size("panel_button_height")
 		b.tooltip_text = tr("BREED_POTIONS") % Game.breeding.potions
 		b.tapped.connect(func() -> void:
 			if b.can:
@@ -263,19 +389,32 @@ func _potions(name: String, p: Dictionary, key: String) -> Control:
 				UiFx.pulse(b)
 				_hearts(b, 2), CONNECT_ONE_SHOT)
 		row.add_child(b)
-	var father := Game.breeding.look(name, str(p["father"]))
-	var pattern := str(father.get("pattern", BreedId.PLAIN))
-	var n := int(p["potions"])
-	var effect := ""
-	if pattern != BreedId.PLAIN:
-		effect = tr("BREED_POTION_EFFECT") % [n, Game.breeding.pass_chance(pattern, 0), Game.breeding.pass_chance(pattern,
-			maxi(n, 1)), FarmGrid.format_duration(_wait(0)), FarmGrid.format_duration(_wait(maxi(n, 1)))]
-	else:
-		effect = tr("BREED_POTION_FASTER") % [FarmGrid.format_duration(_wait(0)), FarmGrid.format_duration(_wait(maxi(n, 1)))]
-	var words := BookPanel.text(effect, UiTheme.CAPTION, UiTheme.color("soft"))
-	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	row.add_child(words)
+	var says := VBoxContainer.new()
+	says.add_theme_constant_override("separation", 0)
+	says.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	says.alignment = BoxContainer.ALIGNMENT_CENTER
+	if why != "":
+		var reason := BookPanel.text(why, UiTheme.BODY, UiTheme.color("berry"))
+		reason.name = "Why"   # not-ui (a node's name)
+		reason.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		says.add_child(reason)
+	elif both:
+		var pattern := str(Game.breeding.look(name, str(p["father"])).get("pattern", BreedId.PLAIN))
+		var n := int(p["potions"])
+		var effect := tr("BREED_POTION_FASTER") % [FarmGrid.format_duration(_wait(0)),
+			FarmGrid.format_duration(_wait(maxi(n, 1)))]
+		if pattern != BreedId.PLAIN:
+			effect = tr("BREED_POTION_EFFECT") % [n, Game.breeding.pass_chance(pattern, 0),
+				Game.breeding.pass_chance(pattern, maxi(n, 1)), FarmGrid.format_duration(_wait(0)),
+				FarmGrid.format_duration(_wait(maxi(n, 1)))]
+		var words := BookPanel.text(effect, UiTheme.CAPTION, UiTheme.color("soft"))
+		words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		says.add_child(words)
+	if both:
+		says.add_child(_line(tr("BREED_POTIONS") % Game.breeding.potions, UiTheme.CAPTION, UiTheme.color("soft")))
+	row.add_child(says)
+	if not both:
+		return row
 	if Game.offers.potion_shown():   # (one more from an ad: a small round button, as every quiet ad)
 		var ad := UiKit.ad_round(tr("BREED_POTION_AD"))
 		ad.name = "PotionAd"   # not-ui (a node's name)
@@ -286,64 +425,91 @@ func _potions(name: String, p: Dictionary, key: String) -> Control:
 	else:
 		var pack: Array = Game.breeding.data["potion_gems"]
 		var buy := UiKit.priced(hud.panel_button(""), tr("BREED_POTION_BUY") % int(pack[0]), int(pack[1]))
+		buy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		buy.disabled = Game.gems < int(pack[1])
-		buy.pressed.connect(func() -> void:
+		GemAsk.on_press(buy, func() -> void:
 			Game.breeding.buy_potions()
 			hud.refresh_panels())
 		row.add_child(buy)
-	col.add_child(row)
-	col.add_child(BookPanel.text(tr("BREED_POTIONS") % Game.breeding.potions, UiTheme.CAPTION, UiTheme.color("soft")))
-	return col
+	return row
 
 
-## The home's ready fathers (or mothers) as one row to tap, a tap putting one in the pair (gold round the one in it,
-## how many alike are ready on its picture). None ready: says so, and for fathers the ones to get, right there.
-func _flock(o: Dictionary, p: Dictionary, fathers: bool, kind: String, name: String) -> Control:
-	var side := "father" if fathers else "mother"
-	var col := VBoxContainer.new()
-	col.name = "Fathers" if fathers else "Mothers"   # not-ui (a node's name)
-	col.add_theme_constant_override("separation", 2)
-	col.add_child(BookPanel.text(tr("BREED_FATHERS_HEAD" if fathers else "BREED_MOTHERS_HEAD") % Game.name_of(kind),
-		UiTheme.HEADING))
+## Choosing a parent, in the stage's place: the home's ready fathers (or mothers) as big cards to tap (picture, coat,
+## how many alike are ready; gold round the one in the pair), Back, and for fathers the ones to get, right there.
+func _chooser(card: VBoxContainer, o: Dictionary, p: Dictionary, key: String, name: String) -> void:
+	var side := str(_drawer[key])
+	var fathers := side == "father"
+	var head := HBoxContainer.new()
+	var title := BookPanel.text(tr("BREED_CHOOSE_FATHER" if fathers else "BREED_CHOOSE_MOTHER"), UiTheme.HEADING)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	var back := UiKit.chip_button(UiTheme.tidy(tr("BREED_BACK")), false)
+	back.name = "ChooseBack"   # not-ui (a node's name)
+	back.pressed.connect(func() -> void:
+		_drawer.erase(key)
+		hud.refresh_panels())
+	head.add_child(back)
+	card.add_child(head)
 	var ready := Game.breeding.ready_parents(o, fathers)
-	if ready.is_empty():
+	var all: Array[String] = ready + Game.breeding.resting_parents(o, fathers)
+	if all.is_empty():
+		var kind := str(Game.breeding.line(name)[side])
 		var none := BookPanel.text(tr("BREED_NO_FATHER" if fathers else "BREED_NO_MOTHER")
 			% [Game.name_of(kind).to_lower(), Game.name_of(str(o["id"]))], UiTheme.BODY, UiTheme.color("soft"))
 		none.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		col.add_child(none)
-		if fathers:
-			_fathers_for_sale(col, name, true)
-		return col
-	var scroll := ScrollContainer.new()
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.custom_minimum_size.y = FLOCK_SIDE + UiTheme.size("hud_gap")
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", int(UiTheme.size("hud_gap") * 0.5))
-	for id: String in ready:
-		var b := Button.new()
-		b.name = "Flock_" + id.validate_node_name()   # not-ui (a node's name)
-		b.flat = true
-		b.focus_mode = Control.FOCUS_NONE
-		b.tooltip_text = Game.breeding.name_of(id)
-		b.custom_minimum_size = Vector2.ONE * FLOCK_SIDE
-		var tile := _photo(id, FLOCK_SIDE, str(p[side]) == id)
-		tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tile.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		b.add_child(tile)
-		var free := Game.breeding.free_count(o, id)
-		if free > 1:
-			var count := UiKit.count_badge(b)
-			count.text = str(free)
-		UiFx.press_bounce(b)
-		b.pressed.connect(func() -> void:
-			p[side] = id
-			hud.refresh_panels())
-		row.add_child(b)
-	scroll.add_child(row)
-	col.add_child(scroll)
+		card.add_child(none)
+	else:
+		var line := UiKit.theme_font().get_height(BookPanel.font_px(UiTheme.CAPTION))
+		var tall := PAIR_SIDE + line * CHOICE_LINES + UiTheme.size("hud_gap")
+		var scroll := ScrollContainer.new()
+		scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.custom_minimum_size.y = tall + UiTheme.size("hud_gap")
+		var row := HBoxContainer.new()
+		row.name = "Fathers" if fathers else "Mothers"   # not-ui (a node's name)
+		row.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
+		for id: String in all:
+			var away := Game.breeding.back_in(o, id)   # (in a pair or resting after one: shown, greyed, with when)
+			var b := Button.new()
+			b.name = "Flock_" + id.validate_node_name()   # not-ui (a node's name)
+			b.flat = true
+			b.focus_mode = Control.FOCUS_NONE
+			b.custom_minimum_size = Vector2(PAIR_SIDE * CHOICE_WIDE, tall)
+			var inner := VBoxContainer.new()
+			inner.add_theme_constant_override("separation", 0)
+			inner.alignment = BoxContainer.ALIGNMENT_CENTER
+			var pic := _photo(id, PAIR_SIDE)
+			pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			inner.add_child(pic)
+			inner.add_child(_caption(coat_words(id), "ink"))
+			inner.add_child(_caption(tr("BREED_READY_N") % Game.breeding.free_count(o, id) if away <= 0
+				else tr("BREED_BACK_IN") % FarmGrid.format_duration(away), "soft"))
+			b.disabled = away > 0
+			if away > 0:
+				b.modulate.a = LOCKED_ALPHA
+			var box := _box(inner, "card_face", str(p[side]) == id)
+			box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			b.add_child(box)
+			_see_through(box)
+			UiFx.press_bounce(b)
+			b.pressed.connect(func() -> void:
+				p[side] = id
+				_drawer.erase(key)
+				hud.refresh_panels())
+			row.add_child(b)
+		scroll.add_child(row)
+		card.add_child(scroll)
 	if fathers:
-		_fathers_for_sale(col, name, false)
-	return col
+		_fathers_for_sale(card, name, true)
+
+
+## Lets taps through `node` and all in it (a card drawn on a button).
+func _see_through(node: Node) -> void:
+	if node is Control:
+		(node as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for c in node.get_children():
+		_see_through(c)
+
+
 
 
 ## The fathers sold for coins (and seasonal ones for gems): open at once when the home has none, else folded under
@@ -365,16 +531,24 @@ func _fathers_for_sale(card: VBoxContainer, name: String, open_now: bool) -> voi
 		Game.breeding.know(str(offer["id"]))
 		ids.append(str(offer["id"]))
 		prices[str(offer["id"])] = offer
-	more.add_child(CardList.make(ids, func(id: String) -> Dictionary:
+	var fathers: Array[CardList] = []   # (the list, for its cards to show an ask: GemAsk)
+	fathers.append(CardList.make(ids, func(id: String) -> Dictionary:
 		var offer: Dictionary = prices[id]
 		var gems := offer.has("gems")
+		var asking := GemAsk.is_armed(FATHER_KEY + id)
 		return {"name": Game.breeding.name_of(id),
-			"badge": ["gem" if gems else "coin", UiTheme.number(int(offer.get("gems", offer.get("coins", 0)))), false],
+			"badge": ["gem" if gems else "coin", UiTheme.tidy(tr("GEM_CONFIRM")) if asking
+				else UiTheme.number(int(offer.get("gems", offer.get("coins", 0)))), asking],
 			"buyable": Game.gems >= int(offer["gems"]) if gems else Game.coins >= int(offer.get("coins", 0))},
-		func(id: String) -> void:
-			Game.breeding.buy_father(name, id)
-			hud.refresh_panels(),
+		func(id: String) -> void:   # (a father for gems: his card asks first, its badge saying Confirm)
+			var again := func() -> void:
+				if is_instance_valid(fathers[0]):
+					fathers[0].refresh()
+			if GemAsk.tap(FATHER_KEY + id, int(prices[id].get("gems", 0)), again, again):
+				Game.breeding.buy_father(name, id)
+				hud.refresh_panels(),
 		hud.get_viewport().get_visible_rect().size.x))
+	more.add_child(fathers[0])
 	card.add_child(more)
 
 
@@ -383,11 +557,11 @@ func _fathers_for_sale(card: VBoxContainer, name: String, open_now: bool) -> voi
 func _waiting(card: VBoxContainer, o: Dictionary, uid: int, k: int, s: Dictionary) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", int(UiTheme.size("hud_gap") * 0.5))
-	var father := _photo(str(s["father"]), LIKELY_SIDE)
+	var father := _photo(str(s["father"]), PAIR_SIDE)
 	row.add_child(father)
 	var heart := _heart()
 	row.add_child(heart)
-	var mother := _photo(str(s["mother"]), LIKELY_SIDE)
+	var mother := _photo(str(s["mother"]), PAIR_SIDE)
 	row.add_child(mother)
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -400,20 +574,25 @@ func _waiting(card: VBoxContainer, o: Dictionary, uid: int, k: int, s: Dictionar
 	bar.name = "Bar%d" % k   # not-ui
 	right.add_child(bar)
 	row.add_child(right)
+	card.add_child(row)
+	var foot := HBoxContainer.new()
+	foot.alignment = BoxContainer.ALIGNMENT_END
+	foot.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
 	if Game.offers.breed_shown(uid, k):
 		var sooner := UiKit.ad_round(tr("BREED_HURRY"))
+		sooner.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		sooner.pressed.connect(func() -> void:
 			Game.offers.watch_breed(uid, k)
 			hud.refresh_panels())
-		row.add_child(sooner)
-	card.add_child(row)
+		foot.add_child(sooner)
 	var now := UiKit.priced(hud.panel_button(""), tr("BREED_NOW"), Game.breeding.gems_now(o, k))
-	now.size_flags_horizontal = Control.SIZE_SHRINK_END
+	now.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	now.disabled = Game.gems < Game.breeding.gems_now(o, k)
-	now.pressed.connect(func() -> void:
+	GemAsk.on_press(now, func() -> void:
 		Game.breeding.finish_now(uid, k)
 		hud.refresh_panels())
-	card.add_child(now)
+	foot.add_child(now)
+	card.add_child(foot)
 	var started := str(_just.get(uid, "")) == "started"
 	_just.erase(uid)
 	heart.ready.connect(func() -> void:
@@ -424,40 +603,60 @@ func _waiting(card: VBoxContainer, o: Dictionary, uid: int, k: int, s: Dictionar
 		_beat(heart), CONNECT_ONE_SHOT)
 
 
-## A pair whose young has come: its reveal. The young pops in over a slowly turning burst of light, its coat,
-## whether it is new in the book; Into the pen takes it in.
+## A pair whose young has come: its reveal, the page's big moment. Left, the young popping in over a slowly turning
+## burst of light; right, that it is born, its coat, whether it is new in the book, the breeder XP it brings on a bar
+## to the next breeder level, and Into the pen, which takes it in.
 func _born(card: VBoxContainer, o: Dictionary, uid: int, k: int, young: String) -> void:
 	Game.breeding.know(young)
 	var name := Game.breeding.line_of(young)
 	var fresh := not Game.breeding.in_book(name, BreedId.look_of(young))
-	var title := BookPanel.text(tr("BREED_BORN_TITLE") % Game.name_of(BreedId.kind_of(young)).to_lower(),
-		UiTheme.HEADING)
-	title.autowrap_mode = TextServer.AUTOWRAP_OFF
-	var pill := _band(title, "accent_soft", 0.6)
-	pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	card.add_child(pill)
+	var stage := HBoxContainer.new()
+	stage.add_theme_constant_override("separation", int(UiTheme.size("section_gap")))
 	var halo := _Halo.new()
-	halo.custom_minimum_size = Vector2(BORN_SIDE * 2.6, BORN_SIDE * 1.3)
+	halo.custom_minimum_size = Vector2(BORN_SIDE * BORN_WIDE, BORN_SIDE * BORN_TALL)
+	halo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	halo.clip_contents = true
 	var middle := CenterContainer.new()
 	middle.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var baby := _photo(young, BORN_SIDE, false, "")
 	middle.add_child(baby)
 	halo.add_child(middle)
-	halo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	card.add_child(halo)
-	var coat := _caption(coat_words(young), "ink")
-	coat.add_theme_font_size_override("font_size", BookPanel.font_px(UiTheme.HEADING))
-	card.add_child(coat)
-	card.add_child(_caption(tr("BREED_NEW") if fresh else tr("BREED_KNOWN"), "accent" if fresh else "soft"))
+	stage.add_child(halo)
+	var says := VBoxContainer.new()
+	says.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
+	says.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	says.alignment = BoxContainer.ALIGNMENT_CENTER
+	says.add_child(_line(tr("BREED_BORN_TITLE") % Game.name_of(BreedId.kind_of(young)).to_lower(), UiTheme.TITLE))
+	var coat := BookPanel.text(coat_words(young), UiTheme.HEADING)
+	coat.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	says.add_child(coat)
+	var tag := _band(_line(tr("BREED_NEW") if fresh else tr("BREED_KNOWN"), UiTheme.CAPTION,
+		BookPanel.INK if fresh else UiTheme.color("soft")), "glow_gold" if fresh else "track", NEW_ALPHA)
+	tag.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	says.add_child(tag)
+	var gain := int(Game.breeding.tier(str(BreedId.look_of(young)["pattern"])).get("xp", 0))
+	var into := Game.breeding.level_progress(name, gain)
+	var xp := HBoxContainer.new()
+	xp.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
+	xp.add_child(_line(tr("BREED_XP") % gain, UiTheme.BODY, BookPanel.GOOD))
+	if into[1] > 0:
+		var bar := UiKit.thin_bar(float(into[0]), float(into[1]))
+		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		xp.add_child(bar)
+		xp.add_child(_line(tr("BREED_BOOK_LEVEL") % (Game.breeding.level(name) + 1), UiTheme.CAPTION,
+			UiTheme.color("soft")))
+	says.add_child(xp)
 	var welcome := UiKit.primary(hud.panel_button(tr("BREED_INTO") % Game.name_of(str(o["id"]))))
 	welcome.name = "Welcome"   # not-ui (a node's name)
-	welcome.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	welcome.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	welcome.pressed.connect(func() -> void:
 		if Game.breeding.collect(uid, k) != "":
 			Feedback.moment("breed_born_new" if fresh else "breed_born")
 		hud.refresh_panels())
-	card.add_child(welcome)
+	says.add_child(welcome)
+	stage.add_child(says)
+	card.add_child(stage)
 	baby.ready.connect(func() -> void:
 		if UiFx.calm():
 			return
@@ -518,41 +717,41 @@ func _beat(heart: Control) -> void:
 # ---------------------------------------------------------------- the book
 
 
-## The book tab of home `o`'s line: how many coats are found and the next potions it gives; every coat by pattern
-## (rows) and colour (columns), its picture once found, a "?" until then, and the breeder level a pattern's
-## fathers are sold from.
+## The book of home `o`'s line (owner, 9 Dec: not 264 question marks): how many coats are found, on a bar to the
+## next potions it gives, and the breeder level; a row for plain and each pattern the player can breed or has found
+## (by colour: its picture once found, a pale shape until then, and "3 of 12"); the patterns still to open as one
+## line of chips with the breeder level that sells each one's fathers.
 func build_book(page: VBoxContainer, o: Dictionary) -> void:
 	var name := Game.breeding.line_of_home(str(o["id"]))
 	if name == "":
 		return
 	var l := Game.breeding.line(name)
 	var colours: Array = l["colours"]
-	var patterns: Array = [BreedId.PLAIN] + (l["patterns"] as Dictionary).keys()
 	var card := BookPanel.card()
 	card.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
-	var head := HBoxContainer.new()
-	var found := BookPanel.text(tr("BREED_BOOK_FOUND") % [Game.breeding.found(name), colours.size() * patterns.size(),
-		Game.breeding.level(name)], UiTheme.BODY, UiTheme.color("accent"))
-	found.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(found)
-	for row: Array in Game.breeding.data["book"]:
-		if Game.breeding.found(name) < int(row[0]):
-			head.add_child(BookPanel.text(tr("BREED_BOOK_NEXT") % [int(row[0]), int(row[1])], UiTheme.CAPTION,
-				UiTheme.color("soft")))
-			break
-	card.add_child(_band(head, "accent_soft", 0.35))
 	var seen := {}   # "pattern/coat" -> a found look of it (its mark: the first found)
+	var rows := {}   # pattern -> how many of its colours are found
 	for key: String in (Game.breeding.book.get(name, {}) as Dictionary):
 		var part := key.split("/")
 		var cell := "%s/%s" % [part[0], part[1]]
 		if not seen.has(cell):
 			seen[cell] = {"pattern": part[0], "coat": part[1], "mark": part[2] if part.size() > 2 else "",
 				"second": part[3] if part.size() > 3 else ""}
+			rows[part[0]] = int(rows.get(part[0], 0)) + 1
+	var shown: Array = [BreedId.PLAIN]
+	var locked: Array = []
+	for pattern: String in l["patterns"]:
+		var from := int(l["patterns"][pattern])
+		if rows.has(pattern) or (from > 0 and from <= Game.breeding.level(name)):
+			shown.append(pattern)
+		else:
+			locked.append(pattern)
+	card.add_child(_book_head(name))
 	var grid := GridContainer.new()
 	grid.name = "Book"   # not-ui (a node's name)
 	grid.columns = colours.size() + 1
-	grid.add_theme_constant_override("h_separation", 3)
-	grid.add_theme_constant_override("v_separation", 3)
+	grid.add_theme_constant_override("h_separation", BOOK_GAP)
+	grid.add_theme_constant_override("v_separation", BOOK_GAP)
 	grid.add_child(Control.new())
 	for c: String in colours:
 		var dot := _swatch(c)
@@ -560,19 +759,17 @@ func build_book(page: VBoxContainer, o: Dictionary) -> void:
 		dot.tooltip_text = tr(BreedingSystem.COAT_WORD + c.to_upper())
 		grid.add_child(dot)
 	var mother := str(l["mother"])
-	for pattern: String in patterns:
+	for pattern: String in shown:
 		var label := VBoxContainer.new()
-		label.custom_minimum_size.x = BOOK_LABEL
+		label.add_theme_constant_override("separation", 0)
 		label.alignment = BoxContainer.ALIGNMENT_CENTER
-		var title := BookPanel.text(tr(BreedingSystem.PATTERN_WORD + pattern.to_upper()), UiTheme.CAPTION)
+		var title := BookPanel.text(tr(BreedingSystem.PATTERN_WORD + pattern.to_upper()), UiTheme.BODY)
 		title.autowrap_mode = TextServer.AUTOWRAP_OFF
-		title.clip_text = true
 		label.add_child(title)
-		var from := int((l["patterns"] as Dictionary).get(pattern, 0))
-		if pattern != BreedId.PLAIN and from > Game.breeding.level(name):
-			var lv := BookPanel.text(tr("BREED_FROM_LEVEL") % from, UiTheme.CAPTION, UiTheme.color("soft"))
-			lv.autowrap_mode = TextServer.AUTOWRAP_OFF
-			label.add_child(lv)
+		var count := BookPanel.text(tr("BREED_BOOK_OF") % [int(rows.get(pattern, 0)), colours.size()], UiTheme.CAPTION,
+			UiTheme.color("soft"))
+		count.autowrap_mode = TextServer.AUTOWRAP_OFF
+		label.add_child(count)
 		grid.add_child(label)
 		for c: String in colours:
 			var cell := "%s/%s" % [pattern, c]
@@ -583,24 +780,53 @@ func build_book(page: VBoxContainer, o: Dictionary) -> void:
 				pic.tooltip_text = Game.breeding.name_of(id)
 				grid.add_child(pic)
 			else:
-				var unknown := BookPanel.text("?", UiTheme.CAPTION, UiTheme.color("soft"))
-				unknown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				unknown.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-				unknown.autowrap_mode = TextServer.AUTOWRAP_OFF
-				var cellbox := PanelContainer.new()
-				var cb := StyleBoxFlat.new()
-				cb.bg_color = UiTheme.color("count_tile")
-				cb.set_corner_radius_all(int(BOOK_SIDE * 0.16))
-				cellbox.add_theme_stylebox_override("panel", cb)
-				cellbox.custom_minimum_size = Vector2.ONE * BOOK_SIDE
-				cellbox.add_child(unknown)
-				grid.add_child(cellbox)
+				grid.add_child(_pale(mother))
 	var scroll := ScrollContainer.new()
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.custom_minimum_size.y = (BOOK_SIDE + 3.0) * (patterns.size() + 1) + 4.0
 	scroll.add_child(grid)
+	var fit := func() -> void: scroll.custom_minimum_size.y = grid.get_combined_minimum_size().y + BOOK_GAP
+	scroll.ready.connect(fit, CONNECT_ONE_SHOT)
+	grid.minimum_size_changed.connect(fit)
 	card.add_child(scroll)
+	if not locked.is_empty():
+		card.add_child(_line(tr("BREED_BOOK_MORE"), UiTheme.CAPTION, UiTheme.color("soft")))
+		var flow := HFlowContainer.new()
+		flow.name = "BookLocked"   # not-ui (a node's name)
+		flow.add_theme_constant_override("h_separation", int(UiTheme.size("hud_gap") * 0.5))
+		flow.add_theme_constant_override("v_separation", int(UiTheme.size("hud_gap") * 0.5))
+		for pattern: String in locked:
+			var from := int(l["patterns"][pattern])
+			var said := tr(BreedingSystem.PATTERN_WORD + pattern.to_upper())
+			if from > 0:
+				said = tr("BREED_BOOK_LOCKED") % [said, from]
+			var chip := BookPanel.text(said, UiTheme.CAPTION, UiTheme.color("soft"))
+			chip.autowrap_mode = TextServer.AUTOWRAP_OFF
+			flow.add_child(_band(chip, "track", LOCKED_ALPHA))
+		card.add_child(flow)
 	page.add_child(card)
+
+
+## The book's head: the breeder level, how many coats are found, and a bar to the next potions the book gives.
+func _book_head(name: String) -> Control:
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", int(UiTheme.size("section_gap")))
+	var found := Game.breeding.found(name)
+	var says := VBoxContainer.new()
+	says.add_theme_constant_override("separation", 0)
+	says.add_child(_line(tr("BREED_BOOK_LEVEL") % Game.breeding.level(name), UiTheme.HEADING))
+	says.add_child(_line(tr("BREED_BOOK_COUNT") % found, UiTheme.CAPTION, UiTheme.color("soft")))
+	head.add_child(says)
+	for row: Array in Game.breeding.data["book"]:
+		if found < int(row[0]):
+			var bar := UiKit.thin_bar(float(found), float(row[0]))
+			bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			head.add_child(bar)
+			head.add_child(_line(tr("BREED_BOOK_NEXT") % [int(row[0]), int(row[1])], UiTheme.CAPTION,
+				UiTheme.color("soft")))
+			break
+	return _band(head, "accent_soft", BOOK_HEAD_ALPHA)
+
 
 
 # ---------------------------------------------------------------- pieces
@@ -661,6 +887,27 @@ func _photo(id: String, side: float, edge := false, face := "count_tile") -> Pan
 	return tile
 
 
+## A coat not found yet in the book: the animal's shape, faint, on the tile (light: there are hundreds).
+func _pale(kind: String) -> Control:
+	if _pale_box == null:
+		_pale_box = StyleBoxFlat.new()
+		_pale_box.bg_color = UiTheme.color("count_tile")
+		_pale_box.set_corner_radius_all(int(BOOK_SIDE * 0.16))
+	var tile := Panel.new()
+	tile.add_theme_stylebox_override("panel", _pale_box)
+	tile.custom_minimum_size = Vector2.ONE * BOOK_SIDE
+	tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pic := TextureRect.new()
+	pic.texture = ItemIcons.of(kind)
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pic.modulate.a = BOOK_PALE
+	tile.add_child(pic)
+	return tile
+
+
 func _swatch(coat: String) -> Control:
 	if _coats.is_empty():
 		_coats = DataFile.read(CoatLook.DATA).get("colours", {})
@@ -681,6 +928,13 @@ func _caption(words: String, colour: String) -> Label:
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	t.custom_minimum_size.x = PAIR_SIDE
+	return t
+
+
+## One line of words that never wraps.
+func _line(words: String, font_size := UiTheme.BODY, colour := BookPanel.INK) -> Label:
+	var t := BookPanel.text(words, font_size, colour)
+	t.autowrap_mode = TextServer.AUTOWRAP_OFF
 	return t
 
 

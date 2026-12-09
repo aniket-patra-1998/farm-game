@@ -642,7 +642,8 @@ func show_detail(id: String) -> void:
 	var buy := UiKit.primary(hud.panel_button(_buy_words(id, face)))
 	buy.name = "MarketBuy"   # not-ui (a node's name)
 	buy.disabled = not bool(face.get("buyable", false))
-	buy.pressed.connect(func() -> void: _buy(id))
+	GemAsk.on_press(buy, func() -> void: _buy(id),   # (a building priced in gems asks first: docs/QOL.md)
+		func() -> int: return int(Game.buildings.price_of(id).get("gems", 0)) if not Game.crops.has(id) else 0)
 	buttons.add_child(buy)
 	var price := int(Game.buildings.price_of(id).get("coins", 0)) if not Game.crops.has(id) else 0
 	var offer := Game.offers.coins_offer(price - Game.coins) if price > Game.coins and not bool(face.get("locked",

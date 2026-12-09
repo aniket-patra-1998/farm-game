@@ -142,6 +142,7 @@ func _ready() -> void:
 	grid.panel_requested.connect(hud.show_panel)
 	grid.tapped_info.connect(hud.bubble.show_at)
 	grid.tapped_rust.connect(hud.bubble.show_repair)
+	grid.sell_asked.connect(hud.sell_check.open)   # (a sale worth a box: SellCheck)
 	grid.seeds_wanted.connect(hud.seeds_for_plot)
 	grid.plot_tray.connect(func(at: Vector2, plot: int) -> void:
 		hud.bubble.close()

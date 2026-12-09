@@ -55,6 +55,7 @@ var bubble: HudBubble   # what a tapped thing says about itself, above it
 var tray: HudTray       # the tools a tapped plot wants, beside it (and its vehicles)
 var drift: SnowDrift      # snowflakes that drift down while it snows, to catch
 var moments: HudMoments   # the game's moments told as cards (a find, a star, the farm grown)
+var sell_check: SellCheck   # the sale's box before something worth keeping is sold (docs/QOL.md)
 var undo: HudUndo         # Undo for rearranging (DecorEdits)
 var login: HudLogin       # the daily login board (the week's gifts, VIP points)
 var tools: HudTools
@@ -199,6 +200,8 @@ func _ready() -> void:
 	moments = HudMoments.new(self)
 	root.add_child(moments)
 	Game.moment.connect(moments.tell)
+	sell_check = SellCheck.new(self)
+	root.add_child(sell_check)
 	login = HudLogin.new(self)
 	root.add_child(login)
 	undo = HudUndo.new(self)   # (over the tools, for a few seconds after a free edit: DecorEdits)
@@ -235,6 +238,7 @@ func _ready() -> void:
 	Game.coins_changed.connect(func(_c: int) -> void: _refresh_book())
 	Game.coins_changed.connect(func(_c: int) -> void: _refresh())
 	Game.gems_changed.connect(func(_g: int) -> void: _refresh())
+	Game.gem_ask.connect(_gem_preview)
 	Game.inventory_changed.connect(_refresh_book)
 	Game.farm_expanded.connect(func(_s: int) -> void: _refresh_book())
 	Game.xp_changed.connect(func(_x: int, _l: int) -> void: _refresh())
@@ -571,6 +575,19 @@ func _set_shown(which: String, v: float) -> void:
 	(top.coins_label if which == "coins" else top.gems_label).text = UiTheme.number(int(round(v)))
 
 
+## While a gem button is armed (GemAsk) the gem meter shows what would be left, in the short-of colour; then the
+## amount there is again.
+func _gem_preview(gems: int) -> void:
+	if top == null or top.gems_label == null:
+		return
+	var left := Game.gems - gems if gems > 0 else Game.gems
+	top.gems_label.text = UiTheme.number(left)
+	top.gems_label.add_theme_color_override("font_color", UiTheme.color("price_short" if gems > 0 else "ink"))
+	_shown["gems"] = float(left)
+	if gems > 0:
+		UiFx.pulse(top.gems)
+
+
 ## A counter (coins, gems) rolls up to the new amount instead of jumping; a spend snaps down at once.
 func _roll(which: String, to: int) -> void:
 	var at := float(_shown[which])
@@ -766,6 +783,8 @@ func show_building_timed(uid: int) -> void:
 	PerfReadout.note(str(o.get("id", "")))   # (a building opened)
 	if o.is_empty():
 		return
+	if not o.get(Game.WRECK, false) and Game.breeding.born(o) and breeding.greet(o):
+		return   # (a newborn waiting, seen for the first time: straight to its page)
 	if o.get(Game.WRECK, false):   # (the old Tractor: what rebuilds it, or when that begins)
 		var key := "project:" + Game.WRECK_PROJECT
 		if Game.goals.open_keys().has(key):
@@ -823,7 +842,7 @@ func scroll_panels_to_top() -> void:
 ## tool goes back to the hand. On the bare farm: "Press Back again to leave" (Android games' way). Whether
 ## something was closed (false: nothing was up).
 func go_back() -> bool:
-	if moments.back() or login.back():
+	if sell_check.back() or moments.back() or login.back():
 		return true
 	if _away != null and is_instance_valid(_away) and (_away as Control).visible:
 		_away.close()

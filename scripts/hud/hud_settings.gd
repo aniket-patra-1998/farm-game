@@ -100,6 +100,8 @@ func quality_card() -> PanelContainer:
 		tr("REDUCE_MOTION_SAYS")))
 	inner.add_child(BookPanel.row(tr("ALWAYS_DAYTIME"), BookPanel.switch(DayCycle.always_day(), DayCycle.set_always_day)))
 	inner.add_child(BookPanel.row(tr("NOTIFY_SETTING"), BookPanel.switch(PhoneNotices.wanted(), PhoneNotices.set_wanted)))
+	inner.add_child(BookPanel.row(tr("GEM_ASK_SETTING"), BookPanel.switch(GemAsk.wanted(), GemAsk.set_wanted),
+		UiTheme.tidy(tr("GEM_ASK_SETTING_SAYS") % UiTheme.number(Balance.i("gems.ask_always_from")))))
 	if Display.has_window():
 		inner.add_child(BookPanel.row(tr("FULL_SCREEN"), BookPanel.switch(Display.fullscreen(),
 			func(on: bool) -> void: Display.set_fullscreen(on))))

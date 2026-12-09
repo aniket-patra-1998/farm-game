@@ -529,7 +529,7 @@ func card_face(id: String) -> Dictionary:
 	var detail := short_detail(id, it)
 	return {
 		"name": str(it["name"]),
-		"line": tr("NEEDS_N_FIRST") % unmet if unmet > 0 and not locked else "",
+		"line": tr("NEEDS_N_FIRST") % unmet if unmet > 0 and not locked else grows_in(it),
 		"badge": badge,
 		"locked": blocked,
 		"stars": MasteryStars.values(id),
@@ -537,6 +537,14 @@ func card_face(id: String) -> Dictionary:
 		"buyable": not blocked and affordable and unmet == 0,
 		"why": why,
 	}
+
+
+## What grows says how long it takes, on its card (a tester, 8 Dec: the Market's crops did not; the seed picker
+## did): "Ready in 12h". Anything else: nothing.
+func grows_in(it: Dictionary) -> String:
+	if not it.has("grow_seconds"):
+		return ""
+	return tr("CARD_GROWS") % FarmGrid.format_duration(int(it["grow_seconds"]))
 
 
 ## Tapping a card buys it (and puts it in hand to place), or, when it can't be bought now, shows all about it in
@@ -614,7 +622,7 @@ func land_card() -> Control:
 		row.add_child(with_coins)
 		var with_gems := UiKit.priced(hud.panel_button(""), tr("EXPAND_NOW_GEMS"), int(step["gems"]))
 		with_gems.disabled = Game.gems < int(step["gems"])
-		with_gems.pressed.connect(func() -> void: Game.land.expand(true))
+		GemAsk.on_press(with_gems, func() -> void: Game.land.expand(true))
 		row.add_child(with_gems)
 	inner.add_child(row)
 	return BookPanel.card_frame(inner)
@@ -689,7 +697,7 @@ func mystery_box_card() -> Control:
 	var cost := int(Game.mystery.box_data.get("gem_cost", Balance.i("mystery.mystery_box_gem_cost")))
 	var buy := UiKit.priced(hud.panel_button(""), tr("OPEN_ONE_GEMS"), cost)
 	buy.disabled = Game.gems < cost
-	buy.pressed.connect(func() -> void:
+	GemAsk.on_press(buy, func() -> void:
 		var prize := Game.mystery.buy_mystery_box()
 		if prize != "":
 			hud.reveal(RevealCard.BOX, tr("MYSTERY_BOX"), prize, Game.mystery.last_rarity)

@@ -13,7 +13,13 @@ const FLAP := 0.11            # seconds a wingbeat's half takes
 const DARK_MOST := 0.5        # no bird sits when it is darker than this
 const COATS: Array[Color] = [Color("#7a5a3c"), Color("#4d5b78"), Color("#b5523a"), Color("#3f3f44")]
 const BEAK := Color("#e8a23a")
-const SIZE := 0.075           # a bird's body, in tiles
+const SIZE := 0.11            # a bird's body, in tiles (big enough to read as a bird from the farm's view)
+const BREAST := Color("#f2e3c4")
+const EYE := Color("#1c1a1a")
+const WING_DARK := 0.28       # its wings and tail, this much darker than its coat
+const TAIL_UP := 0.5          # its tail cocked up (radians)
+const FOLDED := 1.35          # a sitting bird's wings turned down along its sides (radians)..
+const FOLDED_SPAN := 0.55     # ..and drawn in
 
 var farm: Farm3D              # (for where the farmer stands)
 
@@ -85,19 +91,45 @@ func _tick() -> void:
 ## A small bird: a round body and head, a beak, a tail, and two wings that beat while it flies. It faces +X.
 func _bird() -> Node3D:
 	var bird := Node3D.new()
-	var coat := ModelKit.paint(COATS[_rng.randi() % COATS.size()])
-	ModelKit.ball(bird, Vector3(0, SIZE, 0), SIZE, coat, Vector3(1.35, 1.0, 1.0))
-	ModelKit.ball(bird, Vector3(SIZE * 1.1, SIZE * 1.9, 0), SIZE * 0.62, coat)
-	ModelKit.box(bird, Vector3(SIZE * 1.6, SIZE * 1.75, -SIZE * 0.12), Vector3(SIZE * 2.1, SIZE * 1.95, SIZE * 0.12),
-		ModelKit.paint(BEAK))
-	ModelKit.box(bird, Vector3(-SIZE * 2.4, SIZE * 0.9, -SIZE * 0.3), Vector3(-SIZE * 1.1, SIZE * 1.15, SIZE * 0.3), coat)
+	var colour := COATS[_rng.randi() % COATS.size()]
+	var coat := ModelKit.paint(colour)
+	var dark := ModelKit.paint(colour.darkened(WING_DARK))
+	var beak := ModelKit.paint(BEAK)
+	# (a round body tipped up at the breast, a pale breast, a head with two eyes and a beak, a tail cocked up,
+	# two legs: a songbird's outline at a glance, a tester could not tell the first one was a bird, 8 Dec)
+	ModelKit.ball(bird, Vector3(0, SIZE * 1.25, 0), SIZE, coat, Vector3(1.25, 1.0, 1.0))
+	ModelKit.ball(bird, Vector3(SIZE * 0.42, SIZE * 1.05, 0), SIZE * 0.78, ModelKit.paint(BREAST),
+		Vector3(1.0, 1.0, 0.9))
+	ModelKit.ball(bird, Vector3(SIZE * 0.95, SIZE * 2.25, 0), SIZE * 0.66, coat)
+	ModelKit.box(bird, Vector3(SIZE * 1.5, SIZE * 2.08, -SIZE * 0.13), Vector3(SIZE * 2.0, SIZE * 2.3, SIZE * 0.13),
+		beak)
+	var eye := ModelKit.paint(EYE)
+	for side: float in [-1.0, 1.0]:
+		ModelKit.ball(bird, Vector3(SIZE * 1.25, SIZE * 2.42, side * SIZE * 0.48), SIZE * 0.13, eye)
+		ModelKit.box(bird, Vector3(SIZE * 0.1, 0, side * SIZE * 0.3 - SIZE * 0.05), Vector3(SIZE * 0.2, SIZE * 0.5,
+			side * SIZE * 0.3 + SIZE * 0.05), beak)
+	var tail := Node3D.new()
+	tail.position = Vector3(-SIZE * 1.0, SIZE * 1.3, 0)
+	tail.rotation.z = -TAIL_UP
+	ModelKit.box(tail, Vector3(-SIZE * 1.5, -SIZE * 0.1, -SIZE * 0.32), Vector3(0, SIZE * 0.1, SIZE * 0.32), dark)
+	bird.add_child(tail)
 	for side: float in [-1.0, 1.0]:
 		var wing := Node3D.new()
 		wing.name = "wing%d" % int(side + 1.0)   # not-ui (a node's name)
-		wing.position = Vector3(0, SIZE * 1.3, side * SIZE * 0.7)
-		ModelKit.box(wing, Vector3(-SIZE * 0.8, -SIZE * 0.08, 0), Vector3(SIZE * 0.8, SIZE * 0.08, side * SIZE * 2.0), coat)
+		wing.position = Vector3(-SIZE * 0.1, SIZE * 1.75, side * SIZE * 0.72)
+		ModelKit.box(wing, Vector3(-SIZE * 0.9, -SIZE * 0.08, 0), Vector3(SIZE * 0.8, SIZE * 0.08, side * SIZE * 1.9),
+			dark)
 		bird.add_child(wing)
 	return bird
+
+
+## Folds a sitting bird's wings down along its sides.
+func _fold(bird: Node3D) -> void:
+	for side: float in [-1.0, 1.0]:
+		var wing := bird.get_node_or_null("wing%d" % int(side + 1.0)) as Node3D   # not-ui (a node's name)
+		if wing != null:
+			wing.rotation.x = side * FOLDED
+			wing.scale = Vector3(1.0, 1.0, FOLDED_SPAN)
 
 
 ## Sets a bird's wings beating (they stop when the returned tween is killed).
@@ -127,12 +159,16 @@ func _fly_in(at: Vector3) -> Node3D:
 	var come := bird.create_tween()
 	come.tween_property(bird, "position", at, FLY_IN).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	come.tween_callback(beat.kill)
+	come.tween_callback(_fold.bind(bird))
 	return bird
 
 
 func _fly_off(bird: Node3D) -> void:
 	var to := _from(bird.position)
 	bird.rotation.y = atan2(-(to.z - bird.position.z), to.x - bird.position.x)
+	for wing in bird.get_children():
+		if str(wing.name).begins_with("wing"):   # not-ui (a node's name)
+			(wing as Node3D).scale = Vector3.ONE
 	_flap(bird)
 	var go := bird.create_tween()
 	go.tween_property(bird, "position", to, FLY_OFF).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)

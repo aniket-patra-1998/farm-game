@@ -519,7 +519,7 @@ func _mark_ready_timed(known: Dictionary) -> void:
 			var o := Game.object_by_uid(uid)
 			if o.is_empty():
 				continue
-			ready = Game.has_ready(o)
+			ready = Game.has_ready(o) or Game.breeding.born(o)   # (or a newborn waiting in a stall)
 		_ready_of[uid] = ready
 		if ready:
 			var node: Node3D = v["node"]
@@ -812,7 +812,7 @@ func _light_some() -> void:
 		if v["key"] != _key(o):
 			_queue_changed(uid)
 			continue
-		_sweep_ready[uid] = Game.has_ready(o)
+		_sweep_ready[uid] = Game.has_ready(o) or Game.breeding.born(o)
 		if v.get("file", false) or v.get("states", false):
 			AssetRegistry.apply_state(v["node"], state_of(o))
 		var fill := v.get("fill") as BuildingFill   # (kept with the view: no search through the node each second)

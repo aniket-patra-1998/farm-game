@@ -40,6 +40,71 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   is drawn again while the tests and the session probe run (test world3d 315 and perf targets then miss, a different
   scene each run). Bake them first: `xvfb-run godot --rendering-method gl_compatibility --path . res://tools/bake_icons.tscn`.
 
+## Songbirds (#106) taken back out (9 Dec)
+- The owner's phone closed seconds after opening from #106 on (test builds 1-4 bisected it: #3 opens, #4 closes);
+  fresh installs and Firebase phones ran fine, so it needs a phone with earlier versions' packs and save. #106 is
+  reverted whole; the songbirds come back once the cause is found (branch songbirds, pack reshuffle and the
+  boned birds in the scarecrow, birdhouse and birdbath are the suspects).
+## Asking before gems, stopping a craft, Are you sure before a sale (9 Dec, branch gem-confirm-craft-cancel)
+- docs/QOL.md is the design. `GemAsk` (scripts/ui/gem_ask.gd): every gem spend takes a second tap (Confirm, the
+  gem meter showing what would be left via `Game.gem_ask`); Settings, Farm "Ask before spending gems" (on; off,
+  spends of gems.ask_always_from and up still ask). Every UiKit.priced button goes through GemAsk.on_press
+  (test 787 checks the source); fathers, goal swaps, Unwither for gems and the Market's gem buildings too.
+- `CraftingSystem.stop_craft`: a running craft stops with every ingredient back; restart credits keep starts
+  counted once. The crafting panel: tap a slot (or a one-tap start picks it) for Stop under the slots.
+- `SellCheck` (scripts/hud/sell_check.gd) + `BuildingSystem.sell_asks`: a plain "Are you sure?" box (owner, 9 Dec:
+  no lists of what is lost) before selling gems/limited/prize/built/upgraded/full/crafting/dear things.
+  Tests 784-789. Not seen on a phone yet.
+
+## One bird for the whole farm: songbirds on the animal template (9 Dec, branch songbirds; owner's pick)
+- tools/animal_art, families/bird.py: `_S` rows on the chickens' and ducks' template (sparrow, robin, bluebird,
+  cardinal, goldfinch, blackbird, hummingbird); new there: tail "song", `cap`, `mask`, `crest`, `beak_long`,
+  `beak_thin`, a throat for "breast". Registry family "songbird"; models in art/models/animals, data/assets.json.
+- `WildBird` (scripts/world3d): `make(kind, long)`, `any(rng, long)`, `open(share)` beats the file's `wing_flap`.
+- Used by Perches (the block bird is gone), Hummingbird (its own model is gone), and DecorModel.songbird: the
+  scarecrow's crow, the birdhouse's sitter, the birdbath's two.
+- Not done: the birds circling the birdhouse and the goat tower (`DecorMotion.bird`) are baked paint moved by
+  a shader, so a boned model cannot go there as it is; the flock high overhead stays silhouettes (by choice).
+- Seen in a picture at noon; suites world3d, decorating, weather pass.
+
+## Breeding has its own page (9 Dec, branch breeding-page; owner: "a new depth... I want it spot on")
+- `hud.breeding.open(uid)` (HudBreeding): a full BookPanel page. Pairs as chips, the book's chip at the row's end; a
+  free pair is one phone screen: father ♥ mother cards (Change), "Likely <young>" in words ("3 in 4", "New!"), then
+  potions and Breed in one row. Change shows the parents as cards, away ones greyed ("back in 1d"), fathers for sale.
+- The birth: the young on rays, its coat, new or known, breeder XP on a bar. The book: level, coats found on a bar,
+  rows only for plain and patterns open or found, the rest as chips. Changes of view fade over.
+- The sheet's Breed tab is the page's door. A home whose young has come wears the ready sign (`born`, Objects3D);
+  a tap on it opens the page at that pair, once a young (`greet`).
+- Rules: `collect` clears the stall only once the young has landed; `start` saves at once. Nothing else changed.
+- Tests: breeding 754/768, hud 775 (every breeding page, every shape); the probe's panels scene opens the page and
+  its book. Not done: fathers for sale use the Market's pictures; a first-time introduction; a real phone's look.
+
+## A tester's notes: side columns, crop times, scaffolding, the perching bird (9 Dec, branch tester-fixes)
+- HUD: the doors (left) and the menu (right) are `VFlowContainer`s held between the meters and the bottom row;
+  on a short screen they fold into a second column inward. On a 20:9 phone they ran over the wheelbarrow, the
+  tools and each other. Look at the HUD with `UiTheme.pretend_screen`: a desktop window's sizes hide this.
+- Market: a card of anything with `grow_seconds` says "Ready in 12h" (`HudMarket.grows_in`, CARD_GROWS).
+- Scaffolding (`BuildingModel._scaffold`, owner: "more realistic", every building): two rows of steel poles on
+  base plates, a tube a lift, a deck between, cross braces, a guard rail, a leant ladder; `SCAFFOLD_*`. All
+  site models exported again. A new building is still a frame until built (not changed).
+- Perching bird (`Perches._bird`): bigger (0.11), pale breast, eyes, cocked tail, legs, wings folded while it
+  sits (`_fold`). Seen on a hedge, fence, scarecrow and hay bale.
+- Suites hud, menus, world3d pass. Not done: breeding (next, design first).
+
+## The Farm Pass page, redrawn (9 Dec, branch pass-page; owner: "professional, simple yet sophisticated")
+- His pick: the design "Farm Pass redesign" (claude.ai/artifact/N6NnSzDkfQUDcoCq9vDUXv), re-laid for a phone's
+  type (body is 26 units on a 16:9 phone, not the design's 15: three top cards did not fit). Plain paper, navy
+  and gold, no scenery: the sky stage, hills and vine are gone; the season's name stands in the title.
+- `PassPage`: two cards on top (tier on a medal, the bar to the next; Premium in one line with its price, or
+  "Premium on"), the track with the grand prize pinned at its right, a foot (Claim all from two waiting, what
+  becomes of unclaimed rewards or the bonus chest's bar after the last tier, Earn points to the quests).
+- `PassTrack`: one rail of numbered dots, navy premium cards over it, white free ones under; to claim: gold
+  edge and Claim; claimed: washed out under a tick; milestone: gold line and a star; one lock, by the lane's
+  name; days left by the rail. `card()`, `dot()`, `band()` size them from the type. `claim_all()` adds numbers
+  and parts; of two boxes its card names one (each was given). No rule changed (all FarmPass's).
+- Look at it with `UiTheme.pretend_screen` (hud test 775's shapes): a desktop window's type is far smaller.
+  Not done: the old `pass_hill*`, `pass_road`, `pass_bud`, `pass_heart` colours are still in data/ui_theme.json.
+
 ## Ads never hang on a silent consent step (7 Dec, branch consent-timeout)
 - The emulator ad check on 6 Dec's build (run 47685943566): no more "Can't open" painted files; UMP says the EU form
   is required and available, then load_consent_form never answered at all (no form, no error), and ads waited

@@ -230,8 +230,8 @@ func row(key: String, wide: float) -> Control:
 	if key.begins_with("daily:") and not done:
 		for s: Array in HudGoals.swaps(key):
 			var swap := UiKit.quiet_button(s[0], BookPanel.font_px(UiTheme.CAPTION))
-			if s.size() > 2:
+			if s.size() > 2 and bool(s[2]):
 				UiKit.ad_mark(swap)
-			swap.pressed.connect(s[1])
+			GemAsk.on_press(swap, s[1], int(s[3]) if s.size() > 3 else 0)
 			h.add_child(swap)
 	return line
