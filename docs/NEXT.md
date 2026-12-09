@@ -5,6 +5,18 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## A tester's notes: side columns, crop times, scaffolding, the perching bird (9 Dec, branch tester-fixes)
+- HUD: the doors (left) and the menu (right) are `VFlowContainer`s held between the meters and the bottom row;
+  on a short screen they fold into a second column inward. On a 20:9 phone they ran over the wheelbarrow, the
+  tools and each other. Look at the HUD with `UiTheme.pretend_screen`: a desktop window's sizes hide this.
+- Market: a card of anything with `grow_seconds` says "Ready in 12h" (`HudMarket.grows_in`, CARD_GROWS).
+- Scaffolding (`BuildingModel._scaffold`, owner: "more realistic", every building): two rows of steel poles on
+  base plates, a tube a lift, a deck between, cross braces, a guard rail, a leant ladder; `SCAFFOLD_*`. All
+  site models exported again. A new building is still a frame until built (not changed).
+- Perching bird (`Perches._bird`): bigger (0.11), pale breast, eyes, cocked tail, legs, wings folded while it
+  sits (`_fold`). Seen on a hedge, fence, scarecrow and hay bale.
+- Suites hud, menus, world3d pass. Not done: breeding (next, design first).
+
 ## The Farm Pass page, redrawn (9 Dec, branch pass-page; owner: "professional, simple yet sophisticated")
 - His pick: the design "Farm Pass redesign" (claude.ai/artifact/N6NnSzDkfQUDcoCq9vDUXv), re-laid for a phone's
   type (body is 26 units on a 16:9 phone, not the design's 15: three top cards did not fit). Plain paper, navy

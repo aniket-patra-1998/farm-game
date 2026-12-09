@@ -9,7 +9,7 @@ const READY_MOST := 99           # the Next ready count stops here ("99+")
 const INBOX_CHECK := 300.0       # seconds between catching the neighbours' mail up (the inbox's count)
 
 var hud: FarmHud
-var menu: VBoxContainer
+var menu: VFlowContainer
 var zoom: HBoxContainer
 var buttons := {}    # menu entry ("MARKET", "INBOX") -> its button (HudReveal shows them as goals need them)
 var _ready: Button   # Next ready: goes to the nearest thing with something to take (hidden when nothing has)
@@ -28,12 +28,18 @@ func build(root: Control) -> void:
 	var gap := UiTheme.size("hud_gap")
 	var top := UiTheme.size("top_height") + margin
 
-	menu = VBoxContainer.new()
-	menu.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	# The menu keeps to the room between the meters and the zoom row: on a short screen (a phone held sideways,
+	# its buttons a fingertip each) it folds into a second column inward, never over the tools (a tester, 8 Dec).
+	menu = VFlowContainer.new()
+	menu.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
 	menu.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	menu.reverse_fill = true
+	menu.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	menu.offset_right = -margin
 	menu.offset_top = top + gap
-	menu.add_theme_constant_override("separation", int(gap))
+	menu.offset_bottom = -(UiTheme.size("bottom_height") + margin + gap * 2.0 + UiTheme.size("zoom_size"))
+	menu.add_theme_constant_override("v_separation", int(gap))
+	menu.add_theme_constant_override("h_separation", int(gap))
 	root.add_child(menu)
 	var w := UiTheme.size("side_width")
 	var h := UiTheme.size("side_height")

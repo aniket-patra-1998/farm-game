@@ -155,6 +155,12 @@ const SITE_BEAMS := 0.38
 const SITE_WALLS := 0.45
 const SITE_RAFTERS := 0.75
 const SITE_BOARDS := 0.92
+const SCAFFOLD_LIFT := 0.3      # a scaffold's deck every this far up (tiles)
+const SCAFFOLD_BAY := 0.42      # ..a pair of poles every this far along, at most
+const SCAFFOLD_IN := 0.05       # its inner row stands this far off the wall
+const SCAFFOLD_DEEP := 0.15     # ..and its outer row this far out again (the deck between)
+const SCAFFOLD_TUBE := 0.02     # a pole's thickness
+const SCAFFOLD_RAIL := 0.16     # the guard rail over the top deck
 const STONE := Color("#9b958a")
 const WOOD := BuildingSpec.WOOD
 const DARK := Color("#3b2a20")
@@ -525,35 +531,64 @@ static func _posts(root: Node3D, lo: Vector3, hi: Vector3, timber: Material) -> 
 			ModelKit.box(root, p - Vector3(0.03, 0, 0.03), Vector3(p.x + 0.03, hi.y, p.z + 0.03), timber)
 
 
-## Scaffolding on the two sides the camera sees: poles a hand's width out, planks at each lift up to
-## where the work is, and a ladder.
+## Scaffolding on the two sides the camera sees, as builders put it up (owner, 9 Dec: "more realistic"): two rows
+## of steel poles on base plates, a tube along each row at every lift, a plank deck between the rows, cross
+## braces bay by bay, a guard rail over the top deck, and a ladder leant against it.
 static func _scaffold(root: Node3D, lo: Vector3, hi: Vector3, up_to: float, timber: Material) -> void:
-	var pole := ModelKit.paint(Color("#9aa0a4"), 0.4)
-	var plank := ModelKit.surface(Color("#d6b07a"), "boards", 0.0)
-	var out := 0.16
-	var top := up_to + 0.25
-	var x := hi.x + out
-	var z := hi.z + out
-	for k in 3:
-		var pz := lerpf(lo.z, hi.z, k / 2.0)
-		ModelKit.box(root, Vector3(x - 0.012, 0, pz - 0.012), Vector3(x + 0.012, top, pz + 0.012), pole)
-		var px := lerpf(lo.x, hi.x, k / 2.0)
-		ModelKit.box(root, Vector3(px - 0.012, 0, z - 0.012), Vector3(px + 0.012, top, z + 0.012), pole)
-	var lift := 0.3
-	var y := lift
-	while y <= up_to + 0.001:
-		ModelKit.box(root, Vector3(hi.x + 0.03, y, lo.z), Vector3(x + 0.04, y + 0.025, hi.z + out), plank)
-		ModelKit.box(root, Vector3(lo.x, y, hi.z + 0.03), Vector3(hi.x + out, y + 0.025, z + 0.04), plank)
-		y += lift
-	# A ladder up the front scaffold.
-	var lx := lo.x + 0.15
-	for side: float in [-0.07, 0.07]:
-		ModelKit.box(root, Vector3(lx + side - 0.01, 0, z + 0.05), Vector3(lx + side + 0.01, top - 0.1, z + 0.07),
-			timber)
-	var rung := 0.1
-	while rung < top - 0.15:
-		ModelKit.box(root, Vector3(lx - 0.07, rung, z + 0.05), Vector3(lx + 0.07, rung + 0.015, z + 0.07), timber)
-		rung += 0.1
+	var steel := ModelKit.paint(Color("#8d949a"), 0.5)
+	var deck := ModelKit.surface(Color("#b98f5c"), "boards", 0.0)
+	var top := maxf(SCAFFOLD_LIFT, floorf(up_to / SCAFFOLD_LIFT + 0.001) * SCAFFOLD_LIFT)   # (the top deck)
+	var near := SCAFFOLD_IN
+	var far := SCAFFOLD_IN + SCAFFOLD_DEEP
+	# (each side: where it starts, the way along it, the way out from the wall, its length)
+	var sides := [[Vector3(hi.x, 0, lo.z), Vector3(0, 0, 1), Vector3(1, 0, 0), hi.z - lo.z + far],
+		[Vector3(lo.x, 0, hi.z), Vector3(1, 0, 0), Vector3(0, 0, 1), hi.x - lo.x + far]]
+	for side: Array in sides:
+		var from: Vector3 = side[0]
+		var along: Vector3 = side[1]
+		var out: Vector3 = side[2]
+		var length: float = side[3]
+		var bays := maxi(2, int(ceil(length / SCAFFOLD_BAY)))
+		for k in bays + 1:
+			var foot := from + along * (length * k / bays)
+			for d: float in [near, far]:
+				var at := foot + out * d
+				ModelKit.box(root, at - Vector3(0.03, 0, 0.03), at + Vector3(0.03, 0.012, 0.03), steel)
+				_beam(root, at, at + Vector3(0, top + SCAFFOLD_RAIL + 0.04, 0), SCAFFOLD_TUBE, steel)
+			if k == bays:
+				break
+			var next := from + along * (length * (k + 1) / bays)
+			var lifts := int(round(top / SCAFFOLD_LIFT))
+			for n in lifts:   # (a brace a bay a lift on the outer row, leaning one way then the other)
+				var lean := (k + n) % 2 == 0
+				var low := (foot if lean else next) + out * far + Vector3(0, n * SCAFFOLD_LIFT + 0.03, 0)
+				var high := (next if lean else foot) + out * far + Vector3(0, (n + 1) * SCAFFOLD_LIFT - 0.03, 0)
+				_beam(root, low, high, SCAFFOLD_TUBE * 0.8, steel)
+		var end := from + along * length
+		var y := SCAFFOLD_LIFT
+		while y <= top + 0.001:
+			for d: float in [near, far]:
+				_beam(root, from + out * d + Vector3(0, y - 0.02, 0), end + out * d + Vector3(0, y - 0.02, 0),
+					SCAFFOLD_TUBE, steel)
+			var a := from + out * (near + 0.01) + Vector3(0, y, 0)
+			var b := end + out * (far - 0.01) + Vector3(0, y + 0.02, 0)
+			ModelKit.box(root, Vector3(minf(a.x, b.x), a.y, minf(a.z, b.z)), Vector3(maxf(a.x, b.x), b.y,
+				maxf(a.z, b.z)), deck)
+			y += SCAFFOLD_LIFT
+		for rail: float in [SCAFFOLD_RAIL * 0.5, SCAFFOLD_RAIL]:   # (the guard rail over the top deck, outside)
+			_beam(root, from + out * far + Vector3(0, top + rail, 0), end + out * far + Vector3(0, top + rail, 0),
+				SCAFFOLD_TUBE, steel)
+	# A ladder leant against the front scaffold, up to its top deck.
+	var lx := lo.x + 0.18
+	var z := hi.z + far
+	var foot_out := top * 0.3
+	for side: float in [-0.06, 0.06]:
+		_beam(root, Vector3(lx + side, 0, z + foot_out), Vector3(lx + side, top + 0.1, z + 0.02), 0.018, timber)
+	var rungs := maxi(2, int(top / 0.09))
+	for k in range(1, rungs + 1):
+		var t := float(k) / (rungs + 1)
+		var at := Vector3(lx, 0, z + foot_out).lerp(Vector3(lx, top + 0.1, z + 0.02), t)
+		_beam(root, at - Vector3(0.06, 0, 0), at + Vector3(0.06, 0, 0), 0.014, timber)
 
 
 ## Rafters: A-frames across the ridge, put up one after another along it (`share` of them so far), and the
