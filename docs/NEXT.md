@@ -5,6 +5,12 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+
+## Songbirds (#106) taken back out (9 Dec)
+- The owner's phone closed seconds after opening from #106 on (test builds 1-4 bisected it: #3 opens, #4 closes);
+  fresh installs and Firebase phones ran fine, so it needs a phone with earlier versions' packs and save. #106 is
+  reverted whole; the songbirds come back once the cause is found (branch songbirds, pack reshuffle and the
+  boned birds in the scarecrow, birdhouse and birdbath are the suspects).
 ## Asking before gems, stopping a craft, Are you sure before a sale (9 Dec, branch gem-confirm-craft-cancel)
 - docs/QOL.md is the design. `GemAsk` (scripts/ui/gem_ask.gd): every gem spend takes a second tap (Confirm, the
   gem meter showing what would be left via `Game.gem_ask`); Settings, Farm "Ask before spending gems" (on; off,
