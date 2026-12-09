@@ -5,6 +5,18 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Landmarks: the system, step 1 (9 Dec, branch castle-looks; design: claude/landmarks-system-design.md)
+- `Game.landmarks` (LandmarkSystem, data/landmarks.json): the Stone Castle is bought as its site (50,000 coins) and
+  built through stages 1-6. On its object: `stage`, `given`, `build_end`, `harvested`; none of them: a finished
+  castle from before landmarks. Give materials (`give`, `give_all`, `fill_with_gems`), `build` (its own masons, not
+  the farm's builder), `finish_now`; each stage built pays its reward, gives its unlocks that exist (RewardRules
+  source `landmark`) and tells one box. `harvest` once a day, a material by chance. One a farm, never sold.
+- Materials: Cut Stone, Oak Beams (shared), Royal Banners (the castle's): catalog, icons, models; held in Game.parts.
+- Looks: DecorModel draws the castle at its object's stage (PrestigeModel.stage); Objects3D's key carries it; a
+  landmark with a harvest or a stage to begin wears the ready sign. Tests: landmarks 784-786.
+- Not done: its page (a tap still opens what a decoration's tap opens, so nothing in the game gives materials or
+  builds yet), the other sources (orders, neighbours, ads, goals, Farm Pass), the royal theme set, the balance run.
+
 ## Castle looks and the royal set (9 Dec, branch castle-looks; owner's decisions: claude/landmarks-decisions.md)
 - Castle stages 0-6 approved (PrestigeModel.stage; the game still draws STAGE_NOW 5). Royal outfit: crimson picked;
   parked in tools/animal_art (limited.ROYAL), not exported yet.

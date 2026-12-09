@@ -8,7 +8,7 @@ Every item in the game, generated from `data/catalog/` by `tools/make_catalog.py
 | Category | Families | In game | Planned |
 |---|---|---|---|
 | Crops | 10 | 77 | 0 |
-| Materials | 2 | 13 | 0 |
+| Materials | 2 | 16 | 0 |
 | Trees | 32 | 204 | 0 |
 | Animals | 15 | 147 | 0 |
 | Buildings | 6 | 21 | 6 |
@@ -19,7 +19,7 @@ Every item in the game, generated from `data/catalog/` by `tools/make_catalog.py
 | blooms | 6 | 12 | 0 |
 | Ingredients | 3 | 22 | 0 |
 | Collectibles | 22 sets | 110 | 0 |
-| **All** | **117** | **751** | **43** |
+| **All** | **117** | **754** | **43** |
 
 ## Adding an item
 
@@ -450,6 +450,9 @@ Drop once you own something that uses them.
 | ✅ | Flower Ties | `flower_ties` |  |
 | ✅ | Garden Edging | `garden_edging` |  |
 | ✅ | Trellises | `trellises` |  |
+| ✅ | Cut Stone | `cut_stone` |  |
+| ✅ | Oak Beams | `oak_beams` |  |
+| ✅ | Royal Banners | `royal_banners` |  |
 
 ## Trees
 
@@ -1427,7 +1430,7 @@ Big showpieces to save coins for (owner, 27 Nov): no power, only pride. Their sh
 |---|---|---|---|---|---|---|
 | ✅ | Hot Air Balloon | `hot_air_balloon` | 20 | 75,000 | 3x3 | gazebo |
 | ✅ | Clock Tower | `clock_tower` | 25 | 150,000 | 3x3 | lamp |
-| ✅ | Stone Castle | `stone_castle` | 30 | 500,000 | 5x5 | cabin |
+| ✅ | Stone Castle | `stone_castle` | 30 | 50,000 | 5x5 | cabin |
 
 ## recipes
 

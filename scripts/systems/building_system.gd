@@ -69,6 +69,8 @@ func owned(id: String) -> int:
 
 ## How many of an item one farm may have.
 func limit_of(id: String) -> int:
+	if game.landmarks.has(id):
+		return 1   # (one of each landmark a farm)
 	if game.is_building_item(id):
 		return game.building_def(id).limit()
 	match str(game.item_data(id).get("kind", "")):
@@ -229,7 +231,7 @@ func next_size_needs(b: Dictionary) -> Dictionary:
 func can_sell(o: Dictionary) -> Verdict:
 	if o.is_empty() or o.get("stray", false):
 		return Verdict.new(Why.UNKNOWN, tr("THAT_CAN_T_BE_SOLD"))
-	if KEPT.has(str(o["id"])) or o.get(game.WRECK, false):
+	if KEPT.has(str(o["id"])) or o.get(game.WRECK, false) or game.landmarks.is_landmark(o):   # (a landmark: never sold)
 		return Verdict.new(Why.KEPT, tr("THAT_CAN_T_BE_SOLD"))
 	return yes()
 

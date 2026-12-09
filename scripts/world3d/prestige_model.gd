@@ -60,7 +60,7 @@ const WALL_GRAND := 1.32   # the raised curtain wall of the grand finish (1.0 be
 ## The castle's stage (docs: claude/castle-project-design.md): 0 a ruined site, 1 the keep, 2 the curtain wall,
 ## 3 corner towers, 4 gate and moat, 5 roofs and banners (the decoration as it was), 6 the grand finish. Until the
 ## castle is a staged project every castle is drawn at STAGE_NOW, and only a scratch tool sets another.
-const STAGE_NOW := 5
+const STAGE_NOW := 6
 const TURRET_FROM := 3                     # the stage the keep's turret rises at (with the corner towers)
 const HOARDING := Vector3(0.5, 0.12, 0.2)   # a wall's timber gallery: clear of each corner, out from the face, deep
 const PENNANT := Vector3(0.34, 0.2, 0.1)    # a new tower's pennant: its pole's height, the flag's length and drop

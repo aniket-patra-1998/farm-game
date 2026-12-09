@@ -160,6 +160,7 @@ var limited: LimitedSystem
 var mystery: MysterySystem
 var rewards: RewardRules            # where rewards come from and their rules (data/rewards.json): the one door
 var breeding: BreedingSystem        # breeding: one farm-wide system, a line per animal family (data/breeding.json)
+var landmarks: LandmarkSystem      # showpieces built in stages (data/landmarks.json): the castle first
 var orders: OrderSystem             # the neighbours' orders: goods for rewards, by rarity and rank (data/orders.json)
 var daily: DailySystem
 var storage: BarnStorage
@@ -277,10 +278,11 @@ func _init() -> void:
 	goals = GoalSystem.new(self)
 	farm_pass = FarmPass.new(self)
 	breeding = BreedingSystem.new(self)
+	landmarks = LandmarkSystem.new(self)
 	orders = OrderSystem.new(self)
 	persistence = Persistence.new(self)
-	systems = [rewards, breeding, field, drops, collectibles, shed, ribbons, land, specials, mystery, daily, storage, bees,
-		links, pigpen, vehicles, strays, crafting, homes, buildings, mastery, player, nurture, raising, finds,
+	systems = [rewards, breeding, landmarks, field, drops, collectibles, shed, ribbons, land, specials, mystery, daily,
+		storage, bees, links, pigpen, vehicles, strays, crafting, homes, buildings, mastery, player, nurture, raising, finds,
 		feeds, adjacency, boosts, social, collecting, shop, helpers, vip, wear, builds, rolls, goals,
 		farm_pass, limited, offers, weather_fx, purchases, edits, orders]
 	StartMarks.mark("made")   # not-ui (the systems made)
@@ -335,6 +337,7 @@ func _ready() -> void:
 	stray_timer.timeout.connect(daily.check_daily_gift)
 	stray_timer.timeout.connect(wear.finish_repairs)   # (a repaired building or vehicle is like new: WearSystem)
 	stray_timer.timeout.connect(builds.finish_due)   # (..a building built or grown: BuildTimers)
+	stray_timer.timeout.connect(landmarks.finish_due)   # (..a landmark's stage built: LandmarkSystem)
 	add_child(stray_timer)
 	StartMarks.mark("game")   # not-ui (data and the save loaded)
 
@@ -353,6 +356,7 @@ func _caught_up(from: int, to: int) -> void:
 	check_rescue()
 	strays.check_strays()
 	builds.finish_due()
+	landmarks.finish_due()
 	daily.check_daily_gift()
 	wear.spoil()
 	objects_updated()
@@ -884,6 +888,8 @@ func rarity_of_item(item_id: String) -> String:
 ## Whether a thing has something to take now, so wears a ready sign: its produce (`is_ready`), or a crafting
 ## building's finished crafts. The one place that says so (the signs, the Next ready button, the away card).
 func has_ready(obj: Dictionary) -> bool:
+	if landmarks.ids.has(obj["id"]):   # (asked of every object: one look in a small table for all the rest)
+		return landmarks.ready(obj)
 	return is_ready(obj) or (crafting.is_crafting(obj) and crafting.crafts_done(obj) > 0)
 
 

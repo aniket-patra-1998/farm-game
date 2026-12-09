@@ -14,6 +14,8 @@ const WOOL := Color("#d9584a")
 const WAX := Color("#f0c24a")
 const GREEN := Color("#5c9a3e")
 const STONE := Color("#a9a39a")
+const HONEY := Color("#e8cf9c")    # the castle's stone
+const BANNER := Color("#c9443a")   # and its banners
 
 
 ## Part `id` as a baked model, or null for an id that isn't a part.
@@ -71,6 +73,26 @@ static func build(id: String) -> Node3D:
 			ModelKit.cylinder(root, c, 0.11, 0.26, ModelKit.paint(IRON, 0.5), 0.11, 12)
 			ModelKit.cylinder(root, c + Vector3(0, 0.26, 0), 0.11, 0.08, ModelKit.paint(IRON.darkened(0.2), 0.5), 0.04, 12)
 			ModelKit.box(root, c + Vector3(0.11, 0.04, -0.07), c + Vector3(0.3, 0.16, 0.07), ModelKit.paint(LEATHER))
+		"cut_stone":   # (the castle's honey stone, dressed square)
+			for k in 3:
+				var at := c + Vector3([-0.14, 0.14, 0.0][k], [0.0, 0.0, 0.17][k], [0.02, -0.02, 0.0][k])
+				ModelKit.box(root, at + Vector3(-0.13, 0, -0.11), at + Vector3(0.13, 0.17, 0.11),
+					ModelKit.surface(HONEY.darkened(0.05 * k), "stone", 0.3))
+		"oak_beams":
+			for k in 3:
+				ModelKit.box(root, c + Vector3(-0.36, 0.09 * k, -0.06 + 0.03 * (k % 2)),
+					c + Vector3(0.36, 0.09 * k + 0.085, 0.06 + 0.03 * (k % 2)),
+					ModelKit.surface(DARK_WOOD.lightened(0.08 * k), "boards", 0.2))
+		"royal_banners":   # (a banner rolled on its pole, a gold ball at each end)
+			var roll := ModelKit.cylinder(root, Vector3.ZERO, 0.075, 0.56, ModelKit.paint(BANNER), -1.0, 10)
+			roll.position = c + Vector3(0, 0.08, 0)
+			roll.rotation.z = PI / 2.0
+			for x: float in [-0.3, 0.3]:
+				ModelKit.ball(root, c + Vector3(x, 0.08, 0), 0.05, ModelKit.gold())
+			for x: float in [-0.12, 0.12]:
+				var band := ModelKit.cylinder(root, Vector3.ZERO, 0.079, 0.04, ModelKit.gold(), -1.0, 10)
+				band.position = c + Vector3(x, 0.08, 0)
+				band.rotation.z = PI / 2.0
 		"beeswax":
 			for k in 3:
 				ModelKit.box(root, c + Vector3(-0.16 + 0.12 * (k % 2), 0.08 * k, -0.12),

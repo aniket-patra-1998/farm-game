@@ -1,0 +1,23 @@
+{
+ "_doc": "Landmarks (LandmarkSystem, `Game.landmarks`; claude/landmarks-system-design.md, the owner's decisions 9 Dec 2026): a showpiece built on the farm in stages. A landmark is a row here, keyed by its catalog item: its signature material, and its stages from the site (stage 0) up. A stage says how many of EACH of its three materials it needs (the two `shared` ones and its signature), the seconds its masons take once they are in, what it pays when it is built (`reward`, and `unlocks`: things given once through RewardRules, source `landmark`; one not in the catalog yet is left for later), and its daily harvest [coins, xp]. One of each a farm, never sold. A landmark with no `stage` in a save is a finished one (the Stone Castle decoration players owned before landmarks).",
+ "shared": ["cut_stone", "oak_beams"],
+ "gems_each": 3,
+ "_gems_each": "gems for each material a stage still lacks, to fill it at once",
+ "harvest_every": 86400,
+ "harvest_material": 50,
+ "_harvest_material": "percent chance a harvest also gives one material: the one of the landmark's three held least",
+ "landmarks": {
+  "stone_castle": {
+   "signature": "royal_banners",
+   "stages": [
+    {"name": "LANDMARK_CASTLE_0", "harvest": [300, 5]},
+    {"name": "LANDMARK_CASTLE_1", "needs": 8, "seconds": 3600, "harvest": [800, 10], "reward": {"coins": 1000, "xp": 100}, "unlocks": ["royal_banner_post"]},
+    {"name": "LANDMARK_CASTLE_2", "needs": 12, "seconds": 7200, "harvest": [800, 10], "reward": {"coins": 2000, "xp": 150}, "unlocks": ["royal_chicken"]},
+    {"name": "LANDMARK_CASTLE_3", "needs": 18, "seconds": 21600, "harvest": [1800, 20], "reward": {"coins": 3000, "xp": 250}, "unlocks": ["lion_statue"]},
+    {"name": "LANDMARK_CASTLE_4", "needs": 24, "seconds": 36000, "harvest": [1800, 20], "reward": {"coins": 5000, "xp": 400}, "unlocks": ["royal_pig"]},
+    {"name": "LANDMARK_CASTLE_5", "needs": 30, "seconds": 86400, "harvest": [3000, 30], "reward": {"coins": 8000, "xp": 600}, "unlocks": ["royal_goat"]},
+    {"name": "LANDMARK_CASTLE_6", "needs": 38, "seconds": 115200, "harvest": [5000, 50], "reward": {"coins": 15000, "xp": 1000, "gems": 10}, "unlocks": ["golden_fountain"]}
+   ]
+  }
+ }
+}

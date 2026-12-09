@@ -247,6 +247,8 @@ static func build(it: Dictionary, fp: Vector2i, o: Dictionary) -> Node3D:
 		"produce_crates":
 			_crates(root, c, col, id)
 		"hot_air_balloon", "clock_tower", "stone_castle":
+			if Game.landmarks.has(id):   # (a landmark is drawn at its stage; its picture, with no object, finished)
+				PrestigeModel.stage = Game.landmarks.stage(o if not o.is_empty() else {"id": id})
 			PrestigeModel.build(id, root, c, col, Color.html(str(it.get("accent", "#f4efe4"))))
 		"pine_tree":
 			Objects3D.pine(root, c, 1.1)

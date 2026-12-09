@@ -918,7 +918,7 @@
           "landmark": true,
           "name": "Stone Castle",
           "unlock_level": 30,
-          "cost": 500000,
+          "cost": 50000,
           "shape": "cabin",
           "color": "#b9b2a4",
           "accent": "#c9443a",

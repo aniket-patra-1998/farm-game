@@ -3846,6 +3846,36 @@
    "subject": "a game icon of trellises, a building material, simple, bold and readable at small size"
   },
   {
+   "id": "material_cut_stone",
+   "item": "cut_stone",
+   "class": "Material",
+   "stage": "icon",
+   "tiles": 1,
+   "fill": 0.5,
+   "refs": [],
+   "subject": "a game icon of cut stone, a building material, simple, bold and readable at small size"
+  },
+  {
+   "id": "material_oak_beams",
+   "item": "oak_beams",
+   "class": "Material",
+   "stage": "icon",
+   "tiles": 1,
+   "fill": 0.5,
+   "refs": [],
+   "subject": "a game icon of oak beams, a building material, simple, bold and readable at small size"
+  },
+  {
+   "id": "material_royal_banners",
+   "item": "royal_banners",
+   "class": "Material",
+   "stage": "icon",
+   "tiles": 1,
+   "fill": 0.5,
+   "refs": [],
+   "subject": "a game icon of royal banners, a building material, simple, bold and readable at small size"
+  },
+  {
    "id": "apple_tree_harvested",
    "item": "apple_tree",
    "class": "Tree",
