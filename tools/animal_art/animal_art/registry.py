@@ -2,7 +2,7 @@
 from .families.bird import BIRDS, bird_t
 from .families.camelid import CAMELIDS, camelid
 from .families.cow import COWS, cow
-from .families.dog import DOGS, dog
+from .families.dog import DOGS, LIONS, dog
 from .families.goat import GOATS, goat_t
 from .families.horse import HORSES, horse
 from .families.pig import PIGS, pig
@@ -35,6 +35,8 @@ def young(b, legs=0.66, body=0.76, muzzle=0.68, skull=1.13, tail=0.6, rel=0.6, *
 
 
 for _n, _b in DOGS.items():
+    MADE[_n] = ((lambda bb=_b: dog(bb)), _b["rel"])
+for _n, _b in LIONS.items():   # (parked: made by name for the preview sheets, never exported)
     MADE[_n] = ((lambda bb=_b: dog(bb)), _b["rel"])
     _y = young(_b)
     MADE[_n + " pup"] = ((lambda bb=_y: dog(bb)), _y["rel"])
@@ -119,7 +121,7 @@ for _n, _b in COWS.items():
 
 def _foal(b):
     y = young(b, legs=0.9, body=0.7, muzzle=0.78, skull=1.08, tail=0.55, rel=0.62, mane=0.45)
-    y.update(seed=5)
+    y.update(seed=5, young=True)   # (young: a foal keeps the lightest phone mesh, families/horse.py)
     return y
 
 
@@ -151,6 +153,10 @@ for _rows, _fn, _baby, _word in ((limited.COWS, cow, _calf, "calf"), (limited.HO
             _y = _baby(_b)
             MADE[limited.baby_name(_n, _word)] = (_made(_fn, _y), _y["rel"])
             LIMITED[limited.baby_name(_n, _word)] = _y
+# The parked royal outfit (limited.ROYAL): made by name for the preview sheets and clips, never exported.
+for _k, _fn in (("horse", horse), ("pig", pig), ("goat", goat_t), ("chicken", bird_t)):
+    for _n, _b in limited.ROYAL.get(_k, {}).items():
+        MADE[_n] = (_made(_fn, _b), _b["rel"])
 # The gophers found while farming (data/finds.json; each name is its kind's id there): one template, a coat a kind.
 GOPHERS = {
     "plain gopher": dict(coat="a58660", pale="e9d6b4"),

@@ -954,6 +954,30 @@
     "golden_gopher": {
       "model": "res://art/models/animals/golden_gopher.glb",
       "budget": "animal"
+    },
+    "royal_horse": {
+      "model": "res://art/models/limited/royal_horse.glb",
+      "budget": "animal"
+    },
+    "royal_foal": {
+      "model": "res://art/models/limited/royal_foal.glb",
+      "budget": "animal"
+    },
+    "royal_pig": {
+      "model": "res://art/models/limited/royal_pig.glb",
+      "budget": "animal"
+    },
+    "royal_piglet": {
+      "model": "res://art/models/limited/royal_piglet.glb",
+      "budget": "animal"
+    },
+    "royal_goat": {
+      "model": "res://art/models/limited/royal_goat.glb",
+      "budget": "animal"
+    },
+    "royal_chicken": {
+      "model": "res://art/models/limited/royal_chicken.glb",
+      "budget": "animal"
     }
   }
 }

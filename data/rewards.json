@@ -3,7 +3,8 @@
   "sources": {
     "harvest": {"note": "harvesting a plot's crop", "gates": [], "else": "skip", "luck": true},
     "collect": {"note": "collecting an animal, tree, bloom or home: coins, mastery and FarmVille's collectible chance", "gates": [], "else": "skip", "luck": false},
-    "home_baby": {"note": "a baby born at a home when it is collected (calves, foals, lambs, piglets...)", "gates": ["release"], "else": "skip", "luck": false},
+    "landmark": {"note": "a landmark's stage built: what it unlocks (LandmarkSystem, data/landmarks.json)", "gates": ["release"], "else": "skip", "luck": false},
+  "home_baby": {"note": "a baby born at a home when it is collected (calves, foals, lambs, piglets...)", "gates": ["release"], "else": "skip", "luck": false},
     "mystery_young": {"note": "a Mystery Baby, Seedling or Bulb found at a home, Orchard or Bloom Garden, and what it grows into", "gates": ["release"], "else": "skip", "luck": false},
     "mystery_egg": {"note": "a Mystery Egg's prize", "gates": ["release"], "else": "price", "luck": false},
     "mystery_box": {"note": "a Mystery Box's prize", "gates": ["release"], "else": "price", "luck": false},

@@ -49,9 +49,15 @@ def build(template, res=None, splits=None, **more):
     opt.update(more)
     res = res or opt.pop("res", None) or RES
     opt.pop("res", None)
+    opt.pop("light", None)
     V, T, cols, wh = skin(shapes, res=res, splits=EDGE_SPLITS if splits is None else splits, fine=opt.pop("fine", False))
     Vs, Ts, Cs, n = [V], [T], list(cols), len(V)
-    for (hv, ht), col in hard:
+    tags = {}   # tag -> [(first point, end point, first triangle, end triangle)]: a hard part's role (dress.py)
+    for item in hard:
+        (hv, ht), col = item[0], item[1]
+        nt = sum(len(t) for t in Ts)
+        for tag in (item[2].split("+") if len(item) > 2 and item[2] else []):
+            tags.setdefault(tag, []).append((n, n + len(hv), nt, nt + len(ht)))
         Vs.append(np.array(hv)); Ts.append(np.array(ht) + n); Cs += [tuple(col)] * len(ht); n += len(hv)
     VB, TB = np.vstack(Vs), np.vstack(Ts)
     vn = vnormals(VB, TB); mesh_n = vn[:len(V)].copy()
@@ -62,7 +68,7 @@ def build(template, res=None, splits=None, **more):
     face(m, VB, TB, Cs, np.concatenate([wh, np.zeros(len(VB) - len(wh))]), **opt)
     Vf, Tf, C2 = m.done()
     return dict(V=Vf, T=Tf, C=C2, vn=np.vstack([vn, np.zeros((len(Vf) - len(vn), 3))]), shapes=shapes, wh=wh, eyes=list(EYES),
-                nsoft=len(V), nvb=len(VB), nbody=len(TB), tris=len(TB), res=res, mesh_n=mesh_n)
+                nsoft=len(V), nvb=len(VB), nbody=len(TB), tris=len(TB), res=res, mesh_n=mesh_n, tags=tags)
 
 
 def pieces(model):
@@ -77,7 +83,8 @@ def pieces(model):
 def lightest(template):
     """The lightest mesh that still holds together: fewer cells, until a thin part (a tail, a leg) would come away.
     Returned with its light painted in."""
-    for res in LIGHT_STEPS:
+    floor = template()[2].get("light", 0)   # (a family whose detail needs it asks for more cells: anatomy.fine)
+    for res in sorted({max(r, floor) for r in LIGHT_STEPS}):
         model = build(template, res=res, splits=LIGHT_SPLITS)
         if pieces(model) == 1:
             break

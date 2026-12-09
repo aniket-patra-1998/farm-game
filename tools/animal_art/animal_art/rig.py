@@ -44,6 +44,9 @@ def weights(P, rig, a=None):
     rest = 1 - legsum
     W[:, 1:4] *= rest[:, None]; s3 = W[:, 1:4].sum(1); W[:, 1:4] /= np.maximum(s3 / np.maximum(rest, 1e-9), 1.0)[:, None]
     W[:, 0] = np.clip(1 - W[:, 1:].sum(1), 0, 1)
+    for p0, p1, _t0, _t1 in (a or {}).get("tags", {}).get("cloth", []):
+        W[p0:p1] = 0.0   # (cloth hangs from the body: it never follows a leg, or the hem would kick at every step)
+        W[p0:p1, 0] = 1.0
     return W / W.sum(1, keepdims=True)
 
 

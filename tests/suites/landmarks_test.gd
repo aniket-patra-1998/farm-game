@@ -2,6 +2,8 @@ extends TestSuite
 ## The landmarks (the prestige decorations: a balloon, a clock tower, a castle): where the Market sells them, how
 ## its Limited shelf is laid out round them, and what their models are made of.
 
+const CASTLE := "stone_castle"
+
 
 func test_656_the_limited_shelf_opens_short_landmarks_then_a_card_a_kind() -> void:
 	var market := HudMarket.new(null)
@@ -102,3 +104,79 @@ func _box(model: Node3D) -> AABB:
 		all = box if not any else all.merge(box)
 		any = true
 	return all
+
+
+# ---------------------------------------------------------------- the Landmarks system (Game.landmarks)
+
+func _castle(g: GameState) -> Dictionary:
+	g.coins = 10000000
+	g.gems = 100000
+	g.xp = g.xp_for_level(60)
+	var spot := g.free_spot_for(CASTLE)
+	_check(g.buy_and_place(CASTLE, spot.x, spot.y), "the castle's site is placed")
+	return g.objects[g.objects.size() - 1]
+
+
+func test_784_a_landmark_is_bought_as_its_site_and_built_stage_by_stage() -> void:
+	var g := _farm()
+	var o := _castle(g)
+	var uid := int(o["uid"])
+	_eq(g.landmarks.stage(o), 0, "a new castle is its site")
+	_check(not g.landmarks.can_build(o), "nothing is built without its materials")
+	var mats := g.landmarks.materials(CASTLE)
+	_eq(mats.size(), 3, "two shared materials and its own")
+	var need := int(g.landmarks.next(o)["needs"])
+	g.parts[mats[0]] = need + 3
+	_eq(g.landmarks.give(uid, mats[0], 99), need, "only what the stage lacks goes in")
+	_eq(int(g.parts[mats[0]]), 3, "and is spent from what is held")
+	_eq(g.landmarks.give(uid, mats[0], 1), 0, "a full material takes no more")
+	var gems := g.gems
+	_eq(g.landmarks.gems_to_fill(o), need * 2 * int(g.landmarks.data["gems_each"]), "gems fill what is still short")
+	_check(g.landmarks.fill_with_gems(uid) and g.gems < gems, "the rest is bought with gems")
+	_check(g.landmarks.can_build(o), "every material in: it can be built")
+	_check(g.landmarks.build(uid) and g.landmarks.building(o), "its timer begins")
+	_eq(g.landmarks.give(uid, mats[1], 1), 0, "nothing is given while it is built")
+	_skip(g, int(g.landmarks.stages(CASTLE)[1]["seconds"]))
+	g.landmarks.finish_due()
+	_eq(g.landmarks.stage(o), 1, "its time up, the keep stands")
+	_check((o.get("given", {}) as Dictionary).is_empty(), "the next stage starts empty")
+	_check(not g.buildings.can_buy("royal_chicken").ok(), "a stage's animal is never sold: it is earned")
+	_check(not g.buildings.can_buy("royal_horse").ok(), "the Royal Horse waits for the corner towers")
+	for k in range(2, g.landmarks.top(CASTLE) + 1):
+		_check(g.landmarks.fill_with_gems(uid) and g.landmarks.build(uid), "stage %d filled and begun" % k)
+		_check(g.landmarks.finish_now(uid), "and finished with gems")
+		_eq(g.landmarks.stage(o), k, "stage %d stands" % k)
+	for royal: String in ["royal_chicken", "royal_pig", "royal_goat"]:
+		_check((o.get("got", []) as Array).has(royal), "building gave the %s" % royal)
+	_check(g.buildings.can_buy("royal_horse").ok(), "and the Royal Horse is on sale")
+	_check(g.landmarks.finished(o) and not g.landmarks.can_build(o) and g.landmarks.next(o).is_empty(),
+		"the last stage is the end")
+	_done(g)
+
+
+func test_785_a_landmark_pays_once_a_day_and_is_one_a_farm_never_sold() -> void:
+	var g := _farm()
+	var o := _castle(g)
+	var uid := int(o["uid"])
+	_check(g.landmarks.harvest(uid).is_empty(), "a site just placed has nothing yet")
+	_skip(g, int(g.landmarks.data["harvest_every"]))
+	_check(g.landmarks.ready(o) and g.has_ready(o), "a day on, it wears the ready sign")
+	var coins := g.coins
+	var got := g.landmarks.harvest(uid)
+	_eq(g.coins - coins, int(g.landmarks.stages(CASTLE)[0]["harvest"][0]), "it pays its stage's coins")
+	_check(int(got.get("coins", 0)) > 0 and g.landmarks.harvest(uid).is_empty(), "once a day")
+	_check(not g.buildings.can_buy(CASTLE).ok(), "one castle a farm")
+	_check(not g.buildings.can_sell(o).ok(), "and it is never sold")
+	_done(g)
+
+
+func test_786_a_castle_from_before_landmarks_is_a_finished_one() -> void:
+	var g := _farm()
+	var old := {"id": CASTLE, "uid": 4242, "row": 0, "col": 0, "t": 0}
+	_eq(g.landmarks.stage(old), g.landmarks.top(CASTLE), "no stage in the save: the finished castle")
+	_check(g.landmarks.finished(old) and g.landmarks.missing_all(old) == 0, "with nothing left to build")
+	_eq(g.landmarks.look(old), "|stage%d" % g.landmarks.top(CASTLE), "drawn at its last stage")
+	_eq(g.landmarks.look({"id": "bench"}), "", "anything else adds nothing to its look")
+	for row: Dictionary in g.landmarks.stages(CASTLE):
+		_check(tr(str(row["name"])) != str(row["name"]), "stage %s has its name" % row["name"])
+	_done(g)

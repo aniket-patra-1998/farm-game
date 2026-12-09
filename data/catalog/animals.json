@@ -202,6 +202,22 @@
           "note": "a limited coat: values estimated in FarmVille's style",
           "touch": "stars",
           "variety": "galaxy"
+        },
+        {
+          "id": "royal_chicken",
+          "name": "Royal Chicken",
+          "product": "Eggs",
+          "unlock_level": 1,
+          "cost": 0,
+          "gem_cost": 20,
+          "payout": 60,
+          "xp": 1,
+          "color": "#fbfaf4",
+          "accent": "#ece8dc",
+          "limited": true,
+          "variety": "royal",
+          "note": "a limited coat: values estimated in FarmVille's style",
+          "touch": "glint"
         }
       ]
     },
@@ -1594,6 +1610,37 @@
           "limited": true,
           "touch": "glint",
           "variety": "golden"
+        },
+        {
+          "id": "royal_pig",
+          "name": "Royal Pig",
+          "product": "Truffles",
+          "unlock_level": 7,
+          "cost": 0,
+          "gem_cost": 35,
+          "payout": 165,
+          "color": "#f4b6b8",
+          "accent": "#e08f96",
+          "limited": true,
+          "variety": "royal",
+          "baby": "royal_piglet",
+          "note": "a limited coat: values estimated in FarmVille's style",
+          "touch": "glint"
+        },
+        {
+          "id": "royal_piglet",
+          "name": "Royal Piglet",
+          "product": "Truffles",
+          "unlock_level": 99,
+          "cost": 0,
+          "payout": 20,
+          "xp": 1,
+          "color": "#f4b6b8",
+          "accent": "#e08f96",
+          "young": true,
+          "limited": true,
+          "variety": "royal",
+          "touch": "glint"
         }
       ]
     },
@@ -1716,6 +1763,22 @@
           "limited": true,
           "note": "a limited coat: values estimated in FarmVille's style",
           "variety": "tuxedo"
+        },
+        {
+          "id": "royal_goat",
+          "name": "Royal Goat",
+          "product": "Goat Milk",
+          "unlock_level": 9,
+          "cost": 0,
+          "gem_cost": 35,
+          "payout": 300,
+          "cycle_seconds": 172800,
+          "color": "#d8c7a8",
+          "accent": "#7a6650",
+          "limited": true,
+          "variety": "royal",
+          "note": "a limited coat: values estimated in FarmVille's style",
+          "touch": "glint"
         }
       ]
     },
@@ -1994,6 +2057,39 @@
           "limited": true,
           "touch": "shake",
           "variety": "feather"
+        },
+        {
+          "id": "royal_horse",
+          "name": "Royal Horse",
+          "product": "Horse Hair",
+          "unlock_level": 11,
+          "cost": 0,
+          "gem_cost": 90,
+          "payout": 480,
+          "xp": 3,
+          "cycle_seconds": 259200,
+          "color": "#f4f1ea",
+          "accent": "#a39c90",
+          "limited": true,
+          "variety": "royal",
+          "baby": "royal_foal",
+          "note": "a limited coat: values estimated in FarmVille's style",
+          "touch": "glint"
+        },
+        {
+          "id": "royal_foal",
+          "name": "Royal Foal",
+          "product": "Horse Hair",
+          "unlock_level": 99,
+          "cost": 0,
+          "payout": 20,
+          "xp": 1,
+          "color": "#f4f1ea",
+          "accent": "#a39c90",
+          "young": true,
+          "limited": true,
+          "variety": "royal",
+          "touch": "glint"
         }
       ]
     },

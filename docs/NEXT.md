@@ -5,6 +5,40 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Landmarks: the system, step 1 (9 Dec, branch castle-looks; design: claude/landmarks-system-design.md)
+- `Game.landmarks` (LandmarkSystem, data/landmarks.json): the Stone Castle is bought as its site (50,000 coins) and
+  built through stages 1-6. On its object: `stage`, `given`, `build_end`, `harvested`; none of them: a finished
+  castle from before landmarks. Give materials (`give`, `give_all`, `fill_with_gems`), `build` (its own masons, not
+  the farm's builder), `finish_now`; each stage built pays its reward, gives its unlocks that exist (RewardRules
+  source `landmark`) and tells one box. `harvest` once a day, a material by chance. One a farm, never sold.
+- Materials: Cut Stone, Oak Beams (shared), Royal Banners (the castle's): catalog, icons, models; held in Game.parts.
+- Looks: DecorModel draws the castle at its object's stage (PrestigeModel.stage); Objects3D's key carries it; a
+  landmark with a harvest or a stage to begin wears the ready sign. Tests: landmarks 784-786.
+- Its page: a tap on a landmark opens LandmarkPage (stage rail, the next stage and what it gives, three material
+  rows with Give, the daily harvest, then Give all / Build with its time / Finish now). A stage's reward is a thing
+  of its theme set only (owner: animals and decorations, never coins; premium pieces are never given); the Lion
+  Statue is stage 6's. A stage has its own timer: nothing on the farm works on it or waits for it.
+- Royal animals are in (limited.py rows with dress="royal", crimson; babies wear it: royal foal, royal piglet):
+  chicken, pig, goat are stage 2, 4, 5's gifts and never sold; the Royal Horse is 90 gems, on sale from stage 3
+  (`sale` in data/landmarks.json, `LandmarkSystem.sale_gate`, asked by BuildingSystem.can_buy). The Lion Statue is
+  a catalog decoration, stage 6's gift. Their Market stickers are their plain kind's (no crown drawn).
+- Not done: the royal decorations (redo in the game's style, show first); the other sources of materials (orders,
+  neighbours, ads, goals, Farm Pass); the crown star, title and royal orders; the balance run; the castle's Market
+  picture is still the old sticker.
+
+## Castle looks and the royal set (9 Dec, branch castle-looks; owner's decisions: claude/landmarks-decisions.md)
+- Castle stages 0-6 approved (PrestigeModel.stage; the game still draws STAGE_NOW 5). Royal outfit: crimson picked;
+  parked in tools/animal_art (limited.ROYAL), not exported yet.
+- Lion Statue: a bought model (CGTrader, royalty free, no re-uploading), so its file is NOT in git: art/licensed/
+  (ignored), made by tools/make_statue.py; `DecorModel._carved_statue` ("lion_statue") draws it on the animal
+  statues' plinth, an empty plinth where the file is missing. docs/ASSETS.md, "Licensed models". Not in the catalog.
+- Not done: the other royal decorations (a first concept was rejected: thin, brown, too much gold; redo each from
+  the game's nearest existing decoration and judge beside the existing set); the Royal Guard Statue is dropped;
+  how builds get licensed files; the Landmarks system (claude/landmarks-system-design.md), its page, the theme set.
+- A lion made in the animal tool (dog.LIONS, parked) was rejected by the owner; it stays unused.
+- A trap found: a change to any code-built look changes ArtVersion's "built", so every item picture is stale and
+  is drawn again while the tests and the session probe run (test world3d 315 and perf targets then miss, a different
+  scene each run). Bake them first: `xvfb-run godot --rendering-method gl_compatibility --path . res://tools/bake_icons.tscn`.
 
 ## Songbirds (#106) taken back out (9 Dec)
 - The owner's phone closed seconds after opening from #106 on (test builds 1-4 bisected it: #3 opens, #4 closes);

@@ -195,6 +195,21 @@ These decide whether the system holds up for years. Each is fixed once and check
 - **Moving over safely**: one family at a time, behind a switch, each with a before-and-after screenshot and
   performance comparison; the stand-in stays until the file version wins on both.
 
+## Licensed models (bought, or free under a licence that forbids re-uploading the file)
+The owner's decision, 9 Dec 2026: this repository is public, so a model whose licence forbids redistribution is
+NEVER committed, not even reduced or restyled (a changed copy is still the artist's work, and a public repository is
+a download page; git history cannot be undone). Shipping it inside the game is the permitted use.
+- Its file lives in `art/licensed/` (ignored by git), made from the original download by `tools/make_statue.py`
+  (ours, in the repository). `DecorModel._carved_statue` draws it; where the file is missing (CI, a tester build)
+  the plinth stands empty.
+- Still to decide: how builds get the file (a private repository, or a private store the build pulls from). Until
+  then only a machine that has the licensed copy shows the statue.
+- Keep with each: where it came from, its licence as shown on the day, and who may use it.
+
+| File | From | Licence (as shown 9 Dec 2026) |
+|---|---|---|
+| `art/licensed/lion_statue.obj` | CGTrader, "Stone Lion Statue" (free), downloaded by the owner as `Lion_statue_printready.stl` | Royalty Free License (no AI): own projects, remixing and commercial use allowed; no selling or re-uploading the file; no training of AI models |
+
 ## Standing together (borders, entrances, anything that joins)
 
 Players build with these pieces: a ring of hedge with an arch in it, a paddock with a gate, a walled court. A

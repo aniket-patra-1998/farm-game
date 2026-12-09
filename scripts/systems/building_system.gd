@@ -69,6 +69,8 @@ func owned(id: String) -> int:
 
 ## How many of an item one farm may have.
 func limit_of(id: String) -> int:
+	if game.landmarks.has(id):
+		return 1   # (one of each landmark a farm)
 	if game.is_building_item(id):
 		return game.building_def(id).limit()
 	match str(game.item_data(id).get("kind", "")):
@@ -129,6 +131,9 @@ func can_buy(id: String) -> Verdict:
 	var unlock := int(it.get("unlock_level", 1))
 	if game.level() < unlock:
 		return Verdict.new(Why.LEVEL, tr("UNLOCKS_AT_LEVEL") % [it["name"], unlock], tr("LEVEL") % unlock)
+	var gate := game.landmarks.sale_gate(id)   # (a landmark's theme set: earned by building, or sold from a stage)
+	if not gate.is_empty():
+		return Verdict.new(Why.REQUIRES, str(gate[0]), str(gate[1]))
 	if AssetRegistry.away(id):   # (its file is not here yet: never a stand-in on the farm)
 		if AssetPacks.shared.limited(id):
 			return Verdict.new(Why.DOWNLOAD, tr("LIMITED_DOWNLOAD_FIRST") % it["name"], tr("DOWNLOAD_SHORT"))
@@ -229,7 +234,7 @@ func next_size_needs(b: Dictionary) -> Dictionary:
 func can_sell(o: Dictionary) -> Verdict:
 	if o.is_empty() or o.get("stray", false):
 		return Verdict.new(Why.UNKNOWN, tr("THAT_CAN_T_BE_SOLD"))
-	if KEPT.has(str(o["id"])) or o.get(game.WRECK, false):
+	if KEPT.has(str(o["id"])) or o.get(game.WRECK, false) or game.landmarks.is_landmark(o):   # (a landmark: never sold)
 		return Verdict.new(Why.KEPT, tr("THAT_CAN_T_BE_SOLD"))
 	return yes()
 

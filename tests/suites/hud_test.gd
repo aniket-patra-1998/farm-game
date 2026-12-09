@@ -2060,6 +2060,12 @@ func _sweep(hud: FarmHud, mm_per_unit: float) -> Array[String]:
 		_off_screen(hud, screen, key, off, mm_per_unit)
 		if Game.breeding.stalls(o) > 0:
 			await _breeding_pages(hud, o, screen, off, mm_per_unit)
+	for o: Dictionary in Game.objects:   # (a landmark's own page: LandmarkPage)
+		if Game.landmarks.is_landmark(o):
+			hud.show_building(int(o["uid"]))
+			await _settled(hud)
+			_check(hud.book.is_open(), "a tap on a landmark opens its page")
+			_off_screen(hud, screen, "%s page" % o["id"], off, mm_per_unit)
 	hud.close_panels()
 	for opener: Callable in [hud.show_orders, hud.show_inbox, hud.show_quests,
 			hud.show_hub.bind("me"), hud.show_hub.bind("rewards"), hud.show_hub.bind("trophies"),

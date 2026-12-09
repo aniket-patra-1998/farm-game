@@ -3846,6 +3846,36 @@
    "subject": "a game icon of trellises, a building material, simple, bold and readable at small size"
   },
   {
+   "id": "material_cut_stone",
+   "item": "cut_stone",
+   "class": "Material",
+   "stage": "icon",
+   "tiles": 1,
+   "fill": 0.5,
+   "refs": [],
+   "subject": "a game icon of cut stone, a building material, simple, bold and readable at small size"
+  },
+  {
+   "id": "material_oak_beams",
+   "item": "oak_beams",
+   "class": "Material",
+   "stage": "icon",
+   "tiles": 1,
+   "fill": 0.5,
+   "refs": [],
+   "subject": "a game icon of oak beams, a building material, simple, bold and readable at small size"
+  },
+  {
+   "id": "material_royal_banners",
+   "item": "royal_banners",
+   "class": "Material",
+   "stage": "icon",
+   "tiles": 1,
+   "fill": 0.5,
+   "refs": [],
+   "subject": "a game icon of royal banners, a building material, simple, bold and readable at small size"
+  },
+  {
    "id": "apple_tree_harvested",
    "item": "apple_tree",
    "class": "Tree",
@@ -11358,6 +11388,18 @@
    "subject": "a galaxy chicken, a farm animal, full body, standing calmly"
   },
   {
+   "id": "royal_chicken",
+   "item": "royal_chicken",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/royal_chicken.png"
+   ],
+   "subject": "a royal chicken, a farm animal, full body, standing calmly"
+  },
+  {
    "id": "turkey",
    "item": "turkey",
    "class": "Animal",
@@ -12526,6 +12568,30 @@
    "subject": "a cute baby farm animal: a golden piglet, small and young, full body, standing"
   },
   {
+   "id": "royal_pig",
+   "item": "royal_pig",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/royal_pig.png"
+   ],
+   "subject": "a royal pig, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "royal_piglet",
+   "item": "royal_piglet",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/royal_piglet.png"
+   ],
+   "subject": "a cute baby farm animal: a royal piglet, small and young, full body, standing"
+  },
+  {
    "id": "goat",
    "item": "goat",
    "class": "Animal",
@@ -12620,6 +12686,18 @@
     "refs/tuxedo_goat.png"
    ],
    "subject": "a tuxedo goat, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "royal_goat",
+   "item": "royal_goat",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/royal_goat.png"
+   ],
+   "subject": "a royal goat, a farm animal, full body, standing calmly"
   },
   {
    "id": "horse",
@@ -12849,6 +12927,30 @@
     "refs/feather_foal.png"
    ],
    "subject": "a cute baby farm animal: a feather foal, small and young, full body, standing"
+  },
+  {
+   "id": "royal_horse",
+   "item": "royal_horse",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/royal_horse.png"
+   ],
+   "subject": "a royal horse, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "royal_foal",
+   "item": "royal_foal",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/royal_foal.png"
+   ],
+   "subject": "a cute baby farm animal: a royal foal, small and young, full body, standing"
   },
   {
    "id": "donkey",
@@ -14693,6 +14795,18 @@
     "refs/horse_statue.png"
    ],
    "subject": "a horse statue, a farm decoration"
+  },
+  {
+   "id": "lion_statue",
+   "item": "lion_statue",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/lion_statue.png"
+   ],
+   "subject": "a lion statue, a farm decoration"
   },
   {
    "id": "pine_tree",

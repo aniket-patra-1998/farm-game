@@ -4,6 +4,7 @@ import numpy as np
 from skimage import measure
 from .shapes import EDGE_SPLITS, RES, field, sdf
 
+COVER = 0.12   # cloth this near the skin colours it (see classify)
 SAME = 0.02        # colours closer than this are one colour
 
 
@@ -41,6 +42,13 @@ def skin(shapes, res=RES, splits=EDGE_SPLITS, fine=False):
     def classify(P):
         D = np.stack([sdf(P, s) for s in shapes], 1); near = D.argmin(1)
         cols = np.zeros((len(P), 3)); wh = np.zeros(len(P))
+        # Cloth (a royal mantle, dress.py) covers what it lies over: where the skin is within COVER of a cloth
+        # shape, the cloth's colour wins even if the body under it is nominally nearer, or the body shows through
+        # the cloth in patches (owner, 7 Dec: "there are tears on the dress")
+        cloth = [i for i, s in enumerate(shapes) if s.get("part") == "cloth"]
+        if cloth:
+            dc = D[:, cloth]; on = dc.min(1) < COVER
+            near = np.where(on, np.array(cloth)[dc.argmin(1)], near)
         for i, s in enumerate(shapes):
             mk = near == i
             if mk.any():

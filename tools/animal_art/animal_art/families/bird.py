@@ -2,6 +2,7 @@
 import numpy as np
 import math
 from ..geometry import cone, hx, sphere, tube
+from ..dress import apply as apply_dress, regalia
 from ..shapes import C, E, both, plumage, shingle
 
 FEATHER = 1.4    # every bird's feathers are drawn this much bigger than its row gives: fewer, each one whole on the mesh
@@ -237,5 +238,11 @@ def bird_t(b):
     if b.get("snood"):
         hard.append((sphere((0.05, by - 0.16, bz + 0.2), (0.085, 0.3, 0.1), None, 6), acc))
         hard.append((sphere((0, hy - hh * 0.95, hz + hl * 0.35), (0.15, 0.28, 0.15), None, 6), acc))
+    if b.get("dress"):   # (royal dress: dress.py)
+        at = dict(shapes=list(s), yb=yb, rx=rx, ry=ry, rz=rz, hy=hy, hz=hz, hw=hw, hh=hh, hl=hl, ankle=ll * 0.35, leg_r=0.1 * fk,
+                  legs=[(sx * lx, zl) for sx in (-1, 1)], neck=tuple(nb + (nt - nb) * 0.5), neck_r=(nr1 + nr2) * 0.5 + 0.12, neck_dir=tuple(nt - nb), mantle_front=0.55, mantle_back=0.75, cape=0.45)
+        s += apply_dress(b["dress"], at)
+        if b["dress"].startswith("royal"):
+            hard += regalia(at, b["dress"].partition(":")[2] or "crimson")
     return s, hard, dict(mouth=False, nostril=False, eye_k=b.get("eye_k", 1.15), eye_t=0.56, eye_s=0.6, lid=b.get("lid", 0.6), wrap=True,
                          res=56 if fs > 0 else None)

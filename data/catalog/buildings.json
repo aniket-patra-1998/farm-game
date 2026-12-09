@@ -42,7 +42,8 @@
             "royal_turkey",
             "autumn_turkey",
             "bubblegum_turkey",
-            "midnight_turkey"
+            "midnight_turkey",
+            "royal_chicken"
           ],
           "color": "#e9c46a",
           "roof": "#b5482f",
@@ -336,7 +337,8 @@
             "lavender_goat",
             "dalmatian_goat",
             "sunset_goat",
-            "tuxedo_goat"
+            "tuxedo_goat",
+            "royal_goat"
           ],
           "color": "#c9b48a",
           "roof": "#cf6a3a",
@@ -453,7 +455,8 @@
             "bumblebee_pig",
             "woolly_pig",
             "rainbow_pig",
-            "golden_pig"
+            "golden_pig",
+            "royal_pig"
           ],
           "build_materials": {
             "boards": 8,
@@ -523,7 +526,8 @@
             "zebra_horse",
             "galaxy_horse",
             "dapple_horse",
-            "feather_horse"
+            "feather_horse",
+            "royal_horse"
           ],
           "color": "#7a5233",
           "roof": "#2f6b52",
@@ -663,7 +667,9 @@
             "shorn_lamb",
             "cotton_candy_lamb",
             "rainbow_lamb",
-            "golden_lamb"
+            "golden_lamb",
+            "royal_foal",
+            "royal_piglet"
           ],
           "build_materials": {
             "bricks": 10,
@@ -709,7 +715,9 @@
             "shorn_lamb": "shorn_sheep",
             "cotton_candy_lamb": "cotton_candy_sheep",
             "rainbow_lamb": "rainbow_sheep",
-            "golden_lamb": "golden_ram"
+            "golden_lamb": "golden_ram",
+            "royal_foal": "royal_horse",
+            "royal_piglet": "royal_pig"
           },
           "color": "#e9d8a6",
           "roof": "#7a9e7e",

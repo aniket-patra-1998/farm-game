@@ -799,6 +799,17 @@
           "accent": "#8a8f96",
           "animal": "horse",
           "set": "statues"
+        },
+        {
+          "id": "lion_statue",
+          "name": "Lion Statue",
+          "unlock_level": 30,
+          "cost": 20000,
+          "shape": "statue",
+          "color": "#b9b4a8",
+          "accent": "#8a8f96",
+          "set": "statues",
+          "note": "the Castle's last stage gives it (data/landmarks.json); never sold. Its model is a licensed file kept out of the repository (docs/ASSETS.md, Licensed models): the plinth stands empty where it is missing"
         }
       ]
     },
@@ -918,7 +929,7 @@
           "landmark": true,
           "name": "Stone Castle",
           "unlock_level": 30,
-          "cost": 500000,
+          "cost": 50000,
           "shape": "cabin",
           "color": "#b9b2a4",
           "accent": "#c9443a",

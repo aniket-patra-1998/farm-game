@@ -8,18 +8,18 @@ Every item in the game, generated from `data/catalog/` by `tools/make_catalog.py
 | Category | Families | In game | Planned |
 |---|---|---|---|
 | Crops | 10 | 77 | 0 |
-| Materials | 2 | 13 | 0 |
+| Materials | 2 | 16 | 0 |
 | Trees | 32 | 204 | 0 |
-| Animals | 15 | 147 | 0 |
+| Animals | 15 | 153 | 0 |
 | Buildings | 6 | 21 | 6 |
 | Vehicles | 4 | 4 | 0 |
-| Decorations | 10 | 81 | 0 |
+| Decorations | 10 | 82 | 0 |
 | recipes | 4 | 55 | 37 |
 | young | 3 | 5 | 0 |
 | blooms | 6 | 12 | 0 |
 | Ingredients | 3 | 22 | 0 |
 | Collectibles | 22 sets | 110 | 0 |
-| **All** | **117** | **751** | **43** |
+| **All** | **117** | **761** | **43** |
 
 ## Adding an item
 
@@ -450,6 +450,9 @@ Drop once you own something that uses them.
 | ✅ | Flower Ties | `flower_ties` |  |
 | ✅ | Garden Edging | `garden_edging` |  |
 | ✅ | Trellises | `trellises` |  |
+| ✅ | Cut Stone | `cut_stone` |  |
+| ✅ | Oak Beams | `oak_beams` |  |
+| ✅ | Royal Banners | `royal_banners` |  |
 
 ## Trees
 
@@ -919,6 +922,7 @@ Live in the Chicken Coop; breeds decide which Mystery Eggs turn up.
 | ✅ | Flame Chicken (a limited coat: values estimated in FarmVille's style) | `flame_chicken` | 1 | 20 gems | Eggs | 1 day | 60 |  |
 | ✅ | Bubblegum Chicken (a limited coat: values estimated in FarmVille's style) | `bubblegum_chicken` | 1 | 20 gems | Eggs | 1 day | 60 |  |
 | ✅ | Galaxy Chicken (a limited coat: values estimated in FarmVille's style) | `galaxy_chicken` | 1 | 20 gems | Eggs | 1 day | 60 |  |
+| ✅ | Royal Chicken (a limited coat: values estimated in FarmVille's style) | `royal_chicken` | 1 | 20 gems | Eggs | 1 day | 60 |  |
 
 ### Turkeys
 
@@ -1074,6 +1078,8 @@ Live in the Pig Pen and forage for truffles. Rare breeds are traded for truffles
 | ✅ | Rainbow Piglet | `rainbow_piglet` | never sold | free | Truffles | 1 day | 20 |  |
 | ✅ | Golden Pig (a limited coat: values estimated in FarmVille's style) | `golden_pig` | 7 | 35 gems | Truffles | 1 day | 165 |  |
 | ✅ | Golden Piglet | `golden_piglet` | never sold | free | Truffles | 1 day | 20 |  |
+| ✅ | Royal Pig (a limited coat: values estimated in FarmVille's style) | `royal_pig` | 7 | 35 gems | Truffles | 1 day | 165 |  |
+| ✅ | Royal Piglet | `royal_piglet` | never sold | free | Truffles | 1 day | 20 |  |
 
 ### Goats
 
@@ -1089,6 +1095,7 @@ Live in the Goat Pen.
 | ✅ | Dalmatian Goat (a limited coat: values estimated in FarmVille's style) | `dalmatian_goat` | 9 | 35 gems | Goat Milk | 2 days | 300 |  |
 | ✅ | Sunset Goat (a limited coat: values estimated in FarmVille's style) | `sunset_goat` | 9 | 35 gems | Goat Milk | 2 days | 300 |  |
 | ✅ | Tuxedo Goat (a limited coat: values estimated in FarmVille's style) | `tuxedo_goat` | 9 | 35 gems | Goat Milk | 2 days | 300 |  |
+| ✅ | Royal Goat (a limited coat: values estimated in FarmVille's style) | `royal_goat` | 9 | 35 gems | Goat Milk | 2 days | 300 |  |
 
 ### Horses
 
@@ -1115,6 +1122,8 @@ Live in the Horse Stable. A stallion brings foals.
 | ✅ | Dapple Foal | `dapple_foal` | never sold | free | Horse Hair | 1 day | 20 |  |
 | ✅ | Feather Horse (a limited coat: values estimated in FarmVille's style) | `feather_horse` | 11 | 50 gems | Horse Hair | 3 days | 480 |  |
 | ✅ | Feather Foal | `feather_foal` | never sold | free | Horse Hair | 1 day | 20 |  |
+| ✅ | Royal Horse (a limited coat: values estimated in FarmVille's style) | `royal_horse` | 11 | 90 gems | Horse Hair | 3 days | 480 |  |
+| ✅ | Royal Foal | `royal_foal` | never sold | free | Horse Hair | 1 day | 20 |  |
 
 ### Donkeys
 
@@ -1398,6 +1407,7 @@ The farm's own animals in stone, each standing on a plinth (owner, 3 Dec). Drawn
 | ✅ | Pig Statue | `pig_statue` | 14 | 10,000 | 1x1 | statue |
 | ✅ | Cow Statue | `cow_statue` | 16 | 12,000 | 1x1 | statue |
 | ✅ | Horse Statue | `horse_statue` | 18 | 15,000 | 1x1 | statue |
+| ✅ | Lion Statue (the Castle's last stage gives it (data/landmarks.json); never sold. Its model is a licensed file kept out of the repository (docs/ASSETS.md, Licensed models): the plinth stands empty where it is missing) | `lion_statue` | 30 | 20,000 | 1x1 | statue |
 
 ### Shade Trees
 
@@ -1427,7 +1437,7 @@ Big showpieces to save coins for (owner, 27 Nov): no power, only pride. Their sh
 |---|---|---|---|---|---|---|
 | ✅ | Hot Air Balloon | `hot_air_balloon` | 20 | 75,000 | 3x3 | gazebo |
 | ✅ | Clock Tower | `clock_tower` | 25 | 150,000 | 3x3 | lamp |
-| ✅ | Stone Castle | `stone_castle` | 30 | 500,000 | 5x5 | cabin |
+| ✅ | Stone Castle | `stone_castle` | 30 | 50,000 | 5x5 | cabin |
 
 ## recipes
 

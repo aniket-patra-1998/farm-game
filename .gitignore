@@ -35,3 +35,7 @@ store/preview.mp4
 
 # Scratch scenes for a one-off picture or probe (look-check skill): run, then deleted, never committed
 tools/_*
+
+# Licensed models (bought or free under a licence that forbids re-uploading the file): never in git.
+# docs/ASSETS.md, "Licensed models"; made from the original download by tools/make_statue.py.
+art/licensed/

@@ -1477,6 +1477,11 @@ func _act_on_object(obj: Dictionary, loud: bool) -> void:
 			_poke(uid)
 			object_tapped.emit(uid)
 		return
+	if Game.landmarks.is_landmark(obj) and tool != "move":   # (a landmark: its own page)
+		if loud:
+			_poke(uid)
+			object_tapped.emit(uid)
+		return
 	if obj.get(Game.WRECK, false) and tool != "move":   # (the old Tractor: its rebuild's card)
 		if loud:
 			_poke(uid)
