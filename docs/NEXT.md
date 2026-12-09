@@ -5,6 +5,19 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Breeding has its own page (9 Dec, branch breeding-page; owner: "a new depth... I want it spot on")
+- `hud.breeding.open(uid)` (HudBreeding) opens a full BookPanel page, "<Line> Breeding": the pairs as chips with the
+  book's chip at the row's end; a free pair is one screen on a phone: father ♥ mother cards (what each gives, Change),
+  "Likely <young>" in words ("Most likely · 3 in 4", "New!"), then potions, what they do and Breed in one row.
+- Change swaps the stage for the home's ready parents as big cards (fathers: the ones for sale under them). At work
+  and the birth use the same page. The book: breeder level, coats found on a bar to its next potions, a row only for
+  plain and patterns open or found (pale shapes for coats not found), the rest as chips with their level.
+- The home's sheet keeps one Breed tab: what a pair is, what each pair is doing, "Open breeding" (`build_door`).
+- No rule changed (BreedingSystem untouched). Tests: breeding 754/768 moved with it; hud 775 now opens every breeding
+  home's page (each pair, choosing, the book) on every screen shape. Seen at a 16:9 phone only by eye.
+- Not done: the birth as a full-screen moment with breeder XP and the next reward; resting parents greyed in the
+  chooser; the fathers for sale still use the Market's card pictures; odds wording ("3 in 4") awaits the owner's word.
+
 ## Ads never hang on a silent consent step (7 Dec, branch consent-timeout)
 - The emulator ad check on 6 Dec's build (run 47685943566): no more "Can't open" painted files; UMP says the EU form
   is required and available, then load_consent_form never answered at all (no form, no error), and ads waited

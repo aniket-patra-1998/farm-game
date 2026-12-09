@@ -253,8 +253,10 @@ func test_768_the_breed_tab_swaps_from_the_flock_and_the_book_shows_every_coat()
 	var page := VBoxContainer.new()
 	hud.add_child(page)
 	_rebuild(hud, page, pen)
+	(page.find_child("PairMother", true, false).find_child("Change", true, false) as Button).pressed.emit()
+	_rebuild(hud, page, pen)   # (Change on the mother's card: the home's mothers to choose from)
 	var tile := page.find_child("Flock_" + pink.validate_node_name(), true, false) as Button
-	_check(tile != null, "the flock strip has the pink ewe")
+	_check(tile != null, "the mothers to choose from have the pink ewe")
 	if tile != null:
 		tile.pressed.emit()
 		_rebuild(hud, page, pen)
@@ -272,8 +274,11 @@ func test_768_the_breed_tab_swaps_from_the_flock_and_the_book_shows_every_coat()
 	hud.breeding.build_book(book, pen)
 	var grid := book.find_child("Book", true, false) as GridContainer
 	var l := g.breeding.line("sheep")
-	_check(grid != null and grid.get_child_count() == ((l["colours"] as Array).size() + 1) * ((l["patterns"] as Dictionary)
-		.size() + 2), "the book: a row for each pattern and plain, a column for each colour")
+	var open_rows := 2 + (l["patterns"] as Dictionary).values().filter(func(from: int) -> bool:
+		return from > 0 and from <= g.breeding.level("sheep")).size()   # (the colours' row, plain, each pattern open)
+	_check(grid != null and grid.get_child_count() == ((l["colours"] as Array).size() + 1) * open_rows,
+		"the book: a row for plain and each pattern open to the player, a column for each colour")
+	_check(book.find_child("BookLocked", true, false) != null, "and the patterns still to open, as chips")
 	for c in [page, book]:
 		c.queue_free()
 	await get_tree().process_frame
