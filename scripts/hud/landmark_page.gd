@@ -244,7 +244,7 @@ static func _foot(hud: FarmHud, o: Dictionary, uid: int) -> Control:
 		var now := UiKit.priced(hud.panel_button(""), TranslationServer.translate("LANDMARK_NOW"), Game.landmarks.gems_now(o))
 		now.name = "Now"   # not-ui (a node's name)
 		now.disabled = Game.gems < Game.landmarks.gems_now(o)
-		now.pressed.connect(func() -> void:
+		GemAsk.on_press(now, func() -> void:
 			Game.landmarks.finish_now(uid)
 			hud.refresh_panels())
 		row.add_child(now)
@@ -264,7 +264,7 @@ static func _foot(hud: FarmHud, o: Dictionary, uid: int) -> Control:
 		var fill := UiKit.priced(hud.panel_button(""), TranslationServer.translate("LANDMARK_FILL"), cost)
 		fill.name = "Fill"   # not-ui (a node's name)
 		fill.disabled = Game.gems < cost
-		fill.pressed.connect(func() -> void:
+		GemAsk.on_press(fill, func() -> void:
 			Game.landmarks.fill_with_gems(uid)
 			hud.refresh_panels())
 		row.add_child(fill)

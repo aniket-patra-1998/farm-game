@@ -168,7 +168,7 @@ def horse(b):
     if fur > 0:
         for i, z in enumerate(np.linspace(-rz * 0.6, rz * 0.6, 6)):
             s.append(E((0, yb - ry * 1.08 - 0.05 * (i % 2), z), (rx * 0.5, 0.22 * fur, 0.22), tuple(coat * 0.95), k=0.08))
-    opt = fine(res=RES_FINE, light=LIGHT_HORSE, eye_k=1.55 * b.get("eye", 1.0))
+    opt = fine(res=RES_FINE, light=None if b.get("young") else LIGHT_HORSE, eye_k=1.55 * b.get("eye", 1.0))
     if b["blaze"]:
         opt["blaze"] = tuple(white)
     hard = []
