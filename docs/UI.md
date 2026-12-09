@@ -20,7 +20,7 @@ tiers, the Market under the sky, coin and gem 3). It grew from the paper look of
   is the plain sky. Not yet measured on a phone. Every panel and card has it (`SkyBand.under(box, header)`: the
   daily login, the hub, the goals, the away card, a building's sheet, the moment card, the offline gate; owner,
   3 Dec); titles stand on plates over it. Clouds are whole puffs, rounded off inside the strip, never cut by its
-  edge. The Farm Pass is a track (`PassTrack`) and the Rewards page a VIP page (`VipPage`), as the farm games
+  edge. The Farm Pass is three cards over a track (`PassPage`, `PassTrack`: plain paper, navy and gold) and the Rewards page a VIP page (`VipPage`), as the farm games
   lay them out.
 - **Pop-ups are wide**, for a phone held sideways: the picture at the left, the words and the button at the right
   (`LevelUpPopup`: the level on a prize `Rosette`).
