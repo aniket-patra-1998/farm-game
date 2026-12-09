@@ -3,6 +3,7 @@ import numpy as np
 import math
 from ..geometry import hx
 from ..paint import second
+from ..anatomy import NEW, fine, fore_leg, hind_leg, lit, muscles, stick_leg, strands
 from ..shapes import C, E, both
 
 
@@ -73,7 +74,7 @@ def sheep(b):
     s += both(E, (skw + 0.3, hy + skh * 0.12, hz - skl * 0.45), (0.38, 0.12, 0.21), tuple(np.array(facec) * 0.95), rz=-0.35, k=0.08, part="ear")
     lx, lz = rx * 0.58, rz * 0.62
     for z in (lz, -lz):
-        s += both(C, (lx, yb - ry * 0.45, z), (lx, 0.24, z), lr * 1.35, lr, legc)
+        s += stick_leg(lx, yb - ry * 0.45, z, lr, legc, 0.24) if NEW else both(C, (lx, yb - ry * 0.45, z), (lx, 0.24, z), lr * 1.35, lr, legc)
         s += both(E, (lx, 0.15, z + 0.03), (lr * 1.15, 0.16, lr * 1.3), (0.16, 0.13, 0.12), k=0.07)
     s.append(E((0, yb + ry * 0.2, -rz * 1.0), (0.24, 0.32 * tl, 0.24), wool if pale is None else tuple(pale), k=0.1))
     if b["horns"]:
@@ -86,4 +87,4 @@ def sheep(b):
                 if prev is not None:
                     s.append(C(prev, p, 0.2 - 0.015 * i, 0.185 - 0.015 * i, hc, k=0.04))
                 prev = p
-    return s, [], dict(eye_k=1.4 * b.get("eye", 1.0), cleft=True)
+    return s, [], fine(eye_k=1.4 * b.get("eye", 1.0), cleft=True)
