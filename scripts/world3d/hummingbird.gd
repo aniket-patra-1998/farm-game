@@ -6,15 +6,9 @@ extends Node3D
 
 enum Phase { AWAY, COME, CIRCLE, ENTER, NEST, OUT, GO }
 
-const BACK := Color("#1f9d6e")     # its back and head: a green that shines
-const THROAT := Color("#d43a5c")
-const BELLY := Color("#eef2e6")
-const BEAK := Color("#2a2a2e")
-const WING := Color("#3a5a52")
-const SHINE := 0.6
-const SIZE := 0.13            # its body's length (tiles): small, yet seen from the farm's camera
+const FEET := 0.3             # its feet under its middle, of its length
+const SIZE := 0.2            # its body's length (tiles): small, yet seen from the farm's camera
 const BEAT := 46.0            # its wings' beat (radians a second: a blur)
-const SWEEP := 1.0            # how far a wing swings each way (radians)
 const CIRCLE_R := 1.3         # how far out it circles, of the crown's reach
 const NEST_R := 0.15          # ..and how far in it goes
 const TURNS := 2.25           # times round the crown before it goes in
@@ -29,7 +23,7 @@ const OUT_TURN := 2.0         # where it comes out, round from where it went in 
 
 var phase := Phase.AWAY
 
-var _wings: Array[Node3D] = []
+var _bird: WildBird
 var _crown := Vector3.ZERO
 var _reach := 0.5
 var _from := 0.0              # the angle it arrives at
@@ -116,9 +110,7 @@ func _place() -> void:
 	# Going in, it dwindles among the leaves; coming out, it grows back.
 	var size := 1.0 - u if phase == Phase.ENTER else (u if phase == Phase.OUT else 1.0)
 	scale = Vector3.ONE * maxf(size, 0.05)
-	var swing := sin(_flown * BEAT) * SWEEP
-	_wings[0].rotation.z = swing
-	_wings[1].rotation.z = -swing
+	_bird.open(0.5 + 0.5 * sin(_flown * BEAT))
 
 
 ## Where it is `u` of the way through this phase.
@@ -147,23 +139,10 @@ func _far(angle: float) -> Vector3:
 	return _crown + Vector3(cos(angle) * FAR.x, FAR.y, sin(angle) * FAR.x)
 
 
-## The bird, its beak towards -Z (the way a node looks): body, pale belly, head with a ruby throat, a long thin
-## beak, a tail and two wings that turn at the shoulder.
+## The bird, its beak towards -Z (the way a node looks): the farm's own hummingbird (WildBird: the animal tool's,
+## as every bird here), its wings beaten by `_place`.
 func _build() -> void:
-	var s := SIZE
-	var back := ModelKit.paint(BACK, SHINE)
-	ModelKit.ball(self, Vector3.ZERO, s * 0.5, back, Vector3(0.6, 0.62, 1.0), true)
-	ModelKit.ball(self, Vector3(0, -s * 0.08, -s * 0.04), s * 0.42, ModelKit.paint(BELLY), Vector3(0.55, 0.55, 0.9), true)
-	ModelKit.ball(self, Vector3(0, s * 0.2, -s * 0.44), s * 0.26, back, Vector3.ONE, true)
-	ModelKit.ball(self, Vector3(0, s * 0.08, -s * 0.5), s * 0.19, ModelKit.paint(THROAT, SHINE), Vector3.ONE, true)
-	ModelKit.box(self, Vector3(-s * 0.03, s * 0.17, -s * 1.25), Vector3(s * 0.03, s * 0.22, -s * 0.62),
-		ModelKit.paint(BEAK))
-	ModelKit.box(self, Vector3(-s * 0.14, -s * 0.02, s * 0.4), Vector3(s * 0.14, s * 0.03, s * 0.85), ModelKit.paint(WING))
-	for side: float in [-1.0, 1.0]:
-		var shoulder := Node3D.new()
-		shoulder.position = Vector3(side * s * 0.2, s * 0.14, -s * 0.1)
-		add_child(shoulder)
-		ModelKit.box(shoulder, Vector3(minf(0.0, side * s * 0.95), -s * 0.015, -s * 0.2),
-			Vector3(maxf(0.0, side * s * 0.95), s * 0.015, s * 0.22), ModelKit.paint(WING))
-		_wings.append(shoulder)
-	ModelKit.no_shadows(self)
+	_bird = WildBird.make("hummingbird", SIZE)   # not-ui (a kind's id)
+	_bird.rotation.y = PI / 2.0   # (a model faces +X)
+	_bird.position.y = -SIZE * FEET   # (it stands on its feet; this node is its middle)
+	add_child(_bird)
