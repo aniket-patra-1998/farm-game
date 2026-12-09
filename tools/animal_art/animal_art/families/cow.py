@@ -3,6 +3,7 @@ import numpy as np
 import math
 from ..geometry import cone, hx, torus, tube
 from ..paint import second
+from ..anatomy import NEW, fine, topline, fore_leg, hind_leg, lit, muscles, stick_leg, strands
 from ..shapes import C, E, both
 
 
@@ -93,12 +94,22 @@ def cow(b):
         s.append(E((0, yb + ry * 0.8, rz * 0.48), (rx * 0.68, 0.46 * b["hump"], 0.72), bodyc, k=0.3))
     lx, lz = rx * 0.6, rz * 0.7; hoof = (0.22, 0.17, 0.14)
     top = yb - ry * 0.35; mid = 0.3 + (top - 0.3) * 0.46
-    s += both(C, (lx, top, lz), (lx, mid, lz + 0.04), lr * 1.45, lr * 1.05, legc) + both(C, (lx, mid, lz + 0.04), (lx, 0.3, lz), lr * 1.05, lr * 0.9, legc)
-    s += both(E, (lx, mid, lz + 0.08), (lr * 1.12, lr * 1.2, lr * 1.12), legc, k=0.1)
-    s += both(C, (lx, top, -lz), (lx, mid + 0.1, -lz - 0.2), lr * 1.55, lr * 1.08, legc) + both(C, (lx, mid + 0.1, -lz - 0.2), (lx, 0.3, -lz - 0.03), lr * 1.08, lr * 0.9, legc)
+    if NEW:   # joints that show, and a cow's own bones: the hooks of her hips, a dewlap under the neck
+        s += fore_leg(lx, top, mid, lz, lr, legc, slim=0.86) + hind_leg(lx, top, mid, lz, lr, legc, back=0.2, rise=0.1, slim=0.92, toe=0.03)
+        s += muscles(rx, ry, rz, yb, lx, lz, lr, bodyc, coat)
+        s += topline(rx, ry, rz, yb, bodyc)
+        s.append(E((0, yb - ry * 0.72, rz * 0.98), (0.22, ry * 0.72, 0.6), bodyc, k=0.1))   # the dewlap
+        s += both(E, (skw * 0.62, hy - skh * 0.38, hz + skl * 0.08), (skw * 0.46, skh * 0.56, skl * 0.5), headc, head=True, k=0.1)   # cheeks
+        nose = np.array([0.0, hy - skh * 0.68, hz + skl * 0.95 + ml * 0.72])
+        s += both(E, tuple(nose + np.array([mw * 0.42, mh * 0.22, ml * 0.36])), (0.1, 0.11, 0.09), tuple(np.array(pink) * 0.55), head=True, k=0.03)
+    else:
+        s += both(C, (lx, top, lz), (lx, mid, lz + 0.04), lr * 1.45, lr * 1.05, legc) + both(C, (lx, mid, lz + 0.04), (lx, 0.3, lz), lr * 1.05, lr * 0.9, legc)
+        s += both(E, (lx, mid, lz + 0.08), (lr * 1.12, lr * 1.2, lr * 1.12), legc, k=0.1)
+        s += both(C, (lx, top, -lz), (lx, mid + 0.1, -lz - 0.2), lr * 1.55, lr * 1.08, legc) + both(C, (lx, mid + 0.1, -lz - 0.2), (lx, 0.3, -lz - 0.03), lr * 1.08, lr * 0.9, legc)
     for z in (lz, -lz - 0.03):
         s += both(E, (lx, 0.18, z + 0.03), (lr * 1.2, 0.19, lr * 1.35), hoof, k=0.07)
-    s += both(E, (lx * 1.02, yb - ry * 0.2, -lz + 0.1), (lr * 1.8, ry * 0.72, 0.52), bodyc)
+    if not NEW:
+        s += both(E, (lx * 1.02, yb - ry * 0.2, -lz + 0.1), (lr * 1.8, ry * 0.72, 0.52), bodyc)
     s += both(E, (skw + 0.34, hy + skh * (0.3 + b.get("ear_up", 0.0)), hz - skl * 0.4), (0.44, 0.15, 0.25), earc, rz=-0.25 + b.get("ear_tilt", 0.0), k=0.08, part="ear")
     if b["udder"]:
         s.append(E((0, yb - ry * 0.98, -rz * 0.42), (0.42, 0.3, 0.45), pink, k=0.1))
@@ -109,7 +120,10 @@ def cow(b):
     tuftc = hx(b["tuft"]) if b.get("tuft") else ((0.2, 0.16, 0.14) if coat.mean() > 0.5 else (0.93, 0.88, 0.8))
     s.append(C(t0, tm, 0.19, 0.14, tailc, k=0.12))
     s.append(C(tm, te, 0.14, 0.1, tailc, k=0.1))
-    s.append(E(te + np.array([0, -0.22, 0]), (0.27, 0.46, 0.27), tuftc, k=0.07))
+    if NEW:   # the tuft: a switch of strands
+        s += strands(te + np.array([0, 0.06, 0]), [te + np.array([j * 0.16, -0.58 + 0.1 * abs(j), 0.04 * j]) for j in (-1, 0, 1)], 0.22, 0.14, tuftc, k=0.06)
+    else:
+        s.append(E(te + np.array([0, -0.22, 0]), (0.27, 0.46, 0.27), tuftc, k=0.07))
     if b.get("fur") == "shaggy":
         # a long coat: a fringe over the brow, locks down the cheeks, a ruff on the chest and a skirt of locks along the flanks
         dk = tuple(coat * 0.8); lt = tuple(np.minimum(1, coat * 1.22))
@@ -135,4 +149,4 @@ def cow(b):
                 hard.append((cone(base, base + np.array([sx * hl * sweep[0], hl * sweep[1], sweep[2]]), 0.11 + 0.045 * min(hl, 1.2)), hx("ece3cf")))
     if b.get("ring"):
         hard.append((torus((0, hy - skh * 0.68 - mh * 0.8, hz + skl * 0.95 + ml * 1.2), 0.27, 0.055), (0.93, 0.74, 0.22)))
-    return s, hard, dict(eye_k=1.4 * b.get("eye", 1.0))
+    return s, hard, fine(eye_k=1.4 * b.get("eye", 1.0))
