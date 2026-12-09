@@ -5,6 +5,18 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Breeding has its own page (9 Dec, branch breeding-page; owner: "a new depth... I want it spot on")
+- `hud.breeding.open(uid)` (HudBreeding): a full BookPanel page. Pairs as chips, the book's chip at the row's end; a
+  free pair is one phone screen: father ♥ mother cards (Change), "Likely <young>" in words ("3 in 4", "New!"), then
+  potions and Breed in one row. Change shows the parents as cards, away ones greyed ("back in 1d"), fathers for sale.
+- The birth: the young on rays, its coat, new or known, breeder XP on a bar. The book: level, coats found on a bar,
+  rows only for plain and patterns open or found, the rest as chips. Changes of view fade over.
+- The sheet's Breed tab is the page's door. A home whose young has come wears the ready sign (`born`, Objects3D);
+  a tap on it opens the page at that pair, once a young (`greet`).
+- Rules: `collect` clears the stall only once the young has landed; `start` saves at once. Nothing else changed.
+- Tests: breeding 754/768, hud 775 (every breeding page, every shape); the probe's panels scene opens the page and
+  its book. Not done: fathers for sale use the Market's pictures; a first-time introduction; a real phone's look.
+
 ## A tester's notes: side columns, crop times, scaffolding, the perching bird (9 Dec, branch tester-fixes)
 - HUD: the doors (left) and the menu (right) are `VFlowContainer`s held between the meters and the bottom row;
   on a short screen they fold into a second column inward. On a 20:9 phone they ran over the wheelbarrow, the

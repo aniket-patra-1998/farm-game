@@ -2014,6 +2014,26 @@ func test_775_on_every_screen_shape_no_panel_runs_off_is_cut_overlaps_or_is_too_
 	_eq(found.slice(0, 40), [] as Array[String], "every panel fits every screen (%d found)" % found.size())
 
 
+## A breeding home's own page (HudBreeding.open): each of its pairs, a parent being chosen, and the book.
+func _breeding_pages(hud: FarmHud, o: Dictionary, screen: Rect2, off: Array[String], mm_per_unit: float) -> void:
+	var uid := int(o["uid"])
+	for k in Game.breeding.stalls(o):
+		hud.breeding._selected[uid] = k
+		hud.breeding.open(uid)
+		await _settled(hud)
+		_off_screen(hud, screen, "%s breeding, pair %d" % [o["id"], k + 1], off, mm_per_unit)
+		var change := hud.book.find_child("Change", true, false) as Button
+		if change != null:
+			change.pressed.emit()
+			await _settled(hud)
+			_off_screen(hud, screen, "%s breeding, choosing" % o["id"], off, mm_per_unit)
+	hud.breeding.open(uid, true)
+	await _settled(hud)
+	_off_screen(hud, screen, "%s breeding, the book" % o["id"], off, mm_per_unit)
+	hud.close_panels()
+	await _settled(hud)
+
+
 ## Opens every panel of `hud` in turn (each building's, the books, the hub, the Market's detail of every building
 ## and a few of each other kind) and lists what runs off the screen, is cut, overlaps or is under a fingertip.
 func _sweep(hud: FarmHud, mm_per_unit: float) -> Array[String]:
@@ -2035,6 +2055,8 @@ func _sweep(hud: FarmHud, mm_per_unit: float) -> Array[String]:
 		hud.show_building(int(o["uid"]))
 		await _settled(hud)
 		_off_screen(hud, screen, key, off, mm_per_unit)
+		if Game.breeding.stalls(o) > 0:
+			await _breeding_pages(hud, o, screen, off, mm_per_unit)
 	hud.close_panels()
 	for opener: Callable in [hud.show_orders, hud.show_inbox, hud.show_quests,
 			hud.show_hub.bind("me"), hud.show_hub.bind("rewards"), hud.show_hub.bind("trophies"),

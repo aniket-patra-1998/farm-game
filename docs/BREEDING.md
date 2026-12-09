@@ -18,7 +18,9 @@ building. The design and its reasons: the project doc `claude/sheep-breeding-des
   (`lamb>ram@dots@mint@plum`). `Catalog.add_bred` makes one known as its kind's animal with its coat (never in the
   Market; its sale value by its pattern's tier). Every bred id in a save is made known before the save is checked
   (`know_all`, called by Persistence), so homes, the Barn, the inbox and the farm keep them.
-- **Interface** (`HudBreeding`): the Breed tab of a home with a line (BuildingSheet). Stalls at work first (the
+- **Interface** (`HudBreeding`; 9 Dec: its own page, `hud.breeding.open(uid)`, from the Breed tab of a home's sheet:
+  pairs as chips, the pair and its likely young on one screen, Change to choose a parent, the book a chip away).
+  Before 9 Dec: the Breed tab of a home with a line (BuildingSheet). Stalls at work first (the
   pair, the time left, Sooner with an ad, Now with gems; the young named when it comes, new in the book or not,
   Welcome takes it in), then one empty stall: two slots that say what each parent gives, the home's ready parents
   in a drawer (a CardList), the likely young in words with a meter of dots (the exact odds on a tap), the potion as
