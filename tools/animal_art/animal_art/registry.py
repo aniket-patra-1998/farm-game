@@ -2,7 +2,7 @@
 from .families.bird import BIRDS, bird_t
 from .families.camelid import CAMELIDS, camelid
 from .families.cow import COWS, cow
-from .families.dog import DOGS, dog
+from .families.dog import DOGS, LIONS, dog
 from .families.goat import GOATS, goat_t
 from .families.horse import HORSES, horse
 from .families.pig import PIGS, pig
@@ -35,6 +35,8 @@ def young(b, legs=0.66, body=0.76, muzzle=0.68, skull=1.13, tail=0.6, rel=0.6, *
 
 
 for _n, _b in DOGS.items():
+    MADE[_n] = ((lambda bb=_b: dog(bb)), _b["rel"])
+for _n, _b in LIONS.items():   # (parked: made by name for the preview sheets, never exported)
     MADE[_n] = ((lambda bb=_b: dog(bb)), _b["rel"])
     _y = young(_b)
     MADE[_n + " pup"] = ((lambda bb=_y: dog(bb)), _y["rel"])

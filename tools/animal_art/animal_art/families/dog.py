@@ -22,6 +22,15 @@ DOGS = {
                   ears="up", tail="curl", fur=0.0, coat="c8935a", coat2="f3ead8", pattern="socks", chest=1.0, rel=0.46),
 }
 
+# The lion (parked: the castle's Lion Statue is carved from this model; not in GAME, the export or the game's data
+# until the owner picks it): the dog's template with a cat's round ears, a tufted tail and a full mane.
+LIONS = {
+    "lion": dict(body=(0.8, 0.82, 1.62), legs=1.45, leg_r=0.25, neck=0.52, skull=(0.62, 0.6, 0.6), muzzle=(0.4, 0.33, 0.34),
+                 ears="round", tail="tuft", fur=0.0, coat="d9a85c", coat2="f3e2bb", pattern="bib", chest=1.12, tail_len=1.0,
+                 mane="8a5426", rel=0.85),
+}
+
+
 
 def dog(b):
     coat, c2 = np.array(hx(b["coat"])), np.array(hx(b["coat2"]))
@@ -78,6 +87,8 @@ def dog(b):
         s += both(E, (skw + 0.08, hy - 0.02, hz - 0.1), (0.14, 0.55, 0.34), ec, rz=-0.15, k=0.1, part="ear")
     elif e == "long":
         s += both(E, (skw + 0.12, hy - 0.26, hz - 0.1), (0.2, 0.84, 0.46), tuple(coat * 0.9), rz=-0.12, k=0.1, part="ear")
+    elif e == "round":   # a cat's: small, round, standing out of the mane
+        s += both(E, (skw * 0.8, hy + skh * 0.95, hz + 0.02), (0.25, 0.25, 0.11), ec, rz=-0.3, k=0.08, part="ear")
     else:
         s += both(C, (skw * 0.62, hy + skh * 0.7, hz - 0.2), (skw * 0.95, hy + skh * 0.7 + 0.78, hz - 0.32), 0.27, 0.05, ec, k=0.1, part="ear")
     # tail
@@ -91,6 +102,11 @@ def dog(b):
         s.append(E((0, ty - 0.5 * tl, tz - 0.9 * tl), (0.17, 0.62 * tl, 0.78 * tl), tuple(c2), k=0.14))
         for i in range(4):
             s.append(E((0, ty - (0.95 + 0.05 * (i % 2)) * tl, tz - (0.4 + 0.32 * i) * tl), (0.13, 0.22, 0.17), tuple(c2), k=0.07))
+    elif t == "tuft":   # a lion's: thin, hanging in a curve, a dark tuft at its end
+        pts = [(0, ty, tz), (0, ty - 0.55 * tl, tz - 0.5 * tl), (0, ty - 1.0 * tl, tz - 0.55 * tl), (0, ty - 1.25 * tl, tz - 0.85 * tl)]
+        for i in range(3):
+            s.append(C(pts[i], pts[i + 1], 0.11, 0.09, tuple(coat), k=0.1))
+        s.append(E(pts[3], (0.19, 0.26, 0.24), hx(b.get("mane", b["coat"])), k=0.08))
     else:
         pts = [(0, ty, tz), (0, ty + 0.7 * tl, tz - 0.32 * tl), (0, ty + 1.15 * tl, tz - 0.05 * tl), (0, ty + 0.98 * tl, tz + 0.3 * tl)]
         for i in range(3):
@@ -110,6 +126,18 @@ def dog(b):
             s.append(E((0, yb - ry * 1.2 - 0.06 * (i % 2), z), (rx * 0.36, 0.2 * fur, 0.19), tuple(c2), k=0.07))
         for i in range(4):
             s.append(E((0, yb + ry * (0.35 - 0.36 * i), rz * 1.0 + 0.2 - 0.05 * i), (rx * 0.5, 0.22 * fur, 0.2), tuple(c2), k=0.07))
+    if b.get("mane"):
+        # A lion's mane: a deep ruff behind the head and down the chest, a ring of locks framing the face (they turn
+        # with the head), and a crest between the ears; a shade darker underneath
+        mc = np.array(hx(b["mane"])); dark = tuple(mc * 0.8)
+        s.append(E((0, hy - skh * 0.25, hz - skl * 0.95), (skw * 1.55, skh * 1.75, 0.8), tuple(mc), k=0.2))
+        s.append(E((0, yb + ry * 0.1, rz * 0.82), (rx * 1.08, ry * 1.2, 0.62), dark, k=0.22))
+        s.append(E((0, yb - ry * 0.75, rz * 0.7), (rx * 0.7, ry * 0.6, 0.5), dark, k=0.2))
+        for i in range(11):
+            a2 = math.pi * (-0.32 + 1.64 * i / 10)   # round the face from under one cheek, over the top, to the other
+            s.append(E((math.cos(a2) * skw * 1.36, hy - skh * 0.12 + math.sin(a2) * skh * 1.36, hz - skl * 0.72),
+                       (0.3, 0.34, 0.3), tuple(mc) if i % 2 else dark, head=True, k=0.1))
+        s.append(E((0, hy + skh * 1.2, hz - skl * 0.55), (0.3, 0.24, 0.3), tuple(mc), head=True, k=0.1))
     nose = (sphere((0, my + mh * 0.38, mzc + ml * 0.93), (0.14, 0.11, 0.11), None, 6), (0.1, 0.08, 0.08))
     opt = dict(nostril=False, eye_k=1.3 * b.get("eye", 1.0), eye_set="forward")
     if pat == "points":
