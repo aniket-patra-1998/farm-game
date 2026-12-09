@@ -17,6 +17,32 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - Tests: breeding 754/768, hud 775 (every breeding page, every shape); the probe's panels scene opens the page and
   its book. Not done: fathers for sale use the Market's pictures; a first-time introduction; a real phone's look.
 
+## A tester's notes: side columns, crop times, scaffolding, the perching bird (9 Dec, branch tester-fixes)
+- HUD: the doors (left) and the menu (right) are `VFlowContainer`s held between the meters and the bottom row;
+  on a short screen they fold into a second column inward. On a 20:9 phone they ran over the wheelbarrow, the
+  tools and each other. Look at the HUD with `UiTheme.pretend_screen`: a desktop window's sizes hide this.
+- Market: a card of anything with `grow_seconds` says "Ready in 12h" (`HudMarket.grows_in`, CARD_GROWS).
+- Scaffolding (`BuildingModel._scaffold`, owner: "more realistic", every building): two rows of steel poles on
+  base plates, a tube a lift, a deck between, cross braces, a guard rail, a leant ladder; `SCAFFOLD_*`. All
+  site models exported again. A new building is still a frame until built (not changed).
+- Perching bird (`Perches._bird`): bigger (0.11), pale breast, eyes, cocked tail, legs, wings folded while it
+  sits (`_fold`). Seen on a hedge, fence, scarecrow and hay bale.
+- Suites hud, menus, world3d pass. Not done: breeding (next, design first).
+
+## The Farm Pass page, redrawn (9 Dec, branch pass-page; owner: "professional, simple yet sophisticated")
+- His pick: the design "Farm Pass redesign" (claude.ai/artifact/N6NnSzDkfQUDcoCq9vDUXv), re-laid for a phone's
+  type (body is 26 units on a 16:9 phone, not the design's 15: three top cards did not fit). Plain paper, navy
+  and gold, no scenery: the sky stage, hills and vine are gone; the season's name stands in the title.
+- `PassPage`: two cards on top (tier on a medal, the bar to the next; Premium in one line with its price, or
+  "Premium on"), the track with the grand prize pinned at its right, a foot (Claim all from two waiting, what
+  becomes of unclaimed rewards or the bonus chest's bar after the last tier, Earn points to the quests).
+- `PassTrack`: one rail of numbered dots, navy premium cards over it, white free ones under; to claim: gold
+  edge and Claim; claimed: washed out under a tick; milestone: gold line and a star; one lock, by the lane's
+  name; days left by the rail. `card()`, `dot()`, `band()` size them from the type. `claim_all()` adds numbers
+  and parts; of two boxes its card names one (each was given). No rule changed (all FarmPass's).
+- Look at it with `UiTheme.pretend_screen` (hud test 775's shapes): a desktop window's type is far smaller.
+  Not done: the old `pass_hill*`, `pass_road`, `pass_bud`, `pass_heart` colours are still in data/ui_theme.json.
+
 ## Ads never hang on a silent consent step (7 Dec, branch consent-timeout)
 - The emulator ad check on 6 Dec's build (run 47685943566): no more "Can't open" painted files; UMP says the EU form
   is required and available, then load_consent_form never answered at all (no form, no error), and ads waited
