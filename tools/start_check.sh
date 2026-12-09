@@ -5,6 +5,13 @@
 APK="${1:-barnlight-player.apk}"
 PKG="${2:-com.aniketpatra.barnlight}"
 adb install -r "$APK"
+# SAVE (optional): a save to start from, as a returning player's phone has one (debug builds: run-as).
+if [ -n "$SAVE" ] && [ -f "$SAVE" ]; then
+  adb push "$SAVE" /data/local/tmp/save.json
+  adb shell run-as "$PKG" mkdir -p files
+  adb shell run-as "$PKG" cp /data/local/tmp/save.json files/save.json && echo "SEEDED: $SAVE"
+  adb shell run-as "$PKG" ls -la files
+fi
 adb logcat -c
 adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null
 sleep 75

@@ -19,6 +19,9 @@ on:
       check:
         description: "start (does it open) or ads (debug build: the EU consent form and each ad, tools/ad_check.sh)"
         default: "start"
+      save:
+        description: "A save in the repo to start from (a returning player), e.g. tools/crash_hunt/grown_save.json; empty: a new player"
+        default: ""
 permissions:
   contents: read
   actions: read
@@ -48,4 +51,4 @@ jobs:
           script: >-
             if [ "${{ inputs.check }}" = "ads" ]; then sh tools/ad_check.sh farm-game-debug.apk com.example.farmgame.debug;
             r=$?; cat ad-check.txt >> "$GITHUB_STEP_SUMMARY"; exit $r; fi;
-            sh tools/start_check.sh ${{ inputs.build == 'debug' && 'farm-game-debug.apk com.example.farmgame.debug' || 'barnlight-player.apk com.aniketpatra.barnlight' }} && cat start-check.txt >> "$GITHUB_STEP_SUMMARY"
+            SAVE='${{ inputs.save }}' sh tools/start_check.sh ${{ inputs.build == 'debug' && 'farm-game-debug.apk com.example.farmgame.debug' || 'barnlight-player.apk com.aniketpatra.barnlight' }} && cat start-check.txt >> "$GITHUB_STEP_SUMMARY"
