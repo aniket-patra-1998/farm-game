@@ -529,7 +529,7 @@ func card_face(id: String) -> Dictionary:
 	var detail := short_detail(id, it)
 	return {
 		"name": str(it["name"]),
-		"line": tr("NEEDS_N_FIRST") % unmet if unmet > 0 and not locked else "",
+		"line": tr("NEEDS_N_FIRST") % unmet if unmet > 0 and not locked else grows_in(it),
 		"badge": badge,
 		"locked": blocked,
 		"stars": MasteryStars.values(id),
@@ -537,6 +537,14 @@ func card_face(id: String) -> Dictionary:
 		"buyable": not blocked and affordable and unmet == 0,
 		"why": why,
 	}
+
+
+## What grows says how long it takes, on its card (a tester, 8 Dec: the Market's crops did not; the seed picker
+## did): "Ready in 12h". Anything else: nothing.
+func grows_in(it: Dictionary) -> String:
+	if not it.has("grow_seconds"):
+		return ""
+	return tr("CARD_GROWS") % FarmGrid.format_duration(int(it["grow_seconds"]))
 
 
 ## Tapping a card buys it (and puts it in hand to place), or, when it can't be bought now, shows all about it in

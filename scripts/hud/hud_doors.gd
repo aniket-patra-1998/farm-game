@@ -13,7 +13,7 @@ const RING_POINTS := 48
 
 var hud: FarmHud
 var card: Button
-var column: VBoxContainer
+var column: VFlowContainer
 var doors := {}        # door key -> its button ("daily", "quests", "pass", "vip", "free")
 var _badges := {}      # door key -> its count badge (a Label inside a dot)
 var _timers := {}      # door key -> its timer words
@@ -96,10 +96,16 @@ func _put_face(px: float) -> void:
 ## The doors' column, under the top row at the left.
 func build(root: Control) -> void:
 	var margin := UiTheme.size("hud_margin")
-	column = VBoxContainer.new()
+	# The doors keep to the room between the meters and the bottom row: on a short screen they fold into a second
+	# column inward, never over the buttons under them (a tester, 8 Dec).
+	column = VFlowContainer.new()
 	column.name = "Doors"   # not-ui
-	column.position = Vector2(margin, UiTheme.size("top_height") + margin + UiTheme.size("hud_gap"))
-	column.add_theme_constant_override("separation", int(UiTheme.size("row_gap")))
+	column.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+	column.offset_left = margin
+	column.offset_top = UiTheme.size("top_height") + margin + UiTheme.size("hud_gap")
+	column.offset_bottom = -(UiTheme.size("bottom_height") + margin + UiTheme.size("hud_gap"))
+	column.add_theme_constant_override("v_separation", int(UiTheme.size("row_gap")))
+	column.add_theme_constant_override("h_separation", int(UiTheme.size("row_gap")))
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(column)
 	column.add_child(player_card())   # (first, over the doors: the top row has no room left at 1024 wide)

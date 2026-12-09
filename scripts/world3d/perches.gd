@@ -11,9 +11,8 @@ const FLY_IN := 1.5           # seconds to come down
 const FLY_OFF := 1.3          # seconds to be gone
 const FLAP := 0.11            # seconds a wingbeat's half takes
 const DARK_MOST := 0.5        # no bird sits when it is darker than this
-const COATS: Array[Color] = [Color("#7a5a3c"), Color("#4d5b78"), Color("#b5523a"), Color("#3f3f44")]
-const BEAK := Color("#e8a23a")
-const SIZE := 0.075           # a bird's body, in tiles
+const LONG := 0.3             # a bird, beak to tail, in tiles (big enough to read as a bird from the farm's view)
+
 
 var farm: Farm3D              # (for where the farmer stands)
 
@@ -61,7 +60,7 @@ func _tick() -> void:
 		or float(w.get("snow", 0.0)) > 0.05 or LoadingCover.covering > 0
 	var farmer := farm.farmer.position if farm != null and farm.farmer != null else Vector3.INF
 	for bird: Dictionary in _birds.duplicate():
-		var node: Node3D = bird["node"]
+		var node: WildBird = bird["node"]
 		var near := Vector2(node.position.x - farmer.x, node.position.z - farmer.z).length() < float(rules["shy"])
 		if away or near or Game.now() > int(bird["until"]) or Game.object_by_uid(int(bird["uid"])).is_empty():
 			_birds.erase(bird)
@@ -82,33 +81,16 @@ func _tick() -> void:
 	_birds.append({"node": _fly_in(at), "uid": int(o["uid"]), "until": until})
 
 
-## A small bird: a round body and head, a beak, a tail, and two wings that beat while it flies. It faces +X.
-func _bird() -> Node3D:
-	var bird := Node3D.new()
-	var coat := ModelKit.paint(COATS[_rng.randi() % COATS.size()])
-	ModelKit.ball(bird, Vector3(0, SIZE, 0), SIZE, coat, Vector3(1.35, 1.0, 1.0))
-	ModelKit.ball(bird, Vector3(SIZE * 1.1, SIZE * 1.9, 0), SIZE * 0.62, coat)
-	ModelKit.box(bird, Vector3(SIZE * 1.6, SIZE * 1.75, -SIZE * 0.12), Vector3(SIZE * 2.1, SIZE * 1.95, SIZE * 0.12),
-		ModelKit.paint(BEAK))
-	ModelKit.box(bird, Vector3(-SIZE * 2.4, SIZE * 0.9, -SIZE * 0.3), Vector3(-SIZE * 1.1, SIZE * 1.15, SIZE * 0.3), coat)
-	for side: float in [-1.0, 1.0]:
-		var wing := Node3D.new()
-		wing.name = "wing%d" % int(side + 1.0)   # not-ui (a node's name)
-		wing.position = Vector3(0, SIZE * 1.3, side * SIZE * 0.7)
-		ModelKit.box(wing, Vector3(-SIZE * 0.8, -SIZE * 0.08, 0), Vector3(SIZE * 0.8, SIZE * 0.08, side * SIZE * 2.0), coat)
-		bird.add_child(wing)
-	return bird
+## A bird come to sit: one of the farm's songbirds (WildBird), facing +X.
+func _bird() -> WildBird:
+	return WildBird.any(_rng, LONG)
 
 
 ## Sets a bird's wings beating (they stop when the returned tween is killed).
-func _flap(bird: Node3D) -> Tween:
+func _flap(bird: WildBird) -> Tween:
 	var beat := bird.create_tween().set_loops()
-	for up: float in [0.9, -0.5]:
-		beat.tween_method(func(a: float) -> void:
-			for side: float in [-1.0, 1.0]:
-				var wing := bird.get_node_or_null("wing%d" % int(side + 1.0)) as Node3D   # not-ui (a node's name)
-				if wing != null:
-					wing.rotation.x = -side * a, -up, up, FLAP)
+	beat.tween_method(bird.open, 0.0, 1.0, FLAP)
+	beat.tween_method(bird.open, 1.0, 0.0, FLAP)
 	return beat
 
 
@@ -117,7 +99,7 @@ func _from(at: Vector3) -> Vector3:
 	return at + Vector3(cos(turn) * FLY_FROM, FLY_HIGH, sin(turn) * FLY_FROM)
 
 
-func _fly_in(at: Vector3) -> Node3D:
+func _fly_in(at: Vector3) -> WildBird:
 	var bird := _bird()
 	var from := _from(at)
 	bird.position = from
@@ -127,10 +109,11 @@ func _fly_in(at: Vector3) -> Node3D:
 	var come := bird.create_tween()
 	come.tween_property(bird, "position", at, FLY_IN).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	come.tween_callback(beat.kill)
+	come.tween_callback(bird.open.bind(0.0))
 	return bird
 
 
-func _fly_off(bird: Node3D) -> void:
+func _fly_off(bird: WildBird) -> void:
 	var to := _from(bird.position)
 	bird.rotation.y = atan2(-(to.z - bird.position.z), to.x - bird.position.x)
 	_flap(bird)

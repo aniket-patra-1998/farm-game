@@ -81,6 +81,12 @@ func play(scene: String) -> Dictionary:
 				if Game.is_building_item(str(o["id"])) and not Game.under_construction(o):
 					var uid := int(o["uid"])
 					opens.append(func() -> void: hud.show_building(uid))
+			for o in Game.objects:   # (a breeding home's own page, then its book: HudBreeding's heaviest)
+				if Game.breeding.stalls(o) > 0:
+					var home := int(o["uid"])
+					opens.append(func() -> void: hud.breeding.open(home))
+					opens.append(func() -> void: hud.breeding.open(home, true))
+					break
 			for open in opens:
 				open.call()
 				times.append_array(await frames_of(panel_frames, Callable()))
