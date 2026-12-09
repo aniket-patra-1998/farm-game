@@ -1,0 +1,32 @@
+# One-off (crash hunt, 9 Dec): the four test phone builds put on one release, each a direct APK link.
+name: Bisect APKs
+on:
+  push:
+    branches: [crash-hunt]
+    paths: [.github/workflows/bisect-apks.yml]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch each test build's player APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for p in 1-pass:48303418010 2-tester:48303467137 3-breeding:48303515757 4-songbirds:48303564648; do
+            n=${p%%:*}; r=${p##*:}
+            gh run download "$r" -R "$GITHUB_REPOSITORY" -n barnlight-player-apk -D "d$n"
+            mv "d$n/barnlight-player.apk" "barnlight-test-$n.apk"
+          done
+          ls -la *.apk
+      - name: Put them on the bisect-apks release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete bisect-apks -R "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+          gh release create bisect-apks -R "$GITHUB_REPOSITORY" --prerelease --target crash-hunt \
+            --title "Crash hunt: test builds" \
+            --notes "Install in order 1, 2, 3, 4 over the current app; the first that closes names the PR." \
+            barnlight-test-*.apk
