@@ -5,6 +5,20 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## The Farm Pass page, redrawn (9 Dec, branch pass-page; owner: "professional, simple yet sophisticated")
+- His pick: the design "Farm Pass redesign" (claude.ai/artifact/N6NnSzDkfQUDcoCq9vDUXv), re-laid for a phone's
+  type (body is 26 units on a 16:9 phone, not the design's 15: three top cards did not fit). Plain paper, navy
+  and gold, no scenery: the sky stage, hills and vine are gone; the season's name stands in the title.
+- `PassPage`: two cards on top (tier on a medal, the bar to the next; Premium in one line with its price, or
+  "Premium on"), the track with the grand prize pinned at its right, a foot (Claim all from two waiting, what
+  becomes of unclaimed rewards or the bonus chest's bar after the last tier, Earn points to the quests).
+- `PassTrack`: one rail of numbered dots, navy premium cards over it, white free ones under; to claim: gold
+  edge and Claim; claimed: washed out under a tick; milestone: gold line and a star; one lock, by the lane's
+  name; days left by the rail. `card()`, `dot()`, `band()` size them from the type. `claim_all()` adds numbers
+  and parts; of two boxes its card names one (each was given). No rule changed (all FarmPass's).
+- Look at it with `UiTheme.pretend_screen` (hud test 775's shapes): a desktop window's type is far smaller.
+  Not done: the old `pass_hill*`, `pass_road`, `pass_bud`, `pass_heart` colours are still in data/ui_theme.json.
+
 ## Ads never hang on a silent consent step (7 Dec, branch consent-timeout)
 - The emulator ad check on 6 Dec's build (run 47685943566): no more "Can't open" painted files; UMP says the EU form
   is required and available, then load_consent_form never answered at all (no form, no error), and ads waited
