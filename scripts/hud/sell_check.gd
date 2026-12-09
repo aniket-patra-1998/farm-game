@@ -5,9 +5,9 @@ extends ColorRect
 ## (the one way out, Back too) and Sell. Sell answers only after a moment (ARM_TIME), so the tap that opened the
 ## box can't run on into it. Anything else still sells on the quick second tap (FarmGrid).
 
-const CARD_W := 420.0     # the card's width (px), as a big moment's
+const CARD_W := 520.0     # the card's width (px): wide and low, the question on a line or two
 const PAD := 22.0         # its paper margin
-const PICTURE := 96.0     # the thing's picture (px)
+const PICTURE := 64.0     # the thing's picture (px), beside the question
 const ARM_TIME := 0.6     # s before Sell answers
 
 var hud: FarmHud
@@ -53,19 +53,23 @@ func open(uid: int) -> void:
 	var title := UiKit.plaque(UiTheme.tidy(tr("SELL_ASK_TITLE")))
 	title.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_child(title)
+	var line := HBoxContainer.new()   # (the picture beside the question: a low card, not a tall one)
+	line.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
+	col.add_child(line)
 	var picture := TextureRect.new()
 	picture.texture = ItemIcons.of(str(o["id"]))
 	picture.custom_minimum_size = Vector2.ONE * PICTURE
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	col.add_child(picture)
+	picture.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.add_child(picture)
 	var ask := BookPanel.text(UiTheme.tidy(tr("SELL_ASK_WORDS") % [Game.name_of(str(o["id"])),
-		UiTheme.number(Game.sell_value(o))]), UiTheme.HEADING)
-	ask.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		UiTheme.number(Game.sell_value(o))]), UiTheme.BODY)
 	ask.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ask.custom_minimum_size.x = _card.custom_minimum_size.x - 2.0 * PAD
-	col.add_child(ask)
+	ask.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	ask.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ask.custom_minimum_size.x = _card.custom_minimum_size.x - 2.0 * PAD - PICTURE - UiTheme.size("hud_gap")
+	line.add_child(ask)
 	col.add_child(_buttons(uid))
 	Game.modal_open = true
 	UiFx.open(self, _card, null, true)
