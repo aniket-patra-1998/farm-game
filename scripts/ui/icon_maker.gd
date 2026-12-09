@@ -198,7 +198,8 @@ func _show_and_keep(job: IconDevelop) -> void:
 ## made again, of the files.
 static func remake(paths: Array[String]) -> void:
 	for id: String in ItemIcons._textures:
-		var file := AssetRegistry.file_of(AssetRegistry.entry(ItemIcons.base_of(id)), {})
+		# (a bred animal's file is its kind's: its coat is photographed again when that arrives)
+		var file := AssetRegistry.file_of(AssetRegistry.entry(BreedId.kind_of(ItemIcons.base_of(id))), {})
 		if file in paths and not ItemIcons._waiting.has(id):
 			ItemIcons._waiting.append(id)
 
