@@ -5,6 +5,17 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## One bird for the whole farm: songbirds on the animal template (9 Dec, branch songbirds; owner's pick)
+- tools/animal_art, families/bird.py: `_S` rows on the chickens' and ducks' template (sparrow, robin, bluebird,
+  cardinal, goldfinch, blackbird, hummingbird); new there: tail "song", `cap`, `mask`, `crest`, `beak_long`,
+  `beak_thin`, a throat for "breast". Registry family "songbird"; models in art/models/animals, data/assets.json.
+- `WildBird` (scripts/world3d): `make(kind, long)`, `any(rng, long)`, `open(share)` beats the file's `wing_flap`.
+- Used by Perches (the block bird is gone), Hummingbird (its own model is gone), and DecorModel.songbird: the
+  scarecrow's crow, the birdhouse's sitter, the birdbath's two.
+- Not done: the birds circling the birdhouse and the goat tower (`DecorMotion.bird`) are baked paint moved by
+  a shader, so a boned model cannot go there as it is; the flock high overhead stays silhouettes (by choice).
+- Seen in a picture at noon; suites world3d, decorating, weather pass.
+
 ## Breeding has its own page (9 Dec, branch breeding-page; owner: "a new depth... I want it spot on")
 - `hud.breeding.open(uid)` (HudBreeding): a full BookPanel page. Pairs as chips, the book's chip at the row's end; a
   free pair is one phone screen: father ♥ mother cards (Change), "Likely <young>" in words ("3 in 4", "New!"), then
