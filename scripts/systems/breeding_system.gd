@@ -171,6 +171,48 @@ func ready(o: Dictionary, k: int) -> bool:
 	return stall(o, k).has("end") and left(o, k) == 0
 
 
+## Whether a young has come in any stall of home `o` and waits to be taken in (the farm's ready sign, the page).
+func born(o: Dictionary) -> bool:
+	if not o.has("stalls"):
+		return false
+	for k in (o["stalls"] as Array).size():
+		if ready(o, k):
+			return true
+	return false
+
+
+## Seconds until one of home `o`'s animals `id` can go into a stall again (0 when one can now).
+func back_in(o: Dictionary, id: String) -> int:
+	if free_count(o, id) > 0:
+		return 0
+	var soonest := -1
+	for t in (o.get("resting", {}) as Dictionary).get(id, []):
+		if int(t) > game.now() and (soonest < 0 or int(t) < soonest):
+			soonest = int(t)
+	return maxi(0, soonest - game.now())
+
+
+## The home's mothers (or fathers) that cannot go into a stall now (in one, or resting after one), as ids.
+func resting_parents(o: Dictionary, fathers: bool) -> Array[String]:
+	var name := line_of_home(str(o["id"]))
+	var out: Array[String] = []
+	for id: String in o.get("inside", {}):
+		if (is_father(name, id) if fathers else is_mother(name, id)) and free_count(o, id) <= 0:
+			out.append(id)
+	return out
+
+
+## Line `name`'s breeder XP as [into this level, this level's length] (the last level: [0, 0]).
+func level_progress(name: String, more := 0) -> Array[int]:
+	var have := int(xp.get(name, 0)) + more
+	var levels: Array = data["levels"]
+	for i in levels.size():
+		if have < int(levels[i]):
+			var from := int(levels[i - 1]) if i > 0 else 0
+			return [have - from, int(levels[i]) - from]
+	return [0, 0]
+
+
 ## How many animals of `id` in home `o` are in a stall or resting now.
 func busy(o: Dictionary, id: String) -> int:
 	var n := 0
@@ -242,6 +284,7 @@ func start(uid: int, k: int, mother: String, father: String, n: int) -> bool:
 		resting[pair[0]] = times
 	o["resting"] = resting
 	game.objects_updated(uid)
+	game.save_game(true)   # (written at once: the young is chosen, and no quick quit may choose it again; 9 Dec)
 	return true
 
 
@@ -255,13 +298,14 @@ func collect(uid: int, k: int) -> String:
 	var s := stall(o, k)
 	var young := str(s["young"])
 	var name := line_of_home(str(o["id"]))
-	(o["stalls"] as Array)[k] = {}
-	_tidy_resting(o)
 	know(young)
 	if game.capacity(o) > game.inside_total(o):
 		o["inside"][young] = int(o["inside"].get(young, 0)) + 1
 	elif game.rewards.give(SOURCE, young) == "":
+		game.message.emit(tr("BREED_NO_ROOM"))   # (nowhere to put it: it waits in its stall, never lost; 9 Dec)
 		return ""
+	(o["stalls"] as Array)[k] = {}
+	_tidy_resting(o)
 	var fresh := _add_to_book(name, BreedId.look_of(young))
 	_add_xp(name, int(tier(str(BreedId.look_of(young)["pattern"])).get("xp", 0)))
 	game.record("breed", name)   # (goals and analytics: a young born)

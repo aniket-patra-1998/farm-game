@@ -766,6 +766,8 @@ func show_building_timed(uid: int) -> void:
 	PerfReadout.note(str(o.get("id", "")))   # (a building opened)
 	if o.is_empty():
 		return
+	if not o.get(Game.WRECK, false) and Game.breeding.born(o) and breeding.greet(o):
+		return   # (a newborn waiting, seen for the first time: straight to its page)
 	if o.get(Game.WRECK, false):   # (the old Tractor: what rebuilds it, or when that begins)
 		var key := "project:" + Game.WRECK_PROJECT
 		if Game.goals.open_keys().has(key):

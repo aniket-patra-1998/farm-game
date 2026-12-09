@@ -212,8 +212,14 @@ func test_754_the_stall_tab_breeds_in_three_taps() -> void:
 	_check(breed != null and not breed.disabled, "Breed is ready at once")
 	breed.pressed.emit()
 	_check(not g.breeding.stall(pen, 0).is_empty(), "Breed starts the stall")
+	_check(g.breeding.back_in(pen, "ram") > 0 and g.breeding.resting_parents(pen, true).has("ram"),
+		"the ram is in the pair: shown as away, with when he is back")
+	_check(not g.breeding.born(pen), "no young yet: no ready sign")
 	_skip(g, int(g.breeding.data["wait"]))
 	_rebuild(hud, page, pen)
+	_check(g.breeding.born(pen), "the young has come: the home wears the farm's ready sign")
+	_check(hud.breeding.greet(pen) and not hud.breeding.greet(pen), "a tap on the home opens its page once for a young")
+	hud.close_panels()
 	var welcome := page.find_child("Welcome", true, false) as Button
 	_check(welcome != null, "the young has come: its reveal, and Into the pen")
 	var young := str(g.breeding.stall(pen, 0)["young"])

@@ -6,17 +6,16 @@ numbers, what is not done. When this file passes about 300 lines, move its oldes
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
 ## Breeding has its own page (9 Dec, branch breeding-page; owner: "a new depth... I want it spot on")
-- `hud.breeding.open(uid)` (HudBreeding) opens a full BookPanel page, "<Line> Breeding": the pairs as chips with the
-  book's chip at the row's end; a free pair is one screen on a phone: father ♥ mother cards (what each gives, Change),
-  "Likely <young>" in words ("Most likely · 3 in 4", "New!"), then potions, what they do and Breed in one row.
-- Change swaps the stage for the home's ready parents as big cards (fathers: the ones for sale under them). At work
-  and the birth use the same page. The book: breeder level, coats found on a bar to its next potions, a row only for
-  plain and patterns open or found (pale shapes for coats not found), the rest as chips with their level.
-- The home's sheet keeps one Breed tab: what a pair is, what each pair is doing, "Open breeding" (`build_door`).
-- No rule changed (BreedingSystem untouched). Tests: breeding 754/768 moved with it; hud 775 now opens every breeding
-  home's page (each pair, choosing, the book) on every screen shape. Seen at a 16:9 phone only by eye.
-- Not done: the birth as a full-screen moment with breeder XP and the next reward; resting parents greyed in the
-  chooser; the fathers for sale still use the Market's card pictures; odds wording ("3 in 4") awaits the owner's word.
+- `hud.breeding.open(uid)` (HudBreeding): a full BookPanel page. Pairs as chips, the book's chip at the row's end; a
+  free pair is one phone screen: father ♥ mother cards (Change), "Likely <young>" in words ("3 in 4", "New!"), then
+  potions and Breed in one row. Change shows the parents as cards, away ones greyed ("back in 1d"), fathers for sale.
+- The birth: the young on rays, its coat, new or known, breeder XP on a bar. The book: level, coats found on a bar,
+  rows only for plain and patterns open or found, the rest as chips. Changes of view fade over.
+- The sheet's Breed tab is the page's door. A home whose young has come wears the ready sign (`born`, Objects3D);
+  a tap on it opens the page at that pair, once a young (`greet`).
+- Rules: `collect` clears the stall only once the young has landed; `start` saves at once. Nothing else changed.
+- Tests: breeding 754/768, hud 775 (every breeding page, every shape); the probe's panels scene opens the page and
+  its book. Not done: fathers for sale use the Market's pictures; a first-time introduction; a real phone's look.
 
 ## Ads never hang on a silent consent step (7 Dec, branch consent-timeout)
 - The emulator ad check on 6 Dec's build (run 47685943566): no more "Can't open" painted files; UMP says the EU form
