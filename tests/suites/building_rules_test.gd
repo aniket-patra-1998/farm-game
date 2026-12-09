@@ -104,6 +104,44 @@ func test_110_what_can_be_sold() -> void:
 	_done(g)
 
 
+func test_785_a_sale_worth_keeping_asks_are_you_sure() -> void:
+	var g := _farm()
+	_clear(g)
+	g.xp = g.xp_for_level(50)
+	g.coins = 10000000
+	_check(g.buy_and_place("white_hay_bale", 0, 0), "a hay bale")
+	_check(not g.buildings.sell_asks(g.objects.back()), "a plain thing sells the quick way")
+	var gem_one := ""
+	for d: ItemDef in g.catalog.of_kind("animal"):
+		if d.gem_cost() > 0 and d.in_market():
+			gem_one = d.id
+			break
+	_check(gem_one != "" and g.place_somewhere(gem_one), "an animal bought with gems")
+	_check(g.buildings.sell_asks(g.objects.back()), "asks")
+	var cheap := ""
+	for d: ItemDef in g.catalog.of_kind("building"):
+		if d.gem_cost() <= 0 and d.in_market() and not (d as PlaceableDef).built_in_place() \
+				and (d as PlaceableDef).coin_cost() < Balance.i("market.sell_ask_coins"):
+			cheap = d.id
+			break
+	if cheap != "":
+		_check(g.buy_and_place(cheap, 10, 10), "a cheap building")
+		var b: Dictionary = g.objects.back()
+		_check(not g.buildings.sell_asks(b), "plain, it sells the quick way")
+		b["level"] = 2
+		_check(g.buildings.sell_asks(b), "upgraded, it asks")
+	var dear := ""
+	for d: ItemDef in g.catalog.of_kind("decor"):
+		if d.gem_cost() <= 0 and (d as PlaceableDef).coin_cost() >= Balance.i("market.sell_ask_coins") \
+				and d.in_market():
+			dear = d.id
+			break
+	_check(dear != "" and g.place_somewhere(dear), "a dear decoration")
+	_check(g.buildings.sell_asks(g.objects.back()), "its price asks")
+	_check(not g.buildings.sell_asks(g.storage.barn()), "what can't be sold has no box")
+	_done(g)
+
+
 ## A big, empty farm (no starter buildings or plots in the way).
 func _clear(g: GameState) -> void:
 	g.farm_size = GameState.MAX_SIZE

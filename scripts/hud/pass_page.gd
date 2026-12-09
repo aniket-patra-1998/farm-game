@@ -132,7 +132,7 @@ static func _premium(hud: FarmHud) -> Control:
 		var buy := UiKit.primary(Button.new())
 		UiKit.priced(buy, TranslationServer.translate("PASS_UNLOCK"), int(fp.data.get("premium_gems", 0)))
 		buy.disabled = Game.gems < int(fp.data.get("premium_gems", 0))
-		buy.pressed.connect(func() -> void:
+		GemAsk.on_press(buy, func() -> void:
 			if Game.farm_pass.buy_premium():
 				Feedback.moment("level_up_soft")
 				hud.refresh_panels())

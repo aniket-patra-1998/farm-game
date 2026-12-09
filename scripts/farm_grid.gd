@@ -20,6 +20,7 @@ signal object_poked(uid: int)         # something on the farm was tapped: it rea
 signal object_fed(uid: int)           # an animal or home was fed: its animals eat (AnimalBehaviour.eat)
 signal plants_popped(index: int, crop_id: String)  # a plot was harvested: its plants pop off
 signal collected(uid: int)                         # a building or animal was collected from
+signal sell_asked(uid: int)   # a thing worth keeping was to be sold: the HUD's SellCheck asks in a box first
 
 
 const FIELD_TOOLS := ["plow", "plant", "harvest", "fertilize"]   # not-ui: the tools that go back to the hand
@@ -1567,15 +1568,14 @@ func _try_sell(obj: Dictionary) -> void:
 		Feedback.moment("error")
 		info.emit(tr("THAT_CAN_T_BE_SOLD"))
 		return
+	if Game.buildings.sell_asks(obj):
+		_sell_pending = -1
+		sell_asked.emit(uid)   # (worth keeping: "Are you sure?" in a box, docs/QOL.md)
+		return
 	var now_ms := Time.get_ticks_msec()
 	if _sell_pending == uid and now_ms < _sell_pending_until:
 		_sell_pending = -1
-		var fp := Game.footprint(obj["id"])
-		var at := corners_of(int(obj["row"]), int(obj["col"]), fp.x, fp.y)[2]
-		var value := Game.sell_value(obj)
-		if Game.sell_object(uid):
-			Feedback.moment("sell")
-			float_words(at, "+%d" % value, "coins")
+		sell_now(uid)
 		return
 	_sell_pending = uid
 	_sell_pending_until = now_ms + SELL_CONFIRM_MS
@@ -1584,6 +1584,21 @@ func _try_sell(obj: Dictionary) -> void:
 	info.emit(
 		tr("TAP_AGAIN_TO_SELL_THE_FOR") % [Game.item_data(obj["id"])["name"], Game.sell_value(obj), extra]
 	)
+
+
+## Sells thing `uid` now (asked already): the coins float up from where it stood. Whether it sold.
+func sell_now(uid: int) -> bool:
+	var obj := Game.object_by_uid(uid)
+	if obj.is_empty():
+		return false
+	var fp := Game.footprint(obj["id"])
+	var at := corners_of(int(obj["row"]), int(obj["col"]), fp.x, fp.y)[2]
+	var value := Game.sell_value(obj)
+	if not Game.sell_object(uid):
+		return false
+	Feedback.moment("sell")
+	float_words(at, "+%d" % value, "coins")
+	return true
 
 
 ## Clears a plot back to grass: at once if it's bare soil, after a second tap if a crop would be lost.

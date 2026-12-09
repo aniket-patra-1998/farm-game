@@ -81,7 +81,7 @@ static func _hero(hud: FarmHud) -> Control:
 		UiKit.priced(week, TranslationServer.translate("VIP_BUY_WEEK") % Balance.i("vip.week_days"), vip.week_cost())
 		week.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		week.disabled = Game.gems < vip.week_cost()
-		week.pressed.connect(func() -> void:
+		GemAsk.on_press(week, func() -> void:
 			if Game.vip.buy_week():
 				Feedback.moment("level_up_soft")
 			hud.refresh_panels())
@@ -185,7 +185,7 @@ static func _earn(hud: FarmHud) -> Array[Control]:
 		var some := UiKit.priced(hud.panel_button(""), TranslationServer.translate("VIP_BUY_POINTS") % pack,
 			HudBarn.VIP_PACK_GEMS)
 		some.disabled = Game.gems < HudBarn.VIP_PACK_GEMS
-		some.pressed.connect(func() -> void:
+		GemAsk.on_press(some, func() -> void:
 			Game.vip.buy_points(HudBarn.VIP_PACK_GEMS)
 			hud.refresh_panels())
 		var per_gem := TranslationServer.translate("VIP_EARN_GEMS") % Balance.i("vip.points_per_gem")
@@ -193,7 +193,7 @@ static func _earn(hud: FarmHud) -> Array[Control]:
 		var whole := UiKit.priced(hud.panel_button(""), TranslationServer.translate("VIP_BUY_LEVEL"),
 			vip.gems_to_next_level())
 		whole.disabled = Game.gems < vip.gems_to_next_level()
-		whole.pressed.connect(func() -> void:
+		GemAsk.on_press(whole, func() -> void:
 			Game.vip.buy_points(Game.vip.gems_to_next_level())
 			hud.refresh_panels())
 		out.append(_earn_row("star", UiTheme.tidy(TranslationServer.translate("VIP_EARN_LEVEL") % (vip.level() + 1)), whole))

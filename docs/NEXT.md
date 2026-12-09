@@ -5,6 +5,17 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Asking before gems, stopping a craft, Are you sure before a sale (9 Dec, branch gem-confirm-craft-cancel)
+- docs/QOL.md is the design. `GemAsk` (scripts/ui/gem_ask.gd): every gem spend takes a second tap (Confirm, the
+  gem meter showing what would be left via `Game.gem_ask`); Settings, Farm "Ask before spending gems" (on; off,
+  spends of gems.ask_always_from and up still ask). Every UiKit.priced button goes through GemAsk.on_press
+  (test 787 checks the source); fathers, goal swaps, Unwither for gems and the Market's gem buildings too.
+- `CraftingSystem.stop_craft`: a running craft stops with every ingredient back; restart credits keep starts
+  counted once. The crafting panel: tap a slot (or a one-tap start picks it) for Stop under the slots.
+- `SellCheck` (scripts/hud/sell_check.gd) + `BuildingSystem.sell_asks`: a plain "Are you sure?" box (owner, 9 Dec:
+  no lists of what is lost) before selling gems/limited/prize/built/upgraded/full/crafting/dear things.
+  Tests 784-789. Not seen on a phone yet.
+
 ## Ads never hang on a silent consent step (7 Dec, branch consent-timeout)
 - The emulator ad check on 6 Dec's build (run 47685943566): no more "Can't open" painted files; UMP says the EU form
   is required and available, then load_consent_form never answered at all (no form, no error), and ads waited

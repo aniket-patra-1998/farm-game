@@ -524,3 +524,80 @@ func test_736_reduce_motion_only_fades() -> void:
 	_check(panel.scale.x < 1.0, "without it, a panel grows as it opens")
 	panel.free()
 	UiFx._calm = was
+
+
+func test_786_a_gem_spend_asks_for_a_second_tap() -> void:
+	var was := GemAsk.wanted()
+	GemAsk.set_wanted(true)
+	_check(GemAsk.asks(1), "every gem spend asks")
+	_check(not GemAsk.asks(0), "spending none doesn't")
+	GemAsk.set_wanted(false)
+	_check(not GemAsk.asks(Balance.i("gems.ask_always_from") - 1), "turned off, a small spend goes in one tap")
+	_check(GemAsk.asks(Balance.i("gems.ask_always_from")), "a big one still asks")
+	GemAsk.set_wanted(true)
+	var seen: Array[int] = []
+	var hear := func(n: int) -> void: seen.append(n)
+	Game.gem_ask.connect(hear)
+	var b := UiKit.priced(Button.new(), "Finish", 12)
+	add_child(b)
+	await get_tree().process_frame
+	var said := b.get_node("Price").get_child(0) as Label
+	var done := [0]
+	GemAsk.on_press(b, func() -> void: done[0] += 1)
+	var key := "button:%d" % b.get_instance_id()
+	b.pressed.emit()
+	_eq(done[0], 0, "the first press only asks")
+	_eq(said.text, UiTheme.tidy(tr("GEM_CONFIRM")), "the button says Confirm")
+	_eq(seen, [12] as Array[int], "the meter is told what would go")
+	b.pressed.emit()
+	_eq(done[0], 1, "the second press spends")
+	_eq(said.text, "Finish", "its words come back")
+	_eq(seen.back(), 0, "and the meter shows what there is")
+	b.pressed.emit()
+	_check(GemAsk.is_armed(key), "armed again")
+	_check(not GemAsk.tap("other", 5), "another gem control arms")
+	_check(not GemAsk.is_armed(key), "and the first is put back")
+	_eq(said.text, "Finish", "with its own words")
+	b.pressed.emit()
+	_eq(done[0], 1, "so it asks again")
+	await get_tree().create_timer(Balance.f("gems.ask_seconds") + 0.25).timeout
+	_check(not GemAsk.is_armed(key), "an ask runs out after gems.ask_seconds")
+	b.pressed.emit()
+	b.queue_free()
+	await get_tree().process_frame
+	_check(not GemAsk.is_armed(key), "a button that leaves the screen is put back")
+	var plain := Button.new()
+	plain.text = "Swap"
+	add_child(plain)
+	GemAsk.on_press(plain, func() -> void: done[0] += 10, 7)
+	plain.pressed.emit()
+	_eq(plain.text, UiTheme.tidy(tr("GEM_CONFIRM_PRICE") % UiTheme.number(7)), "words without a price row say it")
+	plain.pressed.emit()
+	_eq(done[0], 11, "and spend on the second press")
+	_eq(plain.text, "Swap", "back to its words")
+	var free := Button.new()
+	add_child(free)
+	GemAsk.on_press(free, func() -> void: done[0] += 100, func() -> int: return 0)
+	free.pressed.emit()
+	_eq(done[0], 111, "a press that costs nothing now goes at once")
+	plain.free()
+	free.free()
+	Game.gem_ask.disconnect(hear)
+	GemAsk.disarm()
+	GemAsk.set_wanted(was)
+
+
+func test_787_every_gem_price_button_asks_first() -> void:
+	var bare: Array[String] = []
+	var dir := "res://scripts/hud/"
+	for f in DirAccess.get_files_at(dir):
+		if not f.ends_with(".gd"):
+			continue
+		var text := FileAccess.get_file_as_string(dir + f)
+		var names := RegEx.create_from_string("var (\\w+) := UiKit\\.priced\\(").search_all(text) \
+			+ RegEx.create_from_string("UiKit\\.priced\\((\\w+),").search_all(text)
+		for m in names:
+			var b := m.get_string(1)
+			if b != "hud" and not text.contains("GemAsk.on_press(%s," % b):
+				bare.append("%s: %s" % [f, b])
+	_eq(bare, [] as Array[String], "each gem price button spends through GemAsk.on_press (docs/QOL.md)")

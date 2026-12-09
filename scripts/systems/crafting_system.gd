@@ -15,6 +15,7 @@ var goods := {}                    # recipe id -> crafted goods held
 var crafted := {}                  # recipe id -> lifetime crafts (recipe mastery)
 var stall := {}                    # crop id -> bushels for sale at the Farmers Market today
 var stall_day := 0
+var restarts := {}                 # recipe id -> crafts stopped whose next start is not counted again (docs/QOL.md)
 var _produce := {}                 # item id -> the ingredient it gives, or "" (found once per item)
 var _in_release := {}   # [ingredient id, Release.whole] -> whether it can be had (in_release)
 
@@ -29,6 +30,7 @@ func reset() -> void:
 	crafted = {}
 	stall = {}
 	stall_day = 0
+	restarts = {}
 
 
 func shift_clock(seconds: int) -> void:
@@ -41,6 +43,7 @@ func save_to(data: Dictionary) -> void:
 	data["crafted"] = crafted
 	data["stall"] = stall
 	data["stall_day"] = stall_day
+	data["craft_restarts"] = restarts
 
 
 func load_from(data: Dictionary) -> void:
@@ -49,6 +52,7 @@ func load_from(data: Dictionary) -> void:
 	crafted = int_map(data.get("crafted", {}))
 	stall = int_map(data.get("stall", {}))
 	stall_day = int(data.get("stall_day", 0))
+	restarts = int_map(data.get("craft_restarts", {}))
 
 
 func is_crafting(obj: Dictionary) -> bool:
@@ -264,10 +268,50 @@ func start_craft(uid: int, rid: String) -> bool:
 			bushels.erase(c)
 	var took := roundi(craft_seconds(rid) * game.wear.craft_factor(obj))   # (a worn building crafts slower)
 	(obj["slots"] as Array).append({"r": rid, "done": game.now() + took, "took": took})
-	game.record("start_craft", rid)
+	if int(restarts.get(rid, 0)) > 0:   # (a stopped craft started again counts once: docs/QOL.md)
+		restarts[rid] = int(restarts[rid]) - 1
+		if int(restarts[rid]) <= 0:
+			restarts.erase(rid)
+	else:
+		game.record("start_craft", rid)
 	game.inventory_changed.emit()
 	game.objects_updated(uid)
 	return true
+
+
+## Whether the craft in slot `k` of building `uid` can be stopped: there, and not finished yet.
+func can_stop(uid: int, k: int) -> bool:
+	var slots: Array = game.object_by_uid(uid).get("slots", [])
+	return k >= 0 and k < slots.size() and game.now() < int(slots[k]["done"])
+
+
+## How long ago the craft in slot `k` of `obj` started, in seconds.
+func craft_age(obj: Dictionary, k: int) -> int:
+	var slot: Dictionary = (obj.get("slots", []) as Array)[k]
+	return game.now() - (int(slot["done"]) - int(slot.get("took", 0)))
+
+
+## Stopping a craft (docs/QOL.md, 2): the slot is free at once and every ingredient comes back in full, past the
+## bushel cap too (they were yours); its recipe keeps a restart credit, so its next start is not counted again.
+## Returns what came back (ingredient id -> how many), {} when nothing was stopped.
+func stop_craft(uid: int, k: int) -> Dictionary:
+	var obj := game.object_by_uid(uid)
+	if obj.is_empty() or not is_crafting(obj) or not can_stop(uid, k):
+		return {}
+	var slots: Array = obj["slots"]
+	var rid := str(slots[k]["r"])
+	var back := int_map(_recipe(rid).inputs())
+	var said: Array[String] = []
+	for c: String in back:
+		bushels[c] = int(bushels.get(c, 0)) + int(back[c])
+		said.append("%d %s" % [int(back[c]), game.name_of(c) if game.name_of(c) != ""   # not-ui (a count and a name)
+			else str(game.crops.get(c, {}).get("name", c))])
+	slots.remove_at(k)
+	restarts[rid] = int(restarts.get(rid, 0)) + 1
+	game.message.emit(tr("CRAFT_STOPPED") % ", ".join(said))
+	game.inventory_changed.emit()
+	game.objects_updated(uid)
+	return back
 
 
 ## FarmVille's "Buy all ingredients": the missing bushels for gems, then start crafting.

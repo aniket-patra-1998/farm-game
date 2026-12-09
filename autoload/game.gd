@@ -7,6 +7,7 @@ extends Node
 
 signal coins_changed(coins: int)
 signal gems_changed(gems: int)
+signal gem_ask(gems: int)   ## a gem control is armed to spend `gems` (0: none is): the meter shows the rest (GemAsk)
 signal xp_changed(xp: int, level: int)
 signal leveled_up(level: int)
 signal plot_changed(index: int) # -1 means "everything changed"

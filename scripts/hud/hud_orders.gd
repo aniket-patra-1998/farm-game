@@ -172,7 +172,7 @@ func _button(k: int, o: Dictionary) -> Control:
 		var gems := Game.orders.gems_to_fill(k)
 		var fill := UiKit.priced(hud.panel_button(""), tr("ORDER_FILL"), gems)
 		fill.disabled = Game.gems < gems
-		fill.pressed.connect(func() -> void:
+		GemAsk.on_press(fill, func() -> void:
 			Game.orders.fill_for_gems(k)
 			hud.refresh_panels())
 		col.add_child(b)

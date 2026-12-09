@@ -281,11 +281,14 @@ func test_151_a_building_panel_moves_turns_and_sells_or_says_why_not() -> void:
 			if not b.is_queued_for_deletion():
 				buttons[b.text] = b
 	var sell: Button = buttons[tr("TOOL_SELL")]
+	_check(Game.buildings.sell_asks(coop), "a Coop is worth keeping: its sale asks in a box")
 	sell.pressed.emit()
-	_check(hud.sheet.is_open() and not Game.object_by_uid(int(coop["uid"])).is_empty(), "the first tap on Sell only asks")
-	_check(sell.text != tr("TOOL_SELL"), "with the price on the button (%s)" % sell.text)
-	sell.pressed.emit()
-	_check(Game.object_by_uid(int(coop["uid"])).is_empty() and not hud.sheet.is_open(), "the second sells it")
+	await _settled(hud)
+	_check(not Game.object_by_uid(int(coop["uid"])).is_empty(), "Sell only asks")
+	_check(hud.sell_check.is_open() and not hud.sheet.is_open(), "the sale's box takes the sheet's place")
+	await get_tree().create_timer(SellCheck.ARM_TIME + 0.1).timeout
+	(hud.sell_check.find_child("Sell", true, false) as Button).pressed.emit()
+	_check(Game.object_by_uid(int(coop["uid"])).is_empty(), "its Sell sells it")
 	main.queue_free()
 	await get_tree().process_frame
 
@@ -2170,3 +2173,98 @@ func _close_of(root: Node) -> BaseButton:
 		if (b as Control).is_visible_in_tree() and (b as Control).tooltip_text == tr("CLOSE"):
 			return b
 	return null
+
+
+func test_788_a_sale_worth_keeping_asks_in_a_box_and_a_plain_one_on_a_second_tap() -> void:
+	Game.saving_enabled = false
+	Game.reset_game()
+	Game.open_showcase()
+	var main := MAIN_SCENE.instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	var hud: FarmHud = main.get("hud")
+	var dear := {}
+	var plain := {}
+	for o: Dictionary in Game.objects:
+		if not Game.can_sell(o):
+			continue
+		if dear.is_empty() and Game.buildings.sell_asks(o) and Game.inside_total(o) == 0:
+			dear = o
+		elif plain.is_empty() and not Game.buildings.sell_asks(o) and Game.kind_of(o) == "decor":
+			plain = o
+	_check(not dear.is_empty() and not plain.is_empty(), "the showcase has a dear thing and a plain one")
+	var uid := int(dear["uid"])
+	hud.grid.try_sell(dear)
+	var sell := hud.sell_check.find_child("Sell", true, false) as Button
+	_check(sell != null and sell.disabled, "its Sell waits a moment, so the opening tap can't run on")
+	await _settled(hud)
+	_check(hud.sell_check.is_open(), "selling a dear thing opens the box at once")
+	var words: Dictionary = _words_on(hud.sell_check)["words"]
+	_check(words.has(UiTheme.tidy(tr("SELL_ASK_TITLE"))), "it asks: Are you sure?")
+	_check(words.has(UiTheme.tidy(tr("SELL_ASK_WORDS") % [Game.name_of(str(dear["id"])),
+		UiTheme.number(Game.sell_value(dear))])), "naming the thing and its coins")
+	_check(_close_of(hud.sell_check) == null, "Keep it is its one way out: no close as well")
+	(hud.sell_check.find_child("Keep", true, false) as Button).pressed.emit()
+	await _settled(hud)
+	_check(not hud.sell_check.is_open(), "Keep it closes it")
+	_check(not Game.object_by_uid(uid).is_empty(), "and nothing was sold")
+	hud.grid.try_sell(Game.object_by_uid(uid))
+	await get_tree().create_timer(SellCheck.ARM_TIME + 0.1).timeout
+	sell = hud.sell_check.find_child("Sell", true, false) as Button
+	_check(not sell.disabled, "after a moment Sell answers")
+	var coins := Game.coins
+	var value := Game.sell_value(dear)
+	sell.pressed.emit()
+	await _settled(hud)
+	_check(Game.object_by_uid(uid).is_empty(), "Sell sells it")
+	_eq(Game.coins, coins + value, "for its coins")
+	var p := int(plain["uid"])
+	hud.grid._try_sell(plain)
+	await _settled(hud)
+	_check(not hud.sell_check.is_open(), "a plain thing has no box")
+	_check(not Game.object_by_uid(p).is_empty(), "its first tap only asks")
+	hud.grid._try_sell(plain)
+	_check(Game.object_by_uid(p).is_empty(), "the second sells it")
+	hud.go_back()
+	Game.open_own_farm()
+	main.queue_free()
+	await get_tree().process_frame
+
+
+func test_789_a_craft_under_way_stops_from_its_slot_with_a_second_tap() -> void:
+	Game.saving_enabled = false
+	Game.reset_game()
+	Game.open_showcase()
+	var main := MAIN_SCENE.instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	var hud: FarmHud = main.get("hud")
+	var at := {}
+	for o: Dictionary in Game.objects:
+		for k in (o.get("slots", []) as Array).size():
+			if Game.crafting.can_stop(int(o["uid"]), k):
+				at = {"o": o, "k": k}
+	_check(not at.is_empty(), "the showcase has a craft under way")
+	if at.is_empty():
+		main.queue_free()
+		return
+	var o: Dictionary = at["o"]
+	var slot: Dictionary = o["slots"][at["k"]]
+	slot["took"] = int(slot["done"]) - Game.now() + Balance.i("crafting.stop_free_seconds") * 2   # (run a while)
+	var before := (o["slots"] as Array).size()
+	hud.crafting.set("_picked", [str(slot["r"]), int(slot["done"])])
+	hud.open_on(int(o["uid"]), str(slot["r"]))
+	await _settled(hud)
+	var stop := hud.sheet.find_child("CraftStop", true, false) as Button
+	_check(stop != null and stop.is_visible_in_tree(), "the picked craft shows Stop")
+	stop.pressed.emit()
+	_eq((Game.object_by_uid(int(o["uid"]))["slots"] as Array).size(), before, "a craft that has run a while asks first")
+	_eq(stop.text, UiTheme.tidy(tr("CRAFT_STOP_SURE")), "saying its time is lost")
+	var had := Game.crafting.bushels.duplicate()
+	stop.pressed.emit()
+	_eq((Game.object_by_uid(int(o["uid"]))["slots"] as Array).size(), before - 1, "the second tap stops it")
+	_check(Game.crafting.bushels != had, "and its ingredients are back")
+	hud.close_panels()
+	Game.open_own_farm()
+	main.queue_free()
+	await get_tree().process_frame

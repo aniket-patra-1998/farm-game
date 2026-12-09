@@ -10,7 +10,7 @@ the hard rules and a short map; open the part of this file for the area you chan
   directly), WORLD.md (the rules every thing obeys: weather, night, weight; painted crops), STORE.md (the store
   listing's pictures, the app icon).
 - Interface and play: UI.md (the kit), PLAYER_EXPERIENCE.md, SEARCH.md, FIRST_HOUR_RUN.md (the first hour and
-  goals).
+  goals), QOL.md (asking before gems, stopping a craft, Are you sure before a sale).
 - Systems: VIP.md (VIP and the Barn), WEAR.md (upkeep: building and vehicle wear, upgrade prices), BUILD_TIMES.md (build and upgrade times, one builder), WATER.md,
   WEATHER.md, ANIMAL_SLEEP.md, LIMITED.md (limited animals and trees), BREEDING.md (breeding lines, coats, the stall), ORDERS.md
   (the neighbours' orders: crates, rarity, rank),

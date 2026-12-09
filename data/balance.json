@@ -123,6 +123,10 @@
   }
  },
  "crafting": {
+  "stop_free_seconds": {
+   "v": 60,
+   "note": "a craft started less than this long ago stops on one tap; an older one asks for a second (docs/QOL.md)"
+  },
   "repeat": {
    "v": 1,
    "note": "1: taking finished goods out of a building starts the same recipes again when it has what they need (Township's repeat: owner's pick, 2 Dec); 0: each is started by hand"
@@ -563,6 +567,10 @@
   "sell_share": {
    "v": 0.05,
    "note": "FarmVille sold anything back for 5% of its price"
+  },
+  "sell_ask_coins": {
+   "v": 2000,
+   "note": "a thing that cost at least this many coins asks in a box before it is sold (docs/QOL.md, 3)"
   },
   "sell_coins_per_gem": {
    "v": 50,
@@ -1262,6 +1270,20 @@
   "gap_days": {
    "v": 30,
    "note": "days at least between two asks"
+  }
+ },
+ "gems": {
+  "ask_from": {
+   "v": 1,
+   "note": "a gem spend of at least this many asks for a second tap (docs/QOL.md; 1: every spend)"
+  },
+  "ask_always_from": {
+   "v": 50,
+   "note": "with Ask before spending gems turned off, spends of at least this many still ask"
+  },
+  "ask_seconds": {
+   "v": 4.0,
+   "note": "how long an armed gem button waits for its second tap"
   }
  }
 }

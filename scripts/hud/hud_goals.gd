@@ -256,8 +256,8 @@ static func _reward_bit(picture: Control, words: String) -> HBoxContainer:
 	return bit
 
 
-## A daily job's swap buttons ([words, do]): the day's free swap; after it an ad (while one is left today) and
-## gems (owner, 4 Dec: swappable with an ad or gems).
+## A daily job's swap buttons ([words, do, an ad?, gems]): the day's free swap; after it an ad (while one is left
+## today) and gems (owner, 4 Dec: swappable with an ad or gems).
 static func swaps(key: String) -> Array[Array]:
 	var i := int(key.split(":")[1])
 	var out: Array[Array] = []
@@ -275,7 +275,7 @@ static func swaps(key: String) -> Array[Array]:
 		if Game.goals.buy_swap(i):
 			Feedback.moment("tap")
 		else:
-			Game.message.emit(TranslationServer.translate("NOT_ENOUGH_GEMS"))])
+			Game.message.emit(TranslationServer.translate("NOT_ENOUGH_GEMS")), false, gems])   # (asks first: GemAsk)
 	return out
 
 
@@ -286,9 +286,9 @@ func _buttons(key: String) -> Array[Button]:
 	if key.begins_with("daily:") and not done:
 		for s: Array in swaps(key):
 			var swap := hud.panel_button(s[0])
-			if s.size() > 2:
+			if s.size() > 2 and bool(s[2]):
 				UiKit.ad_mark(swap)
-			swap.pressed.connect(s[1])
+			GemAsk.on_press(swap, s[1], int(s[3]) if s.size() > 3 else 0)
 			out.append(swap)
 	if done:
 		var claim := UiKit.primary(hud.panel_button(tr("GOAL_COLLECT")))   # (gold: a grey Collect read as not yet)
