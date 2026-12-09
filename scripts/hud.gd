@@ -773,6 +773,9 @@ func show_building_timed(uid: int) -> void:
 		else:
 			show_message(tr("WRECK_LATER"))
 		return
+	if Game.landmarks.is_landmark(o):   # (a landmark has its own page: LandmarkPage)
+		LandmarkPage.open(self, uid)
+		return
 	var sheet_script: GDScript = load(SHEET_SCRIPT)
 	if sheet_script.suits(o):
 		# Every building (and an animal to feed, a young one, a bloom, a vehicle) opens as its sheet at the bottom,

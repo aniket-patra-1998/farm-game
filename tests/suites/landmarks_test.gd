@@ -134,14 +134,12 @@ func test_784_a_landmark_is_bought_as_its_site_and_built_stage_by_stage() -> voi
 	_eq(g.landmarks.gems_to_fill(o), need * 2 * int(g.landmarks.data["gems_each"]), "gems fill what is still short")
 	_check(g.landmarks.fill_with_gems(uid) and g.gems < gems, "the rest is bought with gems")
 	_check(g.landmarks.can_build(o), "every material in: it can be built")
-	var coins := g.coins
-	_check(g.landmarks.build(uid) and g.landmarks.building(o), "the masons begin")
-	_eq(g.landmarks.give(uid, mats[1], 1), 0, "nothing is given while they build")
+	_check(g.landmarks.build(uid) and g.landmarks.building(o), "its timer begins")
+	_eq(g.landmarks.give(uid, mats[1], 1), 0, "nothing is given while it is built")
 	_skip(g, int(g.landmarks.stages(CASTLE)[1]["seconds"]))
 	g.landmarks.finish_due()
 	_eq(g.landmarks.stage(o), 1, "its time up, the keep stands")
-	_check(g.coins > coins and (o.get("given", {}) as Dictionary).is_empty(),
-		"the stage pays its reward; the next starts empty")
+	_check((o.get("given", {}) as Dictionary).is_empty(), "the next stage starts empty")
 	for k in range(2, g.landmarks.top(CASTLE) + 1):
 		_check(g.landmarks.fill_with_gems(uid) and g.landmarks.build(uid), "stage %d filled and begun" % k)
 		_check(g.landmarks.finish_now(uid), "and finished with gems")

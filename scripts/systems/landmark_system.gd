@@ -5,9 +5,10 @@ extends GameSystem
 ## looks. Reached as `Game.landmarks`.
 ## A landmark stands on the farm as its catalog item, with its own fields: `stage` (0 the site; none at all: a
 ## finished one from before landmarks), `given` (material -> how many are in for the next stage), `build_end`
-## (while its masons build the next stage) and `harvested` (when it last paid). A stage is two steps: give its
-## three materials (two shared by every landmark, one its own), then build. It pays once a day at every stage, and
-## every stage built pays a reward and unlocks something. One of each a farm; never sold.
+## (while its own timer runs for the next stage) and `harvested` (when it last paid). A stage is two steps: give its
+## three materials (two shared by every landmark, one its own), then build: a timer of its own, nothing on the farm
+## waits for it or works on it. It pays once a day at every stage, and every stage built gives a thing of its theme
+## set. One of each a farm; never sold.
 
 const DATA := "res://data/landmarks.json"
 const SOURCE := "landmark"   # not-ui (its row in data/rewards.json)
@@ -174,7 +175,7 @@ func can_build(o: Dictionary) -> bool:
 	return is_landmark(o) and not finished(o) and not building(o) and missing_all(o) == 0
 
 
-## Sets the masons to the next stage of landmark `uid`. Returns whether they began.
+## Starts the timer of the next stage of landmark `uid`. Returns whether it began.
 func build(uid: int) -> bool:
 	var o := game.object_by_uid(uid)
 	if o.is_empty() or not can_build(o):
@@ -201,7 +202,7 @@ func finish_now(uid: int) -> bool:
 	return true
 
 
-## Every stage whose time is up now stands: its landmark moves up a stage, pays its reward and says so.
+## Every stage whose time is up now stands: its landmark moves up a stage, gives what it unlocks and says so.
 func finish_due() -> void:
 	for o: Dictionary in game.objects:
 		if is_landmark(o) and building(o) and left(o) == 0:
@@ -215,16 +216,6 @@ func _finish(o: Dictionary) -> void:
 	o["given"] = {}
 	o["stage"] = stage(o) + 1
 	var gains := {}
-	var reward: Dictionary = built.get("reward", {})
-	if int(reward.get("coins", 0)) > 0:
-		game.add_coins(int(reward["coins"]))
-		gains["coins"] = int(reward["coins"])
-	if int(reward.get("xp", 0)) > 0:
-		game.add_xp(int(reward["xp"]))
-		gains["xp"] = int(reward["xp"])
-	if int(reward.get("gems", 0)) > 0:
-		game.add_gems(int(reward["gems"]))
-		gains["gems"] = int(reward["gems"])
 	for thing: String in built.get("unlocks", []):   # (one not in the catalog yet waits for its release)
 		if game.items.has(thing) and game.rewards.give(SOURCE, thing) != "":
 			gains["item"] = thing

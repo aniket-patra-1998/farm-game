@@ -14,8 +14,13 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - Materials: Cut Stone, Oak Beams (shared), Royal Banners (the castle's): catalog, icons, models; held in Game.parts.
 - Looks: DecorModel draws the castle at its object's stage (PrestigeModel.stage); Objects3D's key carries it; a
   landmark with a harvest or a stage to begin wears the ready sign. Tests: landmarks 784-786.
-- Not done: its page (a tap still opens what a decoration's tap opens, so nothing in the game gives materials or
-  builds yet), the other sources (orders, neighbours, ads, goals, Farm Pass), the royal theme set, the balance run.
+- Its page: a tap on a landmark opens LandmarkPage (stage rail, the next stage and what it gives, three material
+  rows with Give, the daily harvest, then Give all / Build with its time / Finish now). A stage's reward is a thing
+  of its theme set only (owner: animals and decorations, never coins; premium pieces are never given); the Lion
+  Statue is stage 6's. A stage has its own timer: nothing on the farm works on it or waits for it.
+- Not done: the other sources of materials (orders, neighbours, ads, goals, Farm Pass); the royal theme set (so no
+  stage gives anything yet); the crown star, title and royal orders; the balance run; the castle's Market picture
+  is still the old sticker.
 
 ## Castle looks and the royal set (9 Dec, branch castle-looks; owner's decisions: claude/landmarks-decisions.md)
 - Castle stages 0-6 approved (PrestigeModel.stage; the game still draws STAGE_NOW 5). Royal outfit: crimson picked;
