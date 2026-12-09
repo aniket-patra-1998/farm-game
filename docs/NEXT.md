@@ -5,6 +5,20 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Castle looks and the royal set (9 Dec, branch castle-looks; owner's decisions: claude/landmarks-decisions.md)
+- Castle stages 0-6 approved (PrestigeModel.stage; the game still draws STAGE_NOW 5). Royal outfit: crimson picked;
+  parked in tools/animal_art (limited.ROYAL), not exported yet.
+- Lion Statue: a bought model (CGTrader, royalty free, no re-uploading), so its file is NOT in git: art/licensed/
+  (ignored), made by tools/make_statue.py; `DecorModel._carved_statue` ("lion_statue") draws it on the animal
+  statues' plinth, an empty plinth where the file is missing. docs/ASSETS.md, "Licensed models". Not in the catalog.
+- Not done: the other royal decorations (a first concept was rejected: thin, brown, too much gold; redo each from
+  the game's nearest existing decoration and judge beside the existing set); the Royal Guard Statue is dropped;
+  how builds get licensed files; the Landmarks system (claude/landmarks-system-design.md), its page, the theme set.
+- A lion made in the animal tool (dog.LIONS, parked) was rejected by the owner; it stays unused.
+- A trap found: a change to any code-built look changes ArtVersion's "built", so every item picture is stale and
+  is drawn again while the tests and the session probe run (test world3d 315 and perf targets then miss, a different
+  scene each run). Bake them first: `xvfb-run godot --rendering-method gl_compatibility --path . res://tools/bake_icons.tscn`.
+
 ## Ads never hang on a silent consent step (7 Dec, branch consent-timeout)
 - The emulator ad check on 6 Dec's build (run 47685943566): no more "Can't open" painted files; UMP says the EU form
   is required and available, then load_consent_form never answered at all (no form, no error), and ads waited

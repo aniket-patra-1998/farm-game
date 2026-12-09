@@ -25,6 +25,8 @@ const IDS := ["farmhouse", "log_cabin", "dirt_path", "brick_path", "stone_path",
 	"horse_statue",
 	"hot_air_balloon", "clock_tower", "stone_castle"]   # (the last three: PrestigeModel)
 const STATUE_SHADER := "res://shaders/statue3d.gdshader"
+const LICENSED := "res://art/licensed/%s.obj"   # not-ui (a bought model's file: never in git, tools/make_statue.py)
+const CARVED := {"lion_statue": Vector3(0.62, 0.74, 0.4)}   # not-ui (a carved statue: long, tall, wide, in tiles)
 const STATUE_STONE := [Color("#4e5154"), Color("#8f9295")]   # a stone statue from its shade to its light
 const STATUE_LONG := 0.8     # the animal's length as it stands, in tiles (a tall one: its height by STATUE_TALL)
 const STATUE_TALL := 1.15     # ..so a horse is not a giant beside a pig
@@ -232,6 +234,8 @@ static func build(it: Dictionary, fp: Vector2i, o: Dictionary) -> Node3D:
 			_arch(root, c, id, col, Color.html(str(it.get("accent", "#c0392b"))))
 		"chicken_statue", "sheep_statue", "pig_statue", "cow_statue", "horse_statue":
 			_animal_statue(root, c, str(it.get("animal", "")))
+		"lion_statue":
+			_carved_statue(root, c, id)
 		"stone_urn":
 			_urn(root, c, col, Color.html(str(it.get("accent", "#ff6b8a"))), id)
 		"stone_pillar":
@@ -405,7 +409,6 @@ static func _swept(root: Node3D, foot: Vector3, profile: PackedVector2Array, mat
 ## as long and as wide as the animal stands (its feet well inside the edge). The model is the animal's own file,
 ## so the statue is as good as the animal and a new animal's statue needs no modelling.
 static func _animal_statue(root: Node3D, c: Vector3, animal: String) -> void:
-	var tone := BATH_STONE.darkened(0.1)
 	var figure := AssetRegistry.instance(animal)
 	var parts := figure.find_children("*", "MeshInstance3D", true, false) if figure != null else []   # not-ui (a class)
 	var mi := (parts.front() if not parts.is_empty() else null) as MeshInstance3D
@@ -426,8 +429,32 @@ static func _animal_statue(root: Node3D, c: Vector3, animal: String) -> void:
 		root.add_child(figure)
 	elif figure != null:
 		figure.free()
-	# A tall plinth (owner, 3 Dec: a low one dwarfed the animal): a footing, a shaft of coursed stone, a cap, and
-	# a gold band round the shaft's foot and under its cap.
+	_plinth(root, c, half)
+
+
+## A statue carved by another hand (a bought model: docs/ASSETS.md, "Licensed models"), on the animal statues'
+## plinth in their stone. Its file is not in the repository: where it is missing (a build without the licensed
+## copy), the plinth stands empty and waits for it.
+static func _carved_statue(root: Node3D, c: Vector3, id: String) -> void:
+	var size: Vector3 = CARVED[id]
+	_plinth(root, c, Vector2(size.x, size.z) / 2.0 + Vector2(PLINTH_ROOM, PLINTH_ROOM))
+	var path := LICENSED % id
+	if not ResourceLoader.exists(path):
+		return
+	var figure := MeshInstance3D.new()
+	figure.mesh = load(path)
+	figure.material_override = statue_material()
+	figure.name = "statue_" + id
+	figure.scale = Vector3.ONE * size.y   # (its file stands one unit tall)
+	figure.position = c + Vector3(0, PLINTH_TOP, 0)
+	figure.set_meta(ModelKit.KEEP, true)   # (kept whole: its own material, not melted into the plinth's mesh)
+	root.add_child(figure)
+
+
+## A statue's tall plinth, `half` long and wide (owner, 3 Dec: a low one dwarfed the animal): a footing, a shaft of
+## coursed stone, a cap, and a gold band round the shaft's foot and under its cap.
+static func _plinth(root: Node3D, c: Vector3, half: Vector2) -> void:
+	var tone := BATH_STONE.darkened(0.1)
 	var gold := ModelKit.gold(PLINTH_GOLD)
 	var shaft := half - Vector2(0.03, 0.03)
 	ModelKit.box(root, c + Vector3(-half.x - 0.03, 0, -half.y - 0.03), c + Vector3(half.x + 0.03, 0.06, half.y + 0.03),
