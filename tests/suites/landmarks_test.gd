@@ -140,10 +140,15 @@ func test_784_a_landmark_is_bought_as_its_site_and_built_stage_by_stage() -> voi
 	g.landmarks.finish_due()
 	_eq(g.landmarks.stage(o), 1, "its time up, the keep stands")
 	_check((o.get("given", {}) as Dictionary).is_empty(), "the next stage starts empty")
+	_check(not g.buildings.can_buy("royal_chicken").ok(), "a stage's animal is never sold: it is earned")
+	_check(not g.buildings.can_buy("royal_horse").ok(), "the Royal Horse waits for the corner towers")
 	for k in range(2, g.landmarks.top(CASTLE) + 1):
 		_check(g.landmarks.fill_with_gems(uid) and g.landmarks.build(uid), "stage %d filled and begun" % k)
 		_check(g.landmarks.finish_now(uid), "and finished with gems")
 		_eq(g.landmarks.stage(o), k, "stage %d stands" % k)
+	for royal: String in ["royal_chicken", "royal_pig", "royal_goat"]:
+		_check((o.get("got", []) as Array).has(royal), "building gave the %s" % royal)
+	_check(g.buildings.can_buy("royal_horse").ok(), "and the Royal Horse is on sale")
 	_check(g.landmarks.finished(o) and not g.landmarks.can_build(o) and g.landmarks.next(o).is_empty(),
 		"the last stage is the end")
 	_done(g)

@@ -14,12 +14,16 @@ func test_585_a_limited_animal_does_all_its_plain_kind_does() -> void:
 	g.farm_size = GameState.MAX_SIZE
 	g.xp = g.xp_for_level(ShowcaseFarm.top_level(g))
 	g.storage.barn().erase("broken")
+	g.objects.append({"id": "stone_castle", "uid": g.next_uid, "row": 0, "col": 0, "t": 0})   # (a finished castle:
+	g.next_uid += 1                                                                          # its Royal Horse is on sale)
 	var homes := {}   # a home's id -> the one built on this farm
 	var per_gem := Balance.i("market.sell_coins_per_gem")
 	for id: String in g.item_order:
 		var a := g.catalog.get_def(id) as AnimalDef
 		if a == null or not a.is_limited() or a.is_young():
 			continue
+		if not g.landmarks.sale_gate(id).is_empty():
+			continue   # (a landmark's stage gives it, the Market never sells it: landmarks_test)
 		var home_id := _home_of(g, id)
 		if not homes.has(home_id):
 			homes[home_id] = _built(g, home_id)

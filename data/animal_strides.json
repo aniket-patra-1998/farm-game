@@ -501,6 +501,30 @@
       "file": "940e76b11e126998",
       "stride": 0.1145750013810973
     },
+    "royal_chicken": {
+      "file": "4c1559fafc344962",
+      "stride": 0.11738352777977144
+    },
+    "royal_foal": {
+      "file": "9cfde15d30625632",
+      "stride": 0.3646331689050121
+    },
+    "royal_goat": {
+      "file": "b655eb681895971f",
+      "stride": 0.2790799544703576
+    },
+    "royal_horse": {
+      "file": "3f6780dd227596c6",
+      "stride": 0.4141609995595871
+    },
+    "royal_pig": {
+      "file": "75a215638c18dd36",
+      "stride": 0.1883649056957614
+    },
+    "royal_piglet": {
+      "file": "97fb99f7b29f9c9e",
+      "stride": 0.1524280636541305
+    },
     "royal_turkey": {
       "file": "31db699da60706ee",
       "stride": 0.24075535156073108

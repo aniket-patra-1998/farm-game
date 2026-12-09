@@ -18,9 +18,13 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   rows with Give, the daily harvest, then Give all / Build with its time / Finish now). A stage's reward is a thing
   of its theme set only (owner: animals and decorations, never coins; premium pieces are never given); the Lion
   Statue is stage 6's. A stage has its own timer: nothing on the farm works on it or waits for it.
-- Not done: the other sources of materials (orders, neighbours, ads, goals, Farm Pass); the royal theme set (so no
-  stage gives anything yet); the crown star, title and royal orders; the balance run; the castle's Market picture
-  is still the old sticker.
+- Royal animals are in (limited.py rows with dress="royal", crimson; babies wear it: royal foal, royal piglet):
+  chicken, pig, goat are stage 2, 4, 5's gifts and never sold; the Royal Horse is 90 gems, on sale from stage 3
+  (`sale` in data/landmarks.json, `LandmarkSystem.sale_gate`, asked by BuildingSystem.can_buy). The Lion Statue is
+  a catalog decoration, stage 6's gift. Their Market stickers are their plain kind's (no crown drawn).
+- Not done: the royal decorations (redo in the game's style, show first); the other sources of materials (orders,
+  neighbours, ads, goals, Farm Pass); the crown star, title and royal orders; the balance run; the castle's Market
+  picture is still the old sticker.
 
 ## Castle looks and the royal set (9 Dec, branch castle-looks; owner's decisions: claude/landmarks-decisions.md)
 - Castle stages 0-6 approved (PrestigeModel.stage; the game still draws STAGE_NOW 5). Royal outfit: crimson picked;

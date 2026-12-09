@@ -23,6 +23,8 @@ COWS = {
     "rainbow cow": dict(_COW, coat="f7a8b8", coat2="fff6e0", muzzle_col="fff6e0", paint=dict(kind="rainbow", hues=PASTEL)),
 }
 HORSES = {
+    # the royal set (the castle's; crimson, the owner's pick 9 Dec): the outfit of dress.py over a plain coat
+    "royal horse": dict(_HORSES["white stallion"], mane=1.3, tail=1.35, dress="royal"),
     "candy horse": dict(_HORSES["white stallion"], coat="f7b5d0", points="6ac8f0"),
     "zebra horse": dict(_HORSES["horse"], coat="f6f2ea", points="2b2624", dark_legs=False, paint=dict(kind="stripes", c2="2b2624")),
     "galaxy horse": dict(_HORSES["horse"], coat="2a2a6e", points="c9a8ff", dark_legs=False, mane=1.2, tail=1.3, paint=dict(STARS, seed=2)),
@@ -30,6 +32,7 @@ HORSES = {
     "feather horse": dict(_HORSES["draft horse"], coat="2b2624", points="f6f2ea", mane=1.5, tail=1.45),
 }
 PIGS = {
+    "royal pig": dict(_PIGS["pink pig"], dress="royal"),
     "blueberry pig": dict(_PIGS["pink pig"], coat="8f9be8", coat2="6a74c8", paint=dict(kind="dots", c2="4a54a8", seed=3)),
     "bumblebee pig": dict(_PIGS["pink pig"], coat="f8d030", coat2="d9a520", paint=dict(kind="stripes", c2="2b2624", f=7.0)),
     "woolly pig": dict(_PIGS["pink pig"], coat="efe2c8", coat2="d9c4a0", ears="up", tufts=1),
@@ -44,6 +47,7 @@ SHEEP = {
     "golden ram": dict(_SHEEP["ram"], coat="f2c230", face="3a2a20", legs_col="3a2a20", paint=dict(kind="dip", c2="e0a01c")),
 }
 GOATS = {
+    "royal goat": dict(_GOATS["goat"], dress="royal"),
     "angora goat": dict(_GOATS["billy goat"], horns=0.9, beard=0.7, ears="droop", coat="f8f4ea", coat2="e6dcc8", tufts=1),
     "lavender goat": dict(_GOATS["goat"], coat="c0a8e8", coat2="6a4aa8"),
     "dalmatian goat": dict(_GOATS["goat"], coat="f6f2ea", coat2="3a2f27", paint=dict(kind="dots", c2="3a2f27", seed=4)),
@@ -58,6 +62,7 @@ CAMELIDS = {
     "cocoa llama": dict(_CAMELIDS["brown llama"], coat="4a2e20", coat2="f3d9a8", paint=dict(kind="dots", c2="e0a860", seed=6)),
 }
 CHICKENS = {
+    "royal chicken": dict(_BIRDS["chicken"], dress="royal"),
     "silkie chicken": dict(_BIRDS["chicken"], feathers=0.5, tufts=1),
     "peacock chicken": dict(_BIRDS["chicken"], coat="1f8a8a", wing="2a5ad0", tail_col="2fbf71", tail_k=1.4),
     "flame chicken": dict(_BIRDS["chicken"], coat="e0452a", wing="f08a2a", tail_col="f8d030", paint=dict(kind="dip", c2="f8c030")),
@@ -100,23 +105,19 @@ RABBITS = {
 # preview sheets and clips only, not in GAME, the export or the game's data (claude/castle-project-design.md).
 ROYAL = {
     "horse": {
-        "royal horse": dict(_HORSES["white stallion"], mane=1.3, tail=1.35, dress="royal"),
         "royal bay horse": dict(_HORSES["horse"], mane=1.3, tail=1.35, dress="royal"),
         "crimson horse": dict(_HORSES["white stallion"], mane=1.3, tail=1.35, dress="royal:crimson"),
         "sapphire horse": dict(_HORSES["white stallion"], mane=1.3, tail=1.35, dress="royal:sapphire"),
         "amethyst horse": dict(_HORSES["white stallion"], mane=1.3, tail=1.35, dress="royal:amethyst"),
     },
     "pig": {
-        "royal pig": dict(_PIGS["pink pig"], dress="royal"),
         "crimson pig": dict(_PIGS["pink pig"], dress="royal:crimson"),
         "sapphire pig": dict(_PIGS["pink pig"], dress="royal:sapphire"),
         "amethyst pig": dict(_PIGS["pink pig"], dress="royal:amethyst"),
     },
     "goat": {
-        "royal goat": dict(_GOATS["goat"], dress="royal"),
     },
     "chicken": {
-        "royal chicken": dict(_BIRDS["chicken"], dress="royal"),
     },
 }
 
@@ -138,7 +139,8 @@ TOUCH = {
     "stars": ["galaxy cow", "galaxy horse", "galaxy alpaca", "galaxy chicken", "galaxy duck", "galaxy rabbit", "midnight turkey"],
     "rainbow": ["rainbow cow", "rainbow pig", "rainbow sheep", "rainbow llama", "rainbow duck", "rainbow goose"],
     "sunset": ["sunset goat", "sunset rabbit"],
-    "glint": ["golden pig", "golden ram", "golden goose", "royal turkey", "rubber duck"],
+    "glint": ["golden pig", "golden ram", "golden goose", "royal turkey", "rubber duck", "royal horse", "royal pig", "royal goat",
+              "royal chicken"],
     "shake": ["highland cow", "feather horse", "woolly pig", "cloud sheep", "cotton candy sheep", "angora goat", "cotton candy alpaca", "mint alpaca", "silkie chicken"],
     "embers": ["flame chicken", "autumn turkey"],
 }

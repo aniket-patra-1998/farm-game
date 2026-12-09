@@ -23,6 +23,7 @@ const IDS := ["farmhouse", "log_cabin", "dirt_path", "brick_path", "stone_path",
 	"farm_arch", "hedge_arch", "stone_arch", "stone_urn", "stone_pillar", "ball_topiary",
 	"spiral_topiary", "rain_barrel", "produce_crates", "chicken_statue", "sheep_statue", "pig_statue", "cow_statue",
 	"horse_statue",
+	"lion_statue",
 	"hot_air_balloon", "clock_tower", "stone_castle"]   # (the last three: PrestigeModel)
 const STATUE_SHADER := "res://shaders/statue3d.gdshader"
 const LICENSED := "res://art/licensed/%s.obj"   # not-ui (a bought model's file: never in git, tools/make_statue.py)

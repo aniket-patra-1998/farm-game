@@ -77,6 +77,32 @@ func next(o: Dictionary) -> Dictionary:
 	return {} if finished(o) else stages(str(o["id"]))[stage(o) + 1]
 
 
+## Why theme-set item `id` cannot be bought now, as [the words, the short word] ([] when a landmark has nothing to
+## say of it): a stage's unlock is earned by building, never sold; a piece on `sale` waits for its landmark's stage.
+func sale_gate(id: String) -> Array:
+	for mark: String in ids:
+		var row: Dictionary = data["landmarks"][mark]
+		var from := int((row.get("sale", {}) as Dictionary).get(id, -1))
+		if from >= 0:
+			if best_stage(mark) >= from:
+				return []
+			var stage_name := tr(str(stages(mark)[from].get("name", "")))
+			return [tr("LANDMARK_SOLD_FROM") % [game.name_of(mark), stage_name], tr("LANDMARK_SHORT")]
+		for stage_row: Dictionary in stages(mark):
+			if (stage_row.get("unlocks", []) as Array).has(id):
+				return [tr("LANDMARK_EARNED") % [game.name_of(id), game.name_of(mark)], tr("LANDMARK_SHORT")]
+	return []
+
+
+## The highest stage a landmark `id` on the farm stands at (-1 with none placed).
+func best_stage(id: String) -> int:
+	var best := -1
+	for o: Dictionary in game.objects:
+		if str(o.get("id", "")) == id:
+			best = maxi(best, stage(o))
+	return best
+
+
 ## A new landmark bought from the Market starts as its site.
 func on_bought(o: Dictionary) -> void:
 	if is_landmark(o):
@@ -219,6 +245,7 @@ func _finish(o: Dictionary) -> void:
 	for thing: String in built.get("unlocks", []):   # (one not in the catalog yet waits for its release)
 		if game.items.has(thing) and game.rewards.give(SOURCE, thing) != "":
 			gains["item"] = thing
+			o["got"] = (o.get("got", []) as Array) + [thing]   # (what building it has given, for its page)
 	game.record("landmark_stage", id, int(o["stage"]))
 	game.objects_updated(int(o["uid"]))
 	game.save_game(true)

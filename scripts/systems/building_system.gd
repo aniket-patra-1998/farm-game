@@ -131,6 +131,9 @@ func can_buy(id: String) -> Verdict:
 	var unlock := int(it.get("unlock_level", 1))
 	if game.level() < unlock:
 		return Verdict.new(Why.LEVEL, tr("UNLOCKS_AT_LEVEL") % [it["name"], unlock], tr("LEVEL") % unlock)
+	var gate := game.landmarks.sale_gate(id)   # (a landmark's theme set: earned by building, or sold from a stage)
+	if not gate.is_empty():
+		return Verdict.new(Why.REQUIRES, str(gate[0]), str(gate[1]))
 	if AssetRegistry.away(id):   # (its file is not here yet: never a stand-in on the farm)
 		if AssetPacks.shared.limited(id):
 			return Verdict.new(Why.DOWNLOAD, tr("LIMITED_DOWNLOAD_FIRST") % it["name"], tr("DOWNLOAD_SHORT"))
