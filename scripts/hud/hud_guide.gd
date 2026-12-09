@@ -389,17 +389,30 @@ func _row_drag() -> Vector2:
 		return Vector2.ZERO
 	var xf := hud.grid.get_global_transform_with_canvas()
 	var start := Vector2.INF
-	var points: Array[Vector2] = []
+	var start_i := -1
+	var spots: Array = []   # [screen point, plot index]
 	for s: Dictionary in hud.grid.spots_of(kind):
 		var p: Vector2 = xf * (s["at"] as Vector2)
-		points.append(p)
+		var i := int(str(s["key"]).substr(1)) if str(s["key"]).begins_with("p") else -1
+		spots.append([p, i])
 		if start == Vector2.INF or p.distance_to(from) < start.distance_to(from):
 			start = p
+			start_i = i
+	# Along the start's own row of plots (else its column): a drag is taught along one line of the field. Picked by
+	# distance alone, the farthest plot in reach could sit a row over, and the light tilted off the row as the
+	# interface grew on phones (owner, 7 Dec: "the box is now a bit tilted, it was perfect before").
 	var reach := UiTheme.size("guide_swipe") * ROW_REACH
 	var far := start
-	for p in points:
-		if p.distance_to(start) <= reach and p.distance_to(start) > far.distance_to(start):
-			far = p
+	for line: int in [0, 1]:
+		for spot: Array in spots:
+			var p: Vector2 = spot[0]
+			var i: int = spot[1]
+			var same := start_i < 0 or i < 0 or (GameState.row_of(i) == GameState.row_of(start_i) if line == 0
+				else GameState.col_of(i) == GameState.col_of(start_i))
+			if same and p.distance_to(start) <= reach and p.distance_to(start) > far.distance_to(start):
+				far = p
+		if far != start:
+			break
 	return far - start
 
 

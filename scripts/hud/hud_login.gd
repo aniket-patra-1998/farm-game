@@ -28,6 +28,7 @@ var _vip_bar: ProgressBar
 var _vip_words: Label
 var _claim: Button
 var _double: Button   # beside Claim: watch an ad and the coins come twice (AdOffers, owner 3 Dec)
+var _shut: Button   # the close: shown only while the board is looked at, with nothing to claim
 var _today: Control
 var _pulse: Tween
 
@@ -48,11 +49,6 @@ func _init(owner: FarmHud) -> void:
 	_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	_dim.visible = false
-	_dim.gui_input.connect(func(e: InputEvent) -> void:   # (looking only, nothing to claim: a tap closes it)
-		if e is InputEventMouseButton and not e.pressed and not Game.daily.gift_waiting and _claim.disabled \
-				and is_open() and not UiFx.is_closing(_dim):
-			Game.modal_open = false
-			UiFx.close(_dim, func() -> void: _dim.visible = false))
 	add_child(_dim)
 	var middle := CenterContainer.new()
 	middle.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -105,7 +101,11 @@ func _init(owner: FarmHud) -> void:
 	_double.pressed.connect(func() -> void: claim(true))
 	col.add_child(_double)
 	Game.login_gift.connect(open)
-
+	# One way out of the board (owner, 7 Dec): Claim while today's gift waits, the close when only looking.
+	_shut = UiKit.corner_close(_card, func() -> void:
+		if not UiFx.is_closing(_dim) and not Game.daily.gift_waiting:
+			Game.modal_open = false
+			UiFx.close(_dim, func() -> void: _dim.visible = false))
 
 func _ready() -> void:
 	if Game.daily.gift_waiting:   # (a gift waiting from before this board was made: shown when the farm is up)
@@ -137,6 +137,7 @@ func view() -> void:
 	if is_open():
 		return
 	_fill()
+	_shut.visible = true
 	_claim.text = tr("LOGIN_TOMORROW") % (Game.daily.login_day % DailySystem.CALENDAR + 1)
 	_claim.disabled = true
 	_double.visible = false
@@ -158,6 +159,7 @@ func open() -> void:
 		get_tree().create_timer(HudMoments.WAIT).timeout.connect(open)
 		return
 	_fill()
+	_shut.visible = false
 	Game.modal_open = true
 	_dim.visible = true
 	UiFx.open(_dim, _card, null, true)

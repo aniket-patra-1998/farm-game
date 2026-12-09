@@ -130,7 +130,7 @@ static func _premium(hud: FarmHud) -> Control:
 	row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if not fp.premium:
 		var buy := UiKit.primary(Button.new())
-		buy.text = UiTheme.tidy(TranslationServer.translate("PASS_UNLOCK") % int(fp.data.get("premium_gems", 0)))
+		UiKit.priced(buy, TranslationServer.translate("PASS_UNLOCK"), int(fp.data.get("premium_gems", 0)))
 		buy.disabled = Game.gems < int(fp.data.get("premium_gems", 0))
 		buy.pressed.connect(func() -> void:
 			if Game.farm_pass.buy_premium():

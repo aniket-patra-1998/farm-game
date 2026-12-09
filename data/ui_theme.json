@@ -3,6 +3,7 @@
   "colors": {
     "pass_hill": "#86b94a", "pass_hill_far": "#a9cf6a", "pass_road": "#d8b07a",
     "pass_wood": "#5c3a1e", "pass_wood_light": "#8a5a32", "pass_gold": "#e0a82a", "pass_gold_light": "#fff0a8", "pass_leaf_colour": "#6a9f35", "pass_stem": "#4f7d28", "pass_petal": "#fff4f8", "pass_heart": "#f2b632", "pass_bud": "#9ccc65", "pass_flake_bit": "#ffffff", "pass_petal_bit": "#f7b7cf", "pass_firefly_bit": "#fff3a0", "pass_drop_bit": "#cfe6ff", "pass_leaf_bit": "#d9622b", "pass_velvet": "#2f3d8e", "pass_velvet_dark": "#1f2a66",
+    "close_face": "#d9463a", "close_face_down": "#b53328", "close_rim": "#fff8ec", "close_mark": "#ffffff",
     "paper": "#fbf6ea",
     "frame": "#262d55",
     "frame_line": "#f3c65a",

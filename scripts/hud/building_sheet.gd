@@ -814,8 +814,8 @@ func _build_row(o: Dictionary) -> Control:
 			var ad := UiKit.ad_mark(hud.panel_button(tr("BUILD_AD") % roundi(Balance.f("builds.ad_share") * 100.0)))
 			ad.pressed.connect(func() -> void: Game.offers.watch_build(uid))
 			row.add_child(ad)
-		var now := UiKit.primary(hud.panel_button(UiTheme.tidy(tr("BUILD_FINISH_NOW")
-			% UiTheme.number(Game.builds.gems_to_finish(o)))))
+		var now := UiKit.priced(UiKit.primary(hud.panel_button("")), tr("BUILD_FINISH_NOW"),
+			Game.builds.gems_to_finish(o))
 		now.disabled = Game.gems < Game.builds.gems_to_finish(o)
 		now.pressed.connect(func() -> void: Game.builds.finish_now(uid))
 		row.add_child(now)
