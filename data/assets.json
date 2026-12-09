@@ -935,34 +935,6 @@
       "model": "res://art/models/limited/sunset_rabbit.glb",
       "budget": "animal"
     },
-    "sparrow": {
-      "model": "res://art/models/animals/sparrow.glb",
-      "budget": "animal"
-    },
-    "robin": {
-      "model": "res://art/models/animals/robin.glb",
-      "budget": "animal"
-    },
-    "bluebird": {
-      "model": "res://art/models/animals/bluebird.glb",
-      "budget": "animal"
-    },
-    "cardinal": {
-      "model": "res://art/models/animals/cardinal.glb",
-      "budget": "animal"
-    },
-    "goldfinch": {
-      "model": "res://art/models/animals/goldfinch.glb",
-      "budget": "animal"
-    },
-    "blackbird": {
-      "model": "res://art/models/animals/blackbird.glb",
-      "budget": "animal"
-    },
-    "hummingbird": {
-      "model": "res://art/models/animals/hummingbird.glb",
-      "budget": "animal"
-    },
     "plain_gopher": {
       "model": "res://art/models/animals/plain_gopher.glb",
       "budget": "animal"

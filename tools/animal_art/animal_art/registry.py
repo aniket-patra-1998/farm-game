@@ -205,7 +205,6 @@ GAME = {
     "turkey": ["turkey", "wild turkey", "baby turkey"],
     "duck": ["duck", "belted duck", "swan", "ugly duckling"],
     "goose": ["goose"],
-    "songbird": ["sparrow", "robin", "bluebird", "cardinal", "goldfinch", "blackbird", "hummingbird"],   # (the farm's wild birds)
     "rabbit": ["rabbit"],
     "gopher": ["plain gopher", "brown gopher", "spotted gopher", "striped gopher", "golden gopher"],
     "turtle": ["turtle"],
@@ -221,7 +220,7 @@ PARKED = sorted(n for n in MADE if n not in _IN_GAME)      # built, but not in t
 # How each family sleeps (motion.asleep; the sources are in docs/ANIMAL_SLEEP.md).
 SLEEP = {"cow": "lie", "ox": "lie", "sheep": "lie", "goat": "lie", "dog": "lie", "camelid": "kush", "horse": "stand",
          "donkey": "stand", "pig": "side", "rabbit": "loaf", "gopher": "loaf", "chicken": "roost", "turkey": "roost", "duck": "tuck",
-         "goose": "tuck", "songbird": "roost", "turtle": "shell"}
+         "goose": "tuck", "turtle": "shell"}
 
 
 def sleep_of(name, rig):

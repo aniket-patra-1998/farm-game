@@ -57,10 +57,6 @@
       "file": "46afae5e41ed0eae",
       "stride": 0.25352427074986117
     },
-    "blackbird": {
-      "file": "79c2de22831898ea",
-      "stride": 0.05035830601569145
-    },
     "blueberry_pig": {
       "file": "31ba492987889e4c",
       "stride": 0.20017638321845763
@@ -68,10 +64,6 @@
     "blueberry_piglet": {
       "file": "e2a001809d3343fb",
       "stride": 0.1468936401990152
-    },
-    "bluebird": {
-      "file": "fb0b9fd16aa67844",
-      "stride": 0.05035830601569145
     },
     "boar": {
       "file": "189c38a3b2f27ae8",
@@ -132,10 +124,6 @@
     "candy_horse": {
       "file": "31cafa0a729a0795",
       "stride": 0.4129772945757835
-    },
-    "cardinal": {
-      "file": "9232520d95252661",
-      "stride": 0.04807196918033785
     },
     "chick": {
       "file": "253fa8e591519e6b",
@@ -305,10 +293,6 @@
       "file": "1c36f3b8ceaa75ec",
       "stride": 0.2082748999518733
     },
-    "goldfinch": {
-      "file": "fe2e4de05121ccf5",
-      "stride": 0.05035830601569145
-    },
     "goose": {
       "file": "981ae1b124a27ce0",
       "stride": 0.17838611477805721
@@ -344,10 +328,6 @@
     "horse": {
       "file": "a35dfb6d0f1f56ea",
       "stride": 0.44420878252675455
-    },
-    "hummingbird": {
-      "file": "56486e34a679ae71",
-      "stride": 0.03751604066741082
     },
     "indie_dog": {
       "file": "4021c1fc8d3a0624",
@@ -517,10 +497,6 @@
       "file": "9462b630321b97a7",
       "stride": 0.32352002397660284
     },
-    "robin": {
-      "file": "19d2c053f5ac5b17",
-      "stride": 0.05035830601569145
-    },
     "rooster": {
       "file": "940e76b11e126998",
       "stride": 0.1145750013810973
@@ -552,10 +528,6 @@
     "silkie_chicken": {
       "file": "961a114c4d1806e1",
       "stride": 0.1228431269766823
-    },
-    "sparrow": {
-      "file": "f293108bfc7fde63",
-      "stride": 0.05035830601569145
     },
     "spotted_dog": {
       "file": "3b913b34005f64b2",
