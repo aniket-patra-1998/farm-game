@@ -14,7 +14,7 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   `tools/make_leaf_clump.py`). The cards face the farm's camera (built so, not turned by the shader).
 - `shaders/crown3d.gdshader` makes three tones from a clump's leaf colour (vertex colour) and how lit it is
   (its alpha): warm pale sun, middle, cool shade, the lines between them following the leaves.
-- Fruit sits in the leaves: each gets a tuft over part of it (`_tufts`); 12 on a full tree, not 14.
+- Fruit sits in the leaves: each gets a tuft over part of it (`_tufts`); each a little plainer (4 rings, not 5).
 - Kinds keep their shapes (umbrella, teardrop, columnar, spreading: `_swell`); a crown's own lobes are gone.
 - Palms and bananas are untouched. Tests: trees and world3d suites pass (504 reworded).
 - Not done: the phone cost of the cut-outs (measure on the low phone), a look at night, fog and snow on a farm,

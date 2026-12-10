@@ -50,7 +50,7 @@ const SPRIG_LEAF_ROUND := 0.45  # ..and how round its ends are (1: pointed like 
 # A tree's fruit is never made simpler with distance (bake keeps it whole: simplified, it turned into gems), so every
 # ripe tree in view draws all of its fruit, always: round enough to stay a fruit from the farm's distance, no more.
 const FRUIT_SEGMENTS := 8
-const FRUIT_RINGS := 5
+const FRUIT_RINGS := 4
 const BERRY_SEGMENTS := 6      # a cherry or an olive: three times as many to a tree and a third the size
 const BERRY_RINGS := 3
 const FRUIT_SHADER := "res://shaders/fruit3d.gdshader"
