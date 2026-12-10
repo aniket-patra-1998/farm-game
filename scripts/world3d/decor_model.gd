@@ -446,7 +446,7 @@ static func _animal_statue(root: Node3D, c: Vector3, animal: String) -> void:
 ## point, at a landmark's size.
 static func _crown_star(root: Node3D) -> void:
 	var top := Vector3.ZERO
-	for n in root.find_children("*", "MeshInstance3D", true, false):
+	for n in root.find_children("*", "MeshInstance3D", true, false):   # not-ui (a class)
 		var mi := n as MeshInstance3D
 		var at := mi.transform
 		var up := mi.get_parent()

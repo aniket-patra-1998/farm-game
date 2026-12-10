@@ -5,6 +5,17 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## The castle finished end to end; the animals' new look (10 Dec, branch castle-complete on animal-looks)
+- Royal decorations (owner's pick): catalog family `royal`, drawn by scripts/world3d/royal_decor.gd through DecorModel,
+  stickers in tools/icon_art/royal.py. data/landmarks.json `sale` (stage each is sold from), `earned` (never sold).
+- Material sources (LandmarkSystem `wanted`, `order_part`, `ask`; AdOffers MATERIAL): orders 2 a day, neighbours'
+  ask 3, an ad 2 (ads.material_per_day), goal project `castle` 30 in all, Farm Pass patterns. Tests 791-793.
+- Finished castle: crown star (DecorModel._crown_star), titles (hub card, tap changes), a royal order a day
+  (orders.json legendary + `royal`; gift roll `royal_order_gift`: the throne).
+- Animals (tools/animal_art/animal_art/anatomy.py): joints, muscles, locks, faces; only adult horses' phone mesh finer.
+- Not done: a simulator run of landmark numbers (tools/balance_sim.gd knows no landmarks; paper pace 8-11 weeks);
+  the title is not shown to neighbours; the wall does not join in runs as one piece; the lion's licensed file in builds.
+
 ## Landmarks: the system, step 1 (9 Dec, branch castle-looks; design: claude/landmarks-system-design.md)
 - `Game.landmarks` (LandmarkSystem, data/landmarks.json): the Stone Castle is bought as its site (50,000 coins) and
   built through stages 1-6. On its object: `stage`, `given`, `build_end`, `harvested`; none of them: a finished
