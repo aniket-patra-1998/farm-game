@@ -60,11 +60,22 @@ static func of(item_id: String) -> Texture2D:
 		if kept != null and kept.get_width() == side():
 			_textures[item_id] = ImageTexture.create_from_image(kept)
 			return _textures[item_id]
-		_textures[item_id] = ImageTexture.create_from_image(Image.create(side(), side(), false, Image.FORMAT_RGBA8))
+		_textures[item_id] = ImageTexture.create_from_image(_meanwhile(item_id))
 		_waiting.append(item_id)
 	if _waiting.has(item_id):
 		_asked[item_id] = Engine.get_process_frames()
 	return _textures[item_id]
+
+
+## What a picture shows until it is made: a bred animal its plain kind's picture (its coat comes with its own
+## photo, which may wait on its kind's pack: a card is never blank, owner 10 Dec); anything else nothing.
+static func _meanwhile(item_id: String) -> Image:
+	var kind := BreedId.kind_of(base_of(item_id))
+	if kind != base_of(item_id) and BreedId.is_bred(base_of(item_id)):
+		var plain := of(kind).get_image()
+		if plain != null and not plain.is_empty() and plain.get_size() == Vector2i(side(), side()):
+			return plain
+	return Image.create(side(), side(), false, Image.FORMAT_RGBA8)
 
 
 ## The picture of `item_id` photographed from its 3D model, never its drawn picture (an animal as the farm shows
