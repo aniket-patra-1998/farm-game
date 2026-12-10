@@ -238,3 +238,33 @@ func test_792_materials_come_from_orders_ads_and_the_neighbours_each_capped() ->
 	o["stage"] = g.landmarks.top(CASTLE)
 	_eq(g.landmarks.wanted(), "", "a finished landmark wants nothing")
 	_done(g)
+
+
+func test_793_a_finished_castle_gives_its_star_a_title_and_a_royal_order() -> void:
+	var g := _farm()
+	var o := _castle(g)
+	_eq(g.landmarks.title(), "", "no title before it is finished")
+	_check(g.landmarks.royal_order_due().is_empty(), "and no royal order")
+	o["stage"] = g.landmarks.top(CASTLE)
+	var first := g.landmarks.title()
+	_check(first != "" and tr(first) != first, "finished, it gives a title with its words")
+	g.landmarks.next_title()
+	_check(g.landmarks.title() != first, "a tap wears the other")
+	_check(not g.landmarks.royal_order_due().is_empty(), "a royal order is due")
+	var pay := {"xp": 100}
+	g.landmarks.royal_order(pay)
+	_check(int(pay["xp"]) > 100, "it pays more XP")
+	_check(g.landmarks.royal_order_due().is_empty(), "one a day")
+	var saved := {}
+	g.landmarks.save_to(saved)
+	g.landmarks.reset()
+	g.landmarks.load_from(saved)
+	_check(g.landmarks.royal_order_due().is_empty() and g.landmarks.title() != first, "its day and the title are saved")
+	var model := DecorModel.build(g.item_data(CASTLE), g.footprint(CASTLE), o)
+	_check(not CrownStars.mark_of(model).is_empty(), "the finished castle carries the farm's star")
+	model.free()
+	o["stage"] = 2
+	var half := DecorModel.build(g.item_data(CASTLE), g.footprint(CASTLE), o)
+	_check(CrownStars.mark_of(half).is_empty(), "a castle still being built does not")
+	half.free()
+	_done(g)

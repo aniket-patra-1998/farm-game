@@ -28,6 +28,7 @@ const IDS := ["farmhouse", "log_cabin", "dirt_path", "brick_path", "stone_path",
 	"hot_air_balloon", "clock_tower", "stone_castle"]   # (the last three: PrestigeModel)
 const STATUE_SHADER := "res://shaders/statue3d.gdshader"
 const LICENSED := "res://art/licensed/%s.obj"   # not-ui (a bought model's file: never in git, tools/make_statue.py)
+const LANDMARK_STAR := 0.4   # a finished landmark's star: bigger than any building's (BuildingDress.STAR_R)
 const CARVED := {"lion_statue": Vector3(0.62, 0.74, 0.4)}   # not-ui (a carved statue: long, tall, wide, in tiles)
 const STATUE_STONE := [Color("#4e5154"), Color("#8f9295")]   # a stone statue from its shade to its light
 const STATUE_LONG := 0.8     # the animal's length as it stands, in tiles (a tall one: its height by STATUE_TALL)
@@ -255,6 +256,8 @@ static func build(it: Dictionary, fp: Vector2i, o: Dictionary) -> Node3D:
 			if Game.landmarks.has(id):   # (a landmark is drawn at its stage; its picture, with no object, finished)
 				PrestigeModel.stage = Game.landmarks.stage(o if not o.is_empty() else {"id": id})
 			PrestigeModel.build(id, root, c, col, Color.html(str(it.get("accent", "#f4efe4"))))
+			if not o.is_empty() and Game.landmarks.is_landmark(o) and Game.landmarks.finished(o):
+				_crown_star(root)   # (a finished landmark: the star of a building at its biggest, over its top)
 		"pine_tree":
 			Objects3D.pine(root, c, 1.1)
 		"oak_tree", "maple_tree", "willow_tree":
@@ -437,6 +440,27 @@ static func _animal_statue(root: Node3D, c: Vector3, animal: String) -> void:
 	elif figure != null:
 		figure.free()
 	_plinth(root, c, half)
+
+
+## Marks where the farm's gold star floats over finished landmark `root` (CrownStars.mark_of): over its highest
+## point, at a landmark's size.
+static func _crown_star(root: Node3D) -> void:
+	var top := Vector3.ZERO
+	for n in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		var at := mi.transform
+		var up := mi.get_parent()
+		while up != null and up != root and up is Node3D:
+			at = (up as Node3D).transform * at
+			up = up.get_parent()
+		var box := at * mi.get_aabb()
+		if box.end.y > top.y:
+			top = Vector3(box.get_center().x, box.end.y, box.get_center().z)
+	var mark := Node3D.new()
+	mark.name = "%s_%d" % [CrownStars.MARK, roundi(LANDMARK_STAR * 100.0)]
+	mark.position = top
+	mark.set_meta(ModelKit.KEEP, true)
+	root.add_child(mark)
 
 
 ## A statue carved by another hand (a bought model: docs/ASSETS.md, "Licensed models"), on the animal statues'

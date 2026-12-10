@@ -171,7 +171,8 @@ func is_full(o: Dictionary) -> bool:
 
 ## A new order for this farm now ({} when it makes nothing an order could ask for).
 func make() -> Dictionary:
-	var rarity := pick_rarity()
+	var royal := not game.landmarks.royal_order_due().is_empty()   # (a finished landmark: its own order, once a day)
+	var rarity: String = RARITIES[RARITIES.size() - 1] if royal else pick_rarity()
 	var goods := _goods_for(rarity)
 	while goods.is_empty() and rarity != "common":   # (nothing for a rarer one yet: a plainer one)
 		rarity = RARITIES[RARITIES.find(rarity) - 1]
@@ -185,8 +186,12 @@ func make() -> Dictionary:
 		worth += int(unit[id]) * int(goods[id])
 	var neighbours: Array = game.social.roster()
 	var who := str(neighbours[_any(neighbours)]) if not neighbours.is_empty() else ""
-	return {"who": who, "rarity": rarity, "goods": goods, "crate": {}, "on": false, "worth": worth, "unit": unit,
+	var made := {"who": who, "rarity": rarity, "goods": goods, "crate": {}, "on": false, "worth": worth, "unit": unit,
 		"pay": _pay(rarity, worth)}
+	if royal and rarity == RARITIES[RARITIES.size() - 1]:
+		made["royal"] = true
+		game.landmarks.royal_order(made["pay"])
+	return made
 
 
 ## A rarity for a new order: by the level's chances (data `chances`, in a line between rows), raised by the

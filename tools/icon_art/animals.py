@@ -360,3 +360,6 @@ def animal(p, it):
         turtle(p, c, a)
     else:
         cow(p, c, a, young)
+    if i.startswith("royal_"):   # (the castle's animals: a crown in the sticker's corner)
+        from . import royal
+        royal.crown(p, 414, 120, 40)

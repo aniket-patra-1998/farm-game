@@ -2,7 +2,7 @@
 import math
 
 from .kit import circ, ell, leaf, poly, rrect, shade, star, tint
-from . import kit, plants
+from . import kit, plants, royal
 
 WOOD = "#b98552"
 DARK_WOOD = "#8a5a34"
@@ -481,15 +481,16 @@ def clock_tower(p, c, r):
 
 
 def castle(p, c):
-    c = c or STONE
+    c = royal.HONEY   # (the castle as it is built now: honey stone, red cone roofs, a keep behind its wall)
+    p.part(rrect(206, 110, 306, 300, 6), shade(c, 0.9), dark=[rrect(276, 110, 310, 300)])
+    p.part(poly((192, 116), (320, 116), (256, 20)), royal.ROOF)
     for x in (80, 352):
         p.part(rrect(x, 150, x + 80, 456, 8), c, dark=[rrect(x + 54, 150, x + 90, 460)])
-        p.part(poly((x - 12, 156), (x + 92, 156), (x + 40, 50)), "#3d6f9a")
+        p.part(poly((x - 12, 156), (x + 92, 156), (x + 40, 50)), royal.ROOF)
     walls(p, 150, 250, 362, 456, c, "stone")
     p.part("M150 256 L150 216 L182 216 L182 236 L214 236 L214 216 L298 216 L298 236 L330 236 L330 216 L362 216 L362 256 Z", c, line=1.0)
     door(p, 216, 340, 296, 456, DARK_WOOD, "arch")
-    p.line("M256 216 L256 120", DARK_WOOD, 8)
-    p.part(poly((256, 120), (320, 140), (256, 162)), "#d9483b", line=0.8)
+    p.part(rrect(226, 250, 286, 330, 2), royal.CRIMSON, inside=[(rrect(226, 262, 286, 272), royal.GOLD)], line=0.7)
 
 
 def mailbox(p, c):
@@ -785,6 +786,9 @@ SHADE_TREES = {"oak_tree": ("round", "#4f9a3a"), "maple_tree": ("round", "#e2673
 
 def decoration(p, it, world):
     i, c = it.get("like") or it["id"], it.get("color")   # (a colour or a finish of another: its drawing, this one's colour)
+    if i in royal.DECORATIONS:
+        royal.DECORATIONS[i](p, c)
+        return
     if it.get("animal"):
         statue(p, it, world)
         return

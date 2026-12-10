@@ -64,7 +64,7 @@ func _order(k: int, o: Dictionary) -> Control:
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", int(UiTheme.size("hud_gap") * 0.5))
 	top.add_child(PortraitIcon.of(Game.social.look_of(str(o["who"])), UiTheme.size("count_tile") * FACE * 0.6))
-	var who := BookPanel.text(str(o["who"]), UiTheme.HEADING)
+	var who := BookPanel.text(tr("ORDER_ROYAL") if o.get("royal", false) else str(o["who"]), UiTheme.HEADING)
 	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	who.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(who)

@@ -18,6 +18,8 @@ var data := {}
 var ids := {}   # a landmark's catalog id -> true (asked of every object on the farm, so one cheap look)
 var day := 0           # the day `from_orders` counts
 var from_orders := 0   # materials the day's orders have promised (data `sources.orders`)
+var royal_day := -1    # the day the last royal order came
+var title_pick := 0    # which of the titles the finished landmarks give is worn
 
 
 func load_data() -> void:
@@ -364,18 +366,81 @@ func ask(uid: int) -> bool:
 
 
 func save_to(d: Dictionary) -> void:
-	d["landmarks"] = {"day": day, "orders": from_orders}
+	d["landmarks"] = {"day": day, "orders": from_orders, "royal": maxi(royal_day, 0), "title": title_pick}
 
 
 func load_from(d: Dictionary) -> void:
 	var saved := int_map(d.get("landmarks", {}))
 	day = int(saved.get("day", 0))
 	from_orders = int(saved.get("orders", 0))
+	royal_day = int(saved.get("royal", 0)) if saved.has("royal") else -1
+	title_pick = int(saved.get("title", 0))
 
 
 func reset() -> void:
 	day = 0
 	from_orders = 0
+	royal_day = -1
+	title_pick = 0
+
+
+# ---------------------------------------------------------------- what a finished landmark gives
+
+
+## The finished landmarks on the farm, as their rows of data.
+func _finished_rows() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for o: Dictionary in game.objects:
+		if is_landmark(o) and finished(o):
+			out.append(data["landmarks"][str(o["id"])])
+	return out
+
+
+## The titles the farm's finished landmarks give (string keys), in order.
+func titles() -> Array[String]:
+	var out: Array[String] = []
+	for row in _finished_rows():
+		for t: String in row.get("titles", []):
+			if not out.has(t):
+				out.append(t)
+	return out
+
+
+## The title worn on the player's card ("" with none earned).
+func title() -> String:
+	var all := titles()
+	return "" if all.is_empty() else all[posmod(title_pick, all.size())]
+
+
+## Wears the next of the titles earned.
+func next_title() -> void:
+	title_pick += 1
+	game.queue_save()
+
+
+## A finished landmark's own orders (its row's `orders`): {} when none is due (none finished, or today's came).
+func royal_order_due() -> Dictionary:
+	if royal_day == game.day_number():
+		return {}
+	for row in _finished_rows():
+		if row.has("orders"):
+			return row["orders"]
+	return {}
+
+
+## Makes order pay `pay` a royal order's: more XP, and now and then the gift the farm does not own yet (a roll).
+func royal_order(pay: Dictionary) -> void:
+	var rules := royal_order_due()
+	if rules.is_empty():
+		return
+	royal_day = game.day_number()
+	pay["xp"] = roundi(float(pay.get("xp", 0)) * float(rules.get("xp", 1.0)))
+	var chance := float(rules.get("gift_chance", 0)) / PERCENT
+	for gift: String in rules.get("gifts", []):
+		if game.buildings.owned(gift) == 0 and game.rolls.roll("royal_order_gift", chance):   # not-ui (data/rolls.json)
+			pay["give"] = gift
+			pay.erase("potions")
+			break
 
 
 # ---------------------------------------------------------------- the showcase, the clock

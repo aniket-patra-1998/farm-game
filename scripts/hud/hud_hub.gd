@@ -202,6 +202,14 @@ func _me() -> void:
 	who.add_theme_constant_override("separation", int(UiTheme.size("hud_gap") * 0.5))
 	var name := Game.player.farmer_name if Game.player.farmer_name != "" else tr("MY_FARMER")
 	who.add_child(BookPanel.text(UiTheme.tidy(name), UiTheme.HEADING, BookPanel.HEAD))
+	if Game.landmarks.title() != "":   # (a finished landmark's title: a tap wears the next one earned)
+		var worn := UiKit.quiet_button(tr(Game.landmarks.title()), BookPanel.font_px(UiTheme.BODY))
+		worn.name = "Title"   # not-ui (a node's name)
+		worn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		worn.pressed.connect(func() -> void:
+			Game.landmarks.next_title()
+			hud.refresh_panels())
+		who.add_child(worn)
 	who.add_child(BookPanel.text(UiTheme.tidy(tr("HUB_FARM_LINE") % [HudTop.farm_name(), Game.level()]),
 		UiTheme.BODY, BookPanel.SOFT))
 	var pick := HBoxContainer.new()   # (the frames: tap one open to wear it; a locked one says what opens it)
