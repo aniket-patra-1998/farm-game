@@ -223,3 +223,12 @@ func _motion_ends(host: Control) -> void:
 		if host == null or not host.visible or (UiFx.share_of(host) >= 1.0 and not UiFx.is_closing(host)):
 			return
 		await get_tree().process_frame
+
+
+## Frames pass until `ready` answers true (a deferred refresh has run), at most MOTION_FRAMES; true if it did.
+func _until(ready: Callable) -> bool:
+	for k in MOTION_FRAMES:
+		if ready.call():
+			return true
+		await get_tree().process_frame
+	return bool(ready.call())
