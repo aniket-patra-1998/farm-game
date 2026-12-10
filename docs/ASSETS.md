@@ -135,6 +135,9 @@ fails a change that breaks a budget.
 - **Loading pictures** (`art/loading`: the app icon's farm, wide, at dusk, dawn and night, and the windmill's
   sails) are drawn by `tools/make_loading_art.py` from the icon's own drawing (`tools/make_app_icon.py`);
   `data/loading_screens.json` lists them and what moves in each, and `LoadingScene` shows one at random.
+- **A tree's clump of leaves** (`art/textures/leaf_clump.png`, 11 Dec): our own drawing, by
+  `tools/make_leaf_clump.py`. Every leafy crown is covered in it (`TreeModel._sprayed`, `shaders/crown3d.gdshader`):
+  its red is how light each leaf is, its alpha the cut-out. Nothing in it comes from a kit or another game.
 - **Sound**: recordings (`.ogg`) or recipes baked by CI; the registry maps sound ids the same way.
 
 ## 9. Checks in CI

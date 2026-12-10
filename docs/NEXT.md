@@ -7,6 +7,18 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 
 
 
+## Trees: the fluffy look, 11 Dec (branch fluffy-trees)
+- The owner picked a trial look (the art-base rework, project doc claude/art-base-research-2026-12-11.md): every
+  leafy tree is now a stout flared trunk (`TreeModel._trunk`, no forks) under a round crown of one big mass and
+  five puffs, covered in cut-out clumps of leaves (`_sprayed`, `_clump`; `art/textures/leaf_clump.png` from
+  `tools/make_leaf_clump.py`). The cards face the farm's camera (built so, not turned by the shader).
+- `shaders/crown3d.gdshader` makes three tones from a clump's leaf colour (vertex colour) and how lit it is
+  (its alpha): warm pale sun, middle, cool shade, the lines between them following the leaves.
+- Fruit sits in the leaves: each gets a tuft over part of it (`_tufts`); 12 on a full tree, not 14.
+- Kinds keep their shapes (umbrella, teardrop, columnar, spreading: `_swell`); a crown's own lobes are gone.
+- Palms and bananas are untouched. Tests: trees and world3d suites pass (504 reworded).
+- Not done: the phone cost of the cut-outs (measure on the low phone), a look at night, fog and snow on a farm,
+  the far look's colours against the new crown, the wind's look in motion, a pine (the game has none).
 ## Review fixes for #116, 10 Dec
 - Wear: one `_track(uid)` serves `settle` and a change in place, and one `object_changed` handler does both jobs.
 - `UiKit.scroll_parent(node)` (the walk to the nearest ScrollContainer, used by the crafting sheet and tests).

@@ -1,7 +1,8 @@
 shader_type spatial;
-// A tree's crown painted in leaf sprays (TreeModel._sprayed): the tones are in the vertex colours, so the sun
-// lights the whole crown nearly alike and nothing shades it a second time (no shadows fall on it, its own least
-// of all: a spray's shadow on the next one was a black mess). Bends in the wind and wears a limited tree's touch
+// A tree's crown, covered in soft clumps of leaves (TreeModel._sprayed): each clump is a cut-out card
+// facing where the farm is seen from (UV2.x: 1 on a card, 0 on the plain shape under them; UV2.y: its own beat),
+// and its leaf colour and how lit it is are in the vertex colours, so the sun lights the whole crown nearly alike and nothing shades it a second time
+// (no shadows fall on it, its own least of all). Bends in the wind and wears a limited tree's touch
 // as the other leaf shaders do.
 render_mode shadows_disabled, cull_disabled;
 
@@ -11,7 +12,22 @@ uniform float specular = 0.1;
 uniform float ground_ao = 0.32;
 uniform float ao_reach = 0.22;
 uniform float sway = 0.0;
-uniform float rustle = 0.22;      // how much of the sway each leaf adds of its own, on its own beat
+uniform float rustle = 0.22;      // how far a clump of leaves drifts on its own beat, of the sway
+uniform sampler2D clump : source_color, filter_linear_mipmap, repeat_disable;   // art/textures/leaf_clump.png
+uniform float leaf_dark = 0.8;   // the clump's darkest leaves, of its lightest
+// A crown is three tones of its leaf colour (the vertex colour; its alpha is how lit that clump is): full sun
+// leans to warm yellow, shade to cool blue, and a leaf's own lightness moves the line between them, so the tones
+// meet along leaf edges.
+uniform float pale = 0.14;          // the middle tone: the leaf's colour, this far to white
+uniform vec3 sun_tint = vec3(1.08, 1.1, 0.66);   // full sun: the middle tone paler still, and warmer by this
+uniform float sun_mix = 0.3;
+uniform vec3 shade_tint = vec3(0.45, 0.6, 1.05);
+uniform float fresh = 1.2;        // the whole crown, brighter than its paint by this
+uniform vec2 shade_edge = vec2(0.40, 0.47);
+uniform vec2 sun_edge = vec2(0.66, 0.73);
+uniform float leaf_edge = 0.7;    // how far a leaf's own lightness moves those lines
+varying float lit_by;
+uniform float cut = 0.5;          // alpha under this is not drawn
 uniform float curve = 2.2;        // the painted tones are screen colours: this brings them to the light's own scale
 uniform float depth = 0.56;       // ..and this much of that is the leaf's colour in full sun
 uniform float flat_light = 0.75;  // how far every leaf's facing is turned towards the sky: painted, not modelled
@@ -20,6 +36,7 @@ global uniform float wind;
 
 varying float height;
 varying vec3 tint;
+varying float card;
 
 #include "res://shaders/leaf_touch.gdshaderinc"
 #include "res://shaders/finish.gdshaderinc"
@@ -32,24 +49,38 @@ void vertex() {
 	if (touch != 0) {
 		tint = leaf_touch(touch, tint, (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - MODEL_MATRIX[3].xyz, TIME);
 	}
-	tint = pow(max(tint, vec3(0.0)), vec3(curve)) * depth;
+	lit_by = COLOR.a;
 	if (sway > 0.0) {
 		vec3 root = MODEL_MATRIX[3].xyz;   // this instance's own foot: a MultiMesh's pieces each sway on their own beat
 		float beat = TIME * 1.4 + root.x * 1.7 + root.z * 1.1;
 		float bend = max(VERTEX.y, 0.0) * max(VERTEX.y, 0.0) * sway * (0.4 + wind);
 		VERTEX.x += sin(beat) * bend;
 		VERTEX.z += cos(beat * 0.8) * bend * 0.6;
-		// Each leaf stirs a little by itself, so a crown shivers in a breeze and no two trees move as one.
-		float own = dot(VERTEX, vec3(23.0, 17.0, 29.0));
-		VERTEX.xy += vec2(sin(beat * 2.3 + own), cos(beat * 1.9 + own * 1.3)) * sway * rustle * (0.4 + wind);
+	}
+	card = step(0.5, UV2.x);
+	if (card > 0.5 && sway > 0.0) {
+		// Each clump drifts a little on its own beat, whole: the crown leans as one (above) and its clumps stir,
+		// which is all a tree's movement is.
+		float own = UV2.y * 31.4 + MODEL_MATRIX[3].x;
+		VERTEX += vec3(sin(TIME * 1.7 + own), cos(TIME * 1.3 + own * 1.3), sin(TIME * 1.1 + own * 0.7))
+			* sway * rustle * (0.4 + wind);
 	}
 	height = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
 	its_own = finish_own(MODEL_MATRIX[3].xyz);
 }
 
 void fragment() {
+	vec4 leaf = texture(clump, UV);
+	if (card > 0.5 && leaf.a < cut) {
+		discard;
+	}
 	float ao = mix(1.0 - ground_ao, 1.0, smoothstep(0.0, ao_reach, height));
-	ALBEDO = finish_lean(albedo * tint, its_own) * ao;
+	float lit = lit_by + (leaf.r - 0.85) * leaf_edge * card;
+	// (the tones are mixed in the light's own scale)
+	vec3 leaf_col = mix(pow(max(tint, vec3(0.0)), vec3(curve)), vec3(1.0), pale);
+	vec3 tone = mix(leaf_col * shade_tint, leaf_col, smoothstep(shade_edge.x, shade_edge.y, lit));
+	tone = mix(tone, mix(leaf_col, vec3(1.0), sun_mix) * sun_tint, smoothstep(sun_edge.x, sun_edge.y, lit)) * depth * fresh;
+	ALBEDO = finish_lean(albedo * tone, its_own) * ao * mix(1.0, mix(leaf_dark, 1.0, leaf.r), card);
 	ROUGHNESS = roughness;
 	SPECULAR = specular;
 	float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;

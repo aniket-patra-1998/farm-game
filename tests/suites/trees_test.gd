@@ -501,7 +501,7 @@ func test_651_a_crown_is_one_painted_shape_shingled_in_leaf_sprays() -> void:
 			for i in normals.size():
 				facing += 1 if (mi.transform.basis * normals[i]).dot(seen) > 0.0 else 0
 				darkest = minf(darkest, colours[i].v)
-			_check(normals.size() > TreeModel.SPRAYS * TreeModel.SPRAY_FAN, "a crown is leaf sprays all over")
+			_check(normals.size() > TreeModel.SPRAYS, "a crown is clumps of leaves all over")
 			_check(facing * 10 > normals.size() * 9, "made for the side the farm is seen from (%d of %d)"
 				% [facing, normals.size()])
 			_check(darkest >= TreeModel.LEAF_VALUE.x * TreeModel.TONE_VALUE[0] - 0.01,

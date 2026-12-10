@@ -29,13 +29,11 @@ const WILLOW_RIM := 0.7       # where they hang from, of the crown's radius out 
 const WILLOW_FALL_W := 0.26   # how wide each is, of the crown's radius
 const WILLOW_TURN_VARY := 0.2 # radians each is turned off its even spacing
 const WILLOW_LIFT := -0.05    # a little darker than the crown above (they hang in its shade)
-const FORK_STEMS := 2         # a shrubby tree's trunk forks into this many more stems..
-const FORK_LOW := 0.1         # ..between this share of its height..
-const FORK_HIGH := 0.25       # ..and this
-const FORK_SPREAD := 0.45     # each reaching out this far under the crown, of its radius
-const FORK_THIN := 0.9       # and this much thinner than the trunk
-const FORK_TURN_VARY := 0.6   # radians each is turned off its even spacing
-const TRUNK_TAPER := 0.85     # a trunk is a thin straight pole: its top is this much of its foot
+const TRUNK_STOUT := 0.2       # a trunk's radius, of its crown's
+const TRUNK_FLARE := 1.5       # its foot is this much wider..
+const TRUNK_FLARE_TALL := 0.22 # ..over this much of its height
+const TRUNK_BARK := Color("#8f6642")
+const TRUNK_TAPER := 0.75     # a trunk is a thin straight pole: its top is this much of its foot
 const TRUNK_LEAN := 0.03      # and it leans no more than this (radians)
 const META_SHARE := &"trunk_share"   # on a built tree: the share of its height that is bare trunk
 const META_REACH := &"crown_reach"   # and how far its crown reaches from the trunk, of the tree's size
@@ -62,15 +60,14 @@ const STARS := 22            # stars on a Galaxy tree's crown..
 const STARS_FEWEST := 8      # ..in the thickest crowd
 const STAR_R := Vector2(0.026, 0.046)   # a star's radius, of the tree's size
 const STAR_REACH := 0.3      # how far round a palm's head its stars stand, of the tree's size
-const FRUIT_READY := 14     # fruit on a full tree (they come one at a time as it ripens: _fruit): few and big, so
+const FRUIT_READY := 12     # fruit on a full tree (they come one at a time as it ripens: _fruit): few and big, so
 const FRUIT_R := 0.093      # ..each reads as a fruit (owner, 19 Nov). A round one's radius on a full-size tree..
 const FRUIT_SMALL_R := 0.029  # ..and a small one's (cherries, olives: three times as many)
 const PALM_NUT := 0.6       # a palm's nuts, of a round fruit's size, in a ring..
 const PALM_RING := 0.075    # ..this far out from the trunk (of the tree's size)
-const FRUIT_OUT := 1.04     # how far out through a leafy clump one sits (1: on its skin). Just inside, so the leaves
+const FRUIT_OUT := 1.0     # how far out through a leafy clump one sits (1: on its skin). Just inside, so the leaves
 							# lap over its edge and it grows there; standing proud of them it looked stuck on
 const TURN_STEP := 0.618    # each fruit's turn to grow is this much on from the one before (wrapping at 1): spread out
-const TRUNK_BULK := 0.7     # trunks are drawn a little slimmer than the data says
 const TRUNK_TALL := 0.85    # trunks are short: a big full crown on a slim trunk, FarmVille's way
 const CROWN_GROW := 1.55    # the crown is well over a tile across: most of the tree
 const TRUNK_VARY_MIN := 0.85   # each tree's trunk is its own length, apart from its crown's size
@@ -79,65 +76,67 @@ const TALL_MIN := 0.85      # each tree is its own height, this much of its kind
 const TALL_MAX := 1.2       # ..to this much
 const STAND_TALL_MAX := 1.1    # a tree stands at least its kind's lowest height times its own tallness, up to this
 const MIN_LEAF_SATURATION := 0.5   # no tree washes out to pale grey-green
-const WILLOW_SPRAYS_FEWEST := 16   # ..in the thickest crowd
-const SPRAYS := 300           # leaf sprays over a whole crown (those the camera never sees are not made)
-const SPRAYS_FEWEST := 150    # ..in the thickest crowd
-const SPRAY_FAN := 5          # pointed leaves in one spray
+const WILLOW_SPRAYS_FEWEST := 12   # ..in the thickest crowd
+const SPRAYS := 110           # clumps of leaves over a crown's big mass (those the camera never sees are not made)
+const SPRAYS_FEWEST := 70    # ..in the thickest crowd
+const CLUMP_CARD := 3.4       # a clump of leaves is a card this many leaf lengths across
+const CLUMP_ROOT := 0.9      # where a clump's middle is, of the way out to the crown's skin (it reaches past it)
+const CLUMP_SUN := Vector3(0.396, 0.788, 0.472)   # where a crown's painted light comes from: over the camera's shoulder
+const CLUMP_FACING := 0.72    # how lit a clump is (0..1, in its colour's alpha): this much by how it faces that light..
+const CLUMP_HIGH := 0.28      # ..and this much by how high on the crown it is
+const CLUMP_TONE := 2         # which of a leaf colour's tones a crown's middle tone is (its shader makes the rest)
+const CLUMP_UNDER := 0.8     # the plain shape under the clumps: this much of the way out to their middles
+const CLUMP_INSIDE := 0.44    # ..and how lit it is painted (seen only in the gaps)
+const CLUMP_PUFFS := 5         # smaller puffs round a crown's big mass..
+const CLUMP_PUFF := Vector2(0.48, 0.65)      # ..each this big, of the crown's radius..
+const CLUMP_PUFF_OUT := 0.58   # ..this far out from its middle..
+const CLUMP_PUFF_UP := Vector2(-0.28, 0.24)  # ..this far under or over it, of the crown's half height..
+const CLUMP_PUFF_SHARE := 0.9  # ..with this share of the clumps its size would have on the big mass..
+const CLUMP_PUFF_LIGHT := 1.2  # ..and lit this much by its own roundness, to 1 by the crown's
+const CLUMP_FOOT := 0.42      # how far under a crown's middle its light by height starts, of its height
+const TUFT_OVER := 1.05       # a fruit's tuft of leaves: this far out past its middle, of its radius..
+const TUFT_ASIDE := 2.3      # ..this far to one side..
+const TUFT_CARD := 3.5       # ..and this big
+const CLUMP_REACH := 0.49      # how far a clump's leaves reach from its middle, of its card's width
+const CLUMP_WIDEST := 1.38    # how far a crown's leaves reach from its middle with its puffs, of its radius
+const CLUMP_LOWEST := 0.8     # ..and how far under its middle its lowest puff hangs, of its half height
+const CLUMP_CORNERS: Array[Vector2] = [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]
 const SPRAY_LEAF := 0.19      # a leaf's length, of its crown's radius..
 const SPRAY_LEAF_VARY := Vector2(0.85, 1.25)   # ..each its own
-const SPRAY_SPREAD := 1.9     # a spray fans this far (radians) to each side of straight up the crown
-const SPRAY_TILT := 0.38      # how far its leaves lift off the crown (0: flat on it)
-const SPRAY_DOWN := 1.72      # how far down a crown the sprays go (2: to its very underside)
-const SPRAY_SKIN := 0.97      # where a spray is rooted, of the way out to the crown's skin..
-const SPRAY_INSIDE := 0.9     # ..and where the plain shape under the sprays is
-const SPRAY_UNSEEN := 0.08    # a spray facing the camera less than this (a cosine) is not made: round the back it
+const SPRAY_DOWN := 1.72      # how far down a mass its clumps go (2: to its very underside)
+const SPRAY_UNSEEN := 0.08    # a clump facing the camera less than this (a cosine) is not made: round the back it
 							# showed past the outline as a loose ring of leaves (owner, 26 Nov)
-const SPRAY_COVERED := 0.1    # on a side a neighbour stands by, sprays lower than this (of the crown's height) are
+const SPRAY_COVERED := 0.1    # on a side a neighbour stands by, clumps lower than this (of the crown's height) are
 							# not made: its crown hides them
 const SPRAY_WIDE := 1.2       # a crown's radius, of its kind's `crown_r`..
-const SPRAY_SQUAT := 0.744    # ..and its half height, of that radius, on a round tree
+const SPRAY_SQUAT := 0.81    # ..and its half height, of that radius, on a round tree
 const SPRAY_ASPECT := 0.52    # the height to width a round tree's numbers come to (a taller kind: a taller crown)..
 const SPRAY_TALL := Vector2(0.72, 1.32)   # ..within this much squatter or taller than the round tree's (wide enough
 							# that an oval kind stands plainly taller than a round one; no squatter than before: test 131)
-const GROVE_SHADE := 0.4      # how much of a grove's shade a crown's paint takes (all of it painted it near black)
+const GROVE_SHADE := 0.12      # how much of a grove's shade a crown's paint takes (all of it painted it near black)
 const CROWN_SEAT := 0.78      # a crown's middle is this much of its half height above the trunk's top
-const SWELL := Vector3(0.17, 0.09, 0.06)   # a crown's own swells: broad ones round it, finer ones, and up it
-const SWELL_MOST := 1.3       # the furthest any of them pushes its skin out
 const UMBRELLA := Vector2(0.2, 0.45)    # an umbrella crown: this much wider above its middle, cut this much below
 const COLUMN := Vector2(0.74, 1.2)      # a columnar crown: its sides drawn in to this, its top and foot out to this
 const TEARDROP := Vector2(1.08, 0.4)    # a teardrop crown: this wide low down, narrowing by this much to its top
-const HANG_BELOW := 0.35      # a willow's sprays lower than this (of the crown's height) hang down..
+const HANG_BELOW := 0.35      # a willow's clumps lower than this (of the crown's height) hang down..
 const HANG_LONGER := 1.5      # ..and are this much longer
-const WILLOW_SPRAYS := 40     # sprays on one of a willow's hanging masses
+const WILLOW_SPRAYS := 22     # clumps on one of a willow's hanging masses
 const HUE_PATCHES := 3.0      # a variety's leaf colours lie over its crown in about this many patches round it
 const CROWN_FRUIT := 0.62     # fruit on a leafy crown is this much of FRUIT_R: small and many, as painted on it
 const FRUIT_SIDES := 5        # a crown's fruit is dealt out over this many sides of it
-# A crown's paint: five flat tones of its leaf colour, deepest shade first (each a share of the colour's value and
-# saturation and a drift of its hue: shade leans blue-green, sun yellow-green), and the light that picks one.
-# (2 Dec: the two sunlit tones both came to full brightness on any bright leaf, so a crown was one flat colour;
-# now shade is plainly darker and sunlight is paler, and a crown reads as a round thing.)
+# A leaf colour's five tones, deepest shade first (each a share of the colour's value and saturation and a drift
+# of its hue). A crown is painted in the middle one (CLUMP_TONE) and its shader makes its sunlit and shaded tones
+# (shaders/crown3d.gdshader); the far look and the fronds use the others.
 const TONE_VALUE: Array[float] = [0.7, 0.86, 1.0, 1.15, 1.3]
 const TONE_SATURATION: Array[float] = [1.08, 1.05, 1.0, 0.86, 0.66]
 const TONE_HUE: Array[float] = [0.02, 0.01, 0.0, -0.015, -0.03]
-const TONE_EDGE := Vector2(0.43, 0.57)   # where between two tones one gives way to the next: nearly a hard step
 const LEAF_SEEN := 0.86                  # a crown's middle tone, of its kind's leaf colour in value..
 const LEAF_VALUE := Vector2(0.6, 0.8)    # ..kept within this (none near black: its edge read as black lines)..
 const DEEP_SHARE := 0.4                  # how much of a variety's `darken` its crown's paint takes (all of it: black)
 const LEAF_SATURATION_MAX := 0.82        # ..and no more saturated than this
-const SPRAY_LIGHT := 0.62     # how lit a spray is: this..
-const SPRAY_UP := 0.3         # ..more facing up..
-const SPRAY_SUN := 0.44       # ..more facing the sun..
-const SPRAY_VARY := 0.12      # ..each a little its own..
-const SPRAY_UNDER := 0.16     # ..less low on the crown (its underside is in its own shade)..
-const LOBE_LIGHT := 0.13      # ..more on a swell's crest and less in the crease between two (the crown's clumps)..
-const SPRAY_DARKEST := 0.2    # ..and never less than this
-const SPRAY_STEM := -0.07     # within a leaf: its stem is darker by this, its shoulders lighter by..
-const SPRAY_EDGE := 0.02
-const SPRAY_TIP := 0.2        # ..and its tip lighter by this
-const INSIDE_SEGMENTS := 14   # the plain shape under the sprays: its grid round..
+const INSIDE_SEGMENTS := 14   # the plain shape under the clumps: its grid round..
 const INSIDE_RINGS := 8       # ..and up
-const INSIDE_LIGHT := Vector2(0.42, 0.08)   # how lit it is painted (seen only in the gaps), and how much more up top
-const GOLDEN_TURN := 2.399963 # each spray is this far round from the one before: evenly over the crown, in no rows
+const GOLDEN_TURN := 2.399963 # each clump is this far round from the one before: evenly over the crown, in no rows
 const TILE_FILL := 1.15     # a tree is one tile on the farm and its crown a little wider, so neighbours overlap
 
 ## Whether a tree of this kind stands within the tree height range by itself (TreeSpec, kept here for the tools).
@@ -331,10 +330,10 @@ static func _crown_on_trunk(t: Dictionary) -> Vector3:
 	sh["crown_r"] = float(sh["crown_r"]) * shrink
 	sh["crown_h"] = float(sh["crown_h"]) * shrink
 	sh["trunk_h"] = h / k
-	_stems(t)
+	_trunk(t)
 	root.set_meta(META_SHARE, (h + low) / (h + high))
 	root.set_meta(META_REACH, float(t["reach"]) * shrink / k)
-	root.set_meta(META_FAR, [h, h + low, h + high, float(t["reach"]) * shrink, float(sh["trunk_r"]) * k * TRUNK_BULK,
+	root.set_meta(META_FAR, [h, h + low, h + high, float(t["reach"]) * shrink, float(sh["crown_r"]) * k * TRUNK_STOUT,
 		t["leaf"]])
 	return centre * shrink + top
 
@@ -347,56 +346,28 @@ static func _trunk_for(sh: Dictionary, k: float, t: Dictionary, shrink: float) -
 	return maxf(float(sh["trunk_h"]) * k, (TRUNK_SHARE * high - low) / (1.0 - TRUNK_SHARE))
 
 
-## A thin straight trunk, leaning very little, with small roots where it goes into the ground.
+## A stout trunk, a third as thick as before against its crown, flared where it meets the ground and narrowing
+## a little to the leaves; it leans very little.
 static func _trunk(t: Dictionary) -> void:
 	var root: Node3D = t["root"]
 	var k: float = t["k"]
 	var sh: Dictionary = t["sh"]
 	var h := float(sh["trunk_h"]) * k
-	var r := float(sh["trunk_r"]) * k * TRUNK_BULK
+	var r := float(sh["crown_r"]) * k * TRUNK_STOUT
 	var lean: Vector3 = t["lean"]
-	var trunk := ModelKit.cylinder(root, Vector3.ZERO, r, h,
-		ModelKit.paint(BARK.darkened(Crowding.setting("tree", "shade") * float(t["crowd"]))), r * TRUNK_TAPER, 8)
+	var bark := ModelKit.paint(TRUNK_BARK.darkened(Crowding.setting("tree", "shade") * float(t["crowd"])))
+	var trunk := ModelKit.cylinder(root, Vector3.ZERO, r, h * 1.15, bark, r * TRUNK_TAPER, 8)
 	trunk.rotation = Vector3(lean.z, 0, -lean.x)
-	# Three small roots where it enters the ground, so it grows out of it and is not set down on it.
-	for i in 3:
-		var ra := TAU * i / 3.0 + float(t["lean"].x) * 20.0
-		var rt := ModelKit.ball(root, Vector3(cos(ra) * r * 1.1, r * 0.15, sin(ra) * r * 1.1), r * 0.45,
-			ModelKit.paint(BARK.darkened(0.1)), Vector3(1.5, 0.5, 1.0))
-		rt.rotation.y = -ra
-
-
-## A shrubby tree: a short main trunk that forks low into two more stems, each leaning out under the crown (one
-## clear trunk to read, not a tangle of sticks from the ground).
-static func _stems(t: Dictionary) -> void:
-	_trunk(t)
-	var root: Node3D = t["root"]
-	var k: float = t["k"]
-	var sh: Dictionary = t["sh"]
-	var rng: RandomNumberGenerator = t["rng"]
-	var h := float(sh["trunk_h"]) * k
-	var r := float(sh["trunk_r"]) * k * TRUNK_BULK
-	var cr := float(sh["crown_r"]) * k
-	for i in FORK_STEMS:
-		var a := TAU * i / FORK_STEMS + rng.randf_range(-FORK_TURN_VARY, FORK_TURN_VARY)
-		var fork := Vector3(0, h * rng.randf_range(FORK_LOW, FORK_HIGH), 0)
-		_limb(root, fork, Vector3(cos(a) * cr * FORK_SPREAD, h, sin(a) * cr * FORK_SPREAD), r * FORK_THIN)
+	ModelKit.cylinder(root, Vector3.ZERO, r * TRUNK_FLARE, h * TRUNK_FLARE_TALL, bark, r, 8)
 
 
 # ---------------------------------------------------------------- crowns
 
 
-## The crown's own swells at `d` (a direction from its middle): 1 on a swell's crest .. -1 in the crease between two.
-static func _lobes(d: Vector3, ph: Vector3) -> float:
-	var around := atan2(d.z, d.x)
-	return (SWELL.x * sin(3.0 * around + ph.x) * (1.0 - d.y * d.y) + SWELL.y * sin(5.0 * around + ph.y + d.y * 3.0)
-		+ SWELL.z * sin(d.y * 5.0 + ph.z)) / (SWELL.x + SWELL.y + SWELL.z)
-
-
 ## How far out a crown's skin is along `d` (1: its plain ellipsoid): a few broad swells of this tree's own (`ph`:
 ## where they fall) and its kind's shape. One crown with an uneven outline, never separate balls (owner, 26 Nov).
 static func _swell(d: Vector3, ph: Vector3, sh: Dictionary) -> float:
-	var r := 1.0 + _lobes(d, ph) * (SWELL.x + SWELL.y + SWELL.z)
+	var r := 1.0   # (its kind's shape only: a crown's unevenness is its puffs now, `ph` is kept for its callers)
 	match str(sh.get("shape", "round")):
 		"teardrop":
 			r *= TEARDROP.x - TEARDROP.y * smoothstep(-0.2, 1.0, d.y)
@@ -426,13 +397,6 @@ static func tones(leaf: Color, deep := 0.0, pale := MIN_LEAF_SATURATION) -> Arra
 	return out
 
 
-## The tone of `palette` for how lit a point is (0 deep shade .. 1 full sun): flat steps with a short blend between.
-static func _tone_at(palette: Array, light: float) -> Color:
-	var x := clampf(light, 0.0, 0.999) * (palette.size() - 1)
-	var i := int(x)
-	return (palette[i] as Color).lerp(palette[i + 1], smoothstep(TONE_EDGE.x, TONE_EDGE.y, x - i))
-
-
 ## A crown tone as a plain paint must be given it to look the same (the crown's own shader deepens what it is
 ## given: ModelKit.SPRAY_DEPTH): for the same tree seen from far, which is plain shapes.
 static func as_paint(c: Color) -> Color:
@@ -440,8 +404,8 @@ static func as_paint(c: Color) -> Color:
 	return Color(c.r * k, c.g * k, c.b * k)
 
 
-## The leafy crown: one rounded mass of its kind's width and height, shingled all over in leaf sprays (`_sprayed`),
-## as the classic farm games paint a tree. Returns its middle (over a trunk top at the origin).
+## The leafy crown: one rounded mass of its kind's width and height with smaller puffs round it, covered in
+## clumps of leaves (`_sprayed`). Returns its middle (over a trunk top at the origin).
 static func _crown(t: Dictionary, centre: Vector3) -> Vector3:
 	var k: float = t["k"]
 	var sh: Dictionary = t["sh"]
@@ -457,7 +421,10 @@ static func _crown(t: Dictionary, centre: Vector3) -> Vector3:
 	t["swell"] = _sprayed(t, mid, radii, ModelKit.scaled(SPRAYS, SPRAYS_FEWEST), wide * SPRAY_LEAF, -shaded * GROVE_SHADE,
 		str(sh["form"]) == "weeping")
 	# (its swells push its sides out; its top may sit a little under its plain shape's, and is counted so)
-	_measure(t, mid, Vector3(wide * SWELL_MOST, high * SPRAY_SKIN * (1.0 - SWELL.z), wide * SWELL_MOST))
+	var leaves := wide * SPRAY_LEAF * CLUMP_CARD * CLUMP_REACH
+	t["low"] = minf(float(t["low"]), mid.y - high * CLUMP_LOWEST - leaves * 0.5)
+	t["high"] = maxf(float(t["high"]), mid.y + high * CLUMP_ROOT + leaves)
+	t["reach"] = maxf(float(t["reach"]), Vector2(mid.x, mid.z).length() + wide * CLUMP_WIDEST)
 	for i in FRUIT_SIDES:
 		(t["blobs"] as Array).append([mid, wide, TAU * i / FRUIT_SIDES, high / wide])
 	return mid
@@ -471,18 +438,20 @@ static func _measure(t: Dictionary, at: Vector3, radii: Vector3) -> void:
 	t["reach"] = maxf(float(t["reach"]), Vector2(at.x, at.z).length() + maxf(radii.x, radii.z))
 
 
-## One leafy mass painted the farm's way: a plain shape underneath, seen only in the gaps, shingled all over in
-## leaf sprays, each a fan of pointed leaves (stem, two shoulders, tip) lapping over the spray below, lighter where
-## the sun falls and at every tip. One mesh and one draw, with no see-through cards. `leaf_len`: a leaf's length;
-## `lift` brightens it all; `hang`: its lower sprays hang down (a willow). Sprays round the back, which the farm's
-## camera never sees, and low on a side a neighbour hides are not made. Returns where its swells fall (`_swell`).
+## One leafy mass (11 Dec, the owner's pick of the trial looks): a plain shape underneath, seen only in the gaps,
+## a big rounded mass and smaller puffs round it, all covered in clumps of leaves. Each clump is a cut-out card
+## (art/textures/leaf_clump.png) facing where the farm is seen from, carrying its leaf colour and how lit it is
+## (0..1, by how its puff and the crown face the light and how high it is): the shader makes the three tones.
+## One mesh and one draw. `leaf_len`: a leaf's length (a clump is CLUMP_CARD of them across); `lift` brightens it
+## all; `hang`: its lower clumps are longer (a willow). Clumps round the back, which the farm's camera never
+## sees, and low on a side a neighbour hides are not made. Returns where its swells fall (`_swell`).
 static func _sprayed(t: Dictionary, at: Vector3, radii: Vector3, count: int, leaf_len: float, lift: float,
 		hang := false) -> Vector3:
 	var root: Node3D = t["root"]
 	var rng: RandomNumberGenerator = t["rng"]
 	var sh: Dictionary = t["sh"]
 	var turn := float(root.rotation.y)   # (the tree is turned at random, the sun and the camera are not)
-	var sun := Vector3(-0.45, 0.75, 0.5).normalized().rotated(Vector3.UP, -turn)
+	var sun := CLUMP_SUN.rotated(Vector3.UP, -turn)
 	var seen := (SEEN_FROM * cos(IsoProjection.PITCH) + Vector3.UP * sin(IsoProjection.PITCH)).rotated(Vector3.UP, -turn)
 	var ph := Vector3(rng.randf(), rng.randf(), rng.randf()) * TAU
 	var paints: Array = []
@@ -493,6 +462,8 @@ static func _sprayed(t: Dictionary, at: Vector3, radii: Vector3, count: int, lea
 	var verts := PackedVector3Array()
 	var norms := PackedVector3Array()
 	var cols := PackedColorArray()
+	var uvs := PackedVector2Array()
+	var uv2s := PackedVector2Array()
 	var idx := PackedInt32Array()
 	var seg := ModelKit.scaled(INSIDE_SEGMENTS, 8)
 	var rings := ModelKit.scaled(INSIDE_RINGS, 5)
@@ -501,53 +472,67 @@ static func _sprayed(t: Dictionary, at: Vector3, radii: Vector3, count: int, lea
 		for i in seg + 1:
 			var th := TAU * float(i) / seg
 			var d := Vector3(sin(phi) * cos(th), cos(phi), sin(phi) * sin(th))
-			verts.append(d * radii * _swell(d, ph, sh) * SPRAY_INSIDE)
+			verts.append(d * radii * _swell(d, ph, sh) * CLUMP_ROOT * CLUMP_UNDER)
 			norms.append((d / radii).normalized())
-			cols.append(_tone_at(paints[0], INSIDE_LIGHT.x + INSIDE_LIGHT.y * d.y + lift))
+			var inside: Color = paints[0][CLUMP_TONE]
+			cols.append(Color(inside.r, inside.g, inside.b, CLUMP_INSIDE))
+			uvs.append(Vector2(0.5, 0.5))
+			uv2s.append(Vector2.ZERO)   # (no card: the plain shape)
 	for j in rings:
 		for i in seg:
 			var a := j * (seg + 1) + i
 			var b := a + seg + 1
 			idx.append_array(PackedInt32Array([a, a + 1, b, a + 1, b + 1, b]))
-	for k in count:
-		var y := 1.0 - SPRAY_DOWN * (k + 0.5) / count
-		var r := sqrt(1.0 - y * y)
-		var ang := k * GOLDEN_TURN + rng.randf() * 0.3
-		var d := Vector3(cos(ang) * r, y, sin(ang) * r)
-		var n := (d / radii).normalized()
-		if n.dot(seen) < SPRAY_UNSEEN or (y < SPRAY_COVERED and Crowding.covered(int(t["mask"]), ang - turn)):
-			continue
-		var p := d * radii * _swell(d, ph, sh) * SPRAY_SKIN
-		var up := Vector3.UP - n * n.y
-		up = (Vector3(cos(ang), 0, sin(ang)) if up.length_squared() < 0.03 else up).normalized()
-		var hanging := hang and y < HANG_BELOW
-		if hanging:
-			up = -up
-		var side := n.cross(up).normalized()
-		var paint: Array = paints[posmod(floori(ang / TAU * HUE_PATCHES + y * 1.5 + ph.x), paints.size())]
-		var lit := maxf(SPRAY_LIGHT + SPRAY_UP * n.y + SPRAY_SUN * n.dot(sun) + rng.randf_range(-SPRAY_VARY, SPRAY_VARY)
-			- SPRAY_UNDER * smoothstep(0.3, -0.5, y) + LOBE_LIGHT * _lobes(d, ph) + lift, SPRAY_DARKEST)
-		for f in SPRAY_FAN:
-			# (a spray on the very top fans all the way round; one on the side fans up and out)
-			var a := TAU * f / SPRAY_FAN if n.y >= 0.9 \
-				else lerpf(-SPRAY_SPREAD, SPRAY_SPREAD, (f + rng.randf_range(0.2, 0.8)) / SPRAY_FAN)
-			var along := (up * cos(a) + side * sin(a) + n * SPRAY_TILT).normalized()
-			var across := along.cross(n).normalized()
-			var size := leaf_len * rng.randf_range(SPRAY_LEAF_VARY.x, SPRAY_LEAF_VARY.y) * (HANG_LONGER if hanging else 1.0)
+	# The crown's big mass, and smaller puffs round its middle: each is covered in clumps, lit as much by the puff
+	# they are on as by the crown as a whole, so the crown reads as soft round puffs.
+	var masses: Array = [[Vector3.ZERO, Vector3.ONE, 1.0]]
+	for i in (0 if hang else CLUMP_PUFFS):
+		var turn_at := TAU * i / CLUMP_PUFFS + rng.randf()
+		var out := Vector3(cos(turn_at), 0, sin(turn_at))
+		var size_of := rng.randf_range(CLUMP_PUFF.x, CLUMP_PUFF.y)
+		var at_puff := out * radii.x * CLUMP_PUFF_OUT * _swell(out, ph, sh)
+		at_puff.y = radii.y * rng.randf_range(CLUMP_PUFF_UP.x, CLUMP_PUFF_UP.y)
+		masses.append([at_puff, Vector3.ONE * radii.x * size_of / radii, size_of])
+	for mass: Array in masses:
+		var c: Vector3 = mass[0]
+		var own_r: Vector3 = radii * (mass[1] as Vector3)
+		var whole: bool = c == Vector3.ZERO
+		var n_cards := int(count * float(mass[2]) * (1.0 if whole else CLUMP_PUFF_SHARE))
+		for k in n_cards:
+			var y := 1.0 - SPRAY_DOWN * (k + 0.5) / n_cards
+			var r := sqrt(1.0 - y * y)
+			var ang := k * GOLDEN_TURN + rng.randf() * 0.3
+			var d := Vector3(cos(ang) * r, y, sin(ang) * r)
+			var p := c + d * own_r * (_swell(d, ph, sh) if whole else 1.0) * CLUMP_ROOT
+			var n := ((p / radii).normalized() + (d / own_r).normalized() * CLUMP_PUFF_LIGHT).normalized()
+			if n.dot(seen) < SPRAY_UNSEEN \
+					or (p.y < SPRAY_COVERED * radii.y and Crowding.covered(int(t["mask"]), ang - turn)):
+				continue
+			var hanging := hang and y < HANG_BELOW
+			var paint: Array = paints[posmod(floori(ang / TAU * HUE_PATCHES + y * 1.5 + ph.x), paints.size())]
+			var high := clampf((p.y / radii.y * 0.5 + CLUMP_FOOT) / (CLUMP_FOOT + 0.5), 0.0, 1.0)
+			var light := clampf((n.dot(sun) * 0.5 + 0.5) * CLUMP_FACING + high * CLUMP_HIGH + lift, 0.0, 1.0)
+			var mid: Color = paint[CLUMP_TONE]
+			# One soft clump of leaves: a card the shader turns to the eye (all four corners here, its size in UV2).
+			var size := leaf_len * CLUMP_CARD * rng.randf_range(SPRAY_LEAF_VARY.x, SPRAY_LEAF_VARY.y) \
+				* (HANG_LONGER if hanging else 1.0)
+			var own := rng.randf()
 			var first := verts.size()
-			verts.append(p)
-			verts.append(p + along * size * 0.48 - across * size * 0.36 + n * size * 0.15)
-			verts.append(p + along * size * 0.48 + across * size * 0.36 + n * size * 0.15)
-			verts.append(p + along * size * 0.92 + n * size * 0.25)
-			for own: float in [SPRAY_STEM, SPRAY_EDGE, SPRAY_EDGE, SPRAY_TIP]:
+			var at_corners := _clump(p, size, own, seen)
+			for c_i in CLUMP_CORNERS.size():
+				verts.append(at_corners[c_i])
 				norms.append(n)
-				cols.append(_tone_at(paint, lit + own))
-			idx.append_array(PackedInt32Array([first, first + 1, first + 2, first + 1, first + 3, first + 2]))
+				cols.append(Color(mid.r, mid.g, mid.b, light))
+				uvs.append(CLUMP_CORNERS[c_i])
+				uv2s.append(Vector2(1.0, own))
+			idx.append_array(PackedInt32Array([first, first + 1, first + 2, first, first + 2, first + 3]))
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	arrays[Mesh.ARRAY_NORMAL] = norms
 	arrays[Mesh.ARRAY_COLOR] = cols
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_TEX_UV2] = uv2s
 	arrays[Mesh.ARRAY_INDEX] = idx
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
@@ -557,6 +542,44 @@ static func _sprayed(t: Dictionary, at: Vector3, radii: Vector3, count: int, lea
 	mi.material_override = ModelKit.sprays()   # (painted: a glossy kind's shine washed its tones out)
 	root.add_child(mi)
 	return ph
+
+
+## The four corners of one clump of leaves at `p`: a card `size` across facing where the farm is seen from (`seen`,
+## in the tree's own space: its camera never turns), turned its own way (`own`, 0..1) in that plane.
+static func _clump(p: Vector3, size: float, own: float, seen: Vector3) -> Array[Vector3]:
+	var right := Vector3.UP.cross(seen).normalized()
+	var up := seen.cross(right)
+	var out: Array[Vector3] = []
+	for corner: Vector2 in CLUMP_CORNERS:
+		var c := (corner - Vector2(0.5, 0.5)).rotated(own * TAU) * size
+		out.append(p + right * c.x + up * c.y)
+	return out
+
+
+## Tufts of leaves over a crown's fruit (`tufts`: where, how big and how lit each is): the crown's own clumps, in
+## one more mesh.
+static func _tufts(t: Dictionary, tufts: Array) -> void:
+	if tufts.is_empty():
+		return
+	var mid: Color = tones(t["leaf"], float(t["deep"]), float(t["pale"]))[CLUMP_TONE]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var root: Node3D = t["root"]
+	var seen := (SEEN_FROM * cos(IsoProjection.PITCH) + Vector3.UP * sin(IsoProjection.PITCH)) \
+		.rotated(Vector3.UP, -root.rotation.y)
+	for tuft: Array in tufts:
+		var own := (t["rng"] as RandomNumberGenerator).randf()
+		var at_corners := _clump(tuft[0], float(tuft[1]), own, seen)
+		for i: int in [0, 1, 2, 0, 2, 3]:
+			st.set_normal(Vector3.UP)
+			st.set_color(Color(mid.r, mid.g, mid.b, float(tuft[2])))
+			st.set_uv(CLUMP_CORNERS[i])
+			st.set_uv2(Vector2(1.0, own))
+			st.add_vertex(at_corners[i])
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = ModelKit.sprays()
+	root.add_child(mi)
 
 
 ## A branch from one point to another: a thin tapering cylinder tipped to lie along the line.
@@ -779,6 +802,7 @@ static func _fruit(t: Dictionary, centre: Vector3, col: Color) -> void:
 			var clump := cr * (0.62 if str(sh["form"]) == "dense" else 0.75)
 			var across := cr * 0.62 + clump * FRUIT_OUT
 			var high := ch * 0.8 * 0.55 + clump * FRUIT_OUT
+			var tufts: Array = []
 			for i in n:
 				var a := TAU * i / n + rng.randf() * 0.5
 				var up := rng.randf_range(-0.15, 0.8)
@@ -802,6 +826,14 @@ static func _fruit(t: Dictionary, centre: Vector3, col: Color) -> void:
 					var seen := SEEN_FROM.rotated(Vector3.UP, -root.rotation.y)
 					if dir.y < FRUIT_TOP and Vector2(dir.x, dir.z).normalized().dot(Vector2(seen.x, seen.z)) < FRUIT_BEHIND:
 						continue
+					# A tuft of leaves over part of it, so it sits in the leaves and is not set on them.
+					var tuft_turn := rng.randf() * TAU
+					var across_it := dir.cross(Vector3.UP).normalized()
+					var along_it := across_it.cross(dir)
+					tufts.append([p + dir * fruit_r * TUFT_OVER
+						+ (across_it * cos(tuft_turn) + along_it * sin(tuft_turn)) * fruit_r * TUFT_ASIDE,
+						fruit_r * TUFT_CARD, clampf((dir.normalized().dot(CLUMP_SUN.rotated(Vector3.UP, -root.rotation.y))
+						* 0.5 + 0.5) * CLUMP_FACING + clampf(dir.y * 0.5 + 0.5, 0.0, 1.0) * CLUMP_HIGH, 0.0, 1.0)])
 				if str(sh["form"]) == "palm":
 					# Coconuts cluster under the fronds, against the trunk: smaller than a crown's fruit, or the
 					# cluster is one ball.
@@ -809,3 +841,4 @@ static func _fruit(t: Dictionary, centre: Vector3, col: Color) -> void:
 					p = centre + Vector3(cos(a) * PALM_RING * k, -0.06 * k, sin(a) * PALM_RING * k)
 				ModelKit.fruit_ball(root, p, fruit_r, fruit_mat, Vector3(1, 1.3, 1) if shape == "oval" else Vector3.ONE,
 					shape == "small", fposmod(i * TURN_STEP, 1.0))
+			_tufts(t, tufts)
