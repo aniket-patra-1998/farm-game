@@ -268,6 +268,20 @@ static func _foot(hud: FarmHud, o: Dictionary, uid: int) -> Control:
 			Game.landmarks.fill_with_gems(uid)
 			hud.refresh_panels())
 		row.add_child(fill)
+	if Game.landmarks.can_ask(o):
+		var ask := hud.panel_button(TranslationServer.translate("LANDMARK_ASK"))
+		ask.name = "Ask"   # not-ui (a node's name)
+		ask.pressed.connect(func() -> void:
+			Game.landmarks.ask(uid)
+			hud.refresh_panels())
+		row.add_child(ask)
+	if Game.offers.material_shown():
+		var ad := UiKit.ad_round(TranslationServer.translate("LANDMARK_AD"))
+		ad.name = "MaterialAd"   # not-ui (a node's name)
+		ad.pressed.connect(func() -> void:
+			Game.offers.watch_material()
+			hud.refresh_panels())
+		row.add_child(ad)
 	var all := UiKit.primary(hud.panel_button(TranslationServer.translate("LANDMARK_GIVE_ALL")))
 	all.name = "GiveAll"   # not-ui (a node's name)
 	all.disabled = cost >= Game.landmarks.missing_all(o) * int(Game.landmarks.data.get("gems_each", 0))

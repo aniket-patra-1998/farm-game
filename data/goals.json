@@ -3,7 +3,7 @@
   "show": {"plow": "tool:plow", "plant": "seeds", "harvest": "farm:ripe", "repair": "farm:item", "claim": "farm:item:mailbox", "take_out": "farm:item:barn", "move": "farm:item", "find": "farm:ripe", "earn": "farm:ripe", "fertilize": "tool:fertilize",
     "collect": "farm:item", "feed": "farm:item", "upgrade": "farm:item", "start_craft": "craft", "craft": "craft",
     "sell_good": "craft", "pollinate": "farm:item:beehive", "open_egg": "farm:item:chicken_coop", "vehicle_work": "farm:item:garage",
-    "buy": "market", "build": "market", "expand": "market", "own": "market"},
+    "buy": "market", "build": "market", "expand": "market", "own": "market", "landmark_stage": "farm:item:stone_castle", "landmark_harvest": "farm:item:stone_castle"},
   "chains": [
     {"id": "welcome", "giver": "Maple", "new_farm": true, "guided": true, "steps": [
       {"say": "GOAL_SAY_WELCOME_1", "learn": "GUIDE_LEARN_1", "spot": true, "swipe": true, "tasks": [{"do": "harvest", "what": "strawberries", "n": 6}],
@@ -120,8 +120,8 @@
   "bonus": {"every": 150, "reward": {"coins": 1500, "box": "mystery_box"}, "_doc": "after the last tier, a chest every this many points, with no end (owner, 4 Dec)"},
   "milestones": {"every": 5, "free": {"box": "mystery_box"}, "premium": [{"farmhands": 1}, {"arborists": 1}, {"gardeners": 1}, {"fertilize_alls": 1}, {"unwither": 2}], "_doc": "every 5th tier but the last gives this in place of its pattern's reward (a clearly bigger step); premium's is one of the rare helpers in turn (owner, 4 Dec)"},
   "perks": {"daily_tasks": 1, "_doc": "premium this month: one more daily task (owner, 4 Dec; the rare helpers come every 5th tier: milestones)"}, "grow": 1.3,
-    "free": [{"coins": 300}, {"parts": {"bricks": 2, "nails": 2, "boards": 2}}, {"fertilizer": 2}, {"coins": 500}, {"gems": 1}],
-    "premium": [{"gems": 2}, {"coins": 1000}, {"box": "mystery_box"}, {"parts": {"bricks": 4, "nails": 4, "boards": 4}}, {"unwither": 2}],
+    "free": [{"coins": 300}, {"parts": {"bricks": 2, "nails": 2, "boards": 2}}, {"fertilizer": 2}, {"coins": 500}, {"gems": 1}, {"parts": {"cut_stone": 1, "oak_beams": 1}}],
+    "premium": [{"gems": 2}, {"coins": 1000}, {"box": "mystery_box"}, {"parts": {"bricks": 4, "nails": 4, "boards": 4}}, {"unwither": 2}, {"parts": {"cut_stone": 2, "oak_beams": 2, "royal_banners": 1}}],
     "themes": [
       {"name": "PASS_THEME_HARVEST", "free_item": "hot_air_balloon", "premium_item": "galaxy_cow"},
       {"name": "PASS_THEME_ORCHARD", "free_item": "gazebo", "premium_item": "rainbow_sheep"},
@@ -145,6 +145,7 @@
       {"tasks": [{"do": "own", "what": "chicken_coop", "n": 1}], "reward": {"coins": 200, "xp": 30}},
       {"tasks": [{"do": "collect", "what": "chicken", "n": 20}], "reward": {"coins": 300, "xp": 50, "eggs": {"white": 2}}},
       {"tasks": [{"do": "open_egg", "what": "", "n": 2}]}],
-     "reward": {"coins": 500, "xp": 200, "item": "brown_chicken"}}
+     "reward": {"coins": 500, "xp": 200, "item": "brown_chicken"}},
+    {"id": "castle", "say": "GOAL_PROJECT_CASTLE_SAY", "name": "GOAL_PROJECT_CASTLE", "level": 30, "stages": [{"tasks": [{"do": "own", "what": "stone_castle", "n": 1}], "reward": {"xp": 50, "parts": {"cut_stone": 1, "oak_beams": 1, "royal_banners": 4}}}, {"tasks": [{"do": "landmark_stage", "what": "stone_castle", "n": 1}], "reward": {"xp": 80, "parts": {"cut_stone": 1, "oak_beams": 1, "royal_banners": 4}}}, {"tasks": [{"do": "landmark_harvest", "what": "stone_castle", "n": 5}], "reward": {"xp": 80, "parts": {"cut_stone": 1, "oak_beams": 1, "royal_banners": 4}}}, {"tasks": [{"do": "landmark_stage", "what": "stone_castle", "n": 1}], "reward": {"xp": 120, "parts": {"cut_stone": 1, "oak_beams": 1, "royal_banners": 4}}}, {"tasks": [{"do": "landmark_stage", "what": "stone_castle", "n": 1}]}], "reward": {"xp": 300, "parts": {"cut_stone": 1, "oak_beams": 1, "royal_banners": 4}}}
   ]
 }

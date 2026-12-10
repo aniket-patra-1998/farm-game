@@ -8,7 +8,8 @@ const CASTLE := "stone_castle"
 func test_656_the_limited_shelf_opens_short_landmarks_then_a_card_a_kind() -> void:
 	var market := HudMarket.new(null)
 	var marks := market.landmarks()
-	_eq(marks, ["hot_air_balloon", "clock_tower", "stone_castle"] as Array[String], "the landmarks, in catalog order")
+	_eq(marks, ["hot_air_balloon", "clock_tower", "stone_castle", "royal_carriage", "golden_fountain",
+		"royal_arch"] as Array[String], "the landmarks, in catalog order")
 	for id in marks:
 		_check(not id in market.shelf_items("decor"), "%s is not among the decorations" % id)
 		_eq(market.tab_for(id), market.tab_for("galaxy_cow"), "%s is on the Limited tab" % id)
@@ -179,4 +180,61 @@ func test_786_a_castle_from_before_landmarks_is_a_finished_one() -> void:
 	_eq(g.landmarks.look({"id": "bench"}), "", "anything else adds nothing to its look")
 	for row: Dictionary in g.landmarks.stages(CASTLE):
 		_check(tr(str(row["name"])) != str(row["name"]), "stage %s has its name" % row["name"])
+	_done(g)
+
+
+func test_791_the_royal_decorations_are_sold_by_the_castles_stage() -> void:
+	var g := _farm()
+	g.coins = 10000000
+	g.gems = 100000
+	g.xp = g.xp_for_level(60)
+	for id: String in RoyalDecor.IDS:
+		_check(g.catalog.get_def(id) != null, "%s is in the catalog" % id)
+		_check(not g.buildings.can_buy(id).ok(), "%s is not sold without a castle" % id)
+	var o := _castle(g)
+	for id: String in ["royal_carriage", "golden_fountain", "royal_arch"]:
+		_check(g.buildings.can_buy(id).ok(), "%s is sold for gems once the site is laid" % id)
+		_check(g.catalog.get_def(id).gem_cost() > 0, "%s costs gems" % id)
+	_check(not g.buildings.can_buy("royal_banner_post").ok(), "the Banner Post waits for the keep")
+	o["stage"] = 1
+	_check(g.buildings.can_buy("royal_banner_post").ok(), "the Banner Post is sold once the keep stands")
+	_check(not g.buildings.can_buy("castle_wall").ok(), "the wall waits for the corner towers")
+	o["stage"] = 3
+	for id: String in ["royal_lamp_post", "royal_topiary", "castle_wall", "castle_wall_tower"]:
+		_check(g.buildings.can_buy(id).ok(), "%s is sold from the corner towers" % id)
+	o["stage"] = g.landmarks.top(CASTLE)
+	_check(not g.buildings.can_buy("royal_throne").ok(), "the throne is never sold")
+	_done(g)
+
+
+func test_792_materials_come_from_orders_ads_and_the_neighbours_each_capped() -> void:
+	var g := _farm()
+	_eq(g.landmarks.wanted(), "", "with no landmark, nothing is wanted")
+	_eq(g.landmarks.order_part(), "", "and an order pays its usual part")
+	var o := _castle(g)
+	var mats := g.landmarks.materials(CASTLE)
+	g.parts[mats[0]] = 50
+	g.parts[mats[1]] = 50
+	_eq(g.landmarks.wanted(), mats[2], "the material the farm is shortest of is the one wanted")
+	for k in g.landmarks.a_day("orders"):
+		_eq(g.landmarks.order_part(), mats[2], "an order pays it")
+	_eq(g.landmarks.order_part(), "", "until the day's orders have promised theirs")
+	var saved := {}
+	g.landmarks.save_to(saved)
+	g.landmarks.reset()
+	g.landmarks.load_from(saved)
+	_eq(g.landmarks.order_part(), "", "the day's count is saved")
+	_check(g.landmarks.a_day("neighbours") > 0, "the neighbours' ask has its cap")
+	if g.social.enabled():
+		_check(g.landmarks.can_ask(o), "the neighbours can be asked")
+		_check(g.landmarks.ask(int(o["uid"])), "the ask goes out")
+		_check(not g.landmarks.can_ask(o), "once a day")
+	var held := int(g.parts.get(mats[2], 0))
+	g.offers.give_material()
+	_eq(int(g.parts.get(mats[2], 0)), held + 1, "an ad gives one of the wanted material")
+	for k in Balance.i("ads.material_per_day") + 2:
+		g.offers.give_material()
+	_eq(int(g.parts.get(mats[2], 0)), held + Balance.i("ads.material_per_day"), "no more than its day's cap")
+	o["stage"] = g.landmarks.top(CASTLE)
+	_eq(g.landmarks.wanted(), "", "a finished landmark wants nothing")
 	_done(g)

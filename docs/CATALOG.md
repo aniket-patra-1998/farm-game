@@ -1429,6 +1429,16 @@ Given, never bought.
 | ✅ | Mastery Sign | `mastery_sign` | never sold | free | 1x1 | mastery |
 | ✅ | Perfect Bunch (Found while harvesting flowers (FarmVille's Perfect Bunches); lasts 14 days once placed) | `perfect_bunch` | never sold | free | 1x1 | flowerbed |
 
+### Prestige
+
+Big showpieces to save coins for (owner, 27 Nov): no power, only pride. Their shape is the old 2D stand-in only; PrestigeModel draws them.
+
+| | Item | id | Unlock | Cost | Size | Shape |
+|---|---|---|---|---|---|---|
+| ✅ | Hot Air Balloon | `hot_air_balloon` | 20 | 75,000 | 3x3 | gazebo |
+| ✅ | Clock Tower | `clock_tower` | 25 | 150,000 | 3x3 | lamp |
+| ✅ | Stone Castle | `stone_castle` | 30 | 50,000 | 5x5 | cabin |
+
 ### Royal
 
 The castle's theme set (data/landmarks.json says how each is come by: a stage's gift, sold from a stage, or for gems). RoyalDecor draws them.
@@ -1444,16 +1454,6 @@ The castle's theme set (data/landmarks.json says how each is come by: a stage's 
 | ✅ | Royal Carriage | `royal_carriage` | 30 | 60 gems | 2x1 | bench |
 | ✅ | Golden Fountain | `golden_fountain` | 30 | 45 gems | 2x2 | fountain |
 | ✅ | Royal Arch | `royal_arch` | 30 | 30 gems | 1x3 | arch |
-
-### Prestige
-
-Big showpieces to save coins for (owner, 27 Nov): no power, only pride. Their shape is the old 2D stand-in only; PrestigeModel draws them.
-
-| | Item | id | Unlock | Cost | Size | Shape |
-|---|---|---|---|---|---|---|
-| ✅ | Hot Air Balloon | `hot_air_balloon` | 20 | 75,000 | 3x3 | gazebo |
-| ✅ | Clock Tower | `clock_tower` | 25 | 150,000 | 3x3 | lamp |
-| ✅ | Stone Castle | `stone_castle` | 30 | 50,000 | 5x5 | cabin |
 
 ## recipes
 

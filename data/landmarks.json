@@ -3,6 +3,8 @@
  "shared": ["cut_stone", "oak_beams"],
  "gems_each": 3,
  "_gems_each": "gems for each material a stage still lacks, to fill it at once",
+ "sources": {"orders": 2, "neighbours": 3},
+ "_sources": "where materials come from besides the harvest, each capped (claude/landmarks-system-design.md, Sources): `orders` how many of a day's orders pay a landmark material as their part; `neighbours` how many may answer the day's one ask. An ad gives one (Balance ads.material_per_day); the goal chain (data/goals.json, project `castle`) and the Farm Pass (data/goals.json, pass) give fixed amounts. Every source gives the material the farm is shortest of (LandmarkSystem.wanted).",
  "harvest_every": 86400,
  "harvest_material": 50,
  "_harvest_material": "percent chance a harvest also gives one material: the one of the landmark's three held least",
@@ -12,6 +14,8 @@
    "sale": {"royal_horse": 3, "royal_banner_post": 1, "royal_lamp_post": 3, "royal_topiary": 3, "castle_wall": 3, "castle_wall_tower": 3,
     "royal_carriage": 0, "golden_fountain": 0, "royal_arch": 0},
    "_sale": "things of its theme set the Market sells only once the landmark stands at that stage (the Royal Horse: gems, from the corner towers; the Banner Post is the keep's gift and sold after it; the royal decorations from the corner towers; the three gems-only pieces from the site). A stage's unlock that is not listed here is never sold: it is earned by building.",
+   "earned": ["royal_throne"],
+   "_earned": "things of its theme set that are only ever given (the throne: royal orders bring it), never sold",
    "stages": [
     {"name": "LANDMARK_CASTLE_0", "harvest": [300, 5]},
     {"name": "LANDMARK_CASTLE_1", "needs": 8, "seconds": 3600, "harvest": [800, 10], "unlocks": ["royal_banner_post"]},

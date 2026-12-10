@@ -361,7 +361,8 @@ func _pay(rarity: String, worth: int) -> Dictionary:
 		pay["coins"] = roundi(float(worth) * _coins_share())
 	if bool(row.get("part", false)):
 		var parts: Array = data["parts"]
-		pay["part"] = parts[_any(parts)]
+		var landmark := game.landmarks.order_part()   # (a landmark being built: some orders pay its material)
+		pay["part"] = landmark if landmark != "" else parts[_any(parts)]
 	if bool(row.get("young", false)):
 		pay["give"] = _young()
 	if bool(row.get("prize", false)):

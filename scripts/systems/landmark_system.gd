@@ -16,6 +16,8 @@ const PERCENT := 100.0
 
 var data := {}
 var ids := {}   # a landmark's catalog id -> true (asked of every object on the farm, so one cheap look)
+var day := 0           # the day `from_orders` counts
+var from_orders := 0   # materials the day's orders have promised (data `sources.orders`)
 
 
 func load_data() -> void:
@@ -88,9 +90,11 @@ func sale_gate(id: String) -> Array:
 				return []
 			var stage_name := tr(str(stages(mark)[from].get("name", "")))
 			return [tr("LANDMARK_SOLD_FROM") % [game.name_of(mark), stage_name], tr("LANDMARK_SHORT")]
+		var earned: Array = (row.get("earned", []) as Array).duplicate()
 		for stage_row: Dictionary in stages(mark):
-			if (stage_row.get("unlocks", []) as Array).has(id):
-				return [tr("LANDMARK_EARNED") % [game.name_of(id), game.name_of(mark)], tr("LANDMARK_SHORT")]
+			earned.append_array(stage_row.get("unlocks", []))
+		if earned.has(id):
+			return [tr("LANDMARK_EARNED") % [game.name_of(id), game.name_of(mark)], tr("LANDMARK_SHORT")]
 	return []
 
 
@@ -302,6 +306,76 @@ func harvest(uid: int) -> Dictionary:
 func add_material(material: String, n: int) -> void:
 	if n > 0:
 		game.daily.add_part(material, n)
+
+
+# ---------------------------------------------------------------- where materials come from (data `sources`)
+
+
+## The material the farm's landmarks are shortest of: of an unfinished landmark's three, the one whose next stage
+## lacks most beyond what is held ("" with no landmark still to build). Every source gives this one.
+func wanted() -> String:
+	var best := ""
+	var most := 0
+	for o: Dictionary in game.objects:
+		if not is_landmark(o) or finished(o):
+			continue
+		for m in materials(str(o["id"])):
+			var lack := missing(o, m) - int(game.parts.get(m, 0))
+			if best == "" or lack > most:
+				best = m
+				most = lack
+	return best
+
+
+## How many a day source `source` gives (data `sources`).
+func a_day(source: String) -> int:
+	return int((data.get("sources", {}) as Dictionary).get(source, 0))
+
+
+## An order that pays a part: the landmark material it pays in place of a building part ("" for the usual part:
+## no landmark to build, or the day's orders have promised theirs).
+func order_part() -> String:
+	if game.day_number() != day:
+		day = game.day_number()
+		from_orders = 0
+	var m := wanted()
+	if m == "" or from_orders >= a_day("orders"):
+		return ""
+	from_orders += 1
+	return m
+
+
+## Whether landmark `o` may ask the neighbours today (once a day, while it has a stage to build).
+func can_ask(o: Dictionary) -> bool:
+	return game.social.enabled() and is_landmark(o) and not finished(o) and int(o.get("asked", -1)) != game.day_number()
+
+
+## Asks the neighbours for the material landmark `uid` is shortest of: up to `sources.neighbours` of them send one.
+func ask(uid: int) -> bool:
+	var o := game.object_by_uid(uid)
+	var m := wanted()
+	if o.is_empty() or m == "" or not can_ask(o):
+		return false
+	if not game.social.post_request({"what": InboxItem.PART, "id": m, "n": a_day("neighbours")}, uid):
+		return false
+	o["asked"] = game.day_number()
+	game.queue_save()
+	return true
+
+
+func save_to(d: Dictionary) -> void:
+	d["landmarks"] = {"day": day, "orders": from_orders}
+
+
+func load_from(d: Dictionary) -> void:
+	var saved := int_map(d.get("landmarks", {}))
+	day = int(saved.get("day", 0))
+	from_orders = int(saved.get("orders", 0))
+
+
+func reset() -> void:
+	day = 0
+	from_orders = 0
 
 
 # ---------------------------------------------------------------- the showcase, the clock
