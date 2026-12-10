@@ -21,6 +21,7 @@ var hud: FarmHud
 var _recipe := ""        # the recipe picked on Make..
 var _good := ""          # ..and the good picked on Goods
 var _picked := []        # [recipe id, done] of the craft under way picked in the slot row: it can be stopped
+var _scrolled_to := []   # ..the pick its Stop was last scrolled into view for
 
 
 func _init(owner: FarmHud) -> void:
@@ -341,6 +342,13 @@ func _stop_row(about: VBoxContainer, uid: int, o: Dictionary) -> void:
 	timer.timeout.connect(tell)
 	row.add_child(timer)
 	about.add_child(row)
+	if _scrolled_to != _picked:   # (once a pick: the strip is under the recipes, below a phone's fold, 10 Dec)
+		_scrolled_to = _picked.duplicate()
+		var scroll := about.get_parent()
+		while scroll != null and not scroll is ScrollContainer:
+			scroll = scroll.get_parent()
+		if scroll != null:
+			(scroll as ScrollContainer).ensure_control_visible.call_deferred(row)
 
 
 ## Goods: everything made here as cards; the one picked can be sold for coins or used for fuel, and all of them
