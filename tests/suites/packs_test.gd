@@ -597,3 +597,43 @@ func test_704_speed_ups_doubling_and_fuel_each_capped_and_the_pass_skips_the_ad(
 	_eq(got.size(), 1, "and gets the reward at once")
 	AdOffers.ads_ready = Callable()
 	_done(g)
+
+
+func test_791_a_page_shows_how_far_its_pictures_have_come_and_lets_go_when_they_are_here() -> void:
+	var kept := "user://packs_test_791"
+	_wipe(kept)
+	DirAccess.make_dir_recursive_absolute(kept)
+	var packs := AssetPacks.new()
+	add_child(packs)
+	packs.kept = kept
+	var files: Array[String] = [GHOST]
+	packs.add_pack("ghost", files)
+	_eq(packs.share_of("res://nothing/brings_this.glb"), -1.0, "a file no pack brings waits on none")
+	_eq(packs.share_of(GHOST), -1.0, "nor does one whose pack nobody asked for")
+	packs._manifest = {"ghost": {"file": "ghost-1.pck", "bytes": 1000, "sha256": ""}}
+	packs._asked.append("ghost")
+	_eq(packs.share_of(GHOST), 0.0, "asked, not yet its turn: 0")
+	packs._busy = true
+	var part := FileAccess.open(kept.path_join("ghost-1.pck" + AssetPacks.PART), FileAccess.WRITE)
+	part.store_buffer(_bytes(600))
+	part.close()
+	_check(is_equal_approx(packs.share_of(GHOST), 0.6), "coming: as far as its part file has got (%s)" % packs.share_of(GHOST))
+	var line := HudBreeding.pictures_line(files, packs)
+	_check(line != null, "the page's line is there while it comes")
+	add_child(line)
+	var words := (line.get_child(0) as Label).text
+	_eq(words, UiTheme.tidy(tr("PICTURES_COMING") % UiTheme.number(60)), "saying how far")
+	_check(is_equal_approx((line.get_child(1) as ProgressBar).value, 0.6), "with the bar as far")
+	packs._asked.clear()
+	packs._busy = false
+	await get_tree().create_timer(HudBreeding.PICTURES_TICK + 0.2).timeout
+	_check(not is_instance_valid(line) or line.is_queued_for_deletion(), "once it has come the line goes")
+	_eq(HudBreeding.pictures_line(files, packs), null, "and none is made for pictures already here")
+	packs.free()
+	_wipe(kept)
+
+
+func _bytes(n: int) -> PackedByteArray:
+	var out := PackedByteArray()
+	out.resize(n)
+	return out
