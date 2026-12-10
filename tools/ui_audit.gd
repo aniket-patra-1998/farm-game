@@ -134,6 +134,8 @@ func _check_hud(when: String, shape: Vector2i) -> void:
 		var c: Control = p[1]
 		if c == null or not c.is_visible_in_tree() or c.get_global_rect().size == Vector2.ZERO:
 			continue
+		if not c.scale.is_equal_approx(Vector2.ONE):
+			continue   # (mid-pulse, as the XP bar at a level: briefly larger, not laid out there; 10 Dec)
 		var r := c.get_global_rect()
 		_measured["checks"] += 1
 		if not screen.encloses(r):
@@ -141,7 +143,7 @@ func _check_hud(when: String, shape: Vector2i) -> void:
 			_problem("%s, %dx%d: %s off the screen (%s)" % [when, shape.x, shape.y, p[0], r])
 		elif not inner.encloses(r):
 			_measured["in_corners"] += 1
-			_problem("%s, %dx%d: %s in a phone's edge (%s)" % [when, shape.x, shape.y, p[0], r])
+			_problem("%s, %dx%d: %s in a phone's edge (%s, inside %s)" % [when, shape.x, shape.y, p[0], r, inner])
 		rects.append([p[0], r.grow(-2.0)])
 	for a in rects.size():
 		for b in range(a + 1, rects.size()):

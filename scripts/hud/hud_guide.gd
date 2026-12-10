@@ -173,9 +173,9 @@ func skip_guide() -> void:
 func _watch() -> void:
 	if not guiding() or not _after_intro():
 		return
-	var now := "%s %s %s %s %s" % [hud.book.is_open(), hud.sheet != null and hud.sheet.is_open(),
+	var now := "%s %s %s %s %s %s" % [hud.book.is_open(), hud.sheet != null and hud.sheet.is_open(),
 		hud.grid != null and hud.grid.placing.is_empty(), Game.player.queue.is_empty(),
-		hud.stall().scene_word() if hud.stall_up() else ""]
+		hud.stall().scene_word() if hud.stall_up() else "", hud.quests != null and hud.quests.is_open()]
 	if now != _scene:
 		_scene = now
 		_clear_arrows()   # (what it pointed at was in what just opened or closed)
@@ -341,7 +341,8 @@ func _dodge() -> void:
 
 ## Whether a panel or a building's sheet is up (the bubble steps aside: the spotlight and hand show the way there).
 func _covered() -> bool:
-	return hud.book.is_open() or (hud.sheet != null and hud.sheet.is_open()) or hud.stall_up()
+	return hud.book.is_open() or (hud.sheet != null and hud.sheet.is_open()) or hud.stall_up() \
+		or (hud.quests != null and hud.quests.is_open())   # (the Quests pop-up too: Maple hid its rows, 10 Dec)
 
 
 ## Whether the arrow may be a spotlight now: guiding, nothing in hand, no other card (a level-up) over the farm.

@@ -294,3 +294,29 @@ func test_594_wear_is_saved() -> void:
 	g.wear.load_from(JSON.parse_string(JSON.stringify(data)))
 	_eq(g.wear.level_of(coop), 3, "wear survives a save")
 	_done(g)
+
+
+func test_794_a_building_finished_or_placed_starts_wearing() -> void:
+	var g := _grown_farm()
+	g.coins = 10000000
+	g.xp = g.xp_for_level(30)
+	_check(g.buy_and_place("horse_stable", 8, 8), "a stable frame")
+	var st := g.object_at(g.index_of(8, 8))
+	var uid := int(st["uid"])
+	for m in GameState.part_ids:
+		g.parts[m] = 50
+	g.land.add_materials(uid)
+	_skip(g, 7 * 86400)
+	g.builds.finish_due()
+	_check(not g.under_construction(st), "built")
+	_check(g.wear.worn.has(str(uid)), "a building finished from its frame is on wear's clock (it never was: #70, 4 Dec)")
+	var spot := g.free_spot_for("chicken_coop")
+	_check(g.buy_and_place("chicken_coop", spot.x, spot.y), "a coop bought")
+	var coop := g.object_at(g.index_of(spot.x, spot.y))
+	_skip(g, 7 * 86400)
+	g.builds.finish_due()
+	_check(g.wear.worn.has(str(coop["uid"])), "and so is one bought and placed")
+	_skip(g, 40 * 86400)
+	_check(g.wear.level_of(st) >= 2, "the stable wears (%d)" % g.wear.level_of(st))
+	_check(g.wear.level_of(coop) >= 2, "the coop wears (%d)" % g.wear.level_of(coop))
+	_done(g)

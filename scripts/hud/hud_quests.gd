@@ -93,6 +93,7 @@ func open(to_kind := "daily", key := "") -> void:
 	_fill()
 	UiFx.open_with(self, UiFx.fade_look(self), true)
 	Feedback.moment("tap")
+	_tell_guide()
 
 
 func close() -> void:
@@ -100,6 +101,13 @@ func close() -> void:
 		return
 	Game.modal_open = false
 	UiFx.close(self)
+	_tell_guide()
+
+
+## Maple's card steps aside while the pop-up is up and comes back after (HudGuide._covered), at once.
+func _tell_guide() -> void:
+	if hud.guide != null:
+		hud.guide.refresh.call_deferred()
 
 
 ## The quest's tab: a project goes with the story.
