@@ -7,6 +7,13 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 
 
 
+## Review fixes for #116, 10 Dec
+- Wear: one `_track(uid)` serves `settle` and a change in place, and one `object_changed` handler does both jobs.
+- `UiKit.scroll_parent(node)` (the walk to the nearest ScrollContainer, used by the crafting sheet and tests).
+- The crafting sheet forgets which pick it scrolled to once the sheet is hidden: the same craft picked after a
+  reopen is scrolled to again (test 789). New `TestSuite._until(ready)` replaces fixed frame waits (test 668).
+- Perf checked the same day: the probe met every target; the phones match 7 and 9 Dec. On the mid and low phones
+  the bench never sees a farm "built" (each phase runs to its 90 s limit), so their load time goes unmeasured.
 ## Tester fixes, 10 Dec
 - The Barn's Expand never answered: `can_expand` asked only homes (kind "building"), and the Barn is kind "barn".
   `BuildingSystem.grows_by_size` (homes and storing buildings) now decides, for the verdict and the upgrade alike.

@@ -46,14 +46,16 @@ static func let_drag_through(node: Node) -> void:
 	if not (node is BaseButton or node is Panel or node is PanelContainer):
 		return
 	var c := node as Control
-	if c.mouse_filter != Control.MOUSE_FILTER_STOP:
-		return
-	var up := node.get_parent()
-	while up != null:
-		if up is ScrollContainer:
-			c.mouse_filter = Control.MOUSE_FILTER_PASS
-			return
+	if c.mouse_filter == Control.MOUSE_FILTER_STOP and scroll_parent(node) != null:
+		c.mouse_filter = Control.MOUSE_FILTER_PASS
+
+
+## The nearest ScrollContainer above `node`, or null when nothing above it scrolls.
+static func scroll_parent(node: Node) -> ScrollContainer:
+	var up := node.get_parent() if node != null else null
+	while up != null and not up is ScrollContainer:
 		up = up.get_parent()
+	return up as ScrollContainer
 
 
 ## Gives a plain button its fingertip's reach on a phone (FingerButton): its tap lands on `touch_rect`, not only

@@ -35,8 +35,7 @@ var _spoil_carry := {}    # building uid -> the part of a spoiled thing not yet 
 func _init(owner: GameState) -> void:
 	super(owner)
 	game.objects_changed.connect(settle)
-	game.object_changed.connect(_one_changed)   # (a frame finished or a thing placed is told in place, not above)
-	game.object_changed.connect(_on_object_changed)
+	game.object_changed.connect(_on_object_changed)   # (a frame finished or a thing placed is told in place)
 	game.building_upgraded.connect(func(uid: int, _level: int) -> void: _grew(uid))
 	game.did.connect(_on_did)
 
@@ -167,12 +166,7 @@ func settle() -> void:
 		return
 	if not game.changed_uids.is_empty():   # (the change says what came or went: only those)
 		for uid: int in game.changed_uids:
-			var o := game.object_by_uid(uid)
-			var key := str(uid)
-			if o.is_empty() or not wears(o):
-				worn.erase(key)
-			elif not worn.has(key):
-				worn[key] = _new(key)
+			_track(uid)
 	else:
 		var here := {}
 		for o in game.objects:
@@ -198,10 +192,28 @@ func _settle_vehicles() -> void:
 		worn[key]["out"] = out
 
 
+## One thing changed in place (Game.object_changed): a frame that finished building, or a building placed, starts
+## wearing like new; one that stopped wearing is forgotten; a Garage or vehicle settles the vehicles. Only `settle`
+## heard of the first before, which a change in place never reaches, so from build times (#70, 4 Dec) a finished
+## building never wore (the audit's upkeep 0 to 2% of earnings, 10 Dec).
 func _on_object_changed(uid: int) -> void:
+	if not is_on():
+		return
+	_track(uid)
 	var o := game.object_by_uid(uid)
-	if is_on() and not o.is_empty() and (game.special_of(o) == "garage" or game.kind_of(o) == "vehicle"):
+	if not o.is_empty() and (game.special_of(o) == "garage" or game.kind_of(o) == "vehicle"):
 		_settle_vehicles()
+
+
+## The one rule for a thing that came, went or changed (both `settle` and a change in place use it): one that
+## wears and has no record starts like new, one gone or no longer wearing is forgotten.
+func _track(uid: int) -> void:
+	var o := game.object_by_uid(uid)
+	var key := str(uid)
+	if o.is_empty() or not wears(o):
+		worn.erase(key)
+	elif not worn.has(key):
+		worn[key] = _new(key)
 
 
 ## A record for `key` starting like new now.
@@ -209,21 +221,6 @@ func _new(key: String) -> Dictionary:
 	var out := stands_outside(key.trim_prefix(VEHICLE)) if key.begins_with(VEHICLE) else false
 	var o := {} if key.begins_with(VEHICLE) else game.object_by_uid(int(key))
 	return {"w": 0.0, "t": game.now(), "p": _pace(o) if not o.is_empty() else 1.0, "out": out, "fix": 0, "span": 0}
-
-
-## One thing changed in place (Game.object_changed): a frame that finished building, or a building placed, starts
-## wearing like new; one that stopped wearing is forgotten. Only `settle` heard of them before, which a change
-## in place never reaches, so from build times (#70, 4 Dec) a finished building never wore (the audit's upkeep
-## 0 to 2% of earnings, 10 Dec).
-func _one_changed(uid: int) -> void:
-	if not is_on():
-		return
-	var o := game.object_by_uid(uid)
-	var key := str(uid)
-	if o.is_empty() or not wears(o):
-		worn.erase(key)
-	elif not worn.has(key):
-		worn[key] = _new(key)
 
 
 ## A building grew a size: its wear so far is kept, and it wears faster from here.
