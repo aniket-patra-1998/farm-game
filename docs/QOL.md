@@ -64,3 +64,11 @@ too) and **Sell**, which answers only after `SellCheck.ARM_TIME`, so the tap tha
 Everything else still sells on the quick second tap.
 
 **Not asked.** Land (plots) clears as before. Crafted goods sell at their full worth, so they keep their one tap.
+
+## 4. Pictures on their way (breeding page)
+
+A bred animal's card shows its kind's plain picture until its coat is photographed, which needs its kind's model
+(ItemIcons). When that model's pack is not on the phone yet, the fathers' list says so under its cards: "Getting
+their pictures… 60%" with the Market's thin bar, read once a second from the pack's part file
+(`AssetPacks.share_of`). Opening the page asks for the pack if nothing has, in the background, never a tap; the
+line goes when it has come and the cards turn into their coats by themselves.

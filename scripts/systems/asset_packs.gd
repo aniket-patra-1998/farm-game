@@ -152,6 +152,21 @@ func total() -> int:
 	return _files.size() - _levels.size()
 
 
+## How far the pack bringing `file` has come, 0..1, while it is on its way (0 until its turn; read from its part
+## file as it is written, so any source shows it); -1 when `file` waits on no pack (here, in the app, or brought
+## by none). A page shows it while its pictures stand in (docs/QOL.md).
+func share_of(file: String) -> float:
+	var pack := str(_pack_of.get(file, ""))
+	if pack == "" or not _asked.has(pack):
+		return -1.0
+	var entry: Dictionary = _manifest.get(pack, {})
+	var bytes := int(entry.get("bytes", 0))
+	if not _busy or _asked[0] != pack or bytes <= 0:
+		return 0.0
+	var part := FileAccess.open(kept.path_join(str(entry.get("file", "")) + PART), FileAccess.READ)
+	return clampf(float(part.get_length()) / float(bytes), 0.0, 1.0) if part != null else 0.0
+
+
 ## Whether packs are being fetched now (or waiting to be tried again).
 func downloading() -> bool:
 	return not _asked.is_empty()

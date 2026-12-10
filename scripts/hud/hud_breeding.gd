@@ -45,6 +45,7 @@ const BORN_FROM := 0.4          # a newborn pops in from this size
 const BORN_TIME := 0.55         # over this long
 const BADGE := 0.34             # a coat badge on a picture, of its side
 const PLAIN_COAT := "white"     # not-ui (the coat a plain parent wears: its colour's name, COAT_WHITE)
+const PICTURES_TICK := 1.0     # s between readings of how far the fathers' pictures have come
 const FATHER_KEY := "father:"     # not-ui (GemAsk's key for a father offered for gems, before his id)
 
 var hud: FarmHud
@@ -512,6 +513,58 @@ func _see_through(node: Node) -> void:
 
 
 
+## While cards of `ids` (bred animals) stand in their kind's plain picture because its model's pack isn't on the
+## phone yet (ItemIcons: the coat is photographed when it comes), a quiet line says so with the Market's thin bar,
+## "Getting their pictures… 60%", once a second; it asks for the pack if nothing has, and goes when it has come.
+## Null when every picture can be made now (docs/QOL.md).
+static func pictures_coming(ids: Array[String]) -> Control:
+	var packs := AssetPacks.shared
+	if packs == null:
+		return null
+	var files: Array[String] = []
+	for id in ids:
+		var kind := BreedId.kind_of(id)
+		var file := AssetRegistry.file_of(AssetRegistry.entry(kind), {})
+		if AssetRegistry.away(kind) and not files.has(file):
+			packs.want(file)   # (in the background, as every pack comes: no tap)
+			files.append(file)
+	return pictures_line(files, packs) if not files.is_empty() else null
+
+
+## The line itself, for `files` on their way from `packs`; null when none is.
+static func pictures_line(files: Array[String], packs: AssetPacks) -> Control:
+	var line := VBoxContainer.new()
+	line.name = "PicturesComing"   # not-ui (a node's name)
+	var said := BookPanel.text("", int(UiTheme.design("font_card")), BookPanel.SOFT)
+	var bar := UiKit.thin_bar(0.0, 1.0)
+	line.add_child(said)
+	line.add_child(bar)
+	var show := func() -> bool:   # (false once every picture's pack has come)
+		var share := 1.0
+		var any := false
+		for file in files:
+			var s := packs.share_of(file)
+			if s >= 0.0:
+				any = true
+				share = minf(share, s)
+		if not any:
+			return false
+		said.text = UiTheme.tidy(TranslationServer.translate("PICTURES_COMING") % UiTheme.number(int(share * 100.0)))
+		bar.value = share
+		return true
+	if not show.call():
+		line.free()
+		return null
+	var timer := Timer.new()
+	timer.wait_time = PICTURES_TICK
+	timer.autostart = true
+	timer.timeout.connect(func() -> void:
+		if not show.call():
+			line.queue_free())
+	line.add_child(timer)
+	return line
+
+
 ## The fathers sold for coins (and seasonal ones for gems): open at once when the home has none, else folded under
 ## one line.
 func _fathers_for_sale(card: VBoxContainer, name: String, open_now: bool) -> void:
@@ -549,6 +602,9 @@ func _fathers_for_sale(card: VBoxContainer, name: String, open_now: bool) -> voi
 				hud.refresh_panels(),
 		hud.get_viewport().get_visible_rect().size.x))
 	more.add_child(fathers[0])
+	var coming := pictures_coming(ids)
+	if coming != null:
+		more.add_child(coming)
 	card.add_child(more)
 
 

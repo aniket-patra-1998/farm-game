@@ -54,6 +54,30 @@ func test_11_shelter_fill_collect_upgrade() -> void:
 
 
 
+func test_792_the_barn_expands_to_the_big_barn_when_everything_is_ticked() -> void:
+	var g := _farm()
+	g.xp = g.xp_for_level(20)
+	g.coins = 100000
+	var barn := g.storage.barn()
+	var uid := int(barn["uid"])
+	var held := g.storage.barn_capacity()
+	_check(not g.buildings.can_expand(barn).ok(), "without materials it can't")
+	_check(g.buildings.can_expand(barn).text != "", "and says why (%s)" % g.buildings.can_expand(barn).text)
+	for m in g.land.expansion_needs(barn):
+		g.parts[m] = int(g.land.expansion_needs(barn)[m])
+	_check(g.buildings.can_expand(barn).ok(), "every material and the coins ticked: the Barn can expand (tester, 10 Dec)")
+	var grew: Array[int] = []
+	g.building_upgraded.connect(func(at: int, _level: int) -> void: grew.append(at))
+	_check(g.land.upgrade_building(uid), "Expand answers")
+	_skip(g, 7 * 86400)
+	g.builds.finish_due()
+	_eq(g.level_of(g.object_by_uid(uid)), 2, "grown a size once its build time is up")
+	_eq(g.size_name(g.object_by_uid(uid)), "Big Barn", "the Big Barn")
+	_eq(grew, [uid] as Array[int], "grown as a size, not as a crafting building's star")
+	_check(g.storage.barn_capacity() > held, "and it holds more (%d, was %d)" % [g.storage.barn_capacity(), held])
+	_done(g)
+
+
 func test_12_every_expansion_needs_its_level_gems_skip_only_the_coins() -> void:
 	var g := _farm()
 	g.coins = 100000

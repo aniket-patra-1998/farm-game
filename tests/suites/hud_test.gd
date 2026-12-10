@@ -2285,6 +2285,19 @@ func test_789_a_craft_under_way_stops_from_its_slot_with_a_second_tap() -> void:
 	await _settled(hud)
 	var stop := hud.sheet.find_child("CraftStop", true, false) as Button
 	_check(stop != null and stop.is_visible_in_tree(), "the picked craft shows Stop")
+	var scroll := UiKit.scroll_parent(stop)
+	if scroll != null:
+		_check(scroll.get_global_rect().encloses(stop.get_global_rect().grow(-1.0)),
+			"scrolled into view, not left under the fold (10 Dec)")
+	hud.close_panels()   # ..and again when the sheet is put away and the same craft picked once more
+	await _settled(hud)
+	_eq(hud.crafting.get("_scrolled_to"), [], "the sheet put away forgets what it scrolled to (review, 10 Dec)")
+	var pick := [str(slot["r"]), int(slot["done"])]
+	hud.crafting.set("_picked", pick)
+	hud.open_on(int(o["uid"]), str(slot["r"]))
+	await _settled(hud)
+	_eq(hud.crafting.get("_scrolled_to"), pick, "so the same craft picked after reopening is scrolled to again")
+	stop = hud.sheet.find_child("CraftStop", true, false) as Button
 	stop.pressed.emit()
 	_eq((Game.object_by_uid(int(o["uid"]))["slots"] as Array).size(), before, "a craft that has run a while asks first")
 	_eq(stop.text, UiTheme.tidy(tr("CRAFT_STOP_SURE")), "saying its time is lost")
@@ -2293,6 +2306,36 @@ func test_789_a_craft_under_way_stops_from_its_slot_with_a_second_tap() -> void:
 	_eq((Game.object_by_uid(int(o["uid"]))["slots"] as Array).size(), before - 1, "the second tap stops it")
 	_check(Game.crafting.bushels != had, "and its ingredients are back")
 	hud.close_panels()
+	Game.open_own_farm()
+	main.queue_free()
+	await get_tree().process_frame
+
+
+func test_793_the_quests_pop_up_stays_on_the_screen_and_scrolls_its_rows() -> void:
+	Game.saving_enabled = false
+	Game.reset_game()
+	Game.open_showcase()
+	var main := MAIN_SCENE.instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	var hud: FarmHud = main.get("hud")
+	hud.quests.open("chain")
+	await _settled(hud)
+	var rows := hud.quests.get("_list") as VBoxContainer
+	var key: String = Game.goals.open_keys()[0]
+	for k in 30:   # (more quests than any screen holds, as the tester's Story tab had)
+		rows.add_child(hud.quests.row(key, 400.0))
+	hud.quests.call("_shrink")
+	await _settled(hud)
+	var view := hud.quests.get_viewport_rect().size
+	var box := hud.quests.get("_box") as PanelContainer
+	_check(box.position.y + box.size.y <= view.y + 1.0,
+		"the pop-up ends on the screen (%d of %d)" % [box.position.y + box.size.y, view.y])
+	var scroll := rows.get_parent() as ScrollContainer
+	_check(scroll != null, "its rows are in a scroll area")
+	if scroll != null:
+		_check(scroll.get_v_scroll_bar().max_value > scroll.size.y + 1.0, "and those past its foot scroll there")
+	hud.quests.close()
 	Game.open_own_farm()
 	main.queue_free()
 	await get_tree().process_frame

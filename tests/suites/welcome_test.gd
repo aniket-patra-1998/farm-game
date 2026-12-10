@@ -256,6 +256,11 @@ func test_668_the_guided_start_runs_a_step_at_a_time_with_real_taps() -> void:
 	var hud: FarmHud = main.get("hud")
 	_check(HudGuide.guiding(), "a new farm starts guided")
 	_check(hud.guide.strip.is_visible_in_tree(), "its strip shows")
+	hud.quests.open("chain")
+	_check(await _until(func() -> bool: return not hud.guide.strip.is_visible_in_tree()),
+		"Maple steps aside for the Quests pop-up (she hid its rows, 10 Dec)")
+	hud.quests.close()
+	_check(await _until(func() -> bool: return hud.guide.strip.is_visible_in_tree()), "and comes back when it closes")
 	var steps := (Game.goals.chain_of(HudGuide.CHAIN)["steps"] as Array).size()
 	_eq(str(hud.guide._count.text), "1 / %d" % steps, "at the first step")
 	_eq(HudGoals.faces(), [HudGuide.KEY] as Array[String], "only the guided goal's face shows")
