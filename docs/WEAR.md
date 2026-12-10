@@ -62,6 +62,10 @@ Switch: `Release.on("wear")`. Numbers: Balance `wear.*`, `upgrade.*`, `fixed.xp`
 vehicles' rust pace from the moment each was last settled, not level by level: close enough at these paces.)
 
 ## What the bot shows (60 days, every style, two seeds: the Economy audit)
+10 Dec: from build times (#70, 4 Dec) to 10 Dec nothing finished from a frame, bought on a timer or grown wore at all:
+those come in place (Game.object_changed), which wear never heard; only `settle` (objects_changed) took a building
+on. The audit read upkeep 0 to 2% for days. `WearSystem._one_changed` takes them on now: upkeep is back to 12 to
+19% of a grown farm's earnings in every style (test 794).
 The first readings (repairs under 1% of earnings, coins idle on 75 to 87% of days) were the bot's, not the
 game's: it skipped every building, filled its farm with plots, never finished a frame nor bought a star, and
 each run started on the day it ran (seasons and weather follow the calendar: one seed read 31% upkeep one day,

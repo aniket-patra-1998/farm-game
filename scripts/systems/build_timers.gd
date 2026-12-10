@@ -139,7 +139,7 @@ func _finish(o: Dictionary) -> void:
 	if upgrading(o):
 		var to := int(o["upgrade"]["to"])
 		o.erase("upgrade")
-		if game.is_home(o):
+		if game.buildings.grows_by_size(o):   # (a home or the Barn grows a size; a crafting building a star)
 			game.land.finish_upgrade(uid, to)
 		else:
 			game.crafting.finish_star(uid, to)
