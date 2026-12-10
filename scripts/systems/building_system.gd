@@ -192,7 +192,7 @@ func deal_id() -> String:
 
 ## Can building `b` grow to its next size now?
 func can_expand(b: Dictionary) -> Verdict:
-	if b.is_empty() or not game.is_home(b):
+	if not grows_by_size(b):
 		return Verdict.new(Why.UNKNOWN)
 	if game.under_construction(b):
 		return Verdict.new(Why.FRAME, tr("FINISH_IT_FIRST"))
@@ -214,6 +214,12 @@ func can_expand(b: Dictionary) -> Verdict:
 	if game.builds.busy():
 		return Verdict.new(Why.BUILDER_BUSY, tr("BUILDER_BUSY"), tr("BUILDER_BUSY_SHORT"))
 	return yes()
+
+
+## Whether `b` grows a size at a time with materials: a home, or a storing building such as the Barn (its Big Barn;
+## the Barn was left out when only homes were asked, so its Expand never answered, tester 10 Dec).
+func grows_by_size(b: Dictionary) -> bool:
+	return not b.is_empty() and (game.is_home(b) or game.building_type(str(b["id"])) == "storing")
 
 
 ## What a building's next size or star asks for beyond its price (its size record's `requires`: a level,

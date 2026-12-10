@@ -2290,3 +2290,33 @@ func test_789_a_craft_under_way_stops_from_its_slot_with_a_second_tap() -> void:
 	Game.open_own_farm()
 	main.queue_free()
 	await get_tree().process_frame
+
+
+func test_793_the_quests_pop_up_stays_on_the_screen_and_scrolls_its_rows() -> void:
+	Game.saving_enabled = false
+	Game.reset_game()
+	Game.open_showcase()
+	var main := MAIN_SCENE.instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	var hud: FarmHud = main.get("hud")
+	hud.quests.open("chain")
+	await _settled(hud)
+	var rows := hud.quests.get("_list") as VBoxContainer
+	var key: String = Game.goals.open_keys()[0]
+	for k in 30:   # (more quests than any screen holds, as the tester's Story tab had)
+		rows.add_child(hud.quests.row(key, 400.0))
+	hud.quests.call("_shrink")
+	await _settled(hud)
+	var view := hud.quests.get_viewport_rect().size
+	var box := hud.quests.get("_box") as PanelContainer
+	_check(box.position.y + box.size.y <= view.y + 1.0,
+		"the pop-up ends on the screen (%d of %d)" % [box.position.y + box.size.y, view.y])
+	var scroll := rows.get_parent() as ScrollContainer
+	_check(scroll != null, "its rows are in a scroll area")
+	if scroll != null:
+		_check(scroll.get_v_scroll_bar().max_value > scroll.size.y + 1.0, "and those past its foot scroll there")
+	hud.quests.close()
+	Game.open_own_farm()
+	main.queue_free()
+	await get_tree().process_frame

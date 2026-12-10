@@ -146,7 +146,7 @@ func can_expand(b: Dictionary) -> bool:
 ## upgrade time (BuildTimers).
 func upgrade_building(uid: int) -> bool:
 	var b := game.object_by_uid(uid)
-	if b.is_empty() or not game.is_home(b) or not can_expand(b):
+	if not game.buildings.grows_by_size(b) or not can_expand(b):
 		return false
 	var need := expansion_needs(b)
 	if not game.spend(expansion_coins(b)):
