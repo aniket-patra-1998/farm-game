@@ -6,6 +6,12 @@ numbers, what is not done. When this file passes about 300 lines, move its oldes
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
 
+
+## Tester fixes, 10 Dec
+- The Barn's Expand never answered: `can_expand` asked only homes (kind "building"), and the Barn is kind "barn".
+  `BuildingSystem.grows_by_size` (homes and storing buildings) now decides, for the verdict and the upgrade alike.
+- The Quests pop-up's rows sit in a scroll area sized to the room below the doors (the Story tab ran off screen).
+- Tests 792 (the Barn grows to the Big Barn) and 793 (the pop-up ends on screen and scrolls).
 ## Songbirds (#106) taken back out (9 Dec)
 - The owner's phone closed seconds after opening from #106 on (test builds 1-4 bisected it: #3 opens, #4 closes);
   fresh installs and Firebase phones ran fine, so it needs a phone with earlier versions' packs and save. #106 is

@@ -17,6 +17,7 @@ var lit := ""               # the quest to light (the one asked for)
 var _catch: Control
 var _box: PanelContainer
 var _list: VBoxContainer
+var _scroll: ScrollContainer   # the rows, scrolling when they are taller than the room below the doors
 var _tabs: HBoxContainer
 var _foot: Label
 
@@ -57,9 +58,13 @@ func _init(owner: FarmHud) -> void:
 	head.add_child(shut)
 	col.add_child(head)
 	SkyBand.under(_box, head)
+	_scroll = ScrollContainer.new()   # (as a book page's: the Story tab's quests ran off the screen, tester 10 Dec)
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	col.add_child(_scroll)
 	_list = VBoxContainer.new()
+	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list.add_theme_constant_override("separation", int(UiTheme.size("hud_gap") * 0.5))
-	col.add_child(_list)
+	_scroll.add_child(_list)
 	_foot = BookPanel.text("", UiTheme.CAPTION, BookPanel.SOFT)
 	_foot.autowrap_mode = TextServer.AUTOWRAP_OFF   # (one line: a wrapping line with no width yet stood a letter a line)
 	col.add_child(_foot)
@@ -145,9 +150,19 @@ func _fill() -> void:
 
 
 ## As tall as its rows (a container keeps the size it once had: set it again once laid out).
+## Fits the pop-up to its rows, no taller than the room from the doors' top to the screen's foot: past that the rows
+## scroll (and a lit quest is scrolled to).
 func _shrink() -> void:
+	_scroll.custom_minimum_size.y = 0.0
+	var rest := _box.get_combined_minimum_size().y   # (the pop-up without its rows: head, foot, margins)
+	var room := get_viewport_rect().size.y - _box.position.y - UiTheme.size("row_gap") - rest
+	_scroll.custom_minimum_size.y = clampf(_list.get_combined_minimum_size().y, 0.0,
+		maxf(room, UiTheme.size("panel_button_height")))
 	_box.size = Vector2(_box.custom_minimum_size.x, 0)
 	_box.size = _box.get_combined_minimum_size()
+	var shown := _list.find_child("Quest_" + lit.replace(":", "_"), false, false) as Control   # not-ui (a node's name)
+	if lit != "" and shown != null:
+		_scroll.ensure_control_visible.call_deferred(shown)
 
 
 ## One quest in one row: picture, what to do (the first task not done, and how many more), a thin bar and count,
