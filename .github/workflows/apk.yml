@@ -82,6 +82,24 @@ jobs:
           EOT
           cp ~/.config/godot/editor_settings-4.tres ~/.config/godot/editor_settings-4.7.tres
 
+      - name: Licensed models, from a private repository (docs/ASSETS.md)
+        env:
+          LICENSED_ART_TOKEN: ${{ secrets.LICENSED_ART_TOKEN }}
+          LICENSED_ART_REPO: ${{ vars.LICENSED_ART_REPO || 'aniket-patra-1998/farm-game-licensed' }}
+        run: |
+          # Bought models may be shipped in the game but never published as files, and this repository is public:
+          # they are fetched here, before the import, from a private one. Without the secret (a fork, a pull request
+          # from outside) the build goes on and the statue's plinth stands empty; the Play bundle is refused below.
+          if [ -z "$LICENSED_ART_TOKEN" ]; then
+            echo "::warning::No LICENSED_ART_TOKEN: licensed models are left out of this build (an empty plinth)"
+            exit 0
+          fi
+          git clone --depth 1 "https://x-access-token:${LICENSED_ART_TOKEN}@github.com/${LICENSED_ART_REPO}.git" licensed-art
+          mkdir -p art/licensed
+          cp licensed-art/*.obj art/licensed/
+          rm -rf licensed-art
+          ls -la art/licensed
+
       - name: Import project
         run: |
           set +e
@@ -241,6 +259,16 @@ jobs:
           { echo "Play bundle: $(stat -c %s build/farm-game.aab) bytes; a phone downloads (bytes, by engine):";
             java -jar bundletool.jar get-size total --apks=build/farm-game.apks --dimensions=ABI; } \
             | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Refuse a Play Store bundle without its licensed models
+        env:
+          UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+        run: |
+          # (only where the bundle is signed for Play: a build players get must show the Lion Statue, not its plinth)
+          if [ -n "$UPLOAD_KEYSTORE_BASE64" ] && [ ! -f art/licensed/lion_statue.obj ]; then
+            echo "::error::art/licensed/lion_statue.obj is missing: set the secret LICENSED_ART_TOKEN (docs/ASSETS.md)"
+            exit 1
+          fi
 
       - name: Sign the Play Store bundle with the upload key (the file to upload to Play)
         env:
