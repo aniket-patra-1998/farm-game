@@ -319,3 +319,33 @@ func test_769_a_bred_animal_s_picture_wears_its_coat() -> void:
 			"the bred one wears its coat")
 		coated.free()
 		plain.free()
+
+
+func test_790_a_bred_animal_s_card_shows_its_animal_before_its_photo() -> void:
+	var g := Game
+	var was := g.xp
+	g.xp = g.xp_for_level(60)
+	var seen := 0
+	for name: String in g.breeding.lines():
+		for offer: Dictionary in g.breeding.father_offers(name):
+			var id := str(offer["id"])
+			var kind := BreedId.kind_of(id)
+			var kept: Variant = ItemIcons._textures.get(kind)
+			var plain := Image.create(ItemIcons.side(), ItemIcons.side(), false, Image.FORMAT_RGBA8)
+			plain.fill(Color.RED)   # (its kind's picture, made: on a phone, the one the game ships)
+			ItemIcons._textures[kind] = ImageTexture.create_from_image(plain)
+			ItemIcons._waiting.erase(kind)
+			ItemIcons._textures.erase(id)   # (as on a phone that has not photographed it yet)
+			ItemIcons._waiting.erase(id)
+			var shown := ItemIcons.of(id).get_image()
+			_check(shown.get_pixel(ItemIcons.side() / 2, ItemIcons.side() / 2).is_equal_approx(Color.RED),
+				"%s: the father %s shows his animal while his coat's photo waits" % [name, id])
+			ItemIcons._textures.erase(id)
+			ItemIcons._waiting.erase(id)
+			if kept == null:
+				ItemIcons._textures.erase(kind)
+			else:
+				ItemIcons._textures[kind] = kept
+			seen += 1
+	_check(seen > 0, "fathers are for sale")
+	g.xp = was
