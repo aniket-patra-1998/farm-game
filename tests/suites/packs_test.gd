@@ -617,7 +617,8 @@ func test_791_a_page_shows_how_far_its_pictures_have_come_and_lets_go_when_they_
 	var part := FileAccess.open(kept.path_join("ghost-1.pck" + AssetPacks.PART), FileAccess.WRITE)
 	part.store_buffer(_bytes(600))
 	part.close()
-	_check(is_equal_approx(packs.share_of(GHOST), 0.6), "coming: as far as its part file has got (%s)" % packs.share_of(GHOST))
+	_check(is_equal_approx(packs.share_of(GHOST), 0.6),
+		"coming: as far as its part file has got (%s)" % packs.share_of(GHOST))
 	var line := HudBreeding.pictures_line(files, packs)
 	_check(line != null, "the page's line is there while it comes")
 	add_child(line)
