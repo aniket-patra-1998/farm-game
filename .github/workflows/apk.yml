@@ -84,17 +84,24 @@ jobs:
 
       - name: Licensed models, from a private repository (docs/ASSETS.md)
         env:
-          LICENSED_ART_TOKEN: ${{ secrets.LICENSED_ART_TOKEN }}
+          LICENSED_ART_KEY: ${{ secrets.LICENSED_ART_KEY }}
           LICENSED_ART_REPO: ${{ vars.LICENSED_ART_REPO || 'aniket-patra-1998/farm-game-licensed' }}
         run: |
           # Bought models may be shipped in the game but never published as files, and this repository is public:
-          # they are fetched here, before the import, from a private one. Without the secret (a fork, a pull request
-          # from outside) the build goes on and the statue's plinth stands empty; the Play bundle is refused below.
-          if [ -z "$LICENSED_ART_TOKEN" ]; then
-            echo "::warning::No LICENSED_ART_TOKEN: licensed models are left out of this build (an empty plinth)"
+          # they are fetched here, before the import, from a private one, with that repository's read-only deploy
+          # key. Without the secret (a fork, a pull request from outside) the build goes on and the statue's plinth
+          # stands empty; the Play bundle is refused below.
+          if [ -z "$LICENSED_ART_KEY" ]; then
+            echo "::warning::No LICENSED_ART_KEY: licensed models are left out of this build (an empty plinth)"
             exit 0
           fi
-          git clone --depth 1 "https://x-access-token:${LICENSED_ART_TOKEN}@github.com/${LICENSED_ART_REPO}.git" licensed-art
+          mkdir -p ~/.ssh
+          printf '%s\n' "$LICENSED_ART_KEY" > ~/.ssh/licensed_art
+          chmod 600 ~/.ssh/licensed_art
+          ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
+          GIT_SSH_COMMAND="ssh -i ~/.ssh/licensed_art -o IdentitiesOnly=yes" \
+            git clone --depth 1 "git@github.com:${LICENSED_ART_REPO}.git" licensed-art
+          rm -f ~/.ssh/licensed_art
           mkdir -p art/licensed
           cp licensed-art/*.obj art/licensed/
           rm -rf licensed-art
@@ -266,7 +273,7 @@ jobs:
         run: |
           # (only where the bundle is signed for Play: a build players get must show the Lion Statue, not its plinth)
           if [ -n "$UPLOAD_KEYSTORE_BASE64" ] && [ ! -f art/licensed/lion_statue.obj ]; then
-            echo "::error::art/licensed/lion_statue.obj is missing: set the secret LICENSED_ART_TOKEN (docs/ASSETS.md)"
+            echo "::error::art/licensed/lion_statue.obj is missing: set the secret LICENSED_ART_KEY (docs/ASSETS.md)"
             exit 1
           fi
 
