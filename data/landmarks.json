@@ -9,8 +9,9 @@
  "landmarks": {
   "stone_castle": {
    "signature": "royal_banners",
-   "sale": {"royal_horse": 3},
-   "_sale": "things of its theme set the Market sells only once the landmark stands at that stage (the Royal Horse: gems, from the corner towers). A stage's unlock that is not listed here is never sold: it is earned by building.",
+   "sale": {"royal_horse": 3, "royal_banner_post": 1, "royal_lamp_post": 3, "royal_topiary": 3, "castle_wall": 3, "castle_wall_tower": 3,
+    "royal_carriage": 0, "golden_fountain": 0, "royal_arch": 0},
+   "_sale": "things of its theme set the Market sells only once the landmark stands at that stage (the Royal Horse: gems, from the corner towers; the Banner Post is the keep's gift and sold after it; the royal decorations from the corner towers; the three gems-only pieces from the site). A stage's unlock that is not listed here is never sold: it is earned by building.",
    "stages": [
     {"name": "LANDMARK_CASTLE_0", "harvest": [300, 5]},
     {"name": "LANDMARK_CASTLE_1", "needs": 8, "seconds": 3600, "harvest": [800, 10], "unlocks": ["royal_banner_post"]},

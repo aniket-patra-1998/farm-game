@@ -892,6 +892,23 @@
       ]
     },
     {
+      "id": "royal",
+      "name": "Royal",
+      "doc": "The castle's theme set (data/landmarks.json says how each is come by: a stage's gift, sold from a stage, or for gems). RoyalDecor draws them.",
+      "variants": [
+        {"id": "royal_banner_post", "name": "Royal Banner Post", "unlock_level": 30, "cost": 2500, "shape": "pillar", "color": "#98182e", "accent": "#d8c598"},
+        {"id": "royal_lamp_post", "light": {"pools": [[0, 0, 1.7]]}, "name": "Royal Lamp Post", "unlock_level": 30, "cost": 6000, "shape": "lamp", "color": "#2c2f36", "accent": "#ffd36a"},
+        {"id": "royal_topiary", "name": "Royal Topiary", "unlock_level": 30, "cost": 9000, "shape": "topiary", "color": "#3c8a2e", "accent": "#d8c598"},
+        {"id": "castle_wall", "name": "Castle Wall", "unlock_level": 30, "cost": 4000, "shape": "pillar", "color": "#d8c598", "accent": "#98182e"},
+        {"id": "castle_wall_tower", "name": "Castle Wall Tower", "unlock_level": 30, "cost": 4000, "shape": "pillar", "color": "#d8c598", "accent": "#b4452f"},
+        {"id": "royal_throne", "name": "Royal Throne", "unlock_level": 30, "cost": 25000, "shape": "bench", "color": "#98182e", "accent": "#d8c598",
+         "note": "royal orders bring it (data/landmarks.json); never sold"},
+        {"id": "royal_carriage", "landmark": true, "name": "Royal Carriage", "unlock_level": 30, "gem_cost": 60, "shape": "bench", "color": "#98182e", "accent": "#d8c598", "w": 2, "h": 1},
+        {"id": "golden_fountain", "landmark": true, "light": {"pools": [[0, 0, 2.0]]}, "name": "Golden Fountain", "unlock_level": 30, "gem_cost": 45, "shape": "fountain", "color": "#d8c598", "accent": "#5fa8d3", "w": 2, "h": 2, "art_fill": 0.95},
+        {"id": "royal_arch", "landmark": true, "name": "Royal Arch", "unlock_level": 30, "gem_cost": 30, "shape": "arch", "color": "#d8c598", "accent": "#3c8a2e", "w": 1, "h": 3}
+      ]
+    },
+    {
       "id": "prestige",
       "name": "Prestige",
       "doc": "Big showpieces to save coins for (owner, 27 Nov): no power, only pride. Their shape is the old 2D stand-in only; PrestigeModel draws them.",

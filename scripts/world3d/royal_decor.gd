@@ -3,12 +3,12 @@ extends RefCounted
 ## The castle's decorations (claude/castle-project-design.md, "Royal decorations"), third concept (9 Dec): the game's
 ## own decorations where one fits (lamp post, stone arch, clipped trees), and a wall, tower, throne, coach and
 ## fountain in the castle's coursed honey stone, with crimson cloth, a thin line of gold and a small crown.
-## PARKED: a sheet for the owner's pick; not in the catalog, not drawn by the game.
+## The owner's pick, 9 Dec. In the catalog's Royal family; DecorModel draws them through `build`.
 ## `c` is the middle of a piece's foot; a piece is built in its tile (the fountain 2x2, the arch 1x3, the carriage
 ## 2x1), as DecorModel's are.
 
-const IDS := ["royal_banner_post", "royal_lamp_post", "topiary_crown", "castle_wall", "castle_wall_tower",   # not-ui
-	"throne_bench", "royal_carriage", "golden_fountain", "royal_arch"]   # not-ui
+const IDS := ["royal_banner_post", "royal_lamp_post", "royal_topiary", "castle_wall", "castle_wall_tower",   # not-ui
+	"royal_throne", "royal_carriage", "golden_fountain", "royal_arch"]   # not-ui
 const STONE := Color("#d8c598")        # the castle's honey stone, as pale as the game's garden stone
 const CLOTH := Color("#98182e")        # the royal outfit's crimson
 const GOLD := DecorModel.PLINTH_GOLD   # the statues' gold band
@@ -25,30 +25,18 @@ const STONE_TONES := [0.0, 0.06, 0.12, 0.18]   # how much darker a stone may be 
 const COURSE := 0.095                  # a course of stones, tall
 const JOINT := 0.006                   # half the gap between two stones
 const JOINT_DEEP := 0.014              # how far back the joints sit from the stones' faces
-const WALL_TALL := 0.5                 # a wall section, to its walk
+const WALL_TALL := 0.72                # a wall section, to its walk (drawn at its tile's size, so a run joins)
 const LAMP_TOP := 0.9                  # over the lamp post's lantern roof
-# The game's piece each is sized as (ScaleGuide.decor_scale: decorations are drawn chunkier than their tile).
-const SIZED_AS := {"royal_banner_post": "stone_pillar", "royal_lamp_post": "lamp_post", "topiary_crown": "ball_topiary",
-	"castle_wall": "stone_pillar", "castle_wall_tower": "stone_pillar", "throne_bench": "white_bench",
-	"royal_carriage": "white_bench", "golden_fountain": "fountain", "royal_arch": "stone_arch"}   # not-ui
-const SIZES := {"golden_fountain": Vector2i(2, 2), "royal_arch": Vector2i(1, 3), "royal_carriage": Vector2i(2, 1)}
-
-
-## The tiles piece `id` stands on.
-static func footprint(id: String) -> Vector2i:
-	return SIZES.get(id, Vector2i(1, 1))
-
-
-static func build(id: String, root: Node3D) -> void:
-	var fp := footprint(id)
+## Builds piece `id` on `root`, whose origin is the back corner of its tiles `fp` (DecorModel sizes and bakes it).
+static func build(id: String, root: Node3D, fp: Vector2i) -> void:
 	var c := Vector3(fp.x / 2.0, 0, fp.y / 2.0)
 	match id:
 		"royal_banner_post": _banner_post(root, c, id)
 		"royal_lamp_post": _lamp(root, c)
-		"topiary_crown": _topiary(root, c, id)
+		"royal_topiary": _topiary(root, c, id)
 		"castle_wall": _wall(root, c, id)
 		"castle_wall_tower": _tower(root, c)
-		"throne_bench": _throne(root, c, id)
+		"royal_throne": _throne(root, c, id)
 		"royal_carriage": _carriage(root, c)
 		"golden_fountain": _fountain(root, fp, c)
 		"royal_arch": _arch(root, c, id)
@@ -245,7 +233,7 @@ static func _tower(root: Node3D, c: Vector3) -> void:
 static func _throne(root: Node3D, c: Vector3, _id: String) -> void:
 	var ivory := ModelKit.paint(THRONE)
 	var cloth := ModelKit.paint(CLOTH)
-	var rng := _rng("throne_bench")   # not-ui
+	var rng := _rng("royal_throne")   # not-ui
 	_paving(root, c + Vector3(-0.44, 0, -0.44), c + Vector3(0.44, 0.07, 0.44), rng, 0.22)
 	_paving(root, c + Vector3(-0.36, 0.07, -0.34), c + Vector3(0.24, 0.14, 0.34), rng)
 	ModelKit.box(root, c + Vector3(0.0, 0.14, -0.12), c + Vector3(0.245, 0.15, 0.12), cloth)

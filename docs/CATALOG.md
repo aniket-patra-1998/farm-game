@@ -13,13 +13,13 @@ Every item in the game, generated from `data/catalog/` by `tools/make_catalog.py
 | Animals | 15 | 153 | 0 |
 | Buildings | 6 | 21 | 6 |
 | Vehicles | 4 | 4 | 0 |
-| Decorations | 10 | 82 | 0 |
+| Decorations | 11 | 91 | 0 |
 | recipes | 4 | 55 | 37 |
 | young | 3 | 5 | 0 |
 | blooms | 6 | 12 | 0 |
 | Ingredients | 3 | 22 | 0 |
 | Collectibles | 22 sets | 110 | 0 |
-| **All** | **117** | **761** | **43** |
+| **All** | **118** | **770** | **43** |
 
 ## Adding an item
 
@@ -1428,6 +1428,22 @@ Given, never bought.
 |---|---|---|---|---|---|---|
 | ✅ | Mastery Sign | `mastery_sign` | never sold | free | 1x1 | mastery |
 | ✅ | Perfect Bunch (Found while harvesting flowers (FarmVille's Perfect Bunches); lasts 14 days once placed) | `perfect_bunch` | never sold | free | 1x1 | flowerbed |
+
+### Royal
+
+The castle's theme set (data/landmarks.json says how each is come by: a stage's gift, sold from a stage, or for gems). RoyalDecor draws them.
+
+| | Item | id | Unlock | Cost | Size | Shape |
+|---|---|---|---|---|---|---|
+| ✅ | Royal Banner Post | `royal_banner_post` | 30 | 2,500 | 1x1 | pillar |
+| ✅ | Royal Lamp Post | `royal_lamp_post` | 30 | 6,000 | 1x1 | lamp |
+| ✅ | Royal Topiary | `royal_topiary` | 30 | 9,000 | 1x1 | topiary |
+| ✅ | Castle Wall | `castle_wall` | 30 | 4,000 | 1x1 | pillar |
+| ✅ | Castle Wall Tower | `castle_wall_tower` | 30 | 4,000 | 1x1 | pillar |
+| ✅ | Royal Throne (royal orders bring it (data/landmarks.json); never sold) | `royal_throne` | 30 | 25,000 | 1x1 | bench |
+| ✅ | Royal Carriage | `royal_carriage` | 30 | 60 gems | 2x1 | bench |
+| ✅ | Golden Fountain | `golden_fountain` | 30 | 45 gems | 2x2 | fountain |
+| ✅ | Royal Arch | `royal_arch` | 30 | 30 gems | 1x3 | arch |
 
 ### Prestige
 

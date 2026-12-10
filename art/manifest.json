@@ -14883,6 +14883,114 @@
    "subject": "a perfect bunch of fresh-cut garden flowers tied with a ribbon, standing in a little wicker basket"
   },
   {
+   "id": "royal_banner_post",
+   "item": "royal_banner_post",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/royal_banner_post.png"
+   ],
+   "subject": "a royal banner post, a farm decoration"
+  },
+  {
+   "id": "royal_lamp_post",
+   "item": "royal_lamp_post",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/royal_lamp_post.png"
+   ],
+   "subject": "a royal lamp post, a farm decoration"
+  },
+  {
+   "id": "royal_topiary",
+   "item": "royal_topiary",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/royal_topiary.png"
+   ],
+   "subject": "a royal topiary, a farm decoration"
+  },
+  {
+   "id": "castle_wall",
+   "item": "castle_wall",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/castle_wall.png"
+   ],
+   "subject": "a castle wall, a farm decoration"
+  },
+  {
+   "id": "castle_wall_tower",
+   "item": "castle_wall_tower",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/castle_wall_tower.png"
+   ],
+   "subject": "a castle wall tower, a farm decoration"
+  },
+  {
+   "id": "royal_throne",
+   "item": "royal_throne",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/royal_throne.png"
+   ],
+   "subject": "a royal throne, a farm decoration"
+  },
+  {
+   "id": "royal_carriage",
+   "item": "royal_carriage",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 2,
+   "fill": 0.7,
+   "refs": [
+    "refs/royal_carriage.png"
+   ],
+   "subject": "a royal carriage, a farm decoration"
+  },
+  {
+   "id": "golden_fountain",
+   "item": "golden_fountain",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 2,
+   "fill": 0.95,
+   "refs": [
+    "refs/golden_fountain.png"
+   ],
+   "subject": "a golden fountain, a farm decoration"
+  },
+  {
+   "id": "royal_arch",
+   "item": "royal_arch",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/royal_arch.png"
+   ],
+   "subject": "a royal arch, a farm decoration"
+  },
+  {
    "id": "hot_air_balloon",
    "item": "hot_air_balloon",
    "class": "Decoration",
