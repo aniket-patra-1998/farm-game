@@ -7,6 +7,24 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 
 
 
+## Buildings from shared parts, 11 Dec (branch building-depth)
+- The owner's finding: the same part was drawn in several places at different sizes (a yard's fence 0.26 tall,
+  the laid fence 0.36; hay bales drawn three ways), which cost the farm its charm. Now `FarmParts`
+  (scripts/world3d/farm_parts.gd) holds the fence's post and arm, which `LinkModels` draws its fences through and
+  every yard uses (`fence_run`), and `FarmParts.decor` stands the placed decoration itself in a yard: the hay
+  bale and the lamp post. The rule is in CLAUDE.md; test 802 holds it.
+- The shared look (data/building_models.json `look`): a walk-in building's walls are at least `walls_least` and
+  its gable or gambrel no steeper than `pitch_most` (hutches and A-frames, under `walls_small`, are left); a
+  pale-walled building with no `trim` of its own takes its roof's colour for its frame (it read as a blank box).
+- The cow shed is rebuilt at larger proportions (the owner's pick: "this is what I want"); the bakery has timber
+  trim, shutters, a lower roof and an awning on posts; a wing has corner boards and a frieze; a door's worn patch
+  is a stone step and laid stones (`BuildingDress.ground`); earth is banked at a footing and the lawn shows bare
+  soil under a building (`ground3d.gdshaderinc` `soil`: not yet seen to show on the baked farm lawn).
+- Still drawn by buildings themselves, to move into `FarmParts` next: barrels, benches, troughs, crates, flower
+  boxes, signs, doors and windows (three window builders: body, wing, tower). The other buildings' own numbers
+  (plot share, level steps, towers) are not yet gone through one by one. The placed hay bale (0.6 tall) and lamp
+  post (1.4 tall) are large in a 2x2 yard: the owner has seen them on the cow shed and kept the sizes.
+
 ## Breeding cards wear their coats, 11 Dec (PR #124, replaces #121)
 - Each card's sticker is repainted in its coat where it draws its kind's own body colour (`sticker` per line in
   data/breeding.json; shaders/coat_sticker.gdshader); a patterned coat has patches of its mark's colour. Seen on all

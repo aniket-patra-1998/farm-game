@@ -726,3 +726,27 @@ func test_741_build_and_upgrade_times() -> void:
 	_check(g.gems <= had - gems + 50, "the gems spent")
 	BuildTimers.take_time = false
 	_done(g)
+
+
+func test_802_buildings_are_built_from_the_farms_shared_parts() -> void:
+	# One fence, one hay bale, one lamp post on the whole farm (FarmParts): a building's yard holds the very
+	# ones you can lay and place, drawn by the same code, so none can drift from the other.
+	var building := FileAccess.get_file_as_string("res://scripts/world3d/building_model.gd")
+	var links := FileAccess.get_file_as_string("res://scripts/world3d/link_models.gd")
+	_check(building.contains("FarmParts.fence_run(") and not building.contains("func _fence("),
+		"a yard's fence is the laid fence, not one of the building's own")
+	_check(links.contains("FarmParts.fence_post(") and links.contains("FarmParts.fence_arm("),
+		"the laid fence is drawn through the shared parts")
+	for part: String in ["hay_bale", "lamp_post"]:
+		_check(building.contains("FarmParts.decor(root, \"%s\"" % part), "a yard's %s is the placed one" % part)
+	var fp := Game.footprint("cow_shed")
+	var shed := BuildingModel.build(Game.item_data("cow_shed"), fp, 1, false)
+	var tallest := 0.0
+	for mi: MeshInstance3D in shed.find_children("*", "MeshInstance3D", true, false):
+		var box := mi.get_aabb()
+		if mi.mesh is BoxMesh and is_equal_approx(box.size.x, FarmParts.POST_HALF * 2.0) \
+				and is_equal_approx(box.size.z, FarmParts.POST_HALF * 2.0):
+			tallest = maxf(tallest, box.size.y)
+	_check(is_equal_approx(tallest, FarmParts.GATE_POST_TALL), "its yard's posts are the laid fence's (%.2f)" % tallest)
+	shed.free()
+
