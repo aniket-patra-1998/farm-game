@@ -11,7 +11,9 @@ uniform float roughness = 0.9;
 uniform float specular = 0.15;
 uniform float ground_ao = 0.32;   // how dark it gets where it nears the ground (as every painted part)
 uniform float ao_reach = 0.22;
-uniform float depth = 0.6;        // its painted tones, in the light's own scale (as crown3d's)
+uniform float curve = 1.6;        // the painted tones are screen colours: this brings them to the light's own scale..
+uniform float depth = 0.6;        // ..this much of that is its colour in full sun (as crown3d's)..
+uniform float fresh = 1.6;        // ..and the whole frond is brighter than its paint by this
 uniform float flat_light = 0.7;   // how far its light is evened out (1: every leaf lit as if facing up)
 uniform float sway = 0.0;         // how far its tree bends, by height above its foot; 0: still
 uniform float bob = 0.9;          // how far a frond's tip bobs, of the tree's bend a unit up
@@ -49,7 +51,7 @@ void vertex() {
 
 void fragment() {
 	float ao = mix(1.0 - ground_ao, 1.0, smoothstep(0.0, ao_reach, height));
-	ALBEDO = finish_lean(albedo * pow(max(tint, vec3(0.0)), vec3(1.6)) * depth * 1.6, its_own) * ao;
+	ALBEDO = finish_lean(albedo * pow(max(tint, vec3(0.0)), vec3(curve)) * depth * fresh, its_own) * ao;
 	ROUGHNESS = roughness;
 	SPECULAR = specular;
 	if (!FRONT_FACING) {

@@ -45,6 +45,9 @@ const HEDGE_ARCH_CLUMPS := 14    # clumps of leaves round each face of its ring,
 const SMALL_CLUMP := 0.16        # a clump of a potted plant's leaves, across..
 const IVY_CLUMP := 0.1           # ..and of ivy's
 const TOPIARY_CLUMP := 0.15      # a clump of a clipped bush's leaves, across
+const TOPIARY_CLUMPS := 190.0    # ..and how many over one of its balls, for each unit of the ball's radius
+const IVY_UP := Vector2(0.03, 0.3)   # how high up a planter its ivy's clumps sit (the top: fully lit)
+const POT_LEAF_RING := Vector2(0.03, 0.12)   # how far out a potted plant's clumps sit (the rim: least lit)
 const HEDGE_ARCH_TUFTS := 9      # ..with this many tufts round each face of its ring
 const HEDGE_ARCH_CLIP := 0.045   # ..whose outer edges are clipped off this far
 const ARCH_SWEEP := 24           # steps round a smooth arch's half circle
@@ -487,9 +490,9 @@ static func _urn(root: Node3D, c: Vector3, col: Color, bloom: Color, id: String)
 	var leaves := LeafClumps.begin()   # (its plant: soft clumps of leaves, as a tree's)
 	for k in 9:
 		var a := TAU * k / 9.0 + rng.randf() * 0.4
-		var r := 0.03 + 0.09 * (k % 3) / 2.0
+		var r := lerpf(POT_LEAF_RING.x, POT_LEAF_RING.y, (k % 3) / 2.0)
 		LeafClumps.add(leaves, c + Vector3(cos(a) * r, 0.46, sin(a) * r), Vector3(cos(a) * 0.5, 0.85, sin(a) * 0.5),
-			SMALL_CLUMP, 0.5 + 0.5 * (1.0 - r / 0.12), LinkModels.HEDGE_LEAF, rng)
+			SMALL_CLUMP, 0.5 + 0.5 * (1.0 - r / POT_LEAF_RING.y), LinkModels.HEDGE_LEAF, rng)
 		var at := c + Vector3(cos(a) * r * 1.1, 0.5 + rng.randf() * 0.05, sin(a) * r * 1.1)
 		ModelKit.ball(root, at, 0.04, ModelKit.paint(bloom if k % 3 else BLOOMS[k % BLOOMS.size()]), Vector3(1.0, 0.6, 1.0))
 		ModelKit.ball(root, at + Vector3(0, 0.014, 0), 0.016, ModelKit.paint(Color("#f2c230")))
@@ -517,9 +520,9 @@ static func _pillar(root: Node3D, c: Vector3, col: Color, id: String) -> void:
 	var creeper := LeafClumps.begin()
 	for k in 8:
 		var a := rng.randf() * TAU
-		var up := rng.randf_range(0.03, 0.3)
+		var up := rng.randf_range(IVY_UP.x, IVY_UP.y)
 		LeafClumps.add(creeper, c + Vector3(cos(a) * 0.14, up, sin(a) * 0.14), Vector3(cos(a), 0.3, sin(a)).normalized(),
-			IVY_CLUMP, up / 0.3, LinkModels.HEDGE_LEAF, rng)
+			IVY_CLUMP, up / IVY_UP.y, LinkModels.HEDGE_LEAF, rng)
 	LeafClumps.end(root, creeper)
 
 
@@ -550,7 +553,7 @@ static func _topiary(root: Node3D, c: Vector3, col: Color, spiral: bool, id: Str
 	for ball: Array in [[0.38, 0.17], [0.68, 0.115]]:
 		ModelKit.ball(root, c + Vector3(0, float(ball[0]), 0), float(ball[1]), leaf, Vector3.ONE, true)
 		LeafClumps.over_ball(clumps, c + Vector3(0, float(ball[0]), 0), Vector3.ONE * float(ball[1]), TOPIARY_CLUMP,
-			ModelKit.scaled(int(float(ball[1]) * 190.0), 12), LinkModels.HEDGE_LEAF, rng)
+			ModelKit.scaled(int(float(ball[1]) * TOPIARY_CLUMPS), 12), LinkModels.HEDGE_LEAF, rng)
 		for k in 8:
 			var a := rng.randf() * TAU
 			var up := rng.randf_range(-0.6, 0.8)

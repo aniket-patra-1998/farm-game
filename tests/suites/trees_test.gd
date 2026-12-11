@@ -480,7 +480,7 @@ func test_608_an_items_height_is_measured_once() -> void:
 	_done(g)
 
 
-func test_651_a_crown_is_one_painted_shape_shingled_in_leaf_sprays() -> void:
+func test_651_a_crown_is_one_painted_shape_covered_in_leaf_clumps() -> void:
 	# (owner, 26 Nov: trees as the classic farm games paint them. One crown, not lumps; no see-through leaf cards;
 	# no black lines round it; no loose ring of leaves behind it.)
 	var tree := Objects3D.tree_look("apple_tree", 0, 0, false)
@@ -501,7 +501,13 @@ func test_651_a_crown_is_one_painted_shape_shingled_in_leaf_sprays() -> void:
 			for i in normals.size():
 				facing += 1 if (mi.transform.basis * normals[i]).dot(seen) > 0.0 else 0
 				darkest = minf(darkest, colours[i].v)
-			_check(normals.size() > TreeModel.SPRAYS, "a crown is clumps of leaves all over")
+			var cards := 0
+			for uv2: Vector2 in arrays[Mesh.ARRAY_TEX_UV2]:
+				cards += 1 if uv2.x < 0.0 else 0
+			# (its big mass alone has at most SPRAYS clumps, fewer once those round the back are left out: more than
+			# that, and its puffs are there too)
+			_check(cards / LeafClumps.CORNERS.size() > TreeModel.SPRAYS,
+				"a crown is clumps of leaves all over its big mass and its puffs (%d)" % (cards / 4))
 			_check(facing * 10 > normals.size() * 9, "made for the side the farm is seen from (%d of %d)"
 				% [facing, normals.size()])
 			_check(darkest >= TreeModel.LEAF_VALUE.x * TreeModel.TONE_VALUE[0] - 0.01,
@@ -515,3 +521,153 @@ func test_651_a_crown_is_one_painted_shape_shingled_in_leaf_sprays() -> void:
 	_check(leaf.vertex_color_is_srgb and leaf.albedo_color.v < 1.0, "a leaf falls in its crown's colours, not paler")
 	falling.free()
 
+
+## The crown shapes of a tree, as [mesh arrays] of each surface drawn by the crown shader.
+func _crown_arrays(tree: Node3D) -> Array:
+	var out: Array = []
+	for mi: MeshInstance3D in tree.find_children("*", "MeshInstance3D", true, false):
+		for k in mi.mesh.get_surface_count():
+			var m := mi.get_active_material(k) as ShaderMaterial
+			if m != null and m.shader != null and m.shader.resource_path == ModelKit.CROWN_SHADER:
+				out.append(mi.mesh.surface_get_arrays(k))
+	return out
+
+
+func test_795_leaf_clumps_lay_what_they_say() -> void:
+	# (the shared helper behind hedges, arches, bushes, pines and ivy: review of #118, 11 Dec)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var leaf := Color(0.3, 0.6, 0.3)
+	_eq(LeafClumps.light(1.0, 1.0), LeafClumps.FACING + LeafClumps.HIGH, "a clump facing the light, at the top: fully lit")
+	_eq(LeafClumps.light(-1.0, 0.0), 0.0, "one facing away, at the foot: unlit")
+	_eq(LeafClumps.light(1.0, 5.0), LeafClumps.light(1.0, 1.0), "and no higher than the top")
+	var ball := LeafClumps.begin()
+	LeafClumps.over_ball(ball, Vector3(1, 2, 3), Vector3.ONE * 0.5, 0.1, 30, leaf, rng)
+	_eq(ball.v.size(), 30 * LeafClumps.CORNERS.size(), "a ball gets the clumps asked for, four corners each")
+	var on_skin := true
+	var under := false
+	for p: Vector3 in ball.v:
+		on_skin = on_skin and absf((p - Vector3(1, 2, 3)).length() - 0.5) < 0.001
+		under = under or (p.y - 2.0) / 0.5 < -0.8
+	_check(on_skin, "every clump sits on the ball's skin")
+	_check(not under, "and none on its underside")
+	var box := LeafClumps.begin()
+	LeafClumps.over_box(box, Vector3.ZERO, Vector3(1, 0.5, 1), 0.1, 0.25, leaf, rng, [false, true, false, true])
+	var on_left := false
+	var on_right := false
+	for k in box.v.size():
+		on_left = on_left or (is_zero_approx(box.v[k].x) and box.n[k].x < -0.5)
+		on_right = on_right or (is_equal_approx(box.v[k].x, 1.0) and box.n[k].x > 0.5)
+	_check(on_right and not on_left, "a box's sides left out (one against its neighbour) get no clumps")
+	var cone := LeafClumps.begin()
+	LeafClumps.over_cone(cone, Vector3.ZERO, 0.3, 1.0, 0.1, 20, leaf, rng)
+	var inside := true
+	for p: Vector3 in cone.v:
+		inside = inside and p.y >= -0.001 and p.y <= 1.001 and Vector2(p.x, p.z).length() <= 0.3 * (1.0 - p.y) + 0.001
+	_eq(cone.v.size(), 20 * 4, "a cone gets the clumps asked for")
+	_check(inside, "each on the cone's face")
+	var holder := Node3D.new()
+	var shown := LeafClumps.end(holder, ball)
+	_check(is_equal_approx(shown.extra_cull_margin, ball.widest),
+		"its leaves reach past its cards' middles: it is not cut from view too soon")
+	var baked := ModelKit.bake(holder)
+	var kept := 0.0
+	for mi: MeshInstance3D in baked.find_children("*", "MeshInstance3D", true, false):
+		kept = maxf(kept, mi.extra_cull_margin)
+	_check(is_equal_approx(kept, ball.widest), "and a baked model keeps that margin (a hedge, an arch, a bush)")
+	baked.free()
+	var root := Node3D.new()
+	var bush := LeafClumps.end(root, LeafClumps.begin())
+	_check(bush == null and root.get_child_count() == 0, "an empty batch makes nothing")
+	root.free()
+
+
+func test_796_a_crowns_clumps_are_cards_and_its_far_look_is_in_their_tone() -> void:
+	var it := Game.item_data("apple_tree")
+	var tree := Node3D.new()   # (built as its far look measures it: the same tree, the same leaf colour)
+	TreeModel.build_at(tree, Vector3.ZERO, it, 1.0, false, 0, false)
+	var crowns := _crown_arrays(tree)
+	_check(not crowns.is_empty(), "an apple tree has a crown")
+	for arrays: Array in crowns:
+		var uv2s: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+		var cards := 0
+		var plain := 0
+		var odd := 0
+		for uv2 in uv2s:
+			if uv2.x < 0.0:
+				cards += 1
+			elif uv2 == Vector2.ZERO:
+				plain += 1
+			else:
+				odd += 1
+		_eq(odd, 0, "every vertex of a crown is a clump's (its size as minus) or the plain shape's (none)")
+		_eq(cards % LeafClumps.CORNERS.size(), 0, "a clump is four corners")
+	# (its clumps' most common colour: a kind with leaf hues paints some clumps in others)
+	var counts := {}
+	var arrays: Array = crowns[0]
+	for k in (arrays[Mesh.ARRAY_TEX_UV2] as PackedVector2Array).size():
+		if arrays[Mesh.ARRAY_TEX_UV2][k].x < 0.0:
+			var c: Color = arrays[Mesh.ARRAY_COLOR][k]
+			var key := Color(c.r, c.g, c.b).to_html(false)
+			counts[key] = int(counts.get(key, 0)) + 1
+	var near_tone := Color.html(counts.keys().reduce(func(a: String, b: String) -> String:
+		return a if int(counts[a]) >= int(counts[b]) else b))
+	tree.free()
+	var far := TreeModel.far_model(it, 1.0, 0)
+	var far_crowns := _crown_arrays(far)
+	_check(not far_crowns.is_empty(), "its far look is drawn by the crown's own shader")
+	var far_tone: Color = far_crowns[0][Mesh.ARRAY_COLOR][0]
+	_check(Vector3(far_tone.r, far_tone.g, far_tone.b).distance_to(Vector3(near_tone.r, near_tone.g, near_tone.b)) < 0.01,
+		"in the crown's own middle tone, so a tree keeps its colour as it goes far (%s, %s)" % [far_tone, near_tone])
+	far.free()
+
+
+func test_797_an_orchard_stands_in_rows_of_one_kind() -> void:
+	# (review of #118, 11 Dec: kinds wrapped into the next row, "AAAA / APPP")
+	_eq(BuildingFill.grouped(["b", "a", "a"] as Array[String], true), ["a", "a", "b"] as Array[String],
+		"an orchard's trees are grouped, the kind there is most of first")
+	_eq(BuildingFill.grouped(["b", "a"] as Array[String], true), ["a", "b"] as Array[String],
+		"and kinds of the same number by name")
+	var ids: Array[String] = ["a", "a", "a", "a", "a", "a", "p", "p", "p"]
+	var rows_of := func(places: Array[Vector2i]) -> Dictionary:
+		var kinds := {}
+		for k in ids.size():
+			var row: Dictionary = kinds.get(places[k].y, {})
+			row[ids[k]] = true
+			kinds[places[k].y] = row
+		return kinds
+	var roomy := BuildingFill.row_places(ids, 4, 3)
+	_eq(roomy.size(), ids.size(), "a place for every tree")
+	var kinds: Dictionary = rows_of.call(roomy)
+	_check(kinds.values().all(func(row: Dictionary) -> bool: return row.size() == 1),
+		"with room, each row is one kind (%s)" % [roomy])
+	_eq(roomy[6], Vector2i(0, 2), "the pears start a row of their own")
+	var lone := BuildingFill.row_places(["a", "a", "a", "a", "a", "p", "p", "p"] as Array[String], 4, 3)
+	_eq(lone[5], Vector2i(1, 1), "but one apple is not left alone in a row: it reads as a gap, so the pears join it")
+	ids = ["a", "a", "a", "a", "a", "p", "p", "p"]
+	var full := BuildingFill.row_places(ids, 4, 2)
+	_check(full.all(func(p: Vector2i) -> bool: return p.y < 2 and p.x < 4),
+		"in a full orchard every tree still has a place in the grid")
+	var seen := {}
+	for p in full:
+		seen[p] = true
+	_eq(seen.size(), ids.size(), "and no two share one")
+	var beds := BuildingFill.grid_places(3, 2)
+	_eq(beds.size(), 6, "a garden's beds: every place in turn")
+	_eq(beds[4], Vector2i(1, 1), "row by row")
+
+
+func test_798_a_weak_phone_draws_fewer_leaf_clumps() -> void:
+	# (CLAUDE.md: a new costly look is a Quality field; review of #118, 11 Dec)
+	var low := float(Quality.value("leaf_cards", "low"))
+	var mid := float(Quality.value("leaf_cards", "mid"))
+	_check(low < mid and mid < 1.0, "low draws fewer clumps than mid, mid fewer than all (%.2f, %.2f)" % [low, mid])
+	_eq(float(Quality.value("leaf_cards", "high")), 1.0, "high draws every one")
+	var shader := FileAccess.get_file_as_string("res://shaders/crown3d.gdshader")
+	_check(shader.contains("global uniform float leaf_cards"), "the crown shader reads the share")
+	var was := Quality.level()
+	Quality._level = "low"   # (the level in use, not a choice kept for the player)
+	Farm3D.apply_quality_finish()
+	_eq(float(ShaderGlobals.value(&"leaf_cards")), low, "and the level sets it")
+	Quality._level = was
+	Farm3D.apply_quality_finish()
