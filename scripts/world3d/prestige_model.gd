@@ -63,6 +63,10 @@ const WALL_GRAND := 1.32   # the raised curtain wall of the grand finish (1.0 be
 const STAGE_NOW := 6
 const TURRET_FROM := 3                     # the stage the keep's turret rises at (with the corner towers)
 const CLOCK_SHAFT := [0.92, 1.75]          # the clock tower's shaft: to its string course, and to its top
+const CLOCK_STONE := Color("#c8b48c")     # the clock tower's dressings: warm sandstone (its white read badly)
+const CLOCK_ROOF := Color("#4a4b50")      # ..its roof: dark slate (blue was odd over red brick)
+const CLOCK_BRICK := Vector2(0.2, 0.085)  # ..a brick of its shaft: long, and tall with its joint
+const CLOCK_BRICK_DEEP := 0.04            # ..and how thick the skin of bricks is
 const HOARDING := Vector3(0.5, 0.12, 0.2)   # a wall's timber gallery: clear of each corner, out from the face, deep
 const PENNANT := Vector3(0.34, 0.2, 0.1)    # a new tower's pennant: its pole's height, the flag's length and drop
 static var stage := STAGE_NOW
@@ -563,11 +567,15 @@ static func _clock_tower(root: Node3D, c: Vector3, col: Color) -> void:
 	# Built in stages as a landmark is (`stage`, as the castle's): 0 its footing among the builders' scaffold,
 	# 1 the base and the lower shaft with its door, 2 the whole shaft, 3 the clock's room and the open belfry,
 	# 4 the faces and pinnacles, 5 the roof and spire, 6 the bell and the gold at its tip.
-	var stone := ModelKit.surface(STONE, "stone", 0.35, FINE)
-	var dark := ModelKit.surface(STONE_DARK, "stone", 0.35, FINE)
-	var brick := ModelKit.surface(col, "stone", 0.25, BRICK)
-	var trim := ModelKit.paint(TRIM)
-	var slate := ModelKit.surface(SLATE, "shingles", 0.1)
+	# (the owner, 12 Dec: its white parts read badly, its blue roof was odd and its painted bricks flat. Its
+	# dressings are warm sandstone, its roof dark slate, and its shaft real bricks, as the castle's stones are.)
+	var stone := ModelKit.surface(CLOCK_STONE, "stone", 0.35, FINE)
+	var dark := ModelKit.surface(CLOCK_STONE.darkened(0.3), "stone", 0.35, FINE)
+	var brick := ModelKit.paint(col.darkened(0.1))
+	var trim := ModelKit.paint(CLOCK_STONE.darkened(0.06))
+	var slate := ModelKit.surface(CLOCK_ROOF, "shingles", 0.1)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash("clock_tower")   # not-ui
 	var half := 0.5
 	ModelKit.box(root, c + Vector3(-0.8, 0, -0.8), c + Vector3(0.8, 0.1, 0.8), dark)
 	if stage <= 3:
@@ -577,7 +585,15 @@ static func _clock_tower(root: Node3D, c: Vector3, col: Color) -> void:
 		return
 	var shaft: float = CLOCK_SHAFT[0] if stage == 1 else CLOCK_SHAFT[1]
 	ModelKit.box(root, c + Vector3(-0.66, 0.1, -0.66), c + Vector3(0.66, 0.2, 0.66), stone)
-	ModelKit.box(root, c + Vector3(-half, 0.2, -half), c + Vector3(half, shaft, half), brick)
+	ModelKit.box(root, c + Vector3(-half + CLOCK_BRICK_DEEP, 0.2, -half + CLOCK_BRICK_DEEP),
+		c + Vector3(half - CLOCK_BRICK_DEEP, shaft, half - CLOCK_BRICK_DEEP), brick)
+	for side in 4:   # a skin of real bricks on each face, between the stone corners
+		var face := Node3D.new()
+		face.position = c
+		face.rotation.y = side * PI / 2.0
+		root.add_child(face)
+		RoyalDecor._masonry(face, Vector3(-half + 0.1, 0.2, half - CLOCK_BRICK_DEEP), Vector3(half - 0.1, shaft, half), rng,
+			CLOCK_BRICK.x, col, CLOCK_BRICK.y)
 	for k in 4:   # stone corners the height of the shaft
 		var corner := Vector3((half - 0.06) if k % 2 == 0 else -(half - 0.06), 0, (half - 0.06) if k < 2 else -(half - 0.06))
 		ModelKit.box(root, c + corner + Vector3(-0.075, 0.2, -0.075), c + corner + Vector3(0.075, shaft, 0.075), stone)
@@ -603,7 +619,7 @@ static func _clock_tower(root: Node3D, c: Vector3, col: Color) -> void:
 		return
 	var room := 0.58
 	ModelKit.box(root, c + Vector3(-room, 1.81, -room), c + Vector3(room, 2.62, room),
-		ModelKit.surface(PLASTER, "plaster", 0.1))
+		ModelKit.surface(CLOCK_STONE.lightened(0.04), "plaster", 0.1))
 	ModelKit.box(root, c + Vector3(-room - 0.05, 2.62, -room - 0.05), c + Vector3(room + 0.05, 2.69, room + 0.05),
 		trim)
 	for side in 4:
@@ -625,7 +641,9 @@ static func _clock_tower(root: Node3D, c: Vector3, col: Color) -> void:
 		_side_box(root, c, side, Vector2(-0.53, 0.53), Vector2(0.4, 0.53), Vector2(3.04, 3.12), stone)
 		_side_box(root, c, side, Vector2(-0.37, 0.37), Vector2(0.47, 0.5), Vector2(2.69, 2.8), trim)
 	ModelKit.box(root, c + Vector3(-0.45, 3.02, -0.025), c + Vector3(0.45, 3.06, 0.025), ModelKit.paint(WOOD))
-	ModelKit.box(root, c + Vector3(-0.6, 3.12, -0.6), c + Vector3(0.6, 3.18, 0.6), trim)
+	# (until the roof is on, the belfry is closed with the builders' boards, not a slab of stone)
+	ModelKit.box(root, c + Vector3(-0.6, 3.12, -0.6), c + Vector3(0.6, 3.18, 0.6),
+		trim if stage >= 5 else ModelKit.surface(WOOD, "planks", 0.2))
 	if stage >= 6:   # the bell, hung last
 		DecorModel.lathe(root, c + Vector3(0, 2.76, 0), [Vector2(0.0, 0.0), Vector2(0.2, 0.0), Vector2(0.17, 0.05),
 			Vector2(0.11, 0.2), Vector2(0.07, 0.26), Vector2(0.0, 0.27)], 12, ModelKit.paint(BRONZE, 0.7))
@@ -638,6 +656,11 @@ static func _clock_tower(root: Node3D, c: Vector3, col: Color) -> void:
 	if stage <= 5:
 		return
 	var gold := ModelKit.gold(GOLD)
+	# The finish: a gold edge under the roof, a pennant on each pinnacle, and the vane at its tip.
+	for side in 4:
+		_side_box(root, c, side, Vector2(-0.62, 0.62), Vector2(0.585, 0.62), Vector2(3.18, 3.215), gold)
+	for k in 4:
+		_flag(root, c + Vector3(0.56 if k % 2 == 0 else -0.56, 3.07, 0.56 if k < 2 else -0.56), 0.3, Vector2(0.16, 0.09))
 	ModelKit.cylinder(root, c + Vector3(0, 4.36, 0), 0.014, 0.2, gold, -1.0, 6)
 	ModelKit.ball(root, c + Vector3(0, 4.44, 0), 0.045, gold)
 	ModelKit.box(root, c + Vector3(-0.13, 4.53, -0.006), c + Vector3(0.13, 4.555, 0.006), gold)

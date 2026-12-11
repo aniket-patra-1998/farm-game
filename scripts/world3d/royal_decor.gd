@@ -81,11 +81,13 @@ static func _stone(rng: RandomNumberGenerator) -> Material:
 
 
 ## A straight wall of real stones between `lo` and `hi` (long in x; owner, 9 Dec: painted-on bricks read flat):
-## courses of blocks, each its own tone and standing proud of the dark joints between them.
-static func _masonry(root: Node3D, lo: Vector3, hi: Vector3, rng: RandomNumberGenerator, length := 0.17) -> void:
+## courses of blocks, each its own tone and standing proud of the dark joints between them. `tone` is the stone
+## (the castle's by default), `course` how tall a course stands: a brick wall is this with small red blocks.
+static func _masonry(root: Node3D, lo: Vector3, hi: Vector3, rng: RandomNumberGenerator, length := 0.17,
+		tone := MASON, course := COURSE) -> void:
 	var inset := Vector3(JOINT_DEEP, 0, JOINT_DEEP)
-	ModelKit.box(root, lo + inset, hi - inset, ModelKit.paint(MASON.darkened(0.55)))
-	var rows := maxi(1, roundi((hi.y - lo.y) / COURSE))
+	ModelKit.box(root, lo + inset, hi - inset, ModelKit.paint(tone.darkened(0.55)))
+	var rows := maxi(1, roundi((hi.y - lo.y) / course))
 	var h := (hi.y - lo.y) / rows
 	for r in rows:
 		var x := lo.x - (length / 2.0 if r % 2 else 0.0)
@@ -94,7 +96,8 @@ static func _masonry(root: Node3D, lo: Vector3, hi: Vector3, rng: RandomNumberGe
 			if hi.x - to < 0.06:
 				to = hi.x
 			ModelKit.box(root, Vector3(maxf(x, lo.x) + JOINT, lo.y + r * h + JOINT, lo.z),
-				Vector3(to - JOINT, lo.y + (r + 1) * h - JOINT, hi.z), _stone(rng))
+				Vector3(to - JOINT, lo.y + (r + 1) * h - JOINT, hi.z),
+				ModelKit.paint(tone.darkened(float(STONE_TONES[rng.randi() % STONE_TONES.size()]))))
 			x = to
 
 
