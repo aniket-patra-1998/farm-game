@@ -67,6 +67,7 @@ var _tufts: MultiMeshInstance3D
 var _flowers: MultiMeshInstance3D
 var _tuft_material: ShaderMaterial
 var _soft_tufts: ShaderMaterial   # the tufts' own: they take the painted lawn's colour under them
+var _tuft_card: ArrayMesh   # a tuft's card, made once (`_tuft_mesh`)
 var _flower_material: ShaderMaterial
 var _grass: Array[ShaderMaterial] = []
 var _shade: Image                  # R: shade, G: wear (see the class notes)
@@ -621,14 +622,33 @@ func update_tiles(indices: Array) -> void:
 		_scatter_tufts(Game.farm_size)
 		return
 	var flowers_moved := false
+	# A tile's tufts hang on its neighbours too (thick along a plot's or a building's edge), so they are worked out
+	# again; the batch is laid again only when some tile's tufts really changed (a crop growing or a plot watered,
+	# every frame of a harvest or a rain, changes none).
+	var near := {}
 	for i: int in indices:
+		near[i] = true
+		var r := GameState.row_of(i)
+		var c := GameState.col_of(i)
+		for side: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			if r + side.y >= 0 and c + side.x >= 0 and r + side.y < Game.farm_size and c + side.x < Game.farm_size:
+				near[Game.index_of(r + side.y, c + side.x)] = true
+	var tufts_moved := false
+	for i: int in near:
 		if not _farm_tufts.has(i):
 			continue   # (off the farm as it is now)
-		_farm_tufts[i] = _tile_tufts(GameState.row_of(i), GameState.col_of(i), true)
+		var tufts := _tile_tufts(GameState.row_of(i), GameState.col_of(i), true)
+		if tufts != _farm_tufts[i]:
+			_farm_tufts[i] = tufts
+			tufts_moved = true
+	for i: int in indices:
+		if not _farm_tufts.has(i):
+			continue
 		var flowers := _tile_flowers(GameState.row_of(i), GameState.col_of(i))
 		flowers_moved = flowers_moved or flowers.size() != (_farm_flowers.get(i, []) as Array).size()
 		_farm_flowers[i] = flowers
-	_lay_tufts()
+	if tufts_moved:
+		_lay_tufts()
 	if flowers_moved:   # (most plots have no flowers to lose: the batch is laid again only when one does)
 		_lay_flowers()
 
@@ -649,7 +669,9 @@ func _lay_tufts() -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true  # each clump's shade, multiplied into its blades' colours
-	mm.mesh = _tuft_mesh()
+	if _tuft_card == null:
+		_tuft_card = _tuft_mesh()
+	mm.mesh = _tuft_card   # (one card for every laying)
 	mm.instance_count = buffer.size() / TUFT_FLOATS
 	mm.buffer = buffer  # one copy into the engine, not two calls per tuft
 	_tufts.multimesh = mm

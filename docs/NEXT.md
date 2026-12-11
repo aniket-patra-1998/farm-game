@@ -18,6 +18,9 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - Brought up to main (11 Dec, evening): Quality `grass_tufts` (low 0.4, else 1) folds a share of the tufts in
   grass_tuft3d.gdshader; tests 799 (thick along a building's foot and a plot's edge, few on the open lawn, none on a
   plot) and 800 (the setting). Owner saw the before and after sheet and said yes.
+- `update_tiles` works out a changed tile's neighbours too (edge tufts hang on them) and lays the batch again only
+  when some tile's tufts changed; the tuft card is made once. Before, every plot change (each frame of a harvest or
+  rain) laid every tuft again: about 1 ms of scripts in CI's later showcase scenes (and on main, hidden tufts too).
 
 ## Review fixes for #120, 11 Dec
 - crown3d: a clump folded away by `leaf_cards` skips the wind's work; the smallest share is one named number

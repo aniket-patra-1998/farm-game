@@ -561,6 +561,17 @@ func test_799_grass_grows_thick_along_edges_and_few_on_the_open_lawn() -> void:
 	_check(by_plot >= Ground3D.EDGE_TUFTS, "and along a plot's edge (%d)" % by_plot)
 	_check(most_open < Ground3D.EDGE_TUFTS, "while the open lawn has only a few (at most %d)" % most_open)
 	_eq(count.call(18, 18), 0, "and none grow on the plot itself")
+	# A plot dug later thickens its neighbours' edges too; a change that moves no grass lays nothing again.
+	var tufts := ground.get("_tufts") as MultiMeshInstance3D
+	var before := tufts.multimesh
+	ground.update_tiles([Game.index_of(18, 18)])
+	_check(tufts.multimesh == before, "a plot's crop growing or watered lays no tufts again (a harvest's every frame)")
+	Game.plots[Game.index_of(10, 10)]["state"] = "plowed"
+	ground.update_tiles([Game.index_of(10, 10)])
+	_check(tufts.multimesh != before, "a plot dug lays them again")
+	var laid: PackedFloat32Array = (ground.get("_farm_tufts") as Dictionary)[Game.index_of(10, 11)]
+	var sides := laid.size() / Ground3D.TUFT_FLOATS
+	_check(sides >= Ground3D.EDGE_TUFTS, "with the tile beside it grown thick along the new edge (%d)" % sides)
 	ground.free()
 	Game.reset_game()
 
