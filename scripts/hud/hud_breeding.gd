@@ -930,12 +930,14 @@ func _photo(id: String, side: float, edge := false, face := "count_tile") -> Pan
 	var coat := str(look.get("coat", PLAIN_COAT)) if not look.is_empty() else PLAIN_COAT
 	var mark := str(look.get("mark", "")) if not look.is_empty() and str(look.get("pattern", "")) != BreedId.PLAIN else ""
 	var dot := _swatch(coat)
-	if coat != PLAIN_COAT or mark != "":
-		# (the sticker itself in the coat's colour: with only the badge, every card showed the same white bird)
+	var drawn := _sticker_body(BreedId.kind_of(id))
+	if not look.is_empty() and drawn != "":
+		# (the sticker itself in the coat's colour: with only the badge, every card showed the same animal)
 		var worn := ShaderMaterial.new()
 		worn.shader = COAT_STICKER
-		worn.set_shader_parameter("coat", Color(str(_coats.get(coat, "#ffffff"))))
-		worn.set_shader_parameter("mark", Color(str(_coats.get(mark, "#ffffff"))))
+		worn.set_shader_parameter("body", _rgb(drawn))
+		worn.set_shader_parameter("coat", _rgb(str(_coats.get(coat, "#ffffff"))))
+		worn.set_shader_parameter("mark", _rgb(str(_coats.get(mark, "#ffffff"))))
 		worn.set_shader_parameter("marked", 1.0 if mark != "" else 0.0)
 		pic.material = worn
 	var r := side * BADGE
@@ -951,6 +953,22 @@ func _photo(id: String, side: float, edge := false, face := "count_tile") -> Pan
 	stage.add_child(dot)
 	tile.add_child(stage)
 	return tile
+
+
+## A colour as the three numbers its hex gives (the sticker's shader compares them with the picture's own).
+static func _rgb(hex: String) -> Vector3:
+	var c := Color(hex)
+	return Vector3(c.r, c.g, c.b)
+
+
+## The colour `kind`'s drawn picture paints its body (its line's `sticker` in data/breeding.json), "" if none is
+## given: what the coat's colour takes the place of.
+func _sticker_body(kind: String) -> String:
+	for line: String in Game.breeding.lines():
+		var given: Dictionary = Game.breeding.line(line).get("sticker", {})
+		if given.has(kind):
+			return str(given[kind])
+	return ""
 
 
 ## A coat not found yet in the book: the animal's shape, faint, on the tile (light: there are hundreds).
