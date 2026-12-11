@@ -666,8 +666,8 @@ func test_798_a_weak_phone_draws_fewer_leaf_clumps() -> void:
 	var shader := FileAccess.get_file_as_string("res://shaders/crown3d.gdshader")
 	_check(shader.contains("global uniform float leaf_cards"), "the crown shader reads the share")
 	var was := Quality.level()
-	Quality._level = "low"   # (the level in use, not a choice kept for the player)
+	Quality.use("low")
 	Farm3D.apply_quality_finish()
 	_eq(float(ShaderGlobals.value(&"leaf_cards")), low, "and the level sets it")
-	Quality._level = was
+	Quality.use(was)
 	Farm3D.apply_quality_finish()

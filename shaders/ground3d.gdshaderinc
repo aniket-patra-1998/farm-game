@@ -50,12 +50,15 @@ global uniform float snow_cover;  // 0..1: how much snow lies on what faces up (
 
 // The still look painted once into a texture (Ground3D.bake), its colour; bake_rect is the
 // texture's corner and size in tiles. Off (and the look worked out live) until the bake is ready.
-uniform sampler2D grain : filter_linear_mipmap, repeat_enable, hint_default_white;   // art/textures/grass_grain.png
-const float GRAIN_MARKS = 0.55;
 uniform bool use_bake = false;
 uniform bool shade_baked = false;   // the painting carries the shade and wear too (the farm lawn's: Ground3D.bake)
 uniform sampler2D baked : source_color, filter_linear_mipmap, repeat_disable;   // (the meadow's has mipmaps)
 uniform vec4 bake_rect = vec4(0.0, 0.0, 1.0, 1.0);
+// A fine grain of blade marks over the painted lawn (Ground3D), one texture read a pixel: off on a weak phone
+// (Quality `ground_grain`).
+uniform sampler2D grain : filter_linear_mipmap, repeat_enable, hint_default_white;   // art/textures/grass_grain.png
+const float GRAIN_MARKS = 0.55;
+global uniform float ground_grain;
 const float GRAIN = 0.1;   // the live grain over the baked look
 
 varying vec3 world_pos;
@@ -80,7 +83,9 @@ void fragment() {
 		fine = noise(p * 7.3);
 		col *= 1.0 + GRAIN * (fine - 0.5);
 		// (11 Dec trial: blade marks the painting is too coarse to hold, so the lawn is crisp close up)
-		col *= 1.0 + GRAIN_MARKS * (texture(grain, p * 0.35).r - 0.5);
+		if (ground_grain > 0.5) {
+			col *= 1.0 + GRAIN_MARKS * (texture(grain, p * 0.35).r - 0.5);
+		}
 	} else {
 		col = ground_static(p, fine);
 	}

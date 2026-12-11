@@ -7,6 +7,18 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 
 
 
+## Review fixes for #123 (ground), 11 Dec
+- `Ground3D.update_tiles` works a tile's tufts out again only when what its grass meets changes (`_ground_key`:
+  dug, a building or tree placed or gone) or its wear moved (`worn`, from the shade being painted again); a crop
+  sown, growing, watered or harvested works out nothing. The neighbour walk is one helper (`_sides`), and the
+  update is timed (PerfReadout `ground_tiles`). CI's showcase harvest frame had grown to 63-92 ms with the
+  five-tile recompute on every plot change.
+- Quality `ground_grain` (off on low): the grain is one texture read a pixel on the largest surface on screen.
+- `Quality.use(level)`: a level in use without keeping it as the player's choice (tests 798, 800, the quality loop).
+- session_probe reads the scripts before it retries a scene (a second harvest doubled the reading).
+- The old tuft material is gone (the flowers load their shader themselves); docs/V1.md marks the tufts as ours.
+- Test 799: a building placed thickens the grass at its foot; public `tile_tuft_count`.
+
 ## Breeding cards wear their coats, 11 Dec (PR #124, replaces #121)
 - Each card's sticker is repainted in its coat where it draws its kind's own body colour (`sticker` per line in
   data/breeding.json; shaders/coat_sticker.gdshader); a patterned coat has patches of its mark's colour. Seen on all
