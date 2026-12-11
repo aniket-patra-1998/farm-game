@@ -45,6 +45,7 @@ const BORN_FROM := 0.4          # a newborn pops in from this size
 const BORN_TIME := 0.55         # over this long
 const BADGE := 0.34             # a coat badge on a picture, of its side
 const PLAIN_COAT := "white"     # not-ui (the coat a plain parent wears: its colour's name, COAT_WHITE)
+const COAT_STICKER := preload("res://shaders/coat_sticker.gdshader")   # a sticker in its coat's colour
 const PICTURES_TICK := 1.0     # s between readings of how far the fathers' pictures have come
 const FATHER_KEY := "father:"     # not-ui (GemAsk's key for a father offered for gems, before his id)
 
@@ -903,8 +904,9 @@ func coat_words(id: String) -> String:
 
 
 ## An animal's picture as the Market draws its kind (the owner, 7 Dec: the simpler sticker, not the bright photo of
-## its model), on a soft tile (`face` "": none), with its coat as a badge in the corner: a round of the coat's colour,
-## ringed in its mark's colour when patterned. `edge` rings the tile in gold.
+## its model), on a soft tile (`face` "": none), wearing its coat (its pale body in the coat's colour, patches of its
+## mark's when patterned), with the coat as a badge in the corner too: a round of the coat's colour, ringed in its
+## mark's colour when patterned. `edge` rings the tile in gold.
 func _photo(id: String, side: float, edge := false, face := "count_tile") -> PanelContainer:
 	var tile := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
@@ -928,6 +930,14 @@ func _photo(id: String, side: float, edge := false, face := "count_tile") -> Pan
 	var coat := str(look.get("coat", PLAIN_COAT)) if not look.is_empty() else PLAIN_COAT
 	var mark := str(look.get("mark", "")) if not look.is_empty() and str(look.get("pattern", "")) != BreedId.PLAIN else ""
 	var dot := _swatch(coat)
+	if coat != PLAIN_COAT or mark != "":
+		# (the sticker itself in the coat's colour: with only the badge, every card showed the same white bird)
+		var worn := ShaderMaterial.new()
+		worn.shader = COAT_STICKER
+		worn.set_shader_parameter("coat", Color(str(_coats.get(coat, "#ffffff"))))
+		worn.set_shader_parameter("mark", Color(str(_coats.get(mark, "#ffffff"))))
+		worn.set_shader_parameter("marked", 1.0 if mark != "" else 0.0)
+		pic.material = worn
 	var r := side * BADGE
 	dot.custom_minimum_size = Vector2.ONE * r
 	dot.size = Vector2.ONE * r
