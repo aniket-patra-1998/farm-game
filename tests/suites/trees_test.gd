@@ -602,12 +602,16 @@ func test_796_a_crowns_clumps_are_cards_and_its_far_look_is_in_their_tone() -> v
 				odd += 1
 		_eq(odd, 0, "every vertex of a crown is a clump's (its size as minus) or the plain shape's (none)")
 		_eq(cards % LeafClumps.CORNERS.size(), 0, "a clump is four corners")
-	var near_tone := Color.BLACK
+	# (its clumps' most common colour: a kind with leaf hues paints some clumps in others)
+	var counts := {}
 	var arrays: Array = crowns[0]
 	for k in (arrays[Mesh.ARRAY_TEX_UV2] as PackedVector2Array).size():
 		if arrays[Mesh.ARRAY_TEX_UV2][k].x < 0.0:
-			near_tone = arrays[Mesh.ARRAY_COLOR][k]
-			break
+			var c: Color = arrays[Mesh.ARRAY_COLOR][k]
+			var key := Color(c.r, c.g, c.b).to_html(false)
+			counts[key] = int(counts.get(key, 0)) + 1
+	var near_tone := Color.html(counts.keys().reduce(func(a: String, b: String) -> String:
+		return a if int(counts[a]) >= int(counts[b]) else b))
 	tree.free()
 	var far := TreeModel.far_model(it, 1.0, 0)
 	var far_crowns := _crown_arrays(far)
@@ -617,13 +621,14 @@ func test_796_a_crowns_clumps_are_cards_and_its_far_look_is_in_their_tone() -> v
 		"in the crown's own middle tone, so a tree keeps its colour as it goes far (%s, %s)" % [far_tone, near_tone])
 	far.free()
 
+
 func test_797_an_orchard_stands_in_rows_of_one_kind() -> void:
 	# (review of #118, 11 Dec: kinds wrapped into the next row, "AAAA / APPP")
 	_eq(BuildingFill.grouped(["b", "a", "a"] as Array[String], true), ["a", "a", "b"] as Array[String],
 		"an orchard's trees are grouped, the kind there is most of first")
 	_eq(BuildingFill.grouped(["b", "a"] as Array[String], true), ["a", "b"] as Array[String],
 		"and kinds of the same number by name")
-	var ids: Array[String] = ["a", "a", "a", "a", "a", "p", "p", "p"]
+	var ids: Array[String] = ["a", "a", "a", "a", "a", "a", "p", "p", "p"]
 	var rows_of := func(places: Array[Vector2i]) -> Dictionary:
 		var kinds := {}
 		for k in ids.size():
@@ -636,7 +641,10 @@ func test_797_an_orchard_stands_in_rows_of_one_kind() -> void:
 	var kinds: Dictionary = rows_of.call(roomy)
 	_check(kinds.values().all(func(row: Dictionary) -> bool: return row.size() == 1),
 		"with room, each row is one kind (%s)" % [roomy])
-	_eq(roomy[5], Vector2i(0, 2), "the pears start a row of their own")
+	_eq(roomy[6], Vector2i(0, 2), "the pears start a row of their own")
+	var lone := BuildingFill.row_places(["a", "a", "a", "a", "a", "p", "p", "p"] as Array[String], 4, 3)
+	_eq(lone[5], Vector2i(1, 1), "but one apple is not left alone in a row: it reads as a gap, so the pears join it")
+	ids = ["a", "a", "a", "a", "a", "p", "p", "p"]
 	var full := BuildingFill.row_places(ids, 4, 2)
 	_check(full.all(func(p: Vector2i) -> bool: return p.y < 2 and p.x < 4),
 		"in a full orchard every tree still has a place in the grid")
@@ -644,7 +652,9 @@ func test_797_an_orchard_stands_in_rows_of_one_kind() -> void:
 	for p in full:
 		seen[p] = true
 	_eq(seen.size(), ids.size(), "and no two share one")
-	_eq(BuildingFill.row_places([] as Array[String], 3, 2).size(), 6, "a garden's beds: every place in turn")
+	var beds := BuildingFill.grid_places(3, 2)
+	_eq(beds.size(), 6, "a garden's beds: every place in turn")
+	_eq(beds[4], Vector2i(1, 1), "row by row")
 
 
 func test_798_a_weak_phone_draws_fewer_leaf_clumps() -> void:
@@ -656,8 +666,8 @@ func test_798_a_weak_phone_draws_fewer_leaf_clumps() -> void:
 	var shader := FileAccess.get_file_as_string("res://shaders/crown3d.gdshader")
 	_check(shader.contains("global uniform float leaf_cards"), "the crown shader reads the share")
 	var was := Quality.level()
-	Quality.choose("low")
+	Quality._level = "low"   # (the level in use, not a choice kept for the player)
 	Farm3D.apply_quality_finish()
 	_eq(float(ShaderGlobals.value(&"leaf_cards")), low, "and the level sets it")
-	Quality.choose(was)
+	Quality._level = was
 	Farm3D.apply_quality_finish()

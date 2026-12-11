@@ -7,6 +7,17 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 
 
 
+## Review fixes for #120, 11 Dec
+- crown3d: a clump folded away by `leaf_cards` skips the wind's work; the smallest share is one named number
+  (Farm3D.LEAST_LEAF_CARDS, crown3d's LEAST_CARDS).
+- `ModelKit.bake` carries cull margins in their own accumulator (by shadow), from a part's largest scale axis.
+- `BuildingFill.grid_places` (garden beds) apart from `row_places` (orchards); an orchard row ends early for the
+  next kind only with ROW_LEAST (2) trees in it, so a lone tree shares a row instead of standing as a gap.
+- Tests 796 (the crown's most common clump colour), 797, 798 (sets Quality._level, keeps no player choice);
+  the quality loop in world3d_test puts the player's kept choice back.
+- Open: the leaf_cards levels (low 0.55, mid 0.8) wait for the real-phone run on 12 Dec; the sheet at low, mid and
+  high was sent to the owner on 11 Dec.
+
 ## Review fixes for #118 (trees), 11 Dec
 - Quality `leaf_cards` (low 0.55, mid 0.8, high and ultra 1): the share of leaf clumps drawn; each kept one is a
   little wider (the fourth root of the share). In crown3d.gdshader, so the exported trees need no second set.

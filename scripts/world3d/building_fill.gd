@@ -56,6 +56,7 @@ const TREE_FILL := 0.9            # an orchard tree's size against the space bet
 const ORCHARD_SMALLEST := 0.6    # an orchard tree is drawn between these sizes (against a lone tree at 1.0)
 const ORCHARD_BIGGEST := 0.85     # (no bigger, or the crown reaches out of the field's border)
 const ORCHARD_GAP_MOST := 0.7    # an orchard's rows, and the trees along one, stand no further apart than this (tiles)
+const ROW_LEAST := 2   # an orchard row ends early for the next kind only with this many trees in it
 const ORCHARD_ROW_LONG := 1.25   # an orchard has this many times more trees along a row than rows
 const ORCHARD_VARIANTS := 2      # looks of each kind in an orchard (turned and sized: no clones)
 const PLANT_BUDGET_MS := 12      # an orchard builds new kinds of tree for at most this long a frame
@@ -747,7 +748,7 @@ func _show_plants(o: Dictionary, slots: int) -> void:
 			ModelKit.box(holder, Vector3(room.position.x, 0, bz - 0.22), Vector3(room.end.x, 0.05, bz + 0.22),
 				ModelKit.paint(Color("#6b4a2b")))
 	# Row by row, each kind together in straight lines, as FarmVille's orchards had them.
-	var places := row_places(ids, per_row, rows) if trees else row_places([] as Array[String], per_row, rows)
+	var places := row_places(ids, per_row, rows) if trees else grid_places(per_row, rows)
 	var in_rows := {}   # row -> how many stand in it (a short row stands in the middle)
 	for place in places.slice(0, ids.size()):
 		in_rows[place.y] = int(in_rows.get(place.y, 0)) + 1
@@ -784,19 +785,24 @@ func _show_plants(o: Dictionary, slots: int) -> void:
 	_stand_plants(plants)
 
 
+## Every place in a grid of `rows` rows of `per_row` (column, row), row by row (a garden's beds).
+static func grid_places(per_row: int, rows: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for k in per_row * rows:
+		out.append(Vector2i(k % per_row, int(k / float(per_row))))
+	return out
+
+
 ## Where each of `ids` stands in a grid of `rows` rows of `per_row` (column, row): in order, and each new kind
-## starting a row of its own while the rest still fit (an orchard: a row of apples, a row of pears; in a full one
-## the kinds share a row rather than leave trees out). With no `ids`, every place in turn (a garden's beds).
+## starting a row of its own while the rest still fit and the row it leaves has at least ROW_LEAST in it (an
+## orchard: a row of apples, a row of pears; one tree left alone in a row reads as a gap, so it shares instead; in
+## a full orchard the kinds share a row rather than leave trees out).
 static func row_places(ids: Array[String], per_row: int, rows: int) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
-	if ids.is_empty():
-		for k in per_row * rows:
-			out.append(Vector2i(k % per_row, int(k / float(per_row))))
-		return out
 	var row := 0
 	var col := 0
 	for k in ids.size():
-		if col > 0 and ids[k] != ids[k - 1] and (rows - row - 1) * per_row >= ids.size() - k:
+		if col >= ROW_LEAST and ids[k] != ids[k - 1] and (rows - row - 1) * per_row >= ids.size() - k:
 			row += 1
 			col = 0
 		elif col >= per_row:

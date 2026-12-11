@@ -37,6 +37,7 @@ uniform float beat_spread = 31.4; // how far apart two clumps' rustles fall (by 
 uniform vec2 breath_wave = vec2(2.4, 1.3);   // how fast a breath of wind crosses a crown, along x and z
 uniform float swing = 1.5;        // how far a hanging clump swings at its foot, of its tremble
 uniform float snow_rise = 1.6;    // how quickly snow thickens on a clump as it faces up past `snow_from`
+const float LEAST_CARDS = 0.1;    // the smallest share drawn (Farm3D.LEAST_LEAF_CARDS)
 const float CARD_PICK = 7.31;     // scatters the clumps' own numbers before a share of them is picked
 global uniform float leaf_cards;  // the share of clumps drawn (Quality `leaf_cards`): fewer, a little bigger, on a weak phone
 uniform float curve = 2.2;        // the painted tones are screen colours: this brings them to the light's own scale
@@ -80,9 +81,9 @@ void vertex() {
 		// A weak phone draws a share of the clumps (picked by each one's own number, scattered so the share is
 		// even over a crown), each kept one a little wider (by the fourth root of the share), so the crown keeps
 		// its look in fewer cards with less leaf to fill; the rest fold to a point and draw nothing.
-		float kept = step(fract(UV2.y * CARD_PICK + 0.17), leaf_cards) / max(sqrt(sqrt(leaf_cards)), 0.01);
+		float kept = step(fract(UV2.y * CARD_PICK + 0.17), leaf_cards) / sqrt(sqrt(max(leaf_cards, LEAST_CARDS)));
 		vec2 corner = (UV - vec2(0.5)) * -UV2.x * kept * mix(vec2(1.0), hang_shape, hangs);
-		if (sway > 0.0) {
+		if (sway > 0.0 && kept > 0.0) {   // (a clump folded away has no wind to work out)
 			// The leaves rustle: each clump trembles about its middle on its own beat, more as a breath of wind
 			// passes over it (the breath crosses the crown, so the rustle runs through the leaves), and a
 			// hanging one swings at its foot.
