@@ -18,6 +18,10 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - `shaders/crown3d.gdshader` makes three tones from a clump's leaf colour (vertex colour) and how lit it is
   (its alpha): warm pale sun, middle, cool shade, the lines between them following the leaves.
 - Fruit sits in the leaves: each gets a tuft over part of it (`_tufts`); each a little plainer (4 rings, not 5).
+- Orchards, as FarmVille's (the owner's picture of one, 11 Dec): every tree shows, in straight rows running up
+  the field with each kind together (most of a kind first, at the front), all one size, unturned and close, so
+  a row's crowns run together in one band on tall bare trunks and the row behind shows over it
+  (`BuildingFill._show_plants`: `ORCHARD_ROW_LONG`, `TREE_FILL`, `ORCHARD_MASK`).
 - Kinds keep their shapes (umbrella, teardrop, columnar, spreading: `_swell`); a crown's own lobes are gone.
 - Tests: trees and world3d suites pass (504 reworded).
 - Not done: the phone cost of the cut-outs (measure on the low phone), a look at night, fog and snow on a farm,
