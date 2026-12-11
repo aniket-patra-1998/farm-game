@@ -12,7 +12,8 @@ uniform float specular = 0.1;
 uniform float ground_ao = 0.32;
 uniform float ao_reach = 0.22;
 uniform float sway = 0.0;
-uniform float rustle = 0.22;      // how far a clump of leaves drifts on its own beat, of the sway
+uniform float lean = 0.3;         // how much of that the crown as a whole leans
+uniform float flutter = 0.09;     // how far a clump of leaves trembles (radians) in a breeze
 uniform sampler2D clump : source_color, filter_linear_mipmap, repeat_disable;   // art/textures/leaf_clump.png
 uniform float leaf_dark = 0.8;   // the clump's darkest leaves, of its lightest
 // A crown is three tones of its leaf colour (the vertex colour; its alpha is how lit that clump is): full sun
@@ -57,7 +58,8 @@ void vertex() {
 	if (sway > 0.0) {
 		vec3 root = MODEL_MATRIX[3].xyz;   // this instance's own foot: a MultiMesh's pieces each sway on their own beat
 		float beat = TIME * 1.4 + root.x * 1.7 + root.z * 1.1;
-		float bend = max(VERTEX.y, 0.0) * max(VERTEX.y, 0.0) * sway * (0.4 + wind);
+		// (the crown as a whole barely leans: in a breeze it is the leaves that move, below)
+		float bend = max(VERTEX.y, 0.0) * max(VERTEX.y, 0.0) * sway * (0.4 + wind) * lean;
 		VERTEX.x += sin(beat) * bend;
 		VERTEX.z += cos(beat * 0.8) * bend * 0.6;
 	}
@@ -69,15 +71,20 @@ void vertex() {
 		float hangs = step(1.5, UV2.y);   // (a willow's falling leaves: long, and all hanging the same way)
 		float turn = fract(UV2.y) * 6.2832 * (1.0 - hangs);
 		vec2 corner = (UV - vec2(0.5)) * -UV2.x * mix(vec2(1.0), hang_shape, hangs);
+		if (sway > 0.0) {
+			// The leaves rustle: each clump trembles about its middle on its own beat, more as a breath of wind
+			// passes over it (the breath crosses the crown, so the rustle runs through the leaves), and a
+			// hanging one swings at its foot.
+			float own_beat = UV2.y * 31.4 + MODEL_MATRIX[3].x;
+			float breath = 0.35 + 0.65 * smoothstep(-0.2, 0.9, sin(TIME * 0.9 - (MODEL_MATRIX[3].x + VERTEX.x) * 2.4
+				- VERTEX.z * 1.3));
+			float tremble = (sin(TIME * 5.3 + own_beat) + 0.5 * sin(TIME * 8.7 + own_beat * 1.7)) * flutter
+				* (0.5 + wind) * breath;
+			turn += tremble * (1.0 - hangs);
+			corner.x += tremble * hangs * (0.5 - UV.y) * -UV2.x * 1.5;
+		}
 		corner = vec2(corner.x * cos(turn) - corner.y * sin(turn), corner.x * sin(turn) + corner.y * cos(turn));
 		VERTEX += (vec4(corner, 0.0, 0.0) * MODELVIEW_MATRIX).xyz / length(MODELVIEW_MATRIX[0].xyz);
-	}
-	if (card > 0.5 && sway > 0.0) {
-		// Each clump drifts a little on its own beat, whole: the crown leans as one (above) and its clumps stir,
-		// which is all a tree's movement is.
-		float own = UV2.y * 31.4 + MODEL_MATRIX[3].x;
-		VERTEX += vec3(sin(TIME * 1.7 + own), cos(TIME * 1.3 + own * 1.3), sin(TIME * 1.1 + own * 0.7))
-			* sway * rustle * (0.4 + wind);
 	}
 	height = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
 	its_own = finish_own(MODEL_MATRIX[3].xyz);

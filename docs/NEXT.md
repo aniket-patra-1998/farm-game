@@ -29,7 +29,9 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   Snow caps a crown's top clumps on their upper leaves (`snow_from`, `snow_leaf`). Ivy and potted leaves are
   clumps too.
 - Tests: trees and world3d suites pass (504 reworded).
-- Not done: the phone cost of the cut-outs (measure on the low phone), the wind's look in motion, the royal
+- Wind (the owner's pick, 11 Dec): the crown barely leans (`lean`); each clump trembles in place on its own beat,
+  more as a breath of wind crosses the crown (`flutter`); trunk and fruit stand still.
+- Not done: the phone cost of the cut-outs (measure on the low phone), the royal
   topiary (on the castle branch).
 ## Review fixes for #116, 10 Dec
 - Wear: one `_track(uid)` serves `settle` and a change in place, and one `object_changed` handler does both jobs.
