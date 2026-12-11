@@ -7,6 +7,40 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 
 
 
+## Breeding cards wear their coats, 11 Dec (PR #121)
+- Each card's sticker is repainted in its coat where it draws its kind's own body colour (`sticker` per line in
+  data/breeding.json; shaders/coat_sticker.gdshader), patterned coats with patches of their mark.
+- A plain animal's card now uses its line's plain coat (HudBreeding._look, BreedingSystem.look): a plain horse
+  is chestnut, a plain pig pink, a boar brown; all were called "White" with a white badge before. Test 801.
+- Seen: all twelve kinds in plain, white, black, sky, gold and a pinto pattern; the horse page. Plain young (a
+  foal, chick or piglet with no coat) still fall back to "White", but breeding never makes one.
+
+## Ground: grain and soft tufts, 11 Dec (branch ground-trial, on fluffy-trees)
+- The lawn read as glass: one flat painting at 24 texels a tile, nothing standing on it. Now a tiling grain of
+  blade marks lies over the painting (`ground3d.gdshaderinc` `grain`), and the tufts are back (`SHOW_TUFTS`) as
+  soft cut-out cards (`shaders/grass_tuft3d.gdshader`) the colour of the painted grass under them: few on the
+  open lawn (`OPEN_TUFTS`), thick along plots, paths, fences and buildings and round trees (`EDGE_TUFTS`,
+  `TREE_TUFTS`), over a plot's edge a little (`EDGE_TUFT_OVER`).
+- Not done: plots joined into fields (tried, set aside by the owner), trails where things walk, the low phone's
+  cost, the seasons seen through (the tufts read the painting, so they should follow).
+- Brought up to main (11 Dec, evening): Quality `grass_tufts` (low 0.4, else 1) folds a share of the tufts in
+  grass_tuft3d.gdshader; tests 799 (thick along a building's foot and a plot's edge, few on the open lawn, none on a
+  plot) and 800 (the setting). Owner saw the before and after sheet and said yes.
+- `update_tiles` works out a changed tile's neighbours too (edge tufts hang on them) and lays the batch again only
+  when some tile's tufts changed; the tuft card is made once. Before, every plot change (each frame of a harvest or
+  rain) laid every tuft again: about 1 ms of scripts in CI's later showcase scenes (and on main, hidden tufts too).
+
+## Review fixes for #120, 11 Dec
+- crown3d: a clump folded away by `leaf_cards` skips the wind's work; the smallest share is one named number
+  (Farm3D.LEAST_LEAF_CARDS, crown3d's LEAST_CARDS).
+- `ModelKit.bake` carries cull margins in their own accumulator (by shadow), from a part's largest scale axis.
+- `BuildingFill.grid_places` (garden beds) apart from `row_places` (orchards); an orchard row ends early for the
+  next kind only with ROW_LEAST (2) trees in it, so a lone tree shares a row instead of standing as a gap.
+- Tests 796 (the crown's most common clump colour), 797, 798 (sets Quality._level, keeps no player choice);
+  the quality loop in world3d_test puts the player's kept choice back.
+- Open: the leaf_cards levels (low 0.55, mid 0.8) wait for the real-phone run on 12 Dec; the sheet at low, mid and
+  high was sent to the owner on 11 Dec.
+
 ## Review fixes for #118 (trees), 11 Dec
 - Quality `leaf_cards` (low 0.55, mid 0.8, high and ultra 1): the share of leaf clumps drawn; each kept one is a
   little wider (the fourth root of the share). In crown3d.gdshader, so the exported trees need no second set.

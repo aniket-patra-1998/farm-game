@@ -95,7 +95,6 @@ const LOD_NORMAL_SPLIT := 60.0     # and faces this far apart keep a hard edge
 const WALL_SHADER := "res://shaders/wall3d.gdshader"
 const WALL_STYLES := 7             # boards, logs, stone, plaster, shingles, metal, planks
 const WALL_AO_STEP := 0.02         # the ground shade packed for a wall is a whole number of these
-const MARGIN_KEY := "_cull_margin"   # (bake's groups: the widest cull margin of the parts baked)
 
 
 
@@ -974,10 +973,10 @@ static func _live(m: Material) -> Material:
 static func bake(root: Node3D) -> Node3D:
 	var groups := {}   # "shadow|material id|format" -> {"st": SurfaceTool, "mat": Material, "shadow": bool}
 	var kept: Array = []  # [node, its transform in root's space]
-	_collect(root, Transform3D.IDENTITY, groups, kept)
-	# (a part drawn past its own box, leaf clumps turned to the eye in the shader, keeps its cull margin baked)
-	var margin := float(groups.get(MARGIN_KEY, 0.0))
-	groups.erase(MARGIN_KEY)
+	# (a part drawn past its own box, leaf clumps turned to the eye in the shader, keeps its cull margin baked: the
+	# widest of the parts that cast shadows on the mesh of those, of the rest on the other)
+	var margins := {true: 0.0, false: 0.0}
+	_collect(root, Transform3D.IDENTITY, groups, kept, margins)
 	var out := Node3D.new()
 	out.transform = root.transform
 	for k: Array in kept:
@@ -1015,7 +1014,7 @@ static func bake(root: Node3D) -> Node3D:
 			mesh = with_lods(mesh, whole)
 		var mi := MeshInstance3D.new()
 		mi.mesh = mesh
-		mi.extra_cull_margin = margin
+		mi.extra_cull_margin = float(margins[shadow])
 		for k in mats.size():
 			mi.set_surface_override_material(k, mats[k])
 		if not shadow:
@@ -1025,7 +1024,7 @@ static func bake(root: Node3D) -> Node3D:
 	return out
 
 
-static func _collect(node: Node, xf: Transform3D, groups: Dictionary, kept: Array) -> void:
+static func _collect(node: Node, xf: Transform3D, groups: Dictionary, kept: Array, margins: Dictionary) -> void:
 	for child in node.get_children():
 		if not child is Node3D:
 			continue
@@ -1036,8 +1035,9 @@ static func _collect(node: Node, xf: Transform3D, groups: Dictionary, kept: Arra
 			continue
 		if c is MeshInstance3D and (c as MeshInstance3D).mesh != null:
 			var mi := c as MeshInstance3D
-			groups[MARGIN_KEY] = maxf(float(groups.get(MARGIN_KEY, 0.0)), mi.extra_cull_margin * cxf.basis.get_scale().x)
 			var shadow := mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var grown := cxf.basis.get_scale()
+			margins[shadow] = maxf(float(margins[shadow]), mi.extra_cull_margin * maxf(grown.x, maxf(grown.y, grown.z)))
 			for s in mi.mesh.get_surface_count():
 				var mat := mi.material_override if mi.material_override != null else mi.get_active_material(s)
 				var arrays := mi.mesh.surface_get_arrays(s)
@@ -1067,7 +1067,7 @@ static func _collect(node: Node, xf: Transform3D, groups: Dictionary, kept: Arra
 					var one := ArrayMesh.new()
 					one.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 					(groups[key]["st"] as SurfaceTool).append_from(one, 0, cxf)
-		_collect(c, cxf, groups, kept)
+		_collect(c, cxf, groups, kept, margins)
 
 
 

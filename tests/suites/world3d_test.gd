@@ -403,7 +403,7 @@ func test_101_the_ground_knows_what_stands_on_it() -> void:
 		if Game.object_at(Game.index_of(int(at.z), int(at.x))).get("id", "") == "cow_shed":
 			through += 1
 	_eq(through, 0, "no tuft grows through the building")
-	_check(mm.instance_count > 500, "and plenty grow everywhere else (%d)" % mm.instance_count)
+	_check(mm.instance_count > 150, "and tufts grow elsewhere, few on the open lawn (%d)" % mm.instance_count)
 	# Moving the building moves its shade (once things have settled, a frame later).
 	Game.objects[0]["row"] = 14
 	Game.objects[0]["col"] = 2
@@ -1585,6 +1585,7 @@ func test_316_graphics_quality_levels_set_the_world_and_are_kept() -> void:
 	_check(float(Quality.value("scale", "low")) < float(Quality.value("scale", "high")), "low draws fewer pixels")
 	_check(not bool(Quality.value("shadows", "low")), "low has no shadows")
 	var was := Quality.level()
+	var kept_choice: String = PlayerSettings.value(Quality.SECTION, Quality.KEY, "")   # (put back after)
 	var sun := DirectionalLight3D.new()
 	var env := Environment.new()
 	var vp := SubViewport.new()
@@ -1608,6 +1609,8 @@ func test_316_graphics_quality_levels_set_the_world_and_are_kept() -> void:
 	_check(bool(Quality.value("ground_vertex_light", "low")), "low lights the ground per corner (27 ms on an A05s)")
 	_check(not bool(Quality.value("ground_vertex_light", "high")), "high lights it per pixel")
 	Quality.choose(was)
+	PlayerSettings.keep(Quality.SECTION, {Quality.KEY: kept_choice})
+	Quality._level = was
 	Engine.max_fps = 0
 	sun.free()
 	vp.free()
@@ -2695,4 +2698,3 @@ func test_779_rain_is_cool_and_cozy_not_gloomy() -> void:
 	_check(ground.contains("rain_rings.gdshaderinc") and water.contains("rain_rings.gdshaderinc"),
 		"puddles and ponds ring under the rain with the one rings function")
 	_check(ground.contains("puddle_sky"), "a puddle holds the sky's light, not a dark stain")
-

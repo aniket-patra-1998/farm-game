@@ -15,6 +15,7 @@ const FLASH_BRIGHT := 0.55   # a lightning flash brightens the frame this much a
 const FLASH_AMBIENT := 1.2   # ..and lifts the ambient light this much
 const MOON_ENERGY := 0.3      # a deep night (owner's pick B, 19 Nov: night must read as night)
 const NIGHT_AMBIENT := 0.25   # (owner's pick B, 19 Nov)
+const LEAST_LEAF_CARDS := 0.1   # the smallest share of leaf clumps a quality level may draw (crown3d's LEAST_CARDS)
 const NIGHT_BLUE := 0.7       # how far the shade turns moonlit blue at full night
 const MOONLIT := Color(0.55, 0.64, 0.92)
 ## Frames the fog is on (at no density) under the first loading cover: turning fog on makes the GPU build every
@@ -250,11 +251,13 @@ func _apply_quality() -> void:
 
 
 ## Tells every shader whether the shared finish has its brushy patches (Quality `finish_grain`), whether snow lies
-## in patches (Quality `snow_patches`) and what share of leaf clumps is drawn (Quality `leaf_cards`).
+## in patches (Quality `snow_patches`) and what share of leaf clumps and grass tufts is drawn (Quality `leaf_cards`,
+## `grass_tufts`).
 static func apply_quality_finish() -> void:
 	ShaderGlobals.set_value(&"finish_grain", 1.0 if bool(Quality.value("finish_grain")) else 0.0)
 	ShaderGlobals.set_value(&"snow_patches", 1.0 if bool(Quality.value("snow_patches")) else 0.0)
-	ShaderGlobals.set_value(&"leaf_cards", clampf(float(Quality.value("leaf_cards")), 0.1, 1.0))
+	ShaderGlobals.set_value(&"leaf_cards", clampf(float(Quality.value("leaf_cards")), LEAST_LEAF_CARDS, 1.0))
+	ShaderGlobals.set_value(&"grass_tufts", clampf(float(Quality.value("grass_tufts")), 0.0, 1.0))
 
 
 func _process(_delta: float) -> void:
