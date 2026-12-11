@@ -238,8 +238,7 @@ func _shown_meshes(node: Node) -> Array[MeshInstance3D]:
 	return out
 
 
-## A number that changes when what a model shows changes (every vertex of every mesh shown, weighed by where
-## it is).
+## A number that changes when what a model shows changes (every vertex of every mesh shown, weighed by where it is).
 func _outline(node: Node) -> int:
 	var sum := 0.0
 	for mi in _shown_meshes(node):
