@@ -1448,8 +1448,8 @@ The castle's theme set (data/landmarks.json says how each is come by: a stage's 
 | ✅ | Royal Banner Post | `royal_banner_post` | 30 | 2,500 | 1x1 | pillar |
 | ✅ | Royal Lamp Post | `royal_lamp_post` | 30 | 6,000 | 1x1 | lamp |
 | ✅ | Royal Topiary | `royal_topiary` | 30 | 9,000 | 1x1 | topiary |
-| ✅ | Castle Wall | `castle_wall` | 30 | 4,000 | 1x1 | pillar |
-| ✅ | Castle Wall Tower | `castle_wall_tower` | 30 | 4,000 | 1x1 | pillar |
+| ✅ | Castle Wall | `castle_wall` | 30 | 4,000 | 1x1 | wall |
+| ✅ | Castle Wall Tower | `castle_wall_tower` | 30 | 4,000 | 1x1 | wall |
 | ✅ | Royal Throne (royal orders bring it (data/landmarks.json); never sold) | `royal_throne` | 30 | 25,000 | 1x1 | bench |
 | ✅ | Royal Carriage | `royal_carriage` | 30 | 60 gems | 2x1 | bench |
 | ✅ | Golden Fountain | `golden_fountain` | 30 | 45 gems | 2x2 | fountain |

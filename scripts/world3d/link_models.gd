@@ -97,7 +97,12 @@ static func build(root: Node3D, it: Dictionary, group: String, mask: int, kind: 
 		"hedge":
 			_hedge(root, kind, reach, rng)
 		"wall":
-			_wall(root, col, kind, reach, rng)
+			var style := str(it.get("style", ""))
+			if style.begins_with(RoyalDecor.WALL_STYLE):
+				# (a castle's wall and its tower: the royal set's own stone, joined as any wall is)
+				RoyalDecor.wall_piece(root, kind, reach, rng, style != RoyalDecor.WALL_STYLE)
+			else:
+				_wall(root, col, kind, reach, rng)
 
 
 ## An arm node pointing at side `d`, to build along its -z.

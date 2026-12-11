@@ -26,6 +26,13 @@ const COURSE := 0.095                  # a course of stones, tall
 const JOINT := 0.006                   # half the gap between two stones
 const JOINT_DEEP := 0.014              # how far back the joints sit from the stones' faces
 const WALL_TALL := 0.72                # a wall section, to its walk (drawn at its tile's size, so a run joins)
+const WALL_STYLE := "royal"             # a castle wall's `style` in the catalog ("royal_tower": its tower)
+const WALL_HALF := 0.13                # half the wall's thickness, and how far its foot and walk stand out past it
+const WALL_WALK := 0.04
+const WALL_FOOT := 0.06                # its dark foot, tall
+const WALL_CAP := 0.05                 # the slab of its walk
+const MERLON := Vector3(0.08, 0.1, 0.14)   # a merlon: thick, half long, tall
+const TOWER_R := 0.25                  # a wall runs into its tower from this far out
 const LAMP_TOP := 0.9                  # over the lamp post's lantern roof
 ## Builds piece `id` on `root`, whose origin is the back corner of its tiles `fp` (DecorModel sizes and bakes it).
 static func build(id: String, root: Node3D, fp: Vector2i) -> void:
@@ -34,7 +41,6 @@ static func build(id: String, root: Node3D, fp: Vector2i) -> void:
 		"royal_banner_post": _banner_post(root, c, id)
 		"royal_lamp_post": _lamp(root, c)
 		"royal_topiary": _topiary(root, c, id)
-		"castle_wall": _wall(root, c, id)
 		"castle_wall_tower": _tower(root, c)
 		"royal_throne": _throne(root, c, id)
 		"royal_carriage": _carriage(root, c)
@@ -167,47 +173,65 @@ static func _topiary(root: Node3D, c: Vector3, id: String) -> void:
 		Vector2(0.15, 0.17), Vector2(0.15, 0.2), Vector2(0.12, 0.2), Vector2(0.0, 0.18)], 12, ModelKit.paint(STONE))
 	ModelKit.cylinder(root, c + Vector3(0, 0.145, 0), 0.136, 0.014, _gold(), 0.14, 12)
 	ModelKit.cylinder(root, c + Vector3(0, 0.19, 0), 0.118, 0.012, ModelKit.paint(Color("#5e4128")), -1.0, 10)
-	var col := LEAF.darkened(0.2)
-	var leaf := ModelKit.paint(col)
+	# (its leaves: the farm's clipped leaf, soft clumps over each ball, as the hedges and the other topiaries wear)
+	var leaf := ModelKit.paint(LinkModels.HEDGE_LEAF.darkened(0.28))
+	var clumps := LeafClumps.begin()
 	ModelKit.cylinder(root, c + Vector3(0, 0.2, 0), 0.022, 0.72, ModelKit.paint(DecorModel.DARK_WOOD), -1.0, 5)
 	for tier: Array in [[0.42, 0.19], [0.7, 0.14], [0.9, 0.095]]:
-		var y := float(tier[0])
+		var at := c + Vector3(0, float(tier[0]), 0)
 		var r := float(tier[1])
-		ModelKit.ball(root, c + Vector3(0, y, 0), r, leaf, Vector3(1, 0.92, 1), true)
-		for k in 9:
-			var a := rng.randf() * TAU
-			var up := rng.randf_range(-0.6, 0.8)
-			var out := r * sqrt(1.0 - up * up)
-			ModelKit.ball(root, c + Vector3(cos(a) * out, y + up * r * 0.92, sin(a) * out), r * rng.randf_range(0.18, 0.26),
-				ModelKit.paint(col.darkened(rng.randf_range(0.08, 0.24)) if k % 4 else col.lightened(0.08)),
-				Vector3(1.0, 0.7, 1.0))
+		ModelKit.ball(root, at, r, leaf, Vector3(1, 0.92, 1), true)
+		LeafClumps.over_ball(clumps, at, Vector3(r, r * 0.92, r), DecorModel.TOPIARY_CLUMP,
+			ModelKit.scaled(int(r * DecorModel.TOPIARY_CLUMPS), 12), LinkModels.HEDGE_LEAF, rng)
+	LeafClumps.end(root, clumps)
 	_crown(root, c + Vector3(0, 0.985, 0), 0.05)
 
 
-## A length of castle wall, a tile long, in the tower's coursed stone: a dark foot, a wall-walk and merlons along
-## both edges, a crimson banner with a gold bar between two arrow slits, ivy at one end.
-static func _wall(root: Node3D, c: Vector3, id: String) -> void:
-	var rng := _rng(id)
+## A piece of castle wall as the walls join (LinkModels: `reach` is how far it runs to each side, an arm along
+## its own -z), in the tower's coursed stone: a dark foot, a wall-walk and merlons along both edges; where it runs
+## straight, a crimson banner with a gold bar between two arrow slits on each face. `tower`: the wall's round
+## tower stands where the arms meet (a run's corner or end), the walls running into it.
+static func wall_piece(root: Node3D, kind: int, reach: Array[float], rng: RandomNumberGenerator,
+		tower := false) -> void:
 	var cap := ModelKit.paint(MASON.lightened(0.12))
-	ModelKit.box(root, c + Vector3(-0.5, 0, -0.17), c + Vector3(0.5, 0.06, 0.17),
-		ModelKit.paint(STONE.darkened(0.4)), false)
-	_masonry(root, c + Vector3(-0.5, 0.06, -0.13), c + Vector3(0.5, WALL_TALL, 0.13), rng)
-	ModelKit.box(root, c + Vector3(-0.5, WALL_TALL, -0.17), c + Vector3(0.5, WALL_TALL + 0.05, 0.17), cap)
-	for k in 3:
-		for z: float in [-0.17, 0.09]:
-			ModelKit.box(root, c + Vector3(-0.44 + k * 0.34, WALL_TALL + 0.05, z),
-				c + Vector3(-0.24 + k * 0.34, WALL_TALL + 0.19, z + 0.08), _stone(rng))
+	var foot := ModelKit.paint(STONE.darkened(0.4))
+	var half := WALL_HALF
+	var walk := half + WALL_WALK
+	if tower:
+		_tower(root, Vector3.ZERO)
+	else:
+		ModelKit.box(root, Vector3(-walk, 0, -walk), Vector3(walk, WALL_FOOT, walk), foot, false)
+		_masonry(root, Vector3(-half, WALL_FOOT, -half), Vector3(half, WALL_TALL, half), rng)
+		ModelKit.box(root, Vector3(-walk, WALL_TALL, -walk), Vector3(walk, WALL_TALL + WALL_CAP, walk), cap)
+	var from := TOWER_R if tower else half
+	for d in 4:
+		var len := reach[d]
+		if len <= from:
+			continue
+		var a := Node3D.new()
+		a.rotation.y = LinkShape.yaw(d)
+		root.add_child(a)
+		ModelKit.box(a, Vector3(-walk, 0, -len), Vector3(walk, WALL_FOOT, -from), foot, false)
+		_masonry(a, Vector3(-half, WALL_FOOT, -len), Vector3(half, WALL_TALL, -from), rng)
+		ModelKit.box(a, Vector3(-walk, WALL_TALL, -len), Vector3(walk, WALL_TALL + WALL_CAP, -from), cap)
+		var mid := -(from + len) / 2.0
+		for side: float in [-1.0, 1.0]:   # a merlon on each edge of the walk
+			ModelKit.box(a, Vector3(minf(side * walk, side * (walk - MERLON.x)), WALL_TALL + WALL_CAP, mid - MERLON.y),
+				Vector3(maxf(side * walk, side * (walk - MERLON.x)), WALL_TALL + WALL_CAP + MERLON.z, mid + MERLON.y),
+				_stone(rng))
+	if tower or kind != LinkShape.Kind.STRAIGHT:
+		return
+	var along := Node3D.new()   # (a straight piece runs north and south: its faces look east and west)
+	along.rotation.y = LinkShape.yaw(0)
+	root.add_child(along)
 	for face: float in [-1.0, 1.0]:
-		var z := face * 0.134
-		ModelKit.box(root, c + Vector3(-0.09, 0.15, z - 0.005), c + Vector3(0.09, 0.42, z + 0.005), ModelKit.paint(CLOTH))
-		ModelKit.box(root, c + Vector3(-0.11, 0.41, z - 0.01), c + Vector3(0.11, 0.435, z + 0.01), _gold())
-		ModelKit.ball(root, c + Vector3(0, 0.3, z), 0.035, _gold(), Vector3(1, 1, 0.3), true)
-		for x: float in [-0.3, 0.3]:
-			ModelKit.box(root, c + Vector3(x - 0.012, 0.2, z - 0.003), c + Vector3(x + 0.012, 0.37, z + 0.003),
+		var x := face * (half + 0.004)
+		ModelKit.box(along, Vector3(x - 0.005, 0.15, -0.09), Vector3(x + 0.005, 0.42, 0.09), ModelKit.paint(CLOTH))
+		ModelKit.box(along, Vector3(x - 0.01, 0.41, -0.11), Vector3(x + 0.01, 0.435, 0.11), _gold())
+		ModelKit.ball(along, Vector3(x, 0.3, 0), 0.035, _gold(), Vector3(0.3, 1, 1), true)
+		for z: float in [-0.3, 0.3]:
+			ModelKit.box(along, Vector3(x - 0.003, 0.2, z - 0.012), Vector3(x + 0.003, 0.37, z + 0.012),
 				ModelKit.paint(Color("#3a2f27")))
-	for k in 7:
-		ModelKit.ball(root, c + Vector3(rng.randf_range(0.3, 0.48), rng.randf_range(0.04, 0.3), 0.14 + rng.randf() * 0.03),
-			rng.randf_range(0.03, 0.045), ModelKit.paint(LEAF.darkened(rng.randf() * 0.2)), Vector3(1.2, 0.8, 1.0))
 
 
 ## The wall's round tower (a run's corner or end): coursed stone on a dark foot, a ring of merlons, the castle's
