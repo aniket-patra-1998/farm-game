@@ -16,6 +16,8 @@ uniform vec3 tip_tone = vec3(0.98, 1.0, 0.86);
 uniform float flutter = 0.05;
 global uniform float wind;
 global uniform float snow_cover;
+global uniform float grass_tufts;   // the share of tufts drawn (Quality `grass_tufts`): fewer on a weak phone
+const float TUFT_PICK = 13.7;      // scatters each tuft's own number before a share of them is picked
 varying vec3 base;
 varying float up;
 varying float mirrored;
@@ -37,7 +39,9 @@ void vertex() {
 	float beat = TIME * 4.1 + own * 31.0;
 	float breath = 0.4 + 0.6 * smoothstep(-0.2, 0.9, sin(TIME * 0.9 - at.x * 2.4 - at.z * 1.3));
 	mirrored = step(own, 0.5);
-	vec2 corner = vec2((UV.x - 0.5) * size.x, up * size.y * (0.8 + 0.45 * fract(own * 7.0)));
+	// (a weak phone draws a share of them, picked by each one's own number; the rest fold to a point and draw nothing)
+	float drawn = step(fract(own * TUFT_PICK + 0.31), grass_tufts);
+	vec2 corner = vec2((UV.x - 0.5) * size.x, up * size.y * (0.8 + 0.45 * fract(own * 7.0))) * drawn;
 	corner.x += sin(beat) * flutter * (0.5 + wind) * breath * up * up;
 	VERTEX = (vec4(corner, 0.0, 0.0) * MODELVIEW_MATRIX).xyz / length(MODELVIEW_MATRIX[0].xyz);
 	NORMAL = vec3(0.0, 1.0, 0.0);   // (lit as the grass it stands on)

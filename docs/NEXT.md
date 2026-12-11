@@ -15,6 +15,34 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   `TREE_TUFTS`), over a plot's edge a little (`EDGE_TUFT_OVER`).
 - Not done: plots joined into fields (tried, set aside by the owner), trails where things walk, the low phone's
   cost, the seasons seen through (the tufts read the painting, so they should follow).
+- Brought up to main (11 Dec, evening): Quality `grass_tufts` (low 0.4, else 1) folds a share of the tufts in
+  grass_tuft3d.gdshader; tests 799 (thick along a building's foot and a plot's edge, few on the open lawn, none on a
+  plot) and 800 (the setting). Owner saw the before and after sheet and said yes.
+
+## Review fixes for #120, 11 Dec
+- crown3d: a clump folded away by `leaf_cards` skips the wind's work; the smallest share is one named number
+  (Farm3D.LEAST_LEAF_CARDS, crown3d's LEAST_CARDS).
+- `ModelKit.bake` carries cull margins in their own accumulator (by shadow), from a part's largest scale axis.
+- `BuildingFill.grid_places` (garden beds) apart from `row_places` (orchards); an orchard row ends early for the
+  next kind only with ROW_LEAST (2) trees in it, so a lone tree shares a row instead of standing as a gap.
+- Tests 796 (the crown's most common clump colour), 797, 798 (sets Quality._level, keeps no player choice);
+  the quality loop in world3d_test puts the player's kept choice back.
+- Open: the leaf_cards levels (low 0.55, mid 0.8) wait for the real-phone run on 12 Dec; the sheet at low, mid and
+  high was sent to the owner on 11 Dec.
+
+## Review fixes for #118 (trees), 11 Dec
+- Quality `leaf_cards` (low 0.55, mid 0.8, high and ultra 1): the share of leaf clumps drawn; each kept one is a
+  little wider (the fourth root of the share). In crown3d.gdshader, so the exported trees need no second set.
+- `LeafClumps.light` is the one light rule (crowns, fruit tufts, fronds, hedges, bushes); `LeafClumps.card` the one
+  card writer (`_sprayed`, `_tufts`); TreeModel's copies of its constants are gone. `ModelKit.bake` keeps a part's
+  cull margin (a leaf batch's `widest`), so baked hedges, arches and bushes are not cut from view early. A margin,
+  not a bigger box: SpaceFit measures the shape, so nothing on the farm changed size.
+- Orchards: `BuildingFill.row_places` starts each kind on a row of its own while the rest still fit.
+- Gone: `TreeModel._limb`, `_swell`'s unused parameter, `trunk_r` on leafy forms (only palms and bananas read it).
+  Loose numbers named (tree_model, decor_model, crown3d and frond3d shaders).
+- Tests 651 (now counts the puffs' clumps), 795 to 798. Trees re-exported (same shapes; tufts now one indexed mesh).
+- Not done: the leaf edges' mipmap thinning (a fix changes the look at playing zoom: needs a picture first);
+  `build_at`'s long list of arguments.
 
 ## Trees: the fluffy look, 11 Dec (branch fluffy-trees)
 - The owner picked a trial look (the art-base rework, project doc claude/art-base-research-2026-12-11.md): every

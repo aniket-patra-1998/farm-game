@@ -1585,6 +1585,7 @@ func test_316_graphics_quality_levels_set_the_world_and_are_kept() -> void:
 	_check(float(Quality.value("scale", "low")) < float(Quality.value("scale", "high")), "low draws fewer pixels")
 	_check(not bool(Quality.value("shadows", "low")), "low has no shadows")
 	var was := Quality.level()
+	var kept_choice: String = PlayerSettings.value(Quality.SECTION, Quality.KEY, "")   # (put back after)
 	var sun := DirectionalLight3D.new()
 	var env := Environment.new()
 	var vp := SubViewport.new()
@@ -1608,6 +1609,8 @@ func test_316_graphics_quality_levels_set_the_world_and_are_kept() -> void:
 	_check(bool(Quality.value("ground_vertex_light", "low")), "low lights the ground per corner (27 ms on an A05s)")
 	_check(not bool(Quality.value("ground_vertex_light", "high")), "high lights it per pixel")
 	Quality.choose(was)
+	PlayerSettings.keep(Quality.SECTION, {Quality.KEY: kept_choice})
+	Quality._level = was
 	Engine.max_fps = 0
 	sun.free()
 	vp.free()
