@@ -131,6 +131,8 @@ static func budget_of(id: String, what := "triangles") -> int:
 static func draws(node: Node) -> int:
 	if node is Node3D and not (node as Node3D).visible:
 		return 0   # (a part for another state)
+	if node.name == FarmParts.YARD:
+		return 0   # (a yard's parts: the farm draws them in its batches, each with every other alike)
 	var n := 0
 	if node is MeshInstance3D and (node as MeshInstance3D).mesh != null and (node as MeshInstance3D).visible:
 		n += (node as MeshInstance3D).mesh.get_surface_count()

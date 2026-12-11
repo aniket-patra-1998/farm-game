@@ -13,6 +13,12 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   (scripts/world3d/farm_parts.gd) holds the fence's post and arm, which `LinkModels` draws its fences through and
   every yard uses (`fence_run`), and `FarmParts.decor` stands the placed decoration itself in a yard: the hay
   bale and the lamp post. The rule is in CLAUDE.md; test 802 holds it.
+- Drawn in batches: a building's model keeps its yard's parts under one node (`FarmParts.YARD`, there for its
+  pictures); on the farm `Objects3D._stand_yard` takes that node out and stands each part
+  (`BuildingModel.yard_parts`) in the DecorLayer, so every fence span on the farm is one batch and a yard's hay
+  bale is drawn with the placed ones. A yard's parts are none of a building's draws (`AssetRegistry.draws`):
+  the nine homes that stood at 12 to 15 draws with the parts in them are back within their 10. Not done: the
+  parts do not bounce or drop in with their building (they stand still), and the saving has not been measured.
 - The shared look (data/building_models.json `look`): a walk-in building's walls are at least `walls_least` and
   its gable or gambrel no steeper than `pitch_most` (hutches and A-frames, under `walls_small`, are left); a
   pale-walled building with no `trim` of its own takes its roof's colour for its frame (it read as a blank box).

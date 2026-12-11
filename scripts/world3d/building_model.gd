@@ -175,6 +175,9 @@ const GROUNDS := {"dirt": Color("#9a7a52"), "straw": Color("#d9bf6a"), "grass": 
 
 
 ## (the description and the ground a building takes: BuildingSpec, which the farm uses without the builders)
+static var _yards := {}   # "id|footprint|level" -> the yard's parts (yard_parts)
+
+
 static func spec(id: String, level := 1) -> Dictionary:
 	return BuildingSpec.spec(id, level)
 
@@ -301,7 +304,7 @@ static func _assemble(it: Dictionary, fp: Vector2i, level: int, active: bool, br
 			s["trim"] = "#" + Color.html(roof_given).darkened(TRIM_DARKER).to_html(false)
 	var ctx := {"root": root, "fw": fw, "fd": fd, "centre": centre, "bw": bw, "bd": bd, "bh": bh, "lift": lift,
 		"wall": wall_col, "spec": s, "it": it, "active": active, "fill": fill,
-		"harvesting": str(it.get("type", "")) == HARVESTING, "level": level}
+		"harvesting": str(it.get("type", "")) == HARVESTING, "level": level, "yard": []}
 	# Yards go down first (they're on the ground, under everything).
 	for f: Dictionary in s.get("features", []):
 		if f.get("type") == "yard":
@@ -321,6 +324,7 @@ static func _assemble(it: Dictionary, fp: Vector2i, level: int, active: bool, br
 	ModelKit.roof_trim = ModelKit.RAKE_COLOUR
 	if broken and ctx.has("lo"):
 		_broken(ctx)
+	FarmParts.stand(root, ctx["yard"])
 	if str(it.get("kind", "")) == "crafting" or str(it.get("type", "")) == STORING:
 		# Nobody goes in and out of a crafting building or a store: its door is part of the walls, not a thing
 		# on hinges (a Garage's shutter does roll up: it stays a part).
@@ -329,6 +333,18 @@ static func _assemble(it: Dictionary, fp: Vector2i, level: int, active: bool, br
 				c.remove_meta(DOOR)
 				c.remove_meta(ModelKit.KEEP)
 	return ctx
+
+
+## The parts of the farm's own that stand in this building's yard at `level` (its fence's spans, its hay bale, its
+## lamp posts: FarmParts), each with its place in the model: what the farm draws in batches in place of the
+## model's own node of them (FarmParts.YARD). Worked out once for each building and size.
+static func yard_parts(it: Dictionary, fp: Vector2i, level: int) -> Array:
+	var key := "%s|%d|%d|%d" % [it.get("id", ""), fp.x, fp.y, level]
+	if not _yards.has(key):
+		var ctx := _assemble(it, fp, level, false, false, 0)
+		_yards[key] = ctx["yard"]
+		(ctx["root"] as Node3D).free()
+	return _yards[key]
 
 
 ## Shows a built building (or a copy of one) at work or not and as full as `fill` (0 to BuildingDress.FULL): its
@@ -1317,8 +1333,8 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 			var spot := BuildingSpec.yard_spot(f, fw, fd)
 			# (the hay bale you can place, itself: one, it being the size it is)
 			var room := FarmParts.BALE_ROOM
-			FarmParts.decor(root, "hay_bale", Vector3(clampf(spot.x, room, fw - room), 0, clampf(spot.y, room,
-				fd - room)))
+			(ctx["yard"] as Array).append(FarmParts.decor_part("hay_bale", Vector3(clampf(spot.x, room, fw - room), 0,
+				clampf(spot.y, room, fd - room))))
 		"skep":
 			_skep(ctx, f)
 		"hut":
@@ -1326,8 +1342,8 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 		"hay_bales":
 			# (the hay bale you can place, itself)
 			var room := FarmParts.BALE_ROOM
-			FarmParts.decor(root, "hay_bale", Vector3(clampf(hi.x + room, room, fw - room), 0, clampf(lo.z + room,
-				room, fd - room)))
+			(ctx["yard"] as Array).append(FarmParts.decor_part("hay_bale", Vector3(clampf(hi.x + room, room, fw - room),
+				0, clampf(lo.z + room, room, fd - room))))
 		"barrels":
 			# Beside the building; a yard with no building (an Orchard) has them by its back fence, out of
 			# the way of what grows there.
@@ -1414,7 +1430,8 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 		"lanterns":
 			# Lamp posts at the yard's front: the lamp post you can place, itself.
 			for at: Array in f.get("spots", LAMP_SPOTS):
-				FarmParts.decor(root, "lamp_post", Vector3(float(at[0]) * fw, 0, float(at[1]) * fd))
+				(ctx["yard"] as Array).append(FarmParts.decor_part("lamp_post", Vector3(float(at[0]) * fw, 0,
+					float(at[1]) * fd)))
 		"court":
 			# A top size's yard floor: the animal's own ground (mud, straw, earth, grass) with a soft edge and what
 			# lies on it, a strip of lawn left round it inside the fence (owner's pick B, 5 Dec: not a stone court).
@@ -1871,8 +1888,8 @@ static func _yard(ctx: Dictionary, f: Dictionary) -> void:
 			# A gate in the front fence.
 			var mid := (a + b) / 2.0
 			var gap := (b - a).normalized() * 0.22
-			FarmParts.fence_run(root, a, mid - gap, fence, col)
-			FarmParts.fence_run(root, mid + gap, b, fence, col)
+			(ctx["yard"] as Array).append_array(FarmParts.run_parts(a, mid - gap, fence, col))
+			(ctx["yard"] as Array).append_array(FarmParts.run_parts(mid + gap, b, fence, col))
 			# Its gate posts stand taller, with caps; the gate hangs ajar on the nearer one.
 			for post: Vector3 in [mid - gap, mid + gap]:
 				FarmParts.fence_post(root, post, FarmParts.POST_HALF, FarmParts.GATE_POST_TALL, mat, mat)
@@ -1888,7 +1905,7 @@ static func _yard(ctx: Dictionary, f: Dictionary) -> void:
 				ModelKit.box(gate, Vector3(-wide * end - 0.014, 0.04, -0.014), Vector3(-wide * end + 0.014,
 					FarmParts.POST_TALL, 0.014), mat)
 		else:
-			FarmParts.fence_run(root, a, b, fence, col)
+			(ctx["yard"] as Array).append_array(FarmParts.run_parts(a, b, fence, col))
 
 
 ## A duck house on the bank of a Duck Pond (which has no walls of its own): a boarded house on legs under a red

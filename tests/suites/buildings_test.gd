@@ -733,20 +733,19 @@ func test_802_buildings_are_built_from_the_farms_shared_parts() -> void:
 	# ones you can lay and place, drawn by the same code, so none can drift from the other.
 	var building := FileAccess.get_file_as_string("res://scripts/world3d/building_model.gd")
 	var links := FileAccess.get_file_as_string("res://scripts/world3d/link_models.gd")
-	_check(building.contains("FarmParts.fence_run(") and not building.contains("func _fence("),
+	_check(building.contains("FarmParts.run_parts(") and not building.contains("func _fence("),
 		"a yard's fence is the laid fence, not one of the building's own")
 	_check(links.contains("FarmParts.fence_post(") and links.contains("FarmParts.fence_arm("),
 		"the laid fence is drawn through the shared parts")
 	for part: String in ["hay_bale", "lamp_post"]:
-		_check(building.contains("FarmParts.decor(root, \"%s\"" % part), "a yard's %s is the placed one" % part)
+		_check(building.contains("FarmParts.decor_part(\"%s\"" % part), "a yard's %s is the placed one" % part)
 	var fp := Game.footprint("cow_shed")
 	var shed := BuildingModel.build(Game.item_data("cow_shed"), fp, 1, false)
-	var tallest := 0.0
-	for mi: MeshInstance3D in shed.find_children("*", "MeshInstance3D", true, false):
-		var box := mi.get_aabb()
-		if mi.mesh is BoxMesh and is_equal_approx(box.size.x, FarmParts.POST_HALF * 2.0) \
-				and is_equal_approx(box.size.z, FarmParts.POST_HALF * 2.0):
-			tallest = maxf(tallest, box.size.y)
-	_check(is_equal_approx(tallest, FarmParts.GATE_POST_TALL), "its yard's posts are the laid fence's (%.2f)" % tallest)
+	var parts: Array = BuildingModel.yard_parts(Game.item_data("cow_shed"), fp, 1)
+	_check(shed.get_node_or_null(NodePath(FarmParts.YARD)) != null and parts.size() > 8,
+		"its model keeps the yard's parts apart, for the farm to draw in batches (%d parts)" % parts.size())
+	_check(AssetRegistry.draws(shed.get_node(NodePath(FarmParts.YARD))) == 0, "and they are none of the building's draws")
+	var bales := parts.filter(func(p: Dictionary) -> bool: return p["kind"] == FarmParts.DECOR and p["id"] == "hay_bale")
+	_check(bales.size() == 1 and FarmParts.key_of(bales[0]) == Objects3D.decor_key("hay_bale", 0, ""),
+		"its hay bale is drawn in the placed hay bales' batch")
 	shed.free()
-

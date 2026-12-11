@@ -23,6 +23,8 @@ const REPAIRING := "fix"         # not-ui: written after a vehicle's rust while 
 const FARMHOUSE := "farmhouse"   # not-ui
 const STAGE := "stage"           # not-ui: how the farmhouse's stage is written in its look ("stage3")
 const PIECES := &"pieces"       # meta on a batched decoration's stand-in: the pieces the DecorLayer draws it from
+const YARD_IDS := 1 << 40     # the DecorLayer's numbers for yards' parts start past this..
+const YARD_MOST := 1024       # ..with room for this many parts a yard
 const BOX := &"box"               # on a batched thing's stand-in: the box round its model, in the model's space
 const DRESSINGS := 2              # looks of the grass and stones round a thing of a kind and size (shared, by its uid)
 const TREE_SIZE_JITTER := 0.0   # each tree of a kind is this much bigger or smaller than the built look it copies
@@ -85,6 +87,7 @@ static var _ghost_materials := {}   # tint name -> the shared see-through materi
 static var _timed := {}             # material and times -> the material's copy that ripens then (`timed_material`)
 
 var decor: DecorLayer   # draws the standalone decorations in batches
+var _yards := {}        # a building's uid -> its yard's parts in the DecorLayer (`_stand_yard`)
 var ready_shown := 0    # how many things wear a ready sign now (the Next ready button's count asks nothing twice)
 var life: FarmLife  # the animals' minds (shared with the 2D world)
 
@@ -1228,6 +1231,7 @@ func _build(o: Dictionary) -> Node3D:
 	if not batch.is_empty():
 		_batch(holder, node, o, batch, batch_look)
 	_dress(holder, node, o, fp)
+	_stand_yard(holder, node, o, fp)
 	return holder
 
 
@@ -1240,6 +1244,46 @@ func _batch(holder: Node3D, node: Node3D, o: Dictionary, batch: Dictionary, look
 	holder.tree_exiting.connect(func() -> void:
 		if is_instance_valid(layer):
 			layer.remove(uid, serial))
+
+
+## A building's yard: the parts of the farm's own that stand in it (its fence, its hay bale, its lamp posts:
+## FarmParts) are taken out of its model and drawn by the DecorLayer, each in one batch with every other alike on
+## the farm (a yard's hay bale with the ones you placed), so a farm of yards costs a few draws, not a few each.
+func _stand_yard(holder: Node3D, node: Node3D, o: Dictionary, fp: Vector2i) -> void:
+	var yard := node.get_node_or_null(NodePath(FarmParts.YARD))
+	if yard == null:
+		return
+	node.remove_child(yard)
+	yard.free()
+	var uid := int(o["uid"])
+	var parts: Array = BuildingSpec.model().yard_parts(Game.item_data(str(o["id"])), fp, Game.look_level(o))
+	var layer := _decor_layer()
+	var base := holder.transform * node.transform
+	var stood := []   # [the layer's number for a part, what `put` gave back]
+	for n in mini(parts.size(), YARD_MOST):
+		var part: Dictionary = parts[n]
+		var key := FarmParts.key_of(part)
+		var batch := Instancer.pieces_of(key, func() -> Node3D: return FarmParts.model_of(part))
+		var id := yard_id(uid, n)
+		stood.append([id, layer.put(id, key, batch["pieces"], base * (part["xf"] as Transform3D)
+			* (batch["root"] as Transform3D), holder.position)])
+	_yards[uid] = stood
+	holder.tree_exiting.connect(func() -> void:
+		if _yards.get(uid) == stood:
+			_yards.erase(uid)
+		if is_instance_valid(layer):
+			for one: Array in stood:
+				layer.remove(one[0], one[1]))
+
+
+## The DecorLayer's number for part `n` of building `uid`'s yard (clear of the things' own and their dressing's).
+static func yard_id(uid: int, n: int) -> int:
+	return -(YARD_IDS + uid * YARD_MOST + n)
+
+
+## Decoration `id` as it stands when placed (its first look): what a building's yard stands of it.
+static func decor_built(id: String) -> Node3D:
+	return _decor_built(id, 0, "")
 
 
 ## The grass, flowers and stones round anything that has them (Dressing, data/dressing.json: buildings, vehicles,
@@ -1561,6 +1605,8 @@ func _show(uid: int, on: bool) -> void:
 	_links.set_hidden(uid, not on)
 	decor.set_hidden(uid, not on)
 	decor.set_hidden(dressing_id(uid), not on)
+	for one: Array in _yards.get(uid, []):
+		decor.set_hidden(one[0], not on)
 	var v: Dictionary = _views.get(uid, {})
 	if v.has("node"):
 		(v["node"] as Node3D).visible = on
