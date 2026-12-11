@@ -50,7 +50,6 @@ const BIRD_HEAD_SHARE := 0.45  # a bird's head: the front share of its length..
 const BIRD_HEAD_ABOVE := 0.62  # ..above this share of its height
 const FULL_FLAG := Color("#d8402f")   # the pennant a full home flies
 const PLANT_KINDS := ["tree", "bloom"]   # what grows in a garden-like building (shown by _show_plants)
-const ORCHARD_MASK := 0xff        # an orchard's trees are drawn crowded on every side: tall, bare under their crowns
 const PLANT_LOD_EVERY := 10       # frames between looks at the zoom for an orchard's far blobs
 const TREE_FILL := 0.9            # an orchard tree's size against the space between rows: a row's crowns run together
 # in one band, and the row behind shows over it
@@ -847,8 +846,9 @@ func _plant_kind(id: String) -> void:
 			var tree := Node3D.new()
 			var was := ModelKit.detail
 			ModelKit.detail = detail
+			# (the same tree as one standing on the farm, only taller: its crown clears the row in front)
 			var built: Node3D = TreeSpec.builder().build_at(tree, Vector3.ZERO, it, size, true, v * 977 + 1, true,
-				TreeSpec.UNSET, ORCHARD_MASK)
+				TreeSpec.UNSET, 0, true)
 			ModelKit.detail = was
 			measured["far"] = built.get_meta(TreeSpec.META_FAR, [])
 			return ModelKit.bake(tree)), here)

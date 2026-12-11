@@ -197,7 +197,7 @@ static func forms() -> Array:
 ## trees: more shade underneath, a taller trunk, a crown that swells to meet its neighbours', and no parts on the
 ## sides they cover.
 static func build_at(parent: Node3D, base: Vector3, it: Dictionary, size := 1.0, ready := false,
-		seed_value := 0, fruit := true, leaf := UNSET, mask := 0) -> Node3D:
+		seed_value := 0, fruit := true, leaf := UNSET, mask := 0, stand_tall := false) -> Node3D:
 	var crowd := Crowding.share_of(mask)
 	var root := Node3D.new()
 	root.position = base
@@ -209,7 +209,8 @@ static func build_at(parent: Node3D, base: Vector3, it: Dictionary, size := 1.0,
 	# Its height: its kind's (oaks low and broad, cherries tall), and this tree's own within that.
 	var tall := float(sh.get("tall", 1.0)) * rng.randf_range(TALL_MIN, TALL_MAX)
 	var upright := str(sh["form"]) not in ["palm", "banana"]
-	var lift := 1.0 + Crowding.setting("tree", "lift") * crowd
+	# (`stand_tall`: an orchard's tree, as tall as a crowded one, but its crown and tones those of a tree alone)
+	var lift := 1.0 + Crowding.setting("tree", "lift") * (1.0 if stand_tall else crowd)
 	sh["trunk_h"] = float(sh["trunk_h"]) * tall * (TRUNK_TALL if upright else 1.0) * lift \
 		* (rng.randf_range(TRUNK_VARY_MIN, TRUNK_VARY_MAX) if upright else 1.0)
 	sh["crown_h"] = float(sh["crown_h"]) * tall

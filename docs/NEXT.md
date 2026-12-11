@@ -21,7 +21,8 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - Orchards, as FarmVille's (the owner's picture of one, 11 Dec): every tree shows, in straight rows running up
   the field with each kind together (most of a kind first, at the front), all one size, unturned and close, so
   a row's crowns run together in one band on tall bare trunks and the row behind shows over it
-  (`BuildingFill._show_plants`: `ORCHARD_ROW_LONG`, `TREE_FILL`, `ORCHARD_MASK`).
+  (`BuildingFill._show_plants`: `ORCHARD_ROW_LONG`, `TREE_FILL`). An orchard's tree is the farm's own tree
+  (same crown and tones; a little sparser only when an orchard holds many kinds), only taller (`build_at`'s `stand_tall`).
 - Kinds keep their shapes (umbrella, teardrop, columnar, spreading: `_swell`); a crown's own lobes are gone.
 - Tests: trees and world3d suites pass (504 reworded).
 - Not done: the phone cost of the cut-outs (measure on the low phone), a look at night, fog and snow on a farm,
