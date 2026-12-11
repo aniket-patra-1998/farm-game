@@ -256,11 +256,13 @@ func _pace_of(key: String) -> float:
 	return parked
 
 
-## When wear may start on this farm (none in its first weeks).
+## When wear may start on this farm (none in its first weeks): the start of the player's own day that many days
+## after the farm's (a day number counts the player's days, Game.day_number, so its start is that many days back
+## by the clock's offset; as plain UTC days it ended 5.5 hours late in India and a test failed after midnight).
 func _grace_end() -> int:
 	if game.born_day < 0:
 		return 0
-	return int((game.born_day + Balance.i("wear.grace_days")) * DAY)
+	return int((game.born_day + Balance.i("wear.grace_days")) * DAY) - DayCycle.device_bias_minutes() * 60
 
 
 ## The wear `key` has gathered by now, in seconds at the size-1 pace.
