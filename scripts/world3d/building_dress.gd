@@ -15,8 +15,18 @@ const HAY := Color("#e2c25a")
 const BURLAP := Color("#c9ad78")
 const BRICK := Color("#a6533c")
 const LEAF := Color("#4a8f36")
-const PATH := Color("#b08d5c")
 const PATH_REACH := 0.55   # the worn earth runs this far from a door at most (the Barn's ran 1.7 tiles: a mud patch)
+const PATH_STONE := Color("#b7b0a2")   # the door's step and the stones of its path
+const STEP_HIGH := 0.06       # the step at a door: how high, and how far it stands out from the wall
+const STEP_DEEP := 0.11
+const PATH_STONES := 4        # at most this many stones in a path, and no fewer than..
+const PATH_FEWEST := 2        # ..this many, or none..
+const PATH_STRIDE := 0.15     # ..one every this far..
+const PATH_SLAB := Vector2(0.17, 0.11)   # ..each this wide and deep, and..
+const PATH_SLAB_HIGH := 0.022            # ..this proud of the ground
+const PATH_SHRINK := 0.07     # each stone this much smaller than the one before
+const PATH_OFF := 0.025       # how far a stone sits off the line, and how far it is turned
+const PATH_TURN := 0.22
 const CREAM := Color("#f3eee2")
 const BAKED := Color("#c98b4a")
 const SHADE_OUT := 0.3        # the shade round a building's foot reaches this far past its walls..
@@ -75,11 +85,22 @@ static func ground(ctx: Dictionary) -> void:
 	var door: Dictionary = spec.get("door", {})
 	var x := (lo.x + hi.x) / 2.0
 	if not yard and str(door.get("style", "barn")) != "none" and fd - hi.z > 0.25:
-		# The path: trodden earth widening from the door.
+		# The way in, laid not worn: a stone step at the door and flat stones set one after another out to the
+		# plot's edge, each a little off the line and turned, as a hand lays them.
 		var reach := minf(fd - hi.z - 0.06, PATH_REACH)
-		var w := float(door.get("w", 0.28)) * float(ctx["bw"]) / 0.7 + 0.1
-		ModelKit.ball(root, Vector3(x, 0.0, hi.z + reach * 0.5), reach * 0.52, ModelKit.surface(PATH, "plaster", 0.0),
-			Vector3(w / reach * 1.25, 0.03, 1.0))
+		var w := float(door.get("w", 0.28)) * float(ctx["bw"]) / 0.7 + 0.08
+		var stone := ModelKit.surface(PATH_STONE, "stone", 0.3)
+		ModelKit.box(root, Vector3(x - w / 2.0, 0, hi.z), Vector3(x + w / 2.0, STEP_HIGH, hi.z + STEP_DEEP), stone)
+		var stones := clampi(int((reach - STEP_DEEP) / PATH_STRIDE), 0, PATH_STONES)
+		if stones < PATH_FEWEST:   # (one stone alone reads as rubble: a short plot gets the step only)
+			stones = 0
+		for k in stones:
+			var half := Vector3(PATH_SLAB.x, PATH_SLAB_HIGH, PATH_SLAB.y) * (1.0 - PATH_SHRINK * k) / 2.0
+			var slab := ModelKit.box(root, -half, half, stone, false)
+			if slab != null:
+				var side := 1.0 if k % 2 == 0 else -1.0
+				slab.position = Vector3(x + side * PATH_OFF, half.y, hi.z + STEP_DEEP + PATH_STRIDE * (k + 0.6))
+				slab.rotation.y = side * PATH_TURN
 
 
 ## A small round thing (a berry, a grape, a flower's head): a ball of few faces, since there are many.

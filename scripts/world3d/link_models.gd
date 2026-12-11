@@ -123,45 +123,11 @@ static func _fence(root: Node3D, col: Color, style: String, kind: int, reach: Ar
 	var half := POST * (1.25 if kind >= LinkShape.Kind.TEE else 1.0)
 	var h := (TALL_HEIGHT if tall else HEIGHT) + rng.randf_range(-0.01, 0.02) \
 		+ (0.025 if kind >= LinkShape.Kind.TEE else 0.0)
-	ModelKit.box(root, Vector3(-half, 0, -half), Vector3(half, h, half), worn if not picket else mat)
-	ModelKit.cylinder(root, Vector3(0, h, 0), half * 1.45, 0.035, mat, 0.012, 4)
+	FarmParts.fence_post(root, Vector3.ZERO, half, h, worn if not picket else mat, mat)
 	for d in 4:
 		var len := reach[d]
-		if len <= 0.0:
-			continue
-		var a := _arm(root, d)
-		if tall:
-			# Close-set boards of slightly different heights between two rails: a privacy fence.
-			for y: float in [0.1, 0.34]:
-				ModelKit.box(a, Vector3(-0.04, y, -len), Vector3(0.04, y + 0.05, -half), worn)
-			var zb := 0.05
-			while zb < len - 0.01:
-				var bh := TALL_HEIGHT - 0.04 + rng.randf_range(-0.015, 0.015)
-				ModelKit.box(a, Vector3(-0.016, 0, -zb - 0.035), Vector3(0.016, bh, -zb + 0.035), mat)
-				zb += 0.07
-		elif picket:
-			# Pickets with gaps you can see through, each with a pointed top, on two rails a shade darker (so
-			# the pickets stand out from them and the fence never reads as one white band).
-			var rail := ModelKit.paint(col.darkened(0.2))
-			for y: float in [0.08, 0.21]:
-				ModelKit.box(a, Vector3(-0.012, y, -len), Vector3(0.012, y + 0.035, -half), rail)
-			var z := PICKET_GAP * 0.75
-			while z < len - 0.02:
-				var ph := 0.3 + rng.randf_range(-0.012, 0.012)
-				var board := ModelKit.paint(col.darkened(rng.randf() * 0.07))
-				ModelKit.box(a, Vector3(0.012, 0.015, -z - PICKET_HALF), Vector3(0.032, ph, -z + PICKET_HALF), board)
-				ModelKit.faces(a, [[Vector3(0.012, ph, -z - PICKET_HALF), Vector3(0.012, ph, -z + PICKET_HALF),
-					Vector3(0.012, ph + 0.05, -z)], [Vector3(0.032, ph, -z - PICKET_HALF), Vector3(0.032, ph, -z + PICKET_HALF),
-					Vector3(0.032, ph + 0.05, -z)], [Vector3(0.012, ph, -z - PICKET_HALF), Vector3(0.032, ph, -z - PICKET_HALF),
-					Vector3(0.032, ph + 0.05, -z), Vector3(0.012, ph + 0.05, -z)], [Vector3(0.012, ph, -z + PICKET_HALF),
-					Vector3(0.032, ph, -z + PICKET_HALF), Vector3(0.032, ph + 0.05, -z), Vector3(0.012, ph + 0.05, -z)]],
-					Vector3(0.022, ph, -z), board)
-				z += PICKET_GAP
-		else:
-			for y: float in [0.08, 0.19, 0.3]:
-				var yy := y + rng.randf_range(-0.004, 0.004)
-				ModelKit.box(a, Vector3(-0.03, yy, -len), Vector3(0.03, yy + 0.06, -half),
-					ModelKit.surface(col.darkened(rng.randf() * 0.14), "boards", 0.0))   # (each rail its own shade)
+		if len > 0.0:
+			FarmParts.fence_arm(_arm(root, d), len, half, style, col, rng)
 
 
 static func _hedge(root: Node3D, kind: int, reach: Array[float], rng: RandomNumberGenerator) -> void:
