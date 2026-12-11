@@ -7,6 +7,21 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 
 
 
+## Ground: grain and soft tufts, 11 Dec (branch ground-trial, on fluffy-trees)
+- The lawn read as glass: one flat painting at 24 texels a tile, nothing standing on it. Now a tiling grain of
+  blade marks lies over the painting (`ground3d.gdshaderinc` `grain`), and the tufts are back (`SHOW_TUFTS`) as
+  soft cut-out cards (`shaders/grass_tuft3d.gdshader`) the colour of the painted grass under them: few on the
+  open lawn (`OPEN_TUFTS`), thick along plots, paths, fences and buildings and round trees (`EDGE_TUFTS`,
+  `TREE_TUFTS`), over a plot's edge a little (`EDGE_TUFT_OVER`).
+- Not done: plots joined into fields (tried, set aside by the owner), trails where things walk, the low phone's
+  cost, the seasons seen through (the tufts read the painting, so they should follow).
+- Brought up to main (11 Dec, evening): Quality `grass_tufts` (low 0.4, else 1) folds a share of the tufts in
+  grass_tuft3d.gdshader; tests 799 (thick along a building's foot and a plot's edge, few on the open lawn, none on a
+  plot) and 800 (the setting). Owner saw the before and after sheet and said yes.
+- `update_tiles` works out a changed tile's neighbours too (edge tufts hang on them) and lays the batch again only
+  when some tile's tufts changed; the tuft card is made once. Before, every plot change (each frame of a harvest or
+  rain) laid every tuft again: about 1 ms of scripts in CI's later showcase scenes (and on main, hidden tufts too).
+
 ## Review fixes for #120, 11 Dec
 - crown3d: a clump folded away by `leaf_cards` skips the wind's work; the smallest share is one named number
   (Farm3D.LEAST_LEAF_CARDS, crown3d's LEAST_CARDS).

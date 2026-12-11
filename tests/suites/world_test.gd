@@ -535,3 +535,56 @@ func test_546_the_2d_world_is_gone() -> void:
 			"res://scripts/world/ground_layer.gd", "res://scripts/world/crop_plants.gd"]:
 		_check(not FileAccess.file_exists(path), "%s is gone" % path)
 	_check(OverlayArt.new() != null, "the overlay draws with OverlayArt")
+
+
+func test_799_grass_grows_thick_along_edges_and_few_on_the_open_lawn() -> void:
+	# (the soft tufts, PR #119, 11 Dec: a mower misses the edges of plots, paths and buildings)
+	Game.saving_enabled = false
+	Game.reset_game()
+	Game.objects.clear()
+	Game.farm_size = 24
+	Game.objects.append({"uid": 9901, "id": "cow_shed", "row": 6, "col": 6, "t": Game.now(), "level": 1, "inside": {}})
+	Game.plots[Game.index_of(18, 18)]["state"] = "plowed"
+	Game.rebuild_occupancy()
+	var ground := Ground3D.new()
+	add_child(ground)
+	var fp := Game.footprint("cow_shed")
+	var count := func(r: int, c: int) -> int:
+		return (ground.call("_tile_tufts", r, c, true) as PackedFloat32Array).size() / Ground3D.TUFT_FLOATS
+	var by_shed: int = count.call(6, 6 + fp.x)
+	var by_plot: int = count.call(18, 19)
+	var most_open := 0
+	for r in range(1, 4):
+		for c in range(18, 22):
+			most_open = maxi(most_open, count.call(r, c))
+	_check(by_shed >= Ground3D.EDGE_TUFTS, "tufts gather along a building's foot (%d)" % by_shed)
+	_check(by_plot >= Ground3D.EDGE_TUFTS, "and along a plot's edge (%d)" % by_plot)
+	_check(most_open < Ground3D.EDGE_TUFTS, "while the open lawn has only a few (at most %d)" % most_open)
+	_eq(count.call(18, 18), 0, "and none grow on the plot itself")
+	# A plot dug later thickens its neighbours' edges too; a change that moves no grass lays nothing again.
+	var tufts := ground.get("_tufts") as MultiMeshInstance3D
+	var before := tufts.multimesh
+	ground.update_tiles([Game.index_of(18, 18)])
+	_check(tufts.multimesh == before, "a plot's crop growing or watered lays no tufts again (a harvest's every frame)")
+	Game.plots[Game.index_of(10, 10)]["state"] = "plowed"
+	ground.update_tiles([Game.index_of(10, 10)])
+	_check(tufts.multimesh != before, "a plot dug lays them again")
+	var laid: PackedFloat32Array = (ground.get("_farm_tufts") as Dictionary)[Game.index_of(10, 11)]
+	var sides := laid.size() / Ground3D.TUFT_FLOATS
+	_check(sides >= Ground3D.EDGE_TUFTS, "with the tile beside it grown thick along the new edge (%d)" % sides)
+	ground.free()
+	Game.reset_game()
+
+
+func test_800_a_weak_phone_draws_fewer_grass_tufts() -> void:
+	var low := float(Quality.value("grass_tufts", "low"))
+	_check(low < 1.0 and low > 0.0, "low draws a share of the tufts (%.2f)" % low)
+	_eq(float(Quality.value("grass_tufts", "mid")), 1.0, "mid draws every one")
+	var shader := FileAccess.get_file_as_string("res://shaders/grass_tuft3d.gdshader")
+	_check(shader.contains("global uniform float grass_tufts"), "the tuft shader reads the share")
+	var was := Quality.level()
+	Quality._level = "low"   # (the level in use, not a choice kept for the player)
+	Farm3D.apply_quality_finish()
+	_eq(float(ShaderGlobals.value(&"grass_tufts")), low, "and the level sets it")
+	Quality._level = was
+	Farm3D.apply_quality_finish()

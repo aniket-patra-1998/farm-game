@@ -403,7 +403,7 @@ func test_101_the_ground_knows_what_stands_on_it() -> void:
 		if Game.object_at(Game.index_of(int(at.z), int(at.x))).get("id", "") == "cow_shed":
 			through += 1
 	_eq(through, 0, "no tuft grows through the building")
-	_check(mm.instance_count > 500, "and plenty grow everywhere else (%d)" % mm.instance_count)
+	_check(mm.instance_count > 150, "and tufts grow elsewhere, few on the open lawn (%d)" % mm.instance_count)
 	# Moving the building moves its shade (once things have settled, a frame later).
 	Game.objects[0]["row"] = 14
 	Game.objects[0]["col"] = 2
