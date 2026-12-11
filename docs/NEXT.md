@@ -11,12 +11,15 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - The owner picked a trial look (the art-base rework, project doc claude/art-base-research-2026-12-11.md): every
   leafy tree is now a stout flared trunk (`TreeModel._trunk`, no forks) under a round crown of one big mass and
   five puffs, covered in cut-out clumps of leaves (`_sprayed`, `_clump`; `art/textures/leaf_clump.png` from
-  `tools/make_leaf_clump.py`). The cards face the farm's camera (built so, not turned by the shader).
+  `tools/make_leaf_clump.py`). The shader turns each card to the eye, so a tree turned or planted in an
+  orchard looks the same. `LeafClumps` lays the same clumps over hedges, clipped bushes and scenery pines.
+- Palms and bananas: broad blunt leaflets (no spikes or white ribs), three painted tones a frond
+  (`_frond_tone`), a browner, stouter trunk.
 - `shaders/crown3d.gdshader` makes three tones from a clump's leaf colour (vertex colour) and how lit it is
   (its alpha): warm pale sun, middle, cool shade, the lines between them following the leaves.
 - Fruit sits in the leaves: each gets a tuft over part of it (`_tufts`); each a little plainer (4 rings, not 5).
 - Kinds keep their shapes (umbrella, teardrop, columnar, spreading: `_swell`); a crown's own lobes are gone.
-- Palms and bananas are untouched. Tests: trees and world3d suites pass (504 reworded).
+- Tests: trees and world3d suites pass (504 reworded).
 - Not done: the phone cost of the cut-outs (measure on the low phone), a look at night, fog and snow on a farm,
   the far look's colours against the new crown, the wind's look in motion, a pine (the game has none).
 ## Review fixes for #116, 10 Dec

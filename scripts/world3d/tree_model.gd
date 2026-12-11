@@ -19,7 +19,7 @@ const UNSET := TreeSpec.UNSET
 const COLOUR_SEED := 4177   # offsets the colour stream from the shape stream
 const CROWN_TRIM := 1.0       # every crown is drawn this share of its data's width (0.92 of that in height): lighter
 const CROWN_REACH_MAX := 0.68  # no crown reaches further from its trunk than this (of the tree's size): never a blob
-const TRUNK_SHARE := 0.27     # bare trunk shows for at least this share of a tree's height, under the lowest leaves
+const TRUNK_SHARE := 0.34     # bare trunk shows for at least this share of a tree's height, under the lowest leaves
 const TRUNK_LENGTH := 0.9     # every trunk is drawn this much of the length the rules above give it
 const WILLOW_FALLS := 8       # the hanging masses round a willow's rim
 const WILLOW_FALL := 1.0      # how far one hangs below the crown's middle, of the crown's radius
@@ -50,10 +50,17 @@ const PALM_RINGS := 11       # rings up a palm's trunk..
 const BANANA_RINGS := 6      # ..and sheaths up a banana's stem
 const TRUNK_NARROW := 0.64   # a ringed trunk's top, of its foot's width
 const TRUNK_FOOT := 1.7      # the swell where it meets the ground, of its width
-const RING_LIGHT := 0.13     # every other ring, lighter by this
+const RING_LIGHT := 0.07     # every other ring, lighter by this
 const BANANA_STEM := Color("#8fb84e")
 const FROND_TURN := 0.12     # how far a frond strays from its even place round the crown (radians)
-const FROND_SHADE := 0.1     # how much darker one frond may be than the next
+const FROND_SHADE := 0.1     # how far one frond's light may differ from the next's
+const FROND_PALE := 0.1       # a frond's middle tone: its leaf colour, this far to white
+const FROND_SUN := 0.62       # a frond lit more than this is in full sun..
+const FROND_SHADED := 0.42    # ..and less than this, in shade
+const FROND_WARM := 0.82      # full sun: paler, and its blue cut to this
+const FROND_COOL := Vector3(0.66, 0.8, 1.0)   # shade: its red, green and blue cut to these
+const PALM_BARK := Color("#6f4f33")
+const PALM_STOUT := 1.3       # a palm's trunk, this much thicker than its form says
 const FROND_DEEP := 0.5    # how much of a variety's darkening its fronds take (a flat leaf has no lit side)
 const LEAFLETS_FEWEST := 6   # pairs of leaflets on a frond in the thickest crowd
 const STARS := 22            # stars on a Galaxy tree's crown..
@@ -97,7 +104,7 @@ const CLUMP_FOOT := 0.42      # how far under a crown's middle its light by heig
 const TUFT_OVER := 1.05       # a fruit's tuft of leaves: this far out past its middle, of its radius..
 const TUFT_ASIDE := 2.3      # ..this far to one side..
 const TUFT_CARD := 3.5       # ..and this big
-const CLUMP_REACH := 0.49      # how far a clump's leaves reach from its middle, of its card's width
+const CLUMP_REACH := 0.4      # how far a clump's leaves reach from its middle, of its card's width
 const CLUMP_WIDEST := 1.38    # how far a crown's leaves reach from its middle with its puffs, of its radius
 const CLUMP_LOWEST := 0.8     # ..and how far under its middle its lowest puff hangs, of its half height
 const CLUMP_CORNERS: Array[Vector2] = [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]
@@ -440,7 +447,7 @@ static func _measure(t: Dictionary, at: Vector3, radii: Vector3) -> void:
 
 ## One leafy mass (11 Dec, the owner's pick of the trial looks): a plain shape underneath, seen only in the gaps,
 ## a big rounded mass and smaller puffs round it, all covered in clumps of leaves. Each clump is a cut-out card
-## (art/textures/leaf_clump.png) facing where the farm is seen from, carrying its leaf colour and how lit it is
+## (art/textures/leaf_clump.png) the shader turns to the eye, carrying its leaf colour and how lit it is
 ## (0..1, by how its puff and the crown face the light and how high it is): the shader makes the three tones.
 ## One mesh and one draw. `leaf_len`: a leaf's length (a clump is CLUMP_CARD of them across); `lift` brightens it
 ## all; `hang`: its lower clumps are longer (a willow). Clumps round the back, which the farm's camera never
@@ -518,14 +525,26 @@ static func _sprayed(t: Dictionary, at: Vector3, radii: Vector3, count: int, lea
 				* (HANG_LONGER if hanging else 1.0)
 			var own := rng.randf()
 			var first := verts.size()
-			var at_corners := _clump(p, size, own, seen)
-			for c_i in CLUMP_CORNERS.size():
-				verts.append(at_corners[c_i])
+			for corner: Vector2 in CLUMP_CORNERS:
+				verts.append(p)
 				norms.append(n)
 				cols.append(Color(mid.r, mid.g, mid.b, light))
-				uvs.append(CLUMP_CORNERS[c_i])
-				uv2s.append(Vector2(1.0, own))
+				uvs.append(corner)
+				uv2s.append(Vector2(-size, own))   # (the shader spreads its corners, facing the eye)
 			idx.append_array(PackedInt32Array([first, first + 1, first + 2, first, first + 2, first + 3]))
+	# The mesh's own box is only its clumps' middles: a flat (undrawn) triangle at each end of what its leaves
+	# reach makes it as big as the crown looks, for what is cut from view and what measures a tree.
+	var leaves := leaf_len * CLUMP_CARD * CLUMP_REACH
+	for end: Vector3 in [Vector3(0, radii.y * CLUMP_ROOT + leaves, 0), Vector3(radii.x * CLUMP_WIDEST, 0, 0),
+			Vector3(-radii.x * CLUMP_WIDEST, 0, 0), Vector3(0, 0, radii.z * CLUMP_WIDEST),
+			Vector3(0, 0, -radii.z * CLUMP_WIDEST)]:
+		for corner in 3:
+			idx.append(verts.size())
+			verts.append(end)
+			norms.append(Vector3.UP)
+			cols.append(cols[0])
+			uvs.append(Vector2(0.5, 0.5))
+			uv2s.append(Vector2.ZERO)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
@@ -544,18 +563,6 @@ static func _sprayed(t: Dictionary, at: Vector3, radii: Vector3, count: int, lea
 	return ph
 
 
-## The four corners of one clump of leaves at `p`: a card `size` across facing where the farm is seen from (`seen`,
-## in the tree's own space: its camera never turns), turned its own way (`own`, 0..1) in that plane.
-static func _clump(p: Vector3, size: float, own: float, seen: Vector3) -> Array[Vector3]:
-	var right := Vector3.UP.cross(seen).normalized()
-	var up := seen.cross(right)
-	var out: Array[Vector3] = []
-	for corner: Vector2 in CLUMP_CORNERS:
-		var c := (corner - Vector2(0.5, 0.5)).rotated(own * TAU) * size
-		out.append(p + right * c.x + up * c.y)
-	return out
-
-
 ## Tufts of leaves over a crown's fruit (`tufts`: where, how big and how lit each is): the crown's own clumps, in
 ## one more mesh.
 static func _tufts(t: Dictionary, tufts: Array) -> void:
@@ -565,17 +572,14 @@ static func _tufts(t: Dictionary, tufts: Array) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var root: Node3D = t["root"]
-	var seen := (SEEN_FROM * cos(IsoProjection.PITCH) + Vector3.UP * sin(IsoProjection.PITCH)) \
-		.rotated(Vector3.UP, -root.rotation.y)
 	for tuft: Array in tufts:
 		var own := (t["rng"] as RandomNumberGenerator).randf()
-		var at_corners := _clump(tuft[0], float(tuft[1]), own, seen)
 		for i: int in [0, 1, 2, 0, 2, 3]:
 			st.set_normal(Vector3.UP)
 			st.set_color(Color(mid.r, mid.g, mid.b, float(tuft[2])))
 			st.set_uv(CLUMP_CORNERS[i])
-			st.set_uv2(Vector2(1.0, own))
-			st.add_vertex(at_corners[i])
+			st.set_uv2(Vector2(-float(tuft[1]), own))
+			st.add_vertex(tuft[0])
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	mi.material_override = ModelKit.sprays()
@@ -662,7 +666,7 @@ static func _palm(t: Dictionary) -> Vector3:
 	var k: float = t["k"]
 	var sh: Dictionary = t["sh"]
 	var rng: RandomNumberGenerator = t["rng"]
-	var top := _ringed_trunk(t, BARK, float(sh.get("lean", 0.0)), PALM_RINGS)
+	var top := _ringed_trunk(t, PALM_BARK, float(sh.get("lean", 0.0)), PALM_RINGS, PALM_STOUT)
 	var tiers: Array = sh["tiers"]
 	var reach := float(sh["crown_r"]) * k
 	var pairs := ModelKit.scaled(int(sh["leaflets"]), LEAFLETS_FEWEST)
@@ -674,7 +678,7 @@ static func _palm(t: Dictionary) -> Vector3:
 		var at := Transform3D(Basis(Vector3.UP, -(TAU * i / fronds + rng.randf_range(-FROND_TURN, FROND_TURN))), top)
 		FrondMesh.feather(st, at, reach * rng.randf_range(0.9, 1.08), float(tier[0]), float(tier[1]),
 			reach * float(sh["leaflet"]), pairs,
-			_leaf_of(t).darkened(float(t["deep"]) * FROND_DEEP + rng.randf_range(0.0, FROND_SHADE)),
+			_frond_tone(t, at.basis.x, float(tier[0])),
 			rng.randf())
 	_leaves_of(root, st)
 	return top
@@ -686,7 +690,7 @@ static func _banana(t: Dictionary) -> Vector3:
 	var k: float = t["k"]
 	var sh: Dictionary = t["sh"]
 	var rng: RandomNumberGenerator = t["rng"]
-	var top := _ringed_trunk(t, BANANA_STEM, float(sh.get("lean", 0.0)), BANANA_RINGS)
+	var top := _ringed_trunk(t, BANANA_STEM, float(sh.get("lean", 0.0)), BANANA_RINGS, 1.0)
 	var tiers: Array = sh["tiers"]
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -696,21 +700,38 @@ static func _banana(t: Dictionary) -> Vector3:
 		var length := float(sh["crown_r"]) * k * rng.randf_range(0.88, 1.08)
 		var at := Transform3D(Basis(Vector3.UP, -(TAU * i / n + rng.randf_range(-FROND_TURN, FROND_TURN))), top)
 		FrondMesh.paddle(st, at, length, float(tier[0]), float(tier[1]), length * float(sh["leaflet"]),
-			_leaf_of(t).darkened(float(t["deep"]) * FROND_DEEP + rng.randf_range(0.0, FROND_SHADE)), rng.randf())
+			_frond_tone(t, at.basis.x, float(tier[0])), rng.randf())
 	_leaves_of(root, st)
 	return top + Vector3(0, 0.05 * k, 0)
+
+
+## One frond's colour, one of a crown's three tones (as crown3d.gdshader makes a leafy crown's): the leaf's own,
+## warm and pale in full sun (a frond reaching up or toward the painted light), cool in shade (one hanging on
+## the far side). `out`: where the frond points, in the tree's space; `rise`: how steeply it climbs.
+static func _frond_tone(t: Dictionary, out: Vector3, rise: float) -> Color:
+	var rng: RandomNumberGenerator = t["rng"]
+	var mid := _leaf_of(t).darkened(float(t["deep"]) * FROND_DEEP).lerp(Color.WHITE, FROND_PALE)
+	var sun := CLUMP_SUN.rotated(Vector3.UP, -(t["root"] as Node3D).rotation.y)
+	var lit := (Vector3(out.x, rise, out.z).normalized().dot(sun) * 0.5 + 0.5) * CLUMP_FACING \
+		+ clampf(rise + 0.3, 0.0, 1.0) * CLUMP_HIGH + rng.randf_range(-FROND_SHADE, FROND_SHADE)
+	if lit > FROND_SUN:
+		var pale := mid.lerp(Color.WHITE, 0.3)
+		return Color(pale.r, pale.g, pale.b * FROND_WARM)
+	if lit < FROND_SHADED:
+		return Color(mid.r * FROND_COOL.x, mid.g * FROND_COOL.y, mid.b * FROND_COOL.z)
+	return mid
 
 
 ## A palm's or a banana's trunk: `rings` rings from a swollen foot up to its form's `trunk_h`, narrowing to
 ## TRUNK_NARROW of its foot's width and leaning `lean` of its height off its foot, further the higher it goes
 ## (a curve). Returns its top.
-static func _ringed_trunk(t: Dictionary, col: Color, lean: float, rings: int) -> Vector3:
+static func _ringed_trunk(t: Dictionary, col: Color, lean: float, rings: int, stout: float) -> Vector3:
 	var root: Node3D = t["root"]
 	var k: float = t["k"]
 	var sh: Dictionary = t["sh"]
 	var rng: RandomNumberGenerator = t["rng"]
 	var h := float(sh["trunk_h"]) * k
-	var r := float(sh["trunk_r"]) * k
+	var r := float(sh["trunk_r"]) * k * stout
 	var way := rng.randf() * TAU
 	var off := Vector3(cos(way), 0, sin(way)) * lean * h
 	ModelKit.ball(root, Vector3(0, r * 0.3, 0), r * TRUNK_FOOT, ModelKit.paint(col.darkened(0.12)), Vector3(1, 0.5, 1))

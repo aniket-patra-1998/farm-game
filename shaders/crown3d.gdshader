@@ -1,6 +1,6 @@
 shader_type spatial;
 // A tree's crown, covered in soft clumps of leaves (TreeModel._sprayed): each clump is a cut-out card
-// facing where the farm is seen from (UV2.x: 1 on a card, 0 on the plain shape under them; UV2.y: its own beat),
+// that turns to face the eye (UV2.x: minus its size, 0 on the plain shape under them; UV2.y: its own beat),
 // and its leaf colour and how lit it is are in the vertex colours, so the sun lights the whole crown nearly alike and nothing shades it a second time
 // (no shadows fall on it, its own least of all). Bends in the wind and wears a limited tree's touch
 // as the other leaf shaders do.
@@ -19,9 +19,9 @@ uniform float leaf_dark = 0.8;   // the clump's darkest leaves, of its lightest
 // leans to warm yellow, shade to cool blue, and a leaf's own lightness moves the line between them, so the tones
 // meet along leaf edges.
 uniform float pale = 0.14;          // the middle tone: the leaf's colour, this far to white
-uniform vec3 sun_tint = vec3(1.08, 1.1, 0.66);   // full sun: the middle tone paler still, and warmer by this
+uniform vec3 sun_tint = vec3(1.06, 1.08, 0.76);   // full sun: the middle tone paler still, and warmer by this
 uniform float sun_mix = 0.3;
-uniform vec3 shade_tint = vec3(0.45, 0.6, 1.05);
+uniform vec3 shade_tint = vec3(0.5, 0.62, 0.86);
 uniform float fresh = 1.2;        // the whole crown, brighter than its paint by this
 uniform vec2 shade_edge = vec2(0.40, 0.47);
 uniform vec2 sun_edge = vec2(0.66, 0.73);
@@ -57,7 +57,15 @@ void vertex() {
 		VERTEX.x += sin(beat) * bend;
 		VERTEX.z += cos(beat * 0.8) * bend * 0.6;
 	}
-	card = step(0.5, UV2.x);
+	card = step(0.5, abs(UV2.x) * 1000.0);
+	if (UV2.x < 0.0) {
+		// A clump faces the eye, however its tree or hedge is turned: its size is in its second UV (the view's
+		// own right and up, in the model's space, at the model's own scale).
+		float turn = UV2.y * 6.2832;
+		vec2 corner = (UV - vec2(0.5)) * -UV2.x;
+		corner = vec2(corner.x * cos(turn) - corner.y * sin(turn), corner.x * sin(turn) + corner.y * cos(turn));
+		VERTEX += (vec4(corner, 0.0, 0.0) * MODELVIEW_MATRIX).xyz / length(MODELVIEW_MATRIX[0].xyz);
+	}
 	if (card > 0.5 && sway > 0.0) {
 		// Each clump drifts a little on its own beat, whole: the crown leans as one (above) and its clumps stir,
 		// which is all a tree's movement is.
