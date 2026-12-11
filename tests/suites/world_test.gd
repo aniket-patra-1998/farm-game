@@ -550,7 +550,7 @@ func test_799_grass_grows_thick_along_edges_and_few_on_the_open_lawn() -> void:
 	add_child(ground)
 	var fp := Game.footprint("cow_shed")
 	var count := func(r: int, c: int) -> int:
-		return (ground.call("_tile_tufts", r, c, true) as PackedFloat32Array).size() / Ground3D.TUFT_FLOATS
+		return ground.tile_tuft_count(r, c)
 	var by_shed: int = count.call(6, 6 + fp.x)
 	var by_plot: int = count.call(18, 19)
 	var most_open := 0
@@ -569,9 +569,16 @@ func test_799_grass_grows_thick_along_edges_and_few_on_the_open_lawn() -> void:
 	Game.plots[Game.index_of(10, 10)]["state"] = "plowed"
 	ground.update_tiles([Game.index_of(10, 10)])
 	_check(tufts.multimesh != before, "a plot dug lays them again")
-	var laid: PackedFloat32Array = (ground.get("_farm_tufts") as Dictionary)[Game.index_of(10, 11)]
-	var sides := laid.size() / Ground3D.TUFT_FLOATS
+	var sides := ground.tile_tuft_count(10, 11)
 	_check(sides >= Ground3D.EDGE_TUFTS, "with the tile beside it grown thick along the new edge (%d)" % sides)
+	# A building placed: its wear and its edge reach the grass beside it (Ground3D's shade, painted again).
+	var foot := Vector2i(12 + fp.y, 4)   # (row, column) just below where it will stand
+	var open_before := ground.tile_tuft_count(foot.x, foot.y)
+	Game.add_object({"uid": 9902, "id": "cow_shed", "row": 12, "col": 3, "t": Game.now(), "level": 1, "inside": {}})
+	ground.queue_rebuild()   # (as Farm3D's hearing of Game.objects_changed does)
+	_check(await _until(func() -> bool: return ground.tile_tuft_count(foot.x, foot.y) >= Ground3D.EDGE_TUFTS),
+		"a building placed thickens the grass along its foot (%d, before %d)" % [ground.tile_tuft_count(foot.x, foot.y),
+		open_before])
 	ground.free()
 	Game.reset_game()
 
@@ -583,8 +590,8 @@ func test_800_a_weak_phone_draws_fewer_grass_tufts() -> void:
 	var shader := FileAccess.get_file_as_string("res://shaders/grass_tuft3d.gdshader")
 	_check(shader.contains("global uniform float grass_tufts"), "the tuft shader reads the share")
 	var was := Quality.level()
-	Quality._level = "low"   # (the level in use, not a choice kept for the player)
+	Quality.use("low")
 	Farm3D.apply_quality_finish()
 	_eq(float(ShaderGlobals.value(&"grass_tufts")), low, "and the level sets it")
-	Quality._level = was
+	Quality.use(was)
 	Farm3D.apply_quality_finish()

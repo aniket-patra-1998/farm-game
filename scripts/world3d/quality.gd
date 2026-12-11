@@ -68,6 +68,12 @@ static func choose(name: String) -> void:
 
 
 ## Whether the player has picked a level themselves (then nothing measures or moves it).
+## Puts level `name` in use without keeping it as the player's choice (a test, a probe, a preview); `choose` is
+## the player's own pick and is kept.
+static func use(name: String) -> void:
+	_level = name
+
+
 static func chosen_by_player() -> bool:
 	return _kept(KEY) != ""
 

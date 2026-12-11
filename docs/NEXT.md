@@ -30,6 +30,27 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   boxes, signs, doors and windows (three window builders: body, wing, tower). The other buildings' own numbers
   (plot share, level steps, towers) are not yet gone through one by one. The placed hay bale (0.6 tall) and lamp
   post (1.4 tall) are large in a 2x2 yard: the owner has seen them on the cow shed and kept the sizes.
+## Review Minors for #122 and #124, 11 Dec (on #125)
+- Breeding cards: `HudBreeding._coat_material` makes one material a look and reads the stickers' body colours
+  once; `CoatLook.rgb` is the one colour-to-numbers helper; `CoatLook.colour` warns on a colour the library
+  lacks. Test 801 also ties each `sticker` colour to its drawing (art/icons/items/<kind>.svg) and each line's
+  colours to the library. tests/shots.gd takes `showcase_breeding.png`.
+- Orchards: a kind of one tree never stands alone in a row (it joins the row before it), as the last tree of a
+  kind never did. Test 797.
+- Test 802: crown3d's LEAST_CARDS equals Farm3D.LEAST_LEAF_CARDS; ModelKit.bake keeps each mesh's own margin, by
+  a part's widest axis. The quality loop puts back no choice where the player had none.
+
+## Review fixes for #123 (ground), 11 Dec
+- `Ground3D.update_tiles` works a tile's tufts out again only when what its grass meets changes (`_ground_key`:
+  dug, a building or tree placed or gone) or its wear moved (`worn`, from the shade being painted again); a crop
+  sown, growing, watered or harvested works out nothing. The neighbour walk is one helper (`_sides`), and the
+  update is timed (PerfReadout `ground_tiles`). CI's showcase harvest frame had grown to 63-92 ms with the
+  five-tile recompute on every plot change.
+- Quality `ground_grain` (off on low): the grain is one texture read a pixel on the largest surface on screen.
+- `Quality.use(level)`: a level in use without keeping it as the player's choice (tests 798, 800, the quality loop).
+- session_probe reads the scripts before it retries a scene (a second harvest doubled the reading).
+- The old tuft material is gone (the flowers load their shader themselves); docs/V1.md marks the tufts as ours.
+- Test 799: a building placed thickens the grass at its foot; public `tile_tuft_count`.
 
 ## Breeding cards wear their coats, 11 Dec (PR #124, replaces #121)
 - Each card's sticker is repainted in its coat where it draws its kind's own body colour (`sticker` per line in

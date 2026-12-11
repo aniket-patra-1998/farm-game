@@ -602,7 +602,8 @@ func test_796_a_crowns_clumps_are_cards_and_its_far_look_is_in_their_tone() -> v
 				odd += 1
 		_eq(odd, 0, "every vertex of a crown is a clump's (its size as minus) or the plain shape's (none)")
 		_eq(cards % LeafClumps.CORNERS.size(), 0, "a clump is four corners")
-	# (its clumps' most common colour: a kind with leaf hues paints some clumps in others)
+	# (its clumps' most common colour: a kind with leaf hues paints some clumps in others; a tie keeps the colour
+	# seen first, as a Dictionary keeps its keys in the order they came)
 	var counts := {}
 	var arrays: Array = crowns[0]
 	for k in (arrays[Mesh.ARRAY_TEX_UV2] as PackedVector2Array).size():
@@ -644,6 +645,11 @@ func test_797_an_orchard_stands_in_rows_of_one_kind() -> void:
 	_eq(roomy[6], Vector2i(0, 2), "the pears start a row of their own")
 	var lone := BuildingFill.row_places(["a", "a", "a", "a", "a", "p", "p", "p"] as Array[String], 4, 3)
 	_eq(lone[5], Vector2i(1, 1), "but one apple is not left alone in a row: it reads as a gap, so the pears join it")
+	var middle := BuildingFill.row_places(["a", "a", "a", "b", "c", "c", "c"] as Array[String], 4, 3)
+	_eq(middle[3], Vector2i(3, 0), "a kind of one tree joins the row before it, not a row of its own")
+	_eq(middle[4], Vector2i(0, 1), "and the next kind starts its own row after it")
+	var last := BuildingFill.row_places(["a", "a", "a", "a", "b"] as Array[String], 4, 3)
+	_eq(last[4], Vector2i(0, 1), "a last kind of one stands where the row runs on (a full row before it)")
 	ids = ["a", "a", "a", "a", "a", "p", "p", "p"]
 	var full := BuildingFill.row_places(ids, 4, 2)
 	_check(full.all(func(p: Vector2i) -> bool: return p.y < 2 and p.x < 4),
@@ -666,8 +672,35 @@ func test_798_a_weak_phone_draws_fewer_leaf_clumps() -> void:
 	var shader := FileAccess.get_file_as_string("res://shaders/crown3d.gdshader")
 	_check(shader.contains("global uniform float leaf_cards"), "the crown shader reads the share")
 	var was := Quality.level()
-	Quality._level = "low"   # (the level in use, not a choice kept for the player)
+	Quality.use("low")
 	Farm3D.apply_quality_finish()
 	_eq(float(ShaderGlobals.value(&"leaf_cards")), low, "and the level sets it")
-	Quality._level = was
+	Quality.use(was)
 	Farm3D.apply_quality_finish()
+
+
+func test_802_the_leaf_share_floor_is_one_number_and_baking_keeps_each_meshs_margin() -> void:
+	# (review of #122, 11 Dec)
+	var shader := FileAccess.get_file_as_string("res://shaders/crown3d.gdshader")
+	var m := RegEx.create_from_string("const float LEAST_CARDS = ([0-9.]+);").search(shader)
+	_check(m != null and is_equal_approx(float(m.get_string(1)), Farm3D.LEAST_LEAF_CARDS),
+		"the crown shader's smallest leaf share is Farm3D's (%s)" % (m.get_string(1) if m != null else "none"))
+	var root := Node3D.new()
+	var lit := MeshInstance3D.new()   # (casts a shadow)
+	lit.mesh = BoxMesh.new()
+	lit.extra_cull_margin = 0.2
+	root.add_child(lit)
+	var flat := MeshInstance3D.new()   # (casts none)
+	flat.mesh = BoxMesh.new()
+	flat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	flat.extra_cull_margin = 0.5
+	flat.scale = Vector3(1, 2, 1)   # (an uneven scale: its widest axis counts)
+	root.add_child(flat)
+	var baked := ModelKit.bake(root)
+	var margins := {}
+	for mi: MeshInstance3D in baked.find_children("*", "MeshInstance3D", true, false):
+		margins[mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF] = mi.extra_cull_margin
+	_check(is_equal_approx(float(margins.get(true, -1.0)), 0.2), "the shadow-casting mesh keeps its parts' margin")
+	_check(is_equal_approx(float(margins.get(false, -1.0)), 1.0), "the other keeps its own, by the widest axis")
+	baked.free()
+

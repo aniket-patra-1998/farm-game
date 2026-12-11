@@ -43,11 +43,15 @@ const LAWN := {"grass_light": Color(0.49, 0.61, 0.31), "grass_dark": Color(0.38,
 ## the colour of the lawn, few on the open lawn and thick along edges: the owner's pick both times).
 const SHOW_TUFTS := true
 const OPEN_TUFTS := 0.12          # how many of a tile's tufts grow on the open lawn (it is mown)
-const EDGE_TUFTS := 6             # tufts along a tile's edge onto a plot, a path or a building..
-const EDGE_TUFT_OVER := 0.05       # ..over a plot's edge by this much at most..
-const EDGE_TUFT_IN := 0.1         # ..this far in from it at most (tiles)
-const TREE_TUFTS := 6             # ..and round a tree's foot
+# Where a mower misses, tufts grow thick: EDGE_TUFTS along a tile's edge onto a plot, a path or a building, standing
+# from EDGE_TUFT_OVER over a plot's edge to EDGE_TUFT_IN in from it (tiles), and TREE_TUFTS round a tree's foot.
+const EDGE_TUFTS := 6
+const EDGE_TUFT_OVER := 0.05
+const EDGE_TUFT_IN := 0.1
+const TREE_TUFTS := 6
 const TUFT_FLOATS := 16           # a tuft in the MultiMesh buffer: transform (12) and colour (4)
+const PLOT := "plot"   # not-ui (`_ground_key` of a dug tile)
+const SIDES: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]   # (column, row)
 const CLUMP_MAX := 9               # tufts in the thickest clump on a tile
 const LAWN_FLOWER_CHANCE := 0.14   # of a tile of the farm's lawn having a small patch of flowers
 const LAWN_FLOWER_WEAR := 0.35     # none where the grass is worn more than this (a path's edge, a yard)
@@ -65,10 +69,10 @@ var _slab: MeshInstance3D
 var _meadow: MeshInstance3D
 var _tufts: MultiMeshInstance3D
 var _flowers: MultiMeshInstance3D
-var _tuft_material: ShaderMaterial
 var _soft_tufts: ShaderMaterial   # the tufts' own: they take the painted lawn's colour under them
 var _tuft_card: ArrayMesh   # a tuft's card, made once (`_tuft_mesh`)
 var _flower_material: ShaderMaterial
+var _ground_keys := {}   # farm tile -> what its grass meets, as last laid (`_ground_key`): its tufts change with it
 var _grass: Array[ShaderMaterial] = []
 var _shade: Image                  # R: shade, G: wear (see the class notes)
 var _meadow_tufts := PackedFloat32Array()   # the meadow's tufts (MultiMesh buffer), kept: they never change
@@ -137,8 +141,6 @@ func _ready() -> void:
 	_slab.set_meta("grass", grass)
 	_tufts = MultiMeshInstance3D.new()
 	_tufts.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_tuft_material = ShaderMaterial.new()
-	_tuft_material.shader = load("res://shaders/tuft3d.gdshader")
 	_soft_tufts = ShaderMaterial.new()   # (soft tufts, 11 Dec; the flowers keep the old shader)
 	_soft_tufts.shader = load("res://shaders/grass_tuft3d.gdshader")
 	_soft_tufts.set_shader_parameter("tuft", load("res://art/textures/grass_tuft.png"))
@@ -148,7 +150,8 @@ func _ready() -> void:
 	add_child(_tufts)
 	_flowers = MultiMeshInstance3D.new()
 	_flowers.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_flower_material = _tuft_material.duplicate() as ShaderMaterial
+	_flower_material = ShaderMaterial.new()   # (the tufts' old shader, with heads: the flowers keep it)
+	_flower_material.shader = load("res://shaders/tuft3d.gdshader")
 	_flower_material.set_shader_parameter("flower_heads", true)
 	_flowers.material_override = _flower_material
 	_flowers.name = "Flowers"   # not-ui
@@ -497,7 +500,7 @@ func _apply_shade(n: int, kinds: Array[String], image: Image) -> void:
 				for cc in range(maxi(c - reach, 0), mini(c + reach + 1, n)):
 					near[Game.index_of(rr, cc)] = true
 	if not near.is_empty():
-		update_tiles(near.keys())
+		update_tiles(near.keys(), true)   # (their wear moved too)
 
 
 ## What stands on every tile of the farm, row by row ("" for nothing).
@@ -608,35 +611,43 @@ func _scatter_tufts(n: int) -> void:
 					_meadow_tufts.append_array(_tile_tufts(r, c, false))
 	_farm_tufts.clear()
 	_farm_flowers.clear()
+	_ground_keys.clear()
 	for r in n:
 		for c in n:
+			_ground_keys[Game.index_of(r, c)] = _ground_key(Game.index_of(r, c))
 			_farm_tufts[Game.index_of(r, c)] = _tile_tufts(r, c, true)
 			_farm_flowers[Game.index_of(r, c)] = _tile_flowers(r, c)
 	_lay_tufts()
 	_lay_flowers()
 
 
-## The tufts of farm plots `indices` follow their ground (grass, or a bed with none), and only theirs.
-func update_tiles(indices: Array) -> void:
+## The tufts of farm plots `indices` follow their ground (grass, or a bed with none), and only theirs. A tile's tufts
+## hang on its neighbours too (thick along a plot's or a building's edge), so when what a tile's grass meets changes
+## (`_ground_key`: dug, a building placed or taken away) its neighbours are worked out again with it; a change that
+## leaves that alone (a crop sown, growing, watered or harvested: every frame of a harvest or a rain) works out
+## nothing. `worn`: their wear changed too (Ground3D's shade, painted again), so each is worked out whatever it meets.
+func update_tiles(indices: Array, worn := false) -> void:
 	if indices.is_empty() or _farm_tufts.is_empty():
 		_scatter_tufts(Game.farm_size)
 		return
+	var pt := PerfReadout.start()
 	var flowers_moved := false
-	# A tile's tufts hang on its neighbours too (thick along a plot's or a building's edge), so they are worked out
-	# again; the batch is laid again only when some tile's tufts really changed (a crop growing or a plot watered,
-	# every frame of a harvest or a rain, changes none).
 	var near := {}
 	for i: int in indices:
+		if not _farm_tufts.has(i):
+			continue   # (off the farm as it is now)
+		var key := _ground_key(i)
+		if not worn and _ground_keys.get(i, key) == key:
+			continue
+		_ground_keys[i] = key
 		near[i] = true
-		var r := GameState.row_of(i)
-		var c := GameState.col_of(i)
-		for side: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-			if r + side.y >= 0 and c + side.x >= 0 and r + side.y < Game.farm_size and c + side.x < Game.farm_size:
-				near[Game.index_of(r + side.y, c + side.x)] = true
+		var sides := _sides(GameState.row_of(i), GameState.col_of(i))
+		for side: Vector2i in sides:
+			near[sides[side]] = true
 	var tufts_moved := false
 	for i: int in near:
 		if not _farm_tufts.has(i):
-			continue   # (off the farm as it is now)
+			continue
 		var tufts := _tile_tufts(GameState.row_of(i), GameState.col_of(i), true)
 		if tufts != _farm_tufts[i]:
 			_farm_tufts[i] = tufts
@@ -651,6 +662,32 @@ func update_tiles(indices: Array) -> void:
 		_lay_tufts()
 	if flowers_moved:   # (most plots have no flowers to lose: the batch is laid again only when one does)
 		_lay_flowers()
+	PerfReadout.stop("ground_tiles", pt)
+
+
+## The tiles beside farm tile (r, c), by the side each lies on (SIDES -> index); one past the farm's edge is left out
+## (an index past a row's end would be the next row's first tile).
+static func _sides(r: int, c: int) -> Dictionary:
+	var out := {}
+	for side: Vector2i in SIDES:
+		var nr := r + side.y
+		var nc := c + side.x
+		if nr >= 0 and nc >= 0 and nr < Game.farm_size and nc < Game.farm_size:
+			out[side] = Game.index_of(nr, nc)
+	return out
+
+
+## What farm tile `i`'s grass meets, as far as its tufts care: PLOT (dug: no grass), the kind standing on it
+## (building, decor, tree...) or "" (open lawn).
+static func _ground_key(i: int) -> String:
+	if str(Game.plots[i].get("state", "grass")) != "grass":
+		return PLOT
+	return _kind_at(GameState.row_of(i), GameState.col_of(i))
+
+
+## How many tufts farm tile (r, c) carries as laid now.
+func tile_tuft_count(r: int, c: int) -> int:
+	return (_farm_tufts.get(Game.index_of(r, c), PackedFloat32Array()) as PackedFloat32Array).size() / TUFT_FLOATS
 
 
 ## How many tufts the farm's own tiles carry (the meadow's left out).
@@ -698,13 +735,11 @@ func _tile_tufts(r: int, c: int, on_farm: bool) -> PackedFloat32Array:
 	if on_farm:
 		# Thick where a mower misses: along the edge of a plot, a path, a fence or a building next door, and round
 		# a tree's foot, so things stand in the grass and not on it.
-		for side: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-			var nr := r + side.y
-			var nc := c + side.x
-			if nr < 0 or nc < 0 or nr >= Game.farm_size or nc >= Game.farm_size:
-				continue
-			var plot: bool = Game.plots[Game.index_of(nr, nc)].get("state", "grass") != "grass"
-			if not plot and not COVERS_GRASS.has(_kind_at(nr, nc)):
+		var sides := _sides(r, c)
+		for side: Vector2i in sides:
+			var next: String = _ground_key(sides[side])
+			var plot := next == PLOT
+			if not plot and not COVERS_GRASS.has(next):
 				continue
 			for k in EDGE_TUFTS:
 				var along := (k + rng.randf()) / EDGE_TUFTS
