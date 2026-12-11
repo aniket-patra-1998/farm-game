@@ -7,6 +7,15 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 
 
 
+## Ground: grain and soft tufts, 11 Dec (branch ground-trial, on fluffy-trees)
+- The lawn read as glass: one flat painting at 24 texels a tile, nothing standing on it. Now a tiling grain of
+  blade marks lies over the painting (`ground3d.gdshaderinc` `grain`), and the tufts are back (`SHOW_TUFTS`) as
+  soft cut-out cards (`shaders/grass_tuft3d.gdshader`) the colour of the painted grass under them: few on the
+  open lawn (`OPEN_TUFTS`), thick along plots, paths, fences and buildings and round trees (`EDGE_TUFTS`,
+  `TREE_TUFTS`), over a plot's edge a little (`EDGE_TUFT_OVER`).
+- Not done: plots joined into fields (tried, set aside by the owner), trails where things walk, the low phone's
+  cost, the seasons seen through (the tufts read the painting, so they should follow).
+
 ## Trees: the fluffy look, 11 Dec (branch fluffy-trees)
 - The owner picked a trial look (the art-base rework, project doc claude/art-base-research-2026-12-11.md): every
   leafy tree is now a stout flared trunk (`TreeModel._trunk`, no forks) under a round crown of one big mass and
