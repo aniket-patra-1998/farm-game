@@ -62,6 +62,7 @@ const WALL_GRAND := 1.32   # the raised curtain wall of the grand finish (1.0 be
 ## castle is a staged project every castle is drawn at STAGE_NOW, and only a scratch tool sets another.
 const STAGE_NOW := 6
 const TURRET_FROM := 3                     # the stage the keep's turret rises at (with the corner towers)
+const CLOCK_SHAFT := [0.92, 1.75]          # the clock tower's shaft: to its string course, and to its top
 const HOARDING := Vector3(0.5, 0.12, 0.2)   # a wall's timber gallery: clear of each corner, out from the face, deep
 const PENNANT := Vector3(0.34, 0.2, 0.1)    # a new tower's pennant: its pole's height, the flag's length and drop
 static var stage := STAGE_NOW
@@ -76,7 +77,8 @@ static func build(id: String, root: Node3D, c: Vector3, col: Color, accent: Colo
 			tower.position = c * (1.0 - TOWER_SCALE)
 			root.add_child(tower)
 			_clock_tower(tower, c, col)
-			_square(root, c)
+			if stage >= 5:
+				_square(root, c)
 		"stone_castle":
 			var body := Node3D.new()   # (built low and wide, then drawn up: a castle should tower)
 			body.scale = Vector3(1.0, CASTLE_RISE, 1.0)
@@ -558,6 +560,9 @@ static func _keep(root: Node3D, c: Vector3, stone: Material, dark: Material) -> 
 ## side, a stone stage with four faces whose hands tell the farm's hour, an open belfry with its bronze bell, and
 ## a slate spire with a gold vane.
 static func _clock_tower(root: Node3D, c: Vector3, col: Color) -> void:
+	# Built in stages as a landmark is (`stage`, as the castle's): 0 its footing among the builders' scaffold,
+	# 1 the base and the lower shaft with its door, 2 the whole shaft, 3 the clock's room and the open belfry,
+	# 4 the faces and pinnacles, 5 the roof and spire, 6 the bell and the gold at its tip.
 	var stone := ModelKit.surface(STONE, "stone", 0.35, FINE)
 	var dark := ModelKit.surface(STONE_DARK, "stone", 0.35, FINE)
 	var brick := ModelKit.surface(col, "stone", 0.25, BRICK)
@@ -565,48 +570,73 @@ static func _clock_tower(root: Node3D, c: Vector3, col: Color) -> void:
 	var slate := ModelKit.surface(SLATE, "shingles", 0.1)
 	var half := 0.5
 	ModelKit.box(root, c + Vector3(-0.8, 0, -0.8), c + Vector3(0.8, 0.1, 0.8), dark)
+	if stage <= 3:
+		_camp(root, c + Vector3(1.05, 0, 0.75))
+	if stage == 0:
+		_scaffold(root, c, 0.62, CLOCK_SHAFT[0])
+		return
+	var shaft: float = CLOCK_SHAFT[0] if stage == 1 else CLOCK_SHAFT[1]
 	ModelKit.box(root, c + Vector3(-0.66, 0.1, -0.66), c + Vector3(0.66, 0.2, 0.66), stone)
-	ModelKit.box(root, c + Vector3(-half, 0.2, -half), c + Vector3(half, 1.75, half), brick)
+	ModelKit.box(root, c + Vector3(-half, 0.2, -half), c + Vector3(half, shaft, half), brick)
 	for k in 4:   # stone corners the height of the shaft
 		var corner := Vector3((half - 0.06) if k % 2 == 0 else -(half - 0.06), 0, (half - 0.06) if k < 2 else -(half - 0.06))
-		ModelKit.box(root, c + corner + Vector3(-0.075, 0.2, -0.075), c + corner + Vector3(0.075, 1.75, 0.075), stone)
-	for y: float in [0.92, 1.75]:
-		ModelKit.box(root, c + Vector3(-half - 0.03, y, -half - 0.03), c + Vector3(half + 0.03, y + 0.06, half + 0.03), trim)
-	for side in 4:   # brackets under the stage, and a pinnacle on each of its corners
-		for k in 5:
-			var x := -0.4 + 0.2 * k
-			_side_box(root, c, side, Vector2(x - 0.03, x + 0.03), Vector2(half, half + 0.07), Vector2(1.66, 1.75), trim)
+		ModelKit.box(root, c + corner + Vector3(-0.075, 0.2, -0.075), c + corner + Vector3(0.075, shaft, 0.075), stone)
+	for y: float in CLOCK_SHAFT:
+		if y <= shaft:
+			ModelKit.box(root, c + Vector3(-half - 0.03, y, -half - 0.03), c + Vector3(half + 0.03, y + 0.06, half + 0.03),
+				trim)
 	_arch(root, c, 0, 0.0, 0.15, Vector2(0.2, 0.62), half, trim, ModelKit.surface(DOOR, "planks", 0.2))
 	_side_box(root, c, 0, Vector2(-0.24, 0.24), Vector2(0.66, 0.78), Vector2(0.0, 0.1), stone)   # the door's step
 	for side in 4:
 		if side != 0:
 			_arch(root, c, side, 0.0, 0.085, Vector2(0.4, 0.66), half, trim, ModelKit.glass())
+	if stage == 1:
+		_scaffold(root, c + Vector3(0, shaft, 0), half + 0.1, CLOCK_SHAFT[1] - shaft)
+		return
+	for side in 4:   # brackets under the clock's room, and the upper windows
+		for k in 5:
+			var x := -0.4 + 0.2 * k
+			_side_box(root, c, side, Vector2(x - 0.03, x + 0.03), Vector2(half, half + 0.07), Vector2(1.66, 1.75), trim)
 		_arch(root, c, side, 0.0, 0.085, Vector2(1.2, 1.46), half, trim, ModelKit.glass())
-	var stage := 0.58
-	ModelKit.box(root, c + Vector3(-stage, 1.81, -stage), c + Vector3(stage, 2.62, stage),
+	if stage == 2:
+		_scaffold(root, c + Vector3(0, shaft, 0), half + 0.1, 0.9)
+		return
+	var room := 0.58
+	ModelKit.box(root, c + Vector3(-room, 1.81, -room), c + Vector3(room, 2.62, room),
 		ModelKit.surface(PLASTER, "plaster", 0.1))
-	ModelKit.box(root, c + Vector3(-stage - 0.05, 2.62, -stage - 0.05), c + Vector3(stage + 0.05, 2.69, stage + 0.05),
+	ModelKit.box(root, c + Vector3(-room - 0.05, 2.62, -room - 0.05), c + Vector3(room + 0.05, 2.69, room + 0.05),
 		trim)
 	for side in 4:
-		_clock_face(root, c, side, Vector3(0, 2.215, stage), 0.35)
-	for k in 4:
-		var top := c + Vector3(0.56 if k % 2 == 0 else -0.56, 2.69, 0.56 if k < 2 else -0.56)
-		ModelKit.box(root, top + Vector3(-0.06, 0, -0.06), top + Vector3(0.06, 0.12, 0.06), trim)
-		ModelKit.cylinder(root, top + Vector3(0, 0.12, 0), 0.075, 0.26, slate, 0.0, 4).rotation.y = PI / 4.0
-		ModelKit.ball(root, top + Vector3(0, 0.4, 0), 0.028, ModelKit.gold(GOLD))
+		if stage >= 4:
+			_clock_face(root, c, side, Vector3(0, 2.215, room), 0.35)
+		else:   # (the round opening the face will fill, boarded)
+			_side_disc(root, c, side, Vector3(0, 2.215, room), 0.33, 0.012, ModelKit.surface(WOOD, "planks", 0.2), 20)
+	if stage >= 4:
+		for k in 4:
+			var top := c + Vector3(0.56 if k % 2 == 0 else -0.56, 2.69, 0.56 if k < 2 else -0.56)
+			ModelKit.box(root, top + Vector3(-0.06, 0, -0.06), top + Vector3(0.06, 0.12, 0.06), trim)
+			ModelKit.cylinder(root, top + Vector3(0, 0.12, 0), 0.075, 0.26, slate, 0.0, 4).rotation.y = PI / 4.0
+			if stage >= 6:
+				ModelKit.ball(root, top + Vector3(0, 0.4, 0), 0.028, ModelKit.gold(GOLD))
 	for k in 4:   # the belfry: corner piers, open between, under a lintel
 		var corner := Vector3(0.45 if k % 2 == 0 else -0.45, 0, 0.45 if k < 2 else -0.45)
 		ModelKit.box(root, c + corner + Vector3(-0.08, 2.69, -0.08), c + corner + Vector3(0.08, 3.12, 0.08), brick)
 	for side in 4:
 		_side_box(root, c, side, Vector2(-0.53, 0.53), Vector2(0.4, 0.53), Vector2(3.04, 3.12), stone)
 		_side_box(root, c, side, Vector2(-0.37, 0.37), Vector2(0.47, 0.5), Vector2(2.69, 2.8), trim)
-	var bronze := ModelKit.paint(BRONZE, 0.7)
-	DecorModel.lathe(root, c + Vector3(0, 2.76, 0), [Vector2(0.0, 0.0), Vector2(0.2, 0.0), Vector2(0.17, 0.05),
-		Vector2(0.11, 0.2), Vector2(0.07, 0.26), Vector2(0.0, 0.27)], 12, bronze)
 	ModelKit.box(root, c + Vector3(-0.45, 3.02, -0.025), c + Vector3(0.45, 3.06, 0.025), ModelKit.paint(WOOD))
 	ModelKit.box(root, c + Vector3(-0.6, 3.12, -0.6), c + Vector3(0.6, 3.18, 0.6), trim)
+	if stage >= 6:   # the bell, hung last
+		DecorModel.lathe(root, c + Vector3(0, 2.76, 0), [Vector2(0.0, 0.0), Vector2(0.2, 0.0), Vector2(0.17, 0.05),
+			Vector2(0.11, 0.2), Vector2(0.07, 0.26), Vector2(0.0, 0.27)], 12, ModelKit.paint(BRONZE, 0.7))
+	if stage <= 4:
+		if stage == 3:
+			_scaffold(root, c + Vector3(0, 1.81, 0), room + 0.1, 0.9)
+		return
 	ModelKit.cylinder(root, c + Vector3(0, 3.18, 0), 0.82, 0.2, slate, 0.5, 4).rotation.y = PI / 4.0
 	ModelKit.cylinder(root, c + Vector3(0, 3.38, 0), 0.5, 1.02, slate, 0.0, 4).rotation.y = PI / 4.0
+	if stage <= 5:
+		return
 	var gold := ModelKit.gold(GOLD)
 	ModelKit.cylinder(root, c + Vector3(0, 4.36, 0), 0.014, 0.2, gold, -1.0, 6)
 	ModelKit.ball(root, c + Vector3(0, 4.44, 0), 0.045, gold)
