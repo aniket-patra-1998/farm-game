@@ -1882,7 +1882,8 @@ static func _yard(ctx: Dictionary, f: Dictionary) -> void:
 			root.add_child(gate)
 			var wide := gap.length() * 1.85
 			for bar: float in GATE_BARS:
-				ModelKit.box(gate, Vector3(-wide, FarmParts.POST_TALL * bar, -0.012), Vector3(0, FarmParts.POST_TALL * bar + 0.03, 0.012), mat)
+				var y := FarmParts.POST_TALL * bar
+				ModelKit.box(gate, Vector3(-wide, y, -0.012), Vector3(0, y + 0.03, 0.012), mat)
 			for end: float in [0.0, 1.0]:
 				ModelKit.box(gate, Vector3(-wide * end - 0.014, 0.04, -0.014), Vector3(-wide * end + 0.014,
 					FarmParts.POST_TALL, 0.014), mat)

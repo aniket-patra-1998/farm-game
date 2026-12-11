@@ -50,6 +50,8 @@ static func fence_arm(a: Node3D, len: float, half: float, style: String, col: Co
 	var picket := style == "picket"
 	var mat := ModelKit.paint(col)
 	var worn := ModelKit.paint(col.darkened(POST_WORN))
+	var wide := LinkModels.PICKET_HALF
+	var gap := LinkModels.PICKET_GAP
 	if tall:
 		# Close-set boards of slightly different heights between two rails: a privacy fence.
 		for y: float in [0.1, 0.34]:
@@ -65,18 +67,18 @@ static func fence_arm(a: Node3D, len: float, half: float, style: String, col: Co
 		var rail := ModelKit.paint(col.darkened(0.2))
 		for y: float in [0.08, 0.21]:
 			ModelKit.box(a, Vector3(-0.012, y, -len), Vector3(0.012, y + 0.035, -half), rail)
-		var z := LinkModels.PICKET_GAP * 0.75
+		var z := gap * 0.75
 		while z < len - 0.02:
 			var ph := 0.3 + rng.randf_range(-0.012, 0.012)
 			var board := ModelKit.paint(col.darkened(rng.randf() * 0.07))
-			ModelKit.box(a, Vector3(0.012, 0.015, -z - LinkModels.PICKET_HALF), Vector3(0.032, ph, -z + LinkModels.PICKET_HALF), board)
-			ModelKit.faces(a, [[Vector3(0.012, ph, -z - LinkModels.PICKET_HALF), Vector3(0.012, ph, -z + LinkModels.PICKET_HALF),
-				Vector3(0.012, ph + 0.05, -z)], [Vector3(0.032, ph, -z - LinkModels.PICKET_HALF), Vector3(0.032, ph, -z + LinkModels.PICKET_HALF),
-				Vector3(0.032, ph + 0.05, -z)], [Vector3(0.012, ph, -z - LinkModels.PICKET_HALF), Vector3(0.032, ph, -z - LinkModels.PICKET_HALF),
-				Vector3(0.032, ph + 0.05, -z), Vector3(0.012, ph + 0.05, -z)], [Vector3(0.012, ph, -z + LinkModels.PICKET_HALF),
-				Vector3(0.032, ph, -z + LinkModels.PICKET_HALF), Vector3(0.032, ph + 0.05, -z), Vector3(0.012, ph + 0.05, -z)]],
+			ModelKit.box(a, Vector3(0.012, 0.015, -z - wide), Vector3(0.032, ph, -z + wide), board)
+			ModelKit.faces(a, [[Vector3(0.012, ph, -z - wide), Vector3(0.012, ph, -z + wide),
+				Vector3(0.012, ph + 0.05, -z)], [Vector3(0.032, ph, -z - wide), Vector3(0.032, ph, -z + wide),
+				Vector3(0.032, ph + 0.05, -z)], [Vector3(0.012, ph, -z - wide), Vector3(0.032, ph, -z - wide),
+				Vector3(0.032, ph + 0.05, -z), Vector3(0.012, ph + 0.05, -z)], [Vector3(0.012, ph, -z + wide),
+				Vector3(0.032, ph, -z + wide), Vector3(0.032, ph + 0.05, -z), Vector3(0.012, ph + 0.05, -z)]],
 				Vector3(0.022, ph, -z), board)
-			z += LinkModels.PICKET_GAP
+			z += gap
 	else:
 		for y: float in [0.08, 0.19, 0.3]:
 			var yy := y + rng.randf_range(-0.004, 0.004)
