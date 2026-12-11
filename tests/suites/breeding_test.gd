@@ -349,3 +349,39 @@ func test_790_a_bred_animal_s_card_shows_its_animal_before_its_photo() -> void:
 			seen += 1
 	_check(seen > 0, "fathers are for sale")
 	g.xp = was
+
+
+func test_801_a_breeding_card_wears_its_animals_own_coat() -> void:
+	# (a tester, 11 Dec: every parent card showed the same animal; and a plain horse, chestnut, was called "White")
+	var page := HudBreeding.new(null)
+	var coats: Dictionary = DataFile.read(CoatLook.DATA).get("colours", {})
+	for name: String in Game.breeding.lines():
+		var l := Game.breeding.line(name)
+		var given: Dictionary = l.get("sticker", {})
+		for kind: String in [str(l["mother"]), str(l["father"]), str(l["young"])]:
+			_check(given.has(kind), "%s: the %s's sticker says what colour it draws its body" % [name, kind])
+		for kind: String in (l.get("plain", {}) as Dictionary).keys():
+			var coat := str(l["plain"][kind]["coat"])
+			_eq(page.coat_words(kind), tr(BreedingSystem.COAT_WORD + coat.to_upper()),
+				"%s: a plain %s is called by its own coat, %s" % [name, kind, coat])
+			_eq(_worn(page, kind), _rgb(coats, coat), "%s: and its picture wears it" % kind)
+	var grey := BreedId.make("horse", {"pattern": BreedId.PLAIN, "coat": "grey", "mark": "", "second": ""})
+	_eq(_worn(page, grey), _rgb(coats, "grey"), "a bred grey mare's picture is grey, not her kind's chestnut")
+	_eq(page.coat_words(grey), tr(BreedingSystem.COAT_WORD + "GREY"), "and she is called grey")
+
+
+## The coat colour the card's picture of `id` is painted in (the coat sticker shader's `coat`), or -1s for none.
+func _worn(page: HudBreeding, id: String) -> Vector3:
+	var tile := page._photo(id, 96.0)
+	var out := -Vector3.ONE
+	for pic: TextureRect in tile.find_children("*", "TextureRect", true, false):
+		var m := pic.material as ShaderMaterial
+		if m != null:
+			out = m.get_shader_parameter("coat")
+	tile.free()
+	return out
+
+
+func _rgb(coats: Dictionary, coat: String) -> Vector3:
+	var c := Color(str(coats.get(coat, "#ffffff")))
+	return Vector3(c.r, c.g, c.b)

@@ -7,6 +7,14 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 
 
 
+## Breeding cards wear their coats, 11 Dec (PR #124, replaces #121)
+- Each card's sticker is repainted in its coat where it draws its kind's own body colour (`sticker` per line in
+  data/breeding.json; shaders/coat_sticker.gdshader); a patterned coat has patches of its mark's colour. Seen on all
+  twelve kinds in plain, white, black, sky, gold and a pinto pattern, and on the horse page.
+- A plain animal's card uses its line's plain coat (HudBreeding._look, BreedingSystem.look): a plain horse is
+  chestnut, a plain pig pink, a boar brown (all were called "White" with a white badge). Test 801. Plain young (a
+  foal, chick or piglet with no coat) still fall back to "White"; breeding never makes one.
+
 ## Ground: grain and soft tufts, 11 Dec (branch ground-trial, on fluffy-trees)
 - The lawn read as glass: one flat painting at 24 texels a tile, nothing standing on it. Now a tiling grain of
   blade marks lies over the painting (`ground3d.gdshaderinc` `grain`), and the tufts are back (`SHOW_TUFTS`) as

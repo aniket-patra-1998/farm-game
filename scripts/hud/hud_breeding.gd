@@ -45,6 +45,7 @@ const BORN_FROM := 0.4          # a newborn pops in from this size
 const BORN_TIME := 0.55         # over this long
 const BADGE := 0.34             # a coat badge on a picture, of its side
 const PLAIN_COAT := "white"     # not-ui (the coat a plain parent wears: its colour's name, COAT_WHITE)
+const COAT_STICKER := preload("res://shaders/coat_sticker.gdshader")   # a sticker in its coat's colour
 const PICTURES_TICK := 1.0     # s between readings of how far the fathers' pictures have come
 const FATHER_KEY := "father:"     # not-ui (GemAsk's key for a father offered for gems, before his id)
 
@@ -890,7 +891,7 @@ func _book_head(name: String) -> Control:
 
 ## A coat in a few words: its colour, and its pattern in its mark's colour ("Mint, purple dots").
 func coat_words(id: String) -> String:
-	var p := BreedId.parse(id)
+	var p := _look(id)
 	if p.is_empty():
 		return tr(BreedingSystem.COAT_WORD + PLAIN_COAT.to_upper())
 	var coat := tr(BreedingSystem.COAT_WORD + str(p["coat"]).to_upper())
@@ -903,8 +904,9 @@ func coat_words(id: String) -> String:
 
 
 ## An animal's picture as the Market draws its kind (the owner, 7 Dec: the simpler sticker, not the bright photo of
-## its model), on a soft tile (`face` "": none), with its coat as a badge in the corner: a round of the coat's colour,
-## ringed in its mark's colour when patterned. `edge` rings the tile in gold.
+## its model), on a soft tile (`face` "": none), wearing its coat (its pale body in the coat's colour, patches of its
+## mark's when patterned), with the coat as a badge in the corner too: a round of the coat's colour, ringed in its
+## mark's colour when patterned. `edge` rings the tile in gold.
 func _photo(id: String, side: float, edge := false, face := "count_tile") -> PanelContainer:
 	var tile := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
@@ -924,10 +926,20 @@ func _photo(id: String, side: float, edge := false, face := "count_tile") -> Pan
 	pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.add_child(pic)
-	var look := BreedId.parse(id)
+	var look := _look(id)
 	var coat := str(look.get("coat", PLAIN_COAT)) if not look.is_empty() else PLAIN_COAT
 	var mark := str(look.get("mark", "")) if not look.is_empty() and str(look.get("pattern", "")) != BreedId.PLAIN else ""
 	var dot := _swatch(coat)
+	var drawn := _sticker_body(BreedId.kind_of(id))
+	if not look.is_empty() and drawn != "":
+		# (the sticker itself in the coat's colour: with only the badge, every card showed the same animal)
+		var worn := ShaderMaterial.new()
+		worn.shader = COAT_STICKER
+		worn.set_shader_parameter("body", _rgb(drawn))
+		worn.set_shader_parameter("coat", _rgb(str(_coats.get(coat, "#ffffff"))))
+		worn.set_shader_parameter("mark", _rgb(str(_coats.get(mark, "#ffffff"))))
+		worn.set_shader_parameter("marked", 1.0 if mark != "" else 0.0)
+		pic.material = worn
 	var r := side * BADGE
 	dot.custom_minimum_size = Vector2.ONE * r
 	dot.size = Vector2.ONE * r
@@ -941,6 +953,31 @@ func _photo(id: String, side: float, edge := false, face := "count_tile") -> Pan
 	stage.add_child(dot)
 	tile.add_child(stage)
 	return tile
+
+
+## The coat `id` wears: a bred animal's own, a plain one's from its line (a plain horse is chestnut, a plain hen
+## white: BreedingSystem.look); {} for an animal no line breeds.
+static func _look(id: String) -> Dictionary:
+	if BreedId.is_bred(id):
+		return BreedId.look_of(id)
+	var name := Game.breeding.line_of(id)
+	return Game.breeding.look(name, id) if name != "" else {}
+
+
+## A colour as the three numbers its hex gives (the sticker's shader compares them with the picture's own).
+static func _rgb(hex: String) -> Vector3:
+	var c := Color(hex)
+	return Vector3(c.r, c.g, c.b)
+
+
+## The colour `kind`'s drawn picture paints its body (its line's `sticker` in data/breeding.json), "" if none is
+## given: what the coat's colour takes the place of.
+func _sticker_body(kind: String) -> String:
+	for line: String in Game.breeding.lines():
+		var given: Dictionary = Game.breeding.line(line).get("sticker", {})
+		if given.has(kind):
+			return str(given[kind])
+	return ""
 
 
 ## A coat not found yet in the book: the animal's shape, faint, on the tile (light: there are hundreds).
