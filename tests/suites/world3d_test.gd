@@ -1584,7 +1584,7 @@ func test_316_graphics_quality_levels_set_the_world_and_are_kept() -> void:
 	_check(float(Quality.value("scale", "low")) < float(Quality.value("scale", "high")), "low draws fewer pixels")
 	_check(not bool(Quality.value("shadows", "low")), "low has no shadows")
 	var was := Quality.level()
-	var kept_choice: String = PlayerSettings.value(Quality.SECTION, Quality.KEY, "")   # (put back after)
+	var kept_choice: Variant = PlayerSettings.value(Quality.SECTION, Quality.KEY, null)   # (put back after; null: none)
 	var sun := DirectionalLight3D.new()
 	var env := Environment.new()
 	var vp := SubViewport.new()

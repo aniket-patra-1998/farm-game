@@ -36,10 +36,19 @@ static func patterns() -> Array:
 	return _data["patterns"].keys()
 
 
-## The library's colour of that name, as given (white for one it does not have).
+## The library's colour of that name, as given (white for one it does not have, with a warning: a coat or mark
+## named in data that the library lacks is a data error, not a white animal).
 static func colour(name: String) -> Color:
 	_load()
-	return Color(str(_data["colours"].get(name, "#ffffff")))
+	if not (_data["colours"] as Dictionary).has(name):
+		push_warning("CoatLook: no colour %s in %s" % [name, DATA])
+		return Color.WHITE
+	return Color(str(_data["colours"][name]))
+
+
+## A colour as three numbers (a shader's vec3: a canvas compares colours as the file gives them, not as light).
+static func rgb(c: Color) -> Vector3:
+	return Vector3(c.r, c.g, c.b)
 
 
 static func colours() -> Array:

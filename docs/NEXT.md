@@ -7,6 +7,16 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 
 
 
+## Review Minors for #122 and #124, 11 Dec (on #125)
+- Breeding cards: `HudBreeding._coat_material` makes one material a look and reads the stickers' body colours
+  once; `CoatLook.rgb` is the one colour-to-numbers helper; `CoatLook.colour` warns on a colour the library
+  lacks. Test 801 also ties each `sticker` colour to its drawing (art/icons/items/<kind>.svg) and each line's
+  colours to the library. tests/shots.gd takes `showcase_breeding.png`.
+- Orchards: a kind of one tree never stands alone in a row (it joins the row before it), as the last tree of a
+  kind never did. Test 797.
+- Test 802: crown3d's LEAST_CARDS equals Farm3D.LEAST_LEAF_CARDS; ModelKit.bake keeps each mesh's own margin, by
+  a part's widest axis. The quality loop puts back no choice where the player had none.
+
 ## Review fixes for #123 (ground), 11 Dec
 - `Ground3D.update_tiles` works a tile's tufts out again only when what its grass meets changes (`_ground_key`:
   dug, a building or tree placed or gone) or its wear moved (`worn`, from the shade being painted again); a crop
