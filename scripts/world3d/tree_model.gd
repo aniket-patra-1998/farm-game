@@ -38,6 +38,10 @@ const TRUNK_LEAN := 0.03      # and it leans no more than this (radians)
 const META_SHARE := &"trunk_share"   # on a built tree: the share of its height that is bare trunk
 const META_REACH := &"crown_reach"   # and how far its crown reaches from the trunk, of the tree's size
 const META_FAR := TreeSpec.META_FAR   # and what its far look needs (TreeSpec)
+const ORCHARD_UNDER := 0.5       # an orchard tree's lowest clumps are this much less lit than its top ones
+const HANGS := 2.0               # added to a clump's own beat: it hangs (crown3d draws it long, not turned)
+const FAR_LIGHT := Vector3(0.56, 0.7, 0.9)   # how lit a far crown's shaded lumps, its big shape and its top lump are
+const FAR_BALL := Vector2i(10, 5)             # a far crown's round shapes: segments round and rings
 const FAR_LUMPS := 3            # a tree seen from far: its crown is this many soft lumps round the main one
 const LEAF_HUE_VARY := 0.04   # how far a tree's leaf colour may drift round its kind's, in hue
 const SEEN_FROM := Vector3(0.7071, 0, 0.7071)   # the side of a tree the farm's camera sees
@@ -83,7 +87,7 @@ const TALL_MIN := 0.85      # each tree is its own height, this much of its kind
 const TALL_MAX := 1.2       # ..to this much
 const STAND_TALL_MAX := 1.1    # a tree stands at least its kind's lowest height times its own tallness, up to this
 const MIN_LEAF_SATURATION := 0.5   # no tree washes out to pale grey-green
-const WILLOW_SPRAYS_FEWEST := 12   # ..in the thickest crowd
+const WILLOW_SPRAYS_FEWEST := 18   # ..in the thickest crowd
 const SPRAYS := 110           # clumps of leaves over a crown's big mass (those the camera never sees are not made)
 const SPRAYS_FEWEST := 70    # ..in the thickest crowd
 const CLUMP_CARD := 3.4       # a clump of leaves is a card this many leaf lengths across
@@ -127,7 +131,8 @@ const COLUMN := Vector2(0.74, 1.2)      # a columnar crown: its sides drawn in t
 const TEARDROP := Vector2(1.08, 0.4)    # a teardrop crown: this wide low down, narrowing by this much to its top
 const HANG_BELOW := 0.35      # a willow's clumps lower than this (of the crown's height) hang down..
 const HANG_LONGER := 1.5      # ..and are this much longer
-const WILLOW_SPRAYS := 22     # clumps on one of a willow's hanging masses
+const WILLOW_LEAF := 0.55       # a fall's clumps, this much smaller than the crown's, so it hangs as a curtain
+const WILLOW_SPRAYS := 36     # clumps on one of a willow's hanging masses
 const HUE_PATCHES := 3.0      # a variety's leaf colours lie over its crown in about this many patches round it
 const CROWN_FRUIT := 0.62     # fruit on a leafy crown is this much of FRUIT_R: small and many, as painted on it
 const FRUIT_SIDES := 5        # a crown's fruit is dealt out over this many sides of it
@@ -231,6 +236,7 @@ static func build_at(parent: Node3D, base: Vector3, it: Dictionary, size := 1.0,
 	if not hues.is_empty() and leaf.a <= 0.0:
 		leaf_col = hues[0]
 	var t := {"root": root, "rng": rng, "k": k, "sh": sh, "crowd": crowd, "mask": mask, "leaf": leaf_col, "tall": tall,
+		"under": ORCHARD_UNDER if stand_tall else 0.0,
 		"hues": hues, "hue": 0, "deep": float(variety.get("darken", 0.0)),
 		"pale": float(variety.get("pale", MIN_LEAF_SATURATION)),
 		"shine": float(sh.get("shine", 0.0)),
@@ -285,15 +291,20 @@ static func far_from(far: Array, it: Dictionary, size: float, seed_value: int) -
 	var high := float(far[2])
 	var reach := float(far[3])
 	var leaf: Color = far[5]
-	ModelKit.cylinder(out, Vector3.ZERO, float(far[4]), trunk_h, ModelKit.paint(BARK), float(far[4]) * TRUNK_TAPER, 5)
+	ModelKit.cylinder(out, Vector3.ZERO, float(far[4]), trunk_h, ModelKit.paint(TRUNK_BARK),
+		float(far[4]) * TRUNK_TAPER, 5)
 	var mid := Vector3(0, (low + high) * 0.5, 0)
 	var half := (high - low) * 0.5
-	ModelKit.ball(out, mid, 1.0, ModelKit.paint(as_paint(tones(leaf)[2])), Vector3(reach * 0.8, half, reach * 0.8), true)
+	# Its crown: plain round shapes drawn by the crown's own shader in the crown's own tones (the big one in the
+	# middle tone, one lump on top in full sun, the others in shade), so a tree does not change colour as it
+	# turns into its far look.
+	var middle := leaf   # (already the crown's middle tone: `_far_leaf`)
+	_far_ball(out, mid, Vector3(reach * 0.8, half, reach * 0.8), middle, FAR_LIGHT.y)
 	for i in FAR_LUMPS:
 		var a := TAU * i / FAR_LUMPS
 		var at := mid + Vector3(cos(a) * reach * 0.38, half * (0.25 if i == 0 else -0.1), sin(a) * reach * 0.38)
-		ModelKit.ball(out, at, 1.0, ModelKit.paint(as_paint(tones(leaf)[3 if i == 0 else 1])),
-			Vector3(reach * 0.55, half * 0.7, reach * 0.55), true)
+		_far_ball(out, at, Vector3(reach * 0.55, half * 0.7, reach * 0.55), middle,
+			FAR_LIGHT.z if i == 0 else FAR_LIGHT.x)
 	return ModelKit.bake(out)
 
 
@@ -342,7 +353,7 @@ static func _crown_on_trunk(t: Dictionary) -> Vector3:
 	root.set_meta(META_SHARE, (h + low) / (h + high))
 	root.set_meta(META_REACH, float(t["reach"]) * shrink / k)
 	root.set_meta(META_FAR, [h, h + low, h + high, float(t["reach"]) * shrink, float(sh["crown_r"]) * k * TRUNK_STOUT,
-		t["leaf"]])
+		_far_leaf(t)])
 	return centre * shrink + top
 
 
@@ -403,6 +414,39 @@ static func tones(leaf: Color, deep := 0.0, pale := MIN_LEAF_SATURATION) -> Arra
 		out.append(Color.from_hsv(fposmod(leaf.h + TONE_HUE[i], 1.0), minf(s * TONE_SATURATION[i], 1.0),
 			minf(v * TONE_VALUE[i], 1.0)).darkened(deep * DEEP_SHARE))
 	return out
+
+
+## The colour a tree's far look is in: its crown's own middle tone (the first of its hues, as `_sprayed` paints it).
+static func _far_leaf(t: Dictionary) -> Color:
+	var hues: Array[Color] = t["hues"]
+	return tones(t["leaf"] if hues.is_empty() else hues[0], float(t["deep"]), float(t["pale"]))[CLUMP_TONE]
+
+
+## One plain round shape of a far crown, in `leaf` and lit `light` (0..1, as a clump's: crown3d.gdshader).
+static func _far_ball(out: Node3D, at: Vector3, radii: Vector3, leaf: Color, light: float) -> void:
+	var ball := SphereMesh.new()
+	ball.radius = 1.0
+	ball.height = 2.0
+	ball.radial_segments = FAR_BALL.x
+	ball.rings = FAR_BALL.y
+	var arrays := ball.get_mesh_arrays()
+	var count := (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	var cols := PackedColorArray()
+	cols.resize(count)
+	cols.fill(Color(leaf.r, leaf.g, leaf.b, light))
+	var uv2s := PackedVector2Array()
+	uv2s.resize(count)   # (all zero: a plain shape, not a clump)
+	arrays[Mesh.ARRAY_COLOR] = cols
+	arrays[Mesh.ARRAY_TEX_UV2] = uv2s
+	arrays[Mesh.ARRAY_TANGENT] = null
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.position = at
+	mi.scale = radii
+	mi.material_override = ModelKit.sprays()
+	out.add_child(mi)
 
 
 ## A crown tone as a plain paint must be given it to look the same (the crown's own shader deepens what it is
@@ -519,7 +563,9 @@ static func _sprayed(t: Dictionary, at: Vector3, radii: Vector3, count: int, lea
 			var hanging := hang and y < HANG_BELOW
 			var paint: Array = paints[posmod(floori(ang / TAU * HUE_PATCHES + y * 1.5 + ph.x), paints.size())]
 			var high := clampf((p.y / radii.y * 0.5 + CLUMP_FOOT) / (CLUMP_FOOT + 0.5), 0.0, 1.0)
-			var light := clampf((n.dot(sun) * 0.5 + 0.5) * CLUMP_FACING + high * CLUMP_HIGH + lift, 0.0, 1.0)
+			# (in an orchard a crown's lower clumps are in shade, so each crown stands off the one behind it)
+			var light := clampf((n.dot(sun) * 0.5 + 0.5) * CLUMP_FACING + high * CLUMP_HIGH + lift
+				- float(t["under"]) * (1.0 - high), 0.0, 1.0)
 			var mid: Color = paint[CLUMP_TONE]
 			# One soft clump of leaves: a card the shader turns to the eye (all four corners here, its size in UV2).
 			var size := leaf_len * CLUMP_CARD * rng.randf_range(SPRAY_LEAF_VARY.x, SPRAY_LEAF_VARY.y) \
@@ -531,7 +577,8 @@ static func _sprayed(t: Dictionary, at: Vector3, radii: Vector3, count: int, lea
 				norms.append(n)
 				cols.append(Color(mid.r, mid.g, mid.b, light))
 				uvs.append(corner)
-				uv2s.append(Vector2(-size, own))   # (the shader spreads its corners, facing the eye)
+				# (the shader spreads its corners, facing the eye; a hanging one, marked by 2 more, long and unturned)
+				uv2s.append(Vector2(-size, own + (HANGS if hanging else 0.0)))
 			idx.append_array(PackedInt32Array([first, first + 1, first + 2, first, first + 2, first + 3]))
 	# The mesh's own box is only its clumps' middles: a flat (undrawn) triangle at each end of what its leaves
 	# reach makes it as big as the crown looks, for what is cut from view and what measures a tree.
@@ -654,7 +701,8 @@ static func _droop(t: Dictionary, centre: Vector3) -> void:
 		var long := cr * WILLOW_FALL * rng.randf_range(WILLOW_FALL_VARY_MIN, WILLOW_FALL_VARY_MAX)
 		var at := centre + Vector3(cos(a) * cr * WILLOW_RIM, -long * 0.5, sin(a) * cr * WILLOW_RIM)
 		var radii := Vector3(cr * WILLOW_FALL_W, long * 0.5, cr * WILLOW_FALL_W)
-		_sprayed(t, at, radii, ModelKit.scaled(WILLOW_SPRAYS, WILLOW_SPRAYS_FEWEST), cr * SPRAY_WIDE * SPRAY_LEAF,
+		_sprayed(t, at, radii, ModelKit.scaled(WILLOW_SPRAYS, WILLOW_SPRAYS_FEWEST),
+			cr * SPRAY_WIDE * SPRAY_LEAF * WILLOW_LEAF,
 			WILLOW_LIFT - shaded * GROVE_SHADE, true)
 		_measure(t, at, radii)
 

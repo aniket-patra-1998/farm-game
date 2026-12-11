@@ -27,6 +27,9 @@ uniform vec2 shade_edge = vec2(0.40, 0.47);
 uniform vec2 sun_edge = vec2(0.66, 0.73);
 uniform float leaf_edge = 0.7;    // how far a leaf's own lightness moves those lines
 varying float lit_by;
+uniform vec2 hang_shape = vec2(0.6, 1.7);   // a hanging clump, against a round one: narrower and longer
+uniform float snow_from = 0.62;   // how far up a clump must face before snow lies on it
+uniform float snow_leaf = 0.55;   // ..and how light a leaf of it must be (its upper leaves)
 uniform float cut = 0.5;          // alpha under this is not drawn
 uniform float curve = 2.2;        // the painted tones are screen colours: this brings them to the light's own scale
 uniform float depth = 0.56;       // ..and this much of that is the leaf's colour in full sun
@@ -37,6 +40,7 @@ global uniform float wind;
 varying float height;
 varying vec3 tint;
 varying float card;
+varying float faces_up;
 
 #include "res://shaders/leaf_touch.gdshaderinc"
 #include "res://shaders/finish.gdshaderinc"
@@ -58,11 +62,13 @@ void vertex() {
 		VERTEX.z += cos(beat * 0.8) * bend * 0.6;
 	}
 	card = step(0.5, abs(UV2.x) * 1000.0);
+	faces_up = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz).y;
 	if (UV2.x < 0.0) {
 		// A clump faces the eye, however its tree or hedge is turned: its size is in its second UV (the view's
 		// own right and up, in the model's space, at the model's own scale).
-		float turn = UV2.y * 6.2832;
-		vec2 corner = (UV - vec2(0.5)) * -UV2.x;
+		float hangs = step(1.5, UV2.y);   // (a willow's falling leaves: long, and all hanging the same way)
+		float turn = fract(UV2.y) * 6.2832 * (1.0 - hangs);
+		vec2 corner = (UV - vec2(0.5)) * -UV2.x * mix(vec2(1.0), hang_shape, hangs);
 		corner = vec2(corner.x * cos(turn) - corner.y * sin(turn), corner.x * sin(turn) + corner.y * cos(turn));
 		VERTEX += (vec4(corner, 0.0, 0.0) * MODELVIEW_MATRIX).xyz / length(MODELVIEW_MATRIX[0].xyz);
 	}
@@ -91,9 +97,12 @@ void fragment() {
 	ALBEDO = finish_lean(albedo * tone, its_own) * ao * mix(1.0, mix(leaf_dark, 1.0, leaf.r), card);
 	ROUGHNESS = roughness;
 	SPECULAR = specular;
-	float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
+	// (a clump's own facing, as built: its card may show either face. Only a crown's top holds snow, and there
+	// it lies on a clump's upper leaves, so the crown is capped and not buried.)
+	float up = (faces_up - snow_from) * 1.6;
 	NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(-0.3, 0.9, 0.3, 0.0)).xyz, flat_light));
 	float snow_amt = snow_lying((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, up, 1.0);
+	snow_amt *= mix(1.0, smoothstep(snow_leaf, snow_leaf + 0.08, leaf.r), card);
 	ALBEDO = mix(ALBEDO * (1.0 - 0.22 * wetness), snow_colour(snow_amt, up), snow_amt);
 	ROUGHNESS = mix(ROUGHNESS * (1.0 - 0.45 * wetness), 0.9, snow_amt);
 	AO = FINISH_AMBIENT;

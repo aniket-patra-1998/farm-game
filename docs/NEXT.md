@@ -24,9 +24,13 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   (`BuildingFill._show_plants`: `ORCHARD_ROW_LONG`, `TREE_FILL`). An orchard's tree is the farm's own tree
   (same crown and tones; a little sparser only when an orchard holds many kinds), only taller (`build_at`'s `stand_tall`).
 - Kinds keep their shapes (umbrella, teardrop, columnar, spreading: `_swell`); a crown's own lobes are gone.
+- The far look is the crown's own shader and tones on plain round shapes (`_far_ball`, `_far_leaf`), so a tree
+  keeps its colour zoomed out. A willow's falls are long hanging clumps (`HANGS`, crown3d's `hang_shape`).
+  Snow caps a crown's top clumps on their upper leaves (`snow_from`, `snow_leaf`). Ivy and potted leaves are
+  clumps too.
 - Tests: trees and world3d suites pass (504 reworded).
-- Not done: the phone cost of the cut-outs (measure on the low phone), a look at night, fog and snow on a farm,
-  the far look's colours against the new crown, the wind's look in motion, a pine (the game has none).
+- Not done: the phone cost of the cut-outs (measure on the low phone), the wind's look in motion, the royal
+  topiary (on the castle branch).
 ## Review fixes for #116, 10 Dec
 - Wear: one `_track(uid)` serves `settle` and a change in place, and one `object_changed` handler does both jobs.
 - `UiKit.scroll_parent(node)` (the walk to the nearest ScrollContainer, used by the crafting sheet and tests).

@@ -42,6 +42,8 @@ const ARCH_SPRING := 0.85        # a hedge or stone arch's posts stand this tall
 const STONE_ARCH_IN := 0.3       # a stone arch's way through, as the hedge arch's
 const STONE_ARCH_PIECES := 11    # ..and the cut stones turned over it (odd: the middle one is the keystone)
 const HEDGE_ARCH_CLUMPS := 14    # clumps of leaves round each face of its ring, and over its top
+const SMALL_CLUMP := 0.16        # a clump of a potted plant's leaves, across..
+const IVY_CLUMP := 0.1           # ..and of ivy's
 const TOPIARY_CLUMP := 0.15      # a clump of a clipped bush's leaves, across
 const HEDGE_ARCH_TUFTS := 9      # ..with this many tufts round each face of its ring
 const HEDGE_ARCH_CLIP := 0.045   # ..whose outer edges are clipped off this far
@@ -482,14 +484,16 @@ static func _urn(root: Node3D, c: Vector3, col: Color, bloom: Color, id: String)
 				0.45),
 		Vector2(0.15, 0.45), Vector2(0.0, 0.42)], 14, ModelKit.paint(tone))
 	ModelKit.cylinder(root, c + Vector3(0, 0.3, 0), 0.182, 0.02, ModelKit.paint(tone.darkened(0.1)), -1.0, 14)
+	var leaves := LeafClumps.begin()   # (its plant: soft clumps of leaves, as a tree's)
 	for k in 9:
 		var a := TAU * k / 9.0 + rng.randf() * 0.4
 		var r := 0.03 + 0.09 * (k % 3) / 2.0
-		ModelKit.ball(root, c + Vector3(cos(a) * r, 0.46, sin(a) * r), 0.055,
-				ModelKit.paint(LEAF.darkened(rng.randf() * 0.15)), Vector3(1.1, 0.8, 1.1))
+		LeafClumps.add(leaves, c + Vector3(cos(a) * r, 0.46, sin(a) * r), Vector3(cos(a) * 0.5, 0.85, sin(a) * 0.5),
+			SMALL_CLUMP, 0.5 + 0.5 * (1.0 - r / 0.12), LinkModels.HEDGE_LEAF, rng)
 		var at := c + Vector3(cos(a) * r * 1.1, 0.5 + rng.randf() * 0.05, sin(a) * r * 1.1)
 		ModelKit.ball(root, at, 0.04, ModelKit.paint(bloom if k % 3 else BLOOMS[k % BLOOMS.size()]), Vector3(1.0, 0.6, 1.0))
 		ModelKit.ball(root, at + Vector3(0, 0.014, 0), 0.016, ModelKit.paint(Color("#f2c230")))
+	LeafClumps.end(root, leaves)
 	for k in 3:   # trailing over the rim
 		var a := TAU * k / 3.0 + 0.6
 		rod(root, c + Vector3(cos(a) * 0.17, 0.45, sin(a) * 0.17), c + Vector3(cos(a) * 0.22, 0.3, sin(a) * 0.22), 0.012,
@@ -510,11 +514,13 @@ static func _pillar(root: Node3D, c: Vector3, col: Color, id: String) -> void:
 			ModelKit.paint(tone.lightened(0.1)))
 	ModelKit.cylinder(root, c + Vector3(0, 0.57, 0), 0.05, 0.03, ModelKit.paint(tone.darkened(0.06)), 0.035, 8)
 	ModelKit.ball(root, c + Vector3(0, 0.66, 0), 0.075, ModelKit.paint(tone.lightened(0.04)), Vector3.ONE, true)
+	var creeper := LeafClumps.begin()
 	for k in 8:
 		var a := rng.randf() * TAU
-		ModelKit.ball(root, c + Vector3(cos(a) * 0.14, rng.randf_range(0.03, 0.3), sin(a) * 0.14), rng.randf_range(0.025,
-				0.04),
-			ModelKit.paint(LEAF.darkened(rng.randf() * 0.2)), Vector3(1.2, 0.8, 1.2))
+		var up := rng.randf_range(0.03, 0.3)
+		LeafClumps.add(creeper, c + Vector3(cos(a) * 0.14, up, sin(a) * 0.14), Vector3(cos(a), 0.3, sin(a)).normalized(),
+			IVY_CLUMP, up / 0.3, LinkModels.HEDGE_LEAF, rng)
+	LeafClumps.end(root, creeper)
 
 
 ## A clipped bush in a terracotta pot: two balls on a stem, or a cone with a ribbon of lighter leaf winding up it.
@@ -939,11 +945,13 @@ static func _well(root: Node3D, c: Vector3, col: Color, id: String) -> void:
 	rod(root, c + Vector3(0, 0.6, -0.07), c + Vector3(0, 0.6, 0.07), 0.04, ModelKit.paint(Color("#c9b38a")), -1.0, 10)
 	rod(root, c + Vector3(0, 0.6, 0.36), c + Vector3(0, 0.52, 0.36), 0.01, ModelKit.paint(Color("#5a6066"), 0.4), -1.0, 4)
 	rod(root, c + Vector3(0, 0.52, 0.36), c + Vector3(0, 0.52, 0.43), 0.012, ModelKit.paint(DARK_WOOD), -1.0, 6)
+	var ivy := LeafClumps.begin()
 	for k in 9:   # ivy creeping up the stones
 		var ang := rng.randf() * TAU
 		var y := rng.randf_range(0.04, 0.22)
-		ModelKit.ball(root, c + Vector3(cos(ang) * 0.3, y, sin(ang) * 0.3), rng.randf_range(0.025, 0.04),
-			ModelKit.paint(LEAF.darkened(rng.randf() * 0.2)), Vector3(1.2, 0.8, 1.2))
+		LeafClumps.add(ivy, c + Vector3(cos(ang) * 0.3, y, sin(ang) * 0.3), Vector3(cos(ang), 0.3, sin(ang)).normalized(),
+			IVY_CLUMP, y / 0.22, LinkModels.HEDGE_LEAF, rng)
+	LeafClumps.end(root, ivy)
 
 
 ## A garden arbor: four posts on blocks with caps, beams and rafters overhanging above, a ladder of slats up
