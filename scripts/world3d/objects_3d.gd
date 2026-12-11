@@ -87,7 +87,6 @@ static var _ghost_materials := {}   # tint name -> the shared see-through materi
 static var _timed := {}             # material and times -> the material's copy that ripens then (`timed_material`)
 
 var decor: DecorLayer   # draws the standalone decorations in batches
-var _yards := {}        # a building's uid -> its yard's parts in the DecorLayer (`_stand_yard`)
 var ready_shown := 0    # how many things wear a ready sign now (the Next ready button's count asks nothing twice)
 var life: FarmLife  # the animals' minds (shared with the 2D world)
 
@@ -95,6 +94,7 @@ var grid: FarmGrid  # for what's being placed: its ghost follows the finger, and
 
 
 var _views := {}   # uid -> {"node": Node3D, "key": String}
+var _yards := {}        # a building's uid -> its yard's parts in the DecorLayer (`_stand_yard`)
 var _animals: Array[Animal3D] = []
 var _synced_once := false   # the farm's first sync places everything quietly; later ones drop new things in
 var _ghost: Node3D
