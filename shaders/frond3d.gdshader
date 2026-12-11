@@ -11,6 +11,10 @@ uniform float roughness = 0.9;
 uniform float specular = 0.15;
 uniform float ground_ao = 0.32;   // how dark it gets where it nears the ground (as every painted part)
 uniform float ao_reach = 0.22;
+uniform float curve = 1.6;        // the painted tones are screen colours: this brings them to the light's own scale..
+uniform float depth = 0.6;        // ..this much of that is its colour in full sun (as crown3d's)..
+uniform float fresh = 1.6;        // ..and the whole frond is brighter than its paint by this
+uniform float flat_light = 0.7;   // how far its light is evened out (1: every leaf lit as if facing up)
 uniform float sway = 0.0;         // how far its tree bends, by height above its foot; 0: still
 uniform float bob = 0.9;          // how far a frond's tip bobs, of the tree's bend a unit up
 uniform float bob_pace = 2.2;     // ..and how fast (radians a second)
@@ -47,13 +51,15 @@ void vertex() {
 
 void fragment() {
 	float ao = mix(1.0 - ground_ao, 1.0, smoothstep(0.0, ao_reach, height));
-	ALBEDO = finish_lean(albedo * tint, its_own) * ao;
+	ALBEDO = finish_lean(albedo * pow(max(tint, vec3(0.0)), vec3(curve)) * depth * fresh, its_own) * ao;
 	ROUGHNESS = roughness;
 	SPECULAR = specular;
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 	}
 	float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
+	// Its tones are painted (TreeModel._frond_tone), so the sun lights every leaf nearly alike, as a leafy crown.
+	NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, flat_light));
 	float snow_amt = snow_lying((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, up, 1.0);
 	ALBEDO = mix(ALBEDO * (1.0 - 0.22 * wetness), snow_colour(snow_amt, up), snow_amt);
 	ROUGHNESS = mix(ROUGHNESS * (1.0 - 0.45 * wetness), 0.9, snow_amt);

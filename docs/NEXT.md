@@ -52,6 +52,125 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   scene each run). Bake them first: `xvfb-run godot --rendering-method gl_compatibility --path . res://tools/bake_icons.tscn`.
 
 
+## Buildings from shared parts, 11 Dec (branch building-depth)
+- The owner's finding: the same part was drawn in several places at different sizes (a yard's fence 0.26 tall,
+  the laid fence 0.36; hay bales drawn three ways), which cost the farm its charm. Now `FarmParts`
+  (scripts/world3d/farm_parts.gd) holds the fence's post and arm, which `LinkModels` draws its fences through and
+  every yard uses (`fence_run`), and `FarmParts.decor` stands the placed decoration itself in a yard: the hay
+  bale and the lamp post. The rule is in CLAUDE.md; test 802 holds it.
+- Drawn in batches: a building's model keeps its yard's parts under one node (`FarmParts.YARD`, there for its
+  pictures); on the farm `Objects3D._stand_yard` takes that node out and stands each part
+  (`BuildingModel.yard_parts`) in the DecorLayer, so every fence span on the farm is one batch and a yard's hay
+  bale is drawn with the placed ones. A yard's parts are none of a building's draws (`AssetRegistry.draws`):
+  the nine homes that stood at 12 to 15 draws with the parts in them are back within their 10. Not done: the
+  parts do not bounce or drop in with their building (they stand still), and the saving has not been measured.
+- The shared look (data/building_models.json `look`): a walk-in building's walls are at least `walls_least` and
+  its gable or gambrel no steeper than `pitch_most` (hutches and A-frames, under `walls_small`, are left); a
+  pale-walled building with no `trim` of its own takes its roof's colour for its frame (it read as a blank box).
+- The cow shed is rebuilt at larger proportions (the owner's pick: "this is what I want"); the bakery has timber
+  trim, shutters, a lower roof and an awning on posts; a wing has corner boards and a frieze; a door's worn patch
+  is a stone step and laid stones (`BuildingDress.ground`); earth is banked at a footing and the lawn shows bare
+  soil under a building (`ground3d.gdshaderinc` `soil`: not yet seen to show on the baked farm lawn).
+- Still drawn by buildings themselves, to move into `FarmParts` next: barrels, benches, troughs, crates, flower
+  boxes, signs, doors and windows (three window builders: body, wing, tower). The other buildings' own numbers
+  (plot share, level steps, towers) are not yet gone through one by one. The placed hay bale (0.6 tall) and lamp
+  post (1.4 tall) are large in a 2x2 yard: the owner has seen them on the cow shed and kept the sizes.
+## Review Minors for #122 and #124, 11 Dec (on #125)
+- Breeding cards: `HudBreeding._coat_material` makes one material a look and reads the stickers' body colours
+  once; `CoatLook.rgb` is the one colour-to-numbers helper; `CoatLook.colour` warns on a colour the library
+  lacks. Test 801 also ties each `sticker` colour to its drawing (art/icons/items/<kind>.svg) and each line's
+  colours to the library. tests/shots.gd takes `showcase_breeding.png`.
+- Orchards: a kind of one tree never stands alone in a row (it joins the row before it), as the last tree of a
+  kind never did. Test 797.
+- Test 802: crown3d's LEAST_CARDS equals Farm3D.LEAST_LEAF_CARDS; ModelKit.bake keeps each mesh's own margin, by
+  a part's widest axis. The quality loop puts back no choice where the player had none.
+
+## Review fixes for #123 (ground), 11 Dec
+- `Ground3D.update_tiles` works a tile's tufts out again only when what its grass meets changes (`_ground_key`:
+  dug, a building or tree placed or gone) or its wear moved (`worn`, from the shade being painted again); a crop
+  sown, growing, watered or harvested works out nothing. The neighbour walk is one helper (`_sides`), and the
+  update is timed (PerfReadout `ground_tiles`). CI's showcase harvest frame had grown to 63-92 ms with the
+  five-tile recompute on every plot change.
+- Quality `ground_grain` (off on low): the grain is one texture read a pixel on the largest surface on screen.
+- `Quality.use(level)`: a level in use without keeping it as the player's choice (tests 798, 800, the quality loop).
+- session_probe reads the scripts before it retries a scene (a second harvest doubled the reading).
+- The old tuft material is gone (the flowers load their shader themselves); docs/V1.md marks the tufts as ours.
+- Test 799: a building placed thickens the grass at its foot; public `tile_tuft_count`.
+
+## Breeding cards wear their coats, 11 Dec (PR #124, replaces #121)
+- Each card's sticker is repainted in its coat where it draws its kind's own body colour (`sticker` per line in
+  data/breeding.json; shaders/coat_sticker.gdshader); a patterned coat has patches of its mark's colour. Seen on all
+  twelve kinds in plain, white, black, sky, gold and a pinto pattern, and on the horse page.
+- A plain animal's card uses its line's plain coat (HudBreeding._look, BreedingSystem.look): a plain horse is
+  chestnut, a plain pig pink, a boar brown (all were called "White" with a white badge). Test 801. Plain young (a
+  foal, chick or piglet with no coat) still fall back to "White"; breeding never makes one.
+
+## Ground: grain and soft tufts, 11 Dec (branch ground-trial, on fluffy-trees)
+- The lawn read as glass: one flat painting at 24 texels a tile, nothing standing on it. Now a tiling grain of
+  blade marks lies over the painting (`ground3d.gdshaderinc` `grain`), and the tufts are back (`SHOW_TUFTS`) as
+  soft cut-out cards (`shaders/grass_tuft3d.gdshader`) the colour of the painted grass under them: few on the
+  open lawn (`OPEN_TUFTS`), thick along plots, paths, fences and buildings and round trees (`EDGE_TUFTS`,
+  `TREE_TUFTS`), over a plot's edge a little (`EDGE_TUFT_OVER`).
+- Not done: plots joined into fields (tried, set aside by the owner), trails where things walk, the low phone's
+  cost, the seasons seen through (the tufts read the painting, so they should follow).
+- Brought up to main (11 Dec, evening): Quality `grass_tufts` (low 0.4, else 1) folds a share of the tufts in
+  grass_tuft3d.gdshader; tests 799 (thick along a building's foot and a plot's edge, few on the open lawn, none on a
+  plot) and 800 (the setting). Owner saw the before and after sheet and said yes.
+- `update_tiles` works out a changed tile's neighbours too (edge tufts hang on them) and lays the batch again only
+  when some tile's tufts changed; the tuft card is made once. Before, every plot change (each frame of a harvest or
+  rain) laid every tuft again: about 1 ms of scripts in CI's later showcase scenes (and on main, hidden tufts too).
+
+## Review fixes for #120, 11 Dec
+- crown3d: a clump folded away by `leaf_cards` skips the wind's work; the smallest share is one named number
+  (Farm3D.LEAST_LEAF_CARDS, crown3d's LEAST_CARDS).
+- `ModelKit.bake` carries cull margins in their own accumulator (by shadow), from a part's largest scale axis.
+- `BuildingFill.grid_places` (garden beds) apart from `row_places` (orchards); an orchard row ends early for the
+  next kind only with ROW_LEAST (2) trees in it, so a lone tree shares a row instead of standing as a gap.
+- Tests 796 (the crown's most common clump colour), 797, 798 (sets Quality._level, keeps no player choice);
+  the quality loop in world3d_test puts the player's kept choice back.
+- Open: the leaf_cards levels (low 0.55, mid 0.8) wait for the real-phone run on 12 Dec; the sheet at low, mid and
+  high was sent to the owner on 11 Dec.
+
+## Review fixes for #118 (trees), 11 Dec
+- Quality `leaf_cards` (low 0.55, mid 0.8, high and ultra 1): the share of leaf clumps drawn; each kept one is a
+  little wider (the fourth root of the share). In crown3d.gdshader, so the exported trees need no second set.
+- `LeafClumps.light` is the one light rule (crowns, fruit tufts, fronds, hedges, bushes); `LeafClumps.card` the one
+  card writer (`_sprayed`, `_tufts`); TreeModel's copies of its constants are gone. `ModelKit.bake` keeps a part's
+  cull margin (a leaf batch's `widest`), so baked hedges, arches and bushes are not cut from view early. A margin,
+  not a bigger box: SpaceFit measures the shape, so nothing on the farm changed size.
+- Orchards: `BuildingFill.row_places` starts each kind on a row of its own while the rest still fit.
+- Gone: `TreeModel._limb`, `_swell`'s unused parameter, `trunk_r` on leafy forms (only palms and bananas read it).
+  Loose numbers named (tree_model, decor_model, crown3d and frond3d shaders).
+- Tests 651 (now counts the puffs' clumps), 795 to 798. Trees re-exported (same shapes; tufts now one indexed mesh).
+- Not done: the leaf edges' mipmap thinning (a fix changes the look at playing zoom: needs a picture first);
+  `build_at`'s long list of arguments.
+
+## Trees: the fluffy look, 11 Dec (branch fluffy-trees)
+- The owner picked a trial look (the art-base rework, project doc claude/art-base-research-2026-12-11.md): every
+  leafy tree is now a stout flared trunk (`TreeModel._trunk`, no forks) under a round crown of one big mass and
+  five puffs, covered in cut-out clumps of leaves (`_sprayed`, `_clump`; `art/textures/leaf_clump.png` from
+  `tools/make_leaf_clump.py`). The shader turns each card to the eye, so a tree turned or planted in an
+  orchard looks the same. `LeafClumps` lays the same clumps over hedges, clipped bushes and scenery pines.
+- Palms and bananas: broad blunt leaflets (no spikes or white ribs), three painted tones a frond
+  (`_frond_tone`), a browner, stouter trunk.
+- `shaders/crown3d.gdshader` makes three tones from a clump's leaf colour (vertex colour) and how lit it is
+  (its alpha): warm pale sun, middle, cool shade, the lines between them following the leaves.
+- Fruit sits in the leaves: each gets a tuft over part of it (`_tufts`); each a little plainer (4 rings, not 5).
+- Orchards, as FarmVille's (the owner's picture of one, 11 Dec): every tree shows, in straight rows running up
+  the field with each kind together (most of a kind first, at the front), all one size, unturned and close, so
+  a row's crowns run together in one band on tall bare trunks and the row behind shows over it
+  (`BuildingFill._show_plants`: `ORCHARD_ROW_LONG`, `TREE_FILL`). An orchard's tree is the farm's own tree
+  (same crown and tones; a little sparser only when an orchard holds many kinds), only taller (`build_at`'s `stand_tall`).
+- Kinds keep their shapes (umbrella, teardrop, columnar, spreading: `_swell`); a crown's own lobes are gone.
+- The far look is the crown's own shader and tones on plain round shapes (`_far_ball`, `_far_leaf`), so a tree
+  keeps its colour zoomed out. A willow's falls are long hanging clumps (`HANGS`, crown3d's `hang_shape`).
+  Snow caps a crown's top clumps on their upper leaves (`snow_from`, `snow_leaf`). Ivy and potted leaves are
+  clumps too.
+- Tests: trees and world3d suites pass (504 reworded).
+- Wind (the owner's pick, 11 Dec): the crown barely leans (`lean`); each clump trembles in place on its own beat,
+  more as a breath of wind crosses the crown (`flutter`); trunk and fruit stand still.
+- Not done: the phone cost of the cut-outs (measure on the low phone), the royal
+  topiary (on the castle branch).
 ## Review fixes for #116, 10 Dec
 - Wear: one `_track(uid)` serves `settle` and a change in place, and one `object_changed` handler does both jobs.
 - `UiKit.scroll_parent(node)` (the walk to the nearest ScrollContainer, used by the crafting sheet and tests).

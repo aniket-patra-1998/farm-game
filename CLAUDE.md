@@ -57,6 +57,11 @@ tablets. Principle: first pure FarmVille, then our own touch, clearly marked.
   docs/CATALOG.md, art/manifest.json, tools/generate_art.ipynb and data/art_versions.json after catalog or art
   changes (animal art: also data/animal_strides.json, tools/animal_strides.tscn); exported art stays tied to
   its builders (data/art_sources.json).
+- One of each part on the farm: anything that turns up in more than one place (a fence, a hay bale, a lamp
+  post, a barrel, a bench, a door, a window) is made once in `FarmParts` (scripts/world3d/farm_parts.gd) or is
+  the placed decoration itself (`FarmParts.decor`), at one size, and every building, decoration and new thing
+  uses that; none draws its own. A building's own numbers go through the shared look
+  (data/building_models.json `look`: least walls, steepest roof). docs/ASSETS.md, "One of each part".
 - New looks and concepts (icons, art, layouts) are shown as a sheet of options first and wired into the game
   only after the owner picks one; nothing unpicked is pushed. (Refining a look that exists is not a new look:
   docs/ART_POLISH.md says what may be refined directly.)

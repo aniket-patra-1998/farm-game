@@ -12,6 +12,7 @@ const LEAF_TOUCHES := {"rainbow": 2, "sunset": 3, "glint": 4}   # a tree's touch
 const CROWN_SHADER := "res://shaders/crown3d.gdshader"   # a crown painted in leaf sprays (TreeModel)
 # What is never made simpler when seen from far (ModelKit.bake).
 const WHOLE_SHADERS: Array[String] = [FRUIT_SHADER, FROND_SHADER, STAR_SHADER, CROWN_SHADER]
+const LEAF_CLUMP := "res://art/textures/leaf_clump.png"   # the clump of leaves a crown is covered in
 const SPRAY_CURVE := 2.2   # a crown's painted tones are screen colours: its shader brings them to the light's scale..
 const SPRAY_DEPTH := 0.56  # ..and shows this much of that as the leaf in full sun
 const SPRIG_SIZE := 64         # the leaf-cluster texture, in pixels a side
@@ -49,7 +50,7 @@ const SPRIG_LEAF_ROUND := 0.45  # ..and how round its ends are (1: pointed like 
 # A tree's fruit is never made simpler with distance (bake keeps it whole: simplified, it turned into gems), so every
 # ripe tree in view draws all of its fruit, always: round enough to stay a fruit from the farm's distance, no more.
 const FRUIT_SEGMENTS := 8
-const FRUIT_RINGS := 5
+const FRUIT_RINGS := 4
 const BERRY_SEGMENTS := 6      # a cherry or an olive: three times as many to a tree and a third the size
 const BERRY_RINGS := 3
 const FRUIT_SHADER := "res://shaders/fruit3d.gdshader"
@@ -297,6 +298,7 @@ static func sprays(shine := 0.0, sway := 0.0) -> ShaderMaterial:
 		m.set_shader_parameter("roughness", 1.0 - shine * 0.6)
 		m.set_shader_parameter("specular", 0.1 + shine * 0.4)
 		m.set_shader_parameter("curve", SPRAY_CURVE)
+		m.set_shader_parameter("clump", load(LEAF_CLUMP))
 		m.set_shader_parameter("depth", SPRAY_DEPTH)
 		if sway > 0.0:
 			m.set_shader_parameter("sway", sway)
@@ -971,7 +973,10 @@ static func _live(m: Material) -> Material:
 static func bake(root: Node3D) -> Node3D:
 	var groups := {}   # "shadow|material id|format" -> {"st": SurfaceTool, "mat": Material, "shadow": bool}
 	var kept: Array = []  # [node, its transform in root's space]
-	_collect(root, Transform3D.IDENTITY, groups, kept)
+	# (a part drawn past its own box, leaf clumps turned to the eye in the shader, keeps its cull margin baked: the
+	# widest of the parts that cast shadows on the mesh of those, of the rest on the other)
+	var margins := {true: 0.0, false: 0.0}
+	_collect(root, Transform3D.IDENTITY, groups, kept, margins)
 	var out := Node3D.new()
 	out.transform = root.transform
 	for k: Array in kept:
@@ -1009,6 +1014,7 @@ static func bake(root: Node3D) -> Node3D:
 			mesh = with_lods(mesh, whole)
 		var mi := MeshInstance3D.new()
 		mi.mesh = mesh
+		mi.extra_cull_margin = float(margins[shadow])
 		for k in mats.size():
 			mi.set_surface_override_material(k, mats[k])
 		if not shadow:
@@ -1018,7 +1024,7 @@ static func bake(root: Node3D) -> Node3D:
 	return out
 
 
-static func _collect(node: Node, xf: Transform3D, groups: Dictionary, kept: Array) -> void:
+static func _collect(node: Node, xf: Transform3D, groups: Dictionary, kept: Array, margins: Dictionary) -> void:
 	for child in node.get_children():
 		if not child is Node3D:
 			continue
@@ -1030,6 +1036,8 @@ static func _collect(node: Node, xf: Transform3D, groups: Dictionary, kept: Arra
 		if c is MeshInstance3D and (c as MeshInstance3D).mesh != null:
 			var mi := c as MeshInstance3D
 			var shadow := mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var grown := cxf.basis.get_scale()
+			margins[shadow] = maxf(float(margins[shadow]), mi.extra_cull_margin * maxf(grown.x, maxf(grown.y, grown.z)))
 			for s in mi.mesh.get_surface_count():
 				var mat := mi.material_override if mi.material_override != null else mi.get_active_material(s)
 				var arrays := mi.mesh.surface_get_arrays(s)
@@ -1039,7 +1047,7 @@ static func _collect(node: Node, xf: Transform3D, groups: Dictionary, kept: Arra
 				var tint := tinted(mat)
 				if not tint.is_empty():
 					mat = tint[0]
-					arrays = tint_arrays(arrays, tint[1])
+					arrays = tint_arrays(arrays, tint[1], arrays[Mesh.ARRAY_TEX_UV2] != null)
 				if mi.has_meta(FRUIT):
 					arrays = fruit_arrays(arrays, cxf * (mi.get_meta(FRUIT_AT, Vector3.ZERO) as Vector3),
 						float(mi.get_meta(FRUIT)))
@@ -1059,7 +1067,7 @@ static func _collect(node: Node, xf: Transform3D, groups: Dictionary, kept: Arra
 					var one := ArrayMesh.new()
 					one.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 					(groups[key]["st"] as SurfaceTool).append_from(one, 0, cxf)
-		_collect(c, cxf, groups, kept)
+		_collect(c, cxf, groups, kept, margins)
 
 
 
@@ -1125,8 +1133,9 @@ static func tinted(mat: Material) -> Array:
 
 
 ## A surface's arrays with every vertex coloured `col` and indexed (no UVs or tangents: the tinting shaders
-## use neither, and dropping them lets every shape share one vertex layout).
-static func tint_arrays(arrays: Array, col: Color) -> Array:
+## use neither, and dropping them lets every shape share one vertex layout). `cut_outs`: it keeps its UVs (a
+## tree's crown: its clumps of leaves are cut out of a picture, and say which they are in their second UVs).
+static func tint_arrays(arrays: Array, col: Color, cut_outs := false) -> Array:
 	var out := arrays.duplicate()
 	var n := (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
 	var colours := PackedColorArray()
@@ -1145,7 +1154,8 @@ static func tint_arrays(arrays: Array, col: Color) -> Array:
 		for k in n:
 			idx[k] = k
 		out[Mesh.ARRAY_INDEX] = idx
-	out[Mesh.ARRAY_TEX_UV] = null
+	if not cut_outs:
+		out[Mesh.ARRAY_TEX_UV] = null
 	out[Mesh.ARRAY_TANGENT] = null
 	return out
 

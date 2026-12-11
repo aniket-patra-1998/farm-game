@@ -135,6 +135,14 @@ fails a change that breaks a budget.
 - **Loading pictures** (`art/loading`: the app icon's farm, wide, at dusk, dawn and night, and the windmill's
   sails) are drawn by `tools/make_loading_art.py` from the icon's own drawing (`tools/make_app_icon.py`);
   `data/loading_screens.json` lists them and what moves in each, and `LoadingScene` shows one at random.
+- **A tree's clump of leaves** (`art/textures/leaf_clump.png`, 11 Dec): our own drawing, by
+  `tools/make_leaf_clump.py`. Every leafy crown is covered in it (`TreeModel._sprayed`, `shaders/crown3d.gdshader`):
+  its red is how light each leaf is, its alpha the cut-out. Nothing in it comes from a kit or another game.
+- **One of each part** (11 Dec): a part that turns up in more than one place is made once, in `FarmParts`
+  (the fence's post and arm) or as the placed decoration itself (`FarmParts.decor`: hay bale, lamp post), and
+  used everywhere at that one size. A new building or decoration takes its fence, bale, lamp from there.
+- **The ground's grass** (`art/textures/grass_tuft.png`, `grass_grain.png`, 11 Dec): our own drawings, by
+  `tools/make_grass_art.py`: a soft tuft the lawn's tufts are cut from, and a tiling grain laid over the painted lawn.
 - **Sound**: recordings (`.ogg`) or recipes baked by CI; the registry maps sound ids the same way.
 
 ## 9. Checks in CI

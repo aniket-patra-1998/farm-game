@@ -46,6 +46,13 @@ const HEDGE_ARCH_IN := 0.3       # a hedge arch's way through reaches this far e
 const ARCH_SPRING := 0.85        # a hedge or stone arch's posts stand this tall, where the arch starts to turn
 const STONE_ARCH_IN := 0.3       # a stone arch's way through, as the hedge arch's
 const STONE_ARCH_PIECES := 11    # ..and the cut stones turned over it (odd: the middle one is the keystone)
+const HEDGE_ARCH_CLUMPS := 14    # clumps of leaves round each face of its ring, and over its top
+const SMALL_CLUMP := 0.16        # a clump of a potted plant's leaves, across..
+const IVY_CLUMP := 0.1           # ..and of ivy's
+const TOPIARY_CLUMP := 0.15      # a clump of a clipped bush's leaves, across
+const TOPIARY_CLUMPS := 190.0    # ..and how many over one of its balls, for each unit of the ball's radius
+const IVY_UP := Vector2(0.03, 0.3)   # how high up a planter its ivy's clumps sit (the top: fully lit)
+const POT_LEAF_RING := Vector2(0.03, 0.12)   # how far out a potted plant's clumps sit (the rim: least lit)
 const HEDGE_ARCH_TUFTS := 9      # ..with this many tufts round each face of its ring
 const HEDGE_ARCH_CLIP := 0.045   # ..whose outer edges are clipped off this far
 const ARCH_SWEEP := 24           # steps round a smooth arch's half circle
@@ -314,13 +321,19 @@ static func _arch(root: Node3D, c: Vector3, id: String, col: Color, accent: Colo
 						side * 0.5), body)
 				ModelKit.box(root, c + Vector3(-thick - 0.01, 0, side * (HEDGE_ARCH_IN - 0.01)), c + Vector3(thick + 0.01,
 						0.07, side * 0.5), ModelKit.paint(LEAF.darkened(0.3)), false)
-				var y := 0.12
-				while y < ARCH_SPRING:   # tufts up both faces of each post, as along a hedge
-					for face: float in [-1.0, 1.0]:
-						ModelKit.facet_ball(root, c + Vector3(face * thick, y + rng.randf_range(-0.03, 0.03), side * (mid +
-								rng.randf_range(-0.06, 0.06))), rng.randf_range(0.035, 0.05),
-								ModelKit.paint(LEAF.darkened(0.12 + rng.randf() * 0.14)), Vector3(0.45, 1.0, 1.2))
-					y += 0.13
+			var arch := LeafClumps.begin()
+			for side: float in [-1.0, 1.0]:
+				LeafClumps.over_box(arch, c + Vector3(-thick, LinkModels.HEDGE_FOOT, minf(side * HEDGE_ARCH_IN, side * 0.5)),
+					c + Vector3(thick, ARCH_SPRING, maxf(side * HEDGE_ARCH_IN, side * 0.5)), LinkModels.HEDGE_CLUMP,
+					LinkModels.HEDGE_CLUMP_STEP, LinkModels.HEDGE_LEAF, rng, [true, true, false, false])
+			for k in HEDGE_ARCH_CLUMPS:
+				var turn_at := PI * (k + 0.5) / HEDGE_ARCH_CLUMPS
+				var along_it := Vector3(0, sin(turn_at), cos(turn_at))
+				for face: float in [-1.0, 0.0, 1.0]:
+					LeafClumps.add(arch, c + Vector3(face * thick, ARCH_SPRING, 0) + along_it * (0.5 if face == 0.0 else mid),
+						(Vector3(face, 0.25, 0) if face != 0.0 else along_it).normalized(), LinkModels.HEDGE_CLUMP,
+						0.6 + 0.4 * sin(turn_at), LinkModels.HEDGE_LEAF, rng)
+			LeafClumps.end(root, arch)
 			# The ring: one smooth sweep (no steps), its edges clipped off, the lighter top all the way over it.
 			var foot := c + Vector3(0, ARCH_SPRING, 0)
 			_swept(root, foot, PackedVector2Array([Vector2(-thick, 0.5 - HEDGE_ARCH_CLIP), Vector2(-thick, HEDGE_ARCH_IN),
@@ -532,14 +545,16 @@ static func _urn(root: Node3D, c: Vector3, col: Color, bloom: Color, id: String)
 				0.45),
 		Vector2(0.15, 0.45), Vector2(0.0, 0.42)], 14, ModelKit.paint(tone))
 	ModelKit.cylinder(root, c + Vector3(0, 0.3, 0), 0.182, 0.02, ModelKit.paint(tone.darkened(0.1)), -1.0, 14)
+	var leaves := LeafClumps.begin()   # (its plant: soft clumps of leaves, as a tree's)
 	for k in 9:
 		var a := TAU * k / 9.0 + rng.randf() * 0.4
-		var r := 0.03 + 0.09 * (k % 3) / 2.0
-		ModelKit.ball(root, c + Vector3(cos(a) * r, 0.46, sin(a) * r), 0.055,
-				ModelKit.paint(LEAF.darkened(rng.randf() * 0.15)), Vector3(1.1, 0.8, 1.1))
+		var r := lerpf(POT_LEAF_RING.x, POT_LEAF_RING.y, (k % 3) / 2.0)
+		LeafClumps.add(leaves, c + Vector3(cos(a) * r, 0.46, sin(a) * r), Vector3(cos(a) * 0.5, 0.85, sin(a) * 0.5),
+			SMALL_CLUMP, 0.5 + 0.5 * (1.0 - r / POT_LEAF_RING.y), LinkModels.HEDGE_LEAF, rng)
 		var at := c + Vector3(cos(a) * r * 1.1, 0.5 + rng.randf() * 0.05, sin(a) * r * 1.1)
 		ModelKit.ball(root, at, 0.04, ModelKit.paint(bloom if k % 3 else BLOOMS[k % BLOOMS.size()]), Vector3(1.0, 0.6, 1.0))
 		ModelKit.ball(root, at + Vector3(0, 0.014, 0), 0.016, ModelKit.paint(Color("#f2c230")))
+	LeafClumps.end(root, leaves)
 	for k in 3:   # trailing over the rim
 		var a := TAU * k / 3.0 + 0.6
 		rod(root, c + Vector3(cos(a) * 0.17, 0.45, sin(a) * 0.17), c + Vector3(cos(a) * 0.22, 0.3, sin(a) * 0.22), 0.012,
@@ -560,11 +575,13 @@ static func _pillar(root: Node3D, c: Vector3, col: Color, id: String) -> void:
 			ModelKit.paint(tone.lightened(0.1)))
 	ModelKit.cylinder(root, c + Vector3(0, 0.57, 0), 0.05, 0.03, ModelKit.paint(tone.darkened(0.06)), 0.035, 8)
 	ModelKit.ball(root, c + Vector3(0, 0.66, 0), 0.075, ModelKit.paint(tone.lightened(0.04)), Vector3.ONE, true)
+	var creeper := LeafClumps.begin()
 	for k in 8:
 		var a := rng.randf() * TAU
-		ModelKit.ball(root, c + Vector3(cos(a) * 0.14, rng.randf_range(0.03, 0.3), sin(a) * 0.14), rng.randf_range(0.025,
-				0.04),
-			ModelKit.paint(LEAF.darkened(rng.randf() * 0.2)), Vector3(1.2, 0.8, 1.2))
+		var up := rng.randf_range(IVY_UP.x, IVY_UP.y)
+		LeafClumps.add(creeper, c + Vector3(cos(a) * 0.14, up, sin(a) * 0.14), Vector3(cos(a), 0.3, sin(a)).normalized(),
+			IVY_CLUMP, up / IVY_UP.y, LinkModels.HEDGE_LEAF, rng)
+	LeafClumps.end(root, creeper)
 
 
 ## A clipped bush in a terracotta pot: two balls on a stem, or a cone with a ribbon of lighter leaf winding up it.
@@ -578,6 +595,10 @@ static func _topiary(root: Node3D, c: Vector3, col: Color, spiral: bool, id: Str
 	if spiral:
 		ModelKit.cylinder(root, c + Vector3(0, 0.18, 0), 0.02, 0.1, ModelKit.paint(DARK_WOOD), -1.0, 5)
 		ModelKit.cylinder(root, c + Vector3(0, 0.26, 0), 0.19, 0.62, leaf, 0.02, 12)
+		var cone := LeafClumps.begin()
+		LeafClumps.over_cone(cone, c + Vector3(0, 0.26, 0), 0.19, 0.62, TOPIARY_CLUMP, ModelKit.scaled(46, 20),
+			LinkModels.HEDGE_LEAF, rng)
+		LeafClumps.end(root, cone)
 		for k in 22:
 			var up := k / 21.0
 			var a := up * TAU * 2.6
@@ -586,8 +607,11 @@ static func _topiary(root: Node3D, c: Vector3, col: Color, spiral: bool, id: Str
 				ModelKit.paint(col.darkened(0.2)), Vector3(1.0, 0.8, 1.0))
 		return
 	ModelKit.cylinder(root, c + Vector3(0, 0.18, 0), 0.02, 0.5, ModelKit.paint(DARK_WOOD), -1.0, 5)
+	var clumps := LeafClumps.begin()
 	for ball: Array in [[0.38, 0.17], [0.68, 0.115]]:
 		ModelKit.ball(root, c + Vector3(0, float(ball[0]), 0), float(ball[1]), leaf, Vector3.ONE, true)
+		LeafClumps.over_ball(clumps, c + Vector3(0, float(ball[0]), 0), Vector3.ONE * float(ball[1]), TOPIARY_CLUMP,
+			ModelKit.scaled(int(float(ball[1]) * TOPIARY_CLUMPS), 12), LinkModels.HEDGE_LEAF, rng)
 		for k in 8:
 			var a := rng.randf() * TAU
 			var up := rng.randf_range(-0.6, 0.8)
@@ -595,6 +619,7 @@ static func _topiary(root: Node3D, c: Vector3, col: Color, spiral: bool, id: Str
 			ModelKit.ball(root, c + Vector3(cos(a) * r, float(ball[0]) + up * float(ball[1]), sin(a) * r),
 					rng.randf_range(0.03, 0.045),
 				ModelKit.paint(col.darkened(rng.randf_range(0.08, 0.24)) if k % 4 else col.lightened(0.08)), Vector3(1.0, 0.7, 1.0))
+	LeafClumps.end(root, clumps)
 
 
 ## A rain barrel of staves bound with iron hoops, standing full, a wooden dipper hooked on its rim.
@@ -981,11 +1006,13 @@ static func _well(root: Node3D, c: Vector3, col: Color, id: String) -> void:
 	rod(root, c + Vector3(0, 0.6, -0.07), c + Vector3(0, 0.6, 0.07), 0.04, ModelKit.paint(Color("#c9b38a")), -1.0, 10)
 	rod(root, c + Vector3(0, 0.6, 0.36), c + Vector3(0, 0.52, 0.36), 0.01, ModelKit.paint(Color("#5a6066"), 0.4), -1.0, 4)
 	rod(root, c + Vector3(0, 0.52, 0.36), c + Vector3(0, 0.52, 0.43), 0.012, ModelKit.paint(DARK_WOOD), -1.0, 6)
+	var ivy := LeafClumps.begin()
 	for k in 9:   # ivy creeping up the stones
 		var ang := rng.randf() * TAU
 		var y := rng.randf_range(0.04, 0.22)
-		ModelKit.ball(root, c + Vector3(cos(ang) * 0.3, y, sin(ang) * 0.3), rng.randf_range(0.025, 0.04),
-			ModelKit.paint(LEAF.darkened(rng.randf() * 0.2)), Vector3(1.2, 0.8, 1.2))
+		LeafClumps.add(ivy, c + Vector3(cos(ang) * 0.3, y, sin(ang) * 0.3), Vector3(cos(ang), 0.3, sin(ang)).normalized(),
+			IVY_CLUMP, y / 0.22, LinkModels.HEDGE_LEAF, rng)
+	LeafClumps.end(root, ivy)
 
 
 ## A garden arbor: four posts on blocks with caps, beams and rafters overhanging above, a ladder of slats up

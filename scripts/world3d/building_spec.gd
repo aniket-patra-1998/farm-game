@@ -42,6 +42,14 @@ static func look_of(key: String) -> float:
 static func _styled(s: Dictionary) -> Dictionary:
 	var body: Dictionary = s["body"]
 	body["h"] = float(body.get("h", 0.85)) * look_of("walls")
+	var door_style := str((s.get("door", {}) as Dictionary).get("style", "barn"))
+	if float(body["h"]) >= look_of("walls_small") and door_style not in ["none", "hatch"]:
+		# A building you walk into has walls you could stand under (a hutch or an A-frame coop is its own thing),
+		# and its roof does not outweigh them.
+		body["h"] = maxf(float(body["h"]), look_of("walls_least"))
+		var roof: Dictionary = s.get("roof", {})
+		if roof.has("pitch") and str(roof.get("type", "gable")) in ["gable", "gambrel"]:
+			roof["pitch"] = minf(float(roof["pitch"]), look_of("pitch_most"))
 	var yard := (s.get("features", []) as Array).any(func(f: Dictionary) -> bool: return f.get("type") == "yard")
 	if yard:
 		var k := look_of("shed")

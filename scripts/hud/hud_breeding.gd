@@ -45,6 +45,7 @@ const BORN_FROM := 0.4          # a newborn pops in from this size
 const BORN_TIME := 0.55         # over this long
 const BADGE := 0.34             # a coat badge on a picture, of its side
 const PLAIN_COAT := "white"     # not-ui (the coat a plain parent wears: its colour's name, COAT_WHITE)
+const COAT_STICKER := preload("res://shaders/coat_sticker.gdshader")   # a sticker in its coat's colour
 const PICTURES_TICK := 1.0     # s between readings of how far the fathers' pictures have come
 const FATHER_KEY := "father:"     # not-ui (GemAsk's key for a father offered for gems, before his id)
 
@@ -57,7 +58,8 @@ var _drawer := {}               # "uid/stall" -> "father" or "mother": the paren
 var _greeted := {}              # "uid/stall/end" -> a young whose coming has opened the page once
 var _shown := {}                # home uid -> what its page last showed (a change fades over)
 var _pale_box: StyleBoxFlat     # the book's tile for a coat not found (one for all)
-var _coats := {}                # colour name -> Color (data/coats.json), read once
+var _bodies := {}               # kind -> the colour its sticker draws its body (each line's `sticker`), read once
+var _worn := {}                 # "kind coat mark" -> its card picture's coat material, made once
 
 
 func _init(owner: FarmHud) -> void:
@@ -890,7 +892,7 @@ func _book_head(name: String) -> Control:
 
 ## A coat in a few words: its colour, and its pattern in its mark's colour ("Mint, purple dots").
 func coat_words(id: String) -> String:
-	var p := BreedId.parse(id)
+	var p := _look(id)
 	if p.is_empty():
 		return tr(BreedingSystem.COAT_WORD + PLAIN_COAT.to_upper())
 	var coat := tr(BreedingSystem.COAT_WORD + str(p["coat"]).to_upper())
@@ -903,8 +905,9 @@ func coat_words(id: String) -> String:
 
 
 ## An animal's picture as the Market draws its kind (the owner, 7 Dec: the simpler sticker, not the bright photo of
-## its model), on a soft tile (`face` "": none), with its coat as a badge in the corner: a round of the coat's colour,
-## ringed in its mark's colour when patterned. `edge` rings the tile in gold.
+## its model), on a soft tile (`face` "": none), wearing its coat (its pale body in the coat's colour, patches of its
+## mark's when patterned), with the coat as a badge in the corner too: a round of the coat's colour, ringed in its
+## mark's colour when patterned. `edge` rings the tile in gold.
 func _photo(id: String, side: float, edge := false, face := "count_tile") -> PanelContainer:
 	var tile := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
@@ -924,23 +927,56 @@ func _photo(id: String, side: float, edge := false, face := "count_tile") -> Pan
 	pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.add_child(pic)
-	var look := BreedId.parse(id)
+	var look := _look(id)
 	var coat := str(look.get("coat", PLAIN_COAT)) if not look.is_empty() else PLAIN_COAT
 	var mark := str(look.get("mark", "")) if not look.is_empty() and str(look.get("pattern", "")) != BreedId.PLAIN else ""
 	var dot := _swatch(coat)
+	if not look.is_empty():
+		# (the sticker itself in the coat's colour: with only the badge, every card showed the same animal)
+		pic.material = _coat_material(BreedId.kind_of(id), coat, mark)
 	var r := side * BADGE
 	dot.custom_minimum_size = Vector2.ONE * r
 	dot.size = Vector2.ONE * r
 	dot.position = Vector2(side - r, side - r) - Vector2.ONE * side * 0.02
 	if mark != "":
 		var ring := (dot.get_theme_stylebox("panel") as StyleBoxFlat).duplicate() as StyleBoxFlat
-		ring.border_color = Color(str(_coats.get(mark, "#ffffff")))
+		ring.border_color = CoatLook.colour(mark)
 		ring.set_border_width_all(maxi(2, int(r * 0.22)))
 		dot.add_theme_stylebox_override("panel", ring)
 	dot.tooltip_text = coat_words(id)
 	stage.add_child(dot)
 	tile.add_child(stage)
 	return tile
+
+
+## The coat `id` wears: a bred animal's own, a plain one's from its line (a plain horse is chestnut, a plain hen
+## white: BreedingSystem.look); {} for an animal no line breeds.
+static func _look(id: String) -> Dictionary:
+	if BreedId.is_bred(id):
+		return BreedId.look_of(id)
+	var name := Game.breeding.line_of(id)
+	return Game.breeding.look(name, id) if name != "" else {}
+
+
+## A colour as the three numbers its hex gives (the sticker's shader compares them with the picture's own).
+## The material that paints `kind`'s card picture in `coat` (with patches of `mark`, "" none), or null when its
+## sticker's body colour is not given (shaders/coat_sticker.gdshader). One a look, shared by every card showing it.
+func _coat_material(kind: String, coat: String, mark: String) -> ShaderMaterial:
+	if _bodies.is_empty():
+		for line: String in Game.breeding.lines():
+			_bodies.merge(Game.breeding.line(line).get("sticker", {}))
+	if not _bodies.has(kind):
+		return null
+	var key := "%s %s %s" % [kind, coat, mark]
+	if not _worn.has(key):
+		var worn := ShaderMaterial.new()
+		worn.shader = COAT_STICKER
+		worn.set_shader_parameter("body", CoatLook.rgb(Color(str(_bodies[kind]))))
+		worn.set_shader_parameter("coat", CoatLook.rgb(CoatLook.colour(coat)))
+		worn.set_shader_parameter("mark", CoatLook.rgb(CoatLook.colour(mark)) if mark != "" else Vector3.ONE)
+		worn.set_shader_parameter("marked", 1.0 if mark != "" else 0.0)
+		_worn[key] = worn
+	return _worn[key]
 
 
 ## A coat not found yet in the book: the animal's shape, faint, on the tile (light: there are hundreds).
@@ -965,11 +1001,9 @@ func _pale(kind: String) -> Control:
 
 
 func _swatch(coat: String) -> Control:
-	if _coats.is_empty():
-		_coats = DataFile.read(CoatLook.DATA).get("colours", {})
 	var dot := Panel.new()
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(str(_coats.get(coat, "#ffffff")))
+	sb.bg_color = CoatLook.colour(coat)
 	sb.border_color = UiTheme.color("card_edge").darkened(0.25)
 	sb.set_border_width_all(2)
 	sb.set_corner_radius_all(int(SWATCH))

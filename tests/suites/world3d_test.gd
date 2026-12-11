@@ -238,8 +238,7 @@ func _shown_meshes(node: Node) -> Array[MeshInstance3D]:
 	return out
 
 
-## A number that changes when what a model shows changes (every vertex of every mesh shown, weighed by where
-## it is).
+## A number that changes when what a model shows changes (every vertex of every mesh shown, weighed by where it is).
 func _outline(node: Node) -> int:
 	var sum := 0.0
 	for mi in _shown_meshes(node):
@@ -403,7 +402,7 @@ func test_101_the_ground_knows_what_stands_on_it() -> void:
 		if Game.object_at(Game.index_of(int(at.z), int(at.x))).get("id", "") == "cow_shed":
 			through += 1
 	_eq(through, 0, "no tuft grows through the building")
-	_check(mm.instance_count > 500, "and plenty grow everywhere else (%d)" % mm.instance_count)
+	_check(mm.instance_count > 150, "and tufts grow elsewhere, few on the open lawn (%d)" % mm.instance_count)
 	# Moving the building moves its shade (once things have settled, a frame later).
 	Game.objects[0]["row"] = 14
 	Game.objects[0]["col"] = 2
@@ -1585,6 +1584,7 @@ func test_316_graphics_quality_levels_set_the_world_and_are_kept() -> void:
 	_check(float(Quality.value("scale", "low")) < float(Quality.value("scale", "high")), "low draws fewer pixels")
 	_check(not bool(Quality.value("shadows", "low")), "low has no shadows")
 	var was := Quality.level()
+	var kept_choice: Variant = PlayerSettings.value(Quality.SECTION, Quality.KEY, null)   # (put back after; null: none)
 	var sun := DirectionalLight3D.new()
 	var env := Environment.new()
 	var vp := SubViewport.new()
@@ -1608,6 +1608,8 @@ func test_316_graphics_quality_levels_set_the_world_and_are_kept() -> void:
 	_check(bool(Quality.value("ground_vertex_light", "low")), "low lights the ground per corner (27 ms on an A05s)")
 	_check(not bool(Quality.value("ground_vertex_light", "high")), "high lights it per pixel")
 	Quality.choose(was)
+	PlayerSettings.keep(Quality.SECTION, {Quality.KEY: kept_choice})
+	Quality.use(was)
 	Engine.max_fps = 0
 	sun.free()
 	vp.free()
