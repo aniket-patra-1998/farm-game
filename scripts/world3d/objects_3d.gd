@@ -58,6 +58,15 @@ const GROVE_MASK := 0xff       # woods stand shoulder to shoulder: their trees a
 const PINE := Color("#2f6b3a")
 const PINE_TIERS := 5        # skirts of needles on a pine
 const PINE_TRUNK_R := 0.055
+const PINE_LEAF := Color("#62a47e")       # its boughs' middle tone (crown3d makes the sunlit and shaded ones)
+const PINE_BARK := Color("#8f6642")
+const PINE_TALL := 1.5                    # its trunk, to its tip
+const PINE_SKIRTS := Vector2(0.3, 1.32)  # where its lowest and highest skirts start..
+const PINE_WIDE := Vector2(0.33, 0.1)    # ..how wide they are..
+const PINE_SKIRT_TALL := Vector2(0.34, 0.23)   # ..and how tall
+const PINE_UNDER := 0.6                   # the plain cone under a skirt's leaves, of its width
+const PINE_CLUMP := 0.22                  # a clump of its leaves, across
+const PINE_CLUMPS := Vector2(40, 12)      # clumps on its lowest and highest skirts
 
 
 const STEP_LEVEL := 100       # see _step
@@ -1350,20 +1359,26 @@ func _scenery_tree(holder: Node3D, t: Array) -> void:
 				GROVE_MASK)
 
 
-## A pine: a short trunk and five stacked, overlapping skirts of needles, widest and darkest at the bottom,
-## each turned a little from the one below, so the outline is ragged like a real conifer's.
+## A pine: a slim trunk to its tip and five skirts of boughs, widest at the foot, each a plain dark cone covered
+## in soft clumps of leaves (LeafClumps: the look the owner picked, 11 Dec).
 static func pine(parent: Node3D, base: Vector3, size: float) -> void:
 	var root := Node3D.new()
 	root.position = base
 	parent.add_child(root)
-	ModelKit.cylinder(root, Vector3.ZERO, PINE_TRUNK_R * size, 0.22 * size, ModelKit.paint(TreeSpec.BARK), -1.0, 6)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(base)
+	ModelKit.cylinder(root, Vector3.ZERO, PINE_TRUNK_R * size, PINE_TALL * size, ModelKit.paint(PINE_BARK),
+		PINE_TRUNK_R * size * 0.3, 6)
+	var clumps := LeafClumps.begin()
 	for k in PINE_TIERS:
 		var up := float(k) / (PINE_TIERS - 1)
-		var y := (0.14 + 0.2 * k) * size
-		var r := lerpf(0.5, 0.14, up) * size
-		var skirt := ModelKit.cylinder(root, Vector3(0, y, 0), r, lerpf(0.46, 0.34, up) * size,
-			ModelKit.paint(PINE.darkened(0.16 * (1.0 - up)).lightened(0.06 * up)), 0.0, 8 + (k % 2))
-		skirt.rotation.y = k * 0.7
+		var y := lerpf(PINE_SKIRTS.x, PINE_SKIRTS.y, up) * size
+		var r := lerpf(PINE_WIDE.x, PINE_WIDE.y, up) * size
+		var tall := lerpf(PINE_SKIRT_TALL.x, PINE_SKIRT_TALL.y, up) * size
+		ModelKit.cylinder(root, Vector3(0, y, 0), r * PINE_UNDER, tall, ModelKit.paint(PINE.darkened(0.3)), 0.0, 8)
+		LeafClumps.over_cone(clumps, Vector3(0, y, 0), r, tall, PINE_CLUMP * size,
+			ModelKit.scaled(int(lerpf(PINE_CLUMPS.x, PINE_CLUMPS.y, up)), 8), PINE_LEAF, rng, Vector2(up * 0.8, up * 0.8 + 0.2))
+	LeafClumps.end(root, clumps)
 	ModelKit.sway_all(root, TreeSpec.SWAY, false)  # its leaves lean in the wind like every tree's; its trunk stands
 
 

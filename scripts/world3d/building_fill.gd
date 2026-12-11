@@ -50,13 +50,14 @@ const BIRD_HEAD_SHARE := 0.45  # a bird's head: the front share of its length..
 const BIRD_HEAD_ABOVE := 0.62  # ..above this share of its height
 const FULL_FLAG := Color("#d8402f")   # the pennant a full home flies
 const PLANT_KINDS := ["tree", "bloom"]   # what grows in a garden-like building (shown by _show_plants)
-const TREE_SIZE_JITTER := 0.08    # each tree of an orchard is made this much bigger or smaller, and turned at random
 const PLANT_LOD_EVERY := 10       # frames between looks at the zoom for an orchard's far blobs
-const TREE_FILL := 0.95           # an orchard tree's size against the space between trees (crowns touch, trunks show)
-const ORCHARD_SMALLEST := 0.8    # an orchard tree is drawn between these sizes (against a lone tree at 1.0)
-const ORCHARD_BIGGEST := 1.1     # (no bigger, or the crown reaches out of the field's border)
-const ORCHARD_GAP_MOST := 0.8    # an orchard's trees stand no further apart than this (tiles): their crowns meet
-const ORCHARD_VARIANTS := 3      # looks of each kind in an orchard (turned and sized: no clones)
+const TREE_FILL := 0.9            # an orchard tree's size against the space between rows: a row's crowns run together
+# in one band, and the row behind shows over it
+const ORCHARD_SMALLEST := 0.6    # an orchard tree is drawn between these sizes (against a lone tree at 1.0)
+const ORCHARD_BIGGEST := 0.85     # (no bigger, or the crown reaches out of the field's border)
+const ORCHARD_GAP_MOST := 0.7    # an orchard's rows, and the trees along one, stand no further apart than this (tiles)
+const ORCHARD_ROW_LONG := 1.25   # an orchard has this many times more trees along a row than rows
+const ORCHARD_VARIANTS := 2      # looks of each kind in an orchard (turned and sized: no clones)
 const PLANT_BUDGET_MS := 12      # an orchard builds new kinds of tree for at most this long a frame
 const TREE_CROWN := 0.3           # the crown radius an orchard tree is sized for; wider crowned kinds are drawn smaller
 const FEED_CHECK_MSEC := 5000    # between looks at whether a home is hungry
@@ -333,11 +334,15 @@ static func pick_kinds(inside: Dictionary, n: int, max_kinds := MAX_KINDS) -> Ar
 
 
 ## The same list with each kind together (in the order each first appears), so a grid reads as rows of one tree.
-static func grouped(ids: Array[String]) -> Array[String]:
+## `sorted`: the kind there is most of comes first, and kinds of the same number go by name (an orchard: tidy rows).
+static func grouped(ids: Array[String], sorted := false) -> Array[String]:
 	var order: Array[String] = []
 	for id in ids:
 		if not order.has(id):
 			order.append(id)
+	if sorted:
+		order.sort_custom(func(a: String, b: String) -> bool:
+			return ids.count(a) > ids.count(b) if ids.count(a) != ids.count(b) else a < b)
 	var out: Array[String] = []
 	for id in order:
 		for other in ids:
@@ -698,8 +703,9 @@ func _show_plants(o: Dictionary, slots: int) -> void:
 			break
 	var trees := first == "" or Game.kind_of({"id": first}) == "tree"
 	_plants_are_trees = trees
-	# A grid in the field's own proportions, inside its tile's border with each crown kept in; trees are packed
-	# tight, crowns just touching (FarmVille's orchards).
+	# A grid in the field's own proportions, inside its tile's border. An orchard's trees stand in straight rows,
+	# each kind together, all one size and close: a row's crowns run together in one band on bare trunks, and
+	# the row behind shows over the one in front (FarmVille's orchards; 11 Dec, the owner's picture of one).
 	var room := SpaceFit.tile_room(_fp)
 	# (a shed stands along the back of the field: the plants start in front of it, `plants_from` of the way down)
 	var from := float((_spec.get("fill", {}) as Dictionary).get("plants_from", 0.0)) * _fp.y
@@ -708,18 +714,22 @@ func _show_plants(o: Dictionary, slots: int) -> void:
 	# An orchard's grid is for the trees it holds now, standing together in the middle of the field (a few make a
 	# clump of crowns, not a line along one fence); a garden's is for all its places, in beds.
 	var count := maxi(mini(slots, Game.inside_total(o)), 1) if trees else slots
-	var per_row := maxi(ceili(sqrt(count * _fp.x / maxf(_fp.y, 1.0))), 1)
+	# (an orchard's rows are long and few: ORCHARD_ROW_LONG times as many trees along a row as there are rows)
+	var per_row := maxi(ceili(sqrt(count * (ORCHARD_ROW_LONG * _fp.y / maxf(_fp.x, 1.0) if trees
+		else _fp.x / maxf(_fp.y, 1.0)))), 1)
 	var rows := ceili(float(count) / per_row)
 	var span := room.grow(-TREE_CROWN * 1.1).abs()
 	var gap := minf(span.size.x / maxf(per_row - 1.0, 1.0), span.size.y / maxf(rows - 1.0, 1.0))
+	var along := gap   # how far apart the trees of one row stand
 	if trees:
-		gap = minf(gap, ORCHARD_GAP_MOST)
+		gap = minf(span.size.x / maxf(rows - 1.0, 1.0), ORCHARD_GAP_MOST)
+		along = minf(span.size.y / maxf(per_row - 1.0, 1.0), gap)
 	# (A crown is TREE_CROWN wide each way at size 1: the size that makes crowns just meet across the gap.)
 	var size := clampf(gap * TREE_FILL / (2.0 * TREE_CROWN), ORCHARD_SMALLEST, ORCHARD_BIGGEST)
 	var total := Game.inside_total(o)
 	# Every tree and bloom inside is there to see (FarmVille's orchards and gardens).
 	var shown := mini(slots, total)
-	var ids := grouped(pick_kinds(inside, shown, 99))  # a garden shows every different kind in it
+	var ids := grouped(pick_kinds(inside, shown, 99), trees)  # a garden shows every different kind in it
 	# A garden of blooms is one baked model kept on disk (ModelStore: shipped for the showcase, saved on the phone
 	# the first time), so it opens without building its blooms again; the same model, so it looks the same.
 	var key := ""
@@ -750,8 +760,9 @@ func _show_plants(o: Dictionary, slots: int) -> void:
 			else room.get_center().x
 		if trees:
 			var in_row := mini(per_row, ids.size() - places[k].y * per_row)   # (a short last row stands in the middle)
-			x = room.get_center().x + (places[k].x - (in_row - 1) / 2.0) * gap
-			z = room.get_center().y + (places[k].y - (rows - 1) / 2.0) * gap
+			# (a row runs away from the eye up the field's side, the first kind's row at the front)
+			z = room.get_center().y + (places[k].x - (in_row - 1) / 2.0) * along
+			x = room.get_center().x + ((rows - 1) / 2.0 - places[k].y) * gap
 		var it := Game.item_data(ids[k])
 		if str(it.get("kind", "")) == "bloom":
 			var flower := PaintedBloom.picture_card(ids[k], PaintedCrops.facing())   # (painted, as on the farm)
@@ -828,15 +839,16 @@ func _plant_kind(id: String) -> void:
 	for v in variants:
 		var here: Array[Transform3D] = []
 		for k in range(v, spots.size(), variants):
-			var scale := 1.0 + _plant_rng.randf_range(-TREE_SIZE_JITTER, TREE_SIZE_JITTER)
-			here.append(Transform3D(Basis(Vector3.UP, _plant_rng.randf() * TAU).scaled(Vector3.ONE * scale), spots[k]))
+			here.append(Transform3D(Basis.IDENTITY, spots[k]))   # (every tree of a row alike: a straight, even band)
 		var key := Instancer.key_of(["orchard_tree", id, size, detail, v])
 		var measured := {}   # what the near tree measured, for its far look
 		var near := Instancer.place(holder, Instancer.parts_of(key, func() -> Node3D:
 			var tree := Node3D.new()
 			var was := ModelKit.detail
 			ModelKit.detail = detail
-			var built: Node3D = TreeSpec.builder().build_at(tree, Vector3.ZERO, it, size, true, v * 977 + 1)
+			# (the same tree as one standing on the farm, only taller: its crown clears the row in front)
+			var built: Node3D = TreeSpec.builder().build_at(tree, Vector3.ZERO, it, size, true, v * 977 + 1, true,
+				TreeSpec.UNSET, 0, true)
 			ModelKit.detail = was
 			measured["far"] = built.get_meta(TreeSpec.META_FAR, [])
 			return ModelKit.bake(tree)), here)

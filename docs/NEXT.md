@@ -7,6 +7,32 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 
 
 
+## Trees: the fluffy look, 11 Dec (branch fluffy-trees)
+- The owner picked a trial look (the art-base rework, project doc claude/art-base-research-2026-12-11.md): every
+  leafy tree is now a stout flared trunk (`TreeModel._trunk`, no forks) under a round crown of one big mass and
+  five puffs, covered in cut-out clumps of leaves (`_sprayed`, `_clump`; `art/textures/leaf_clump.png` from
+  `tools/make_leaf_clump.py`). The shader turns each card to the eye, so a tree turned or planted in an
+  orchard looks the same. `LeafClumps` lays the same clumps over hedges, clipped bushes and scenery pines.
+- Palms and bananas: broad blunt leaflets (no spikes or white ribs), three painted tones a frond
+  (`_frond_tone`), a browner, stouter trunk.
+- `shaders/crown3d.gdshader` makes three tones from a clump's leaf colour (vertex colour) and how lit it is
+  (its alpha): warm pale sun, middle, cool shade, the lines between them following the leaves.
+- Fruit sits in the leaves: each gets a tuft over part of it (`_tufts`); each a little plainer (4 rings, not 5).
+- Orchards, as FarmVille's (the owner's picture of one, 11 Dec): every tree shows, in straight rows running up
+  the field with each kind together (most of a kind first, at the front), all one size, unturned and close, so
+  a row's crowns run together in one band on tall bare trunks and the row behind shows over it
+  (`BuildingFill._show_plants`: `ORCHARD_ROW_LONG`, `TREE_FILL`). An orchard's tree is the farm's own tree
+  (same crown and tones; a little sparser only when an orchard holds many kinds), only taller (`build_at`'s `stand_tall`).
+- Kinds keep their shapes (umbrella, teardrop, columnar, spreading: `_swell`); a crown's own lobes are gone.
+- The far look is the crown's own shader and tones on plain round shapes (`_far_ball`, `_far_leaf`), so a tree
+  keeps its colour zoomed out. A willow's falls are long hanging clumps (`HANGS`, crown3d's `hang_shape`).
+  Snow caps a crown's top clumps on their upper leaves (`snow_from`, `snow_leaf`). Ivy and potted leaves are
+  clumps too.
+- Tests: trees and world3d suites pass (504 reworded).
+- Wind (the owner's pick, 11 Dec): the crown barely leans (`lean`); each clump trembles in place on its own beat,
+  more as a breath of wind crosses the crown (`flutter`); trunk and fruit stand still.
+- Not done: the phone cost of the cut-outs (measure on the low phone), the royal
+  topiary (on the castle branch).
 ## Review fixes for #116, 10 Dec
 - Wear: one `_track(uid)` serves `settle` and a change in place, and one `object_changed` handler does both jobs.
 - `UiKit.scroll_parent(node)` (the walk to the nearest ScrollContainer, used by the crafting sheet and tests).

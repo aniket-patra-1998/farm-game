@@ -217,7 +217,9 @@ static func _moved(shape: PackedVector2Array, by: Vector2) -> PackedVector2Array
 ## The dark with its soft circle, the ring round the circle and the hand tapping in it.
 func _draw_spot() -> void:
 	var drag0: Vector2 = swipe_of.call() if swipe_of.is_valid() else Vector2.ZERO
-	if drag0 != Vector2.ZERO:   # (a drag to teach: the light is a soft capsule along the whole row)
+	# (a drag to teach: the light is a soft capsule along the whole row; one with no end on the screen, as before
+	# the view has a size, cannot be drawn, and warned twice a frame)
+	if drag0 != Vector2.ZERO and drag0.is_finite():
 		_draw_capsule(drag0)
 		return
 	var fade := clampf(_age / FADE_IN, 0.0, 1.0)

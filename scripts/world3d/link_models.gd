@@ -19,6 +19,10 @@ const PICKET_GAP := 0.15     # from one picket to the next along a picket fence,
 const PICKET_HALF := 0.035   # ..and half a picket's width (the rest is the gap you see through)
 const HEDGE_HALF := 0.17     # half a clipped hedge's thickness
 const HEDGE_TOP := 0.5       # and its height
+const HEDGE_FOOT := 0.1      # its leaves start this far up its faces
+const HEDGE_CLUMP := 0.2     # a clump of its leaves, across..
+const HEDGE_CLUMP_STEP := 0.085   # ..and how far apart they are
+const HEDGE_LEAF := Color("#5fae4a")   # their middle tone (crown3d makes the sunlit and shaded ones)
 const WALL_STONE := Color("#aaa598")   # the warm grey a stone wall leans toward (its own colour is a cold blue-grey)
 const MORTAR := Color("#cdbfa8")       # between a brick path's bricks
 const BRICK_ROWS := 8        # rows of bricks across a path tile, four bricks long, each row half a brick along
@@ -170,6 +174,10 @@ static func _hedge(root: Node3D, kind: int, reach: Array[float], rng: RandomNumb
 	ModelKit.box(root, Vector3(-half, 0, -half), Vector3(half, HEDGE_TOP, half), body)
 	ModelKit.box(root, Vector3(-half + 0.015, HEDGE_TOP, -half + 0.015), Vector3(half - 0.015, HEDGE_TOP + 0.03,
 		half - 0.015), top)
+	var middle := LeafClumps.begin()
+	LeafClumps.over_box(middle, Vector3(-half, HEDGE_FOOT, -half), Vector3(half, HEDGE_TOP, half), HEDGE_CLUMP,
+		HEDGE_CLUMP_STEP, HEDGE_LEAF, rng)
+	LeafClumps.end(root, middle)
 	for d in 4:
 		var len := reach[d]
 		if len <= 0.0:
@@ -180,16 +188,11 @@ static func _hedge(root: Node3D, kind: int, reach: Array[float], rng: RandomNumb
 			ModelKit.paint(leaf.darkened(0.3)), false)
 		ModelKit.box(a, Vector3(-HEDGE_HALF + 0.015, HEDGE_TOP, -len), Vector3(HEDGE_HALF - 0.015, HEDGE_TOP + 0.03,
 			-half + 0.01), top)
-		var z := half + 0.04
-		while z < len:
-			for side: float in [-1.0, 1.0]:
-				# tufts on each face and along the top's edges
-				ModelKit.facet_ball(a, Vector3(side * HEDGE_HALF, rng.randf_range(0.12, 0.4), -z - rng.randf_range(0.0, 0.05)),
-					rng.randf_range(0.035, 0.05), ModelKit.paint(leaf.darkened(0.12 + rng.randf() * 0.14)),
-					Vector3(0.45, 1.0, 1.2))
-				ModelKit.facet_ball(a, Vector3(side * (HEDGE_HALF - 0.03), HEDGE_TOP + 0.01, -z + rng.randf_range(-0.03, 0.03)),
-					rng.randf_range(0.035, 0.05), top, Vector3(1.0, 0.5, 1.2))
-			z += 0.085
+		# soft clumps of leaves over its faces and top (LeafClumps), so it is never a plain box
+		var clumps := LeafClumps.begin()
+		LeafClumps.over_box(clumps, Vector3(-HEDGE_HALF, HEDGE_FOOT, -len), Vector3(HEDGE_HALF, HEDGE_TOP, -half),
+			HEDGE_CLUMP, HEDGE_CLUMP_STEP, HEDGE_LEAF, rng, [true, true, false, false])
+		LeafClumps.end(a, clumps)
 		for k in 2:
 			var side := -1.0 if rng.randf() < 0.5 else 1.0
 			ModelKit.ball(a, Vector3(side * (HEDGE_HALF + 0.015), rng.randf_range(0.18, 0.42),

@@ -97,7 +97,7 @@ func test_592_a_palms_fronds_and_a_bananas_leaves_are_real_leaves() -> void:
 		_eq(leaves.size(), 1, "%s: its leaves are one part" % id)
 		var arrays := leaves[0].mesh.surface_get_arrays(0)
 		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		var per_leaf := int(sh["leaflets"]) * 9 if str(sh["form"]) == "palm" else FrondMesh.PADDLE_ROWS * 12
+		var per_leaf := int(sh["leaflets"]) * 15 if str(sh["form"]) == "palm" else FrondMesh.PADDLE_ROWS * 12
 		_eq(points.size(), int(sh["clumps"]) * per_leaf, "%s: every frond has its leaflets" % id)
 		var along := 0.0
 		for uv: Vector2 in arrays[Mesh.ARRAY_TEX_UV]:
@@ -501,7 +501,7 @@ func test_651_a_crown_is_one_painted_shape_shingled_in_leaf_sprays() -> void:
 			for i in normals.size():
 				facing += 1 if (mi.transform.basis * normals[i]).dot(seen) > 0.0 else 0
 				darkest = minf(darkest, colours[i].v)
-			_check(normals.size() > TreeModel.SPRAYS * TreeModel.SPRAY_FAN, "a crown is leaf sprays all over")
+			_check(normals.size() > TreeModel.SPRAYS, "a crown is clumps of leaves all over")
 			_check(facing * 10 > normals.size() * 9, "made for the side the farm is seen from (%d of %d)"
 				% [facing, normals.size()])
 			_check(darkest >= TreeModel.LEAF_VALUE.x * TreeModel.TONE_VALUE[0] - 0.01,
