@@ -5,7 +5,7 @@ extends RefCounted
 ## face the eye in the shader (its second UV's x is minus its size), since these things are turned after they are
 ## built. A caller lays a plain, darker shape of its own underneath; `begin`, the `over_` shapes, then `end`.
 
-const FACING := 0.72      # how lit a clump is: this much by how far its side faces up..
+const FACING := 0.72      # how lit a clump is (0..1, its colour's alpha): this much by how it faces the light..
 const HIGH := 0.28        # ..and this much by how high on its shape it is
 const SIZE_VARY := Vector2(0.85, 1.2)
 const CORNERS: Array[Vector2] = [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]
@@ -29,21 +29,44 @@ static func begin() -> Batch:
 	return Batch.new()
 
 
+## How lit a clump of leaves is (0..1 before a caller's own lift, as its colour's alpha): by how far it faces the
+## light (`facing`, a cosine) and how high on its shape it is (`high`, 0..1). Trees' crowns, fruit tufts, fronds,
+## hedges and bushes all paint their light by this one rule.
+static func light(facing: float, high: float) -> float:
+	return (facing * 0.5 + 0.5) * FACING + clampf(high, 0.0, 1.0) * HIGH
+
+
 ## One clump at `p` on a side facing `normal`, `size` across, `high` (0..1) up its shape, of `leaf`.
 static func add(b: Batch, p: Vector3, normal: Vector3, size: float, high: float, leaf: Color,
 		rng: RandomNumberGenerator) -> void:
-	var light := clampf((normal.y * 0.5 + 0.5) * FACING + clampf(high, 0.0, 1.0) * HIGH, 0.0, 1.0)
+	var lit := clampf(light(normal.y, high), 0.0, 1.0)
 	var own := rng.randf()
-	var across := size * rng.randf_range(SIZE_VARY.x, SIZE_VARY.y)
+	card(b, p, normal, size * rng.randf_range(SIZE_VARY.x, SIZE_VARY.y), own, leaf, lit)
+
+
+## One card at `p`: its four corners at its middle, for the shader to spread facing the eye (crown3d.gdshader),
+## `across` wide (its second UV's x, as minus), on its own beat `own` (that UV's y), in `leaf`'s colour lit `lit`.
+static func card(b: Batch, p: Vector3, normal: Vector3, across: float, own: float, leaf: Color, lit: float) -> void:
 	b.widest = maxf(b.widest, across)
 	var first := b.v.size()
 	for corner: Vector2 in CORNERS:
 		b.v.append(p)
 		b.n.append(normal)
-		b.c.append(Color(leaf.r, leaf.g, leaf.b, light))
+		b.c.append(Color(leaf.r, leaf.g, leaf.b, lit))
 		b.uv.append(corner)
 		b.uv2.append(Vector2(-across, own))
 	b.i.append_array(PackedInt32Array([first, first + 1, first + 2, first, first + 2, first + 3]))
+
+
+## A point no card is drawn at (a flat, undrawn triangle there), so the mesh's own box reaches `p`.
+static func reach_to(b: Batch, p: Vector3) -> void:
+	for corner in 3:
+		b.i.append(b.v.size())
+		b.v.append(p)
+		b.n.append(Vector3.UP)
+		b.c.append(b.c[0] if not b.c.is_empty() else Color.WHITE)
+		b.uv.append(Vector2(0.5, 0.5))
+		b.uv2.append(Vector2.ZERO)
 
 
 ## `count` clumps over a ball at `c` (not its underside).
@@ -95,10 +118,8 @@ static func over_cone(b: Batch, foot: Vector3, r: float, h: float, size: float, 
 			size, lerpf(high.x, high.y, 1.0 - u * 0.9), leaf, rng)
 
 
-## The batch as one mesh under `root` (nothing, if it is empty).
-static func end(root: Node3D, b: Batch) -> MeshInstance3D:
-	if b.v.is_empty():
-		return null
+## The batch as one mesh (its box is its cards' middles: whoever stands it gives it `widest` as a cull margin).
+static func mesh_of(b: Batch) -> ArrayMesh:
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = b.v
@@ -109,8 +130,18 @@ static func end(root: Node3D, b: Batch) -> MeshInstance3D:
 	arrays[Mesh.ARRAY_INDEX] = b.i
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
+## The batch as one mesh under `root` (nothing, if it is empty).
+static func end(root: Node3D, b: Batch) -> MeshInstance3D:
+	if b.v.is_empty():
+		return null
 	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
+	mi.mesh = mesh_of(b)
+	# (its leaves reach past its box, which is its cards' middles: not cut from view while they show. A margin,
+	# not a bigger box, so what fits it to its tile (SpaceFit) measures the shape and not the leaves; ModelKit.bake
+	# keeps it.)
 	mi.extra_cull_margin = b.widest
 	mi.material_override = ModelKit.sprays()
 	root.add_child(mi)
