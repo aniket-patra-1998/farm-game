@@ -14,8 +14,16 @@ const SILO_CHECKS := 14   # dark panels in the chequered band of a silo
 const PLINTH := 0.13         # a building's stone footing stands this high..
 const FOOT_OUT := BuildingSpec.FOOT_OUT
 const FRIEZE := 0.075        # the board that runs round the top of the walls, under the eaves
+const PALE_WALL := Vector2(0.25, 0.8)   # a wall under this saturation and over this brightness is pale
+const TRIM_DARKER := 0.08      # a pale building's trim is its roof's colour, this much darker
+const GATE_BARS := [0.3, 0.72]    # a yard gate's two bars, as shares of the fence's height
+const EARTH := Color("#8f6c44")   # the soil banked against a building's footing (the ground's `soil`)
+const BANK_OUT := 2.4         # ..reaching this many times as far out as the footing
+const BANK_HIGH := 0.028      # ..and this high
+const AWNING_REACH := 0.09   # an awning's outer edge stands this far past its middle, and hangs..
+const AWNING_DROP := 0.034    # ..this much lower than it
+const AWNING_POST := 0.016    # half the thickness of the posts it stands on
 const FRAME_OUT := 0.04      # a window's frame stands this proud of its wall
-const PICKET_GAP := 0.12      # between a picket fence's pickets, in tiles
 const WINDOWS := BuildingSpec.WINDOWS
 const DOOR := BuildingSpec.DOOR
 const DOOR_WALL := 0.85       # the wall height a door's own height is given for
@@ -26,7 +34,6 @@ const STORING := "storing"   # not-ui (a building type: Game.building_type)
 const PLAN := BuildingSpec.PLAN
 const PLAN_SNAP := 0.005     # two shapes within this of each other, in tiles, are the same shape
 const HARVESTING := "harvesting"   # not-ui (a building type: Game.building_type)
-const BALE := BuildingSpec.BALE
 const ROUGH_TUFTS := 8            # wisps of straw lying on a rough yard's grass
 const PATH_STEP := 0.12           # the trodden path from a yard's gate to the door: a worn patch this far apart..
 const PATH_WIDTH := Vector2(0.1, 0.15)   # ..each this wide (a radius, in tiles, at random between)
@@ -78,12 +85,6 @@ const PALE_STONE := Color("#d6cfbf")
 const BELL_OUT := 0.07         # a tower's bell hangs this far out from its front, this far under the cornice
 const BELL_UNDER := 0.12
 const LAMP_SPOTS := [[0.95, 0.07], [0.95, 0.93]]   # where a yard's lantern posts stand (shares of its ground)
-const LAMP_POST := 0.56        # a lantern post: how tall, half its width, its foot, its pane and its cap
-const LAMP_THICK := 0.016
-const LAMP_FOOT := 0.04
-const LAMP_PANE := 0.045
-const LAMP_PANE_TALL := 0.115
-const LAMP_CAP := 0.085
 const COURT_EDGE := 0.34       # a top size's own ground leaves this much lawn inside the fence
 const OWN_EDGE_BITES := 14       # the soft edge of a yard's own ground: this many rounds along its sides
 const OWN_SPECKS := 22           # and this many specks of what lies on it (straw, pebbles, wet in the mud)
@@ -174,6 +175,9 @@ const GROUNDS := {"dirt": Color("#9a7a52"), "straw": Color("#d9bf6a"), "grass": 
 
 
 ## (the description and the ground a building takes: BuildingSpec, which the farm uses without the builders)
+static var _yards := {}   # "id|footprint|level" -> the yard's parts (yard_parts)
+
+
 static func spec(id: String, level := 1) -> Dictionary:
 	return BuildingSpec.spec(id, level)
 
@@ -292,9 +296,15 @@ static func _assemble(it: Dictionary, fp: Vector2i, level: int, active: bool, br
 	var wall_col := Color.html(str(s.get("color", it.get("color", "#c0392b"))))
 	if broken:   # (the same barn, its paint gone pale: it is the red Barn again once mended)
 		wall_col = wall_col.lerp(FADED, FADE)
+	if not s.has("trim") and wall_col.s < PALE_WALL.x and wall_col.v > PALE_WALL.y:
+		# Pale walls with pale trim read as a blank box: their frame (corner boards, frieze, window frames) takes
+		# the roof's colour, so it is seen holding the building up.
+		var roof_given := str((s.get("roof", {}) as Dictionary).get("color", ""))
+		if roof_given != "":
+			s["trim"] = "#" + Color.html(roof_given).darkened(TRIM_DARKER).to_html(false)
 	var ctx := {"root": root, "fw": fw, "fd": fd, "centre": centre, "bw": bw, "bd": bd, "bh": bh, "lift": lift,
 		"wall": wall_col, "spec": s, "it": it, "active": active, "fill": fill,
-		"harvesting": str(it.get("type", "")) == HARVESTING, "level": level}
+		"harvesting": str(it.get("type", "")) == HARVESTING, "level": level, "yard": []}
 	# Yards go down first (they're on the ground, under everything).
 	for f: Dictionary in s.get("features", []):
 		if f.get("type") == "yard":
@@ -314,6 +324,7 @@ static func _assemble(it: Dictionary, fp: Vector2i, level: int, active: bool, br
 	ModelKit.roof_trim = ModelKit.RAKE_COLOUR
 	if broken and ctx.has("lo"):
 		_broken(ctx)
+	FarmParts.stand(root, ctx["yard"])
 	if str(it.get("kind", "")) == "crafting" or str(it.get("type", "")) == STORING:
 		# Nobody goes in and out of a crafting building or a store: its door is part of the walls, not a thing
 		# on hinges (a Garage's shutter does roll up: it stays a part).
@@ -322,6 +333,18 @@ static func _assemble(it: Dictionary, fp: Vector2i, level: int, active: bool, br
 				c.remove_meta(DOOR)
 				c.remove_meta(ModelKit.KEEP)
 	return ctx
+
+
+## The parts of the farm's own that stand in this building's yard at `level` (its fence's spans, its hay bale, its
+## lamp posts: FarmParts), each with its place in the model: what the farm draws in batches in place of the
+## model's own node of them (FarmParts.YARD). Worked out once for each building and size.
+static func yard_parts(it: Dictionary, fp: Vector2i, level: int) -> Array:
+	var key := "%s|%d|%d|%d" % [it.get("id", ""), fp.x, fp.y, level]
+	if not _yards.has(key):
+		var ctx := _assemble(it, fp, level, false, false, 0)
+		_yards[key] = ctx["yard"]
+		(ctx["root"] as Node3D).free()
+	return _yards[key]
 
 
 ## Shows a built building (or a copy of one) at work or not and as full as `fill` (0 to BuildingDress.FULL): its
@@ -667,6 +690,12 @@ static func _body(ctx: Dictionary) -> void:
 		ModelKit.box(root, lo - Vector3(FOOT_OUT, 0, FOOT_OUT), Vector3(hi.x + FOOT_OUT, PLINTH * 0.42,
 			hi.z + FOOT_OUT),
 			ModelKit.surface(STONE.darkened(0.12), "stone", 0.35))
+		# (and under both, the earth dug out for it and banked back against the stone: it is built into the
+		# farm's soil, not set down on the grass)
+		var bank := FOOT_OUT * BANK_OUT
+		ModelKit.box(root, Vector3(maxf(lo.x - bank, 0.01), 0, maxf(lo.z - bank, 0.01)), Vector3(minf(hi.x + bank,
+			float(ctx["fw"]) - 0.01), BANK_HIGH, minf(hi.z + bank, float(ctx["fd"]) - 0.01)), ModelKit.paint(EARTH),
+			false)
 		ModelKit.box(root, lo - Vector3(0.045, 0, 0.045), Vector3(hi.x + 0.045, PLINTH, hi.z + 0.045),
 			ModelKit.surface(STONE, "stone", 0.3))
 	var wall_mat := ModelKit.surface(ctx["wall"], walls)
@@ -1180,6 +1209,19 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 				if strip != null:
 					strip.position = Vector3(sx + half.x, y, hi.z + 0.1)
 					strip.rotation.x = 0.35
+			# It is hung, not stuck on: a rail along its outer edge on two posts down to the ground, and a ledger
+			# board where it meets the wall.
+			var wood := ModelKit.paint(WOOD)
+			var out_z := hi.z + 0.1 + AWNING_REACH
+			var edge_y := y - AWNING_DROP
+			ModelKit.box(root, Vector3(x - w / 2.0 - 0.015, y + 0.02, hi.z), Vector3(x + w / 2.0 + 0.015, y + 0.055,
+				hi.z + 0.025), wood)
+			ModelKit.box(root, Vector3(x - w / 2.0 - 0.015, edge_y - 0.03, out_z - 0.015), Vector3(x + w / 2.0 + 0.015,
+				edge_y, out_z + 0.015), wood)
+			for side: float in [-1.0, 1.0]:
+				var px := x + side * (w / 2.0)
+				ModelKit.box(root, Vector3(px - AWNING_POST, 0, out_z - AWNING_POST), Vector3(px + AWNING_POST, edge_y,
+					out_z + AWNING_POST), wood)
 		"flag":
 			# A pennant on a pole at the roof's peak.
 			var x := (lo.x + hi.x) / 2.0 + float(f.get("shift", 0.0))
@@ -1289,28 +1331,19 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 			# A couple of bales in the yard: one lying square, one turned and leaning on it, each tied with two
 			# bands of twine.
 			var spot := BuildingSpec.yard_spot(f, fw, fd)
-			for k in int(f.get("count", 2)):
-				var bale := Node3D.new()
-				var size := float(f.get("scale", 1.0))
-				bale.position = Vector3(spot.x + (k * 2 - 1) * (BALE.x + 0.015) * size, 0, spot.y + k * 0.03 * size)
-				bale.rotation.y = 0.0 if k == 0 else 0.5
-				bale.scale = Vector3.ONE * size
-				root.add_child(bale)
-				ModelKit.box(bale, Vector3(-BALE.x, 0, -BALE.z), Vector3(BALE.x, BALE.y, BALE.z),
-					ModelKit.paint(HAY.darkened(0.06 * k)))
-				for band: float in [-0.5, 0.5]:
-					ModelKit.box(bale, Vector3(band * BALE.x - 0.008, 0, -BALE.z - 0.004), Vector3(band * BALE.x + 0.008,
-						BALE.y + 0.004, BALE.z + 0.004), ModelKit.paint(HAY.darkened(0.35)), false)
+			# (the hay bale you can place, itself: one, it being the size it is)
+			var room := FarmParts.BALE_ROOM
+			(ctx["yard"] as Array).append(FarmParts.decor_part("hay_bale", Vector3(clampf(spot.x, room, fw - room), 0,
+				clampf(spot.y, room, fd - room))))
 		"skep":
 			_skep(ctx, f)
 		"hut":
 			_hut(ctx, f)
 		"hay_bales":
-			var x := minf(hi.x + 0.3, fw - 0.25)
-			var z := clampf(lo.z + 0.2, 0.2, fd - 0.2)
-			for k in 3:
-				var at := Vector3(x + (k % 2) * 0.22, 0.0 if k < 2 else 0.14, z + (0.11 if k == 2 else 0.0))
-				ModelKit.box(root, at + Vector3(-0.1, 0, -0.08), at + Vector3(0.1, 0.14, 0.08), ModelKit.paint(HAY))
+			# (the hay bale you can place, itself)
+			var room := FarmParts.BALE_ROOM
+			(ctx["yard"] as Array).append(FarmParts.decor_part("hay_bale", Vector3(clampf(hi.x + room, room, fw - room),
+				0, clampf(lo.z + room, room, fd - room))))
 		"barrels":
 			# Beside the building; a yard with no building (an Orchard) has them by its back fence, out of
 			# the way of what grows there.
@@ -1395,18 +1428,10 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 		"crown_tower":
 			_crown_tower(ctx, f)
 		"lanterns":
-			# Lantern posts at the yard's front; their panes are the windows' glass, so they light at night.
-			var dark := ModelKit.paint(IRON, 0.3)
+			# Lamp posts at the yard's front: the lamp post you can place, itself.
 			for at: Array in f.get("spots", LAMP_SPOTS):
-				var p := Vector3(float(at[0]) * fw, 0, float(at[1]) * fd)
-				ModelKit.box(root, p + Vector3(-LAMP_FOOT, 0, -LAMP_FOOT), p + Vector3(LAMP_FOOT, LAMP_FOOT * 1.5,
-					LAMP_FOOT), dark)
-				ModelKit.box(root, p + Vector3(-LAMP_THICK, 0, -LAMP_THICK), p + Vector3(LAMP_THICK, LAMP_POST,
-					LAMP_THICK), dark)
-				ModelKit.box(root, p + Vector3(-LAMP_PANE, LAMP_POST, -LAMP_PANE), p + Vector3(LAMP_PANE,
-					LAMP_POST + LAMP_PANE_TALL, LAMP_PANE), ModelKit.glass())
-				ModelKit.cylinder(root, p + Vector3(0, LAMP_POST + LAMP_PANE_TALL, 0), LAMP_CAP, LAMP_CAP * 0.8, dark,
-					0.0, 4)
+				(ctx["yard"] as Array).append(FarmParts.decor_part("lamp_post", Vector3(float(at[0]) * fw, 0,
+					float(at[1]) * fd)))
 		"court":
 			# A top size's yard floor: the animal's own ground (mud, straw, earth, grass) with a soft edge and what
 			# lies on it, a strip of lawn left round it inside the fence (owner's pick B, 5 Dec: not a stone court).
@@ -1759,8 +1784,16 @@ static func _wing(ctx: Dictionary, f: Dictionary) -> void:
 		str(r.get("style", "shingles")), 0.0)
 	var rise := minf(whi.x - wlo.x, whi.z - wlo.z) * 0.35
 	ModelKit.roof(root, "gable", wlo, whi, rise, 0.05, roof_mat, wall_mat)
-	# A window in its outer wall.
 	var trim := Color.html(str(s.get("trim", "#f3eee2")))
+	# Built like the body it joins: corner boards up its outer corners and a frieze under its eaves.
+	var board := 0.028 * BuildingSpec.look_of("trim")
+	var other := Vector2(wlo.x, whi.z) if front else Vector2(whi.x, wlo.z)
+	for corner: Vector2 in [other, Vector2(whi.x, whi.z)]:
+		ModelKit.box(root, Vector3(corner.x - board, wlo.y, corner.y - board), Vector3(corner.x + board, whi.y,
+			corner.y + board), ModelKit.paint(trim))
+	ModelKit.box(root, Vector3(wlo.x - 0.012, whi.y - FRIEZE * 0.7, wlo.z - 0.012), Vector3(whi.x + 0.012, whi.y,
+		whi.z + 0.012), ModelKit.paint(trim))
+	# A window in its outer wall.
 	var y := wlo.y + h * 0.55
 	var w := minf(0.16, h * 0.35)
 	if front:
@@ -1845,6 +1878,7 @@ static func _yard(ctx: Dictionary, f: Dictionary) -> void:
 			wisp.rotation.y = rng.randf() * PI
 	var fence := str(f.get("fence", "rail"))
 	var mat := ModelKit.paint(FENCE if fence == "picket" else RAIL)
+	var col := FENCE if fence == "picket" else RAIL
 	var corners := [Vector3(inset, 0, inset), Vector3(fw - inset, 0, inset), Vector3(fw - inset, 0, fd - inset),
 		Vector3(inset, 0, fd - inset)]
 	for k in 4:
@@ -1854,24 +1888,24 @@ static func _yard(ctx: Dictionary, f: Dictionary) -> void:
 			# A gate in the front fence.
 			var mid := (a + b) / 2.0
 			var gap := (b - a).normalized() * 0.22
-			_fence(root, a, mid - gap, fence, mat)
-			_fence(root, mid + gap, b, fence, mat)
+			(ctx["yard"] as Array).append_array(FarmParts.run_parts(a, mid - gap, fence, col))
+			(ctx["yard"] as Array).append_array(FarmParts.run_parts(mid + gap, b, fence, col))
 			# Its gate posts stand taller, with caps; the gate hangs ajar on the nearer one.
 			for post: Vector3 in [mid - gap, mid + gap]:
-				ModelKit.box(root, post - Vector3(0.032, 0, 0.032), post + Vector3(0.032, 0.34, 0.032), mat)
-				ModelKit.box(root, post + Vector3(-0.042, 0.34, -0.042), post + Vector3(0.042, 0.36, 0.042), mat)
+				FarmParts.fence_post(root, post, FarmParts.POST_HALF, FarmParts.GATE_POST_TALL, mat, mat)
 			var gate := Node3D.new()
 			gate.position = mid + gap
 			gate.rotation.y = -0.6
 			root.add_child(gate)
 			var wide := gap.length() * 1.85
-			for bar: float in [0.08, 0.2]:
-				ModelKit.box(gate, Vector3(-wide, bar, -0.012), Vector3(0, bar + 0.03, 0.012), mat)
+			for bar: float in GATE_BARS:
+				var y := FarmParts.POST_TALL * bar
+				ModelKit.box(gate, Vector3(-wide, y, -0.012), Vector3(0, y + 0.03, 0.012), mat)
 			for end: float in [0.0, 1.0]:
-				ModelKit.box(gate, Vector3(-wide * end - 0.014, 0.04, -0.014), Vector3(-wide * end + 0.014, 0.26,
-					0.014), mat)
+				ModelKit.box(gate, Vector3(-wide * end - 0.014, 0.04, -0.014), Vector3(-wide * end + 0.014,
+					FarmParts.POST_TALL, 0.014), mat)
 		else:
-			_fence(root, a, b, fence, mat)
+			(ctx["yard"] as Array).append_array(FarmParts.run_parts(a, b, fence, col))
 
 
 ## A duck house on the bank of a Duck Pond (which has no walls of its own): a boarded house on legs under a red
@@ -1995,25 +2029,6 @@ static func _skep_door(root: Node3D, at: Vector3, y: float, r: float, s: float, 
 	if board:
 		ModelKit.box(root, at + Vector3(-0.05 * s, y - 0.004, r * 0.9), at + Vector3(0.05 * s, y + 0.008, r + 0.075 * s),
 			wood)
-
-
-## A run of fence: posts, with two rails (rail) or pointed pickets (picket).
-static func _fence(root: Node3D, a: Vector3, b: Vector3, kind: String, mat: Material) -> void:
-	var length := a.distance_to(b)
-	var dir := (b - a) / maxf(length, 0.001)
-	var posts := maxi(1, int(ceil(length / 0.33)))
-	for k in posts + 1:
-		var p := a + dir * (length * k / posts)
-		ModelKit.box(root, p - Vector3(0.026, 0, 0.026), p + Vector3(0.026, 0.26, 0.026), mat)
-	if kind == "picket":
-		var n := int(length / PICKET_GAP)   # (fewer, broader pickets: a white fence at a third less to draw)
-		for k in n:
-			var p := a + dir * (length * (k + 0.5) / n)
-			ModelKit.box(root, p - Vector3(0.018, 0, 0.018), p + Vector3(0.018, 0.2, 0.018), mat)
-		_rail(root, a, b, 0.14, mat)
-	else:
-		_rail(root, a, b, 0.09, mat)
-		_rail(root, a, b, 0.19, mat)
 
 
 static func _rail(root: Node3D, a: Vector3, b: Vector3, y: float, mat: Material) -> void:

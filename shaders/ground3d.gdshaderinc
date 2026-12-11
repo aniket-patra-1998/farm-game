@@ -32,6 +32,9 @@ uniform float hollows = 0.4;    // how much the damp hollows darken the grass (l
 uniform sampler2D shade_map : filter_linear, repeat_disable;
 uniform vec4 shade_rect = vec4(0.0, 0.0, 1.0, 1.0);
 uniform vec3 worn : source_color = vec3(0.62, 0.58, 0.36);
+uniform vec3 soil : source_color = vec3(0.56, 0.42, 0.26);   // the bare earth a building stands on
+const float SOIL_FROM = 0.62;   // wear past this shows soil (a building's own tiles wear 0.9, an animal's 0.55)..
+const float SOIL_FULL = 0.8;    // ..and past this nothing else
 uniform float shade_strength = 0.42;
 
 // The meadow's own: the woods (Ground3D paints where the trees are into forest_map, in tiles from forest_rect's
@@ -96,6 +99,10 @@ void fragment() {
 			// Wear comes in ragged, so it reads as trodden ground and not a painted stain.
 			float ragged = smoothstep(0.2, 0.8, sw.g * (0.6 + 0.8 * fbm(p * 1.7 + 3.0)));
 			col = mix(col, worn * (0.9 + 0.2 * fine), ragged * 0.75);
+			// Where it is worn right through (under and hard against a building: its plot was cleared to build
+			// on), the bare soil shows, ragged at its edge, with the straw as its fringe.
+			float cleared = smoothstep(SOIL_FROM, SOIL_FULL, sw.g * (0.85 + 0.3 * fbm(p * 2.3 + 7.0)));
+			col = mix(col, soil * (0.9 + 0.2 * fine), cleared);
 		}
 		col *= 1.0 - shade_strength * sw.r;
 	}

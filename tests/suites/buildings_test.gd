@@ -726,3 +726,26 @@ func test_741_build_and_upgrade_times() -> void:
 	_check(g.gems <= had - gems + 50, "the gems spent")
 	BuildTimers.take_time = false
 	_done(g)
+
+
+func test_803_buildings_are_built_from_the_farms_shared_parts() -> void:
+	# One fence, one hay bale, one lamp post on the whole farm (FarmParts): a building's yard holds the very
+	# ones you can lay and place, drawn by the same code, so none can drift from the other.
+	var building := FileAccess.get_file_as_string("res://scripts/world3d/building_model.gd")
+	var links := FileAccess.get_file_as_string("res://scripts/world3d/link_models.gd")
+	_check(building.contains("FarmParts.run_parts(") and not building.contains("func _fence("),
+		"a yard's fence is the laid fence, not one of the building's own")
+	_check(links.contains("FarmParts.fence_post(") and links.contains("FarmParts.fence_arm("),
+		"the laid fence is drawn through the shared parts")
+	for part: String in ["hay_bale", "lamp_post"]:
+		_check(building.contains("FarmParts.decor_part(\"%s\"" % part), "a yard's %s is the placed one" % part)
+	var fp := Game.footprint("cow_shed")
+	var shed := BuildingModel.build(Game.item_data("cow_shed"), fp, 1, false)
+	var parts: Array = BuildingModel.yard_parts(Game.item_data("cow_shed"), fp, 1)
+	_check(shed.get_node_or_null(NodePath(FarmParts.YARD)) != null and parts.size() > 8,
+		"its model keeps the yard's parts apart, for the farm to draw in batches (%d parts)" % parts.size())
+	_check(AssetRegistry.draws(shed.get_node(NodePath(FarmParts.YARD))) == 0, "and they are none of the building's draws")
+	var bales := parts.filter(func(p: Dictionary) -> bool: return p["kind"] == FarmParts.DECOR and p["id"] == "hay_bale")
+	_check(bales.size() == 1 and FarmParts.key_of(bales[0]) == Objects3D.decor_key("hay_bale", 0, ""),
+		"its hay bale is drawn in the placed hay bales' batch")
+	shed.free()
