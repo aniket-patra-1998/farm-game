@@ -421,3 +421,16 @@ func _shots_progress(dir: String, cam: FarmCamera, grid: FarmGrid) -> void:
 	cam.snap(grid.to_global(grid.center_of(Game.index_of(27, 14))), 1.0)
 	await _frames(12)
 	_shot(dir + "/showcase_crops.png")
+	# A home's Breed tab: each parent's card wears its coat (HudBreeding, the coat sticker shader).
+	var hud: FarmHud = _main.get("hud")
+	var pens := Game.objects.filter(func(o: Dictionary) -> bool: return Game.breeding.stalls(o) > 0)
+	if not pens.is_empty():
+		hud.show_building(int(pens[0]["uid"]))
+		await _frames(2)
+		var specs: Array = hud.sheet._specs
+		for k in specs.size():
+			if str(specs[k][0]) == "SHEET_TAB_BREED":
+				hud.sheet._tabs.pick(k)
+		await _frames(60)   # (the item pictures are drawn a few a frame)
+		_shot(dir + "/showcase_breeding.png")
+		hud.close_panels()

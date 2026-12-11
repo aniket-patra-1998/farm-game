@@ -86,6 +86,10 @@ grass_tufts={
 "type": "float",
 "value": 1.0
 }
+ground_grain={
+"type": "float",
+"value": 1.0
+}
 wind={
 "type": "float",
 "value": 0.6

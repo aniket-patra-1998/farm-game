@@ -183,9 +183,11 @@ func _farm(farm: String) -> void:
 		for scene in ScenePlayer.SCENES:
 			scenes[scene] = await _scene(farm, scene)
 		farm_report["rounds"].append(scenes)
+	# (the scripts are read before any retry: a scene played again leaves its own processing behind, a harvest's
+	# second round doubled the reading in CI, 11 Dec)
+	farm_report["scripts"] = _scripts(farm)
 	if _hold:
 		await _retime(farm, farm_report["rounds"])
-	farm_report["scripts"] = _scripts(farm)
 	farm_report["jobs"] = _jobs(farm)
 	_report[farm] = farm_report
 

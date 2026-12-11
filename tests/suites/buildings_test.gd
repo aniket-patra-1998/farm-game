@@ -728,7 +728,7 @@ func test_741_build_and_upgrade_times() -> void:
 	_done(g)
 
 
-func test_802_buildings_are_built_from_the_farms_shared_parts() -> void:
+func test_803_buildings_are_built_from_the_farms_shared_parts() -> void:
 	# One fence, one hay bale, one lamp post on the whole farm (FarmParts): a building's yard holds the very
 	# ones you can lay and place, drawn by the same code, so none can drift from the other.
 	var building := FileAccess.get_file_as_string("res://scripts/world3d/building_model.gd")
