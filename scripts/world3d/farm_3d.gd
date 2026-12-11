@@ -249,11 +249,12 @@ func _apply_quality() -> void:
 	apply_quality_finish()
 
 
-## Tells every shader whether the shared finish has its brushy patches (Quality `finish_grain`) and whether
-## snow lies in patches (Quality `snow_patches`).
+## Tells every shader whether the shared finish has its brushy patches (Quality `finish_grain`), whether snow lies
+## in patches (Quality `snow_patches`) and what share of leaf clumps is drawn (Quality `leaf_cards`).
 static func apply_quality_finish() -> void:
 	ShaderGlobals.set_value(&"finish_grain", 1.0 if bool(Quality.value("finish_grain")) else 0.0)
 	ShaderGlobals.set_value(&"snow_patches", 1.0 if bool(Quality.value("snow_patches")) else 0.0)
+	ShaderGlobals.set_value(&"leaf_cards", clampf(float(Quality.value("leaf_cards")), 0.1, 1.0))
 
 
 func _process(_delta: float) -> void:

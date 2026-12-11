@@ -7,6 +7,20 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 
 
 
+## Review fixes for #118 (trees), 11 Dec
+- Quality `leaf_cards` (low 0.55, mid 0.8, high and ultra 1): the share of leaf clumps drawn; each kept one is a
+  little wider (the fourth root of the share). In crown3d.gdshader, so the exported trees need no second set.
+- `LeafClumps.light` is the one light rule (crowns, fruit tufts, fronds, hedges, bushes); `LeafClumps.card` the one
+  card writer (`_sprayed`, `_tufts`); TreeModel's copies of its constants are gone. `ModelKit.bake` keeps a part's
+  cull margin (a leaf batch's `widest`), so baked hedges, arches and bushes are not cut from view early. A margin,
+  not a bigger box: SpaceFit measures the shape, so nothing on the farm changed size.
+- Orchards: `BuildingFill.row_places` starts each kind on a row of its own while the rest still fit.
+- Gone: `TreeModel._limb`, `_swell`'s unused parameter, `trunk_r` on leafy forms (only palms and bananas read it).
+  Loose numbers named (tree_model, decor_model, crown3d and frond3d shaders).
+- Tests 651 (now counts the puffs' clumps), 795 to 798. Trees re-exported (same shapes; tufts now one indexed mesh).
+- Not done: the leaf edges' mipmap thinning (a fix changes the look at playing zoom: needs a picture first);
+  `build_at`'s long list of arguments.
+
 ## Trees: the fluffy look, 11 Dec (branch fluffy-trees)
 - The owner picked a trial look (the art-base rework, project doc claude/art-base-research-2026-12-11.md): every
   leafy tree is now a stout flared trunk (`TreeModel._trunk`, no forks) under a round crown of one big mass and

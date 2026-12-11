@@ -78,6 +78,10 @@ snow_patches={
 "type": "float",
 "value": 1.0
 }
+leaf_cards={
+"type": "float",
+"value": 1.0
+}
 wind={
 "type": "float",
 "value": 0.6

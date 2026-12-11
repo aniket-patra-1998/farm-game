@@ -2695,3 +2695,4 @@ func test_779_rain_is_cool_and_cozy_not_gloomy() -> void:
 	_check(ground.contains("rain_rings.gdshaderinc") and water.contains("rain_rings.gdshaderinc"),
 		"puddles and ponds ring under the rain with the one rings function")
 	_check(ground.contains("puddle_sky"), "a puddle holds the sky's light, not a dark stain")
+
