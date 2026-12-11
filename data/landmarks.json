@@ -22,25 +22,26 @@
    "_earned": "things of its theme set that are only ever given (the throne: royal orders bring it), never sold",
    "stages": [
     {"name": "LANDMARK_CASTLE_0", "harvest": [300, 5]},
-    {"name": "LANDMARK_CASTLE_1", "needs": 8, "seconds": 3600, "harvest": [800, 10], "unlocks": ["royal_banner_post"]},
-    {"name": "LANDMARK_CASTLE_2", "needs": 12, "seconds": 7200, "harvest": [800, 10], "unlocks": ["royal_chicken"]},
-    {"name": "LANDMARK_CASTLE_3", "needs": 18, "seconds": 21600, "harvest": [1800, 20], "unlocks": []},
-    {"name": "LANDMARK_CASTLE_4", "needs": 24, "seconds": 36000, "harvest": [1800, 20], "unlocks": ["royal_pig"]},
-    {"name": "LANDMARK_CASTLE_5", "needs": 30, "seconds": 86400, "harvest": [3000, 30], "unlocks": ["royal_goat"]},
-    {"name": "LANDMARK_CASTLE_6", "needs": 38, "seconds": 115200, "harvest": [5000, 50], "unlocks": ["lion_statue"]}
+    {"name": "LANDMARK_CASTLE_1", "needs": 4, "seconds": 3600, "harvest": [800, 10], "unlocks": ["royal_banner_post"]},
+    {"name": "LANDMARK_CASTLE_2", "needs": 6, "seconds": 7200, "harvest": [800, 10], "unlocks": ["royal_chicken"]},
+    {"name": "LANDMARK_CASTLE_3", "needs": 8, "seconds": 21600, "harvest": [1800, 20], "unlocks": []},
+    {"name": "LANDMARK_CASTLE_4", "needs": 11, "seconds": 36000, "harvest": [1800, 20], "unlocks": ["royal_pig"]},
+    {"name": "LANDMARK_CASTLE_5", "needs": 14, "seconds": 86400, "harvest": [3000, 30], "unlocks": ["royal_goat"]},
+    {"name": "LANDMARK_CASTLE_6", "needs": 17, "seconds": 115200, "harvest": [5000, 50], "unlocks": ["lion_statue"]}
    ]
   },
   "clock_tower": {
    "signature": "brass_gears",
+   "_pace": "How long a landmark takes (set 12 Dec, on the owner's word to use the recommendation): about a month of ordinary play for the castle and three weeks for the Clock Tower, each built alone, counting 6 materials a day from the free sources (orders, neighbours, the daily harvest; ads add to it). The castle asks 60 of each of its three materials in all (180), the Clock Tower 42 (126). Not run through tools/balance_sim.gd, which does not know landmarks: figures on paper.",
    "_clock": "The second landmark (the owner, 9 and 12 Dec): the town's clock, a smaller work than the castle (it can be built beside it: two landmarks may rise at once). Its stages' gifts wait for its own set (a town square's pieces, not drawn yet): a stage with none gives its harvest only.",
    "stages": [
     {"name": "LANDMARK_CLOCK_0", "harvest": [200, 4]},
-    {"name": "LANDMARK_CLOCK_1", "needs": 6, "seconds": 1800, "harvest": [500, 8], "unlocks": []},
-    {"name": "LANDMARK_CLOCK_2", "needs": 10, "seconds": 5400, "harvest": [500, 8], "unlocks": []},
-    {"name": "LANDMARK_CLOCK_3", "needs": 14, "seconds": 14400, "harvest": [1200, 15], "unlocks": []},
-    {"name": "LANDMARK_CLOCK_4", "needs": 18, "seconds": 28800, "harvest": [1200, 15], "unlocks": []},
-    {"name": "LANDMARK_CLOCK_5", "needs": 24, "seconds": 57600, "harvest": [2000, 25], "unlocks": []},
-    {"name": "LANDMARK_CLOCK_6", "needs": 30, "seconds": 86400, "harvest": [3500, 40], "unlocks": []}
+    {"name": "LANDMARK_CLOCK_1", "needs": 2, "seconds": 1800, "harvest": [500, 8], "unlocks": []},
+    {"name": "LANDMARK_CLOCK_2", "needs": 4, "seconds": 5400, "harvest": [500, 8], "unlocks": []},
+    {"name": "LANDMARK_CLOCK_3", "needs": 6, "seconds": 14400, "harvest": [1200, 15], "unlocks": []},
+    {"name": "LANDMARK_CLOCK_4", "needs": 8, "seconds": 28800, "harvest": [1200, 15], "unlocks": []},
+    {"name": "LANDMARK_CLOCK_5", "needs": 10, "seconds": 57600, "harvest": [2000, 25], "unlocks": []},
+    {"name": "LANDMARK_CLOCK_6", "needs": 12, "seconds": 86400, "harvest": [3500, 40], "unlocks": []}
    ]
   }
  }
