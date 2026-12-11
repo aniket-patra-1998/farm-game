@@ -30,6 +30,10 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   boxes, signs, doors and windows (three window builders: body, wing, tower). The other buildings' own numbers
   (plot share, level steps, towers) are not yet gone through one by one. The placed hay bale (0.6 tall) and lamp
   post (1.4 tall) are large in a 2x2 yard: the owner has seen them on the cow shed and kept the sizes.
+## Wear's grace ends at the player's midnight, 12 Dec
+- `WearSystem._grace_end` turned a local day number back into a time as UTC days: in India a farm's first-weeks
+  grace ended 5.5 hours late, and test 587 failed between local midnight and 05:30. It takes the clock's offset off.
+
 ## Review Minors for #122 and #124, 11 Dec (on #125)
 - Breeding cards: `HudBreeding._coat_material` makes one material a look and reads the stickers' body colours
   once; `CoatLook.rgb` is the one colour-to-numbers helper; `CoatLook.colour` warns on a colour the library
