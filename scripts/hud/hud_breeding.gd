@@ -58,7 +58,8 @@ var _drawer := {}               # "uid/stall" -> "father" or "mother": the paren
 var _greeted := {}              # "uid/stall/end" -> a young whose coming has opened the page once
 var _shown := {}                # home uid -> what its page last showed (a change fades over)
 var _pale_box: StyleBoxFlat     # the book's tile for a coat not found (one for all)
-var _coats := {}                # colour name -> Color (data/coats.json), read once
+var _bodies := {}               # kind -> the colour its sticker draws its body (each line's `sticker`), read once
+var _worn := {}                 # "kind coat mark" -> its card picture's coat material, made once
 
 
 func _init(owner: FarmHud) -> void:
@@ -930,23 +931,16 @@ func _photo(id: String, side: float, edge := false, face := "count_tile") -> Pan
 	var coat := str(look.get("coat", PLAIN_COAT)) if not look.is_empty() else PLAIN_COAT
 	var mark := str(look.get("mark", "")) if not look.is_empty() and str(look.get("pattern", "")) != BreedId.PLAIN else ""
 	var dot := _swatch(coat)
-	var drawn := _sticker_body(BreedId.kind_of(id))
-	if not look.is_empty() and drawn != "":
+	if not look.is_empty():
 		# (the sticker itself in the coat's colour: with only the badge, every card showed the same animal)
-		var worn := ShaderMaterial.new()
-		worn.shader = COAT_STICKER
-		worn.set_shader_parameter("body", _rgb(drawn))
-		worn.set_shader_parameter("coat", _rgb(str(_coats.get(coat, "#ffffff"))))
-		worn.set_shader_parameter("mark", _rgb(str(_coats.get(mark, "#ffffff"))))
-		worn.set_shader_parameter("marked", 1.0 if mark != "" else 0.0)
-		pic.material = worn
+		pic.material = _coat_material(BreedId.kind_of(id), coat, mark)
 	var r := side * BADGE
 	dot.custom_minimum_size = Vector2.ONE * r
 	dot.size = Vector2.ONE * r
 	dot.position = Vector2(side - r, side - r) - Vector2.ONE * side * 0.02
 	if mark != "":
 		var ring := (dot.get_theme_stylebox("panel") as StyleBoxFlat).duplicate() as StyleBoxFlat
-		ring.border_color = Color(str(_coats.get(mark, "#ffffff")))
+		ring.border_color = CoatLook.colour(mark)
 		ring.set_border_width_all(maxi(2, int(r * 0.22)))
 		dot.add_theme_stylebox_override("panel", ring)
 	dot.tooltip_text = coat_words(id)
@@ -965,19 +959,24 @@ static func _look(id: String) -> Dictionary:
 
 
 ## A colour as the three numbers its hex gives (the sticker's shader compares them with the picture's own).
-static func _rgb(hex: String) -> Vector3:
-	var c := Color(hex)
-	return Vector3(c.r, c.g, c.b)
-
-
-## The colour `kind`'s drawn picture paints its body (its line's `sticker` in data/breeding.json), "" if none is
-## given: what the coat's colour takes the place of.
-func _sticker_body(kind: String) -> String:
-	for line: String in Game.breeding.lines():
-		var given: Dictionary = Game.breeding.line(line).get("sticker", {})
-		if given.has(kind):
-			return str(given[kind])
-	return ""
+## The material that paints `kind`'s card picture in `coat` (with patches of `mark`, "" none), or null when its
+## sticker's body colour is not given (shaders/coat_sticker.gdshader). One a look, shared by every card showing it.
+func _coat_material(kind: String, coat: String, mark: String) -> ShaderMaterial:
+	if _bodies.is_empty():
+		for line: String in Game.breeding.lines():
+			_bodies.merge(Game.breeding.line(line).get("sticker", {}))
+	if not _bodies.has(kind):
+		return null
+	var key := "%s %s %s" % [kind, coat, mark]
+	if not _worn.has(key):
+		var worn := ShaderMaterial.new()
+		worn.shader = COAT_STICKER
+		worn.set_shader_parameter("body", CoatLook.rgb(Color(str(_bodies[kind]))))
+		worn.set_shader_parameter("coat", CoatLook.rgb(CoatLook.colour(coat)))
+		worn.set_shader_parameter("mark", CoatLook.rgb(CoatLook.colour(mark)) if mark != "" else Vector3.ONE)
+		worn.set_shader_parameter("marked", 1.0 if mark != "" else 0.0)
+		_worn[key] = worn
+	return _worn[key]
 
 
 ## A coat not found yet in the book: the animal's shape, faint, on the tile (light: there are hundreds).
@@ -1002,11 +1001,9 @@ func _pale(kind: String) -> Control:
 
 
 func _swatch(coat: String) -> Control:
-	if _coats.is_empty():
-		_coats = DataFile.read(CoatLook.DATA).get("colours", {})
 	var dot := Panel.new()
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(str(_coats.get(coat, "#ffffff")))
+	sb.bg_color = CoatLook.colour(coat)
 	sb.border_color = UiTheme.color("card_edge").darkened(0.25)
 	sb.set_border_width_all(2)
 	sb.set_corner_radius_all(int(SWATCH))

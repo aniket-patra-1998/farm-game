@@ -354,19 +354,26 @@ func test_790_a_bred_animal_s_card_shows_its_animal_before_its_photo() -> void:
 func test_801_a_breeding_card_wears_its_animals_own_coat() -> void:
 	# (a tester, 11 Dec: every parent card showed the same animal; and a plain horse, chestnut, was called "White")
 	var page := HudBreeding.new(null)
-	var coats: Dictionary = DataFile.read(CoatLook.DATA).get("colours", {})
+	var known := CoatLook.colours()
 	for name: String in Game.breeding.lines():
 		var l := Game.breeding.line(name)
 		var given: Dictionary = l.get("sticker", {})
 		for kind: String in [str(l["mother"]), str(l["father"]), str(l["young"])]:
 			_check(given.has(kind), "%s: the %s's sticker says what colour it draws its body" % [name, kind])
+			# (the colour the shader keys on is one its drawing really uses: a redrawn sticker must update it)
+			var svg := FileAccess.get_file_as_string(ItemIcons.DRAWN % kind).to_lower()
+			_check(svg.contains(str(given.get(kind, "?")).to_lower()),
+				"%s: the %s sticker's body colour %s is in its drawing" % [name, kind, given.get(kind, "")])
+		for coat: String in (l.get("colours", []) as Array):
+			_check(known.has(coat), "%s: its colour %s is in the coat library" % [name, coat])
 		for kind: String in (l.get("plain", {}) as Dictionary).keys():
 			var coat := str(l["plain"][kind]["coat"])
 			_eq(page.coat_words(kind), tr(BreedingSystem.COAT_WORD + coat.to_upper()),
 				"%s: a plain %s is called by its own coat, %s" % [name, kind, coat])
-			_eq(_worn(page, kind), _rgb(coats, coat), "%s: and its picture wears it" % kind)
+			_eq(_worn(page, kind), CoatLook.rgb(CoatLook.colour(coat)), "%s: and its picture wears it" % kind)
 	var grey := BreedId.make("horse", {"pattern": BreedId.PLAIN, "coat": "grey", "mark": "", "second": ""})
-	_eq(_worn(page, grey), _rgb(coats, "grey"), "a bred grey mare's picture is grey, not her kind's chestnut")
+	_eq(_worn(page, grey), CoatLook.rgb(CoatLook.colour("grey")),
+		"a bred grey mare's picture is grey, not her kind's chestnut")
 	_eq(page.coat_words(grey), tr(BreedingSystem.COAT_WORD + "GREY"), "and she is called grey")
 
 
@@ -381,7 +388,3 @@ func _worn(page: HudBreeding, id: String) -> Vector3:
 	tile.free()
 	return out
 
-
-func _rgb(coats: Dictionary, coat: String) -> Vector3:
-	var c := Color(str(coats.get(coat, "#ffffff")))
-	return Vector3(c.r, c.g, c.b)
