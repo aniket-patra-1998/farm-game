@@ -29,6 +29,19 @@
     {"name": "LANDMARK_CASTLE_5", "needs": 30, "seconds": 86400, "harvest": [3000, 30], "unlocks": ["royal_goat"]},
     {"name": "LANDMARK_CASTLE_6", "needs": 38, "seconds": 115200, "harvest": [5000, 50], "unlocks": ["lion_statue"]}
    ]
+  },
+  "clock_tower": {
+   "signature": "brass_gears",
+   "_clock": "The second landmark (the owner, 9 and 12 Dec): the town's clock, a smaller work than the castle (it can be built beside it: two landmarks may rise at once). Its stages' gifts wait for its own set (a town square's pieces, not drawn yet): a stage with none gives its harvest only.",
+   "stages": [
+    {"name": "LANDMARK_CLOCK_0", "harvest": [200, 4]},
+    {"name": "LANDMARK_CLOCK_1", "needs": 6, "seconds": 1800, "harvest": [500, 8], "unlocks": []},
+    {"name": "LANDMARK_CLOCK_2", "needs": 10, "seconds": 5400, "harvest": [500, 8], "unlocks": []},
+    {"name": "LANDMARK_CLOCK_3", "needs": 14, "seconds": 14400, "harvest": [1200, 15], "unlocks": []},
+    {"name": "LANDMARK_CLOCK_4", "needs": 18, "seconds": 28800, "harvest": [1200, 15], "unlocks": []},
+    {"name": "LANDMARK_CLOCK_5", "needs": 24, "seconds": 57600, "harvest": [2000, 25], "unlocks": []},
+    {"name": "LANDMARK_CLOCK_6", "needs": 30, "seconds": 86400, "harvest": [3500, 40], "unlocks": []}
+   ]
   }
  }
 }

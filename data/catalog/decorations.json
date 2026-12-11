@@ -915,7 +915,7 @@
           "landmark": true,
           "name": "Clock Tower",
           "unlock_level": 25,
-          "cost": 150000,
+          "cost": 30000,
           "shape": "lamp",
           "color": "#a8563c",
           "accent": "#e0b43c",

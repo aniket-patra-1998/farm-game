@@ -3,6 +3,7 @@ extends TestSuite
 ## its Limited shelf is laid out round them, and what their models are made of.
 
 const CASTLE := "stone_castle"
+const CLOCK := "clock_tower"
 
 
 func test_656_the_limited_shelf_opens_short_landmarks_then_a_card_a_kind() -> void:
@@ -268,3 +269,48 @@ func test_793_a_finished_castle_gives_its_star_a_title_and_a_royal_order() -> vo
 	_check(CrownStars.mark_of(half).is_empty(), "a castle still being built does not")
 	half.free()
 	_done(g)
+
+
+func test_803_the_clock_tower_is_the_second_landmark_built_beside_the_castle() -> void:
+	var g := _farm()
+	var castle := _castle(g)
+	var spot := g.free_spot_for(CLOCK)
+	_check(g.buy_and_place(CLOCK, spot.x, spot.y), "the clock tower's site is placed while a castle is building")
+	var o: Dictionary = g.objects[g.objects.size() - 1]
+	var uid := int(o["uid"])
+	_eq(g.landmarks.stage(o), 0, "a new clock tower is its site")
+	_eq(g.landmarks.top(CLOCK), g.landmarks.top(CASTLE), "it has as many stages as the castle")
+	var mats := g.landmarks.materials(CLOCK)
+	_check(mats.size() == 3 and mats[2] == "brass_gears" and mats.slice(0, 2) == g.landmarks.materials(CASTLE).slice(0, 2),
+		"the two shared materials and its own, Brass Gears")
+	_check(Game.catalog.get_def("brass_gears") != null and Game.catalog.get_def("royal_banners") != null,
+		"its material is in the catalog, as the castle's is")
+	for row: Dictionary in g.landmarks.stages(CLOCK):
+		_check(tr(str(row["name"])) != str(row["name"]), "stage %s has its name" % row["name"])
+	var tall := -1.0
+	for k in range(1, g.landmarks.top(CLOCK) + 1):
+		_check(g.landmarks.fill_with_gems(uid) and g.landmarks.build(uid), "stage %d filled and begun" % k)
+		_check(g.landmarks.finish_now(uid), "and finished with gems")
+		_eq(g.landmarks.stage(o), k, "stage %d stands" % k)
+	_check(g.landmarks.finished(o) and g.landmarks.stage(castle) == 0, "it is finished; the castle is still its site")
+	# Its look grows with it: no two stages alike, the last the tallest.
+	var seen := {}
+	for k in g.landmarks.top(CLOCK) + 1:
+		var model := DecorModel.build(Game.item_data(CLOCK), Game.footprint(CLOCK), {"id": CLOCK, "uid": 1, "stage": k})
+		var box := _box(model)
+		seen["%.2f|%d" % [box.end.y, _mesh_count(model)]] = true
+		_check(box.end.y >= tall, "stage %d stands no lower than the one before (%.2f)" % [k, box.end.y])
+		tall = box.end.y
+		model.free()
+	_eq(seen.size(), g.landmarks.top(CLOCK) + 1, "every stage looks its own")
+	var old := {"id": CLOCK, "uid": 4243, "row": 0, "col": 0, "t": 0}
+	_check(g.landmarks.finished(old), "a clock tower from before landmarks is a finished one")
+	_done(g)
+
+
+func _mesh_count(node: Node3D) -> int:
+	var n := 0
+	for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+		n += mi.mesh.get_faces().size()
+	return n
+

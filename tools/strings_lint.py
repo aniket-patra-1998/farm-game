@@ -168,7 +168,7 @@ DYNAMIC_PREFIXES = ["REGION_", "RARITY_", "COAT_", "PATTERN_", "BREED_LINE_", "B
                     "SUPPLY_FROM_",  # where a supply comes from: + NurtureSystem.SUPPLIES id
                     "GOAL_SAY_", "GOAL_PROJECT_", "GUIDE_LEARN_",  # a chain step's words and lesson, a project's name: goals.json
                     "PASS_THEME_",  # the Farm Pass's monthly themes: goals.json pass.themes
-                    "LANDMARK_CASTLE_", "LANDMARK_TITLE_"]  # a landmark's stages by name: data/landmarks.json
+                    "LANDMARK_CASTLE_", "LANDMARK_CLOCK_", "LANDMARK_TITLE_"]  # a landmark's stages by name: data/landmarks.json
 
 if __name__ == "__main__":
     sys.exit(main())

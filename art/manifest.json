@@ -3876,6 +3876,16 @@
    "subject": "a game icon of royal banners, a building material, simple, bold and readable at small size"
   },
   {
+   "id": "material_brass_gears",
+   "item": "brass_gears",
+   "class": "Material",
+   "stage": "icon",
+   "tiles": 1,
+   "fill": 0.5,
+   "refs": [],
+   "subject": "a game icon of brass gears, a building material, simple, bold and readable at small size"
+  },
+  {
    "id": "apple_tree_harvested",
    "item": "apple_tree",
    "class": "Tree",

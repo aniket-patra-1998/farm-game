@@ -5,6 +5,27 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Landmarks: the Clock Tower is the second, castle walls join, 12 Dec (branch landmarks; replaces PR 113)
+- This branch is `castle-complete` (PR 113) with main and the buildings' shared parts (PR 127) merged in, and
+  the trees, buildings and animals exported again.
+- **Clock Tower** (the owner's picks, 12 Dec): a landmark in data/landmarks.json with its own material, Brass
+  Gears (catalog, picture, model), seven stages (`LANDMARK_CLOCK_0`..`6`) drawn by `PrestigeModel._clock_tower`
+  from `stage`: footing and scaffold, base and door, the shaft, the clock's room and belfry, the faces, the roof
+  and spire, and a grander last stage (parapet, stone lantern, taller spire, gold edges, pennants). Its shaft is
+  real bricks (`RoyalDecor._masonry` with a tone and a course), its dressings sandstone, its roof slate: the
+  owner found the painted bricks flat, the white parts bad and the blue roof odd. Its site costs 30,000 coins
+  (it was a 150,000 decoration); one from before landmarks is a finished one. Test 803.
+- **Not done for the Clock Tower:** its stages give nothing yet (`unlocks` are empty): its own set, a town
+  square's pieces, has to be drawn and picked first. No title, royal-order equivalent or sale gates of its own.
+- **Castle walls join** (`castle_wall`, `castle_wall_tower`: shape `wall`, style `royal` / `royal_tower`, drawn by
+  `RoyalDecor.wall_piece` through `LinkModels`): a run is one wall, the round tower stands where it turns or ends
+  with the walls running into it. The Royal Topiary wears the farm's leaf clumps.
+- **Balance, unsolved:** the castle needs 390 materials and the Clock Tower 306, against 5 to 7 a day from the
+  free sources on paper: months each. `tools/balance_sim.gd` still does not know landmarks. The numbers are first
+  figures for the owner to set.
+- Still open from PR 113: the title is not shown to neighbours; the lion's licensed file in phone builds is
+  unconfirmed. The castle's stone, windows and moat wait for the shared palette and parts.
+
 ## The castle finished end to end; the animals' new look (10 Dec, branch castle-complete on animal-looks)
 - Royal decorations (owner's pick): catalog family `royal`, drawn by scripts/world3d/royal_decor.gd through DecorModel,
   stickers in tools/icon_art/royal.py. data/landmarks.json `sale` (stage each is sold from), `earned` (never sold).

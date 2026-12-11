@@ -8,7 +8,7 @@ Every item in the game, generated from `data/catalog/` by `tools/make_catalog.py
 | Category | Families | In game | Planned |
 |---|---|---|---|
 | Crops | 10 | 77 | 0 |
-| Materials | 2 | 16 | 0 |
+| Materials | 2 | 17 | 0 |
 | Trees | 32 | 204 | 0 |
 | Animals | 15 | 153 | 0 |
 | Buildings | 6 | 21 | 6 |
@@ -19,7 +19,7 @@ Every item in the game, generated from `data/catalog/` by `tools/make_catalog.py
 | blooms | 6 | 12 | 0 |
 | Ingredients | 3 | 22 | 0 |
 | Collectibles | 22 sets | 110 | 0 |
-| **All** | **118** | **770** | **43** |
+| **All** | **118** | **771** | **43** |
 
 ## Adding an item
 
@@ -453,6 +453,7 @@ Drop once you own something that uses them.
 | ✅ | Cut Stone | `cut_stone` |  |
 | ✅ | Oak Beams | `oak_beams` |  |
 | ✅ | Royal Banners | `royal_banners` |  |
+| ✅ | Brass Gears | `brass_gears` |  |
 
 ## Trees
 
@@ -1436,7 +1437,7 @@ Big showpieces to save coins for (owner, 27 Nov): no power, only pride. Their sh
 | | Item | id | Unlock | Cost | Size | Shape |
 |---|---|---|---|---|---|---|
 | ✅ | Hot Air Balloon | `hot_air_balloon` | 20 | 75,000 | 3x3 | gazebo |
-| ✅ | Clock Tower | `clock_tower` | 25 | 150,000 | 3x3 | lamp |
+| ✅ | Clock Tower | `clock_tower` | 25 | 30,000 | 3x3 | lamp |
 | ✅ | Stone Castle | `stone_castle` | 30 | 50,000 | 5x5 | cabin |
 
 ### Royal

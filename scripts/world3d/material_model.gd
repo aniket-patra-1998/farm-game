@@ -16,6 +16,7 @@ const GREEN := Color("#5c9a3e")
 const STONE := Color("#a9a39a")
 const HONEY := Color("#e8cf9c")    # the castle's stone
 const BANNER := Color("#c9443a")   # and its banners
+const BRASS := Color("#d2a13a")    # the clock tower's gears
 
 
 ## Part `id` as a baked model, or null for an id that isn't a part.
@@ -93,6 +94,20 @@ static func build(id: String) -> Node3D:
 				var band := ModelKit.cylinder(root, Vector3.ZERO, 0.079, 0.04, ModelKit.gold(), -1.0, 10)
 				band.position = c + Vector3(x, 0.08, 0)
 				band.rotation.z = PI / 2.0
+		"brass_gears":   # (three toothed wheels of brass, one lying on another, a small one meshed beside)
+			var brass := ModelKit.paint(BRASS, 0.7)
+			for gear: Array in [[Vector3(-0.1, 0, -0.02), 0.17, 10], [Vector3(0.14, 0, 0.1), 0.11, 8],
+					[Vector3(-0.04, 0.06, 0.04), 0.12, 8]]:
+				var at: Vector3 = c + gear[0]
+				var r: float = gear[1]
+				ModelKit.cylinder(root, at, r, 0.06, brass, -1.0, 14)
+				ModelKit.cylinder(root, at + Vector3(0, 0.06, 0), r * 0.3, 0.012, ModelKit.paint(BRASS.darkened(0.35), 0.5), -1.0,
+					8)
+				for t in int(gear[2]):
+					var a := TAU * t / float(gear[2])
+					var tooth := ModelKit.box(root, Vector3(-0.022, 0, -0.03), Vector3(0.022, 0.06, 0.03), brass)
+					tooth.position = at + Vector3(cos(a) * (r + 0.015), 0, sin(a) * (r + 0.015))
+					tooth.rotation.y = -a + PI / 2.0
 		"beeswax":
 			for k in 3:
 				ModelKit.box(root, c + Vector3(-0.16 + 0.12 * (k % 2), 0.08 * k, -0.12),

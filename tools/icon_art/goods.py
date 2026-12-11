@@ -437,10 +437,23 @@ def royal_banners(p):
            light=[rrect(180, 160, 196, 320, 6)])
 
 
+def brass_gears(p):
+    brass = "#d9a83c"
+    for cx, cy, r, teeth in ((210, 290, 120, 10), (370, 190, 78, 8)):
+        pts = []
+        for k in range(teeth):
+            for da, rr in ((-0.5, r * 0.78), (-0.3, r), (0.3, r), (0.5, r * 0.78)):
+                v = 2 * math.pi * (k + da / 2 + 0.5) / teeth
+                pts.append((cx + rr * math.cos(v), cy + rr * math.sin(v)))
+        p.part(poly(*pts), brass, dark=[ell(cx + r * 0.3, cy + r * 0.45, r * 0.9, r * 0.6)],
+               light=[ell(cx - r * 0.35, cy - r * 0.45, r * 0.4, r * 0.18, -30)])
+        p.part(circ(cx, cy, r * 0.3), shade(brass, 0.6), line=0.8)
+
+
 MATERIALS = {"bricks": bricks, "nails": nails, "boards": boards, "harnesses": harness, "horseshoes": horseshoe,
              "bottles": bottles, "smokers": smoker, "beeswax": beeswax, "vehicle_parts": gear, "flower_ties": spool,
              "garden_edging": edging, "trellises": trellis, "cut_stone": cut_stone, "oak_beams": oak_beams,
-             "royal_banners": royal_banners, "blankets": lambda p: cloth(p, "#d9483b")}
+             "royal_banners": royal_banners, "brass_gears": brass_gears, "blankets": lambda p: cloth(p, "#d9483b")}
 
 
 # ------------------------------------------------------------------ the young (what they grow into is a surprise)
