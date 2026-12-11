@@ -67,6 +67,8 @@ const CLOCK_STONE := Color("#c8b48c")     # the clock tower's dressings: warm sa
 const CLOCK_ROOF := Color("#4a4b50")      # ..its roof: dark slate (blue was odd over red brick)
 const CLOCK_BRICK := Vector2(0.2, 0.085)  # ..a brick of its shaft: long, and tall with its joint
 const CLOCK_BRICK_DEEP := 0.04            # ..and how thick the skin of bricks is
+const CLOCK_LANTERN := Vector2(0.34, 0.46)  # ..its lantern, finished: how wide (a radius) and how tall
+const CLOCK_SPIRE := 1.15                 # ..and the spire over it
 const HOARDING := Vector3(0.5, 0.12, 0.2)   # a wall's timber gallery: clear of each corner, out from the face, deep
 const PENNANT := Vector3(0.34, 0.2, 0.1)    # a new tower's pennant: its pole's height, the flag's length and drop
 static var stage := STAGE_NOW
@@ -631,9 +633,10 @@ static func _clock_tower(root: Node3D, c: Vector3, col: Color) -> void:
 		for k in 4:
 			var top := c + Vector3(0.56 if k % 2 == 0 else -0.56, 2.69, 0.56 if k < 2 else -0.56)
 			ModelKit.box(root, top + Vector3(-0.06, 0, -0.06), top + Vector3(0.06, 0.12, 0.06), trim)
-			ModelKit.cylinder(root, top + Vector3(0, 0.12, 0), 0.075, 0.26, slate, 0.0, 4).rotation.y = PI / 4.0
+			var spike := 0.42 if stage >= 6 else 0.26   # (finished, its pinnacles stand taller, tipped in gold)
+			ModelKit.cylinder(root, top + Vector3(0, 0.12, 0), 0.075, spike, slate, 0.0, 4).rotation.y = PI / 4.0
 			if stage >= 6:
-				ModelKit.ball(root, top + Vector3(0, 0.4, 0), 0.028, ModelKit.gold(GOLD))
+				ModelKit.ball(root, top + Vector3(0, 0.14 + spike, 0), 0.032, ModelKit.gold(GOLD))
 	for k in 4:   # the belfry: corner piers, open between, under a lintel
 		var corner := Vector3(0.45 if k % 2 == 0 else -0.45, 0, 0.45 if k < 2 else -0.45)
 		ModelKit.box(root, c + corner + Vector3(-0.08, 2.69, -0.08), c + corner + Vector3(0.08, 3.12, 0.08), brick)
@@ -652,19 +655,30 @@ static func _clock_tower(root: Node3D, c: Vector3, col: Color) -> void:
 			_scaffold(root, c + Vector3(0, 1.81, 0), room + 0.1, 0.9)
 		return
 	ModelKit.cylinder(root, c + Vector3(0, 3.18, 0), 0.82, 0.2, slate, 0.5, 4).rotation.y = PI / 4.0
-	ModelKit.cylinder(root, c + Vector3(0, 3.38, 0), 0.5, 1.02, slate, 0.0, 4).rotation.y = PI / 4.0
 	if stage <= 5:
+		ModelKit.cylinder(root, c + Vector3(0, 3.38, 0), 0.5, 1.02, slate, 0.0, 4).rotation.y = PI / 4.0
 		return
+	# Finished, it is a grander tower than the one that was building: a parapet round the foot of the clock's
+	# room, an eight-sided lantern of stone between the roof and a taller spire, gold at every edge and tip.
 	var gold := ModelKit.gold(GOLD)
-	# The finish: a gold edge under the roof, a pennant on each pinnacle, and the vane at its tip.
+	_battlements(root, c, 0.66, 1.81, 6, trim)
 	for side in 4:
 		_side_box(root, c, side, Vector2(-0.62, 0.62), Vector2(0.585, 0.62), Vector2(3.18, 3.215), gold)
-	for k in 4:
-		_flag(root, c + Vector3(0.56 if k % 2 == 0 else -0.56, 3.07, 0.56 if k < 2 else -0.56), 0.3, Vector2(0.16, 0.09))
-	ModelKit.cylinder(root, c + Vector3(0, 4.36, 0), 0.014, 0.2, gold, -1.0, 6)
-	ModelKit.ball(root, c + Vector3(0, 4.44, 0), 0.045, gold)
-	ModelKit.box(root, c + Vector3(-0.13, 4.53, -0.006), c + Vector3(0.13, 4.555, 0.006), gold)
-	ModelKit.box(root, c + Vector3(0.07, 4.51, -0.006), c + Vector3(0.13, 4.575, 0.006), gold)
+	for n in 4:
+		_flag(root, c + Vector3(0.56 if n % 2 == 0 else -0.56, 3.2, 0.56 if n < 2 else -0.56), 0.3, Vector2(0.16, 0.09))
+	var drum := CLOCK_LANTERN
+	ModelKit.cylinder(root, c + Vector3(0, 3.38, 0), drum.x, drum.y, stone, -1.0, 8)
+	_ring(root, c, 3.38 + drum.y * 0.22, drum.x * 0.93, 8, Vector3(0.1, drum.y * 0.56, 0.03),
+		ModelKit.paint(DOOR.darkened(0.5)))
+	ModelKit.cylinder(root, c + Vector3(0, 3.38 + drum.y, 0), drum.x + 0.07, 0.06, trim, -1.0, 8)
+	ModelKit.cylinder(root, c + Vector3(0, 3.44 + drum.y, 0), drum.x + 0.04, 0.03, gold, -1.0, 8)
+	var foot := 3.47 + drum.y
+	ModelKit.cylinder(root, c + Vector3(0, foot, 0), drum.x + 0.03, CLOCK_SPIRE, slate, 0.0, 8)
+	var tip := c + Vector3(0, foot + CLOCK_SPIRE - 0.04, 0)
+	ModelKit.cylinder(root, tip, 0.014, 0.22, gold, -1.0, 6)
+	ModelKit.ball(root, tip + Vector3(0, 0.09, 0), 0.05, gold)
+	ModelKit.box(root, tip + Vector3(-0.13, 0.17, -0.006), tip + Vector3(0.13, 0.195, 0.006), gold)
+	ModelKit.box(root, tip + Vector3(0.07, 0.15, -0.006), tip + Vector3(0.13, 0.215, 0.006), gold)
 
 
 ## One clock face on a side, its middle `at` (x along, y up, z the wall's face): a deep blue panel framed and
