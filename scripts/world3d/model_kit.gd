@@ -30,6 +30,8 @@ const LIVE_SHINE := "kit_shine"
 const LIVE_FIRE_GLOW := "kit_fire_glow"
 const LIVE_FRAME := "kit_frame"
 const LIVE_YARD := "kit_yard"
+const LIVE_TUFTS := "kit_tufts"     # (Tufts: a thing's grass)
+const LIVE_BLOOM := "kit_bloom:"    # ..and a painted flower's card, by its picture (PaintedBloom.card_material)
 const SHADE_STRENGTH := 0.5   # how dark the soft shade round a building's foot is at its middle
 const RAKE_COLOUR := Color("#f3eee2")   # barge boards up a roof's sloped ends
 const RAKE_WIDTH := 0.05
@@ -74,6 +76,8 @@ const GLOW_LIFT := 0.02      # a pool of light lies this far above the ground
 const FACET_SEGMENTS := 8     # a faceted ball: around
 const FACET_RINGS := 4        # and up
 const MIN_DETAIL := 0.35
+const SOFT_LEAST := 0.03       # while `soften` is on, a box this thick or more has its edges cut..
+const SOFT_MOST := 0.02        # ..by `soften` of its thinnest side, at most this
 const BALL_SEGMENTS := 8
 const BALL_RINGS := 5
 const SMOOTH_SEGMENTS := 12   # the balls that make up an animal's body and head: round, not faceted
@@ -107,6 +111,11 @@ static var _facet_mesh: ArrayMesh
 static var _facet_low: ArrayMesh   # the same ball with fewer facets, for crowds
 ## How much detail the parts built now get, 1 full .. MIN_DETAIL: orchards and gardens build dozens of the
 ## same model, so BuildingFill lowers it while it builds them (fewer sides, rings, clumps and petals).
+## While a decoration is built (DecorModel.build, LinkModels.node), its colours are held off white
+## (DecorPaint.held: the sun lifts a light colour to white on screen) and its boxes have their edges cut `soften` of
+## their thinnest side, so a decoration reads as made and painted, not pale and modelled (owner, 12 Dec).
+static var held := false
+static var soften := 0.0
 static var detail := 1.0
 ## Set while an animal is built: its balls are round (SMOOTH_*), not the coarse ones trees and rocks use.
 static var round_balls := false
@@ -125,6 +134,8 @@ static var lods := true
 
 ## A plain coloured material (matte unless `shine`), darkening where it meets the ground (paint3d).
 static func paint(col: Color, shine := 0.0, sway := 0.0) -> ShaderMaterial:
+	if held:
+		col = DecorPaint.held(col)
 	var key := "paint:%s:%.2f:%.3f" % [col.to_html(), shine, sway]
 	if not _materials.has(key):
 		var m := ShaderMaterial.new()
@@ -143,6 +154,8 @@ static func paint(col: Color, shine := 0.0, sway := 0.0) -> ShaderMaterial:
 ## A machine's paint (vehicles): even and matte, with little of the sun-side edge light and the brushy patches
 ## that suit a painted wall or a coat, which on a curved panel read as a white glaze (owner, 12 Dec).
 static func machine(col: Color) -> ShaderMaterial:
+	if held:
+		col = DecorPaint.held(col)
 	var key := "machine:%s" % col.to_html()
 	if not _materials.has(key):
 		var m := (paint(col) as ShaderMaterial).duplicate() as ShaderMaterial
@@ -354,6 +367,8 @@ static func sway_all(root: Node, amount: float, solid := true) -> void:
 ## shingles, metal or planks (a barn's upright boards). `scale` is the pattern's size (1 a building's; under 1
 ## finer courses, for something so big that a building's stones would make a toy of it).
 static func surface(col: Color, style: String, ao := 0.45, scale := 1.0) -> ShaderMaterial:
+	if held:
+		col = DecorPaint.held(col)
 	var key := "surface:%s:%s:%.2f:%.2f" % [col.to_html(), style, ao, scale]
 	if not _materials.has(key):
 		var m := ShaderMaterial.new()
@@ -592,6 +607,9 @@ static func box(parent: Node3D, lo: Vector3, hi: Vector3, mat: Material, shadow 
 	var size := (hi - lo).abs()
 	if size.x <= 0.0001 or size.y <= 0.0001 or size.z <= 0.0001:
 		return null
+	var thinnest := minf(size.x, minf(size.y, size.z))
+	if soften > 0.0 and thinnest >= SOFT_LEAST:
+		return soft_box(parent, lo, hi, mat, minf(thinnest * soften, SOFT_MOST), shadow)
 	var mi := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
 	mesh.size = size
@@ -1231,7 +1249,21 @@ static func _live(m: Material) -> Material:
 			return frame_material()
 		LIVE_YARD:
 			return yard_material()
+		LIVE_TUFTS:
+			return Tufts.grass_material()
+	if m.resource_name.begins_with(LIVE_BLOOM):
+		return PaintedBloom.material_named(m.resource_name)
 	return m
+
+
+## What `m` is saved as in a kept model (ModelStore): a painted flower's card by its name alone (its picture is
+## painted when shown, not carried in the file), anything else as it is.
+static func saved_as(m: Material) -> Material:
+	if m == null or not m.resource_name.begins_with(LIVE_BLOOM):
+		return m
+	var stub := ShaderMaterial.new()
+	stub.resource_name = m.resource_name
+	return stub
 
 
 ## Merges every mesh under `root` into as few as possible: one MeshInstance3D for the parts that cast

@@ -618,6 +618,7 @@
         },
         {
           "id": "gazebo",
+          "light": {"pools": [[0, 0, 1.2]]},
           "name": "Gazebo",
           "unlock_level": 15,
           "cost": 25000,

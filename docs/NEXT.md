@@ -1,6 +1,23 @@
 # Where work stands (handoff between sessions)
 
-Newest first. Do not read this file whole: `grep -n "^## Progress prices to match the quicker income, 12 Dec (branch market-prices)
+Newest first. Do not read this file whole: `grep -n "^## " docs/NEXT.md`, then read the section for the area you
+touch. Ending a session, add a section at the top, ten lines at most: what exists now and where, the test
+numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
+the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
+
+## Decorations: held colours, the lawn's grass, painted flowers, a running fountain, 13 Dec (branch decor-rebuild)
+- Owner: decorations looked pale and smooth, with blob grass and still water. Every decoration is built with
+  ModelKit.held (DecorPaint.held: whites to cream, light colours and greys capped, since a merged part's colour
+  renders lighter than painted) and `soften` (box edges cut; not run pieces, not the stone arch: DecorModel.SHARP).
+- Mailbox, farm stand, gazebo (lantern: a light pool) and sundial rebuilt from the new kit tools.
+- Grass on decorations is the lawn's tufts (Tufts.grass: grass_tuft3d `feet_in_mesh`); Dressing has no tufts now
+  (the ground's edge tufts are there) and its flowers are as they were. Flowers in beds, pots, the urn, the bunch
+  and the arbor are PaintedBloom.in_model (kept models save the card's material by name: ModelKit.saved_as/live).
+- Fountain: DecorMotion.falls (a sheet over the bowl's lip) and .landing (rings): shaders/falls3d.
+- The contact sheet lights as the farm does (Farm3D.SUN_FULL, TONEMAP_WHITE). Not done: statues, stone pillar
+  and wall still pale; the mailbox may be big; not seen on a phone or in motion.
+
+## Progress prices to match the quicker income, 12 Dec (branch market-prices)
 - The owner's pick 1 for the Market target (something worth 1 to 3 visits of income on 70% of days; it missed at
   63-67% after the shorter timers doubled income per visit): every building, home, animal, tree and vehicle that
   unlocks at level 5 or later costs 1.6 times FarmVille's price, and so does land from level 5 (building sizes

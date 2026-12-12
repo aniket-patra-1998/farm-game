@@ -839,23 +839,7 @@ func _lay_flowers() -> void:
 static func _flower_mesh() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var stalk := Color("#4c7d2a")
-	var h := 0.16
-	st.set_normal(Vector3.UP)
-	for v: Vector3 in [Vector3(-0.008, 0, 0), Vector3(0.008, 0, 0), Vector3(0, h, 0)]:
-		st.set_color(stalk)
-		st.add_vertex(v)
-	for side: float in [-1.0, 1.0]:
-		for v: Vector3 in [Vector3(0, 0.03, 0), Vector3(0.045 * side, 0.07, 0.01), Vector3(0, 0.07, 0)]:
-			st.set_color(stalk.lightened(0.15))
-			st.add_vertex(v)
-	for k in 4:
-		var a := TAU * k / 4.0
-		var out := Vector3(cos(a), 0, sin(a)) * 0.035
-		var side := Vector3(-sin(a), 0, cos(a)) * 0.016
-		st.set_color(Color(1, 1, 1, 0))
-		for v: Vector3 in [Vector3(0, h, 0) - side, Vector3(0, h, 0) + side, Vector3(0, h + 0.012, 0) + out]:
-			st.add_vertex(v)
+	Tufts.flower_into(st, Vector3.ZERO, Color(1, 1, 1, 0))   # (the one wildflower: decorations' too)
 	return st.commit()
 
 

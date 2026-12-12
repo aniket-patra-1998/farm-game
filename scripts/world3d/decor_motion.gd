@@ -2,7 +2,7 @@ class_name DecorMotion
 extends RefCounted
 ## Things on the farm that move by themselves (a fountain's water, a fire's flames and embers), built so the
 ## GPU moves them: each is one mesh whose vertex shader animates it from the time, so motion costs no script,
-## no extra nodes per drop and one draw per effect (shaders/spray3d, flame3d, water3d). Moving parts are kept
+## no extra nodes per drop and one draw per effect (shaders/spray3d, flame3d, water3d, falls3d). Moving parts are kept
 ## out of the bake (ModelKit.KEEP) and cast no shadow.
 ##
 ## Effects are described by data (`spray` takes the shader's settings), so decorations and buildings share
@@ -31,6 +31,8 @@ const SPRAY_SHADER := "res://shaders/spray3d.gdshader"
 const FLAME_SHADER := "res://shaders/flame3d.gdshader"
 const WATER_SHADER := "res://shaders/water3d.gdshader"
 const ORBIT_SHADER := "res://shaders/orbit3d.gdshader"
+const FALLS_SHADER := "res://shaders/falls3d.gdshader"
+const FALL_SIDES := 24   # how round a falling sheet and its rings are
 
 ## A bird circling its house, fluttering. A duck paddling round a pond. A bucket bobbing in a well. A
 ## weathervane swinging with the wind.
@@ -138,6 +140,58 @@ static func spray(parent: Node3D, at: Vector3, settings: Dictionary) -> MeshInst
 	var bottom := minf(rise * life - 0.5 * g * life * life, 0.0)
 	mi.custom_aabb = AABB(Vector3(-span, bottom - 0.05, -span), Vector3(span * 2.0, top - bottom + 0.1, span * 2.0))
 	mi.position = at
+	mi.set_meta(ModelKit.KEEP, true)
+	parent.add_child(mi)
+	return mi
+
+
+## Water running over a rim in a sheet down into the water below (a fountain's bowl into its basin): a band round
+## `c` following `profile` (radius, height pairs from the lip down to where it lands), moved by its shader.
+static func falls(parent: Node3D, c: Vector3, profile: Array) -> MeshInstance3D:
+	var lengths := [0.0]
+	for k in range(1, profile.size()):
+		lengths.append(float(lengths[k - 1]) + (profile[k] as Vector2).distance_to(profile[k - 1]))
+	var total := maxf(float(lengths[-1]), 0.001)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in FALL_SIDES:
+		for k in profile.size() - 1:
+			var quad := []
+			for corner: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)]:
+				var a := TAU * float(i + corner.x) / FALL_SIDES
+				var pr: Vector2 = profile[k + corner.y]
+				quad.append([Vector3(cos(a) * pr.x, pr.y, sin(a) * pr.x),
+					Vector2(float(i + corner.x) / FALL_SIDES, float(lengths[k + corner.y]) / total)])
+			for j: int in [0, 1, 2, 0, 2, 3]:
+				st.set_normal((quad[j][0] as Vector3) * Vector3(1, 0, 1))
+				st.set_uv(quad[j][1])
+				st.add_vertex(quad[j][0])
+	return _water_part(parent, c, st.commit(), _material(FALLS_SHADER, {}))
+
+
+## The rings a falling sheet sends out over the water it lands in: a flat ring round `c` from `inner` to `outer`.
+static func landing(parent: Node3D, c: Vector3, inner: float, outer: float) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in FALL_SIDES:
+		var quad := []
+		for corner: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)]:
+			var a := TAU * float(i + corner.x) / FALL_SIDES
+			var r := inner if corner.y == 0 else outer
+			quad.append([Vector3(cos(a) * r, 0.0, sin(a) * r), Vector2(float(i + corner.x) / FALL_SIDES, corner.y)])
+		for j: int in [0, 2, 1, 0, 3, 2]:
+			st.set_normal(Vector3.UP)
+			st.set_uv(quad[j][1])
+			st.add_vertex(quad[j][0])
+	return _water_part(parent, c, st.commit(), _material(FALLS_SHADER, {"rings": true}))
+
+
+static func _water_part(parent: Node3D, c: Vector3, mesh: ArrayMesh, mat: Material) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = c
 	mi.set_meta(ModelKit.KEEP, true)
 	parent.add_child(mi)
 	return mi

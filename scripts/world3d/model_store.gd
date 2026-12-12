@@ -100,12 +100,26 @@ static func _own_dir() -> String:
 
 static func _keep(node: Node3D, path: String) -> void:
 	_own_all(node, node)
+	var swapped := []   # [part, its material]: a painted flower's card saved by name (ModelKit.saved_as), then put back
+	_save_names(node, swapped)
 	var scene := PackedScene.new()
-	if scene.pack(node) != OK:
+	var packed := scene.pack(node)
+	for pair: Array in swapped:
+		(pair[0] as MeshInstance3D).material_override = pair[1]
+	if packed != OK:
 		return
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	if ResourceSaver.save(scene, path, ResourceSaver.FLAG_COMPRESS) == OK:
 		saved += 1
+
+
+static func _save_names(node: Node, swapped: Array) -> void:
+	var mi := node as MeshInstance3D
+	if mi != null and ModelKit.saved_as(mi.material_override) != mi.material_override:
+		swapped.append([mi, mi.material_override])
+		mi.material_override = ModelKit.saved_as(mi.material_override)
+	for c in node.get_children():
+		_save_names(c, swapped)
 
 
 static func _own_all(node: Node, owner: Node) -> void:

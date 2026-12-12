@@ -25,7 +25,7 @@ const IDS := ["farmhouse", "log_cabin", "dirt_path", "brick_path", "stone_path",
 	"horse_statue",
 	"hot_air_balloon", "clock_tower", "stone_castle"]   # (the last three: PrestigeModel)
 const STATUE_SHADER := "res://shaders/statue3d.gdshader"
-const STATUE_STONE := [Color("#4e5154"), Color("#8f9295")]   # a stone statue from its shade to its light
+const STATUE_STONE := [Color("#46494c"), Color("#7c7f82")]   # a stone statue from its shade to its light
 const STATUE_LONG := 0.8     # the animal's length as it stands, in tiles (a tall one: its height by STATUE_TALL)
 const STATUE_TALL := 1.15     # ..so a horse is not a giant beside a pig
 const PLINTH_ROOM := 0.045     # the plinth reaches this far past the animal, each way
@@ -56,7 +56,31 @@ const RANCH_SPAN := 0.46    # a ranch arch's posts stand at its tile's edges, wh
 
 
 const HOUSE_AT := 0.5       # how high a birdhouse's landing board stands on its post, in tiles
+const HOMES := ["farmhouse", "log_cabin"]
+const SHARP := ["stone_arch"]   # built of many stones: cut edges would cost more triangles than they show
+const SOFTEN := 0.22   # a decoration's boxes have this much of their thinnest side cut from each edge
 const BATH_STONE := Color("#bdb6a6")   # the warm stone a birdbath is turned from (mixed with its own colour)
+const SANDSTONE := Color("#8f8167")   # a sundial's warm carved stone (mixed with its own colour)
+const BRONZE := Color("#8a6a34")      # aged bronze: a sundial's plate and gnomon, a finial, a mailbox's handle
+const PATINA := Color("#5e8a72")      # the green on old bronze's edge
+const FLAG_RED := Color("#c8352b")
+const CHALKBOARD := Color("#34453a")
+## A fountain's sheet of water, from its upper bowl's lip down to the basin's water (radius, height pairs).
+const FOUNTAIN_FALL := [Vector2(0.27, 0.666), Vector2(0.305, 0.66), Vector2(0.325, 0.63), Vector2(0.335, 0.55),
+	Vector2(0.345, 0.42), Vector2(0.355, 0.3), Vector2(0.365, 0.19)]
+const BED_BLOOM := 0.5    # a painted flower in a flower bed, of one on its own tile (PaintedBloom.in_model)..
+const POT_BLOOM := 0.38   # ..in a pot or urn..
+const BUNCH_BLOOM := 0.42 # ..in a bunch..
+const ARBOR_BLOOM := 0.26 # ..and climbing an arbor
+const ARBOR_CLUMP := 0.13 # a clump of an arbor's climbing leaves, across
+const BED_TUFT := 0.6     # the lawn's grass (Tufts) between a bed's flowers, of a lawn tuft..
+const FOOT_TUFT := 0.85   # ..round a decoration's foot..
+const SPROUT_TUFT := 0.4  # ..and coming up in a barrow's soil
+const BANK_TUFTS := 16    # tufts round a pond's or fountain's bank
+const GAZEBO_ROOF := Color("#3f6a6c")   # a deep teal: the old sky-blue read pale in the sun
+## A gazebo's turned baluster: radius, height pairs from its foot.
+const BALUSTER := [Vector2(0.0, 0.0), Vector2(0.016, 0.0), Vector2(0.016, 0.02), Vector2(0.01, 0.05),
+	Vector2(0.018, 0.13), Vector2(0.01, 0.22), Vector2(0.015, 0.25), Vector2(0.015, 0.28), Vector2(0.0, 0.28)]
 const BATH_SIDES := 20      # sides of a birdbath's turned stone
 const WATER_LIFT := 0.012   # water stands this far above the rim it fills, never level with it (flicker)
 ## Decorations that bend in the wind, and how much (paint3d sway, by height above their foot): only soft, loose
@@ -74,9 +98,20 @@ static func model_id(it: Dictionary) -> String:
 
 
 static func build(it: Dictionary, fp: Vector2i, o: Dictionary) -> Node3D:
+	if model_id(it) in HOMES:
+		return _build(it, fp, o)   # (a home is a building, painted as the buildings are)
+	ModelKit.held = true
+	ModelKit.soften = 0.0 if model_id(it) in SHARP else SOFTEN
+	var made := _build(it, fp, o)
+	ModelKit.held = false
+	ModelKit.soften = 0.0
+	return made
+
+
+static func _build(it: Dictionary, fp: Vector2i, o: Dictionary) -> Node3D:
 	var id := model_id(it)
 	var own_colour := it.has("like")   # (a colour of another: painted in its catalog colour where the first is not)
-	if id in ["farmhouse", "log_cabin"]:
+	if id in HOMES:
 		# The farmhouse grows with the farmer (its stage is in its look: Objects3D.shows_of); a picture of it, and
 		# the cabin, are the first.
 		var shows := str(o.get("crop", ""))
@@ -183,8 +218,8 @@ static func build(it: Dictionary, fp: Vector2i, o: Dictionary) -> Node3D:
 		"water_well":
 			_well(root, c, col, id)
 		"flower_bed":
-			# A raised bed edged with boards, its soil mounded, leafy plants with flowers of several heights and
-			# kinds standing in rows (taller at the back), and a few fallen petals.
+			# A raised bed edged with boards, its soil mounded, and painted flowers of several kinds in rows (the
+			# plots' own) with the lawn's grass between them.
 			ModelKit.box(root, c + Vector3(-0.4, 0, -0.4), c + Vector3(0.4, 0.07, 0.4),
 				ModelKit.surface(DARK_WOOD, "boards", 0.2))
 			ModelKit.ball(root, c + Vector3(0, 0.065, 0), 1.0, ModelKit.paint(Color("#5e4128")), Vector3(0.37, 0.035, 0.37))
@@ -192,25 +227,14 @@ static func build(it: Dictionary, fp: Vector2i, o: Dictionary) -> Node3D:
 			var petals := [col, Color("#ffd23f"), Color("#ffffff"), Color("#b388ff"), Color("#ff7a59")]
 			if own_colour:   # (a bed of one colour: its shades, with white among them)
 				petals = [col, col.lightened(0.3), Color("#ffffff"), col.darkened(0.12), col.lightened(0.15)]
-			for k in 16:
-				var row := k / 4
-				var p := c + Vector3(-0.27 + 0.18 * (k % 4) + rng.randf_range(-0.04, 0.04), 0.08,
-					-0.27 + 0.18 * row + rng.randf_range(-0.04, 0.04))
-				var h := 0.2 - 0.03 * row + rng.randf_range(-0.02, 0.02)   # the back rows (low z) taller
-				for leaf in 3:
-					var ang := TAU * leaf / 3.0 + rng.randf()
-					ModelKit.ball(root, p + Vector3(cos(ang) * 0.03, 0.02, sin(ang) * 0.03), 0.03,
-						ModelKit.paint(Color("#4f8a2f").lightened(rng.randf() * 0.15)), Vector3(1.2, 0.45, 0.7))
-				ModelKit.cylinder(root, p, 0.006, h, ModelKit.paint(Color("#4f8a2f")), -1.0, 4)
-				var bloom: Color = petals[(k * 3 + row) % petals.size()]
-				for j in 5:
-					var b := TAU * j / 5.0
-					ModelKit.ball(root, p + Vector3(cos(b) * 0.03, h, sin(b) * 0.03), 0.033, ModelKit.paint(bloom),
-						Vector3(1.0, 0.5, 1.0))
-				ModelKit.ball(root, p + Vector3(0, h + 0.008, 0), 0.016, ModelKit.paint(Color("#f2c230")))
-			for k in 5:
-				ModelKit.ball(root, c + Vector3(rng.randf_range(-0.3, 0.3), 0.09, rng.randf_range(-0.3, 0.3)), 0.012,
-					ModelKit.paint(petals[k % petals.size()]), Vector3(1.2, 0.3, 1.0))
+			var feet := []
+			for k in 9:   # the plots' own painted flowers (PaintedBloom) in rows, the back row's a little taller
+				var row := k / 3
+				var p := c + Vector3(-0.24 + 0.24 * (k % 3) + rng.randf_range(-0.03, 0.03), 0.085,
+					-0.24 + 0.24 * row + rng.randf_range(-0.03, 0.03))
+				PaintedBloom.in_model(root, p, petals[(k * 2 + row) % petals.size()], BED_BLOOM - 0.05 * row, row == 0)
+				feet.append(p + Vector3(rng.randf_range(-0.1, 0.1), 0, rng.randf_range(-0.1, 0.1)))
+			Tufts.grass(root, feet, BED_TUFT)
 		"pink_flamingo":
 			_flamingo(root, c, col)
 		"bench":
@@ -234,7 +258,7 @@ static func build(it: Dictionary, fp: Vector2i, o: Dictionary) -> Node3D:
 		"wooden_bridge":
 			_bridge(root, c, col, int(o.get("uid", 0)))
 		"gazebo":
-			_gazebo(root, c, col, Color("#4f7f8a"))
+			_gazebo(root, c, col, GAZEBO_ROOF)
 		"farm_arch", "hedge_arch", "stone_arch":
 			_arch(root, c, id, col, Color.html(str(it.get("accent", "#c0392b"))))
 		"chicken_statue", "sheep_statue", "pig_statue", "cow_statue", "horse_statue":
@@ -493,16 +517,14 @@ static func _urn(root: Node3D, c: Vector3, col: Color, bloom: Color, id: String)
 		var r := lerpf(POT_LEAF_RING.x, POT_LEAF_RING.y, (k % 3) / 2.0)
 		LeafClumps.add(leaves, c + Vector3(cos(a) * r, 0.46, sin(a) * r), Vector3(cos(a) * 0.5, 0.85, sin(a) * 0.5),
 			SMALL_CLUMP, 0.5 + 0.5 * (1.0 - r / POT_LEAF_RING.y), LinkModels.HEDGE_LEAF, rng)
-		var at := c + Vector3(cos(a) * r * 1.1, 0.5 + rng.randf() * 0.05, sin(a) * r * 1.1)
-		ModelKit.ball(root, at, 0.04, ModelKit.paint(bloom if k % 3 else BLOOMS[k % BLOOMS.size()]), Vector3(1.0, 0.6, 1.0))
-		ModelKit.ball(root, at + Vector3(0, 0.014, 0), 0.016, ModelKit.paint(Color("#f2c230")))
 	LeafClumps.end(root, leaves)
+	for k in 3:   # painted flowers over the leaves (the plots' own: PaintedBloom)
+		var a := TAU * k / 3.0 + rng.randf() * 0.5
+		PaintedBloom.in_model(root, c + Vector3(cos(a) * 0.06, 0.44, sin(a) * 0.06), bloom if k else BLOOMS[0], POT_BLOOM)
 	for k in 3:   # trailing over the rim
 		var a := TAU * k / 3.0 + 0.6
 		rod(root, c + Vector3(cos(a) * 0.17, 0.45, sin(a) * 0.17), c + Vector3(cos(a) * 0.22, 0.3, sin(a) * 0.22), 0.012,
 				ModelKit.paint(LEAF), 0.005, 4)
-		ModelKit.ball(root, c + Vector3(cos(a) * 0.215, 0.33, sin(a) * 0.215), 0.026, ModelKit.paint(bloom), Vector3(1.0,
-				0.7, 1.0))
 
 
 ## A stone gate pillar: a footing, a shaft of coursed stone, a cap and a ball on top, ivy at its foot.
@@ -742,68 +764,79 @@ static func _lamp_post(root: Node3D, c: Vector3, col: Color, light: Color) -> vo
 	ModelKit.ball(root, c + Vector3(0, 0.905, 0), 0.014, iron)
 
 
-## A garden sundial: a square plinth, a turned stone pedestal, and a round dial with its hours marked and a
-## brass gnomon standing on it.
+## A garden sundial in warm sandstone: two stepped slabs, a turned pedestal, a dial with a lip, an aged bronze
+## plate with a patina ring, dark hour marks and a curved gnomon, the lawn's grass round its foot.
 static func _sundial(root: Node3D, c: Vector3, col: Color) -> void:
-	var tone := col.lerp(BATH_STONE, 0.6)
-	var stone := ModelKit.surface(tone, "stone", 0.3)
-	var brass := ModelKit.paint(Color("#b8862f"), 0.7)
-	ModelKit.box(root, c + Vector3(-0.14, 0, -0.14), c + Vector3(0.14, 0.04, 0.14), stone)
-	lathe(root, c, [Vector2(0.0, 0.04), Vector2(0.1, 0.04), Vector2(0.1, 0.06), Vector2(0.065, 0.09), Vector2(0.055, 0.14),
-		Vector2(0.075, 0.2), Vector2(0.06, 0.26), Vector2(0.07, 0.29), Vector2(0.15, 0.31), Vector2(0.16, 0.325),
-		Vector2(0.16, 0.345), Vector2(0.0, 0.345)], 16, ModelKit.paint(tone.lightened(0.04)))
-	ModelKit.cylinder(root, c + Vector3(0, 0.345, 0), 0.14, 0.006, ModelKit.paint(tone.lightened(0.14)), -1.0, 20)
-	ModelKit.cylinder(root, c + Vector3(0, 0.351, 0), 0.05, 0.004, brass, -1.0, 14)
+	var tone := col.lerp(SANDSTONE, 0.9)
+	var carved := ModelKit.machine(tone)
+	var bronze := ModelKit.machine(BRONZE)
+	ModelKit.soft_box(root, c + Vector3(-0.2, 0, -0.2), c + Vector3(0.2, 0.05, 0.2),
+		ModelKit.surface(tone.darkened(0.2), "stone", 0.3, 0.6), 0.016)
+	ModelKit.soft_box(root, c + Vector3(-0.145, 0.05, -0.145), c + Vector3(0.145, 0.09, 0.145),
+		ModelKit.surface(tone.darkened(0.08), "stone", 0.0, 0.6), 0.014)
+	var stem := lathe(root, Vector3.ZERO, [Vector2(0.0, 0.09), Vector2(0.1, 0.09), Vector2(0.1, 0.115),
+		Vector2(0.078, 0.14), Vector2(0.06, 0.2), Vector2(0.056, 0.27), Vector2(0.072, 0.32), Vector2(0.078, 0.345),
+		Vector2(0.17, 0.39), Vector2(0.185, 0.405), Vector2(0.185, 0.43), Vector2(0.0, 0.43)], 12, carved)
+	stem.position = c
+	ModelKit.cylinder(root, c + Vector3(0, 0.43, 0), 0.15, 0.004, ModelKit.machine(PATINA), -1.0, 20)
+	ModelKit.cylinder(root, c + Vector3(0, 0.434, 0), 0.135, 0.005, bronze, -1.0, 20)
 	for k in 12:   # the hours
 		var ang := TAU * k / 12.0
-		var mark := ModelKit.box(root, Vector3(-0.004, 0, -0.016), Vector3(0.004, 0.004, 0.016),
-			ModelKit.paint(Color("#4a4238")), false)
-		mark.position = c + Vector3(cos(ang) * 0.112, 0.353, sin(ang) * 0.112)
+		var mark := ModelKit.box(root, Vector3(-0.005, 0, -0.018), Vector3(0.005, 0.003, 0.018),
+			ModelKit.machine(Color("#3d3226")), false)
+		mark.position = c + Vector3(cos(ang) * 0.11, 0.439, sin(ang) * 0.11)
 		mark.rotation.y = -ang + PI / 2.0
-	# The gnomon: a thin brass wedge, low at one end and standing at the other.
-	var low := c + Vector3(0.09, 0.351, 0)
-	var foot := c + Vector3(-0.09, 0.351, 0)
-	var tip := c + Vector3(-0.09, 0.44, 0)
-	var thick := Vector3(0, 0, 0.004)
-	ModelKit.faces(root, [[foot + thick, low + thick, tip + thick], [foot - thick, low - thick, tip - thick],
-		[tip + thick, low + thick, low - thick, tip - thick], [foot + thick, tip + thick, tip - thick, foot - thick]],
-		c + Vector3(-0.03, 0.38, 0), brass)
-	for k in 5:   # moss at the foot
-		var ang := k * 1.3 + 0.4
-		ModelKit.ball(root, c + Vector3(cos(ang) * 0.13, 0.03, sin(ang) * 0.13), 0.03,
-			ModelKit.paint(Color("#5f8a3a").darkened(0.1 * (k % 3))), Vector3(1.4, 0.6, 1.0))
+	# The gnomon: a bronze blade, low at one end and rising in a curve to the other.
+	var blade := [Vector2(-0.1, 0), Vector2(0.1, 0)]
+	blade.append_array(ModelKit.curve(Vector2(0.1, 0), Vector2(0.02, 0.02), Vector2(-0.07, 0.06), Vector2(-0.1, 0.12), 8))
+	var gnomon := ModelKit.extrude(root, blade, 0.007, bronze, 0.004)
+	gnomon.position = c + Vector3(0, 0.439, 0)
+	var rng := _rng("sundial")
+	Tufts.grass(root, Tufts.ring(c, 0.17, 0.26, 12, rng), FOOT_TUFT)   # the lawn's grass grown up round the steps
 
 
-## A country mailbox: a post with a bracket, an arched box with a door and its knob, the red flag up on its
-## arm, a letter in the door, and flowers at the foot.
+## A country mailbox, bigger than life so it reads on the farm: a boarded post on a brace, a rounded box with ribs,
+## a door with a handle and a letter in it, the red flag up on its arm, stones, grass and flowers at its foot.
 static func _mailbox(root: Node3D, c: Vector3, col: Color, id: String) -> void:
-	var wood := ModelKit.paint(WOOD)
-	var body := ModelKit.paint(col, 0.5)
-	ModelKit.box(root, c + Vector3(-0.022, 0, -0.022), c + Vector3(0.022, 0.4, 0.022), wood)
-	ModelKit.box(root, c + Vector3(-0.13, 0.385, -0.05), c + Vector3(0.13, 0.405, 0.05), ModelKit.paint(DARK_WOOD))
-	rod(root, c + Vector3(0, 0.27, 0), c + Vector3(0.09, 0.385, 0), 0.012, ModelKit.paint(DARK_WOOD), -1.0, 4)
-	ModelKit.box(root, c + Vector3(-0.125, 0.405, -0.065), c + Vector3(0.125, 0.47, 0.065), body)
-	var arch := ModelKit.cylinder(root, Vector3.ZERO, 0.065, 0.25, body, -1.0, 14)
-	arch.rotation.z = PI / 2.0
-	arch.position = c + Vector3(0, 0.47, 0)
-	_disc(root, c + Vector3(0.126, 0.47, 0), 0.058, 0.006, ModelKit.paint(col.darkened(0.22), 0.5))   # the door
-	ModelKit.box(root, c + Vector3(0.126, 0.41, -0.058), c + Vector3(0.132, 0.47, 0.058),
-		ModelKit.paint(col.darkened(0.22), 0.5))
-	ModelKit.ball(root, c + Vector3(0.136, 0.5, 0), 0.01, ModelKit.gold(Color("#e8c14a")))
-	ModelKit.box(root, c + Vector3(0.1, 0.43, -0.035), c + Vector3(0.16, 0.436, 0.02), ModelKit.paint(WHITE))   # a letter
-	var red := ModelKit.paint(Color("#d8382f"))
-	ModelKit.box(root, c + Vector3(-0.03, 0.44, 0.066), c + Vector3(-0.018, 0.6, 0.072), red)   # the flag's arm, up
-	ModelKit.box(root, c + Vector3(-0.03, 0.54, 0.066), c + Vector3(0.04, 0.6, 0.072), red)
-	ModelKit.ball(root, c + Vector3(-0.024, 0.445, 0.07), 0.01, ModelKit.paint(Color("#3a3a3a")))
+	var wood := ModelKit.surface(WOOD.darkened(0.1), "boards", 0.35, 0.5)
+	var dark := ModelKit.surface(DARK_WOOD, "boards", 0.0, 0.5)
+	var paint := DecorPaint.held(col)
+	ModelKit.soft_box(root, c + Vector3(-0.032, 0, -0.032), c + Vector3(0.032, 0.52, 0.032), wood, 0.01)
+	ModelKit.soft_box(root, c + Vector3(-0.15, 0.5, -0.05), c + Vector3(0.15, 0.53, 0.05), dark, 0.008)
+	rod(root, c + Vector3(0.025, 0.36, 0), c + Vector3(0.11, 0.505, 0), 0.012, dark, -1.0, 4)
+	# The box, its ribs and its two ends: one rounded outline, long along x (the door is at +x).
+	var parts := [[_mail_outline(0.075), 0.16, ModelKit.machine(paint), 0.0],
+		[_mail_outline(0.081), 0.006, ModelKit.machine(paint.darkened(0.14)), 0.09],
+		[_mail_outline(0.081), 0.006, ModelKit.machine(paint.darkened(0.14)), -0.09],
+		[_mail_outline(0.082), 0.008, ModelKit.machine(paint.darkened(0.24)), 0.166],
+		[_mail_outline(0.08), 0.006, ModelKit.machine(paint.darkened(0.2)), -0.162]]
+	for p: Array in parts:
+		var piece := ModelKit.extrude(root, p[0], p[1], p[2], 0.01)
+		piece.rotation.y = PI / 2.0
+		piece.position = c + Vector3(p[3], 0.53, 0)
+	ModelKit.soft_box(root, c + Vector3(0.172, 0.6, -0.016), c + Vector3(0.188, 0.614, 0.016), ModelKit.machine(BRONZE),
+		0.004)
+	var letter := ModelKit.box(root, Vector3(-0.03, -0.003, -0.036), Vector3(0.03, 0.003, 0.036),
+		ModelKit.machine(DecorPaint.CREAM))
+	letter.position = c + Vector3(0.19, 0.585, -0.02)
+	letter.rotation.z = -0.35
+	var flag := ModelKit.extrude(root, [Vector2(-0.012, 0), Vector2(0.012, 0), Vector2(0.012, 0.11),
+		Vector2(0.075, 0.11), Vector2(0.075, 0.17), Vector2(-0.012, 0.17)], 0.006, ModelKit.machine(FLAG_RED), 0.004)
+	flag.position = c + Vector3(-0.07, 0.57, 0.086)
+	ModelKit.ball(root, c + Vector3(-0.07, 0.58, 0.094), 0.012, ModelKit.machine(Color("#3a3a3a")))
 	var rng := _rng(id)
-	for k in 5:   # grass and a few flowers at the foot
-		var ang := rng.randf() * TAU
-		var at := c + Vector3(cos(ang) * 0.06, 0, sin(ang) * 0.06)
-		ModelKit.cylinder(root, at, 0.012, rng.randf_range(0.06, 0.11), ModelKit.paint(LEAF.lightened(rng.randf() * 0.2), 0.0,
-			0.3), 0.0, 4)
-		if k < 3:
-			ModelKit.ball(root, at + Vector3(0.015, 0.07, 0.01), 0.016,
-				ModelKit.paint([Color("#f2d24a"), Color("#f0f0e8"), Color("#e86a8a")][k]))
+	for k in 3:   # stones at the foot
+		var ang := k * 2.1 + 0.5
+		ModelKit.facet_ball(root, c + Vector3(cos(ang) * 0.08, 0.012, sin(ang) * 0.08), rng.randf_range(0.025, 0.035),
+			ModelKit.surface(STONE.darkened(0.15 + 0.08 * k), "stone", 0.0))
+	Tufts.grass(root, Tufts.ring(c, 0.05, 0.13, 8, rng), FOOT_TUFT)   # grass between them
+
+
+## A mailbox's end, as an outline across it: a flat floor and walls, and a half-round top of radius `r`.
+static func _mail_outline(r: float) -> Array:
+	var out := [Vector2(-r, -0.004), Vector2(r, -0.004), Vector2(r, 0.07)]
+	out.append_array(ModelKit.arc(Vector2(0, 0.07), r, 0.0, PI, 10))
+	return out
 
 
 ## A scarecrow facing +x on its post and crossbar: a stuffed burlap head with button eyes, a patch nose and a
@@ -869,12 +902,10 @@ static func _wheelbarrow(root: Node3D, c: Vector3, col: Color) -> void:
 	ModelKit.faces(root, [[nose[0], nose[1], nose[5], nose[4]], [nose[0], nose[4], nose[3]], [nose[1], nose[2], nose[5]],
 		[nose[3], nose[4], nose[5], nose[2]]], c + Vector3(0.16, 0.2, 0), paint)
 	ModelKit.ball(root, c + Vector3(-0.02, 0.235, 0), 0.11, ModelKit.paint(Color("#6b4a2b")), Vector3(1.25, 0.32, 0.95))
-	for k in 3:   # seedlings in the soil
-		var at := c + Vector3(-0.1 + k * 0.08, 0.26, (k % 2) * 0.06 - 0.03)
-		ModelKit.cylinder(root, at, 0.005, 0.05, ModelKit.paint(LEAF), -1.0, 4)
-		for side: float in [-1.0, 1.0]:
-			ModelKit.ball(root, at + Vector3(side * 0.018, 0.05, 0), 0.02, ModelKit.paint(LEAF.lightened(0.15)),
-				Vector3(1.3, 0.35, 0.8))
+	var sprouts := []   # greens coming up in the soil (the lawn's tufts, small)
+	for k in 4:
+		sprouts.append(c + Vector3(-0.11 + k * 0.07, 0.25, (k % 2) * 0.06 - 0.03))
+	Tufts.grass(root, sprouts, SPROUT_TUFT)
 	for part: Array in [[0.075, 0.036, Color("#26262a")], [0.05, 0.04, Color("#b9bec4")], [0.016, 0.06, col]]:
 		var wheel := ModelKit.cylinder(root, Vector3.ZERO, float(part[0]), float(part[1]), ModelKit.paint(part[2], 0.3),
 			-1.0, 14)
@@ -983,97 +1014,149 @@ static func _arbor(root: Node3D, col: Color, bloom: Color, id: String) -> void:
 				leaf_at.append(Vector3(x + cos(ang) * 0.04, 0.1 + k * 0.1, z + sin(ang) * 0.04))
 	for k in 22:   # over the top
 		leaf_at.append(Vector3(rng.randf_range(0.12, 0.88), rng.randf_range(0.83, 0.9), rng.randf_range(0.22, 0.78)))
+	var leaves := LeafClumps.begin()   # (soft clumps of leaves, as a tree's and a hedge's)
 	for k in leaf_at.size():
-		ModelKit.facet_ball(root, leaf_at[k], rng.randf_range(0.04, 0.06),
-			ModelKit.paint(LEAF.darkened(rng.randf() * 0.18).lightened(rng.randf() * 0.1)), Vector3(1.2, 0.7, 1.2))
-		if k % 3 == 0:
-			ModelKit.ball(root, leaf_at[k] + Vector3(0.025, 0.03, 0.02), 0.03,
-				ModelKit.paint(bloom.lightened(rng.randf() * 0.2)), Vector3(1.0, 0.8, 1.0))
+		var p: Vector3 = leaf_at[k]
+		LeafClumps.add(leaves, p, Vector3(p.x - 0.5, 0.7, p.z - 0.5).normalized(), ARBOR_CLUMP, clampf(p.y, 0.0, 1.0),
+			LinkModels.HEDGE_LEAF, rng)
+		if k % 4 == 0:   # climbing flowers: the plots' own painted ones (PaintedBloom)
+			PaintedBloom.in_model(root, p + Vector3(0, 0.02, 0), bloom.lightened(rng.randf() * 0.15), ARBOR_BLOOM)
+	LeafClumps.end(root, leaves)
 
 
-## A garden gazebo: a boarded deck on a base with a step, eight posts with a rail and balusters between them
-## (one side open), a beam round the top, and a shingled roof in two tiers with a trimmed eave and a finial.
+## A garden gazebo in cream and deep teal: a boarded deck on a stone base with a step and two pots, eight posts
+## with curved brackets, a rail and turned balusters between them (one side open), a lantern hung in the middle,
+## and a bell-shaped shingled roof over a trimmed eave, with a cupola and a bronze finial.
 static func _gazebo(root: Node3D, c: Vector3, col: Color, roof_col: Color) -> void:
-	var paint := ModelKit.paint(col)
-	var shingles := ModelKit.surface(roof_col, "shingles", 0.0)
+	var cream := DecorPaint.held(col)
+	var paint := ModelKit.machine(cream)
+	var trim := ModelKit.machine(cream.darkened(0.14))
 	var turn := PI / 8.0   # (an eight-sided piece turned so its corners meet the posts)
-	ModelKit.cylinder(root, c, 0.88, 0.05, ModelKit.surface(STONE, "stone", 0.3), -1.0, 8).rotation.y = turn
-	ModelKit.cylinder(root, c + Vector3(0, 0.05, 0), 0.82, 0.05, ModelKit.surface(Color("#c8a26a"), "boards", 0.2), -1.0,
-		8).rotation.y = turn
+	ModelKit.cylinder(root, c, 0.9, 0.07, ModelKit.surface(Color("#8e877a"), "stone", 0.3), -1.0, 8).rotation.y = turn
+	ModelKit.cylinder(root, c + Vector3(0, 0.07, 0), 0.83, 0.04, ModelKit.surface(Color("#b08a5a"), "boards", 0.0),
+		-1.0, 8).rotation.y = turn
+	var floor_y := 0.11
 	var posts: Array[Vector3] = []
 	for k in 8:
 		var a := TAU * (k + 0.5) / 8.0
-		posts.append(c + Vector3(cos(a) * 0.74, 0.1, sin(a) * 0.74))
-		ModelKit.box(root, posts[k] - Vector3(0.028, 0, 0.028), posts[k] + Vector3(0.028, 0.8, 0.028), paint)
-		ModelKit.box(root, posts[k] - Vector3(0.04, 0, 0.04), posts[k] + Vector3(0.04, 0.05, 0.04), paint)
+		posts.append(c + Vector3(cos(a) * 0.74, floor_y, sin(a) * 0.74))
+		ModelKit.soft_box(root, posts[k] - Vector3(0.034, 0, 0.034), posts[k] + Vector3(0.034, 0.78, 0.034), paint, 0.01)
+		ModelKit.soft_box(root, posts[k] - Vector3(0.05, 0, 0.05), posts[k] + Vector3(0.05, 0.07, 0.05), trim, 0.012)
+		ModelKit.soft_box(root, posts[k] + Vector3(-0.048, 0.7, -0.048), posts[k] + Vector3(0.048, 0.74, 0.048), trim,
+			0.01)
+	var beam := lathe(root, Vector3.ZERO, [Vector2(0.7, 0.84), Vector2(0.8, 0.84), Vector2(0.8, 0.91), Vector2(0.7, 0.91),
+		Vector2(0.7, 0.84)], 8, paint)
+	beam.position = c
+	beam.rotation.y = turn
+	var bracket := [Vector2(0, 0), Vector2(0.17, 0)]
+	bracket.append_array(ModelKit.curve(Vector2(0.17, 0), Vector2(0.07, -0.01), Vector2(0.01, -0.07),
+		Vector2(0, -0.17), 8))
 	for k in 8:
 		var a := posts[k]
-		var b := posts[(k + 1) % 8]
-		rod(root, a + Vector3(0, 0.74, 0), b + Vector3(0, 0.74, 0), 0.02, paint, -1.0, 4)   # the beam round the top
+		for b: Vector3 in [posts[(k + 1) % 8], posts[(k + 7) % 8]]:   # a curved bracket each way under the beam
+			var dir := (b - a).normalized()
+			var piece := ModelKit.extrude(root, bracket, 0.012, paint, 0.006)
+			piece.position = a + Vector3(0, 0.73, 0) + dir * 0.034
+			piece.rotation.y = atan2(-dir.z, dir.x)
 		if k == 0:
 			continue   # the way in
-		rod(root, a + Vector3(0, 0.3, 0), b + Vector3(0, 0.3, 0), 0.014, paint, -1.0, 4)
-		rod(root, a + Vector3(0, 0.08, 0), b + Vector3(0, 0.08, 0), 0.012, paint, -1.0, 4)
-		for j in range(1, 5):
-			var at := a.lerp(b, j / 5.0)
-			ModelKit.box(root, at + Vector3(-0.008, 0.08, -0.008), at + Vector3(0.008, 0.3, 0.008), paint)
+		var b := posts[(k + 1) % 8]
+		rod(root, a + Vector3(0, 0.36, 0), b + Vector3(0, 0.36, 0), 0.024, paint, -1.0, 4)
+		rod(root, a + Vector3(0, 0.08, 0), b + Vector3(0, 0.08, 0), 0.018, trim, -1.0, 4)
+		for j in range(1, 6):   # turned balusters
+			lathe(root, a.lerp(b, j / 6.0) + Vector3(0, 0.08, 0), BALUSTER, 6, paint)
+	# The roof: a bell of shingles over a trimmed eave, a little cupola and a bronze finial.
+	var eave := lathe(root, Vector3.ZERO, [Vector2(0.97, 0.89), Vector2(1.02, 0.89), Vector2(1.02, 0.94),
+		Vector2(0.97, 0.94)], 8, trim)
+	var bell := lathe(root, Vector3.ZERO, [Vector2(0.0, 0.92), Vector2(1.05, 0.94), Vector2(0.88, 1.0),
+		Vector2(0.7, 1.09), Vector2(0.54, 1.2), Vector2(0.4, 1.32), Vector2(0.29, 1.44), Vector2(0.22, 1.52),
+		Vector2(0.0, 1.53)], 8, ModelKit.surface(roof_col, "shingles", 0.0))
+	var drum := lathe(root, Vector3.ZERO, [Vector2(0.17, 1.5), Vector2(0.17, 1.6), Vector2(0.2, 1.6), Vector2(0.2, 1.63),
+		Vector2(0.0, 1.63)], 8, paint)
+	var cap := lathe(root, Vector3.ZERO, [Vector2(0.0, 1.62), Vector2(0.26, 1.62), Vector2(0.16, 1.7), Vector2(0.06, 1.78),
+		Vector2(0.0, 1.8)], 8, ModelKit.surface(roof_col.darkened(0.08), "shingles", 0.0))
+	for part: MeshInstance3D in [eave, bell, drum, cap]:
+		part.position = c
+		part.rotation.y = turn
+	var bronze := ModelKit.machine(BRONZE)
+	ModelKit.cylinder(root, c + Vector3(0, 1.78, 0), 0.014, 0.08, bronze, 0.008, 6)
+	ModelKit.ball(root, c + Vector3(0, 1.88, 0), 0.032, bronze)
+	_lantern(root, c + Vector3(0, 0.92, 0), 1.6)   # hung from the middle, lit at night
 	var way := (posts[0] + posts[1]) / 2.0
 	var out := (way - c).normalized()
 	out.y = 0.0
-	var step := ModelKit.box(root, Vector3(-0.2, 0, -0.07), Vector3(0.2, 0.05, 0.07),
-		ModelKit.surface(STONE, "stone", 0.3))
-	step.position = Vector3(way.x, 0.025, way.z) + out * 0.2
+	var step := ModelKit.soft_box(root, Vector3(-0.22, 0, -0.08), Vector3(0.22, 0.06, 0.08),
+		ModelKit.surface(Color("#8e877a"), "stone", 0.3), 0.012)
+	step.position = Vector3(way.x, 0.03, way.z) + out * 0.22
 	step.rotation.y = atan2(out.x, out.z)
-	ModelKit.cylinder(root, c + Vector3(0, 0.88, 0), 0.97, 0.03, paint, -1.0, 8).rotation.y = turn
-	ModelKit.cylinder(root, c + Vector3(0, 0.91, 0), 0.94, 0.34, shingles, 0.3, 8).rotation.y = turn
-	ModelKit.cylinder(root, c + Vector3(0, 1.25, 0), 0.26, 0.09, paint, -1.0, 8).rotation.y = turn
-	ModelKit.cylinder(root, c + Vector3(0, 1.34, 0), 0.36, 0.2, shingles, 0.03, 8).rotation.y = turn
-	ModelKit.cylinder(root, c + Vector3(0, 1.54, 0), 0.012, 0.08, ModelKit.paint(Color("#d4b04a"), 0.7), -1.0, 6)
-	ModelKit.ball(root, c + Vector3(0, 1.63, 0), 0.04, ModelKit.paint(Color("#d4b04a"), 0.7))
+	for side: float in [-1.0, 1.0]:   # a pot of flowers each side of the step
+		var at := Vector3(way.x, 0, way.z) + out * 0.26 + out.cross(Vector3.UP) * side * 0.3
+		ModelKit.cylinder(root, at, 0.05, 0.07, ModelKit.machine(Color("#a65a3a")), 0.062, 8)
+		PaintedBloom.in_model(root, at + Vector3(0, 0.07, 0), Color("#d0607e") if side < 0 else Color("#e8b84a"),
+			POT_BLOOM, true)
 
 
-## A farm stand: a boarded counter with crates of produce tilted to the front, pumpkins beside it, a sign on
-## its face, and a striped awning on four posts with a scalloped edge.
+## A farm stand: a boarded counter on a dark kick board under a thick top plank, crates of produce tilted to the
+## front, a chalkboard on its face, pumpkins and a basket of apples beside it, and a striped awning on four posts
+## with a scalloped valance.
 static func _farm_stand(root: Node3D, c: Vector3, col: Color, id: String) -> void:
 	var rng := _rng(id)
-	var wood := ModelKit.paint(WOOD)
-	ModelKit.box(root, c + Vector3(-0.34, 0, -0.08), c + Vector3(0.34, 0.26, 0.2), ModelKit.surface(WOOD, "boards", 0.2))
-	ModelKit.box(root, c + Vector3(-0.36, 0.26, -0.1), c + Vector3(0.36, 0.285, 0.22),
-		ModelKit.paint(WOOD.lightened(0.12)))
-	var produce := [[Color("#d83a2f"), Color("#e8563a")], [Color("#f2a33a"), Color("#f6c14a")],
-		[Color("#6fae3a"), Color("#8fc24a")]]
+	var stand_wood := WOOD.darkened(0.12)
+	var boards := ModelKit.surface(stand_wood, "boards", 0.25, 0.6)
+	var posts := ModelKit.surface(stand_wood.darkened(0.12), "boards", 0.3, 0.6)
+	ModelKit.soft_box(root, c + Vector3(-0.35, 0, -0.09), c + Vector3(0.35, 0.05, 0.21),
+		ModelKit.surface(DARK_WOOD, "boards", 0.0, 0.6), 0.01)
+	ModelKit.soft_box(root, c + Vector3(-0.34, 0.05, -0.08), c + Vector3(0.34, 0.26, 0.2), boards, 0.008)
+	ModelKit.soft_box(root, c + Vector3(-0.37, 0.26, -0.11), c + Vector3(0.37, 0.295, 0.23),
+		ModelKit.surface(WOOD, "planks", 0.0, 0.6), 0.012)
+	var produce := [[Color("#c8352b"), Color("#d8553a")], [Color("#e8952e"), Color("#efb43e")],
+		[Color("#5f9e34"), Color("#7cb240")]]
 	for k in 3:
 		var crate := Node3D.new()
-		crate.position = c + Vector3(-0.22 + k * 0.22, 0.285, 0.06)
+		crate.position = c + Vector3(-0.22 + k * 0.22, 0.295, 0.06)
 		crate.rotation.x = 0.3
 		root.add_child(crate)
-		ModelKit.tub(crate, Vector3(-0.09, 0, -0.075), Vector3(0.09, 0.07, 0.075), 0.012,
-			ModelKit.surface(WOOD.lightened(0.2), "boards", 0.0))
+		ModelKit.tub(crate, Vector3(-0.09, 0, -0.075), Vector3(0.09, 0.07, 0.075), 0.014,
+			ModelKit.surface(WOOD.lightened(0.08), "boards", 0.0, 0.5))
 		for j in 6:
 			ModelKit.ball(crate, Vector3(-0.05 + (j % 3) * 0.05 + rng.randf_range(-0.008, 0.008), 0.06 + (j / 3) * 0.012,
-				-0.03 + (j / 3) * 0.06), 0.032, ModelKit.paint(produce[k][j % 2]), Vector3.ONE, true)
-	for k in 2:   # pumpkins on the ground beside the counter
-		var at := c + Vector3(0.4, 0.045 + k * 0.01, 0.1 - k * 0.14)
-		ModelKit.ball(root, at, 0.06 - k * 0.01, ModelKit.paint(Color("#ee8a2a").darkened(k * 0.1)), Vector3(1.0, 0.78, 1.0),
-			true)
-		ModelKit.cylinder(root, at + Vector3(0, 0.04, 0), 0.008, 0.025, ModelKit.paint(Color("#5d7a2c")), -1.0, 5)
-	ModelKit.box(root, c + Vector3(-0.14, 0.07, 0.2), c + Vector3(0.14, 0.2, 0.212), ModelKit.paint(Color("#f6ecd2")))
-	ModelKit.box(root, c + Vector3(-0.15, 0.06, 0.198), c + Vector3(0.15, 0.21, 0.204), ModelKit.paint(DARK_WOOD))
+				-0.03 + (j / 3) * 0.06), 0.033, ModelKit.machine(produce[k][j % 2]), Vector3.ONE, true)
+	# A chalkboard in a light frame on the counter's face, with the day's produce drawn on it.
+	ModelKit.soft_box(root, c + Vector3(-0.16, 0.08, 0.2), c + Vector3(0.16, 0.23, 0.216), ModelKit.machine(WOOD), 0.005)
+	ModelKit.box(root, c + Vector3(-0.14, 0.095, 0.214), c + Vector3(0.14, 0.215, 0.222), ModelKit.machine(CHALKBOARD))
 	for k in 3:
-		ModelKit.ball(root, c + Vector3(-0.07 + k * 0.07, 0.135, 0.214), 0.028, ModelKit.paint(produce[k][0]),
+		ModelKit.ball(root, c + Vector3(-0.08 + k * 0.08, 0.165, 0.224), 0.026, ModelKit.machine(produce[k][0]),
 			Vector3(1.0, 1.0, 0.2))
+	ModelKit.box(root, c + Vector3(-0.1, 0.115, 0.222), c + Vector3(0.1, 0.121, 0.225), ModelKit.machine(DecorPaint.CREAM))
+	for k in 2:   # pumpkins on the ground beside the counter
+		var at := c + Vector3(0.42, 0.05 + k * 0.01, 0.12 - k * 0.15)
+		ModelKit.ball(root, at, 0.065 - k * 0.012, ModelKit.machine(Color("#e07f26").darkened(k * 0.1)),
+			Vector3(1.0, 0.78, 1.0), true)
+		ModelKit.cylinder(root, at + Vector3(0, 0.045, 0), 0.01, 0.03, ModelKit.machine(Color("#5d7a2c")), -1.0, 5)
+	var basket := c + Vector3(-0.43, 0, 0.12)   # a basket of apples on the other side
+	ModelKit.cylinder(root, basket, 0.06, 0.07, ModelKit.surface(Color("#b08850"), "logs", 0.0, 0.4), 0.075, 10)
+	for j in 5:
+		var ang := j * 1.25
+		ModelKit.ball(root, basket + Vector3(cos(ang) * 0.035, 0.075, sin(ang) * 0.035), 0.028,
+			ModelKit.machine(produce[0][j % 2]), Vector3.ONE, true)
 	for x: float in [-0.37, 0.37]:
-		ModelKit.box(root, c + Vector3(x - 0.02, 0, -0.26), c + Vector3(x + 0.02, 0.78, -0.22), wood)
-		ModelKit.box(root, c + Vector3(x - 0.02, 0, 0.26), c + Vector3(x + 0.02, 0.66, 0.3), wood)
+		ModelKit.soft_box(root, c + Vector3(x - 0.025, 0, -0.265), c + Vector3(x + 0.025, 0.8, -0.215), posts, 0.008)
+		ModelKit.soft_box(root, c + Vector3(x - 0.025, 0, 0.255), c + Vector3(x + 0.025, 0.67, 0.305), posts, 0.008)
+	ModelKit.soft_box(root, c + Vector3(-0.42, 0.77, -0.27), c + Vector3(0.42, 0.81, -0.22), posts, 0.008)
 	var stripes := 8
+	var w := 0.84 / stripes
 	var slope := atan2(0.14, 0.66)
-	for k in stripes:   # the awning, sloping down to the front, and its scalloped edge
-		var x := -0.42 + 0.84 * (k + 0.5) / stripes
-		var cloth := ModelKit.paint(col if k % 2 == 0 else WHITE)
-		var stripe := ModelKit.box(root, Vector3(-0.42 / stripes, -0.006, -0.34), Vector3(0.42 / stripes, 0.006, 0.34), cloth)
-		stripe.position = c + Vector3(x, 0.735, 0.01)
+	var scallop := [Vector2(-w / 2.0, 0.0), Vector2(w / 2.0, 0.0), Vector2(w / 2.0, -0.035)]
+	scallop.append_array(ModelKit.arc(Vector2(0, -0.035), w / 2.0, 0.0, -PI, 8))
+	var awning := DecorPaint.held(col)
+	for k in stripes:   # the awning, sloping down to the front, and its scalloped valance
+		var x := -0.42 + w * (k + 0.5)
+		var cloth := ModelKit.machine(awning if k % 2 == 0 else DecorPaint.CREAM)
+		var stripe := ModelKit.soft_box(root, Vector3(-w / 2.0, -0.01, -0.34), Vector3(w / 2.0, 0.01, 0.34), cloth, 0.004)
+		stripe.position = c + Vector3(x, 0.745, 0.01)
 		stripe.rotation.x = slope
-		ModelKit.cylinder(root, c + Vector3(x, 0.605, 0.343), 0.42 / stripes, 0.012, cloth, -1.0, 8).rotation.x = PI / 2.0
+		var hang := ModelKit.extrude(root, scallop, 0.006, cloth, 0.003)
+		hang.position = c + Vector3(x, 0.675, 0.343)
 
 
 ## A mastery sign facing +x: a framed board on a post, with the mastered thing's rosette on it (a gold ring
@@ -1109,19 +1192,10 @@ static func _bunch(root: Node3D, c: Vector3, accent: Color, id: String) -> void:
 	for side: float in [-1.0, 1.0]:
 		ModelKit.ball(root, c + Vector3(0.082, 0.093, side * 0.022), 0.02, ModelKit.paint(accent.darkened(0.25)),
 			Vector3(0.5, 0.8, 1.2))
-	for k in 8:
-		var ang := TAU * k / 8.0 + rng.randf_range(-0.2, 0.2)
-		var lean := 0.03 if k == 0 else rng.randf_range(0.07, 0.13)
-		var top := c + Vector3(cos(ang) * lean, rng.randf_range(0.3, 0.42), sin(ang) * lean)
-		rod(root, c + Vector3(cos(ang) * 0.02, 0.12, sin(ang) * 0.02), top, 0.007, ModelKit.paint(Color("#4f8a2f")), 0.005, 4)
-		var mid := (c + Vector3(0, 0.12, 0)).lerp(top, 0.55)
-		ModelKit.ball(root, mid + Vector3(cos(ang) * 0.02, 0, sin(ang) * 0.02), 0.028,
-			ModelKit.paint(LEAF.lightened(rng.randf() * 0.15)), Vector3(1.3, 0.35, 0.8))
-		var petal := ModelKit.paint(accent.lightened(rng.randf() * 0.18))
-		for j in 5:
-			var b := TAU * j / 5.0 + ang
-			ModelKit.ball(root, top + Vector3(cos(b) * 0.03, 0.0, sin(b) * 0.03), 0.032, petal, Vector3(1.0, 0.5, 1.0), true)
-		ModelKit.ball(root, top + Vector3(0, 0.01, 0), 0.017, ModelKit.paint(Color("#f2c230")))
+	for k in 3:   # painted full blooms (the plots' own: PaintedBloom) standing up out of the pot
+		var ang := TAU * k / 3.0 + rng.randf()
+		PaintedBloom.in_model(root, c + Vector3(cos(ang) * 0.03, 0.12, sin(ang) * 0.03),
+			accent.lightened(rng.randf() * 0.15), BUNCH_BLOOM, true)
 
 
 ## A birdhouse on its post: a stone footing, a braced landing board, a boarded house under an overhanging roof
@@ -1186,10 +1260,7 @@ static func _birdbath(root: Node3D, c: Vector3, col: Color, id: String) -> void:
 		ModelKit.cylinder(root, c + Vector3(0, y, 0), 0.078, 0.014, ModelKit.paint(tone.darkened(0.1)), -1.0, 14)
 	ModelKit.cylinder(root, c + Vector3(0, 0.432, 0), 0.2, 0.014 + WATER_LIFT, ModelKit.water(), -1.0, BATH_SIDES)
 	var rng := _rng(id)
-	for k in 7:   # moss creeping over the plinth
-		var ang := rng.randf() * TAU
-		ModelKit.ball(root, c + Vector3(cos(ang) * 0.14, 0.035, sin(ang) * 0.14), rng.randf_range(0.022, 0.04),
-			ModelKit.paint(Color("#5f8a3a").darkened(rng.randf() * 0.2)), Vector3(1.4, 0.6, 1.0))
+	Tufts.grass(root, Tufts.ring(c, 0.12, 0.2, 9, rng), FOOT_TUFT)   # grass grown up round the plinth
 	for k in 4:   # pebbles round the foot
 		var ang := rng.randf() * TAU
 		ModelKit.ball(root, c + Vector3(cos(ang) * 0.21, 0.012, sin(ang) * 0.21), rng.randf_range(0.015, 0.026),
@@ -1347,6 +1418,10 @@ static func _pond(root: Node3D, fp: Vector2i, fountain: bool, col: Color) -> voi
 		var cascade: Dictionary = DecorMotion.CASCADE.duplicate()
 		cascade["start_radius"] = 0.31  # just outside the upper bowl (0.3 at its widest), not inside its stone
 		DecorMotion.spray(root, c + Vector3(0, 0.66, 0), cascade)
+		# ..in a sheet running over the bowl's lip and down into the basin, rings going out where it lands.
+		DecorMotion.falls(root, c, FOUNTAIN_FALL)
+		var landed: Vector2 = FOUNTAIN_FALL[-1]
+		DecorMotion.landing(root, c + Vector3(0, landed.y + 0.004, 0), landed.x - 0.02, minf(landed.x + 0.32, r * 0.86))
 		_pond_bank(root, c, r + 0.12, r + 0.12, 3)
 	else:
 		PondModel.build(root, c, r, r * 0.85, 5, 3)
@@ -1378,6 +1453,12 @@ static func _pond_bank(root: Node3D, c: Vector3, rx: float, rz: float, seed_valu
 			reed.rotation = Vector3(rng.randf_range(-0.2, 0.2), 0.0, rng.randf_range(-0.2, 0.2))
 			ModelKit.cylinder(root, at + Vector3(0.0, reed_h * 0.85, 0.0), 0.012, 0.04,
 				ModelKit.paint(Color("#7a5a30")), 0.01, 5)
+	var feet := []   # the lawn's grass grown long between the stones
+	for k in BANK_TUFTS:
+		var a := TAU * (k + rng.randf()) / BANK_TUFTS
+		var out := rng.randf_range(0.9, 1.2)
+		feet.append(c + Vector3(cos(a) * rx * out, 0.0, sin(a) * rz * out))
+	Tufts.grass(root, feet, FOOT_TUFT)
 
 
 ## Two ducks paddling round a pond, apart from each other.
