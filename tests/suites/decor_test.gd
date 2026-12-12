@@ -1,0 +1,147 @@
+extends TestSuite
+## Decorations as the owner asked on 12 and 13 Dec (branch decor-rebuild, review of #140): their colours held off
+## white (DecorPaint.held), their boxes' edges cut where it shows (ModelKit.styled), the lawn's own grass (Tufts),
+## the farm's painted flowers turned to the eye in one draw a picture and kept by name (PaintedBloom.add), and a
+## fence one colour wherever it stands (FarmParts.paint_of).
+
+func test_805_a_decorations_colours_are_held_off_white_and_a_pastel_keeps_its_hue() -> void:
+	_eq(DecorPaint.held(Color.WHITE), DecorPaint.CREAM, "white is painted cream")
+	_eq(DecorPaint.held(Color("#f4efe4")), DecorPaint.CREAM, "and so is an off-white")
+	var grey := DecorPaint.held(Color("#c8c8c8"))
+	_check(grey.v <= DecorPaint.GREY_MOST + 0.001 and grey.s < DecorPaint.NEAR_WHITE, "a light grey stays a grey, darker")
+	var pink := Color("#f4b6c8")
+	var held := DecorPaint.held(pink)
+	_check(absf(held.h - pink.h) < 0.01 and absf(held.s - pink.s) < 0.01, "a pastel keeps its hue and strength")
+	_check(held.v <= DecorPaint.HELD_MOST + 0.001, "only its lightness is held")
+	_eq(DecorPaint.held(Color("#2f5a95")), Color("#2f5a95"), "a colour dark enough is as it is")
+	for col: Color in [Color.WHITE, Color("#c8c8c8"), pink, Color("#e3c46a"), DecorPaint.CREAM]:
+		_check(DecorPaint.held(DecorPaint.held(col)).is_equal_approx(DecorPaint.held(col)),
+			"holding twice is holding once (%s)" % col)
+
+
+func test_806_a_decorations_flowers_are_the_family_nearest_its_colour_from_the_catalog() -> void:
+	var families := PaintedBloom.families()
+	_check(families.size() >= 6 and "rose" in families and "iris" in families, "the families come from the catalog")
+	_eq(PaintedBloom.family_like(Color("#c8352b")), "rose", "a red bed has roses")
+	_eq(PaintedBloom.family_like(Color("#7a5bd0")), "iris", "a purple one irises")
+	_eq(PaintedBloom.family_like(Color.WHITE), "daisy", "a white one daisies")
+	_eq(PaintedBloom.family_like(Color("#f2c230")), "sunflower", "a yellow one sunflowers")
+
+
+## The parts of `node` drawing painted flowers (PaintedBloom.end).
+func _bloom_parts(node: Node) -> Array:
+	var out := []
+	for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):   # not-ui (a class name)
+		if mi.material_override != null and mi.material_override.resource_name.begins_with(ModelKit.LIVE_BLOOM):
+			out.append(mi)
+	return out
+
+
+func test_807_a_decorations_flowers_face_the_eye_however_it_is_turned_in_one_draw_a_picture() -> void:
+	var node := DecorModel.build(Game.item_data("flower_bed"), Vector2i.ONE, {})
+	var parts := _bloom_parts(node)
+	var pictures := {}
+	var flowers := 0
+	for mi: MeshInstance3D in parts:
+		var mat := mi.material_override as ShaderMaterial
+		_eq(mat.get_shader_parameter("feet_in_mesh"), true, "its cards are turned to the eye in the shader")
+		_check(mat.get_shader_parameter("picture") != null, "and show their picture")
+		pictures[mat.resource_name] = true
+		var points := mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array
+		flowers += points.size() / Tufts.CARD.size()
+		for p: Vector3 in points:
+			_check(p.y < 0.2, "each card's corners sit at its flower's foot, in the bed")
+	_eq(parts.size(), pictures.size(), "one part (one draw) for each picture, however many flowers")
+	_eq(flowers, 9, "nine flowers in the bed")
+	node.free()
+
+
+func test_808_a_kept_decoration_saves_its_flowers_by_name_and_comes_back_with_their_pictures() -> void:
+	ModelStore.stamp = "test"
+	ModelStore.target = "user://test_models"
+	var key := "test-flower-bed"
+	var built := ModelStore.cached(key, func() -> Node3D: return DecorModel.build(Game.item_data("flower_bed"),
+		Vector2i.ONE, {}))
+	ModelStore.target = ""
+	_check(not _bloom_parts(built).is_empty(), "the built bed has its flowers")
+	for mi: MeshInstance3D in _bloom_parts(built):
+		_check((mi.material_override as ShaderMaterial).get_shader_parameter("picture") != null,
+			"saving put the live material back")
+	var scene := ResourceLoader.load("user://test_models/" + key.md5_text() + ".scn", "",
+		ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
+	var again := scene.instantiate() as Node3D
+	for mi: MeshInstance3D in _bloom_parts(again):
+		_eq((mi.material_override as ShaderMaterial).get_shader_parameter("picture"), null,
+			"the file carries the flower's name, not its picture")
+	ModelStore._relink(again)
+	var parts := _bloom_parts(again)
+	_eq(parts.size(), _bloom_parts(built).size(), "every flower part comes back")
+	for mi: MeshInstance3D in parts:
+		_check((mi.material_override as ShaderMaterial).get_shader_parameter("picture") != null,
+			"with its picture, made again on loading (no white cards)")
+	built.free()
+	again.free()
+	ModelStore.stamp = ""
+
+
+func test_809_a_decorations_grass_is_the_lawns_tufts_in_one_part() -> void:
+	var root := Node3D.new()
+	_eq(Tufts.grass(root, []), null, "no feet, no tufts")
+	var feet := [Vector3(0.2, 0, 0.3), Vector3(0.8, 0.1, 0.6)]
+	var mi := Tufts.grass(root, feet, 1.5)
+	_eq(mi.material_override, Tufts.grass_material(), "every thing's tufts share the one material")
+	_eq(mi.material_override.resource_name, ModelKit.LIVE_TUFTS, "found again by name in a kept model")
+	_check(mi.has_meta(ModelKit.KEEP), "kept whole by the bake")
+	var box := (mi.mesh as ArrayMesh).custom_aabb
+	for foot: Vector3 in feet:
+		_check(box.has_point(foot) and box.has_point(foot + Vector3.UP * Tufts.REACH), "its box holds each tuft")
+	root.free()
+
+
+func test_810_a_decorations_boxes_have_their_edges_cut_only_where_it_shows() -> void:
+	var root := Node3D.new()
+	var plain := ModelKit.box(root, Vector3.ZERO, Vector3.ONE * 0.2, ModelKit.paint(Color.RED))
+	_check(plain.mesh is BoxMesh, "a box is a box unless a decoration is built")
+	var made := []   # (a lambda's locals are its own: what it builds comes back through this)
+	var outer := ModelKit.styled(true, 0.22, func() -> Node3D:
+		made.append(ModelKit.box(root, Vector3.ZERO, Vector3.ONE * 0.2, ModelKit.paint(Color.RED)))
+		made.append(ModelKit.box(root, Vector3.ZERO, Vector3(0.2, 0.02, 0.2), ModelKit.paint(Color.RED)))
+		ModelKit.styled(false, 0.0, func() -> Node3D: return null)   # (a build inside another)
+		made.append([ModelKit.held, ModelKit.soften])
+		return root)
+	_eq(made[2], [true, 0.22], "a build inside keeps the outer one's switches")
+	_check(not (made[0] as MeshInstance3D).mesh is BoxMesh, "a decoration's thick box has its edges cut")
+	_check((made[1] as MeshInstance3D).mesh is BoxMesh, "a thin one, whose cut would not show, is left a box")
+	_eq([ModelKit.held, ModelKit.soften], [false, 0.0], "the switches are back as they were")
+	_eq(outer, root, "the build's own result")
+	root.free()
+
+
+## Every colour `node` is painted (its parts' colours in the mesh where merged, else its materials').
+func _paints_of(node: Node) -> Array:
+	var out := []
+	for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):   # not-ui (a class name)
+		if mi.mesh == null:
+			continue
+		for s in mi.mesh.get_surface_count():
+			var cols: Variant = mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_COLOR]
+			if cols != null and (cols as PackedColorArray).size() > 0:
+				for c: Color in cols:
+					out.append(Color(c, 1.0))
+	return out
+
+
+func test_811_a_fence_is_one_colour_placed_in_a_yard_or_at_a_gate() -> void:
+	var white := Color("#f4efe4")
+	_eq(FarmParts.paint_of(white), DecorPaint.held(white), "a fence is painted as every decoration is")
+	var yard: Node3D = FarmParts.model_of(FarmParts.run_parts(Vector3.ZERO, Vector3(0, 0, 1), "picket", white)[0])
+	var placed := LinkModels.node(Game.item_data("white_picket_fence"), LinkShape.Kind.STRAIGHT, 0)
+	for pair: Array in [[yard, "a yard's"], [placed, "a placed one's"]]:
+		var paints := _paints_of(pair[0])
+		_check(not paints.is_empty(), "%s fence is painted" % pair[1])
+		var lightest := 0.0
+		for c: Color in paints:
+			lightest = maxf(lightest, c.v)
+		_check(lightest <= DecorPaint.HELD_MOST + 0.01, "%s fence is held off white (%.2f)" % [pair[1], lightest])
+	yard.free()
+	placed.free()

@@ -4,6 +4,7 @@ extends Node
 ## Images land in ci_shots/ next to the project. Your real save is never touched.
 
 const MAIN_SCENE := preload("res://scenes/main.tscn")
+const DECOR_CLOSE := 1.8   # the close-up of the decorations by the fountain: the camera's zoom
 
 var _main: Node
 
@@ -77,6 +78,10 @@ func _ready() -> void:
 		(cam as FarmCamera).snap(grid.to_global(grid.center_of(Game.index_of(int(spot[0]) + 1, int(spot[1])))), 0.9)
 		await _frames(4)
 		_shot(dir + "/%s.png" % spot[2])
+	# The fountain's running water, the gazebo and the sundial by it, close (decor-rebuild, 13 Dec).
+	(cam as FarmCamera).snap(grid.to_global(grid.center_of(Game.index_of(9, 8))), DECOR_CLOSE)
+	await _frames(4)
+	_shot(dir + "/decor_close.png")
 	# Dragging a cow: the Dairy Farms light up (the full one amber), the one under the finger brightest.
 	(cam as FarmCamera).snap(grid.to_global(grid.center_of(Game.index_of(16, 5))), 0.6)
 	grid.start_placing("cow")

@@ -163,7 +163,7 @@ static func falls(parent: Node3D, c: Vector3, profile: Array) -> MeshInstance3D:
 				quad.append([Vector3(cos(a) * pr.x, pr.y, sin(a) * pr.x),
 					Vector2(float(i + corner.x) / FALL_SIDES, float(lengths[k + corner.y]) / total)])
 			for j: int in [0, 1, 2, 0, 2, 3]:
-				st.set_normal((quad[j][0] as Vector3) * Vector3(1, 0, 1))
+				st.set_normal(((quad[j][0] as Vector3) * Vector3(1, 0, 1)).normalized())
 				st.set_uv(quad[j][1])
 				st.add_vertex(quad[j][0])
 	return _water_part(parent, c, st.commit(), _material(FALLS_SHADER, {}))

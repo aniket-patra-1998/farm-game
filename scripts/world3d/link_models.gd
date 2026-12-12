@@ -43,9 +43,10 @@ static func parts(it: Dictionary, kind: int, variant: int) -> Array:
 		return _cache[key]
 	var root := Node3D.new()
 	var group := Linking.group_of_shape(str(it.get("shape", "")))
-	ModelKit.held = true   # painted as every decoration is (its edges are left whole: a run's pieces meet flush)
-	build(root, it, group, LinkShape.canon(kind), kind, variant % VARIANTS)
-	ModelKit.held = false
+	# (painted as every decoration is; its edges are left whole: a run's pieces meet flush)
+	ModelKit.styled(true, 0.0, func() -> Node3D:
+		build(root, it, group, LinkShape.canon(kind), kind, variant % VARIANTS)
+		return root)
 	var out := []
 	var baked := ModelKit.bake(root)
 	for c in baked.get_children():

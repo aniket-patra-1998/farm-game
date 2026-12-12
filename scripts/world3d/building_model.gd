@@ -1877,8 +1877,8 @@ static func _yard(ctx: Dictionary, f: Dictionary) -> void:
 			wisp.position = p
 			wisp.rotation.y = rng.randf() * PI
 	var fence := str(f.get("fence", "rail"))
-	var mat := ModelKit.paint(FENCE if fence == "picket" else RAIL)
 	var col := FENCE if fence == "picket" else RAIL
+	var mat := ModelKit.paint(FarmParts.paint_of(col))   # (the gate as its fence: FarmParts paints both)
 	var corners := [Vector3(inset, 0, inset), Vector3(fw - inset, 0, inset), Vector3(fw - inset, 0, fd - inset),
 		Vector3(inset, 0, fd - inset)]
 	for k in 4:
