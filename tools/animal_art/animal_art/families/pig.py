@@ -69,7 +69,7 @@ def pig(b):
         ham = lit(bodyc, coat)
         s += both(E, (rx * 0.7, yb - ry * 0.05, -rz * 0.55), (rx * 0.52, ry * 0.86, rz * 0.4), ham, k=0.07)
         s += both(E, (rx * 0.68, yb, rz * 0.42), (rx * 0.5, ry * 0.8, rz * 0.34), ham, k=0.07)
-        s.append(E((0, yb + ry * 0.2, rz * 0.8), (rx * 0.9, ry * 0.9, 0.2), bodyc, k=0.06))    # the roll of the neck
+        s.append(E((0, yb + ry * 0.2, rz * 0.8), (rx * 0.9, ry * 0.9, 0.26), bodyc, k=0.08))    # the roll of the neck
         s.append(E((0, yb - ry * 0.72, 0.0), (rx * 0.74, ry * 0.46, rz * 0.7), bodyc, k=0.15))   # a belly that hangs
         s += both(E, (skw * 0.62, hy - skh * 0.58, hz + skl * 0.05), (skw * 0.5, skh * 0.56, skl * 0.55), tuple(coat), head=True, k=0.09)
     else:

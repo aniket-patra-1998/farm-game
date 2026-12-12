@@ -119,7 +119,7 @@ for _n, _b in COWS.items():
 
 def _foal(b):
     y = young(b, legs=0.9, body=0.7, muzzle=0.78, skull=1.08, tail=0.55, rel=0.62, mane=0.45)
-    y.update(seed=5)
+    y.update(seed=5, young=True)   # (young: a foal keeps the lightest phone mesh, families/horse.py)
     return y
 
 

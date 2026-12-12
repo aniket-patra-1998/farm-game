@@ -15,10 +15,16 @@ RES_FINE = 52     # cells along an animal with locks of hair (a horse): finer th
 MUSCLE_LIGHT = 1.07   # how much more light a muscle catches than the coat round it: a wash, never a border (skin.HARD)
 
 
-def fine(res=None, **opt):
-    """A family's options; `res` asks for a finer mesh than the rest (hair in locks needs it)."""
+LIGHT_HORSE = 40   # cells along a horse on a phone (owner, 10 Dec: only the horse family pays for its locks and joints)
+
+
+def fine(res=None, light=None, **opt):
+    """A family's options; `res` asks for a finer mesh than the rest (hair in locks needs it), `light` for more
+    cells in the phone-weight mesh than the lightest that holds together."""
     if NEW and res:
         opt["res"] = res
+    if NEW and light:
+        opt["light"] = light
     return opt
 
 
