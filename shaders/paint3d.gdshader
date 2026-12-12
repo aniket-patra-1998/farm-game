@@ -17,6 +17,10 @@ global uniform float wind;        // the weather's wind, set once for everything
 varying float height;
 varying float its_own;       // a number of this thing's own (finish_own): two of a kind differ a little
 varying vec3 world_pos;
+uniform float edge_rim = 1.0;     // how much of the sun-side edge light it takes (ModelKit.machine: little)
+uniform float patches = 1.0;      // how much of the brushy light and dark patches (a machine's paint: little)
+#define FINISH_RIM edge_rim
+#define FINISH_PATCHES patches
 #include "res://shaders/finish.gdshaderinc"
 #include "res://shaders/snow.gdshaderinc"
 

@@ -1,6 +1,19 @@
 # Where work stands (handoff between sessions)
 
-Newest first. Do not read this file whole: `grep -n "^## Grass as thin blades, 12 Dec (branch finer-tufts)
+Newest first. Do not read this file whole: `grep -n "^## The vehicles rebuilt from their silhouettes, 12 Dec (branch vehicle-pilot)
+- The owner: the vehicles were toys, blocks, all one shape, with a white glaze. Each is now its own machine drawn
+  from a side silhouette he approved (ModelKit.extrude: an outline pushed out with rounded edges, narrowing to a
+  nose; ModelKit.lathe: tyres with bulging sides, hubs, lamps; ModelKit.soft_box, curve, arc): the Tractor, the
+  Harvester (spout over the cab, pickup drum), the Seeder (open tractor, canopy, drill with a seed box), the
+  Combine (tall body, cab high, header with a reel and an auger). Framed cab glass, mirrors, lamps, louvres, two
+  tones, tail lights. Drawn in sheet units (VehicleModel.UNIT, SIZE each) and standing over their tile at their
+  own size (no SpaceFit on the farm; test 310 leaves vehicles out, as trees). Footprints unchanged.
+- The glaze: the shared light's sun-side edge and brushy patches. A shader may now turn both down
+  (finish.gdshaderinc FINISH_RIM, FINISH_PATCHES; paint3d `edge_rim`, `patches`); ModelKit.machine is the
+  vehicles' paint, kept out of the shared coat (is_coatable).
+- Not seen: a phone; the Garage's inside (its tests pass); smoke and dirt are not added.
+
+## Grass as thin blades, 12 Dec (branch finer-tufts)
 - The owner (and a tester): the tufts along plots and buildings looked like big pale lumps. Now each tuft is a
   bunch of thin pointed blades (tools/make_grass_art.py; the grain picture is unchanged), each drawn at its own
   size (the shader dropped the instance's scale before, so all were one size), most small and now and then a

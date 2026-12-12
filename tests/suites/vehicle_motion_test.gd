@@ -12,18 +12,23 @@ func _spins(node: Node, out: Array) -> Array:
 
 
 func test_155_a_combine_is_bigger_and_heavier_than_a_tractor() -> void:
+	# (Each vehicle is drawn at its own size from its silhouette, owner 12 Dec: the Combine is the giant.)
 	var order := ["tractor", "harvester", "combine"]
 	for k in range(1, order.size()):
 		var small := Game.item_data(order[k - 1])
 		var big := Game.item_data(order[k])
-		_check(VehicleModel.scale_of(big) > VehicleModel.scale_of(small), "%s is modelled larger" % order[k])
-		_check(VehicleModel.width_of(big) > VehicleModel.width_of(small), "%s stands wider" % order[k])
 		_check(float(big["weight"]) > float(small["weight"]), "%s is heavier" % order[k])
-	var combine_width := VehicleModel.width_of(Game.item_data("combine"))
-	_check(
-		combine_width > VehicleModel.width_of(Game.item_data("tractor")) * 1.8,
-		"the Combine is almost twice as wide"
-	)
+	var tall := {}
+	for id: String in ["tractor", "combine"]:
+		var model := VehicleModel.build(Game.item_data(id))
+		var top := 0.0
+		for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+			top = maxf(top, _top_of(mi, model))
+		tall[id] = top
+		model.free()
+	_check(tall["combine"] > tall["tractor"] * 1.1, "the Combine stands taller (%s)" % tall)
+	_check(VehicleModel.width_of(Game.item_data("combine")) > VehicleModel.width_of(Game.item_data("tractor")) * 1.5,
+		"the Combine is clearly wider")
 	for id in ["tractor", "harvester", "seeder", "combine"]:
 		var it := Game.item_data(id)
 		_check(VehicleModel.EXHAUST.has(id), "%s has a stack for smoke" % id)
@@ -307,3 +312,13 @@ func test_445_a_vehicle_run_that_did_work_is_heard_by_its_job_once_it_finishes()
 	_eq(PerfReadout.last_action, "plow", "a run that did work is heard by its job")
 	main.free()
 	Game.reset_game()
+
+
+## How high the top of `mi`'s box stands in `root`'s space.
+func _top_of(mi: MeshInstance3D, root: Node3D) -> float:
+	var xf := Transform3D.IDENTITY
+	var n: Node = mi
+	while n != root and n is Node3D:
+		xf = (n as Node3D).transform * xf
+		n = n.get_parent()
+	return (xf * mi.get_aabb()).end.y
