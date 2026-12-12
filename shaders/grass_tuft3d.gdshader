@@ -14,6 +14,8 @@ uniform vec2 size = vec2(0.22, 0.2);     // a tuft at its own scale 1, across an
 uniform vec3 foot_tone = vec3(0.6, 0.72, 0.78);
 uniform vec3 tip_tone = vec3(0.98, 1.0, 0.86);
 uniform float flutter = 0.05;
+uniform bool feet_in_mesh = false;   // many tufts in one mesh (Tufts: a decoration's grass): each card's four corners
+                                     // sit at its foot, and its size (of a lawn tuft) rides in UV2.x
 global uniform float wind;
 global uniform float snow_cover;
 global uniform float grass_tufts;   // the share of tufts drawn (Quality `grass_tufts`): fewer on a weak phone
@@ -23,7 +25,8 @@ varying float up;
 varying float mirrored;
 
 void vertex() {
-	vec3 at = MODEL_MATRIX[3].xyz;
+	vec3 foot = feet_in_mesh ? VERTEX : vec3(0.0);
+	vec3 at = (MODEL_MATRIX * vec4(foot, 1.0)).xyz;
 	base = plain;
 	vec2 luv = (at.xz - lawn_rect.xy) / max(lawn_rect.zw, vec2(0.001));
 	vec2 muv = (at.xz - meadow_rect.xy) / max(meadow_rect.zw, vec2(0.001));
@@ -41,10 +44,13 @@ void vertex() {
 	mirrored = step(own, 0.5);
 	// (a weak phone draws a share of them, picked by each one's own number; the rest fold to a point and draw nothing)
 	float drawn = step(fract(own * TUFT_PICK + 0.31), grass_tufts);
-	vec2 corner = vec2((UV.x - 0.5) * size.x, up * size.y * (0.8 + 0.45 * fract(own * 7.0))) * drawn;
+	vec2 corner = vec2((UV.x - 0.5) * size.x, up * size.y * (0.8 + 0.45 * fract(own * 7.0))) * drawn
+		* (feet_in_mesh ? UV2.x / max(dot(MODEL_MATRIX[0].xyz, MODEL_MATRIX[0].xyz), 0.0001) : 1.0);
+	// (turned to the eye through the model's own matrix, a card is sized twice by the thing's scale: a decoration
+	// fitted to its tile keeps its tufts the lawn's size)
 	corner.x += sin(beat) * flutter * (0.5 + wind) * breath * up * up;
 	// (turned to the eye at its own scale: each one's size, Ground3D `_tile_tufts`, makes no two alike)
-	VERTEX = (vec4(corner, 0.0, 0.0) * MODELVIEW_MATRIX).xyz;
+	VERTEX = foot + (vec4(corner, 0.0, 0.0) * MODELVIEW_MATRIX).xyz;
 	NORMAL = vec3(0.0, 1.0, 0.0);   // (lit as the grass it stands on)
 }
 

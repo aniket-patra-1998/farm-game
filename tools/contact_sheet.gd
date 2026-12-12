@@ -22,6 +22,7 @@ func _ready() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-55, 35, 0)
 	sun.shadow_enabled = true
+	sun.light_energy = Farm3D.SUN_FULL   # the farm's own light, so a sheet shows colours as the farm does
 	add_child(sun)
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
@@ -31,6 +32,7 @@ func _ready() -> void:
 	env.environment.ambient_light_color = Color("#cfe0ff")
 	env.environment.ambient_light_energy = 0.55
 	env.environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.environment.tonemap_white = Farm3D.TONEMAP_WHITE
 	add_child(env)
 	for kind in _wanted():
 		var ids := _ids(kind)

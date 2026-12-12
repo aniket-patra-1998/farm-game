@@ -1,13 +1,13 @@
 class_name Dressing
 extends RefCounted
-## What lies round the foot of things on the farm: tufts of tall grass, wildflowers and stones along the edge
+## What lies round the foot of things on the farm: wildflowers and stones along the edge
 ## of each object's footprint, so it stands planted in its place and not set down on bare grass. One rule
 ## for every kind of object, from data/dressing.json; the same object always gets the same scatter (its
-## own seed). Built into one merged mesh per object, swaying in the wind with the rest.
+## own seed). Built into one merged mesh per object, swaying in the wind. (Its tall grass is the ground's own: Ground3D
+## grows its tufts thick along the edge of whatever covers the lawn.)
 
 const PATH := "res://data/dressing.json"
-const SWAY := 0.03             # how far the tufts bend in the wind (paint3d sway, by height)
-const TUFT_BLADES := 3
+const SWAY := 0.03             # how far its flowers bend in the wind (paint3d sway, by height)
 
 static var _data := {}
 
@@ -30,10 +30,7 @@ static func make(kind: String, fp: Vector2i, seed_value: int) -> Node3D:
 	var root := Node3D.new()
 	var edge := float(fp.x + fp.y) * 2.0
 	var band := float(rules.get("band", 0.2))
-	var grass: Array = _data.get("grass_colours", ["#5aa33c"])
 	var flowers: Array = _data.get("flower_colours", ["#f6e04a"])
-	for i in int(round(float(rules.get("tufts", 0.0)) * edge / 4.0)):
-		_tuft(root, _spot(rng, fp, band), rng, Color.html(str(grass[rng.randi() % grass.size()])))
 	for i in int(round(float(rules.get("flowers", 0.0)) * edge / 4.0)):
 		var at := _spot(rng, fp, band)
 		var col := Color.html(str(flowers[rng.randi() % flowers.size()]))
@@ -62,17 +59,6 @@ static func _spot(rng: RandomNumberGenerator, fp: Vector2i, band: float) -> Vect
 	if along < w:
 		return Vector3(along, 0, 0.04 - out * 0.5)
 	return Vector3(0.04 - out * 0.5, 0, along - w)
-
-
-## Three blades of grass leaning apart.
-static func _tuft(root: Node3D, at: Vector3, rng: RandomNumberGenerator, col: Color) -> void:
-	for b in TUFT_BLADES:
-		var a := rng.randf() * TAU
-		var h := rng.randf_range(0.07, 0.13)
-		var blade := ModelKit.cylinder(root, at, 0.012, h, ModelKit.paint(col.darkened(rng.randf_range(0.0, 0.15))),
-			0.0, 3)
-		blade.position += Vector3(cos(a) * 0.012, 0, sin(a) * 0.012)
-		blade.rotation = Vector3(sin(a) * 0.35, 0, -cos(a) * 0.35)
 
 
 static func _load() -> void:

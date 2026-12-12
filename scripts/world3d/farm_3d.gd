@@ -29,6 +29,7 @@ const MOON_ELEVATION := deg_to_rad(40.0)
 const FILL_ELEVATION := deg_to_rad(35.0)
 const GRADE_STEP := 0.04         # the colour grade is rebuilt only when its warmth moves this much
 const SUN_CAST_MOST := 2.0      # an animal's sun shade is at most this many times its height long (a low sun)
+const TONEMAP_WHITE := 6.0   # the brightest light the screen still shows as white (light colours keep their colour)
 const SUN_FULL := 1.15          # the sun's energy on a clear day (set_daylight): its shadows at full strength
 const FILL_ENERGY := 0.32        # of the sun's: the sky's light into the shade
 
@@ -90,7 +91,7 @@ func _ready() -> void:
 	# No sky reflections: a painted farm, not chrome. (They tinted every white wall blue.)
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	environment.tonemap_white = 6.0
+	environment.tonemap_white = TONEMAP_WHITE
 	environment.glow_enabled = true
 	environment.glow_intensity = 0.25
 	environment.glow_bloom = 0.04

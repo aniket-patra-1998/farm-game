@@ -12,6 +12,7 @@ const CHECK := 1.0                   # seconds between looks at the clock
 const BUD := "bud"
 const OPEN := "open"
 const DRY := "dry"
+const FAMILIES := ["rose", "tulip", "daisy", "sunflower", "lily", "iris"]   # (data/catalog/blooms.json)
 const NEVER := INF   # when a flower that does not wither has withered (its times are Game.now, not the farm clock's)
 
 static var _materials := {}   # "picture|dried" -> ShaderMaterial, shared by every flower showing it
@@ -97,17 +98,69 @@ func _show(look: String) -> void:
 	if look == _look:
 		return
 	_look = look
-	var picture := "%s_%d_%s" % [kind, heads, BUD if look == BUD else OPEN]
-	var key := "%s|%s" % [picture, look == DRY]
+	_card.material_override = card_material("%s_%d_%s" % [kind, heads, BUD if look == BUD else OPEN], look == DRY)
+
+
+## The material of a card showing `picture` (dry: withered), shared by every card showing it. Saved in a kept model
+## by its name alone (ModelKit.LIVE_BLOOM + picture: ModelStore saves no picture, ModelKit.live makes it again).
+static func card_material(picture: String, dried := false) -> ShaderMaterial:
+	var key := "%s|%s" % [picture, dried]
 	if not _materials.has(key):
 		var mat := ShaderMaterial.new()
+		mat.resource_name = ModelKit.LIVE_BLOOM + key
 		mat.shader = PaintedCrops.SHADER
 		var image := PaintedCrops.paint_at(ART % picture)
 		mat.set_shader_parameter("picture", ImageTexture.create_from_image(image) if image != null else null)
-		mat.set_shader_parameter("card", (_card.mesh as QuadMesh).size)
-		mat.set_shader_parameter("dried", 1.0 if look == DRY else 0.0)
+		mat.set_shader_parameter("card", _card_size())
+		mat.set_shader_parameter("dried", 1.0 if dried else 0.0)
 		_materials[key] = mat
-	_card.material_override = _materials[key]
+	return _materials[key]
+
+
+## The material `name` stands for (a kept model's card, saved by name: card_material), or null.
+static func material_named(name: String) -> ShaderMaterial:
+	if not name.begins_with(ModelKit.LIVE_BLOOM):
+		return null
+	var key := name.trim_prefix(ModelKit.LIVE_BLOOM)
+	return card_material(key.get_slice("|", 0), key.get_slice("|", 1) == "true")
+
+
+static func _card_size() -> Vector2:
+	return PICTURE * PaintedCrops.tiles_per_pixel()
+
+
+## A painted flower open, for a built model (a decoration's bed, pot or bunch): its card standing with the flower's
+## foot at `at` in `root`, facing the farm's camera, `size` of a flower on its own tile; a part the bake leaves whole.
+## `col`: the flower is the family nearest that colour (family_like); `full`: a full bloom of three heads.
+static func in_model(root: Node3D, at: Vector3, col: Color, size := 1.0, full := false) -> MeshInstance3D:
+	var card := MeshInstance3D.new()
+	card.name = "bloom"
+	var quad := QuadMesh.new()
+	quad.size = _card_size() * size
+	card.mesh = quad
+	card.material_override = card_material("%s_%d_%s" % [family_like(col), 3 if full else 1, OPEN])
+	card.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var b := PaintedCrops.facing()
+	var off := Vector2(PICTURE.x * 0.5 - FOOT.x, FOOT.y - PICTURE.y * 0.5) * PaintedCrops.tiles_per_pixel() * size
+	card.transform = Transform3D(b, at + b.x * off.x + b.y * off.y)
+	card.set_meta(ModelKit.KEEP, true)
+	root.add_child(card)
+	return card
+
+
+## The flower family whose colour is nearest `col` (its hue, and how pale it is): a red bed has roses, a purple one
+## irises, a white one daisies.
+static func family_like(col: Color) -> String:
+	var best := "daisy"
+	var nearest := INF
+	for fam: String in FAMILIES:
+		var own := Color(Game.item_data(fam + "_bloom").get("color", "#ffffff"))
+		var turn := absf(fposmod(col.h - own.h + 0.5, 1.0) - 0.5) * minf(col.s, own.s) * 2.0
+		var d := turn * turn + pow(col.s - own.s, 2.0) * 0.5
+		if d < nearest:
+			nearest = d
+			best = fam
+	return best
 
 
 ## Lets go of the shared card and materials (a clean quit; Game.release_statics).
