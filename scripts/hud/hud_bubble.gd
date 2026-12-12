@@ -5,6 +5,7 @@ extends PanelContainer
 ## for what can be done there (Feed, Expand) or more about it (its panel). It follows the thing as the view
 ## moves, rises in, and goes after a few seconds, when another thing is tapped, or when a panel opens.
 
+const CLOCK_SHARE := 1.25   # the clock before a "Ready in" line, against the line's text size
 const SHOW_FOR := 3.0         # seconds a bubble stays..
 const SHOW_FOR_ACTION := 5.0  # ..and with a button to press
 const SHOW_FOR_OFFER := 9.0   # ..and with a price to read first (a repair's coins, materials and time)
@@ -20,6 +21,7 @@ var _rusty := ""           # the vehicle whose repair this bubble offers (show_r
 var _left := 0.0
 var _title: Label
 var _line: Label
+var _clock: UiIcon   # before the line when it says when something is ready
 var _costs: HBoxContainer   # what an offer costs, each thing a tile with its count (a repair: _offer)
 var _takes: Label           # ..and how long it takes
 var _open: Button
@@ -41,7 +43,14 @@ func _init(owner: FarmHud) -> void:
 	_title = FloatText.label("", 20)
 	col.add_child(_title)
 	_line = FloatText.label("", 16, UiTheme.color("float_line"))
-	col.add_child(_line)
+	var line_row := HBoxContainer.new()   # (a clock before a "Ready in" line: the owner's pick A, 12 Dec)
+	line_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	line_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_clock = UiIcon.make("clock", UiTheme.font(16) * CLOCK_SHARE)
+	_clock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line_row.add_child(_clock)
+	line_row.add_child(_line)
+	col.add_child(line_row)
 	_costs = HBoxContainer.new()
 	_costs.alignment = BoxContainer.ALIGNMENT_CENTER
 	_costs.add_theme_constant_override("separation", int(UiTheme.size("hud_gap") * 0.5))
@@ -124,6 +133,7 @@ func _do_thing(key: String) -> void:
 		var o0 := Game.object_by_uid(uid)
 		_line.text = UiTheme.tidy(tr("BUBBLE_SELL_AGAIN") % UiTheme.number(Game.sell_value(o0)))
 		_line.visible = true
+		_clock.visible = false
 		_left = SHOW_FOR_OFFER
 		Feedback.moment("tap")
 		return
@@ -232,6 +242,8 @@ func _present(at: Vector2, title: String, line: String, open: bool, deed: Dictio
 	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if long else TextServer.AUTOWRAP_OFF
 	_title.custom_minimum_size.x = UiTheme.size("bubble_width") if long else 0.0
 	_line.visible = line != ""
+	var ready_words := tr("BUBBLE_READY_IN").get_slice("%s", 0)
+	_clock.visible = _line.visible and ready_words != "" and line.begins_with(ready_words)
 	for tile in _costs.get_children():   # (an offer's price is added after: _offer)
 		_costs.remove_child(tile)
 		tile.queue_free()

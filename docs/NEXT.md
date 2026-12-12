@@ -1,5 +1,16 @@
 # Where work stands (handoff between sessions)
 
+Newest first. Do not read this file whole: `grep -n "^## The owner's four picks of 12 Dec (branch picks-12dec)
+- Trees (pick C, stronger): a tree's leaves follow its crop, duller and cooler while its fruit grows, richer and warm
+  in the sun as it comes ripe (crown3d.gdshader GROWING_*/RIPE_*; the crowns take the timed materials the fruit
+  already had: Objects3D.CLOCKED_SHADERS). A tree that says nothing (scenery, yards) is ripe.
+- Ground (pick B): a ragged ring of trampled, darker earth where a thing meets the grass (the shade map's falloff;
+  ground3d.gdshaderinc and ground_bake.gdshader CONTACT, CONTACT_TINT); decorations shade their tile more (0.45).
+- Timers (pick A): a wooden clock icon (tools/make_ui_icons.py `clock`), shown before a "Ready in" line in the
+  tap bubble; the orders' and the Pass's clocks take the same picture.
+- Seeds (pick 3): a plot just sown shows tiny sprouts at once (PaintedCrops.SEEDLING, painted by
+  tools/paint_plants.py), not bare soil until a fifth of its time.
+- Not seen: a phone; the bubble's clock by eye.
 Newest first. Do not read this file whole: `grep -n "^## The vehicles rebuilt from their silhouettes, 12 Dec (branch vehicle-pilot)
 - The owner: the vehicles were toys, blocks, all one shape, with a white glaze. Each is now its own machine drawn
   from a side silhouette he approved (ModelKit.extrude: an outline pushed out with rounded edges, narrowing to a

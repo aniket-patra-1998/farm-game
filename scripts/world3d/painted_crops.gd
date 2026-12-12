@@ -17,7 +17,8 @@ const TILE_PX := 500.0               # ..its plot's width across (corner to corn
 const FRONT := Vector2(256, 387)     # ..and where the plot's nearest corner is (tools/paint_plants.py)
 const FILL := 0.92                   # a picture's plot is this much of a tile: its bed (Plots3D.BED), and a little over
 const SHARPER := 1.0                 # a picture is made this many times its size
-const SPROUT := "sprout"             # the one picture every crop shares while it sprouts
+const SPROUT := "sprout"             # the one picture every crop shares while it sprouts..
+const SEEDLING := "seedling"         # ..and just after it is sown: the same sprouts, tiny (owner, 12 Dec)
 const HARVEST := Vector2(256, 256)   # the picture of what a crop gives (its Market picture): its size..
 const HARVEST_TILES := 1.0           # ..and how many tiles across it is shown
 const KEPT := "user://painted"       # made pictures are kept here, so only the first run paints them
@@ -141,9 +142,12 @@ static func picture(name: String) -> Texture2D:
 	return _pictures[name]
 
 
-## The picture a crop at `stage` (CropClock.stage_of) is shown by, or "" for none (seeds lie under the soil).
+## The picture a crop at `stage` (CropClock.stage_of) is shown by, or "" for none. Seeds just sown show at once
+## as tiny sprouts (owner, 12 Dec: a planted plot looked the same as a plowed one).
 static func picture_of(crop_id: String, stage: String) -> String:
 	match stage:
+		"seeds":
+			return SEEDLING
 		"sprout":
 			return SPROUT
 		"young":

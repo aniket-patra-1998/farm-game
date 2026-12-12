@@ -660,7 +660,7 @@ func test_375_ripening_times_are_shared_materials_not_per_instance_values() -> v
 	Objects3D.ripen(made[1], base + 5000.0, 3600.0)
 	_eq(float((_fruit_paints(made[0])[0] as ShaderMaterial).get_shader_parameter("ripe_from")), 5000.0,
 		"a new cycle is told to the same model")
-	var each := (mats[0] as Array).size()
+	var each := _fruit_paints(made[0], true).size()   # (its fruit's and its leaves', which follow the crop too)
 	mats.clear()
 	_eq(Objects3D.drop_unused_timed() - before, 2 * each, "only the materials in use are kept: the two cycles standing")
 	for model in made:
@@ -669,12 +669,13 @@ func test_375_ripening_times_are_shared_materials_not_per_instance_values() -> v
 
 
 ## The fruit materials a tree's model is drawn with, in order.
-func _fruit_paints(model: Node) -> Array:
+func _fruit_paints(model: Node, leaves := false) -> Array:
 	var out: Array = []
+	var shaders: Array = Objects3D.CLOCKED_SHADERS if leaves else [ModelKit.FRUIT_SHADER]
 	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		for k in mi.mesh.get_surface_count():
 			var m := mi.get_active_material(k) as ShaderMaterial
-			if m != null and m.shader != null and m.shader.resource_path == ModelKit.FRUIT_SHADER:
+			if m != null and m.shader != null and m.shader.resource_path in shaders and not out.has(m):
 				out.append(m)
 	return out
 

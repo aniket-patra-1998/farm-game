@@ -186,6 +186,15 @@ ICONS = {
              P("path", "#7cc04a", d=poly([(64, 30), (110, 64), (64, 98), (18, 64)])),
              F("path", "#a0683a", d=poly([(64, 48), (88, 64), (64, 80), (40, 64)])),
              HI("ellipse", 0.5, cx=52, cy=48, rx=10, ry=4)],
+    # A wooden wall clock (the owner's pick A, 12 Dec): a turned wooden rim, a gold ring, a cream face and two
+    # brown hands at four o'clock; what something waits for ("Ready in 12h").
+    "clock": [P("circle", "#9a5b2c", cx=64, cy=64, r=56),
+              P("circle", "#e3b347", cx=64, cy=64, r=44),
+              P("circle", "#fbf1d6", cx=64, cy=64, r=39),
+              L("M64 66 L64 36", 9, "#7a4626"),
+              L("M64 66 L86 78", 9, "#7a4626"),
+              P("circle", "#7a4626", cx=64, cy=66, r=6),
+              HI("ellipse", 0.45, cx=46, cy=38, rx=16, ry=9)],
     "fit": [L("M80 80 L108 108", 12, "#b8773a"),
             P("circle", "#cdeefc", cx=54, cy=54, r=32),
             L("M42 42 L66 42 L66 66 L42 66 Z", 4, "#3d7dd8"),   # (a frame in the lens, as the drawn one: not a minus)
