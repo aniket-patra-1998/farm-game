@@ -1,4 +1,6 @@
 shader_type spatial;
+const vec3 CONTACT_TINT = vec3(0.78, 0.72, 0.66);   // the trampled earth round a thing's foot: worn grass, browner
+const float CONTACT = 0.7;                           // ..and how much of it shows
 render_mode unshaded, fog_disabled, cull_disabled;
 // Paints the ground's still look (ground_common.gdshaderinc) once, seen straight down by an orthographic camera
 // in an off-screen viewport (Ground3D.bake). Unshaded, with the same uniforms as the ground (source_color and
@@ -70,6 +72,11 @@ void fragment() {
 				float ragged = smoothstep(0.2, 0.8, sw.g * (0.6 + 0.8 * fbm(p * 1.7 + 3.0)));
 				col = mix(col, worn * (0.9 + 0.2 * fine), ragged * 0.75);
 			}
+			// Where a thing meets the grass the ground is trampled to darker earth, a ragged ring in the shade's falloff
+			// (owner's pick B, 12 Dec: things stood on the grass, not in it).
+			float ring = smoothstep(0.05, 0.22, sw.r) * (1.0 - smoothstep(0.45, 0.8, sw.r));
+			ring *= smoothstep(0.35, 0.65, fbm(p * 3.1 + 11.0) + 0.25);
+			col = mix(col, worn * CONTACT_TINT * (0.82 + 0.2 * fine), ring * CONTACT);
 			col *= 1.0 - shade_strength * sw.r;
 		}
 	}

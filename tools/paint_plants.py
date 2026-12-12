@@ -423,6 +423,7 @@ ROOTS = {"carrots": "carrot", "heirloom_carrots": "carrot", "onions": "onion", "
 
 # How big a half-grown plot's plants are painted, of ripe ones: its bed is already mostly green.
 YOUNG = 0.72
+SEEDLING_SIZE = 0.5   # just-planted sprouts against the sprouting plot's
 
 
 def plot(cid, shp, c, grow=1.0):
@@ -455,9 +456,10 @@ def plot(cid, shp, c, grow=1.0):
                 x, y = at(u, v)
                 p.add(y, '<g transform="translate(%.1f,%.1f) scale(%.2f)">%s</g>' % (x, y, k, fn()))
     if grow <= 0.0:
+        tiny = grow < 0.0   # (just planted: the same sprouts, tiny, so a sown plot shows at once; owner, 12 Dec)
         grow = 1.0
         grid(4, lambda: leaf(p, 0, 0, 20, 8, -150 + r.uniform(-12, 12), light(LEAF, 0.15)) + leaf(p, 0, 0, 20, 8, -30 + r.uniform(-12, 12), LEAF)
-             + stalk(0, 2, 0, -8, 0, "#5fa046", 2.4), 0.04, 0.78, 1.0)
+             + stalk(0, 2, 0, -8, 0, "#5fa046", 2.4), 0.04, 0.78, SEEDLING_SIZE if tiny else 1.0)
     elif cid in GOURDS:
         kind = GOURDS[cid]
         for i in range(56):
@@ -600,6 +602,7 @@ def pictures():
             out["crops/" + v["id"] + "_ripe"] = finish(plot(v["id"], shp, col))
             out["crops/" + v["id"] + "_harvest"] = finish(harvest(v["id"], shp, col))
     out["crops/sprout"] = finish(plot("strawberries", "berry", "#6ab04c", 0.0))
+    out["crops/seedling"] = finish(plot("strawberries", "berry", "#6ab04c", -1.0))
     for fam in json.load(open(ROOT + "data/catalog/blooms.json"))["families"]:
         d = fam["defaults"]
         for heads in (1, 3):

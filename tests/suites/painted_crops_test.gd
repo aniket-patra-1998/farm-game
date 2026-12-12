@@ -21,7 +21,7 @@ func test_652_a_plot_shows_its_crops_painted_picture_for_each_look() -> void:
 		plots.append(Game.index_of(2, 2 + k))
 		Game.plots[plots[k]] = {"state": "planted", "crop": "wheat", "planted_at": Game.now() - int(ages[k])}
 	layer.update()
-	_eq(layer.shown(plots[0]), "", "seeds lie under the soil: no picture")
+	_eq(layer.shown(plots[0]), PaintedCrops.SEEDLING, "seeds just sown show as tiny sprouts (owner, 12 Dec)")
 	_eq(layer.shown(plots[1]), PaintedCrops.SPROUT, "then the sprouts")
 	_eq(layer.shown(plots[2]), "wheat_young", "then the crop part grown")
 	_eq(layer.shown(plots[3]), "wheat_ripe", "then ripe")
