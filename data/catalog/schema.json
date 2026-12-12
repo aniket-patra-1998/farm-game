@@ -94,6 +94,10 @@
           "required": true,
           "doc": "Time from planting to ripe."
         },
+        "farmville_seconds": {
+          "type": "int",
+          "doc": "FarmVille's own growing time, where ours is shorter (12 Dec): how long it waits ripe before it withers, and old saves' star tables, go by it."
+        },
         "sell_price": {
           "type": "int",
           "required": true,
@@ -207,6 +211,10 @@
           "type": "int",
           "required": true,
           "doc": "Time between collections."
+        },
+        "farmville_seconds": {
+          "type": "int",
+          "doc": "FarmVille's own time between collections, where ours is shorter (12 Dec): how long a meal lasts, and old saves' star tables, go by it."
         },
         "payout": {
           "type": "int",
@@ -334,6 +342,10 @@
           "type": "int",
           "default": 86400,
           "doc": "Time between collections."
+        },
+        "farmville_seconds": {
+          "type": "int",
+          "doc": "FarmVille's own time between collections, where ours is shorter (12 Dec): how long a meal lasts goes by it."
         },
         "sizes": {
           "type": "list<size>",

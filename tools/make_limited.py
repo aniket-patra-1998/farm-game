@@ -45,7 +45,7 @@ FAMILIES = {
 }
 PAY = 1.5        # a limited animal pays this many times its family's plain animal..
 PAY_STEP = 5     # ..rounded to this many coins
-TREE_OWN = ["cycle_seconds"]   # a plain tree's own fields that its limited varieties keep
+TREE_OWN = ["cycle_seconds", "farmville_seconds"]   # a plain tree's own fields that its limited varieties keep
 BABY_LEVEL = 99  # a baby is never sold: it is born or found
 NOTE = "a limited coat: values estimated in FarmVille's style"
 TREE_NOTE = "a limited variety: values estimated in FarmVille's style"
@@ -107,7 +107,7 @@ def entries(family, name, row, by_id):
         own["product"] = plain["product"]
     own.update(unlock_level=plain.get("unlock_level", 1), cost=0, gem_cost=rule["gems"],
                payout=int(round(plain["payout"] * PAY / PAY_STEP)) * PAY_STEP)
-    for key in ("xp", "cycle_seconds"):
+    for key in ("xp", "cycle_seconds", "farmville_seconds"):
         if key in plain:
             own[key] = plain[key]
     own.update(color=coat, accent=accent, limited=True, variety=variety_of(name))

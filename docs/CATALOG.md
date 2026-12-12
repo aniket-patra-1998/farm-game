@@ -80,6 +80,7 @@ Planted in plowed plots, harvested when ripe.
 |---|---|---|---|---|
 | `seed_cost` | int |  | yes | Coins to plant one plot. |
 | `grow_seconds` | int |  | yes | Time from planting to ripe. |
+| `farmville_seconds` | int |  |  | FarmVille's own growing time, where ours is shorter (12 Dec): how long it waits ripe before it withers, and old saves' star tables, go by it. |
 | `sell_price` | int |  | yes | Coins per harvest before bonuses. |
 | `xp` | int | 1 |  | XP per harvest. |
 | `mastery_steps` | list<int> |  |  | FarmVille's crop mastery: harvests for each of the three stars, each counted from the star before (FarmVille's own numbers for this crop). Left out: the balance.json fallback by growing time. |
@@ -114,6 +115,7 @@ Placeables that are collected every cycle.
 | Field | Type | Default | Required | Meaning |
 |---|---|---|---|---|
 | `cycle_seconds` | int |  | yes | Time between collections. |
+| `farmville_seconds` | int |  |  | FarmVille's own time between collections, where ours is shorter (12 Dec): how long a meal lasts, and old saves' star tables, go by it. |
 | `payout` | int | 0 |  | Coins per collection. |
 | `xp` | int | 1 |  | XP per collection. |
 | `product` | string |  |  | What it gives, as shown to the player. |
@@ -153,6 +155,7 @@ Holds animals, trees or vehicles; may be built from a frame and grown size by si
 | Field | Type | Default | Required | Meaning |
 |---|---|---|---|---|
 | `cycle_seconds` | int | 86400 |  | Time between collections. |
+| `farmville_seconds` | int |  |  | FarmVille's own time between collections, where ours is shorter (12 Dec): how long a meal lasts goes by it. |
 | `sizes` | list<size> |  | yes | One record per size, smallest first: capacity (what it holds), name (shown; defaults to the building's), and what reaching it from the size before takes: materials, or for a crafting building's stars, coins and recipe_stars (or gems instead); requires: the level and mastery it asks first (Requirements). |
 | `one_when_full` | bool | false |  | An animal home with FarmVille's finer sizes: it counts as one upgrade when fully grown and a share of one on the way (the price climb and wear), and every step pays the same XP (BuildingDef.grown). |
 | `tab` | enum of animal, storage, crafting, decor |  | yes | Its Market section, as FarmVille sorted buildings: Animal, Storage, Crafting, Decorative. Required (a family's defaults may set it), so every new building chooses its section. |
@@ -459,7 +462,7 @@ Fruit and nut trees: harvested every cycle; can live in an Orchard. Rare varieti
 
 Apple trees, and the rare variety an Orchard can sprout from them.
 
-Shared: `cycle_seconds` = 28800
+Shared: `cycle_seconds` = 28800, `farmville_seconds` = 172800
 
 | | Item | id | Unlock | Cost | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|
@@ -475,7 +478,7 @@ Shared: `cycle_seconds` = 28800
 
 Lemon trees, and the rare variety an Orchard can sprout from them.
 
-Shared: `cycle_seconds` = 28800
+Shared: `cycle_seconds` = 28800, `farmville_seconds` = 172800
 
 | | Item | id | Unlock | Cost | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|
@@ -505,7 +508,7 @@ Cherry trees, and the rare variety an Orchard can sprout from them.
 
 Orange trees, and the rare variety an Orchard can sprout from them.
 
-Shared: `cycle_seconds` = 28800
+Shared: `cycle_seconds` = 28800, `farmville_seconds` = 172800
 
 | | Item | id | Unlock | Cost | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|
@@ -604,7 +607,7 @@ Avocado trees, and the rare variety an Orchard can sprout from them.
 
 Apricot trees, and the rare variety an Orchard can sprout from them.
 
-Shared: `cycle_seconds` = 43200
+Shared: `cycle_seconds` = 43200, `farmville_seconds` = 345600
 
 | | Item | id | Unlock | Cost | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|
@@ -619,7 +622,7 @@ Shared: `cycle_seconds` = 43200
 
 Pomegranate trees, and the rare variety an Orchard can sprout from them.
 
-Shared: `cycle_seconds` = 43200
+Shared: `cycle_seconds` = 43200, `farmville_seconds` = 432000
 
 | | Item | id | Unlock | Cost | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|
@@ -635,7 +638,7 @@ Shared: `cycle_seconds` = 43200
 
 Olive trees, and the rare variety an Orchard can sprout from them.
 
-Shared: `cycle_seconds` = 43200
+Shared: `cycle_seconds` = 43200, `farmville_seconds` = 345600
 
 | | Item | id | Unlock | Cost | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|
@@ -1038,7 +1041,7 @@ Live in the Sheep Pen. A ram brings lambs.
 
 Share the Sheep Pen; give fleece.
 
-Shared: `product` = "Fleece", `cycle_seconds` = 28800
+Shared: `product` = "Fleece", `cycle_seconds` = 28800, `farmville_seconds` = 172800
 
 | | Item | id | Unlock | Cost | Gives | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|---|
@@ -1096,24 +1099,24 @@ Live in the Horse Stable. A stallion brings foals.
 
 | | Item | id | Unlock | Cost | Gives | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|---|
-| ✅ | Horse | `horse` | 11 | 900 | Horse Hair | 8 h | 320 |  |
+| ✅ | Horse | `horse` | 11 | 900 | Horse Hair | 12 h | 320 |  |
 | ✅ | Pony | `pony` | 10 | 1,500 | Horse Hair | 8 h | 95 |  |
 | ✅ | Stallion | `stallion` | never sold | free | Nothing | 4 h | 0 | stray, needs a horse stable |
 | ✅ | Foal | `foal` | never sold | free | Horse Hair | 4 h | 20 |  |
-| ✅ | Gray Horse | `gray_horse` | never sold | free | Horse Hair | 8 h | 340 |  |
+| ✅ | Gray Horse | `gray_horse` | never sold | free | Horse Hair | 12 h | 340 |  |
 | ✅ | Black Pony | `black_pony` | never sold | free | Horse Hair | 8 h | 110 |  |
-| ✅ | Mustang | `mustang` | never sold | free | Horse Hair | 8 h | 360 |  |
+| ✅ | Mustang | `mustang` | never sold | free | Horse Hair | 12 h | 360 |  |
 | ✅ | Gray Foal | `gray_foal` | never sold | free | Horse Hair | 4 h | 20 |  |
 | ✅ | Mustang Foal | `mustang_foal` | never sold | free | Horse Hair | 4 h | 20 |  |
-| ✅ | Candy Horse (a limited coat: values estimated in FarmVille's style) | `candy_horse` | 11 | 50 gems | Horse Hair | 8 h | 480 |  |
+| ✅ | Candy Horse (a limited coat: values estimated in FarmVille's style) | `candy_horse` | 11 | 50 gems | Horse Hair | 12 h | 480 |  |
 | ✅ | Candy Foal | `candy_foal` | never sold | free | Horse Hair | 4 h | 20 |  |
-| ✅ | Zebra Horse (a limited coat: values estimated in FarmVille's style) | `zebra_horse` | 11 | 50 gems | Horse Hair | 8 h | 480 |  |
+| ✅ | Zebra Horse (a limited coat: values estimated in FarmVille's style) | `zebra_horse` | 11 | 50 gems | Horse Hair | 12 h | 480 |  |
 | ✅ | Zebra Foal | `zebra_foal` | never sold | free | Horse Hair | 4 h | 20 |  |
-| ✅ | Galaxy Horse (a limited coat: values estimated in FarmVille's style) | `galaxy_horse` | 11 | 50 gems | Horse Hair | 8 h | 480 |  |
+| ✅ | Galaxy Horse (a limited coat: values estimated in FarmVille's style) | `galaxy_horse` | 11 | 50 gems | Horse Hair | 12 h | 480 |  |
 | ✅ | Galaxy Foal | `galaxy_foal` | never sold | free | Horse Hair | 4 h | 20 |  |
-| ✅ | Dapple Horse (a limited coat: values estimated in FarmVille's style) | `dapple_horse` | 11 | 50 gems | Horse Hair | 8 h | 480 |  |
+| ✅ | Dapple Horse (a limited coat: values estimated in FarmVille's style) | `dapple_horse` | 11 | 50 gems | Horse Hair | 12 h | 480 |  |
 | ✅ | Dapple Foal | `dapple_foal` | never sold | free | Horse Hair | 4 h | 20 |  |
-| ✅ | Feather Horse (a limited coat: values estimated in FarmVille's style) | `feather_horse` | 11 | 50 gems | Horse Hair | 8 h | 480 |  |
+| ✅ | Feather Horse (a limited coat: values estimated in FarmVille's style) | `feather_horse` | 11 | 50 gems | Horse Hair | 12 h | 480 |  |
 | ✅ | Feather Foal | `feather_foal` | never sold | free | Horse Hair | 4 h | 20 |  |
 
 ### Donkeys

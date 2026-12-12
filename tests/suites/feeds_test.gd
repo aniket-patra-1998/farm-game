@@ -108,7 +108,11 @@ func test_166_a_fed_animal_pays_more_a_hungry_one_less_and_the_effect_ends_with_
 		roundi(base * (1.0 + Balance.f("feeds.produce_bonus"))),
 		"paid with the bonus"
 	)
-	_check(g.feeds.is_hungry(o), "and hungry again for the next round")
+	_check(not g.feeds.is_hungry(o), "a meal lasts FarmVille's cycle: still fed for the next round (owner, 12 Dec)")
+	_wait_cycle(g, o)
+	g.debug_time_offset += g.feeds.meal_span(o)
+	g.collect(int(o["uid"]))
+	_check(g.feeds.is_hungry(o), "and hungry again once it has passed")
 	# Accepted feed gives its share; a plain feed no rare boost; Rich adds the rare boost (owner, 5 Dec: no effect
 	# to pick, every feeding is for coins).
 	g.feeds.add("greens")

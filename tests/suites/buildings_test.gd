@@ -152,12 +152,13 @@ func test_39_stable_horses_daily_stallion_brings_foals() -> void:
 	g.land.add_materials(uid)
 	for k in 4:
 		g.place_somewhere("horse")
-	_eq(g.cycle_of(g.objects.filter(func(o): return o["id"] == "horse")[0]), 3 * 86400, "a loose horse takes 3 days")
-	_eq(g.cycle_of(st), 86400, "horses in the stable are ready daily")
+	var day := g.cycle_of(st)   # (the stable's day: FarmVille's was 24 h, ours a sixth of it: owner, 12 Dec)
+	_eq(g.cycle_of(g.objects.filter(func(o): return o["id"] == "horse")[0]), 3 * day, "a loose horse takes 3 stable days")
+	_check(day <= 86400, "horses in the stable are ready within a day")
 	g.homes.fill_building(uid)
 	# No stallion: no foals, ever.
 	for d in 20:
-		_skip(g, 86400)
+		_skip(g, day)
 		g.collect(uid)
 	_eq(_count(g, "foal"), 0, "no stallion, no foals")
 	# With a stallion: foals arrive, and he takes no space.
@@ -170,7 +171,7 @@ func test_39_stable_horses_daily_stallion_brings_foals() -> void:
 	g.homes.fill_building(uid)
 	_eq(int(st["inside"]["stallion"]), 1, "only one stallion lives inside")
 	for d in 40:
-		_skip(g, 86400)
+		_skip(g, day)
 		g.collect(uid)
 	_check(_arrived(g, "foal") > 0, "foals were born, into the Barn or the inbox (%d)" % _arrived(g, "foal"))
 	_eq(_count(g, "foal"), 0, "never dropped on the farm")
@@ -313,7 +314,7 @@ func test_43_expansions_cost_materials_and_follow_farmville_sizes() -> void:
 		_needs_met(g, st)
 	_eq(sizes, [20, 25, 30, 35, 40] as Array[int], "a stable grows by fives, four times (FarmVille's)")
 	_check(not g.land.can_expand(st), "no expansion past full size")
-	_eq(g.cycle_of(st), 86400, "expanding doesn't change timing")
+	_eq(g.cycle_of(st), int(g.item_data("horse_stable")["cycle_seconds"]), "expanding doesn't change timing")
 	_eq(g.building_def("chicken_coop").capacities(), [20, 40, 60, 80, 100] as Array[int],
 		"Chicken Coop, Big, Huge, Giant, Super")
 	for id: String in ["cow_shed", "sheep_pen", "goat_pen", "rabbit_hutch", "duck_pond", "nursery_barn", "pig_pen"]:

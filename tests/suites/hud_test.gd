@@ -1234,7 +1234,8 @@ func test_440_info_texts_take_their_numbers_from_the_data() -> void:
 	hud.buildings.add_building_special_info(stable_box, {"id": "horse_stable", "uid": -1})
 	var horse := int(Game.item_data("horse")["cycle_seconds"])
 	var text: String = shown.call(stable_box)
-	_check(FarmGrid.format_duration(horse) in text and FarmGrid.format_duration(86400) in text,
+	var stable_day := int(Game.item_data("horse_stable").get("cycle_seconds", 0))
+	_check(FarmGrid.format_duration(horse) in text and FarmGrid.format_duration(stable_day) in text,
 		"the Stable's text names its day and a loose horse's cycle: %s" % text)
 	var sapling_box := VBoxContainer.new()
 	hud.buildings.add_building_special_info(sapling_box, {"id": "orchard", "uid": -1})

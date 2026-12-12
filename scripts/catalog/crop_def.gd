@@ -14,8 +14,10 @@ func grow_seconds() -> int:
 func ripe_window() -> int:
 	if data.get("starter", false):
 		return STARTER_WINDOW
-	# (twice as long as before, 4 hours to 4 days: a return is a harvest, owner's pick 2B, 29 Nov)
-	return clampi(grow_seconds(), Balance.i("crops.min_ripe_window"), Balance.i("crops.max_ripe_window")) \
+	# (twice as long as before, 4 hours to 4 days: a return is a harvest, owner's pick 2B, 29 Nov. It goes by
+	# FarmVille's growing time: a crop we made quicker, 12 Dec, still waits as long for its farmer.)
+	return clampi(int(data.get("farmville_seconds", grow_seconds())), Balance.i("crops.min_ripe_window"),
+		Balance.i("crops.max_ripe_window")) \
 		* Balance.i("crops.ripe_window_mult")
 
 

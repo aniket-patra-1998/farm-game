@@ -4,6 +4,7 @@
   "defaults": {
     "unlock_level": 1,
     "cycle_seconds": 14400,
+    "farmville_seconds": 86400,
     "w": 3,
     "h": 3
   },
@@ -772,7 +773,8 @@
           "w": 3,
           "h": 3,
           "holds_kind": "tree",
-          "cycle_seconds": 21600,
+          "cycle_seconds": 28800,
+          "farmville_seconds": 172800,
           "color": "#8fbf5a",
           "roof": "#7a5230",
           "special": "saplings",
@@ -807,6 +809,7 @@
           "h": 3,
           "holds_kind": "bloom",
           "cycle_seconds": 14400,
+          "farmville_seconds": 86400,
           "color": "#a8d08d",
           "roof": "#7a5230",
           "special": "blooms",

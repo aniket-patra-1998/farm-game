@@ -79,7 +79,7 @@ func collect(uid: int) -> Dictionary:
 			obj["id"] = adult
 			game.message.emit(tr("YOUR_GREW_UP_INTO_A") % [name_before.to_lower(), game.item_data(adult)["name"].to_lower()])
 			extras.append(tr("GREW_UP"))
-	obj.erase(FeedSystem.FED)   # what it was fed was for this cycle
+	game.feeds.after_collect(obj)   # a meal lasts FarmVille's cycle: it may still feed the cycles ahead
 	game.feeds.rare_boost = 1.0
 	var coll_find := ""
 	game.collectibles.last_found = ""

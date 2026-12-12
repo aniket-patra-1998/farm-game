@@ -53,7 +53,7 @@ func pick(rng: RandomNumberGenerator, taken: Array, scale := 1.0, days := 1.0) -
 	if t.get("per_owned", false):
 		size = mini(size, roundi(per_day_of(str(o[1])) * days))
 	if str(t["do"]) in ["plant", "harvest"] and game.crops.has(str(o[1])) and days <= 1.0:
-		size = mini(size, affordable_plots(str(o[1])))
+		size = mini(size, mini(affordable_plots(str(o[1])), field_plots()))
 	return {"do": str(t["do"]), "what": o[1], "n": maxi(1, size)}
 
 
@@ -62,6 +62,16 @@ func pick(rng: RandomNumberGenerator, taken: Array, scale := 1.0, days := 1.0) -
 func affordable_plots(id: String) -> int:
 	var each := int(game.crops[id].get("seed_cost", 0)) + Balance.i("economy.plow_cost")
 	return game.coins / maxi(1, each)
+
+
+## How many plots the farm has (plowed, growing or withered): a day's job to plant or harvest asks no more, so it
+## is the farmer's field and not a field it would have to plow first (coins grew faster than plots, 12 Dec).
+func field_plots() -> int:
+	var n := 0
+	for i in game.plots.size():
+		if game.on_farm(i) and str(game.plots[i].get("state", "grass")) != "grass":
+			n += 1
+	return maxi(1, n)
 
 
 ## How many times the things standing on the farm that `what` names give in a day's play from now (a job to
@@ -87,12 +97,13 @@ func per_day_of(what: String) -> int:
 func gives_today() -> Dictionary:
 	var out := {}
 	var window := Balance.f("goals.daily_play_hours") * 3600.0
+	var visits := maxi(1, Balance.i("goals.daily_visits"))   # (a player comes a few times a day, not at every ripening)
 	for o: Dictionary in game.objects:
 		var id := str(o["id"])
 		var cycle := maxf(float(game.item_data(id).get("cycle_seconds", 86400)), 1.0)
 		var wait := float(game.seconds_until_ready(o)) if o.has("t") else 0.0
 		if wait <= window:
-			out[id] = int(out.get(id, 0)) + 1 + floori((window - wait) / cycle)
+			out[id] = int(out.get(id, 0)) + 1 + mini(floori((window - wait) / cycle), visits - 1)
 	return out
 
 
