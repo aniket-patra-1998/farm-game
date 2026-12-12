@@ -2,6 +2,8 @@
 import numpy as np
 import math
 from ..geometry import cone, hx, sphere
+from ..anatomy import NEW, fine, fore_leg, hind_leg, lit, muscles, stick_leg, strands
+from ..geometry import sphere as _ball
 from ..shapes import C, E, both
 
 
@@ -57,10 +59,21 @@ def pig(b):
          E((0, hy - skh * 0.55, hz + skl * 0.1), (skw * 0.85, skh * 0.5, skl * 0.7), tuple(coat), head=True)]
     lx, lz = rx * 0.6, rz * 0.66
     for z in (lz, -lz):
-        s += both(C, (lx, yb - ry * 0.4, z), (lx, 0.26, z), lr * 1.45, lr, legf if z > 0 else legc)
+        if NEW:
+            s += stick_leg(lx, yb - ry * 0.4, z, lr, legf if z > 0 else legc, 0.26, thick=1.5, slim=0.86)
+        else:
+            s += both(C, (lx, yb - ry * 0.4, z), (lx, 0.26, z), lr * 1.45, lr, legf if z > 0 else legc)
         hoof = (0.2, 0.16, 0.15) if pat in ("saddle", "boar", "patches") else (tuple(c2 * 0.8) if pat != "points" else tuple(c2))
         s += both(E, (lx, 0.16, z + 0.04), (lr * 1.05, 0.17, lr * 1.2), hoof, k=0.07)
-    s += both(E, (lx * 1.05, yb - ry * 0.2, -lz + 0.1), (lr * 1.8, ry * 0.7, 0.5), bodyc)
+    if NEW:   # hams and shoulders, and a jowl under each cheek
+        ham = lit(bodyc, coat)
+        s += both(E, (rx * 0.7, yb - ry * 0.05, -rz * 0.55), (rx * 0.52, ry * 0.86, rz * 0.4), ham, k=0.07)
+        s += both(E, (rx * 0.68, yb, rz * 0.42), (rx * 0.5, ry * 0.8, rz * 0.34), ham, k=0.07)
+        s.append(E((0, yb + ry * 0.2, rz * 0.8), (rx * 0.9, ry * 0.9, 0.26), bodyc, k=0.08))    # the roll of the neck
+        s.append(E((0, yb - ry * 0.72, 0.0), (rx * 0.74, ry * 0.46, rz * 0.7), bodyc, k=0.15))   # a belly that hangs
+        s += both(E, (skw * 0.62, hy - skh * 0.58, hz + skl * 0.05), (skw * 0.5, skh * 0.56, skl * 0.55), tuple(coat), head=True, k=0.09)
+    else:
+        s += both(E, (lx * 1.05, yb - ry * 0.2, -lz + 0.1), (lr * 1.8, ry * 0.7, 0.5), bodyc)
     if b["ears"] == "flop":
         s += both(E, (skw * 0.8, hy + skh * 0.72, hz - skl * 0.1), (0.34, 0.12, 0.4), earc, rx=0.55, rz=-0.3, k=0.08, part="ear")
     else:
@@ -85,8 +98,11 @@ def pig(b):
         s += both(E, (skw * 0.34, hy - skh * 0.98, hz + skl * 0.3), (0.1, 0.22, 0.1), tuple(coat * 0.9), k=0.05)
     tip = np.array([0.0, hy - skh * 0.28, hz + skl * 0.55 + sl + sw * 0.72])
     hard = [(sphere(tip, (sw * 0.95, sw * 0.86, 0.07), None, 10), tuple(np.array(snout_c) * (0.93 if pat != "boar" else 1.5)))]
+    if NEW:   # nostrils on the snout's disc
+        for sx in (-1, 1):
+            hard.append((_ball(tip + np.array([sx * sw * 0.36, 0.0, 0.035]), (sw * 0.17, sw * 0.25, 0.05), None, 6), tuple(np.array(snout_c) * 0.5)))
     if b.get("tusks"):
         for sx in (-1, 1):
             base = np.array([sx * sw * 0.78, hy - skh * 0.5, hz + skl * 0.55 + sl * 0.62])
             hard.append((cone(base, base + np.array([sx * 0.16, 0.42, 0.1]), 0.1, 8), hx("f3ecd8")))
-    return s, hard, dict(eye_k=1.25 * b.get("eye", 1.0))
+    return s, hard, fine(eye_k=1.25 * b.get("eye", 1.0))

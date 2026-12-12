@@ -49,6 +49,7 @@ def build(template, res=None, splits=None, **more):
     opt.update(more)
     res = res or opt.pop("res", None) or RES
     opt.pop("res", None)
+    opt.pop("light", None)
     V, T, cols, wh = skin(shapes, res=res, splits=EDGE_SPLITS if splits is None else splits, fine=opt.pop("fine", False))
     Vs, Ts, Cs, n = [V], [T], list(cols), len(V)
     for (hv, ht), col in hard:
@@ -77,7 +78,8 @@ def pieces(model):
 def lightest(template):
     """The lightest mesh that still holds together: fewer cells, until a thin part (a tail, a leg) would come away.
     Returned with its light painted in."""
-    for res in LIGHT_STEPS:
+    floor = template()[2].get("light", 0)   # (a family whose detail needs it asks for more cells: anatomy.fine)
+    for res in sorted({max(r, floor) for r in LIGHT_STEPS}):
         model = build(template, res=res, splits=LIGHT_SPLITS)
         if pieces(model) == 1:
             break

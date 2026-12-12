@@ -2,6 +2,7 @@
 import numpy as np
 import math
 from ..geometry import hx, sphere
+from ..anatomy import NEW, dog_hind, fine, fore_leg, hind_leg, lit, muscles, stick_leg, strands
 from ..shapes import C, E, both
 
 
@@ -65,9 +66,15 @@ def dog(b):
          E((0, my, mzc), (mw, mh, ml), muz, head=True, k=0.16)]
     lx, lz = rx * 0.62, rz * 0.66
     for z in (lz, -lz):
-        s += both(C, (lx, yb - ry * 0.3, z), (lx, 0.24, z + 0.03), lr * 1.3, lr, low)
+        s += (stick_leg(lx, yb - ry * 0.3, z, lr, low, 0.24, thick=1.4, slim=0.84) if z > 0 else dog_hind(lx, yb - ry * 0.3, z, lr, low, 0.24)) if NEW else both(C, (lx, yb - ry * 0.3, z), (lx, 0.24, z + 0.03), lr * 1.3, lr, low)
         s += both(E, (lx, 0.17, z + 0.13), (lr * 1.25, 0.17, lr * 1.65), paw, k=0.1)
-    s += both(E, (lx * 1.02, yb - ry * 0.25, -lz + 0.12), (lr * 1.5, ry * 0.62, 0.46), bc)
+    if NEW:
+        s += both(E, (rx * 0.66, yb, rz * 0.62), (rx * 0.48, ry * 0.76, 0.44), lit(bc, coat), k=0.08)
+        s += both(E, (lx * 1.06, yb - ry * 0.2, -lz + 0.12), (lr * 1.7, ry * 0.7, 0.5), lit(bc, coat), k=0.08)
+        s.append(E((0, yb - ry * 0.3, rz * 0.62), (rx * 0.8, ry * 0.9, rz * 0.4), bc, k=0.12))   # a deep chest, so the belly tucks up behind it
+        s += both(E, (skw * 0.62, hy - skh * 0.3, hz + skl * 0.1), (skw * 0.42, skh * 0.5, skl * 0.45), bc, head=True, k=0.1)   # cheeks
+    else:
+        s += both(E, (lx * 1.02, yb - ry * 0.25, -lz + 0.12), (lr * 1.5, ry * 0.62, 0.46), bc)
     if pat in ("points", "socks", "bib"):
         s.append(E((0, yb - ry * 0.45, rz * 0.9), (rx * 0.55, ry * 0.5, 0.3), tuple(c2), k=0.12))
     # ears
@@ -111,7 +118,7 @@ def dog(b):
         for i in range(4):
             s.append(E((0, yb + ry * (0.35 - 0.36 * i), rz * 1.0 + 0.2 - 0.05 * i), (rx * 0.5, 0.22 * fur, 0.2), tuple(c2), k=0.07))
     nose = (sphere((0, my + mh * 0.38, mzc + ml * 0.93), (0.14, 0.11, 0.11), None, 6), (0.1, 0.08, 0.08))
-    opt = dict(nostril=False, eye_k=1.3 * b.get("eye", 1.0), eye_set="forward")
+    opt = fine(nostril=False, eye_k=1.3 * b.get("eye", 1.0), eye_set="forward")
     if pat == "points":
         opt["brow"] = tuple(c2)
     return s, [nose], opt

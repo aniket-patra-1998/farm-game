@@ -2,6 +2,7 @@
 import numpy as np
 import math
 from ..geometry import hx
+from ..anatomy import NEW, fine, topline, fore_leg, hind_leg, lit, muscles, stick_leg, strands
 from ..shapes import C, E, both
 
 
@@ -45,18 +46,29 @@ def goat_t(b):
          E((0, hy - skh * 0.56, hz + skl * 0.92), (mw * 0.8, mh * 0.82, ml), headc, head=True, rx=0.3, k=0.2),
          E((0, hy - skh * 0.56 - ml * 0.22, hz + skl * 0.92 + ml * 0.68), (mw * 0.58, mh * 0.52, ml * 0.42), muzc, head=True, k=0.1)]
     lx, lz = rx * 0.58, rz * 0.7; top = yb - ry * 0.35; mid = 0.3 + (top - 0.3) * 0.46
-    s += both(C, (lx, top, lz), (lx, mid, lz + 0.04), lr * 1.45, lr * 1.02, legc) + both(C, (lx, mid, lz + 0.04), (lx, 0.28, lz), lr * 1.02, lr * 0.86, legc)
-    s += both(E, (lx, mid, lz + 0.08), (lr * 1.1, lr * 1.2, lr * 1.1), legc, k=0.1)
-    s += both(C, (lx, top, -lz), (lx, mid + 0.1, -lz - 0.2), lr * 1.55, lr * 1.05, legc) + both(C, (lx, mid + 0.1, -lz - 0.2), (lx, 0.28, -lz - 0.03), lr * 1.05, lr * 0.86, legc)
+    if NEW:
+        s += fore_leg(lx, top, mid, lz, lr, legc, foot=0.28, slim=0.8) + hind_leg(lx, top, mid, lz, lr, legc, foot=0.28, back=0.2, rise=0.1, toe=0.03)
+        s += muscles(rx, ry, rz, yb, lx, lz, lr, bodyc, coat) + topline(rx, ry, rz, yb, bodyc, hooks=0.2)
+        s += both(E, (skw * 0.6, hy - skh * 0.36, hz + skl * 0.05), (skw * 0.44, skh * 0.55, skl * 0.5), headc, head=True, k=0.1)   # cheeks
+        breast = np.array([0.0, yb - ry * 0.2, rz * 1.0])   # a tuft of locks on the breast
+        s += strands(breast, [breast + np.array([j * 0.16, -0.55 + 0.1 * abs(j), 0.08]) for j in (-1, 0, 1)], 0.2, 0.09, dark if pat == "badger" else tuple(coat * 0.92))
+    else:
+        s += both(C, (lx, top, lz), (lx, mid, lz + 0.04), lr * 1.45, lr * 1.02, legc) + both(C, (lx, mid, lz + 0.04), (lx, 0.28, lz), lr * 1.02, lr * 0.86, legc)
+        s += both(E, (lx, mid, lz + 0.08), (lr * 1.1, lr * 1.2, lr * 1.1), legc, k=0.1)
+        s += both(C, (lx, top, -lz), (lx, mid + 0.1, -lz - 0.2), lr * 1.55, lr * 1.05, legc) + both(C, (lx, mid + 0.1, -lz - 0.2), (lx, 0.28, -lz - 0.03), lr * 1.05, lr * 0.86, legc)
     for z in (lz, -lz - 0.03):
         s += both(E, (lx, 0.17, z + 0.03), (lr * 1.15, 0.18, lr * 1.3), (0.2, 0.16, 0.13), k=0.07)
-    s += both(E, (lx * 1.02, yb - ry * 0.2, -lz + 0.1), (lr * 1.8, ry * 0.7, 0.5), bodyc)
+    if not NEW:
+        s += both(E, (lx * 1.02, yb - ry * 0.2, -lz + 0.1), (lr * 1.8, ry * 0.7, 0.5), bodyc)
     earc = dark if pat != "head" else tuple(c2 * 0.9)
     if b["ears"] == "droop":
         s += both(E, (skw + 0.1, hy - skh * 0.15, hz - skl * 0.4), (0.14, 0.6, 0.28), earc, rz=-0.12, k=0.08, part="ear")
     else:
         s += both(E, (skw + 0.34, hy + skh * 0.2, hz - skl * 0.42), (0.42, 0.13, 0.22), earc, rz=-0.3, k=0.08, part="ear")
-    if b["beard"] > 0:
+    if b["beard"] > 0 and NEW:   # a beard of locks
+        chin = np.array([0.0, hy - skh * 0.58 - mh * 0.75, hz + skl * 0.92 + ml * 0.1])
+        s += strands(chin, [chin + np.array([j * 0.12, -(0.62 - 0.12 * abs(j)) * b["beard"], 0.06 * abs(j) - 0.04]) for j in (-1, 0, 1)], 0.17, 0.08, dark)
+    elif b["beard"] > 0:
         s.append(E((0, hy - skh * 0.58 - mh * 0.9 - 0.18 * b["beard"], hz + skl * 0.92 + ml * 0.1), (0.19, 0.38 * b["beard"], 0.19), dark, k=0.1))
     t0 = np.array([0.0, yb + ry * 0.7, -rz * 0.96])
     s.append(C(t0, t0 + np.array([0, 0.5, -0.38]) * tl, 0.2, 0.12, dark, k=0.1))
@@ -81,7 +93,7 @@ def goat_t(b):
             s += both(E, (rx * 0.78, yb - ry * (0.78 + 0.08 * (i % 2)), z), (0.24, 0.5 * fur, 0.2), shag, k=0.07)
         s += both(E, (lx * 1.05, yb - ry * 0.75, -lz - 0.28), (0.24, 0.62 * fur, 0.38), shag, k=0.14)
         s += both(E, (lx * 1.02, yb - ry * 0.85, lz + 0.1), (0.2, 0.5 * fur, 0.3), shag, k=0.14)
-    opt = dict(eye_k=1.35 * b.get("eye", 1.0))
+    opt = fine(res=50, eye_k=1.35 * b.get("eye", 1.0))
     if pat == "head":
         opt["blaze"] = (0.97, 0.96, 0.93)
     return s, [], opt
