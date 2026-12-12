@@ -1,6 +1,16 @@
 # Where work stands (handoff between sessions)
 
-Newest first. Do not read this file whole: `grep -n "^## Levels a little steeper after the shorter timers, 12 Dec (branch trim-pay)
+Newest first. Do not read this file whole: `grep -n "^## Level 20 back to about ten days; the crafter bot's withering rule, 12 Dec (branch audit-fix)
+- The owner kept the audit's target (level 20 in at least 10 days): levels 1 to 10 keep FarmVille's table; from
+  level 11 each level needs more, twice FarmVille's by level 20 and after (data/balance.json). Test 22's range
+  moved with it. Local audit sims (45 days, seeds 1 and 2): level 20 on day 10 to 12 in every style.
+- The crafter bot judged a crop by "twice its growing time" as how long it waits ripe; with the shorter timers
+  that ruled out every crop, so it never crafted (payback inf). It now asks the crop's own ripe window.
+- Open: the Market target (something worth 1 to 3 visits of income on 70% of days) misses on some seeds (63 to
+  67%): income per visit is about twice what it was. A call for the owner (raise progress prices, or trim
+  harvest pay on the shortened crops, or move the target).
+
+## Levels a little steeper after the shorter timers, 12 Dec (branch trim-pay)
 - The owner: trim the faster pace a little. Levels 1 to 10 keep FarmVille's table (the first sessions stay
   quick); from level 11 each level needs a little more, a quarter more by level 20 and after (data/balance.json
   `level_xp`, `xp_per_level_after_table`, `xp_growth_after_table`). Coins per harvest are as they were: a trim of
