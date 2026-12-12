@@ -1423,7 +1423,7 @@ func test_307_every_building_site_stays_inside_its_tile_border() -> void:
 			model.free()
 
 
-func test_310_everything_but_trees_as_placed_stay_inside_their_tile_border() -> void:
+func test_310_everything_but_trees_and_vehicles_as_placed_stay_inside_their_tile_border() -> void:
 	# (Built the way the farm builds them, so the clamp is checked where it matters: a model that fits on its own can
 	# still lose its fit when it is put in place. Trees overhang their tiles by design and are left out, as is the
 	# grass drawn round everything.)
@@ -1432,7 +1432,8 @@ func test_310_everything_but_trees_as_placed_stay_inside_their_tile_border() -> 
 		var def := Game.catalog.get_def(id)
 		# (A flower is a painted card facing the camera, not a model on the ground: its picture is held to its tile's
 		# width, test 653.)
-		if not (def is BuildingDef or def is DecorationDef or def is VehicleDef or def is YoungDef) \
+		# (Vehicles stand over their tiles at their own size, as the trees do: owner, 12 Dec.)
+		if not (def is BuildingDef or def is DecorationDef or def is YoungDef) \
 				or id.ends_with("_tree") or Game.links.group_of(id) != "":
 			continue
 		var fp := Game.footprint(id)
