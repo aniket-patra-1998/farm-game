@@ -3,7 +3,7 @@
   "_note": "Buildings: animal homes, storage, crafting. sizes = one record per size, smallest first: what it holds (capacity), its name, and what it takes to reach it from the size before (materials; for a crafting building's stars, coins and recipe stars, or gems instead). Frames (build_materials) are finished with materials first. tab = its Market tab; limit = how many one farm may have (limit_group + group_limit: a shared limit, e.g. 3 crafting buildings in all).",
   "defaults": {
     "unlock_level": 1,
-    "cycle_seconds": 86400,
+    "cycle_seconds": 14400,
     "w": 3,
     "h": 3
   },
@@ -772,7 +772,7 @@
           "w": 3,
           "h": 3,
           "holds_kind": "tree",
-          "cycle_seconds": 172800,
+          "cycle_seconds": 21600,
           "color": "#8fbf5a",
           "roof": "#7a5230",
           "special": "saplings",
@@ -806,7 +806,7 @@
           "w": 3,
           "h": 3,
           "holds_kind": "bloom",
-          "cycle_seconds": 86400,
+          "cycle_seconds": 14400,
           "color": "#a8d08d",
           "roof": "#7a5230",
           "special": "blooms",

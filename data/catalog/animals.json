@@ -3,7 +3,7 @@
   "_note": "Animals: collected every cycle; live in the building whose holds lists them. stray_only animals wander in and are adopted, never bought.",
   "defaults": {
     "unlock_level": 1,
-    "cycle_seconds": 86400,
+    "cycle_seconds": 14400,
     "xp": 2
   },
   "families": [
@@ -1015,7 +1015,7 @@
           "product": "Fertilizer",
           "unlock_level": 12,
           "cost": 2000,
-          "cycle_seconds": 172800,
+          "cycle_seconds": 28800,
           "payout": 120,
           "color": "#8a5a3a",
           "accent": "#3b2a1e"
@@ -1252,7 +1252,7 @@
       "doc": "Share the Sheep Pen; give fleece.",
       "defaults": {
         "product": "Fleece",
-        "cycle_seconds": 172800
+        "cycle_seconds": 28800
       },
       "variants": [
         {
@@ -1608,7 +1608,7 @@
           "product": "Goat Milk",
           "unlock_level": 9,
           "cost": 600,
-          "cycle_seconds": 172800,
+          "cycle_seconds": 28800,
           "payout": 200,
           "color": "#d8c7a8",
           "accent": "#7a6650"
@@ -1623,7 +1623,7 @@
           "color": "#f4f1ea",
           "accent": "#8a3a1e",
           "lost": true,
-          "cycle_seconds": 172800,
+          "cycle_seconds": 28800,
           "look": "a Boer goat: white body with a red-brown head and floppy ears"
         },
         {
@@ -1632,7 +1632,7 @@
           "product": "Goat Milk",
           "unlock_level": 55,
           "cost": 8000,
-          "cycle_seconds": 172800,
+          "cycle_seconds": 28800,
           "payout": 420,
           "xp": 5,
           "color": "#6a4a32",
@@ -1648,7 +1648,7 @@
           "cost": 0,
           "gem_cost": 35,
           "payout": 300,
-          "cycle_seconds": 172800,
+          "cycle_seconds": 28800,
           "color": "#f8f4ea",
           "accent": "#e6dcc8",
           "limited": true,
@@ -1664,7 +1664,7 @@
           "cost": 0,
           "gem_cost": 35,
           "payout": 300,
-          "cycle_seconds": 172800,
+          "cycle_seconds": 28800,
           "color": "#c0a8e8",
           "accent": "#6a4aa8",
           "limited": true,
@@ -1679,7 +1679,7 @@
           "cost": 0,
           "gem_cost": 35,
           "payout": 300,
-          "cycle_seconds": 172800,
+          "cycle_seconds": 28800,
           "color": "#f6f2ea",
           "accent": "#3a2f27",
           "limited": true,
@@ -1694,7 +1694,7 @@
           "cost": 0,
           "gem_cost": 35,
           "payout": 300,
-          "cycle_seconds": 172800,
+          "cycle_seconds": 28800,
           "color": "#f79a5a",
           "accent": "#8a3a5a",
           "limited": true,
@@ -1710,7 +1710,7 @@
           "cost": 0,
           "gem_cost": 35,
           "payout": 300,
-          "cycle_seconds": 172800,
+          "cycle_seconds": 28800,
           "color": "#2b2624",
           "accent": "#f6f2ea",
           "limited": true,
@@ -1730,7 +1730,7 @@
           "product": "Horse Hair",
           "unlock_level": 11,
           "cost": 900,
-          "cycle_seconds": 259200,
+          "cycle_seconds": 28800,
           "payout": 320,
           "xp": 3,
           "color": "#9a6438",
@@ -1742,7 +1742,7 @@
           "product": "Horse Hair",
           "unlock_level": 10,
           "cost": 1500,
-          "cycle_seconds": 172800,
+          "cycle_seconds": 28800,
           "payout": 95,
           "color": "#c9a37a",
           "accent": "#6b4a2a"
@@ -1782,7 +1782,7 @@
           "color": "#a0a0a8",
           "accent": "#5a5a62",
           "lost": true,
-          "cycle_seconds": 259200,
+          "cycle_seconds": 28800,
           "baby": "gray_foal",
           "xp": 3
         },
@@ -1796,7 +1796,7 @@
           "color": "#2b2b30",
           "accent": "#5a5a62",
           "lost": true,
-          "cycle_seconds": 172800
+          "cycle_seconds": 28800
         },
         {
           "id": "mustang",
@@ -1808,7 +1808,7 @@
           "color": "#8a4a22",
           "accent": "#2b1a10",
           "lost": true,
-          "cycle_seconds": 259200,
+          "cycle_seconds": 28800,
           "baby": "mustang_foal",
           "xp": 3
         },
@@ -1845,7 +1845,7 @@
           "gem_cost": 50,
           "payout": 480,
           "xp": 3,
-          "cycle_seconds": 259200,
+          "cycle_seconds": 28800,
           "color": "#f7b5d0",
           "accent": "#6ac8f0",
           "limited": true,
@@ -1876,7 +1876,7 @@
           "gem_cost": 50,
           "payout": 480,
           "xp": 3,
-          "cycle_seconds": 259200,
+          "cycle_seconds": 28800,
           "color": "#f6f2ea",
           "accent": "#2b2624",
           "limited": true,
@@ -1907,7 +1907,7 @@
           "gem_cost": 50,
           "payout": 480,
           "xp": 3,
-          "cycle_seconds": 259200,
+          "cycle_seconds": 28800,
           "color": "#2a2a6e",
           "accent": "#ffe9a8",
           "limited": true,
@@ -1940,7 +1940,7 @@
           "gem_cost": 50,
           "payout": 480,
           "xp": 3,
-          "cycle_seconds": 259200,
+          "cycle_seconds": 28800,
           "color": "#f6f2ea",
           "accent": "#8a8a94",
           "limited": true,
@@ -1971,7 +1971,7 @@
           "gem_cost": 50,
           "payout": 480,
           "xp": 3,
-          "cycle_seconds": 259200,
+          "cycle_seconds": 28800,
           "color": "#2b2624",
           "accent": "#f6f2ea",
           "limited": true,
@@ -2008,7 +2008,7 @@
           "product": "Donkey Milk",
           "unlock_level": 99,
           "cost": 800,
-          "cycle_seconds": 172800,
+          "cycle_seconds": 28800,
           "payout": 270,
           "xp": 3,
           "color": "#9c9289",
@@ -2145,7 +2145,7 @@
           "color": "#4a7a3a",
           "accent": "#c8b070",
           "lost": true,
-          "cycle_seconds": 172800,
+          "cycle_seconds": 28800,
           "look": "a friendly box turtle with a domed green and tan shell"
         }
       ]

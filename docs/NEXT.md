@@ -1,6 +1,14 @@
 # Where work stands (handoff between sessions)
 
-Newest first. Do not read this file whole: `grep -n "^## The owner's four picks of 12 Dec (branch picks-12dec)
+Newest first. Do not read this file whole: `grep -n "^## Shorter timers, 12 Dec (branch shorter-timers)
+- The owner's pick B after a tester's note ("4-5 or 6 hours; new players see how long it takes and don't come
+  back"): every crop grows in a quarter of FarmVille's time, snapped to a ladder (5, 10, 15, 30, 45 min, 1, 1.5, 2,
+  3, 4, 6, 8, 12, 16, 24 h), capped at 4 h to level 10, 12 h to 20, 24 h after; animals 4 to 8 h, trees 8 to 12 h,
+  harvest buildings 4 to 6 h (a sixth, within those). docs/V1.md "Timers" row marks it as our own touch.
+- Balance sim (14 days, 3 visits, goals, seed 1): all six targets met; level 20 on day 7 (was 11); coins spent
+  1.03M (was 0.50M); animal coins x2.9. Payouts are as they were: a trim is a follow-up for the owner.
+
+## The owner's four picks of 12 Dec (branch picks-12dec)
 - Trees (pick C, stronger): a tree's leaves follow its crop, duller and cooler while its fruit grows, richer and warm
   in the sun as it comes ripe (crown3d.gdshader GROWING_*/RIPE_*; the crowns take the timed materials the fruit
   already had: Objects3D.CLOCKED_SHADERS). A tree that says nothing (scenery, yards) is ripe.
