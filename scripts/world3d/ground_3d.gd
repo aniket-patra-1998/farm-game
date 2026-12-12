@@ -45,10 +45,15 @@ const SHOW_TUFTS := true
 const OPEN_TUFTS := 0.12          # how many of a tile's tufts grow on the open lawn (it is mown)
 # Where a mower misses, tufts grow thick: EDGE_TUFTS along a tile's edge onto a plot, a path or a building, standing
 # from EDGE_TUFT_OVER over a plot's edge to EDGE_TUFT_IN in from it (tiles), and TREE_TUFTS round a tree's foot.
-const EDGE_TUFTS := 6
+const EDGE_TUFTS := 10
 const EDGE_TUFT_OVER := 0.05
-const EDGE_TUFT_IN := 0.1
-const TREE_TUFTS := 6
+const EDGE_TUFT_IN := 0.16
+const EDGE_TUFT_GAPS := 0.25     # of the edge's tufts left out at random, so it is a ragged fringe, not a row
+const TREE_TUFTS := 8
+# A tuft's size (owner, 12 Dec: "much smaller and finer, with randomness"): most small, now and then a bigger one.
+const TUFT_LEAST := 0.6
+const TUFT_MOST := 1.3
+const TUFT_SKEW := 1.8           # how strongly sizes lean to the small end
 const TUFT_FLOATS := 16           # a tuft in the MultiMesh buffer: transform (12) and colour (4)
 const PLOT := "plot"   # not-ui (`_ground_key` of a dug tile)
 const SIDES: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]   # (column, row)
@@ -742,7 +747,9 @@ func _tile_tufts(r: int, c: int, on_farm: bool) -> PackedFloat32Array:
 			if not plot and not COVERS_GRASS.has(next):
 				continue
 			for k in EDGE_TUFTS:
-				var along := (k + rng.randf()) / EDGE_TUFTS
+				var along := rng.randf()
+				if rng.randf() < EDGE_TUFT_GAPS:
+					continue
 				# (over a plot's edge the grass hangs a little way in: a ragged lip, not a ruled line; against a
 				# building or a fence it stops short)
 				var into := rng.randf_range(-EDGE_TUFT_OVER, EDGE_TUFT_IN) if plot else rng.randf_range(0.02, EDGE_TUFT_IN)
@@ -751,9 +758,9 @@ func _tile_tufts(r: int, c: int, on_farm: bool) -> PackedFloat32Array:
 		if _kind_at(r, c) == "tree":
 			for k in TREE_TUFTS:
 				var a := TAU * k / TREE_TUFTS + rng.randf()
-				spots.append(Vector2(c + 0.5, r + 0.5) + Vector2(cos(a), sin(a)) * rng.randf_range(0.12, 0.24))
+				spots.append(Vector2(c + 0.5, r + 0.5) + Vector2(cos(a), sin(a)) * rng.randf_range(0.1, 0.28))
 	for p: Vector2 in spots:
-		var sc := rng.randf_range(0.55, 1.25) * lerpf(0.9, 1.1, thick)
+		var sc := lerpf(TUFT_LEAST, TUFT_MOST, pow(rng.randf(), TUFT_SKEW)) * lerpf(0.9, 1.1, thick)
 		var b := rng.randf_range(0.94, 1.05)
 		out.append_array([sc, 0.0, 0.0, p.x, 0.0, sc, 0.0, y, 0.0, 0.0, sc, p.y,
 			b * (1.0 + 0.05 * hue + worn * 0.15), b * (1.0 - worn * 0.05),
@@ -861,6 +868,6 @@ static func _tuft_mesh() -> ArrayMesh:
 		st.set_normal(Vector3.UP)
 		st.set_color(Color.WHITE)
 		st.set_uv(uv)
-		st.add_vertex(Vector3((uv.x - 0.5) * 0.26, (1.0 - uv.y) * 0.17, 0))
+		st.add_vertex(Vector3((uv.x - 0.5) * 0.22, (1.0 - uv.y) * 0.2, 0))
 	st.index()
 	return st.commit()

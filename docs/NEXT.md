@@ -1,6 +1,14 @@
 # Where work stands (handoff between sessions)
 
-Newest first. Do not read this file whole: `grep -n "^## " docs/NEXT.md`, then read the section for the area you
+Newest first. Do not read this file whole: `grep -n "^## Grass as thin blades, 12 Dec (branch finer-tufts)
+- The owner (and a tester): the tufts along plots and buildings looked like big pale lumps. Now each tuft is a
+  bunch of thin pointed blades (tools/make_grass_art.py; the grain picture is unchanged), each drawn at its own
+  size (the shader dropped the instance's scale before, so all were one size), most small and now and then a
+  bigger one (`TUFT_LEAST..TUFT_MOST`, `TUFT_SKEW`), laid anywhere along an edge with some left out
+  (`EDGE_TUFT_GAPS`), not in an even row. Test 799 counts half an edge's tufts as thick.
+- Not seen: a phone (low quality draws 40% of them).
+
+## " docs/NEXT.md`, then read the section for the area you
 touch. Ending a session, add a section at the top, ten lines at most: what exists now and where, the test
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
