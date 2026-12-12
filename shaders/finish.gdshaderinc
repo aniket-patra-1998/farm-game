@@ -25,18 +25,24 @@ global uniform sampler2D night_lights;   // the lights near the view at night (L
                                          // and reach above, its colour and whether it is a fire below
 global uniform int night_light_count;    // how many of them (0 by day, and on a quality level without them)
 
-const float FINISH_AMBIENT = 0.62;                    // how much of the all-round light is left
-const vec3 FINISH_SUN = vec3(1.254, 1.122, 0.924);    // the sun's light, warmed (and a tenth stronger)
+const float FINISH_AMBIENT = 0.56;                    // how much of the all-round light is left (owner, 12 Dec:
+                                                      // deeper shade, so things look solid, not washed)
+const vec3 FINISH_SUN = vec3(1.16, 1.06, 0.9);        // the sun's light, a little warm (softer than it was: light
+                                                      // colours went white)
 const vec3 FINISH_SKY = vec3(0.044, 0.064, 0.156);    // the sky's cool light on a side turned from the sun
-const vec3 FINISH_EDGE = vec3(0.6, 0.528, 0.396);     // a warm light edge on the sun's side (the rim it replaces)
+const vec3 FINISH_EDGE = vec3(0.27, 0.24, 0.18);      // a warm light edge on the sun's side (faint: stronger, it
+                                                      // read as a white glaze on every curve)
 const float FINISH_EDGE_SHARP = 3.0;
+const float HELD_WHITE = 0.86;   // a painted white is drawn this much of itself, so it never glares in the sun..
+const float PALE_FROM = 0.62;    // ..from this light a colour..
+const float PALE_TO = 0.95;      // ..fully by this
 const float FINISH_GLINT_WIDE = 8.0;                  // how wide the sun's shine is on a dull surface
 const float FINISH_GLINT = 120.0;                     // ..and how much tighter on the glossiest
 const vec3 PATCH_BROAD = vec3(2.2, 1.1, 2.2);         // a patch is about half a tile across, taller than wide
 const float PATCH_FINE = 6.5;                         // ..with a finer grain in it
 const float PATCH_BROAD_SHARE = 0.65;
 const float PATCH_DARK = 0.86;
-const float PATCH_LIGHT = 1.12;
+const float PATCH_LIGHT = 1.06;
 const vec3 LEAN_WARM = vec3(1.035, 1.0, 0.95);        // what a thing's own number leans its colour between
 const vec3 LEAN_COOL = vec3(0.96, 1.0, 1.045);
 const float FOOT_DARK = 0.8;                          // how dark a thing is where it stands
@@ -80,6 +86,7 @@ vec3 finish_painted(vec3 col, vec3 at, float number, float above, float reach) {
 			+ finish_noise(at * PATCH_FINE) * (1.0 - PATCH_BROAD_SHARE);
 		col *= mix(1.0, mix(PATCH_DARK, PATCH_LIGHT, patch), FINISH_PATCHES);
 	}
+	col *= mix(1.0, HELD_WHITE, smoothstep(PALE_FROM, PALE_TO, max(col.r, max(col.g, col.b))));   // (white held off white)
 	return finish_lean(col, number) * mix(FOOT_DARK, FOOT_LIGHT, smoothstep(0.0, reach, above));
 }
 
