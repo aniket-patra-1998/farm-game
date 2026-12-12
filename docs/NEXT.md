@@ -1,6 +1,13 @@
 # Where work stands (handoff between sessions)
 
-Newest first. Do not read this file whole: `grep -n "^## The owner's four picks of 12 Dec (branch picks-12dec)
+Newest first. Do not read this file whole: `grep -n "^## A softer sun, deeper shade, no white glaze, 12 Dec (branch softer-light)
+- The owner picked the lighting sample: the shared light (shaders/finish.gdshaderinc) has a softer, less yellow
+  sun (FINISH_SUN), deeper shade (FINISH_AMBIENT), a faint sun-side edge (FINISH_EDGE: it was a white glaze on
+  every curve), and painted whites held off white (HELD_WHITE, PALE_FROM, PALE_TO). It touches everything drawn
+  with the shared finish: buildings, decorations, animals, trees, vehicles.
+- Not seen: a phone; night and weather by eye.
+
+## The owner's four picks of 12 Dec (branch picks-12dec)
 - Trees (pick C, stronger): a tree's leaves follow its crop, duller and cooler while its fruit grows, richer and warm
   in the sun as it comes ripe (crown3d.gdshader GROWING_*/RIPE_*; the crowns take the timed materials the fruit
   already had: Objects3D.CLOCKED_SHADERS). A tree that says nothing (scenery, yards) is ripe.
