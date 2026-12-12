@@ -13,6 +13,12 @@ Newest first. Do not read this file whole: `grep -n "^## Shorter timers, 12 Dec 
 - Balance sim (14 days, 3 visits, goals, seed 1): all six targets met; level 20 on day 6 (was 11); coins spent
   1.18M (was 0.50M); feeders x1.17 of the plain price, never-feeders x0.85. Payouts are as they were: a trim of
   coins and XP per harvest is the owner's call.
+Newest first. Do not read this file whole: `grep -n "^## A softer sun, deeper shade, no white glaze, 12 Dec (branch softer-light)
+- The owner picked the lighting sample: the shared light (shaders/finish.gdshaderinc) has a softer, less yellow
+  sun (FINISH_SUN), deeper shade (FINISH_AMBIENT), a faint sun-side edge (FINISH_EDGE: it was a white glaze on
+  every curve), and painted whites held off white (HELD_WHITE, PALE_FROM, PALE_TO). It touches everything drawn
+  with the shared finish: buildings, decorations, animals, trees, vehicles.
+- Not seen: a phone; night and weather by eye.
 
 ## The owner's four picks of 12 Dec (branch picks-12dec)
 - Trees (pick C, stronger): a tree's leaves follow its crop, duller and cooler while its fruit grows, richer and warm
