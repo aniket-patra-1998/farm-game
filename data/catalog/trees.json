@@ -3,7 +3,8 @@
   "_note": "Fruit and nut trees: harvested every cycle; can live in an Orchard. Rare varieties link both ways with rare_sapling / rare_of.",
   "defaults": {
     "unlock_level": 1,
-    "cycle_seconds": 259200
+    "cycle_seconds": 43200,
+    "farmville_seconds": 259200
   },
   "families": [
     {
@@ -11,7 +12,8 @@
       "name": "Apple Trees",
       "doc": "Apple trees, and the rare variety an Orchard can sprout from them.",
       "defaults": {
-        "cycle_seconds": 172800
+        "cycle_seconds": 28800,
+        "farmville_seconds": 172800
       },
       "variants": [
         {
@@ -116,7 +118,8 @@
       "name": "Lemon Trees",
       "doc": "Lemon trees, and the rare variety an Orchard can sprout from them.",
       "defaults": {
-        "cycle_seconds": 172800
+        "cycle_seconds": 28800,
+        "farmville_seconds": 172800
       },
       "variants": [
         {
@@ -323,7 +326,8 @@
       "name": "Orange Trees",
       "doc": "Orange trees, and the rare variety an Orchard can sprout from them.",
       "defaults": {
-        "cycle_seconds": 172800
+        "cycle_seconds": 28800,
+        "farmville_seconds": 172800
       },
       "variants": [
         {
@@ -1025,7 +1029,8 @@
       "name": "Apricot Trees",
       "doc": "Apricot trees, and the rare variety an Orchard can sprout from them.",
       "defaults": {
-        "cycle_seconds": 345600
+        "cycle_seconds": 43200,
+        "farmville_seconds": 345600
       },
       "variants": [
         {
@@ -1115,7 +1120,8 @@
       "name": "Pomegranate Trees",
       "doc": "Pomegranate trees, and the rare variety an Orchard can sprout from them.",
       "defaults": {
-        "cycle_seconds": 432000
+        "cycle_seconds": 43200,
+        "farmville_seconds": 432000
       },
       "variants": [
         {
@@ -1220,7 +1226,8 @@
       "name": "Olive Trees",
       "doc": "Olive trees, and the rare variety an Orchard can sprout from them.",
       "defaults": {
-        "cycle_seconds": 345600
+        "cycle_seconds": 43200,
+        "farmville_seconds": 345600
       },
       "variants": [
         {
@@ -1430,7 +1437,8 @@
         {
           "id": "lime_tree",
           "name": "Lime Tree",
-          "cycle_seconds": 432000,
+          "cycle_seconds": 43200,
+          "farmville_seconds": 432000,
           "unlock_level": 21,
           "payout": 1245,
           "cost": 4350,
@@ -1452,7 +1460,8 @@
           "limited_of": "lime_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "stars",
-          "cycle_seconds": 432000
+          "cycle_seconds": 43200,
+          "farmville_seconds": 432000
         },
         {
           "id": "rainbow_lime_tree",
@@ -1468,7 +1477,8 @@
           "limited_of": "lime_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "rainbow",
-          "cycle_seconds": 432000
+          "cycle_seconds": 43200,
+          "farmville_seconds": 432000
         },
         {
           "id": "golden_lime_tree",
@@ -1484,7 +1494,8 @@
           "limited_of": "lime_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "glint",
-          "cycle_seconds": 432000
+          "cycle_seconds": 43200,
+          "farmville_seconds": 432000
         },
         {
           "id": "sunset_lime_tree",
@@ -1500,7 +1511,8 @@
           "limited_of": "lime_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "sunset",
-          "cycle_seconds": 432000
+          "cycle_seconds": 43200,
+          "farmville_seconds": 432000
         },
         {
           "id": "cotton_candy_lime_tree",
@@ -1516,7 +1528,8 @@
           "limited_of": "lime_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "shake",
-          "cycle_seconds": 432000
+          "cycle_seconds": 43200,
+          "farmville_seconds": 432000
         }
       ]
     },
@@ -1528,7 +1541,8 @@
         {
           "id": "grapefruit_tree",
           "name": "Grapefruit Tree",
-          "cycle_seconds": 259200,
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200,
           "unlock_level": 22,
           "payout": 775,
           "cost": 2700,
@@ -1550,7 +1564,8 @@
           "limited_of": "grapefruit_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "stars",
-          "cycle_seconds": 259200
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200
         },
         {
           "id": "rainbow_grapefruit_tree",
@@ -1566,7 +1581,8 @@
           "limited_of": "grapefruit_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "rainbow",
-          "cycle_seconds": 259200
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200
         },
         {
           "id": "golden_grapefruit_tree",
@@ -1582,7 +1598,8 @@
           "limited_of": "grapefruit_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "glint",
-          "cycle_seconds": 259200
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200
         },
         {
           "id": "sunset_grapefruit_tree",
@@ -1598,7 +1615,8 @@
           "limited_of": "grapefruit_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "sunset",
-          "cycle_seconds": 259200
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200
         },
         {
           "id": "cotton_candy_grapefruit_tree",
@@ -1614,7 +1632,8 @@
           "limited_of": "grapefruit_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "shake",
-          "cycle_seconds": 259200
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200
         }
       ]
     },
@@ -1626,7 +1645,8 @@
         {
           "id": "mandarin_tree",
           "name": "Mandarin Tree",
-          "cycle_seconds": 345600,
+          "cycle_seconds": 43200,
+          "farmville_seconds": 345600,
           "unlock_level": 24,
           "payout": 1105,
           "cost": 3850,
@@ -1648,7 +1668,8 @@
           "limited_of": "mandarin_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "stars",
-          "cycle_seconds": 345600
+          "cycle_seconds": 43200,
+          "farmville_seconds": 345600
         },
         {
           "id": "rainbow_mandarin_tree",
@@ -1664,7 +1685,8 @@
           "limited_of": "mandarin_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "rainbow",
-          "cycle_seconds": 345600
+          "cycle_seconds": 43200,
+          "farmville_seconds": 345600
         },
         {
           "id": "golden_mandarin_tree",
@@ -1680,7 +1702,8 @@
           "limited_of": "mandarin_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "glint",
-          "cycle_seconds": 345600
+          "cycle_seconds": 43200,
+          "farmville_seconds": 345600
         },
         {
           "id": "sunset_mandarin_tree",
@@ -1696,7 +1719,8 @@
           "limited_of": "mandarin_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "sunset",
-          "cycle_seconds": 345600
+          "cycle_seconds": 43200,
+          "farmville_seconds": 345600
         },
         {
           "id": "cotton_candy_mandarin_tree",
@@ -1712,7 +1736,8 @@
           "limited_of": "mandarin_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "shake",
-          "cycle_seconds": 345600
+          "cycle_seconds": 43200,
+          "farmville_seconds": 345600
         }
       ]
     },
@@ -1724,7 +1749,8 @@
         {
           "id": "date_tree",
           "name": "Date Tree",
-          "cycle_seconds": 259200,
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200,
           "unlock_level": 26,
           "payout": 880,
           "cost": 3100,
@@ -1747,7 +1773,8 @@
           "limited_of": "date_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "stars",
-          "cycle_seconds": 259200
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200
         },
         {
           "id": "rainbow_date_tree",
@@ -1763,7 +1790,8 @@
           "limited_of": "date_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "rainbow",
-          "cycle_seconds": 259200
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200
         },
         {
           "id": "golden_date_tree",
@@ -1779,7 +1807,8 @@
           "limited_of": "date_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "glint",
-          "cycle_seconds": 259200
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200
         },
         {
           "id": "sunset_date_tree",
@@ -1795,7 +1824,8 @@
           "limited_of": "date_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "sunset",
-          "cycle_seconds": 259200
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200
         },
         {
           "id": "cotton_candy_date_tree",
@@ -1811,7 +1841,8 @@
           "limited_of": "date_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "shake",
-          "cycle_seconds": 259200
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200
         }
       ]
     },
@@ -1823,7 +1854,8 @@
         {
           "id": "guava_tree",
           "name": "Guava Tree",
-          "cycle_seconds": 259200,
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200,
           "unlock_level": 27,
           "payout": 910,
           "cost": 3200,
@@ -1845,7 +1877,8 @@
           "limited_of": "guava_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "stars",
-          "cycle_seconds": 259200
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200
         },
         {
           "id": "rainbow_guava_tree",
@@ -1861,7 +1894,8 @@
           "limited_of": "guava_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "rainbow",
-          "cycle_seconds": 259200
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200
         },
         {
           "id": "golden_guava_tree",
@@ -1877,7 +1911,8 @@
           "limited_of": "guava_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "glint",
-          "cycle_seconds": 259200
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200
         },
         {
           "id": "sunset_guava_tree",
@@ -1893,7 +1928,8 @@
           "limited_of": "guava_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "sunset",
-          "cycle_seconds": 259200
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200
         },
         {
           "id": "cotton_candy_guava_tree",
@@ -1909,7 +1945,8 @@
           "limited_of": "guava_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "shake",
-          "cycle_seconds": 259200
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200
         }
       ]
     },
@@ -1921,7 +1958,8 @@
         {
           "id": "persimmon_tree",
           "name": "Persimmon Tree",
-          "cycle_seconds": 345600,
+          "cycle_seconds": 43200,
+          "farmville_seconds": 345600,
           "unlock_level": 29,
           "payout": 1285,
           "cost": 4500,
@@ -1943,7 +1981,8 @@
           "limited_of": "persimmon_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "stars",
-          "cycle_seconds": 345600
+          "cycle_seconds": 43200,
+          "farmville_seconds": 345600
         },
         {
           "id": "rainbow_persimmon_tree",
@@ -1959,7 +1998,8 @@
           "limited_of": "persimmon_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "rainbow",
-          "cycle_seconds": 345600
+          "cycle_seconds": 43200,
+          "farmville_seconds": 345600
         },
         {
           "id": "golden_persimmon_tree",
@@ -1975,7 +2015,8 @@
           "limited_of": "persimmon_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "glint",
-          "cycle_seconds": 345600
+          "cycle_seconds": 43200,
+          "farmville_seconds": 345600
         },
         {
           "id": "sunset_persimmon_tree",
@@ -1991,7 +2032,8 @@
           "limited_of": "persimmon_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "sunset",
-          "cycle_seconds": 345600
+          "cycle_seconds": 43200,
+          "farmville_seconds": 345600
         },
         {
           "id": "cotton_candy_persimmon_tree",
@@ -2007,7 +2049,8 @@
           "limited_of": "persimmon_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "shake",
-          "cycle_seconds": 345600
+          "cycle_seconds": 43200,
+          "farmville_seconds": 345600
         }
       ]
     },
@@ -2019,7 +2062,8 @@
         {
           "id": "starfruit_tree",
           "name": "Starfruit Tree",
-          "cycle_seconds": 345600,
+          "cycle_seconds": 43200,
+          "farmville_seconds": 345600,
           "unlock_level": 31,
           "payout": 1355,
           "cost": 4750,
@@ -2041,7 +2085,8 @@
           "limited_of": "starfruit_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "stars",
-          "cycle_seconds": 345600
+          "cycle_seconds": 43200,
+          "farmville_seconds": 345600
         },
         {
           "id": "rainbow_starfruit_tree",
@@ -2057,7 +2102,8 @@
           "limited_of": "starfruit_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "rainbow",
-          "cycle_seconds": 345600
+          "cycle_seconds": 43200,
+          "farmville_seconds": 345600
         },
         {
           "id": "golden_starfruit_tree",
@@ -2073,7 +2119,8 @@
           "limited_of": "starfruit_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "glint",
-          "cycle_seconds": 345600
+          "cycle_seconds": 43200,
+          "farmville_seconds": 345600
         },
         {
           "id": "sunset_starfruit_tree",
@@ -2089,7 +2136,8 @@
           "limited_of": "starfruit_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "sunset",
-          "cycle_seconds": 345600
+          "cycle_seconds": 43200,
+          "farmville_seconds": 345600
         },
         {
           "id": "cotton_candy_starfruit_tree",
@@ -2105,7 +2153,8 @@
           "limited_of": "starfruit_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "shake",
-          "cycle_seconds": 345600
+          "cycle_seconds": 43200,
+          "farmville_seconds": 345600
         }
       ]
     },
@@ -2117,7 +2166,8 @@
         {
           "id": "passion_fruit_tree",
           "name": "Passion Fruit Tree",
-          "cycle_seconds": 432000,
+          "cycle_seconds": 43200,
+          "farmville_seconds": 432000,
           "unlock_level": 33,
           "payout": 1785,
           "cost": 6250,
@@ -2139,7 +2189,8 @@
           "limited_of": "passion_fruit_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "stars",
-          "cycle_seconds": 432000
+          "cycle_seconds": 43200,
+          "farmville_seconds": 432000
         },
         {
           "id": "rainbow_passion_fruit_tree",
@@ -2155,7 +2206,8 @@
           "limited_of": "passion_fruit_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "rainbow",
-          "cycle_seconds": 432000
+          "cycle_seconds": 43200,
+          "farmville_seconds": 432000
         },
         {
           "id": "golden_passion_fruit_tree",
@@ -2171,7 +2223,8 @@
           "limited_of": "passion_fruit_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "glint",
-          "cycle_seconds": 432000
+          "cycle_seconds": 43200,
+          "farmville_seconds": 432000
         },
         {
           "id": "sunset_passion_fruit_tree",
@@ -2187,7 +2240,8 @@
           "limited_of": "passion_fruit_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "sunset",
-          "cycle_seconds": 432000
+          "cycle_seconds": 43200,
+          "farmville_seconds": 432000
         },
         {
           "id": "cotton_candy_passion_fruit_tree",
@@ -2203,7 +2257,8 @@
           "limited_of": "passion_fruit_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "shake",
-          "cycle_seconds": 432000
+          "cycle_seconds": 43200,
+          "farmville_seconds": 432000
         }
       ]
     },
@@ -2215,7 +2270,8 @@
         {
           "id": "jackfruit_tree",
           "name": "Jackfruit Tree",
-          "cycle_seconds": 259200,
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200,
           "unlock_level": 35,
           "payout": 1125,
           "cost": 3950,
@@ -2238,7 +2294,8 @@
           "limited_of": "jackfruit_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "stars",
-          "cycle_seconds": 259200
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200
         },
         {
           "id": "rainbow_jackfruit_tree",
@@ -2254,7 +2311,8 @@
           "limited_of": "jackfruit_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "rainbow",
-          "cycle_seconds": 259200
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200
         },
         {
           "id": "golden_jackfruit_tree",
@@ -2270,7 +2328,8 @@
           "limited_of": "jackfruit_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "glint",
-          "cycle_seconds": 259200
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200
         },
         {
           "id": "sunset_jackfruit_tree",
@@ -2286,7 +2345,8 @@
           "limited_of": "jackfruit_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "sunset",
-          "cycle_seconds": 259200
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200
         },
         {
           "id": "cotton_candy_jackfruit_tree",
@@ -2302,7 +2362,8 @@
           "limited_of": "jackfruit_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "shake",
-          "cycle_seconds": 259200
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200
         }
       ]
     },
@@ -2314,7 +2375,8 @@
         {
           "id": "asian_pear_tree",
           "name": "Asian Pear Tree",
-          "cycle_seconds": 172800,
+          "cycle_seconds": 28800,
+          "farmville_seconds": 172800,
           "unlock_level": 37,
           "payout": 785,
           "cost": 2750,
@@ -2336,7 +2398,8 @@
           "limited_of": "asian_pear_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "stars",
-          "cycle_seconds": 172800
+          "cycle_seconds": 28800,
+          "farmville_seconds": 172800
         },
         {
           "id": "rainbow_asian_pear_tree",
@@ -2352,7 +2415,8 @@
           "limited_of": "asian_pear_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "rainbow",
-          "cycle_seconds": 172800
+          "cycle_seconds": 28800,
+          "farmville_seconds": 172800
         },
         {
           "id": "golden_asian_pear_tree",
@@ -2368,7 +2432,8 @@
           "limited_of": "asian_pear_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "glint",
-          "cycle_seconds": 172800
+          "cycle_seconds": 28800,
+          "farmville_seconds": 172800
         },
         {
           "id": "sunset_asian_pear_tree",
@@ -2384,7 +2449,8 @@
           "limited_of": "asian_pear_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "sunset",
-          "cycle_seconds": 172800
+          "cycle_seconds": 28800,
+          "farmville_seconds": 172800
         },
         {
           "id": "cotton_candy_asian_pear_tree",
@@ -2400,7 +2466,8 @@
           "limited_of": "asian_pear_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "shake",
-          "cycle_seconds": 172800
+          "cycle_seconds": 28800,
+          "farmville_seconds": 172800
         }
       ]
     },
@@ -2412,7 +2479,8 @@
         {
           "id": "tamarind_tree",
           "name": "Tamarind Tree",
-          "cycle_seconds": 259200,
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200,
           "unlock_level": 39,
           "payout": 1235,
           "cost": 4300,
@@ -2434,7 +2502,8 @@
           "limited_of": "tamarind_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "stars",
-          "cycle_seconds": 259200
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200
         },
         {
           "id": "rainbow_tamarind_tree",
@@ -2450,7 +2519,8 @@
           "limited_of": "tamarind_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "rainbow",
-          "cycle_seconds": 259200
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200
         },
         {
           "id": "golden_tamarind_tree",
@@ -2466,7 +2536,8 @@
           "limited_of": "tamarind_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "glint",
-          "cycle_seconds": 259200
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200
         },
         {
           "id": "sunset_tamarind_tree",
@@ -2482,7 +2553,8 @@
           "limited_of": "tamarind_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "sunset",
-          "cycle_seconds": 259200
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200
         },
         {
           "id": "cotton_candy_tamarind_tree",
@@ -2498,7 +2570,8 @@
           "limited_of": "tamarind_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "shake",
-          "cycle_seconds": 259200
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200
         }
       ]
     },
@@ -2510,7 +2583,8 @@
         {
           "id": "almond_tree",
           "name": "Almond Tree",
-          "cycle_seconds": 259200,
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200,
           "unlock_level": 5,
           "payout": 255,
           "cost": 0,
@@ -2533,7 +2607,8 @@
           "limited_of": "almond_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "stars",
-          "cycle_seconds": 259200
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200
         },
         {
           "id": "rainbow_almond_tree",
@@ -2549,7 +2624,8 @@
           "limited_of": "almond_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "rainbow",
-          "cycle_seconds": 259200
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200
         },
         {
           "id": "golden_almond_tree",
@@ -2565,7 +2641,8 @@
           "limited_of": "almond_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "glint",
-          "cycle_seconds": 259200
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200
         },
         {
           "id": "sunset_almond_tree",
@@ -2581,7 +2658,8 @@
           "limited_of": "almond_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "sunset",
-          "cycle_seconds": 259200
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200
         },
         {
           "id": "cotton_candy_almond_tree",
@@ -2597,7 +2675,8 @@
           "limited_of": "almond_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "shake",
-          "cycle_seconds": 259200
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200
         }
       ]
     },
@@ -2609,7 +2688,8 @@
         {
           "id": "walnut_tree",
           "name": "Walnut Tree",
-          "cycle_seconds": 259200,
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200,
           "unlock_level": 11,
           "payout": 405,
           "cost": 0,
@@ -2632,7 +2712,8 @@
           "limited_of": "walnut_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "stars",
-          "cycle_seconds": 259200
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200
         },
         {
           "id": "rainbow_walnut_tree",
@@ -2648,7 +2729,8 @@
           "limited_of": "walnut_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "rainbow",
-          "cycle_seconds": 259200
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200
         },
         {
           "id": "golden_walnut_tree",
@@ -2664,7 +2746,8 @@
           "limited_of": "walnut_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "glint",
-          "cycle_seconds": 259200
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200
         },
         {
           "id": "sunset_walnut_tree",
@@ -2680,7 +2763,8 @@
           "limited_of": "walnut_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "sunset",
-          "cycle_seconds": 259200
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200
         },
         {
           "id": "cotton_candy_walnut_tree",
@@ -2696,7 +2780,8 @@
           "limited_of": "walnut_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "shake",
-          "cycle_seconds": 259200
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200
         }
       ]
     },
@@ -2708,7 +2793,8 @@
         {
           "id": "cashew_tree",
           "name": "Cashew Tree",
-          "cycle_seconds": 259200,
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200,
           "unlock_level": 17,
           "payout": 525,
           "cost": 0,
@@ -2732,7 +2818,8 @@
           "limited_of": "cashew_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "stars",
-          "cycle_seconds": 259200
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200
         },
         {
           "id": "rainbow_cashew_tree",
@@ -2748,7 +2835,8 @@
           "limited_of": "cashew_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "rainbow",
-          "cycle_seconds": 259200
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200
         },
         {
           "id": "golden_cashew_tree",
@@ -2764,7 +2852,8 @@
           "limited_of": "cashew_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "glint",
-          "cycle_seconds": 259200
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200
         },
         {
           "id": "sunset_cashew_tree",
@@ -2780,7 +2869,8 @@
           "limited_of": "cashew_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "sunset",
-          "cycle_seconds": 259200
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200
         },
         {
           "id": "cotton_candy_cashew_tree",
@@ -2796,7 +2886,8 @@
           "limited_of": "cashew_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "shake",
-          "cycle_seconds": 259200
+          "cycle_seconds": 43200,
+          "farmville_seconds": 259200
         }
       ]
     },
@@ -2808,7 +2899,8 @@
         {
           "id": "chestnut_tree",
           "name": "Chestnut Tree",
-          "cycle_seconds": 172800,
+          "cycle_seconds": 28800,
+          "farmville_seconds": 172800,
           "unlock_level": 8,
           "payout": 260,
           "cost": 0,
@@ -2831,7 +2923,8 @@
           "limited_of": "chestnut_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "stars",
-          "cycle_seconds": 172800
+          "cycle_seconds": 28800,
+          "farmville_seconds": 172800
         },
         {
           "id": "rainbow_chestnut_tree",
@@ -2847,7 +2940,8 @@
           "limited_of": "chestnut_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "rainbow",
-          "cycle_seconds": 172800
+          "cycle_seconds": 28800,
+          "farmville_seconds": 172800
         },
         {
           "id": "golden_chestnut_tree",
@@ -2863,7 +2957,8 @@
           "limited_of": "chestnut_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "glint",
-          "cycle_seconds": 172800
+          "cycle_seconds": 28800,
+          "farmville_seconds": 172800
         },
         {
           "id": "sunset_chestnut_tree",
@@ -2879,7 +2974,8 @@
           "limited_of": "chestnut_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "sunset",
-          "cycle_seconds": 172800
+          "cycle_seconds": 28800,
+          "farmville_seconds": 172800
         },
         {
           "id": "cotton_candy_chestnut_tree",
@@ -2895,7 +2991,8 @@
           "limited_of": "chestnut_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "shake",
-          "cycle_seconds": 172800
+          "cycle_seconds": 28800,
+          "farmville_seconds": 172800
         }
       ]
     },
@@ -2907,7 +3004,8 @@
         {
           "id": "hazelnut_tree",
           "name": "Hazelnut Tree",
-          "cycle_seconds": 172800,
+          "cycle_seconds": 28800,
+          "farmville_seconds": 172800,
           "unlock_level": 14,
           "payout": 300,
           "cost": 0,
@@ -2930,7 +3028,8 @@
           "limited_of": "hazelnut_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "stars",
-          "cycle_seconds": 172800
+          "cycle_seconds": 28800,
+          "farmville_seconds": 172800
         },
         {
           "id": "rainbow_hazelnut_tree",
@@ -2946,7 +3045,8 @@
           "limited_of": "hazelnut_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "rainbow",
-          "cycle_seconds": 172800
+          "cycle_seconds": 28800,
+          "farmville_seconds": 172800
         },
         {
           "id": "golden_hazelnut_tree",
@@ -2962,7 +3062,8 @@
           "limited_of": "hazelnut_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "glint",
-          "cycle_seconds": 172800
+          "cycle_seconds": 28800,
+          "farmville_seconds": 172800
         },
         {
           "id": "sunset_hazelnut_tree",
@@ -2978,7 +3079,8 @@
           "limited_of": "hazelnut_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "sunset",
-          "cycle_seconds": 172800
+          "cycle_seconds": 28800,
+          "farmville_seconds": 172800
         },
         {
           "id": "cotton_candy_hazelnut_tree",
@@ -2994,7 +3096,8 @@
           "limited_of": "hazelnut_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "shake",
-          "cycle_seconds": 172800
+          "cycle_seconds": 28800,
+          "farmville_seconds": 172800
         }
       ]
     },
@@ -3006,7 +3109,8 @@
         {
           "id": "pecan_tree",
           "name": "Pecan Tree",
-          "cycle_seconds": 172800,
+          "cycle_seconds": 28800,
+          "farmville_seconds": 172800,
           "unlock_level": 20,
           "payout": 400,
           "cost": 0,
@@ -3029,7 +3133,8 @@
           "limited_of": "pecan_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "stars",
-          "cycle_seconds": 172800
+          "cycle_seconds": 28800,
+          "farmville_seconds": 172800
         },
         {
           "id": "rainbow_pecan_tree",
@@ -3045,7 +3150,8 @@
           "limited_of": "pecan_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "rainbow",
-          "cycle_seconds": 172800
+          "cycle_seconds": 28800,
+          "farmville_seconds": 172800
         },
         {
           "id": "golden_pecan_tree",
@@ -3061,7 +3167,8 @@
           "limited_of": "pecan_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "glint",
-          "cycle_seconds": 172800
+          "cycle_seconds": 28800,
+          "farmville_seconds": 172800
         },
         {
           "id": "sunset_pecan_tree",
@@ -3077,7 +3184,8 @@
           "limited_of": "pecan_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "sunset",
-          "cycle_seconds": 172800
+          "cycle_seconds": 28800,
+          "farmville_seconds": 172800
         },
         {
           "id": "cotton_candy_pecan_tree",
@@ -3093,7 +3201,8 @@
           "limited_of": "pecan_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "shake",
-          "cycle_seconds": 172800
+          "cycle_seconds": 28800,
+          "farmville_seconds": 172800
         }
       ]
     },
@@ -3105,7 +3214,8 @@
         {
           "id": "pistachio_tree",
           "name": "Pistachio Tree",
-          "cycle_seconds": 172800,
+          "cycle_seconds": 28800,
+          "farmville_seconds": 172800,
           "unlock_level": 23,
           "payout": 450,
           "cost": 0,
@@ -3128,7 +3238,8 @@
           "limited_of": "pistachio_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "stars",
-          "cycle_seconds": 172800
+          "cycle_seconds": 28800,
+          "farmville_seconds": 172800
         },
         {
           "id": "rainbow_pistachio_tree",
@@ -3144,7 +3255,8 @@
           "limited_of": "pistachio_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "rainbow",
-          "cycle_seconds": 172800
+          "cycle_seconds": 28800,
+          "farmville_seconds": 172800
         },
         {
           "id": "golden_pistachio_tree",
@@ -3160,7 +3272,8 @@
           "limited_of": "pistachio_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "glint",
-          "cycle_seconds": 172800
+          "cycle_seconds": 28800,
+          "farmville_seconds": 172800
         },
         {
           "id": "sunset_pistachio_tree",
@@ -3176,7 +3289,8 @@
           "limited_of": "pistachio_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "sunset",
-          "cycle_seconds": 172800
+          "cycle_seconds": 28800,
+          "farmville_seconds": 172800
         },
         {
           "id": "cotton_candy_pistachio_tree",
@@ -3192,7 +3306,8 @@
           "limited_of": "pistachio_tree",
           "note": "a limited variety: values estimated in FarmVille's style",
           "touch": "shake",
-          "cycle_seconds": 172800
+          "cycle_seconds": 28800,
+          "farmville_seconds": 172800
         }
       ]
     }

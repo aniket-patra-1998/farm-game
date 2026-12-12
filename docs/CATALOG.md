@@ -80,6 +80,7 @@ Planted in plowed plots, harvested when ripe.
 |---|---|---|---|---|
 | `seed_cost` | int |  | yes | Coins to plant one plot. |
 | `grow_seconds` | int |  | yes | Time from planting to ripe. |
+| `farmville_seconds` | int |  |  | FarmVille's own growing time, where ours is shorter (12 Dec): how long it waits ripe before it withers, and old saves' star tables, go by it. |
 | `sell_price` | int |  | yes | Coins per harvest before bonuses. |
 | `xp` | int | 1 |  | XP per harvest. |
 | `mastery_steps` | list<int> |  |  | FarmVille's crop mastery: harvests for each of the three stars, each counted from the star before (FarmVille's own numbers for this crop). Left out: the balance.json fallback by growing time. |
@@ -114,6 +115,7 @@ Placeables that are collected every cycle.
 | Field | Type | Default | Required | Meaning |
 |---|---|---|---|---|
 | `cycle_seconds` | int |  | yes | Time between collections. |
+| `farmville_seconds` | int |  |  | FarmVille's own time between collections, where ours is shorter (12 Dec): how long a meal lasts, and old saves' star tables, go by it. |
 | `payout` | int | 0 |  | Coins per collection. |
 | `xp` | int | 1 |  | XP per collection. |
 | `product` | string |  |  | What it gives, as shown to the player. |
@@ -153,6 +155,7 @@ Holds animals, trees or vehicles; may be built from a frame and grown size by si
 | Field | Type | Default | Required | Meaning |
 |---|---|---|---|---|
 | `cycle_seconds` | int | 86400 |  | Time between collections. |
+| `farmville_seconds` | int |  |  | FarmVille's own time between collections, where ours is shorter (12 Dec): how long a meal lasts goes by it. |
 | `sizes` | list<size> |  | yes | One record per size, smallest first: capacity (what it holds), name (shown; defaults to the building's), and what reaching it from the size before takes: materials, or for a crafting building's stars, coins and recipe_stars (or gems instead); requires: the level and mastery it asks first (Requirements). |
 | `one_when_full` | bool | false |  | An animal home with FarmVille's finer sizes: it counts as one upgrade when fully grown and a share of one on the way (the price climb and wear), and every step pays the same XP (BuildingDef.grown). |
 | `tab` | enum of animal, storage, crafting, decor |  | yes | Its Market section, as FarmVille sorted buildings: Animal, Storage, Crafting, Decorative. Required (a family's defaults may set it), so every new building chooses its section. |
@@ -277,13 +280,13 @@ Berries.
 
 | | Item | id | Unlock | Seed | Grows | Sells | XP |
 |---|---|---|---|---|---|---|---|
-| ✅ | Strawberries | `strawberries` | 1 | 10 | 4 h | 35 | 1 |
+| ✅ | Strawberries | `strawberries` | 1 | 10 | 1 h | 35 | 1 |
 | ✅ | Starter Seeds | `starter_seeds` | never sold | 0 | 3 min | 20 | 2 |
-| ✅ | Raspberries | `raspberries` | 2 | 20 | 2 h | 46 | 1 |
-| ✅ | Blueberries | `blueberries` | 16 | 50 | 4 h | 91 | 1 |
-| ✅ | Cranberries | `cranberries` | 10 | 55 | 10 h | 98 | 1 |
-| ✅ | Blackberries | `blackberries` | 29 | 75 | 4 h | 117 | 1 |
-| ✅ | Elderberries | `elderberries` | 39 | 195 | 12 h | 270 | 2 |
+| ✅ | Raspberries | `raspberries` | 2 | 20 | 30 min | 46 | 1 |
+| ✅ | Blueberries | `blueberries` | 16 | 50 | 1 h | 91 | 1 |
+| ✅ | Cranberries | `cranberries` | 10 | 55 | 2 h | 98 | 1 |
+| ✅ | Blackberries | `blackberries` | 29 | 75 | 1 h | 117 | 1 |
+| ✅ | Elderberries | `elderberries` | 39 | 195 | 3 h | 270 | 2 |
 
 ### Grains
 
@@ -291,14 +294,14 @@ Grains.
 
 | | Item | id | Unlock | Seed | Grows | Sells | XP |
 |---|---|---|---|---|---|---|---|
-| ✅ | Wheat | `wheat` | 1 | 13 | 12 h | 63 | 1 |
-| ✅ | Corn | `corn` | 20 | 150 | 3 days | 380 | 2 |
-| ✅ | Rice | `rice` | 7 | 45 | 12 h | 96 | 1 |
-| ✅ | Rye | `rye` | 21 | 140 | 20 h | 290 | 2 |
-| ✅ | Red Wheat | `red_wheat` | 30 | 180 | 3 days | 449 | 2 |
-| ✅ | Oats | `oats` | 53 | 225 | 8 h | 310 | 1 |
-| ✅ | Posole Corn | `posole_corn` | 54 | 280 | 12 h | 370 | 1 |
-| ✅ | Amaranth | `amaranth` | 76 | 220 | 16 h | 350 | 2 |
+| ✅ | Wheat | `wheat` | 1 | 13 | 3 h | 63 | 1 |
+| ✅ | Corn | `corn` | 20 | 150 | 4 h | 380 | 2 |
+| ✅ | Rice | `rice` | 7 | 45 | 3 h | 96 | 1 |
+| ✅ | Rye | `rye` | 21 | 140 | 4 h | 290 | 2 |
+| ✅ | Red Wheat | `red_wheat` | 30 | 180 | 4 h | 449 | 2 |
+| ✅ | Oats | `oats` | 53 | 225 | 2 h | 310 | 1 |
+| ✅ | Posole Corn | `posole_corn` | 54 | 280 | 3 h | 370 | 1 |
+| ✅ | Amaranth | `amaranth` | 76 | 220 | 4 h | 350 | 2 |
 
 ### Beans and Nuts
 
@@ -306,12 +309,12 @@ Beans and Nuts.
 
 | | Item | id | Unlock | Seed | Grows | Sells | XP |
 |---|---|---|---|---|---|---|---|
-| ✅ | Soybeans | `soybeans` | 2 | 15 | 1 day | 63 | 2 |
-| ✅ | Peanuts | `peanuts` | 3 | 20 | 16 h | 78 | 1 |
-| ✅ | Peas | `peas` | 32 | 190 | 1 day | 381 | 3 |
-| ✅ | Purple Pod Peas | `purple_pod_peas` | 40 | 210 | 1 day | 300 | 3 |
-| ✅ | Coffee | `coffee` | 23 | 120 | 16 h | 243 | 1 |
-| ✅ | Chickpea | `chickpea` | 10 | 80 | 20 h | 210 | 2 |
+| ✅ | Soybeans | `soybeans` | 2 | 15 | 4 h | 63 | 2 |
+| ✅ | Peanuts | `peanuts` | 3 | 20 | 4 h | 78 | 1 |
+| ✅ | Peas | `peas` | 32 | 190 | 4 h | 381 | 3 |
+| ✅ | Purple Pod Peas | `purple_pod_peas` | 40 | 210 | 4 h | 300 | 3 |
+| ✅ | Coffee | `coffee` | 23 | 120 | 4 h | 243 | 1 |
+| ✅ | Chickpea | `chickpea` | 10 | 80 | 4 h | 210 | 2 |
 
 ### Flowers
 
@@ -319,21 +322,21 @@ Flowers.
 
 | | Item | id | Unlock | Seed | Grows | Sells | XP |
 |---|---|---|---|---|---|---|---|
-| ✅ | Sunflowers | `sunflowers` | 12 | 135 | 1 day | 315 | 2 |
-| ✅ | Lilac | `lilac` | 4 | 35 | 10 h | 75 | 1 |
-| ✅ | Daffodils | `daffodils` | 8 | 60 | 2 days | 135 | 2 |
-| ✅ | Morning Glory | `morning_glory` | 13 | 60 | 12 h | 123 | 1 |
-| ✅ | Red Tulips | `red_tulips` | 15 | 75 | 1 day | 159 | 2 |
-| ✅ | Lavender | `lavender` | 17 | 160 | 2 days | 384 | 2 |
-| ✅ | Gladiolus | `gladiolus` | 28 | 200 | 6 h | 260 | 1 |
-| ✅ | Lilies | `lilies` | 35 | 195 | 1 day | 369 | 2 |
-| ✅ | Purple Poppies | `purple_poppies` | 38 | 200 | 8 h | 238 | 1 |
-| ✅ | Columbine | `columbine` | 44 | 340 | 4 h | 380 | 1 |
-| ✅ | Iris | `iris` | 45 | 400 | 1 day | 520 | 2 |
-| ✅ | Orange Daisies | `orange_daisies` | 59 | 410 | 1 day | 590 | 2 |
-| ✅ | White Roses | `white_roses` | 80 | 620 | 1 day | 777 | 3 |
-| ✅ | Forget-me-nots | `forget_me_nots` | 90 | 725 | 18 h | 900 | 2 |
-| ✅ | Pink Roses | `pink_roses` | 26 | 120 | 2 days | 254 | 2 |
+| ✅ | Sunflowers | `sunflowers` | 12 | 135 | 4 h | 315 | 2 |
+| ✅ | Lilac | `lilac` | 4 | 35 | 2 h | 75 | 1 |
+| ✅ | Daffodils | `daffodils` | 8 | 60 | 4 h | 135 | 2 |
+| ✅ | Morning Glory | `morning_glory` | 13 | 60 | 3 h | 123 | 1 |
+| ✅ | Red Tulips | `red_tulips` | 15 | 75 | 4 h | 159 | 2 |
+| ✅ | Lavender | `lavender` | 17 | 160 | 4 h | 384 | 2 |
+| ✅ | Gladiolus | `gladiolus` | 28 | 200 | 90 min | 260 | 1 |
+| ✅ | Lilies | `lilies` | 35 | 195 | 4 h | 369 | 2 |
+| ✅ | Purple Poppies | `purple_poppies` | 38 | 200 | 2 h | 238 | 1 |
+| ✅ | Columbine | `columbine` | 44 | 340 | 1 h | 380 | 1 |
+| ✅ | Iris | `iris` | 45 | 400 | 4 h | 520 | 2 |
+| ✅ | Orange Daisies | `orange_daisies` | 59 | 410 | 4 h | 590 | 2 |
+| ✅ | White Roses | `white_roses` | 80 | 620 | 4 h | 777 | 3 |
+| ✅ | Forget-me-nots | `forget_me_nots` | 90 | 725 | 4 h | 900 | 2 |
+| ✅ | Pink Roses | `pink_roses` | 26 | 120 | 4 h | 254 | 2 |
 
 ### Roots
 
@@ -341,13 +344,13 @@ Roots.
 
 | | Item | id | Unlock | Seed | Grows | Sells | XP |
 |---|---|---|---|---|---|---|---|
-| ✅ | Potatoes | `potatoes` | 20 | 135 | 3 days | 345 | 2 |
-| ✅ | Carrots | `carrots` | 9 | 110 | 12 h | 200 | 1 |
-| ✅ | Onions | `onions` | 34 | 170 | 12 h | 275 | 1 |
-| ✅ | Ginger | `ginger` | 42 | 170 | 18 h | 320 | 2 |
-| ✅ | Heirloom Carrots | `heirloom_carrots` | 57 | 110 | 12 h | 210 | 1 |
-| ✅ | Radishes | `radishes` | 1 | 15 | 1 h | 36 | 1 |
-| ✅ | Green Onions | `green_onions` | 4 | 20 | 90 min | 44 | 1 |
+| ✅ | Potatoes | `potatoes` | 20 | 135 | 4 h | 345 | 2 |
+| ✅ | Carrots | `carrots` | 9 | 110 | 3 h | 200 | 1 |
+| ✅ | Onions | `onions` | 34 | 170 | 3 h | 275 | 1 |
+| ✅ | Ginger | `ginger` | 42 | 170 | 4 h | 320 | 2 |
+| ✅ | Heirloom Carrots | `heirloom_carrots` | 57 | 110 | 3 h | 210 | 1 |
+| ✅ | Radishes | `radishes` | 1 | 15 | 15 min | 36 | 1 |
+| ✅ | Green Onions | `green_onions` | 4 | 20 | 15 min | 44 | 1 |
 
 ### Gourds and Melons
 
@@ -355,16 +358,16 @@ Gourds and Melons.
 
 | | Item | id | Unlock | Seed | Grows | Sells | XP |
 |---|---|---|---|---|---|---|---|
-| ✅ | Pumpkins | `pumpkins` | 5 | 30 | 8 h | 68 | 1 |
-| ✅ | Squash | `squash` | 4 | 40 | 2 days | 121 | 2 |
-| ✅ | Watermelon | `watermelon` | 18 | 130 | 4 days | 348 | 2 |
-| ✅ | Zucchini | `zucchini` | 27 | 120 | 16 h | 220 | 2 |
-| ✅ | Yellow Melon | `yellow_melon` | 33 | 205 | 4 days | 528 | 2 |
-| ✅ | Acorn Squash | `acorn_squash` | 36 | 175 | 10 h | 258 | 1 |
-| ✅ | Square Melon | `square_melon` | 52 | 410 | 1 day | 590 | 2 |
-| ✅ | Carnival Squash | `carnival_squash` | 63 | 355 | 8 h | 435 | 1 |
-| ✅ | Cucumber | `cucumber` | 43 | 290 | 1 day | 450 | 2 |
-| ✅ | Pattypan Squash | `pattypan_squash` | 24 | 65 | 16 h | 160 | 1 |
+| ✅ | Pumpkins | `pumpkins` | 5 | 30 | 2 h | 68 | 1 |
+| ✅ | Squash | `squash` | 4 | 40 | 4 h | 121 | 2 |
+| ✅ | Watermelon | `watermelon` | 18 | 130 | 4 h | 348 | 2 |
+| ✅ | Zucchini | `zucchini` | 27 | 120 | 4 h | 220 | 2 |
+| ✅ | Yellow Melon | `yellow_melon` | 33 | 205 | 4 h | 528 | 2 |
+| ✅ | Acorn Squash | `acorn_squash` | 36 | 175 | 2 h | 258 | 1 |
+| ✅ | Square Melon | `square_melon` | 52 | 410 | 4 h | 590 | 2 |
+| ✅ | Carnival Squash | `carnival_squash` | 63 | 355 | 2 h | 435 | 1 |
+| ✅ | Cucumber | `cucumber` | 43 | 290 | 4 h | 450 | 2 |
+| ✅ | Pattypan Squash | `pattypan_squash` | 24 | 65 | 4 h | 160 | 1 |
 
 ### Vegetables
 
@@ -372,18 +375,18 @@ Vegetables.
 
 | | Item | id | Unlock | Seed | Grows | Sells | XP |
 |---|---|---|---|---|---|---|---|
-| ✅ | Tomatoes | `tomatoes` | 14 | 100 | 8 h | 173 | 1 |
-| ✅ | Eggplant | `eggplant` | 1 | 25 | 2 days | 88 | 2 |
-| ✅ | Bell Peppers | `bell_peppers` | 11 | 75 | 2 days | 198 | 2 |
-| ✅ | Spinach | `spinach` | 6 | 35 | 14 h | 95 | 2 |
-| ✅ | Artichokes | `artichokes` | 6 | 70 | 4 days | 204 | 2 |
-| ✅ | Ghost Chili | `ghost_chili` | 26 | 80 | 6 h | 136 | 1 |
-| ✅ | Cabbage | `cabbage` | 27 | 140 | 2 days | 388 | 2 |
-| ✅ | Broccoli | `broccoli` | 35 | 200 | 2 days | 473 | 2 |
-| ✅ | Asparagus | `asparagus` | 37 | 220 | 16 h | 357 | 2 |
-| ✅ | Peppers | `peppers` | 12 | 70 | 1 day | 162 | 2 |
-| ✅ | Rhubarb | `rhubarb` | 11 | 65 | 16 h | 150 | 1 |
-| ✅ | Lettuce | `lettuce` | 1 | 10 | 30 min | 28 | 1 |
+| ✅ | Tomatoes | `tomatoes` | 14 | 100 | 2 h | 173 | 1 |
+| ✅ | Eggplant | `eggplant` | 1 | 25 | 4 h | 88 | 2 |
+| ✅ | Bell Peppers | `bell_peppers` | 11 | 75 | 4 h | 198 | 2 |
+| ✅ | Spinach | `spinach` | 6 | 35 | 3 h | 95 | 2 |
+| ✅ | Artichokes | `artichokes` | 6 | 70 | 4 h | 204 | 2 |
+| ✅ | Ghost Chili | `ghost_chili` | 26 | 80 | 90 min | 136 | 1 |
+| ✅ | Cabbage | `cabbage` | 27 | 140 | 4 h | 388 | 2 |
+| ✅ | Broccoli | `broccoli` | 35 | 200 | 4 h | 473 | 2 |
+| ✅ | Asparagus | `asparagus` | 37 | 220 | 4 h | 357 | 2 |
+| ✅ | Peppers | `peppers` | 12 | 70 | 4 h | 162 | 2 |
+| ✅ | Rhubarb | `rhubarb` | 11 | 65 | 4 h | 150 | 1 |
+| ✅ | Lettuce | `lettuce` | 1 | 10 | 5 min | 28 | 1 |
 
 ### Sweet Crops
 
@@ -391,10 +394,10 @@ Sweet Crops.
 
 | | Item | id | Unlock | Seed | Grows | Sells | XP |
 |---|---|---|---|---|---|---|---|
-| ✅ | Sugarcane | `sugarcane` | 19 | 165 | 8 h | 239 | 1 |
-| ✅ | Pineapples | `pineapples` | 15 | 95 | 2 days | 242 | 2 |
-| ✅ | Grapes | `grapes` | 19 | 85 | 1 day | 270 | 2 |
-| ✅ | White Grapes | `white_grapes` | 29 | 245 | 12 h | 360 | 2 |
+| ✅ | Sugarcane | `sugarcane` | 19 | 165 | 2 h | 239 | 1 |
+| ✅ | Pineapples | `pineapples` | 15 | 95 | 4 h | 242 | 2 |
+| ✅ | Grapes | `grapes` | 19 | 85 | 4 h | 270 | 2 |
+| ✅ | White Grapes | `white_grapes` | 29 | 245 | 3 h | 360 | 2 |
 
 ### Fibre
 
@@ -402,8 +405,8 @@ Fibre.
 
 | | Item | id | Unlock | Seed | Grows | Sells | XP |
 |---|---|---|---|---|---|---|---|
-| ✅ | Cotton | `cotton` | 9 | 75 | 3 days | 207 | 2 |
-| ✅ | Bamboo | `bamboo` | 60 | 420 | 16 h | 550 | 2 |
+| ✅ | Cotton | `cotton` | 9 | 75 | 4 h | 207 | 2 |
+| ✅ | Bamboo | `bamboo` | 60 | 420 | 4 h | 550 | 2 |
 
 ### Herbs and Teas
 
@@ -411,12 +414,12 @@ Herbs and Teas.
 
 | | Item | id | Unlock | Seed | Grows | Sells | XP |
 |---|---|---|---|---|---|---|---|
-| ✅ | Green Tea | `green_tea` | 28 | 105 | 10 h | 191 | 1 |
-| ✅ | Basil | `basil` | 48 | 300 | 10 h | 400 | 1 |
-| ✅ | Lemon Balm | `lemon_balm` | 50 | 230 | 6 h | 290 | 1 |
-| ✅ | Saffron | `saffron` | 64 | 365 | 10 h | 450 | 1 |
-| ✅ | Clover | `clover` | 70 | 325 | 4 h | 368 | 1 |
-| ✅ | Aloe Vera | `aloe_vera` | 22 | 50 | 6 h | 85 | 1 |
+| ✅ | Green Tea | `green_tea` | 28 | 105 | 2 h | 191 | 1 |
+| ✅ | Basil | `basil` | 48 | 300 | 2 h | 400 | 1 |
+| ✅ | Lemon Balm | `lemon_balm` | 50 | 230 | 90 min | 290 | 1 |
+| ✅ | Saffron | `saffron` | 64 | 365 | 2 h | 450 | 1 |
+| ✅ | Clover | `clover` | 70 | 325 | 1 h | 368 | 1 |
+| ✅ | Aloe Vera | `aloe_vera` | 22 | 50 | 90 min | 85 | 1 |
 
 ## Materials
 
@@ -459,33 +462,33 @@ Fruit and nut trees: harvested every cycle; can live in an Orchard. Rare varieti
 
 Apple trees, and the rare variety an Orchard can sprout from them.
 
-Shared: `cycle_seconds` = 172800
+Shared: `cycle_seconds` = 28800, `farmville_seconds` = 172800
 
 | | Item | id | Unlock | Cost | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|
-| ✅ | Apple Tree | `apple_tree` | 2 | 150 | 2 days | 60 |  |
-| ✅ | Honeycrisp Apple Tree | `honeycrisp_apple_tree` | never sold | free | 2 days | 90 | rare variety of apple tree |
-| ✅ | Galaxy Apple Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_apple_tree` | 2 | 20 gems | 2 days | 90 |  |
-| ✅ | Rainbow Apple Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_apple_tree` | 2 | 20 gems | 2 days | 90 |  |
-| ✅ | Golden Apple Tree (a limited variety: values estimated in FarmVille's style) | `golden_apple_tree` | 2 | 20 gems | 2 days | 90 |  |
-| ✅ | Sunset Apple Tree (a limited variety: values estimated in FarmVille's style) | `sunset_apple_tree` | 2 | 20 gems | 2 days | 90 |  |
-| ✅ | Cotton Candy Apple Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_apple_tree` | 2 | 20 gems | 2 days | 90 |  |
+| ✅ | Apple Tree | `apple_tree` | 2 | 150 | 8 h | 60 |  |
+| ✅ | Honeycrisp Apple Tree | `honeycrisp_apple_tree` | never sold | free | 8 h | 90 | rare variety of apple tree |
+| ✅ | Galaxy Apple Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_apple_tree` | 2 | 20 gems | 8 h | 90 |  |
+| ✅ | Rainbow Apple Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_apple_tree` | 2 | 20 gems | 8 h | 90 |  |
+| ✅ | Golden Apple Tree (a limited variety: values estimated in FarmVille's style) | `golden_apple_tree` | 2 | 20 gems | 8 h | 90 |  |
+| ✅ | Sunset Apple Tree (a limited variety: values estimated in FarmVille's style) | `sunset_apple_tree` | 2 | 20 gems | 8 h | 90 |  |
+| ✅ | Cotton Candy Apple Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_apple_tree` | 2 | 20 gems | 8 h | 90 |  |
 
 ### Lemon Trees
 
 Lemon trees, and the rare variety an Orchard can sprout from them.
 
-Shared: `cycle_seconds` = 172800
+Shared: `cycle_seconds` = 28800, `farmville_seconds` = 172800
 
 | | Item | id | Unlock | Cost | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|
-| ✅ | Lemon Tree | `lemon_tree` | 4 | 250 | 2 days | 85 |  |
-| ✅ | Meyer Lemon Tree | `meyer_lemon_tree` | never sold | free | 2 days | 128 | rare variety of lemon tree |
-| ✅ | Galaxy Lemon Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_lemon_tree` | 4 | 20 gems | 2 days | 130 |  |
-| ✅ | Rainbow Lemon Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_lemon_tree` | 4 | 20 gems | 2 days | 130 |  |
-| ✅ | Golden Lemon Tree (a limited variety: values estimated in FarmVille's style) | `golden_lemon_tree` | 4 | 20 gems | 2 days | 130 |  |
-| ✅ | Sunset Lemon Tree (a limited variety: values estimated in FarmVille's style) | `sunset_lemon_tree` | 4 | 20 gems | 2 days | 130 |  |
-| ✅ | Cotton Candy Lemon Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_lemon_tree` | 4 | 20 gems | 2 days | 130 |  |
+| ✅ | Lemon Tree | `lemon_tree` | 4 | 250 | 8 h | 85 |  |
+| ✅ | Meyer Lemon Tree | `meyer_lemon_tree` | never sold | free | 8 h | 128 | rare variety of lemon tree |
+| ✅ | Galaxy Lemon Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_lemon_tree` | 4 | 20 gems | 8 h | 130 |  |
+| ✅ | Rainbow Lemon Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_lemon_tree` | 4 | 20 gems | 8 h | 130 |  |
+| ✅ | Golden Lemon Tree (a limited variety: values estimated in FarmVille's style) | `golden_lemon_tree` | 4 | 20 gems | 8 h | 130 |  |
+| ✅ | Sunset Lemon Tree (a limited variety: values estimated in FarmVille's style) | `sunset_lemon_tree` | 4 | 20 gems | 8 h | 130 |  |
+| ✅ | Cotton Candy Lemon Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_lemon_tree` | 4 | 20 gems | 8 h | 130 |  |
 
 ### Cherry Trees
 
@@ -493,29 +496,29 @@ Cherry trees, and the rare variety an Orchard can sprout from them.
 
 | | Item | id | Unlock | Cost | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|
-| ✅ | Cherry Tree | `cherry_tree` | 6 | 400 | 3 days | 140 |  |
-| ✅ | Rainier Cherry Tree | `rainier_cherry_tree` | never sold | free | 3 days | 210 | rare variety of cherry tree |
-| ✅ | Galaxy Cherry Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_cherry_tree` | 6 | 20 gems | 3 days | 210 |  |
-| ✅ | Rainbow Cherry Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_cherry_tree` | 6 | 20 gems | 3 days | 210 |  |
-| ✅ | Golden Cherry Tree (a limited variety: values estimated in FarmVille's style) | `golden_cherry_tree` | 6 | 20 gems | 3 days | 210 |  |
-| ✅ | Sunset Cherry Tree (a limited variety: values estimated in FarmVille's style) | `sunset_cherry_tree` | 6 | 20 gems | 3 days | 210 |  |
-| ✅ | Cotton Candy Cherry Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_cherry_tree` | 6 | 20 gems | 3 days | 210 |  |
+| ✅ | Cherry Tree | `cherry_tree` | 6 | 400 | 12 h | 140 |  |
+| ✅ | Rainier Cherry Tree | `rainier_cherry_tree` | never sold | free | 12 h | 210 | rare variety of cherry tree |
+| ✅ | Galaxy Cherry Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_cherry_tree` | 6 | 20 gems | 12 h | 210 |  |
+| ✅ | Rainbow Cherry Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_cherry_tree` | 6 | 20 gems | 12 h | 210 |  |
+| ✅ | Golden Cherry Tree (a limited variety: values estimated in FarmVille's style) | `golden_cherry_tree` | 6 | 20 gems | 12 h | 210 |  |
+| ✅ | Sunset Cherry Tree (a limited variety: values estimated in FarmVille's style) | `sunset_cherry_tree` | 6 | 20 gems | 12 h | 210 |  |
+| ✅ | Cotton Candy Cherry Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_cherry_tree` | 6 | 20 gems | 12 h | 210 |  |
 
 ### Orange Trees
 
 Orange trees, and the rare variety an Orchard can sprout from them.
 
-Shared: `cycle_seconds` = 172800
+Shared: `cycle_seconds` = 28800, `farmville_seconds` = 172800
 
 | | Item | id | Unlock | Cost | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|
-| ✅ | Orange Tree | `orange_tree` | 8 | 500 | 2 days | 120 |  |
-| ✅ | Blood Orange Tree | `blood_orange_tree` | never sold | free | 2 days | 180 | rare variety of orange tree |
-| ✅ | Galaxy Orange Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_orange_tree` | 8 | 20 gems | 2 days | 180 |  |
-| ✅ | Rainbow Orange Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_orange_tree` | 8 | 20 gems | 2 days | 180 |  |
-| ✅ | Golden Orange Tree (a limited variety: values estimated in FarmVille's style) | `golden_orange_tree` | 8 | 20 gems | 2 days | 180 |  |
-| ✅ | Sunset Orange Tree (a limited variety: values estimated in FarmVille's style) | `sunset_orange_tree` | 8 | 20 gems | 2 days | 180 |  |
-| ✅ | Cotton Candy Orange Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_orange_tree` | 8 | 20 gems | 2 days | 180 |  |
+| ✅ | Orange Tree | `orange_tree` | 8 | 500 | 8 h | 120 |  |
+| ✅ | Blood Orange Tree | `blood_orange_tree` | never sold | free | 8 h | 180 | rare variety of orange tree |
+| ✅ | Galaxy Orange Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_orange_tree` | 8 | 20 gems | 8 h | 180 |  |
+| ✅ | Rainbow Orange Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_orange_tree` | 8 | 20 gems | 8 h | 180 |  |
+| ✅ | Golden Orange Tree (a limited variety: values estimated in FarmVille's style) | `golden_orange_tree` | 8 | 20 gems | 8 h | 180 |  |
+| ✅ | Sunset Orange Tree (a limited variety: values estimated in FarmVille's style) | `sunset_orange_tree` | 8 | 20 gems | 8 h | 180 |  |
+| ✅ | Cotton Candy Orange Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_orange_tree` | 8 | 20 gems | 8 h | 180 |  |
 
 ### Peach Trees
 
@@ -523,13 +526,13 @@ Peach trees, and the rare variety an Orchard can sprout from them.
 
 | | Item | id | Unlock | Cost | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|
-| ✅ | Peach Tree | `peach_tree` | 10 | 800 | 3 days | 200 |  |
-| ✅ | Elberta Peach Tree | `elberta_peach_tree` | never sold | free | 3 days | 300 | rare variety of peach tree |
-| ✅ | Galaxy Peach Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_peach_tree` | 10 | 20 gems | 3 days | 300 |  |
-| ✅ | Rainbow Peach Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_peach_tree` | 10 | 20 gems | 3 days | 300 |  |
-| ✅ | Golden Peach Tree (a limited variety: values estimated in FarmVille's style) | `golden_peach_tree` | 10 | 20 gems | 3 days | 300 |  |
-| ✅ | Sunset Peach Tree (a limited variety: values estimated in FarmVille's style) | `sunset_peach_tree` | 10 | 20 gems | 3 days | 300 |  |
-| ✅ | Cotton Candy Peach Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_peach_tree` | 10 | 20 gems | 3 days | 300 |  |
+| ✅ | Peach Tree | `peach_tree` | 10 | 800 | 12 h | 200 |  |
+| ✅ | Elberta Peach Tree | `elberta_peach_tree` | never sold | free | 12 h | 300 | rare variety of peach tree |
+| ✅ | Galaxy Peach Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_peach_tree` | 10 | 20 gems | 12 h | 300 |  |
+| ✅ | Rainbow Peach Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_peach_tree` | 10 | 20 gems | 12 h | 300 |  |
+| ✅ | Golden Peach Tree (a limited variety: values estimated in FarmVille's style) | `golden_peach_tree` | 10 | 20 gems | 12 h | 300 |  |
+| ✅ | Sunset Peach Tree (a limited variety: values estimated in FarmVille's style) | `sunset_peach_tree` | 10 | 20 gems | 12 h | 300 |  |
+| ✅ | Cotton Candy Peach Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_peach_tree` | 10 | 20 gems | 12 h | 300 |  |
 
 ### Mango Trees
 
@@ -537,13 +540,13 @@ Mango trees, and the rare variety an Orchard can sprout from them.
 
 | | Item | id | Unlock | Cost | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|
-| ✅ | Mango Tree | `mango_tree` | 12 | 1,200 | 3 days | 280 |  |
-| ✅ | Alphonso Mango Tree | `alphonso_mango_tree` | never sold | free | 3 days | 420 | rare variety of mango tree |
-| ✅ | Galaxy Mango Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_mango_tree` | 12 | 35 gems | 3 days | 420 |  |
-| ✅ | Rainbow Mango Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_mango_tree` | 12 | 35 gems | 3 days | 420 |  |
-| ✅ | Golden Mango Tree (a limited variety: values estimated in FarmVille's style) | `golden_mango_tree` | 12 | 35 gems | 3 days | 420 |  |
-| ✅ | Sunset Mango Tree (a limited variety: values estimated in FarmVille's style) | `sunset_mango_tree` | 12 | 35 gems | 3 days | 420 |  |
-| ✅ | Cotton Candy Mango Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_mango_tree` | 12 | 35 gems | 3 days | 420 |  |
+| ✅ | Mango Tree | `mango_tree` | 12 | 1,200 | 12 h | 280 |  |
+| ✅ | Alphonso Mango Tree | `alphonso_mango_tree` | never sold | free | 12 h | 420 | rare variety of mango tree |
+| ✅ | Galaxy Mango Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_mango_tree` | 12 | 35 gems | 12 h | 420 |  |
+| ✅ | Rainbow Mango Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_mango_tree` | 12 | 35 gems | 12 h | 420 |  |
+| ✅ | Golden Mango Tree (a limited variety: values estimated in FarmVille's style) | `golden_mango_tree` | 12 | 35 gems | 12 h | 420 |  |
+| ✅ | Sunset Mango Tree (a limited variety: values estimated in FarmVille's style) | `sunset_mango_tree` | 12 | 35 gems | 12 h | 420 |  |
+| ✅ | Cotton Candy Mango Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_mango_tree` | 12 | 35 gems | 12 h | 420 |  |
 
 ### Plum Trees
 
@@ -551,12 +554,12 @@ Plum trees, and the rare variety an Orchard can sprout from them.
 
 | | Item | id | Unlock | Cost | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|
-| ✅ | Plum Tree | `plum_tree` | 3 | 200 | 3 days | 75 |  |
-| ✅ | Golden Plum Tree | `golden_plum_tree` | never sold | free | 3 days | 112 | rare variety of plum tree |
-| ✅ | Galaxy Plum Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_plum_tree` | 3 | 20 gems | 3 days | 110 |  |
-| ✅ | Rainbow Plum Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_plum_tree` | 3 | 20 gems | 3 days | 110 |  |
-| ✅ | Sunset Plum Tree (a limited variety: values estimated in FarmVille's style) | `sunset_plum_tree` | 3 | 20 gems | 3 days | 110 |  |
-| ✅ | Cotton Candy Plum Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_plum_tree` | 3 | 20 gems | 3 days | 110 |  |
+| ✅ | Plum Tree | `plum_tree` | 3 | 200 | 12 h | 75 |  |
+| ✅ | Golden Plum Tree | `golden_plum_tree` | never sold | free | 12 h | 112 | rare variety of plum tree |
+| ✅ | Galaxy Plum Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_plum_tree` | 3 | 20 gems | 12 h | 110 |  |
+| ✅ | Rainbow Plum Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_plum_tree` | 3 | 20 gems | 12 h | 110 |  |
+| ✅ | Sunset Plum Tree (a limited variety: values estimated in FarmVille's style) | `sunset_plum_tree` | 3 | 20 gems | 12 h | 110 |  |
+| ✅ | Cotton Candy Plum Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_plum_tree` | 3 | 20 gems | 12 h | 110 |  |
 
 ### Fig Trees
 
@@ -564,13 +567,13 @@ Fig trees, and the rare variety an Orchard can sprout from them.
 
 | | Item | id | Unlock | Cost | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|
-| ✅ | Fig Tree | `fig_tree` | 5 | 300 | 3 days | 105 |  |
-| ✅ | Black Mission Fig Tree | `black_mission_fig_tree` | never sold | free | 3 days | 158 | rare variety of fig tree |
-| ✅ | Galaxy Fig Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_fig_tree` | 5 | 20 gems | 3 days | 160 |  |
-| ✅ | Rainbow Fig Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_fig_tree` | 5 | 20 gems | 3 days | 160 |  |
-| ✅ | Golden Fig Tree (a limited variety: values estimated in FarmVille's style) | `golden_fig_tree` | 5 | 20 gems | 3 days | 160 |  |
-| ✅ | Sunset Fig Tree (a limited variety: values estimated in FarmVille's style) | `sunset_fig_tree` | 5 | 20 gems | 3 days | 160 |  |
-| ✅ | Cotton Candy Fig Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_fig_tree` | 5 | 20 gems | 3 days | 160 |  |
+| ✅ | Fig Tree | `fig_tree` | 5 | 300 | 12 h | 105 |  |
+| ✅ | Black Mission Fig Tree | `black_mission_fig_tree` | never sold | free | 12 h | 158 | rare variety of fig tree |
+| ✅ | Galaxy Fig Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_fig_tree` | 5 | 20 gems | 12 h | 160 |  |
+| ✅ | Rainbow Fig Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_fig_tree` | 5 | 20 gems | 12 h | 160 |  |
+| ✅ | Golden Fig Tree (a limited variety: values estimated in FarmVille's style) | `golden_fig_tree` | 5 | 20 gems | 12 h | 160 |  |
+| ✅ | Sunset Fig Tree (a limited variety: values estimated in FarmVille's style) | `sunset_fig_tree` | 5 | 20 gems | 12 h | 160 |  |
+| ✅ | Cotton Candy Fig Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_fig_tree` | 5 | 20 gems | 12 h | 160 |  |
 
 ### Banana Trees
 
@@ -578,13 +581,13 @@ Banana trees, and the rare variety an Orchard can sprout from them.
 
 | | Item | id | Unlock | Cost | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|
-| ✅ | Banana Tree | `banana_tree` | 7 | 450 | 3 days | 150 |  |
-| ✅ | Red Banana Tree | `red_banana_tree` | never sold | free | 3 days | 225 | rare variety of banana tree |
-| ✅ | Galaxy Banana Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_banana_tree` | 7 | 20 gems | 3 days | 225 |  |
-| ✅ | Rainbow Banana Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_banana_tree` | 7 | 20 gems | 3 days | 225 |  |
-| ✅ | Golden Banana Tree (a limited variety: values estimated in FarmVille's style) | `golden_banana_tree` | 7 | 20 gems | 3 days | 225 |  |
-| ✅ | Sunset Banana Tree (a limited variety: values estimated in FarmVille's style) | `sunset_banana_tree` | 7 | 20 gems | 3 days | 225 |  |
-| ✅ | Cotton Candy Banana Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_banana_tree` | 7 | 20 gems | 3 days | 225 |  |
+| ✅ | Banana Tree | `banana_tree` | 7 | 450 | 12 h | 150 |  |
+| ✅ | Red Banana Tree | `red_banana_tree` | never sold | free | 12 h | 225 | rare variety of banana tree |
+| ✅ | Galaxy Banana Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_banana_tree` | 7 | 20 gems | 12 h | 225 |  |
+| ✅ | Rainbow Banana Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_banana_tree` | 7 | 20 gems | 12 h | 225 |  |
+| ✅ | Golden Banana Tree (a limited variety: values estimated in FarmVille's style) | `golden_banana_tree` | 7 | 20 gems | 12 h | 225 |  |
+| ✅ | Sunset Banana Tree (a limited variety: values estimated in FarmVille's style) | `sunset_banana_tree` | 7 | 20 gems | 12 h | 225 |  |
+| ✅ | Cotton Candy Banana Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_banana_tree` | 7 | 20 gems | 12 h | 225 |  |
 
 ### Avocado Trees
 
@@ -592,60 +595,60 @@ Avocado trees, and the rare variety an Orchard can sprout from them.
 
 | | Item | id | Unlock | Cost | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|
-| ✅ | Avocado Tree | `avocado_tree` | 9 | 550 | 3 days | 180 |  |
-| ✅ | Hass Avocado Tree | `hass_avocado_tree` | never sold | free | 3 days | 270 | rare variety of avocado tree |
-| ✅ | Galaxy Avocado Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_avocado_tree` | 9 | 20 gems | 3 days | 270 |  |
-| ✅ | Rainbow Avocado Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_avocado_tree` | 9 | 20 gems | 3 days | 270 |  |
-| ✅ | Golden Avocado Tree (a limited variety: values estimated in FarmVille's style) | `golden_avocado_tree` | 9 | 20 gems | 3 days | 270 |  |
-| ✅ | Sunset Avocado Tree (a limited variety: values estimated in FarmVille's style) | `sunset_avocado_tree` | 9 | 20 gems | 3 days | 270 |  |
-| ✅ | Cotton Candy Avocado Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_avocado_tree` | 9 | 20 gems | 3 days | 270 |  |
+| ✅ | Avocado Tree | `avocado_tree` | 9 | 550 | 12 h | 180 |  |
+| ✅ | Hass Avocado Tree | `hass_avocado_tree` | never sold | free | 12 h | 270 | rare variety of avocado tree |
+| ✅ | Galaxy Avocado Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_avocado_tree` | 9 | 20 gems | 12 h | 270 |  |
+| ✅ | Rainbow Avocado Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_avocado_tree` | 9 | 20 gems | 12 h | 270 |  |
+| ✅ | Golden Avocado Tree (a limited variety: values estimated in FarmVille's style) | `golden_avocado_tree` | 9 | 20 gems | 12 h | 270 |  |
+| ✅ | Sunset Avocado Tree (a limited variety: values estimated in FarmVille's style) | `sunset_avocado_tree` | 9 | 20 gems | 12 h | 270 |  |
+| ✅ | Cotton Candy Avocado Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_avocado_tree` | 9 | 20 gems | 12 h | 270 |  |
 
 ### Apricot Trees
 
 Apricot trees, and the rare variety an Orchard can sprout from them.
 
-Shared: `cycle_seconds` = 345600
+Shared: `cycle_seconds` = 43200, `farmville_seconds` = 345600
 
 | | Item | id | Unlock | Cost | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|
-| ✅ | Apricot Tree | `apricot_tree` | 11 | 700 | 4 days | 250 |  |
-| ✅ | Golden Apricot Tree | `golden_apricot_tree` | never sold | free | 4 days | 375 | rare variety of apricot tree |
-| ✅ | Galaxy Apricot Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_apricot_tree` | 11 | 35 gems | 4 days | 375 |  |
-| ✅ | Rainbow Apricot Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_apricot_tree` | 11 | 35 gems | 4 days | 375 |  |
-| ✅ | Sunset Apricot Tree (a limited variety: values estimated in FarmVille's style) | `sunset_apricot_tree` | 11 | 35 gems | 4 days | 375 |  |
-| ✅ | Cotton Candy Apricot Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_apricot_tree` | 11 | 35 gems | 4 days | 375 |  |
+| ✅ | Apricot Tree | `apricot_tree` | 11 | 700 | 12 h | 250 |  |
+| ✅ | Golden Apricot Tree | `golden_apricot_tree` | never sold | free | 12 h | 375 | rare variety of apricot tree |
+| ✅ | Galaxy Apricot Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_apricot_tree` | 11 | 35 gems | 12 h | 375 |  |
+| ✅ | Rainbow Apricot Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_apricot_tree` | 11 | 35 gems | 12 h | 375 |  |
+| ✅ | Sunset Apricot Tree (a limited variety: values estimated in FarmVille's style) | `sunset_apricot_tree` | 11 | 35 gems | 12 h | 375 |  |
+| ✅ | Cotton Candy Apricot Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_apricot_tree` | 11 | 35 gems | 12 h | 375 |  |
 
 ### Pomegranate Trees
 
 Pomegranate trees, and the rare variety an Orchard can sprout from them.
 
-Shared: `cycle_seconds` = 432000
+Shared: `cycle_seconds` = 43200, `farmville_seconds` = 432000
 
 | | Item | id | Unlock | Cost | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|
-| ✅ | Pomegranate Tree | `pomegranate_tree` | 14 | 900 | 5 days | 340 |  |
-| ✅ | Wonderful Pomegranate Tree | `wonderful_pomegranate_tree` | never sold | free | 5 days | 510 | rare variety of pomegranate tree |
-| ✅ | Galaxy Pomegranate Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_pomegranate_tree` | 14 | 35 gems | 5 days | 510 |  |
-| ✅ | Rainbow Pomegranate Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_pomegranate_tree` | 14 | 35 gems | 5 days | 510 |  |
-| ✅ | Golden Pomegranate Tree (a limited variety: values estimated in FarmVille's style) | `golden_pomegranate_tree` | 14 | 35 gems | 5 days | 510 |  |
-| ✅ | Sunset Pomegranate Tree (a limited variety: values estimated in FarmVille's style) | `sunset_pomegranate_tree` | 14 | 35 gems | 5 days | 510 |  |
-| ✅ | Cotton Candy Pomegranate Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_pomegranate_tree` | 14 | 35 gems | 5 days | 510 |  |
+| ✅ | Pomegranate Tree | `pomegranate_tree` | 14 | 900 | 12 h | 340 |  |
+| ✅ | Wonderful Pomegranate Tree | `wonderful_pomegranate_tree` | never sold | free | 12 h | 510 | rare variety of pomegranate tree |
+| ✅ | Galaxy Pomegranate Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_pomegranate_tree` | 14 | 35 gems | 12 h | 510 |  |
+| ✅ | Rainbow Pomegranate Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_pomegranate_tree` | 14 | 35 gems | 12 h | 510 |  |
+| ✅ | Golden Pomegranate Tree (a limited variety: values estimated in FarmVille's style) | `golden_pomegranate_tree` | 14 | 35 gems | 12 h | 510 |  |
+| ✅ | Sunset Pomegranate Tree (a limited variety: values estimated in FarmVille's style) | `sunset_pomegranate_tree` | 14 | 35 gems | 12 h | 510 |  |
+| ✅ | Cotton Candy Pomegranate Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_pomegranate_tree` | 14 | 35 gems | 12 h | 510 |  |
 
 ### Olive Trees
 
 Olive trees, and the rare variety an Orchard can sprout from them.
 
-Shared: `cycle_seconds` = 345600
+Shared: `cycle_seconds` = 43200, `farmville_seconds` = 345600
 
 | | Item | id | Unlock | Cost | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|
-| ✅ | Olive Tree | `olive_tree` | 16 | 1,100 | 4 days | 360 |  |
-| ✅ | Mission Olive Tree | `mission_olive_tree` | never sold | free | 4 days | 540 | rare variety of olive tree |
-| ✅ | Galaxy Olive Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_olive_tree` | 16 | 35 gems | 4 days | 540 |  |
-| ✅ | Rainbow Olive Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_olive_tree` | 16 | 35 gems | 4 days | 540 |  |
-| ✅ | Golden Olive Tree (a limited variety: values estimated in FarmVille's style) | `golden_olive_tree` | 16 | 35 gems | 4 days | 540 |  |
-| ✅ | Sunset Olive Tree (a limited variety: values estimated in FarmVille's style) | `sunset_olive_tree` | 16 | 35 gems | 4 days | 540 |  |
-| ✅ | Cotton Candy Olive Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_olive_tree` | 16 | 35 gems | 4 days | 540 |  |
+| ✅ | Olive Tree | `olive_tree` | 16 | 1,100 | 12 h | 360 |  |
+| ✅ | Mission Olive Tree | `mission_olive_tree` | never sold | free | 12 h | 540 | rare variety of olive tree |
+| ✅ | Galaxy Olive Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_olive_tree` | 16 | 35 gems | 12 h | 540 |  |
+| ✅ | Rainbow Olive Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_olive_tree` | 16 | 35 gems | 12 h | 540 |  |
+| ✅ | Golden Olive Tree (a limited variety: values estimated in FarmVille's style) | `golden_olive_tree` | 16 | 35 gems | 12 h | 540 |  |
+| ✅ | Sunset Olive Tree (a limited variety: values estimated in FarmVille's style) | `sunset_olive_tree` | 16 | 35 gems | 12 h | 540 |  |
+| ✅ | Cotton Candy Olive Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_olive_tree` | 16 | 35 gems | 12 h | 540 |  |
 
 ### Coconut Trees
 
@@ -653,13 +656,13 @@ Coconut trees, and the rare variety an Orchard can sprout from them.
 
 | | Item | id | Unlock | Cost | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|
-| ✅ | Coconut Tree | `coconut_tree` | 18 | 1,400 | 3 days | 380 |  |
-| ✅ | King Coconut Tree | `king_coconut_tree` | never sold | free | 3 days | 570 | rare variety of coconut tree |
-| ✅ | Galaxy Coconut Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_coconut_tree` | 18 | 35 gems | 3 days | 570 |  |
-| ✅ | Rainbow Coconut Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_coconut_tree` | 18 | 35 gems | 3 days | 570 |  |
-| ✅ | Golden Coconut Tree (a limited variety: values estimated in FarmVille's style) | `golden_coconut_tree` | 18 | 35 gems | 3 days | 570 |  |
-| ✅ | Sunset Coconut Tree (a limited variety: values estimated in FarmVille's style) | `sunset_coconut_tree` | 18 | 35 gems | 3 days | 570 |  |
-| ✅ | Cotton Candy Coconut Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_coconut_tree` | 18 | 35 gems | 3 days | 570 |  |
+| ✅ | Coconut Tree | `coconut_tree` | 18 | 1,400 | 12 h | 380 |  |
+| ✅ | King Coconut Tree | `king_coconut_tree` | never sold | free | 12 h | 570 | rare variety of coconut tree |
+| ✅ | Galaxy Coconut Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_coconut_tree` | 18 | 35 gems | 12 h | 570 |  |
+| ✅ | Rainbow Coconut Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_coconut_tree` | 18 | 35 gems | 12 h | 570 |  |
+| ✅ | Golden Coconut Tree (a limited variety: values estimated in FarmVille's style) | `golden_coconut_tree` | 18 | 35 gems | 12 h | 570 |  |
+| ✅ | Sunset Coconut Tree (a limited variety: values estimated in FarmVille's style) | `sunset_coconut_tree` | 18 | 35 gems | 12 h | 570 |  |
+| ✅ | Cotton Candy Coconut Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_coconut_tree` | 18 | 35 gems | 12 h | 570 |  |
 
 ### Lime Trees
 
@@ -667,12 +670,12 @@ From FarmVille's tree list.
 
 | | Item | id | Unlock | Cost | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|
-| ✅ | Lime Tree (values estimated in FarmVille's style) | `lime_tree` | 21 | 4,350 | 5 days | 1245 |  |
-| ✅ | Galaxy Lime Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_lime_tree` | 21 | 35 gems | 5 days | 1870 |  |
-| ✅ | Rainbow Lime Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_lime_tree` | 21 | 35 gems | 5 days | 1870 |  |
-| ✅ | Golden Lime Tree (a limited variety: values estimated in FarmVille's style) | `golden_lime_tree` | 21 | 35 gems | 5 days | 1870 |  |
-| ✅ | Sunset Lime Tree (a limited variety: values estimated in FarmVille's style) | `sunset_lime_tree` | 21 | 35 gems | 5 days | 1870 |  |
-| ✅ | Cotton Candy Lime Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_lime_tree` | 21 | 35 gems | 5 days | 1870 |  |
+| ✅ | Lime Tree (values estimated in FarmVille's style) | `lime_tree` | 21 | 4,350 | 12 h | 1245 |  |
+| ✅ | Galaxy Lime Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_lime_tree` | 21 | 35 gems | 12 h | 1870 |  |
+| ✅ | Rainbow Lime Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_lime_tree` | 21 | 35 gems | 12 h | 1870 |  |
+| ✅ | Golden Lime Tree (a limited variety: values estimated in FarmVille's style) | `golden_lime_tree` | 21 | 35 gems | 12 h | 1870 |  |
+| ✅ | Sunset Lime Tree (a limited variety: values estimated in FarmVille's style) | `sunset_lime_tree` | 21 | 35 gems | 12 h | 1870 |  |
+| ✅ | Cotton Candy Lime Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_lime_tree` | 21 | 35 gems | 12 h | 1870 |  |
 
 ### Grapefruit Trees
 
@@ -680,12 +683,12 @@ From FarmVille's tree list.
 
 | | Item | id | Unlock | Cost | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|
-| ✅ | Grapefruit Tree (values estimated in FarmVille's style) | `grapefruit_tree` | 22 | 2,700 | 3 days | 775 |  |
-| ✅ | Galaxy Grapefruit Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_grapefruit_tree` | 22 | 35 gems | 3 days | 1160 |  |
-| ✅ | Rainbow Grapefruit Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_grapefruit_tree` | 22 | 35 gems | 3 days | 1160 |  |
-| ✅ | Golden Grapefruit Tree (a limited variety: values estimated in FarmVille's style) | `golden_grapefruit_tree` | 22 | 35 gems | 3 days | 1160 |  |
-| ✅ | Sunset Grapefruit Tree (a limited variety: values estimated in FarmVille's style) | `sunset_grapefruit_tree` | 22 | 35 gems | 3 days | 1160 |  |
-| ✅ | Cotton Candy Grapefruit Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_grapefruit_tree` | 22 | 35 gems | 3 days | 1160 |  |
+| ✅ | Grapefruit Tree (values estimated in FarmVille's style) | `grapefruit_tree` | 22 | 2,700 | 12 h | 775 |  |
+| ✅ | Galaxy Grapefruit Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_grapefruit_tree` | 22 | 35 gems | 12 h | 1160 |  |
+| ✅ | Rainbow Grapefruit Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_grapefruit_tree` | 22 | 35 gems | 12 h | 1160 |  |
+| ✅ | Golden Grapefruit Tree (a limited variety: values estimated in FarmVille's style) | `golden_grapefruit_tree` | 22 | 35 gems | 12 h | 1160 |  |
+| ✅ | Sunset Grapefruit Tree (a limited variety: values estimated in FarmVille's style) | `sunset_grapefruit_tree` | 22 | 35 gems | 12 h | 1160 |  |
+| ✅ | Cotton Candy Grapefruit Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_grapefruit_tree` | 22 | 35 gems | 12 h | 1160 |  |
 
 ### Mandarin Trees
 
@@ -693,12 +696,12 @@ From FarmVille's tree list.
 
 | | Item | id | Unlock | Cost | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|
-| ✅ | Mandarin Tree (values estimated in FarmVille's style) | `mandarin_tree` | 24 | 3,850 | 4 days | 1105 |  |
-| ✅ | Galaxy Mandarin Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_mandarin_tree` | 24 | 35 gems | 4 days | 1660 |  |
-| ✅ | Rainbow Mandarin Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_mandarin_tree` | 24 | 35 gems | 4 days | 1660 |  |
-| ✅ | Golden Mandarin Tree (a limited variety: values estimated in FarmVille's style) | `golden_mandarin_tree` | 24 | 35 gems | 4 days | 1660 |  |
-| ✅ | Sunset Mandarin Tree (a limited variety: values estimated in FarmVille's style) | `sunset_mandarin_tree` | 24 | 35 gems | 4 days | 1660 |  |
-| ✅ | Cotton Candy Mandarin Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_mandarin_tree` | 24 | 35 gems | 4 days | 1660 |  |
+| ✅ | Mandarin Tree (values estimated in FarmVille's style) | `mandarin_tree` | 24 | 3,850 | 12 h | 1105 |  |
+| ✅ | Galaxy Mandarin Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_mandarin_tree` | 24 | 35 gems | 12 h | 1660 |  |
+| ✅ | Rainbow Mandarin Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_mandarin_tree` | 24 | 35 gems | 12 h | 1660 |  |
+| ✅ | Golden Mandarin Tree (a limited variety: values estimated in FarmVille's style) | `golden_mandarin_tree` | 24 | 35 gems | 12 h | 1660 |  |
+| ✅ | Sunset Mandarin Tree (a limited variety: values estimated in FarmVille's style) | `sunset_mandarin_tree` | 24 | 35 gems | 12 h | 1660 |  |
+| ✅ | Cotton Candy Mandarin Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_mandarin_tree` | 24 | 35 gems | 12 h | 1660 |  |
 
 ### Date Trees
 
@@ -706,12 +709,12 @@ From FarmVille's tree list.
 
 | | Item | id | Unlock | Cost | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|
-| ✅ | Date Tree (values estimated in FarmVille's style) | `date_tree` | 26 | 3,100 | 3 days | 880 |  |
-| ✅ | Galaxy Date Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_date_tree` | 26 | 50 gems | 3 days | 1320 |  |
-| ✅ | Rainbow Date Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_date_tree` | 26 | 50 gems | 3 days | 1320 |  |
-| ✅ | Golden Date Tree (a limited variety: values estimated in FarmVille's style) | `golden_date_tree` | 26 | 50 gems | 3 days | 1320 |  |
-| ✅ | Sunset Date Tree (a limited variety: values estimated in FarmVille's style) | `sunset_date_tree` | 26 | 50 gems | 3 days | 1320 |  |
-| ✅ | Cotton Candy Date Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_date_tree` | 26 | 50 gems | 3 days | 1320 |  |
+| ✅ | Date Tree (values estimated in FarmVille's style) | `date_tree` | 26 | 3,100 | 12 h | 880 |  |
+| ✅ | Galaxy Date Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_date_tree` | 26 | 50 gems | 12 h | 1320 |  |
+| ✅ | Rainbow Date Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_date_tree` | 26 | 50 gems | 12 h | 1320 |  |
+| ✅ | Golden Date Tree (a limited variety: values estimated in FarmVille's style) | `golden_date_tree` | 26 | 50 gems | 12 h | 1320 |  |
+| ✅ | Sunset Date Tree (a limited variety: values estimated in FarmVille's style) | `sunset_date_tree` | 26 | 50 gems | 12 h | 1320 |  |
+| ✅ | Cotton Candy Date Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_date_tree` | 26 | 50 gems | 12 h | 1320 |  |
 
 ### Guava Trees
 
@@ -719,12 +722,12 @@ From FarmVille's tree list.
 
 | | Item | id | Unlock | Cost | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|
-| ✅ | Guava Tree (values estimated in FarmVille's style) | `guava_tree` | 27 | 3,200 | 3 days | 910 |  |
-| ✅ | Galaxy Guava Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_guava_tree` | 27 | 50 gems | 3 days | 1365 |  |
-| ✅ | Rainbow Guava Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_guava_tree` | 27 | 50 gems | 3 days | 1365 |  |
-| ✅ | Golden Guava Tree (a limited variety: values estimated in FarmVille's style) | `golden_guava_tree` | 27 | 50 gems | 3 days | 1365 |  |
-| ✅ | Sunset Guava Tree (a limited variety: values estimated in FarmVille's style) | `sunset_guava_tree` | 27 | 50 gems | 3 days | 1365 |  |
-| ✅ | Cotton Candy Guava Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_guava_tree` | 27 | 50 gems | 3 days | 1365 |  |
+| ✅ | Guava Tree (values estimated in FarmVille's style) | `guava_tree` | 27 | 3,200 | 12 h | 910 |  |
+| ✅ | Galaxy Guava Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_guava_tree` | 27 | 50 gems | 12 h | 1365 |  |
+| ✅ | Rainbow Guava Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_guava_tree` | 27 | 50 gems | 12 h | 1365 |  |
+| ✅ | Golden Guava Tree (a limited variety: values estimated in FarmVille's style) | `golden_guava_tree` | 27 | 50 gems | 12 h | 1365 |  |
+| ✅ | Sunset Guava Tree (a limited variety: values estimated in FarmVille's style) | `sunset_guava_tree` | 27 | 50 gems | 12 h | 1365 |  |
+| ✅ | Cotton Candy Guava Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_guava_tree` | 27 | 50 gems | 12 h | 1365 |  |
 
 ### Persimmon Trees
 
@@ -732,12 +735,12 @@ From FarmVille's tree list.
 
 | | Item | id | Unlock | Cost | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|
-| ✅ | Persimmon Tree (values estimated in FarmVille's style) | `persimmon_tree` | 29 | 4,500 | 4 days | 1285 |  |
-| ✅ | Galaxy Persimmon Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_persimmon_tree` | 29 | 50 gems | 4 days | 1930 |  |
-| ✅ | Rainbow Persimmon Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_persimmon_tree` | 29 | 50 gems | 4 days | 1930 |  |
-| ✅ | Golden Persimmon Tree (a limited variety: values estimated in FarmVille's style) | `golden_persimmon_tree` | 29 | 50 gems | 4 days | 1930 |  |
-| ✅ | Sunset Persimmon Tree (a limited variety: values estimated in FarmVille's style) | `sunset_persimmon_tree` | 29 | 50 gems | 4 days | 1930 |  |
-| ✅ | Cotton Candy Persimmon Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_persimmon_tree` | 29 | 50 gems | 4 days | 1930 |  |
+| ✅ | Persimmon Tree (values estimated in FarmVille's style) | `persimmon_tree` | 29 | 4,500 | 12 h | 1285 |  |
+| ✅ | Galaxy Persimmon Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_persimmon_tree` | 29 | 50 gems | 12 h | 1930 |  |
+| ✅ | Rainbow Persimmon Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_persimmon_tree` | 29 | 50 gems | 12 h | 1930 |  |
+| ✅ | Golden Persimmon Tree (a limited variety: values estimated in FarmVille's style) | `golden_persimmon_tree` | 29 | 50 gems | 12 h | 1930 |  |
+| ✅ | Sunset Persimmon Tree (a limited variety: values estimated in FarmVille's style) | `sunset_persimmon_tree` | 29 | 50 gems | 12 h | 1930 |  |
+| ✅ | Cotton Candy Persimmon Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_persimmon_tree` | 29 | 50 gems | 12 h | 1930 |  |
 
 ### Starfruit Trees
 
@@ -745,12 +748,12 @@ From FarmVille's tree list.
 
 | | Item | id | Unlock | Cost | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|
-| ✅ | Starfruit Tree (values estimated in FarmVille's style) | `starfruit_tree` | 31 | 4,750 | 4 days | 1355 |  |
-| ✅ | Galaxy Starfruit Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_starfruit_tree` | 31 | 50 gems | 4 days | 2030 |  |
-| ✅ | Rainbow Starfruit Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_starfruit_tree` | 31 | 50 gems | 4 days | 2030 |  |
-| ✅ | Golden Starfruit Tree (a limited variety: values estimated in FarmVille's style) | `golden_starfruit_tree` | 31 | 50 gems | 4 days | 2030 |  |
-| ✅ | Sunset Starfruit Tree (a limited variety: values estimated in FarmVille's style) | `sunset_starfruit_tree` | 31 | 50 gems | 4 days | 2030 |  |
-| ✅ | Cotton Candy Starfruit Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_starfruit_tree` | 31 | 50 gems | 4 days | 2030 |  |
+| ✅ | Starfruit Tree (values estimated in FarmVille's style) | `starfruit_tree` | 31 | 4,750 | 12 h | 1355 |  |
+| ✅ | Galaxy Starfruit Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_starfruit_tree` | 31 | 50 gems | 12 h | 2030 |  |
+| ✅ | Rainbow Starfruit Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_starfruit_tree` | 31 | 50 gems | 12 h | 2030 |  |
+| ✅ | Golden Starfruit Tree (a limited variety: values estimated in FarmVille's style) | `golden_starfruit_tree` | 31 | 50 gems | 12 h | 2030 |  |
+| ✅ | Sunset Starfruit Tree (a limited variety: values estimated in FarmVille's style) | `sunset_starfruit_tree` | 31 | 50 gems | 12 h | 2030 |  |
+| ✅ | Cotton Candy Starfruit Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_starfruit_tree` | 31 | 50 gems | 12 h | 2030 |  |
 
 ### Passion Fruit Trees
 
@@ -758,12 +761,12 @@ From FarmVille's tree list.
 
 | | Item | id | Unlock | Cost | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|
-| ✅ | Passion Fruit Tree (values estimated in FarmVille's style) | `passion_fruit_tree` | 33 | 6,250 | 5 days | 1785 |  |
-| ✅ | Galaxy Passion Fruit Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_passion_fruit_tree` | 33 | 50 gems | 5 days | 2680 |  |
-| ✅ | Rainbow Passion Fruit Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_passion_fruit_tree` | 33 | 50 gems | 5 days | 2680 |  |
-| ✅ | Golden Passion Fruit Tree (a limited variety: values estimated in FarmVille's style) | `golden_passion_fruit_tree` | 33 | 50 gems | 5 days | 2680 |  |
-| ✅ | Sunset Passion Fruit Tree (a limited variety: values estimated in FarmVille's style) | `sunset_passion_fruit_tree` | 33 | 50 gems | 5 days | 2680 |  |
-| ✅ | Cotton Candy Passion Fruit Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_passion_fruit_tree` | 33 | 50 gems | 5 days | 2680 |  |
+| ✅ | Passion Fruit Tree (values estimated in FarmVille's style) | `passion_fruit_tree` | 33 | 6,250 | 12 h | 1785 |  |
+| ✅ | Galaxy Passion Fruit Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_passion_fruit_tree` | 33 | 50 gems | 12 h | 2680 |  |
+| ✅ | Rainbow Passion Fruit Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_passion_fruit_tree` | 33 | 50 gems | 12 h | 2680 |  |
+| ✅ | Golden Passion Fruit Tree (a limited variety: values estimated in FarmVille's style) | `golden_passion_fruit_tree` | 33 | 50 gems | 12 h | 2680 |  |
+| ✅ | Sunset Passion Fruit Tree (a limited variety: values estimated in FarmVille's style) | `sunset_passion_fruit_tree` | 33 | 50 gems | 12 h | 2680 |  |
+| ✅ | Cotton Candy Passion Fruit Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_passion_fruit_tree` | 33 | 50 gems | 12 h | 2680 |  |
 
 ### Jackfruit Trees
 
@@ -771,12 +774,12 @@ From FarmVille's tree list.
 
 | | Item | id | Unlock | Cost | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|
-| ✅ | Jackfruit Tree (values estimated in FarmVille's style) | `jackfruit_tree` | 35 | 3,950 | 3 days | 1125 |  |
-| ✅ | Galaxy Jackfruit Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_jackfruit_tree` | 35 | 50 gems | 3 days | 1690 |  |
-| ✅ | Rainbow Jackfruit Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_jackfruit_tree` | 35 | 50 gems | 3 days | 1690 |  |
-| ✅ | Golden Jackfruit Tree (a limited variety: values estimated in FarmVille's style) | `golden_jackfruit_tree` | 35 | 50 gems | 3 days | 1690 |  |
-| ✅ | Sunset Jackfruit Tree (a limited variety: values estimated in FarmVille's style) | `sunset_jackfruit_tree` | 35 | 50 gems | 3 days | 1690 |  |
-| ✅ | Cotton Candy Jackfruit Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_jackfruit_tree` | 35 | 50 gems | 3 days | 1690 |  |
+| ✅ | Jackfruit Tree (values estimated in FarmVille's style) | `jackfruit_tree` | 35 | 3,950 | 12 h | 1125 |  |
+| ✅ | Galaxy Jackfruit Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_jackfruit_tree` | 35 | 50 gems | 12 h | 1690 |  |
+| ✅ | Rainbow Jackfruit Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_jackfruit_tree` | 35 | 50 gems | 12 h | 1690 |  |
+| ✅ | Golden Jackfruit Tree (a limited variety: values estimated in FarmVille's style) | `golden_jackfruit_tree` | 35 | 50 gems | 12 h | 1690 |  |
+| ✅ | Sunset Jackfruit Tree (a limited variety: values estimated in FarmVille's style) | `sunset_jackfruit_tree` | 35 | 50 gems | 12 h | 1690 |  |
+| ✅ | Cotton Candy Jackfruit Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_jackfruit_tree` | 35 | 50 gems | 12 h | 1690 |  |
 
 ### Asian Pear Trees
 
@@ -784,12 +787,12 @@ From FarmVille's tree list.
 
 | | Item | id | Unlock | Cost | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|
-| ✅ | Asian Pear Tree (values estimated in FarmVille's style) | `asian_pear_tree` | 37 | 2,750 | 2 days | 785 |  |
-| ✅ | Galaxy Asian Pear Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_asian_pear_tree` | 37 | 50 gems | 2 days | 1180 |  |
-| ✅ | Rainbow Asian Pear Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_asian_pear_tree` | 37 | 50 gems | 2 days | 1180 |  |
-| ✅ | Golden Asian Pear Tree (a limited variety: values estimated in FarmVille's style) | `golden_asian_pear_tree` | 37 | 50 gems | 2 days | 1180 |  |
-| ✅ | Sunset Asian Pear Tree (a limited variety: values estimated in FarmVille's style) | `sunset_asian_pear_tree` | 37 | 50 gems | 2 days | 1180 |  |
-| ✅ | Cotton Candy Asian Pear Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_asian_pear_tree` | 37 | 50 gems | 2 days | 1180 |  |
+| ✅ | Asian Pear Tree (values estimated in FarmVille's style) | `asian_pear_tree` | 37 | 2,750 | 8 h | 785 |  |
+| ✅ | Galaxy Asian Pear Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_asian_pear_tree` | 37 | 50 gems | 8 h | 1180 |  |
+| ✅ | Rainbow Asian Pear Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_asian_pear_tree` | 37 | 50 gems | 8 h | 1180 |  |
+| ✅ | Golden Asian Pear Tree (a limited variety: values estimated in FarmVille's style) | `golden_asian_pear_tree` | 37 | 50 gems | 8 h | 1180 |  |
+| ✅ | Sunset Asian Pear Tree (a limited variety: values estimated in FarmVille's style) | `sunset_asian_pear_tree` | 37 | 50 gems | 8 h | 1180 |  |
+| ✅ | Cotton Candy Asian Pear Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_asian_pear_tree` | 37 | 50 gems | 8 h | 1180 |  |
 
 ### Tamarind Trees
 
@@ -797,12 +800,12 @@ From FarmVille's tree list.
 
 | | Item | id | Unlock | Cost | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|
-| ✅ | Tamarind Tree (values estimated in FarmVille's style) | `tamarind_tree` | 39 | 4,300 | 3 days | 1235 |  |
-| ✅ | Galaxy Tamarind Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_tamarind_tree` | 39 | 50 gems | 3 days | 1850 |  |
-| ✅ | Rainbow Tamarind Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_tamarind_tree` | 39 | 50 gems | 3 days | 1850 |  |
-| ✅ | Golden Tamarind Tree (a limited variety: values estimated in FarmVille's style) | `golden_tamarind_tree` | 39 | 50 gems | 3 days | 1850 |  |
-| ✅ | Sunset Tamarind Tree (a limited variety: values estimated in FarmVille's style) | `sunset_tamarind_tree` | 39 | 50 gems | 3 days | 1850 |  |
-| ✅ | Cotton Candy Tamarind Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_tamarind_tree` | 39 | 50 gems | 3 days | 1850 |  |
+| ✅ | Tamarind Tree (values estimated in FarmVille's style) | `tamarind_tree` | 39 | 4,300 | 12 h | 1235 |  |
+| ✅ | Galaxy Tamarind Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_tamarind_tree` | 39 | 50 gems | 12 h | 1850 |  |
+| ✅ | Rainbow Tamarind Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_tamarind_tree` | 39 | 50 gems | 12 h | 1850 |  |
+| ✅ | Golden Tamarind Tree (a limited variety: values estimated in FarmVille's style) | `golden_tamarind_tree` | 39 | 50 gems | 12 h | 1850 |  |
+| ✅ | Sunset Tamarind Tree (a limited variety: values estimated in FarmVille's style) | `sunset_tamarind_tree` | 39 | 50 gems | 12 h | 1850 |  |
+| ✅ | Cotton Candy Tamarind Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_tamarind_tree` | 39 | 50 gems | 12 h | 1850 |  |
 
 ### Almond Trees
 
@@ -810,12 +813,12 @@ From FarmVille's tree list.
 
 | | Item | id | Unlock | Cost | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|
-| ✅ | Almond Tree (values estimated in FarmVille's style; FarmVille sold nut trees for Farm Cash) | `almond_tree` | 5 | 3 gems | 3 days | 255 |  |
-| ✅ | Galaxy Almond Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_almond_tree` | 5 | 20 gems | 3 days | 380 |  |
-| ✅ | Rainbow Almond Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_almond_tree` | 5 | 20 gems | 3 days | 380 |  |
-| ✅ | Golden Almond Tree (a limited variety: values estimated in FarmVille's style) | `golden_almond_tree` | 5 | 20 gems | 3 days | 380 |  |
-| ✅ | Sunset Almond Tree (a limited variety: values estimated in FarmVille's style) | `sunset_almond_tree` | 5 | 20 gems | 3 days | 380 |  |
-| ✅ | Cotton Candy Almond Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_almond_tree` | 5 | 20 gems | 3 days | 380 |  |
+| ✅ | Almond Tree (values estimated in FarmVille's style; FarmVille sold nut trees for Farm Cash) | `almond_tree` | 5 | 3 gems | 12 h | 255 |  |
+| ✅ | Galaxy Almond Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_almond_tree` | 5 | 20 gems | 12 h | 380 |  |
+| ✅ | Rainbow Almond Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_almond_tree` | 5 | 20 gems | 12 h | 380 |  |
+| ✅ | Golden Almond Tree (a limited variety: values estimated in FarmVille's style) | `golden_almond_tree` | 5 | 20 gems | 12 h | 380 |  |
+| ✅ | Sunset Almond Tree (a limited variety: values estimated in FarmVille's style) | `sunset_almond_tree` | 5 | 20 gems | 12 h | 380 |  |
+| ✅ | Cotton Candy Almond Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_almond_tree` | 5 | 20 gems | 12 h | 380 |  |
 
 ### Walnut Trees
 
@@ -823,12 +826,12 @@ From FarmVille's tree list.
 
 | | Item | id | Unlock | Cost | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|
-| ✅ | Walnut Tree (values estimated in FarmVille's style; FarmVille sold nut trees for Farm Cash) | `walnut_tree` | 11 | 5 gems | 3 days | 405 |  |
-| ✅ | Galaxy Walnut Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_walnut_tree` | 11 | 35 gems | 3 days | 610 |  |
-| ✅ | Rainbow Walnut Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_walnut_tree` | 11 | 35 gems | 3 days | 610 |  |
-| ✅ | Golden Walnut Tree (a limited variety: values estimated in FarmVille's style) | `golden_walnut_tree` | 11 | 35 gems | 3 days | 610 |  |
-| ✅ | Sunset Walnut Tree (a limited variety: values estimated in FarmVille's style) | `sunset_walnut_tree` | 11 | 35 gems | 3 days | 610 |  |
-| ✅ | Cotton Candy Walnut Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_walnut_tree` | 11 | 35 gems | 3 days | 610 |  |
+| ✅ | Walnut Tree (values estimated in FarmVille's style; FarmVille sold nut trees for Farm Cash) | `walnut_tree` | 11 | 5 gems | 12 h | 405 |  |
+| ✅ | Galaxy Walnut Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_walnut_tree` | 11 | 35 gems | 12 h | 610 |  |
+| ✅ | Rainbow Walnut Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_walnut_tree` | 11 | 35 gems | 12 h | 610 |  |
+| ✅ | Golden Walnut Tree (a limited variety: values estimated in FarmVille's style) | `golden_walnut_tree` | 11 | 35 gems | 12 h | 610 |  |
+| ✅ | Sunset Walnut Tree (a limited variety: values estimated in FarmVille's style) | `sunset_walnut_tree` | 11 | 35 gems | 12 h | 610 |  |
+| ✅ | Cotton Candy Walnut Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_walnut_tree` | 11 | 35 gems | 12 h | 610 |  |
 
 ### Cashew Trees
 
@@ -836,12 +839,12 @@ From FarmVille's tree list.
 
 | | Item | id | Unlock | Cost | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|
-| ✅ | Cashew Tree (values estimated in FarmVille's style; FarmVille sold nut trees for Farm Cash) | `cashew_tree` | 17 | 6 gems | 3 days | 525 |  |
-| ✅ | Galaxy Cashew Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_cashew_tree` | 17 | 35 gems | 3 days | 790 |  |
-| ✅ | Rainbow Cashew Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_cashew_tree` | 17 | 35 gems | 3 days | 790 |  |
-| ✅ | Golden Cashew Tree (a limited variety: values estimated in FarmVille's style) | `golden_cashew_tree` | 17 | 35 gems | 3 days | 790 |  |
-| ✅ | Sunset Cashew Tree (a limited variety: values estimated in FarmVille's style) | `sunset_cashew_tree` | 17 | 35 gems | 3 days | 790 |  |
-| ✅ | Cotton Candy Cashew Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_cashew_tree` | 17 | 35 gems | 3 days | 790 |  |
+| ✅ | Cashew Tree (values estimated in FarmVille's style; FarmVille sold nut trees for Farm Cash) | `cashew_tree` | 17 | 6 gems | 12 h | 525 |  |
+| ✅ | Galaxy Cashew Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_cashew_tree` | 17 | 35 gems | 12 h | 790 |  |
+| ✅ | Rainbow Cashew Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_cashew_tree` | 17 | 35 gems | 12 h | 790 |  |
+| ✅ | Golden Cashew Tree (a limited variety: values estimated in FarmVille's style) | `golden_cashew_tree` | 17 | 35 gems | 12 h | 790 |  |
+| ✅ | Sunset Cashew Tree (a limited variety: values estimated in FarmVille's style) | `sunset_cashew_tree` | 17 | 35 gems | 12 h | 790 |  |
+| ✅ | Cotton Candy Cashew Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_cashew_tree` | 17 | 35 gems | 12 h | 790 |  |
 
 ### Chestnut Trees
 
@@ -849,12 +852,12 @@ From FarmVille's tree list.
 
 | | Item | id | Unlock | Cost | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|
-| ✅ | Chestnut Tree (values estimated in FarmVille's style; FarmVille sold nut trees for Farm Cash) | `chestnut_tree` | 8 | 6 gems | 2 days | 260 |  |
-| ✅ | Galaxy Chestnut Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_chestnut_tree` | 8 | 20 gems | 2 days | 390 |  |
-| ✅ | Rainbow Chestnut Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_chestnut_tree` | 8 | 20 gems | 2 days | 390 |  |
-| ✅ | Golden Chestnut Tree (a limited variety: values estimated in FarmVille's style) | `golden_chestnut_tree` | 8 | 20 gems | 2 days | 390 |  |
-| ✅ | Sunset Chestnut Tree (a limited variety: values estimated in FarmVille's style) | `sunset_chestnut_tree` | 8 | 20 gems | 2 days | 390 |  |
-| ✅ | Cotton Candy Chestnut Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_chestnut_tree` | 8 | 20 gems | 2 days | 390 |  |
+| ✅ | Chestnut Tree (values estimated in FarmVille's style; FarmVille sold nut trees for Farm Cash) | `chestnut_tree` | 8 | 6 gems | 8 h | 260 |  |
+| ✅ | Galaxy Chestnut Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_chestnut_tree` | 8 | 20 gems | 8 h | 390 |  |
+| ✅ | Rainbow Chestnut Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_chestnut_tree` | 8 | 20 gems | 8 h | 390 |  |
+| ✅ | Golden Chestnut Tree (a limited variety: values estimated in FarmVille's style) | `golden_chestnut_tree` | 8 | 20 gems | 8 h | 390 |  |
+| ✅ | Sunset Chestnut Tree (a limited variety: values estimated in FarmVille's style) | `sunset_chestnut_tree` | 8 | 20 gems | 8 h | 390 |  |
+| ✅ | Cotton Candy Chestnut Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_chestnut_tree` | 8 | 20 gems | 8 h | 390 |  |
 
 ### Hazelnut Trees
 
@@ -862,12 +865,12 @@ From FarmVille's tree list.
 
 | | Item | id | Unlock | Cost | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|
-| ✅ | Hazelnut Tree (values estimated in FarmVille's style; FarmVille sold nut trees for Farm Cash) | `hazelnut_tree` | 14 | 5 gems | 2 days | 300 |  |
-| ✅ | Galaxy Hazelnut Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_hazelnut_tree` | 14 | 35 gems | 2 days | 450 |  |
-| ✅ | Rainbow Hazelnut Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_hazelnut_tree` | 14 | 35 gems | 2 days | 450 |  |
-| ✅ | Golden Hazelnut Tree (a limited variety: values estimated in FarmVille's style) | `golden_hazelnut_tree` | 14 | 35 gems | 2 days | 450 |  |
-| ✅ | Sunset Hazelnut Tree (a limited variety: values estimated in FarmVille's style) | `sunset_hazelnut_tree` | 14 | 35 gems | 2 days | 450 |  |
-| ✅ | Cotton Candy Hazelnut Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_hazelnut_tree` | 14 | 35 gems | 2 days | 450 |  |
+| ✅ | Hazelnut Tree (values estimated in FarmVille's style; FarmVille sold nut trees for Farm Cash) | `hazelnut_tree` | 14 | 5 gems | 8 h | 300 |  |
+| ✅ | Galaxy Hazelnut Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_hazelnut_tree` | 14 | 35 gems | 8 h | 450 |  |
+| ✅ | Rainbow Hazelnut Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_hazelnut_tree` | 14 | 35 gems | 8 h | 450 |  |
+| ✅ | Golden Hazelnut Tree (a limited variety: values estimated in FarmVille's style) | `golden_hazelnut_tree` | 14 | 35 gems | 8 h | 450 |  |
+| ✅ | Sunset Hazelnut Tree (a limited variety: values estimated in FarmVille's style) | `sunset_hazelnut_tree` | 14 | 35 gems | 8 h | 450 |  |
+| ✅ | Cotton Candy Hazelnut Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_hazelnut_tree` | 14 | 35 gems | 8 h | 450 |  |
 
 ### Pecan Trees
 
@@ -875,12 +878,12 @@ From FarmVille's tree list.
 
 | | Item | id | Unlock | Cost | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|
-| ✅ | Pecan Tree (values estimated in FarmVille's style; FarmVille sold nut trees for Farm Cash) | `pecan_tree` | 20 | 7 gems | 2 days | 400 |  |
-| ✅ | Galaxy Pecan Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_pecan_tree` | 20 | 35 gems | 2 days | 600 |  |
-| ✅ | Rainbow Pecan Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_pecan_tree` | 20 | 35 gems | 2 days | 600 |  |
-| ✅ | Golden Pecan Tree (a limited variety: values estimated in FarmVille's style) | `golden_pecan_tree` | 20 | 35 gems | 2 days | 600 |  |
-| ✅ | Sunset Pecan Tree (a limited variety: values estimated in FarmVille's style) | `sunset_pecan_tree` | 20 | 35 gems | 2 days | 600 |  |
-| ✅ | Cotton Candy Pecan Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_pecan_tree` | 20 | 35 gems | 2 days | 600 |  |
+| ✅ | Pecan Tree (values estimated in FarmVille's style; FarmVille sold nut trees for Farm Cash) | `pecan_tree` | 20 | 7 gems | 8 h | 400 |  |
+| ✅ | Galaxy Pecan Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_pecan_tree` | 20 | 35 gems | 8 h | 600 |  |
+| ✅ | Rainbow Pecan Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_pecan_tree` | 20 | 35 gems | 8 h | 600 |  |
+| ✅ | Golden Pecan Tree (a limited variety: values estimated in FarmVille's style) | `golden_pecan_tree` | 20 | 35 gems | 8 h | 600 |  |
+| ✅ | Sunset Pecan Tree (a limited variety: values estimated in FarmVille's style) | `sunset_pecan_tree` | 20 | 35 gems | 8 h | 600 |  |
+| ✅ | Cotton Candy Pecan Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_pecan_tree` | 20 | 35 gems | 8 h | 600 |  |
 
 ### Pistachio Trees
 
@@ -888,12 +891,12 @@ From FarmVille's tree list.
 
 | | Item | id | Unlock | Cost | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|
-| ✅ | Pistachio Tree (values estimated in FarmVille's style; FarmVille sold nut trees for Farm Cash) | `pistachio_tree` | 23 | 8 gems | 2 days | 450 |  |
-| ✅ | Galaxy Pistachio Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_pistachio_tree` | 23 | 35 gems | 2 days | 675 |  |
-| ✅ | Rainbow Pistachio Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_pistachio_tree` | 23 | 35 gems | 2 days | 675 |  |
-| ✅ | Golden Pistachio Tree (a limited variety: values estimated in FarmVille's style) | `golden_pistachio_tree` | 23 | 35 gems | 2 days | 675 |  |
-| ✅ | Sunset Pistachio Tree (a limited variety: values estimated in FarmVille's style) | `sunset_pistachio_tree` | 23 | 35 gems | 2 days | 675 |  |
-| ✅ | Cotton Candy Pistachio Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_pistachio_tree` | 23 | 35 gems | 2 days | 675 |  |
+| ✅ | Pistachio Tree (values estimated in FarmVille's style; FarmVille sold nut trees for Farm Cash) | `pistachio_tree` | 23 | 8 gems | 8 h | 450 |  |
+| ✅ | Galaxy Pistachio Tree (a limited variety: values estimated in FarmVille's style) | `galaxy_pistachio_tree` | 23 | 35 gems | 8 h | 675 |  |
+| ✅ | Rainbow Pistachio Tree (a limited variety: values estimated in FarmVille's style) | `rainbow_pistachio_tree` | 23 | 35 gems | 8 h | 675 |  |
+| ✅ | Golden Pistachio Tree (a limited variety: values estimated in FarmVille's style) | `golden_pistachio_tree` | 23 | 35 gems | 8 h | 675 |  |
+| ✅ | Sunset Pistachio Tree (a limited variety: values estimated in FarmVille's style) | `sunset_pistachio_tree` | 23 | 35 gems | 8 h | 675 |  |
+| ✅ | Cotton Candy Pistachio Tree (a limited variety: values estimated in FarmVille's style) | `cotton_candy_pistachio_tree` | 23 | 35 gems | 8 h | 675 |  |
 
 ## Animals
 
@@ -905,20 +908,20 @@ Live in the Chicken Coop; breeds decide which Mystery Eggs turn up.
 
 | | Item | id | Unlock | Cost | Gives | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|---|
-| ✅ | White Chicken | `chicken` | 1 | 120 | Eggs | 1 day | 40 | breed: white |
-| ✅ | Brown Chicken | `brown_chicken` | 5 | 5 gems | Brown Eggs | 1 day | 45 | breed: brown |
-| ✅ | Rhode Island Red | `red_chicken` | 9 | 8 gems | Eggs | 1 day | 50 | breed: red |
-| ✅ | Scots Grey | `grey_chicken` | 12 | 12 gems | Eggs | 1 day | 55 | breed: grey |
-| ✅ | Black Chicken | `black_chicken` | never sold | free | Eggs | 1 day | 60 | breed: black |
-| ✅ | Golden Chicken | `golden_chicken` | never sold | free | Golden Eggs | 1 day | 90 | breed: golden |
-| ✅ | Cornish Hen | `cornish_chicken` | never sold | free | Eggs | 1 day | 70 | breed: cornish |
-| ✅ | Rooster | `rooster` | never sold | free | Nothing | 1 day | 0 | stray, needs a chicken coop |
-| ✅ | Chick | `chick` | never sold | free | Eggs | 1 day | 15 |  |
-| ✅ | Silkie Chicken (a limited coat: values estimated in FarmVille's style) | `silkie_chicken` | 1 | 20 gems | Eggs | 1 day | 60 |  |
-| ✅ | Peacock Chicken (a limited coat: values estimated in FarmVille's style) | `peacock_chicken` | 1 | 20 gems | Eggs | 1 day | 60 |  |
-| ✅ | Flame Chicken (a limited coat: values estimated in FarmVille's style) | `flame_chicken` | 1 | 20 gems | Eggs | 1 day | 60 |  |
-| ✅ | Bubblegum Chicken (a limited coat: values estimated in FarmVille's style) | `bubblegum_chicken` | 1 | 20 gems | Eggs | 1 day | 60 |  |
-| ✅ | Galaxy Chicken (a limited coat: values estimated in FarmVille's style) | `galaxy_chicken` | 1 | 20 gems | Eggs | 1 day | 60 |  |
+| ✅ | White Chicken | `chicken` | 1 | 120 | Eggs | 4 h | 40 | breed: white |
+| ✅ | Brown Chicken | `brown_chicken` | 5 | 5 gems | Brown Eggs | 4 h | 45 | breed: brown |
+| ✅ | Rhode Island Red | `red_chicken` | 9 | 8 gems | Eggs | 4 h | 50 | breed: red |
+| ✅ | Scots Grey | `grey_chicken` | 12 | 12 gems | Eggs | 4 h | 55 | breed: grey |
+| ✅ | Black Chicken | `black_chicken` | never sold | free | Eggs | 4 h | 60 | breed: black |
+| ✅ | Golden Chicken | `golden_chicken` | never sold | free | Golden Eggs | 4 h | 90 | breed: golden |
+| ✅ | Cornish Hen | `cornish_chicken` | never sold | free | Eggs | 4 h | 70 | breed: cornish |
+| ✅ | Rooster | `rooster` | never sold | free | Nothing | 4 h | 0 | stray, needs a chicken coop |
+| ✅ | Chick | `chick` | never sold | free | Eggs | 4 h | 15 |  |
+| ✅ | Silkie Chicken (a limited coat: values estimated in FarmVille's style) | `silkie_chicken` | 1 | 20 gems | Eggs | 4 h | 60 |  |
+| ✅ | Peacock Chicken (a limited coat: values estimated in FarmVille's style) | `peacock_chicken` | 1 | 20 gems | Eggs | 4 h | 60 |  |
+| ✅ | Flame Chicken (a limited coat: values estimated in FarmVille's style) | `flame_chicken` | 1 | 20 gems | Eggs | 4 h | 60 |  |
+| ✅ | Bubblegum Chicken (a limited coat: values estimated in FarmVille's style) | `bubblegum_chicken` | 1 | 20 gems | Eggs | 4 h | 60 |  |
+| ✅ | Galaxy Chicken (a limited coat: values estimated in FarmVille's style) | `galaxy_chicken` | 1 | 20 gems | Eggs | 4 h | 60 |  |
 
 ### Turkeys
 
@@ -926,14 +929,14 @@ Share the Chicken Coop. A Baby Turkey grows up after its first collection.
 
 | | Item | id | Unlock | Cost | Gives | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|---|
-| ✅ | Turkey | `turkey` | 10 | 500 | Feathers | 1 day | 120 |  |
-| ✅ | Baby Turkey | `baby_turkey` | 10 | 7 gems | Feathers | 1 day | 40 |  |
-| ✅ | Wild Turkey | `wild_turkey` | never sold | free | Feathers | 1 day | 160 |  |
-| ✅ | Peacock Turkey (a limited coat: values estimated in FarmVille's style) | `peacock_turkey` | 10 | 20 gems | Feathers | 1 day | 180 |  |
-| ✅ | Royal Turkey (a limited coat: values estimated in FarmVille's style) | `royal_turkey` | 10 | 20 gems | Feathers | 1 day | 180 |  |
-| ✅ | Autumn Turkey (a limited coat: values estimated in FarmVille's style) | `autumn_turkey` | 10 | 20 gems | Feathers | 1 day | 180 |  |
-| ✅ | Bubblegum Turkey (a limited coat: values estimated in FarmVille's style) | `bubblegum_turkey` | 10 | 20 gems | Feathers | 1 day | 180 |  |
-| ✅ | Midnight Turkey (a limited coat: values estimated in FarmVille's style) | `midnight_turkey` | 10 | 20 gems | Feathers | 1 day | 180 |  |
+| ✅ | Turkey | `turkey` | 10 | 500 | Feathers | 4 h | 120 |  |
+| ✅ | Baby Turkey | `baby_turkey` | 10 | 7 gems | Feathers | 4 h | 40 |  |
+| ✅ | Wild Turkey | `wild_turkey` | never sold | free | Feathers | 4 h | 160 |  |
+| ✅ | Peacock Turkey (a limited coat: values estimated in FarmVille's style) | `peacock_turkey` | 10 | 20 gems | Feathers | 4 h | 180 |  |
+| ✅ | Royal Turkey (a limited coat: values estimated in FarmVille's style) | `royal_turkey` | 10 | 20 gems | Feathers | 4 h | 180 |  |
+| ✅ | Autumn Turkey (a limited coat: values estimated in FarmVille's style) | `autumn_turkey` | 10 | 20 gems | Feathers | 4 h | 180 |  |
+| ✅ | Bubblegum Turkey (a limited coat: values estimated in FarmVille's style) | `bubblegum_turkey` | 10 | 20 gems | Feathers | 4 h | 180 |  |
+| ✅ | Midnight Turkey (a limited coat: values estimated in FarmVille's style) | `midnight_turkey` | 10 | 20 gems | Feathers | 4 h | 180 |  |
 
 ### Ducks
 
@@ -941,15 +944,15 @@ Live in the Duck Pond. The Ugly Duckling grows into a Swan.
 
 | | Item | id | Unlock | Cost | Gives | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|---|
-| ✅ | Duck | `duck` | 4 | 200 | Feathers | 1 day | 60 |  |
-| ✅ | Ugly Duckling | `ugly_duckling` | never sold | free | Feathers | 1 day | 60 |  |
-| ✅ | Swan | `swan` | never sold | free | Feathers | 1 day | 180 |  |
-| ✅ | Belted Duck | `belted_duck` | never sold | free | Feathers | 1 day | 90 |  |
-| ✅ | Rubber Duck (a limited coat: values estimated in FarmVille's style) | `rubber_duck` | 4 | 20 gems | Feathers | 1 day | 90 |  |
-| ✅ | Mandarin Duck (a limited coat: values estimated in FarmVille's style) | `mandarin_duck` | 4 | 20 gems | Feathers | 1 day | 90 |  |
-| ✅ | Rainbow Duck (a limited coat: values estimated in FarmVille's style) | `rainbow_duck` | 4 | 20 gems | Feathers | 1 day | 90 |  |
-| ✅ | Mint Duck (a limited coat: values estimated in FarmVille's style) | `mint_duck` | 4 | 20 gems | Feathers | 1 day | 90 |  |
-| ✅ | Galaxy Duck (a limited coat: values estimated in FarmVille's style) | `galaxy_duck` | 4 | 20 gems | Feathers | 1 day | 90 |  |
+| ✅ | Duck | `duck` | 4 | 200 | Feathers | 4 h | 60 |  |
+| ✅ | Ugly Duckling | `ugly_duckling` | never sold | free | Feathers | 4 h | 60 |  |
+| ✅ | Swan | `swan` | never sold | free | Feathers | 4 h | 180 |  |
+| ✅ | Belted Duck | `belted_duck` | never sold | free | Feathers | 4 h | 90 |  |
+| ✅ | Rubber Duck (a limited coat: values estimated in FarmVille's style) | `rubber_duck` | 4 | 20 gems | Feathers | 4 h | 90 |  |
+| ✅ | Mandarin Duck (a limited coat: values estimated in FarmVille's style) | `mandarin_duck` | 4 | 20 gems | Feathers | 4 h | 90 |  |
+| ✅ | Rainbow Duck (a limited coat: values estimated in FarmVille's style) | `rainbow_duck` | 4 | 20 gems | Feathers | 4 h | 90 |  |
+| ✅ | Mint Duck (a limited coat: values estimated in FarmVille's style) | `mint_duck` | 4 | 20 gems | Feathers | 4 h | 90 |  |
+| ✅ | Galaxy Duck (a limited coat: values estimated in FarmVille's style) | `galaxy_duck` | 4 | 20 gems | Feathers | 4 h | 90 |  |
 
 ### Geese
 
@@ -957,12 +960,12 @@ Share the Duck Pond.
 
 | | Item | id | Unlock | Cost | Gives | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|---|
-| ✅ | Goose | `goose` | 13 | 650 | Down | 1 day | 150 |  |
-| ✅ | Golden Goose (a limited coat: values estimated in FarmVille's style) | `golden_goose` | 13 | 20 gems | Down | 1 day | 225 |  |
-| ✅ | Storm Goose (a limited coat: values estimated in FarmVille's style) | `storm_goose` | 13 | 20 gems | Down | 1 day | 225 |  |
-| ✅ | Rainbow Goose (a limited coat: values estimated in FarmVille's style) | `rainbow_goose` | 13 | 20 gems | Down | 1 day | 225 |  |
-| ✅ | Pink Goose (a limited coat: values estimated in FarmVille's style) | `pink_goose` | 13 | 20 gems | Down | 1 day | 225 |  |
-| ✅ | Tuxedo Goose (a limited coat: values estimated in FarmVille's style) | `tuxedo_goose` | 13 | 20 gems | Down | 1 day | 225 |  |
+| ✅ | Goose | `goose` | 13 | 650 | Down | 4 h | 150 |  |
+| ✅ | Golden Goose (a limited coat: values estimated in FarmVille's style) | `golden_goose` | 13 | 20 gems | Down | 4 h | 225 |  |
+| ✅ | Storm Goose (a limited coat: values estimated in FarmVille's style) | `storm_goose` | 13 | 20 gems | Down | 4 h | 225 |  |
+| ✅ | Rainbow Goose (a limited coat: values estimated in FarmVille's style) | `rainbow_goose` | 13 | 20 gems | Down | 4 h | 225 |  |
+| ✅ | Pink Goose (a limited coat: values estimated in FarmVille's style) | `pink_goose` | 13 | 20 gems | Down | 4 h | 225 |  |
+| ✅ | Tuxedo Goose (a limited coat: values estimated in FarmVille's style) | `tuxedo_goose` | 13 | 20 gems | Down | 4 h | 225 |  |
 
 ### Cows
 
@@ -970,39 +973,39 @@ Live in the Dairy Farm. A bull brings calves of the breeds inside, raised in the
 
 | | Item | id | Unlock | Cost | Gives | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|---|
-| ✅ | Cow | `cow` | 3 | 300 | Milk | 1 day | 85 |  |
-| ✅ | Bull | `bull` | never sold | free | Nothing | 1 day | 0 | stray, needs a cow shed |
-| ✅ | Calf | `calf` | never sold | free | Milk | 1 day | 20 |  |
-| ✅ | Brown Cow | `brown_cow` | never sold | free | Chocolate Milk | 1 day | 110 |  |
-| ✅ | Pink Cow | `pink_cow` | never sold | free | Strawberry Milk | 1 day | 140 |  |
-| ✅ | Jersey Cow (values estimated in FarmVille's style) | `jersey_cow` | 8 | 18 gems | Milk | 1 day | 120 |  |
-| ✅ | Longhorn Cattle | `longhorn` | 10 | 20 gems | Milk | 1 day | 130 |  |
-| ✅ | Hereford Cow | `hereford_cow` | 12 | 22 gems | Milk | 1 day | 140 |  |
-| ✅ | Gelbvieh Cow | `gelbvieh_cow` | 14 | 22 gems | Milk | 1 day | 140 |  |
-| ✅ | Galician Blond Cow | `galician_blond_cow` | 16 | 24 gems | Milk | 1 day | 150 |  |
-| ✅ | Red Cow (values estimated in FarmVille's style) | `red_cow` | 30 | 100,000 | Milk | 1 day | 600 |  |
-| ✅ | Belted Cow (values estimated in FarmVille's style) | `belted_cow` | 40 | 25,000 | Milk | 1 day | 300 |  |
-| ✅ | Brown Calf | `brown_calf` | never sold | free | Milk | 1 day | 20 |  |
-| ✅ | Pink Calf | `pink_calf` | never sold | free | Milk | 1 day | 20 |  |
-| ✅ | Jersey Calf | `jersey_calf` | never sold | free | Milk | 1 day | 20 |  |
-| ✅ | Longhorn Calf | `longhorn_calf` | never sold | free | Milk | 1 day | 20 |  |
-| ✅ | Hereford Calf | `hereford_calf` | never sold | free | Milk | 1 day | 20 |  |
-| ✅ | Gelbvieh Calf | `gelbvieh_calf` | never sold | free | Milk | 1 day | 20 |  |
-| ✅ | Galician Blond Calf | `galician_blond_calf` | never sold | free | Milk | 1 day | 20 |  |
-| ✅ | Red Calf | `red_calf` | never sold | free | Milk | 1 day | 20 |  |
-| ✅ | Belted Calf | `belted_calf` | never sold | free | Milk | 1 day | 20 |  |
-| ✅ | Strawberry Cow (a limited coat: values estimated in FarmVille's style) | `strawberry_cow` | 3 | 50 gems | Milk | 1 day | 130 |  |
-| ✅ | Strawberry Calf | `strawberry_calf` | never sold | free | Milk | 1 day | 20 |  |
-| ✅ | Highland Cow (a limited coat: values estimated in FarmVille's style) | `highland_cow` | 3 | 50 gems | Milk | 1 day | 130 |  |
-| ✅ | Highland Calf | `highland_calf` | never sold | free | Milk | 1 day | 20 |  |
-| ✅ | Galaxy Cow (a limited coat: values estimated in FarmVille's style) | `galaxy_cow` | 3 | 50 gems | Milk | 1 day | 130 |  |
-| ✅ | Galaxy Calf | `galaxy_calf` | never sold | free | Milk | 1 day | 20 |  |
-| ✅ | Tiger Cow (a limited coat: values estimated in FarmVille's style) | `tiger_cow` | 3 | 50 gems | Milk | 1 day | 130 |  |
-| ✅ | Tiger Calf | `tiger_calf` | never sold | free | Milk | 1 day | 20 |  |
-| ✅ | Panda Cow (a limited coat: values estimated in FarmVille's style) | `panda_cow` | 3 | 50 gems | Milk | 1 day | 130 |  |
-| ✅ | Panda Calf | `panda_calf` | never sold | free | Milk | 1 day | 20 |  |
-| ✅ | Rainbow Cow (a limited coat: values estimated in FarmVille's style) | `rainbow_cow` | 3 | 50 gems | Milk | 1 day | 130 |  |
-| ✅ | Rainbow Calf | `rainbow_calf` | never sold | free | Milk | 1 day | 20 |  |
+| ✅ | Cow | `cow` | 3 | 300 | Milk | 4 h | 85 |  |
+| ✅ | Bull | `bull` | never sold | free | Nothing | 4 h | 0 | stray, needs a cow shed |
+| ✅ | Calf | `calf` | never sold | free | Milk | 4 h | 20 |  |
+| ✅ | Brown Cow | `brown_cow` | never sold | free | Chocolate Milk | 4 h | 110 |  |
+| ✅ | Pink Cow | `pink_cow` | never sold | free | Strawberry Milk | 4 h | 140 |  |
+| ✅ | Jersey Cow (values estimated in FarmVille's style) | `jersey_cow` | 8 | 18 gems | Milk | 4 h | 120 |  |
+| ✅ | Longhorn Cattle | `longhorn` | 10 | 20 gems | Milk | 4 h | 130 |  |
+| ✅ | Hereford Cow | `hereford_cow` | 12 | 22 gems | Milk | 4 h | 140 |  |
+| ✅ | Gelbvieh Cow | `gelbvieh_cow` | 14 | 22 gems | Milk | 4 h | 140 |  |
+| ✅ | Galician Blond Cow | `galician_blond_cow` | 16 | 24 gems | Milk | 4 h | 150 |  |
+| ✅ | Red Cow (values estimated in FarmVille's style) | `red_cow` | 30 | 100,000 | Milk | 4 h | 600 |  |
+| ✅ | Belted Cow (values estimated in FarmVille's style) | `belted_cow` | 40 | 25,000 | Milk | 4 h | 300 |  |
+| ✅ | Brown Calf | `brown_calf` | never sold | free | Milk | 4 h | 20 |  |
+| ✅ | Pink Calf | `pink_calf` | never sold | free | Milk | 4 h | 20 |  |
+| ✅ | Jersey Calf | `jersey_calf` | never sold | free | Milk | 4 h | 20 |  |
+| ✅ | Longhorn Calf | `longhorn_calf` | never sold | free | Milk | 4 h | 20 |  |
+| ✅ | Hereford Calf | `hereford_calf` | never sold | free | Milk | 4 h | 20 |  |
+| ✅ | Gelbvieh Calf | `gelbvieh_calf` | never sold | free | Milk | 4 h | 20 |  |
+| ✅ | Galician Blond Calf | `galician_blond_calf` | never sold | free | Milk | 4 h | 20 |  |
+| ✅ | Red Calf | `red_calf` | never sold | free | Milk | 4 h | 20 |  |
+| ✅ | Belted Calf | `belted_calf` | never sold | free | Milk | 4 h | 20 |  |
+| ✅ | Strawberry Cow (a limited coat: values estimated in FarmVille's style) | `strawberry_cow` | 3 | 50 gems | Milk | 4 h | 130 |  |
+| ✅ | Strawberry Calf | `strawberry_calf` | never sold | free | Milk | 4 h | 20 |  |
+| ✅ | Highland Cow (a limited coat: values estimated in FarmVille's style) | `highland_cow` | 3 | 50 gems | Milk | 4 h | 130 |  |
+| ✅ | Highland Calf | `highland_calf` | never sold | free | Milk | 4 h | 20 |  |
+| ✅ | Galaxy Cow (a limited coat: values estimated in FarmVille's style) | `galaxy_cow` | 3 | 50 gems | Milk | 4 h | 130 |  |
+| ✅ | Galaxy Calf | `galaxy_calf` | never sold | free | Milk | 4 h | 20 |  |
+| ✅ | Tiger Cow (a limited coat: values estimated in FarmVille's style) | `tiger_cow` | 3 | 50 gems | Milk | 4 h | 130 |  |
+| ✅ | Tiger Calf | `tiger_calf` | never sold | free | Milk | 4 h | 20 |  |
+| ✅ | Panda Cow (a limited coat: values estimated in FarmVille's style) | `panda_cow` | 3 | 50 gems | Milk | 4 h | 130 |  |
+| ✅ | Panda Calf | `panda_calf` | never sold | free | Milk | 4 h | 20 |  |
+| ✅ | Rainbow Cow (a limited coat: values estimated in FarmVille's style) | `rainbow_cow` | 3 | 50 gems | Milk | 4 h | 130 |  |
+| ✅ | Rainbow Calf | `rainbow_calf` | never sold | free | Milk | 4 h | 20 |  |
 
 ### Oxen
 
@@ -1010,7 +1013,7 @@ Share the Dairy Farm.
 
 | | Item | id | Unlock | Cost | Gives | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|---|
-| ✅ | Ox | `ox` | 12 | 2,000 | Fertilizer | 2 days | 120 |  |
+| ✅ | Ox | `ox` | 12 | 2,000 | Fertilizer | 8 h | 120 |  |
 
 ### Sheep
 
@@ -1018,37 +1021,37 @@ Live in the Sheep Pen. A ram brings lambs.
 
 | | Item | id | Unlock | Cost | Gives | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|---|
-| ✅ | Sheep | `sheep` | 5 | 350 | Wool | 1 day | 95 |  |
-| ✅ | Ram | `ram` | never sold | free | Nothing | 1 day | 0 | stray, needs a sheep pen |
-| ✅ | Lamb | `lamb` | never sold | free | Wool | 1 day | 20 |  |
-| ✅ | Black Sheep | `black_sheep` | never sold | free | Black Wool | 1 day | 190 |  |
-| ✅ | Mouflon Sheep | `mouflon_sheep` | never sold | free | Wool | 1 day | 210 |  |
-| ✅ | Cloud Sheep (a limited coat: values estimated in FarmVille's style) | `cloud_sheep` | 5 | 35 gems | Wool | 1 day | 140 |  |
-| ✅ | Cloud Lamb | `cloud_lamb` | never sold | free | Wool | 1 day | 20 |  |
-| ✅ | Shorn Sheep (a limited coat: values estimated in FarmVille's style) | `shorn_sheep` | 5 | 35 gems | Wool | 1 day | 140 |  |
-| ✅ | Shorn Lamb | `shorn_lamb` | never sold | free | Wool | 1 day | 20 |  |
-| ✅ | Cotton Candy Sheep (a limited coat: values estimated in FarmVille's style) | `cotton_candy_sheep` | 5 | 35 gems | Wool | 1 day | 140 |  |
-| ✅ | Cotton Candy Lamb | `cotton_candy_lamb` | never sold | free | Wool | 1 day | 20 |  |
-| ✅ | Rainbow Sheep (a limited coat: values estimated in FarmVille's style) | `rainbow_sheep` | 5 | 35 gems | Wool | 1 day | 140 |  |
-| ✅ | Rainbow Lamb | `rainbow_lamb` | never sold | free | Wool | 1 day | 20 |  |
-| ✅ | Golden Ram (a limited coat: values estimated in FarmVille's style) | `golden_ram` | 5 | 35 gems | Wool | 1 day | 140 |  |
-| ✅ | Golden Lamb | `golden_lamb` | never sold | free | Wool | 1 day | 20 |  |
+| ✅ | Sheep | `sheep` | 5 | 350 | Wool | 4 h | 95 |  |
+| ✅ | Ram | `ram` | never sold | free | Nothing | 4 h | 0 | stray, needs a sheep pen |
+| ✅ | Lamb | `lamb` | never sold | free | Wool | 4 h | 20 |  |
+| ✅ | Black Sheep | `black_sheep` | never sold | free | Black Wool | 4 h | 190 |  |
+| ✅ | Mouflon Sheep | `mouflon_sheep` | never sold | free | Wool | 4 h | 210 |  |
+| ✅ | Cloud Sheep (a limited coat: values estimated in FarmVille's style) | `cloud_sheep` | 5 | 35 gems | Wool | 4 h | 140 |  |
+| ✅ | Cloud Lamb | `cloud_lamb` | never sold | free | Wool | 4 h | 20 |  |
+| ✅ | Shorn Sheep (a limited coat: values estimated in FarmVille's style) | `shorn_sheep` | 5 | 35 gems | Wool | 4 h | 140 |  |
+| ✅ | Shorn Lamb | `shorn_lamb` | never sold | free | Wool | 4 h | 20 |  |
+| ✅ | Cotton Candy Sheep (a limited coat: values estimated in FarmVille's style) | `cotton_candy_sheep` | 5 | 35 gems | Wool | 4 h | 140 |  |
+| ✅ | Cotton Candy Lamb | `cotton_candy_lamb` | never sold | free | Wool | 4 h | 20 |  |
+| ✅ | Rainbow Sheep (a limited coat: values estimated in FarmVille's style) | `rainbow_sheep` | 5 | 35 gems | Wool | 4 h | 140 |  |
+| ✅ | Rainbow Lamb | `rainbow_lamb` | never sold | free | Wool | 4 h | 20 |  |
+| ✅ | Golden Ram (a limited coat: values estimated in FarmVille's style) | `golden_ram` | 5 | 35 gems | Wool | 4 h | 140 |  |
+| ✅ | Golden Lamb | `golden_lamb` | never sold | free | Wool | 4 h | 20 |  |
 
 ### Llamas and Alpacas
 
 Share the Sheep Pen; give fleece.
 
-Shared: `product` = "Fleece", `cycle_seconds` = 172800
+Shared: `product` = "Fleece", `cycle_seconds` = 28800, `farmville_seconds` = 172800
 
 | | Item | id | Unlock | Cost | Gives | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|---|
-| ✅ | Llama | `llama` | 18 | 1,000 | Fleece | 2 days | 320 |  |
-| ✅ | Alpaca | `alpaca` | 16 | 3,000 | Fleece | 2 days | 150 |  |
-| ✅ | Cotton Candy Alpaca (a limited coat: values estimated in FarmVille's style) | `cotton_candy_alpaca` | 16 | 50 gems | Fleece | 2 days | 225 |  |
-| ✅ | Mint Alpaca (a limited coat: values estimated in FarmVille's style) | `mint_alpaca` | 16 | 50 gems | Fleece | 2 days | 225 |  |
-| ✅ | Galaxy Alpaca (a limited coat: values estimated in FarmVille's style) | `galaxy_alpaca` | 16 | 50 gems | Fleece | 2 days | 225 |  |
-| ✅ | Rainbow Llama (a limited coat: values estimated in FarmVille's style) | `rainbow_llama` | 18 | 50 gems | Fleece | 2 days | 480 |  |
-| ✅ | Cocoa Llama (a limited coat: values estimated in FarmVille's style) | `cocoa_llama` | 18 | 50 gems | Fleece | 2 days | 480 |  |
+| ✅ | Llama | `llama` | 18 | 1,000 | Fleece | 8 h | 320 |  |
+| ✅ | Alpaca | `alpaca` | 16 | 3,000 | Fleece | 8 h | 150 |  |
+| ✅ | Cotton Candy Alpaca (a limited coat: values estimated in FarmVille's style) | `cotton_candy_alpaca` | 16 | 50 gems | Fleece | 8 h | 225 |  |
+| ✅ | Mint Alpaca (a limited coat: values estimated in FarmVille's style) | `mint_alpaca` | 16 | 50 gems | Fleece | 8 h | 225 |  |
+| ✅ | Galaxy Alpaca (a limited coat: values estimated in FarmVille's style) | `galaxy_alpaca` | 16 | 50 gems | Fleece | 8 h | 225 |  |
+| ✅ | Rainbow Llama (a limited coat: values estimated in FarmVille's style) | `rainbow_llama` | 18 | 50 gems | Fleece | 8 h | 480 |  |
+| ✅ | Cocoa Llama (a limited coat: values estimated in FarmVille's style) | `cocoa_llama` | 18 | 50 gems | Fleece | 8 h | 480 |  |
 
 ### Pigs
 
@@ -1056,24 +1059,24 @@ Live in the Pig Pen and forage for truffles. Rare breeds are traded for truffles
 
 | | Item | id | Unlock | Cost | Gives | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|---|
-| ✅ | Pig | `pig` | 7 | 450 | Truffles | 1 day | 110 |  |
-| ✅ | Berkshire Pig | `berkshire_pig` | never sold | free | Truffles | 1 day | 160 | traded for truffles |
-| ✅ | Tamworth Pig | `tamworth_pig` | never sold | free | Truffles | 1 day | 170 | traded for truffles |
-| ✅ | Spotted Pig | `spotted_pig` | never sold | free | Truffles | 1 day | 180 | traded for truffles |
-| ✅ | Kunekune Pig | `kunekune_pig` | never sold | free | Truffles | 1 day | 200 | traded for truffles |
-| ✅ | Boar | `boar` | never sold | free | Nothing | 1 day | 0 | stray, needs a pig pen |
-| ✅ | Piglet | `piglet` | never sold | free | Truffles | 1 day | 20 |  |
-| ✅ | Saddleback Pig (values estimated in FarmVille's style) | `saddleback_pig` | 35 | 5,000 | Truffles | 1 day | 260 |  |
-| ✅ | Blueberry Pig (a limited coat: values estimated in FarmVille's style) | `blueberry_pig` | 7 | 35 gems | Truffles | 1 day | 165 |  |
-| ✅ | Blueberry Piglet | `blueberry_piglet` | never sold | free | Truffles | 1 day | 20 |  |
-| ✅ | Bumblebee Pig (a limited coat: values estimated in FarmVille's style) | `bumblebee_pig` | 7 | 35 gems | Truffles | 1 day | 165 |  |
-| ✅ | Bumblebee Piglet | `bumblebee_piglet` | never sold | free | Truffles | 1 day | 20 |  |
-| ✅ | Woolly Pig (a limited coat: values estimated in FarmVille's style) | `woolly_pig` | 7 | 35 gems | Truffles | 1 day | 165 |  |
-| ✅ | Woolly Piglet | `woolly_piglet` | never sold | free | Truffles | 1 day | 20 |  |
-| ✅ | Rainbow Pig (a limited coat: values estimated in FarmVille's style) | `rainbow_pig` | 7 | 35 gems | Truffles | 1 day | 165 |  |
-| ✅ | Rainbow Piglet | `rainbow_piglet` | never sold | free | Truffles | 1 day | 20 |  |
-| ✅ | Golden Pig (a limited coat: values estimated in FarmVille's style) | `golden_pig` | 7 | 35 gems | Truffles | 1 day | 165 |  |
-| ✅ | Golden Piglet | `golden_piglet` | never sold | free | Truffles | 1 day | 20 |  |
+| ✅ | Pig | `pig` | 7 | 450 | Truffles | 4 h | 110 |  |
+| ✅ | Berkshire Pig | `berkshire_pig` | never sold | free | Truffles | 4 h | 160 | traded for truffles |
+| ✅ | Tamworth Pig | `tamworth_pig` | never sold | free | Truffles | 4 h | 170 | traded for truffles |
+| ✅ | Spotted Pig | `spotted_pig` | never sold | free | Truffles | 4 h | 180 | traded for truffles |
+| ✅ | Kunekune Pig | `kunekune_pig` | never sold | free | Truffles | 4 h | 200 | traded for truffles |
+| ✅ | Boar | `boar` | never sold | free | Nothing | 4 h | 0 | stray, needs a pig pen |
+| ✅ | Piglet | `piglet` | never sold | free | Truffles | 4 h | 20 |  |
+| ✅ | Saddleback Pig (values estimated in FarmVille's style) | `saddleback_pig` | 35 | 5,000 | Truffles | 4 h | 260 |  |
+| ✅ | Blueberry Pig (a limited coat: values estimated in FarmVille's style) | `blueberry_pig` | 7 | 35 gems | Truffles | 4 h | 165 |  |
+| ✅ | Blueberry Piglet | `blueberry_piglet` | never sold | free | Truffles | 4 h | 20 |  |
+| ✅ | Bumblebee Pig (a limited coat: values estimated in FarmVille's style) | `bumblebee_pig` | 7 | 35 gems | Truffles | 4 h | 165 |  |
+| ✅ | Bumblebee Piglet | `bumblebee_piglet` | never sold | free | Truffles | 4 h | 20 |  |
+| ✅ | Woolly Pig (a limited coat: values estimated in FarmVille's style) | `woolly_pig` | 7 | 35 gems | Truffles | 4 h | 165 |  |
+| ✅ | Woolly Piglet | `woolly_piglet` | never sold | free | Truffles | 4 h | 20 |  |
+| ✅ | Rainbow Pig (a limited coat: values estimated in FarmVille's style) | `rainbow_pig` | 7 | 35 gems | Truffles | 4 h | 165 |  |
+| ✅ | Rainbow Piglet | `rainbow_piglet` | never sold | free | Truffles | 4 h | 20 |  |
+| ✅ | Golden Pig (a limited coat: values estimated in FarmVille's style) | `golden_pig` | 7 | 35 gems | Truffles | 4 h | 165 |  |
+| ✅ | Golden Piglet | `golden_piglet` | never sold | free | Truffles | 4 h | 20 |  |
 
 ### Goats
 
@@ -1081,14 +1084,14 @@ Live in the Goat Pen.
 
 | | Item | id | Unlock | Cost | Gives | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|---|
-| ✅ | Goat | `goat` | 9 | 600 | Goat Milk | 2 days | 200 |  |
-| ✅ | Boer Goat | `boer_goat` | never sold | free | Goat Milk | 2 days | 260 |  |
-| ✅ | Arapawa Goat (values estimated in FarmVille's style) | `arapawa_goat` | 55 | 8,000 | Goat Milk | 2 days | 420 |  |
-| ✅ | Angora Goat (a limited coat: values estimated in FarmVille's style) | `angora_goat` | 9 | 35 gems | Goat Milk | 2 days | 300 |  |
-| ✅ | Lavender Goat (a limited coat: values estimated in FarmVille's style) | `lavender_goat` | 9 | 35 gems | Goat Milk | 2 days | 300 |  |
-| ✅ | Dalmatian Goat (a limited coat: values estimated in FarmVille's style) | `dalmatian_goat` | 9 | 35 gems | Goat Milk | 2 days | 300 |  |
-| ✅ | Sunset Goat (a limited coat: values estimated in FarmVille's style) | `sunset_goat` | 9 | 35 gems | Goat Milk | 2 days | 300 |  |
-| ✅ | Tuxedo Goat (a limited coat: values estimated in FarmVille's style) | `tuxedo_goat` | 9 | 35 gems | Goat Milk | 2 days | 300 |  |
+| ✅ | Goat | `goat` | 9 | 600 | Goat Milk | 8 h | 200 |  |
+| ✅ | Boer Goat | `boer_goat` | never sold | free | Goat Milk | 8 h | 260 |  |
+| ✅ | Arapawa Goat (values estimated in FarmVille's style) | `arapawa_goat` | 55 | 8,000 | Goat Milk | 8 h | 420 |  |
+| ✅ | Angora Goat (a limited coat: values estimated in FarmVille's style) | `angora_goat` | 9 | 35 gems | Goat Milk | 8 h | 300 |  |
+| ✅ | Lavender Goat (a limited coat: values estimated in FarmVille's style) | `lavender_goat` | 9 | 35 gems | Goat Milk | 8 h | 300 |  |
+| ✅ | Dalmatian Goat (a limited coat: values estimated in FarmVille's style) | `dalmatian_goat` | 9 | 35 gems | Goat Milk | 8 h | 300 |  |
+| ✅ | Sunset Goat (a limited coat: values estimated in FarmVille's style) | `sunset_goat` | 9 | 35 gems | Goat Milk | 8 h | 300 |  |
+| ✅ | Tuxedo Goat (a limited coat: values estimated in FarmVille's style) | `tuxedo_goat` | 9 | 35 gems | Goat Milk | 8 h | 300 |  |
 
 ### Horses
 
@@ -1096,25 +1099,25 @@ Live in the Horse Stable. A stallion brings foals.
 
 | | Item | id | Unlock | Cost | Gives | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|---|
-| ✅ | Horse | `horse` | 11 | 900 | Horse Hair | 3 days | 320 |  |
-| ✅ | Pony | `pony` | 10 | 1,500 | Horse Hair | 2 days | 95 |  |
-| ✅ | Stallion | `stallion` | never sold | free | Nothing | 1 day | 0 | stray, needs a horse stable |
-| ✅ | Foal | `foal` | never sold | free | Horse Hair | 1 day | 20 |  |
-| ✅ | Gray Horse | `gray_horse` | never sold | free | Horse Hair | 3 days | 340 |  |
-| ✅ | Black Pony | `black_pony` | never sold | free | Horse Hair | 2 days | 110 |  |
-| ✅ | Mustang | `mustang` | never sold | free | Horse Hair | 3 days | 360 |  |
-| ✅ | Gray Foal | `gray_foal` | never sold | free | Horse Hair | 1 day | 20 |  |
-| ✅ | Mustang Foal | `mustang_foal` | never sold | free | Horse Hair | 1 day | 20 |  |
-| ✅ | Candy Horse (a limited coat: values estimated in FarmVille's style) | `candy_horse` | 11 | 50 gems | Horse Hair | 3 days | 480 |  |
-| ✅ | Candy Foal | `candy_foal` | never sold | free | Horse Hair | 1 day | 20 |  |
-| ✅ | Zebra Horse (a limited coat: values estimated in FarmVille's style) | `zebra_horse` | 11 | 50 gems | Horse Hair | 3 days | 480 |  |
-| ✅ | Zebra Foal | `zebra_foal` | never sold | free | Horse Hair | 1 day | 20 |  |
-| ✅ | Galaxy Horse (a limited coat: values estimated in FarmVille's style) | `galaxy_horse` | 11 | 50 gems | Horse Hair | 3 days | 480 |  |
-| ✅ | Galaxy Foal | `galaxy_foal` | never sold | free | Horse Hair | 1 day | 20 |  |
-| ✅ | Dapple Horse (a limited coat: values estimated in FarmVille's style) | `dapple_horse` | 11 | 50 gems | Horse Hair | 3 days | 480 |  |
-| ✅ | Dapple Foal | `dapple_foal` | never sold | free | Horse Hair | 1 day | 20 |  |
-| ✅ | Feather Horse (a limited coat: values estimated in FarmVille's style) | `feather_horse` | 11 | 50 gems | Horse Hair | 3 days | 480 |  |
-| ✅ | Feather Foal | `feather_foal` | never sold | free | Horse Hair | 1 day | 20 |  |
+| ✅ | Horse | `horse` | 11 | 900 | Horse Hair | 12 h | 320 |  |
+| ✅ | Pony | `pony` | 10 | 1,500 | Horse Hair | 8 h | 95 |  |
+| ✅ | Stallion | `stallion` | never sold | free | Nothing | 4 h | 0 | stray, needs a horse stable |
+| ✅ | Foal | `foal` | never sold | free | Horse Hair | 4 h | 20 |  |
+| ✅ | Gray Horse | `gray_horse` | never sold | free | Horse Hair | 12 h | 340 |  |
+| ✅ | Black Pony | `black_pony` | never sold | free | Horse Hair | 8 h | 110 |  |
+| ✅ | Mustang | `mustang` | never sold | free | Horse Hair | 12 h | 360 |  |
+| ✅ | Gray Foal | `gray_foal` | never sold | free | Horse Hair | 4 h | 20 |  |
+| ✅ | Mustang Foal | `mustang_foal` | never sold | free | Horse Hair | 4 h | 20 |  |
+| ✅ | Candy Horse (a limited coat: values estimated in FarmVille's style) | `candy_horse` | 11 | 50 gems | Horse Hair | 12 h | 480 |  |
+| ✅ | Candy Foal | `candy_foal` | never sold | free | Horse Hair | 4 h | 20 |  |
+| ✅ | Zebra Horse (a limited coat: values estimated in FarmVille's style) | `zebra_horse` | 11 | 50 gems | Horse Hair | 12 h | 480 |  |
+| ✅ | Zebra Foal | `zebra_foal` | never sold | free | Horse Hair | 4 h | 20 |  |
+| ✅ | Galaxy Horse (a limited coat: values estimated in FarmVille's style) | `galaxy_horse` | 11 | 50 gems | Horse Hair | 12 h | 480 |  |
+| ✅ | Galaxy Foal | `galaxy_foal` | never sold | free | Horse Hair | 4 h | 20 |  |
+| ✅ | Dapple Horse (a limited coat: values estimated in FarmVille's style) | `dapple_horse` | 11 | 50 gems | Horse Hair | 12 h | 480 |  |
+| ✅ | Dapple Foal | `dapple_foal` | never sold | free | Horse Hair | 4 h | 20 |  |
+| ✅ | Feather Horse (a limited coat: values estimated in FarmVille's style) | `feather_horse` | 11 | 50 gems | Horse Hair | 12 h | 480 |  |
+| ✅ | Feather Foal | `feather_foal` | never sold | free | Horse Hair | 4 h | 20 |  |
 
 ### Donkeys
 
@@ -1122,7 +1125,7 @@ Share the Horse Stable.
 
 | | Item | id | Unlock | Cost | Gives | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|---|
-| ✅ | Donkey (Mystery Box only, as in FarmVille) | `donkey` | never sold | 800 | Donkey Milk | 2 days | 270 |  |
+| ✅ | Donkey (Mystery Box only, as in FarmVille) | `donkey` | never sold | 800 | Donkey Milk | 8 h | 270 |  |
 
 ### Rabbits
 
@@ -1130,12 +1133,12 @@ Live in the Rabbit Hutch.
 
 | | Item | id | Unlock | Cost | Gives | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|---|
-| ✅ | Rabbit | `rabbit` | 8 | 400 | Fur | 1 day | 100 |  |
-| ✅ | Cocoa Rabbit (a limited coat: values estimated in FarmVille's style) | `cocoa_rabbit` | 8 | 20 gems | Fur | 1 day | 150 |  |
-| ✅ | Dutch Rabbit (a limited coat: values estimated in FarmVille's style) | `dutch_rabbit` | 8 | 20 gems | Fur | 1 day | 150 |  |
-| ✅ | Galaxy Rabbit (a limited coat: values estimated in FarmVille's style) | `galaxy_rabbit` | 8 | 20 gems | Fur | 1 day | 150 |  |
-| ✅ | Strawberry Rabbit (a limited coat: values estimated in FarmVille's style) | `strawberry_rabbit` | 8 | 20 gems | Fur | 1 day | 150 |  |
-| ✅ | Sunset Rabbit (a limited coat: values estimated in FarmVille's style) | `sunset_rabbit` | 8 | 20 gems | Fur | 1 day | 150 |  |
+| ✅ | Rabbit | `rabbit` | 8 | 400 | Fur | 4 h | 100 |  |
+| ✅ | Cocoa Rabbit (a limited coat: values estimated in FarmVille's style) | `cocoa_rabbit` | 8 | 20 gems | Fur | 4 h | 150 |  |
+| ✅ | Dutch Rabbit (a limited coat: values estimated in FarmVille's style) | `dutch_rabbit` | 8 | 20 gems | Fur | 4 h | 150 |  |
+| ✅ | Galaxy Rabbit (a limited coat: values estimated in FarmVille's style) | `galaxy_rabbit` | 8 | 20 gems | Fur | 4 h | 150 |  |
+| ✅ | Strawberry Rabbit (a limited coat: values estimated in FarmVille's style) | `strawberry_rabbit` | 8 | 20 gems | Fur | 4 h | 150 |  |
+| ✅ | Sunset Rabbit (a limited coat: values estimated in FarmVille's style) | `sunset_rabbit` | 8 | 20 gems | Fur | 4 h | 150 |  |
 
 ### Bees
 
@@ -1143,7 +1146,7 @@ Join a Beehive that has a Queen Bee; make honey and pollinate crops.
 
 | | Item | id | Unlock | Cost | Gives | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|---|
-| ✅ | Bee | `bee` | never sold | free | Honey | 1 day | 6 |  |
+| ✅ | Bee | `bee` | never sold | free | Honey | 4 h | 6 |  |
 
 ### Turtles
 
@@ -1151,7 +1154,7 @@ A lost animal that lives in the Duck Pond.
 
 | | Item | id | Unlock | Cost | Gives | Every | Pays | Notes |
 |---|---|---|---|---|---|---|---|---|
-| ✅ | Turtle | `turtle` | never sold | free | Shells | 2 days | 130 |  |
+| ✅ | Turtle | `turtle` | never sold | free | Shells | 8 h | 130 |  |
 
 ## Buildings
 

@@ -135,15 +135,16 @@ static func _v2_xp_for(lvl: int) -> int:
 
 ## Version 2's star table for an item ([] for one no longer in the game).
 static func _v2_thresholds(id: String) -> Array:
+	# (Version 2's tables went by FarmVille's times: a timer we shortened keeps its old one, `farmville_seconds`.)
 	if Game.crops.has(id):
-		var grow := int(Game.crops[id]["grow_seconds"])
+		var grow := int(Game.crops[id].get("farmville_seconds", Game.crops[id]["grow_seconds"]))
 		if grow <= V2_FAST_SECONDS:
 			return V2_CROP_FAST
 		return V2_CROP_MEDIUM if grow < DAY else V2_CROP_SLOW
 	var item: Dictionary = Game.item_data(id)
 	if item.is_empty():
 		return []
-	var cycle := int(item.get("cycle_seconds", DAY))
+	var cycle := int(item.get("farmville_seconds", item.get("cycle_seconds", DAY)))
 	if cycle <= DAY:
 		return V2_PRODUCER_DAILY
 	return V2_PRODUCER_TWO_DAYS if cycle <= 2 * DAY else V2_PRODUCER_SLOW

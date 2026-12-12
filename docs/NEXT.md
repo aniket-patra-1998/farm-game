@@ -1,5 +1,18 @@
 # Where work stands (handoff between sessions)
 
+Newest first. Do not read this file whole: `grep -n "^## Shorter timers, 12 Dec (branch shorter-timers)
+- The owner's pick B after a tester's note ("4-5 or 6 hours; new players see how long it takes and don't come
+  back"): every crop grows in a quarter of FarmVille's time, snapped to a ladder (5, 10, 15, 30, 45 min, 1, 1.5, 2,
+  3, 4, 6, 8, 12, 16, 24 h), capped at 4 h to level 10, 12 h to 20, 24 h after; animals, trees and harvest
+  buildings take a sixth (animals 4 to 12 h, trees 8 to 12 h). FarmVille's own time stays beside each as
+  `farmville_seconds`; docs/V1.md "Timers" marks it as our own touch.
+- What goes by FarmVille's time still: how long a ripe crop waits before it withers (CropDef.ripe_window), how
+  long a meal lasts (FeedSystem.meal_span: a fed animal stays fed through the collects inside it), and old v2
+  saves' star tables. Daily jobs: things are counted at most once a visit (goals.daily_visits 3), a day's planting
+  job asks no more plots than the farm has (GoalJobs.field_plots).
+- Balance sim (14 days, 3 visits, goals, seed 1): all six targets met; level 20 on day 6 (was 11); coins spent
+  1.18M (was 0.50M); feeders x1.17 of the plain price, never-feeders x0.85. Payouts are as they were: a trim of
+  coins and XP per harvest is the owner's call.
 Newest first. Do not read this file whole: `grep -n "^## A softer sun, deeper shade, no white glaze, 12 Dec (branch softer-light)
 - The owner picked the lighting sample: the shared light (shaders/finish.gdshaderinc) has a softer, less yellow
   sun (FINISH_SUN), deeper shade (FINISH_AMBIENT), a faint sun-side edge (FINISH_EDGE: it was a white glaze on

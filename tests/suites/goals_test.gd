@@ -3,6 +3,7 @@ extends TestSuite
 ## completes it, its reward arrives once, saved goals load where they were, and today's jobs are the same for the
 ## same day, only what the farm can do, swapped once.
 
+const VISIT_MINUTES := 8.0   # how long the goal follower stays a visit (test 483)
 const SHOP_ID := "strawberries"
 const BOT := "res://tools/balance_sim.gd"   # the balance bot (step 6), driven on a test farm
 const FEEDER_DICE := 7   # the dice the feeding day-run is played with (test 529 says why not 1)
@@ -288,6 +289,9 @@ func test_483_the_goal_follower_plays_a_new_farm_without_getting_stuck() -> void
 	_check(int(hour["level_at"][10]) >= 2, "level 2 within ten minutes")
 	_check(int(hour["goals"]) >= 1, "a goal is collected in the first hour")
 	sim.set("away", [2])
+	# (Timers a sixth to a quarter of FarmVille's, 12 Dec: a visit finds more ready, so it takes a little longer;
+	# at five minutes the bot ran out of time before a day's planting job.)
+	sim.set("_minutes", VISIT_MINUTES)
 	var got := {1: int(hour["goals"])}   # day -> goals collected (day 1 is the first, with its first hour)
 	for day in range(1, 4):
 		for v in hours.size():

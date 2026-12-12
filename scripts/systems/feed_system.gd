@@ -17,6 +17,7 @@ const DATA := "res://data/feeds.json"
 ## The field a fed object carries (young ones already use "fed" for the supplies they were given).
 const FED := "feed_fx"
 const RICH := "rich_"       # a stock key for the Rich kind of a feed: "rich_grain"
+const DAY := 86400
 
 var stock := {}             # feed id (or RICH + feed id) -> units kept
 ## While an animal or home is being collected: the chance multiplier its feed gives to rare finds (1 when none).
@@ -233,13 +234,32 @@ func units_needed(obj: Dictionary) -> int:
 ## this cycle). (A save from before 5 Dec kept an "effect" each feeding picked: read as what that gives now.)
 func effect_of(obj: Dictionary) -> Dictionary:
 	var fed: Dictionary = obj.get(FED, {})
-	if fed.is_empty() or int(fed.get("t", -1)) != int(obj.get("t", 0)):
+	if fed.is_empty():
+		return {}
+	var cycle := int(obj.get("t", 0))
+	if not (int(fed.get("t", -1)) == cycle or (fed.has("until") and cycle < int(fed["until"]))):
 		return {}
 	if fed.has("effect"):
 		var was := str(fed["effect"])
 		return {"power": float(fed["power"]) if was == "produce" else 0.0,
 			"rare": float(fed["power"]) if was == "rare" else 0.0, "t": fed["t"]}
 	return fed
+
+
+## How long one meal lasts: FarmVille's cycle for the animal or home (a day for most), whatever its own cycle now
+## (owner, 12 Dec: timers a sixth of FarmVille's; a meal each collect would have asked six times the feed a day).
+## Collects that start inside it are fed.
+func meal_span(obj: Dictionary) -> int:
+	var item: Dictionary = game.item_data(str(obj.get("id", "")))
+	return int(item.get("farmville_seconds", item.get("cycle_seconds", DAY)))
+
+
+## An object was just collected (its `t` not moved on yet): its meal goes, unless it lasts into the next cycle.
+func after_collect(obj: Dictionary) -> void:
+	var fed: Dictionary = obj.get(FED, {})
+	if fed.has("until") and game.now() < int(fed["until"]):
+		return
+	obj.erase(FED)
 
 
 func is_hungry(obj: Dictionary) -> bool:
@@ -283,7 +303,8 @@ func feed(uid: int, feed_id: String, rich := false) -> Dictionary:
 	var units := units_needed(obj)
 	var gives := power(grade(obj, feed_id), rich)
 	_take(feed_id, rich, units)
-	obj[FED] = {"power": gives["power"], "rare": gives["rare"], "t": int(obj["t"])}
+	obj[FED] = {"power": gives["power"], "rare": gives["rare"], "t": int(obj["t"]),
+		"until": int(obj["t"]) + meal_span(obj)}
 	game.record("feed", str(obj["id"]))
 	game.inventory_changed.emit()
 	game.objects_updated(uid)
