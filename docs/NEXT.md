@@ -1,6 +1,14 @@
 # Where work stands (handoff between sessions)
 
-Newest first. Do not read this file whole: `grep -n "^## Level 20 back to about ten days; the crafter bot's withering rule, 12 Dec (branch audit-fix)
+Newest first. Do not read this file whole: `grep -n "^## Progress prices to match the quicker income, 12 Dec (branch market-prices)
+- The owner's pick 1 for the Market target (something worth 1 to 3 visits of income on 70% of days; it missed at
+  63-67% after the shorter timers doubled income per visit): every building, home, animal, tree and vehicle that
+  unlocks at level 5 or later costs 1.6 times FarmVille's price, and so does land from level 5 (building sizes
+  follow their building's price). Decorations, seeds and materials are as they were; levels 1 to 4 are untouched,
+  so the first hour is as it was. docs/V1.md "Timers" row.
+- Local audit (45 days, 3 visits, seeds 1 and 2, all five styles and the first hour): every target met.
+
+## Level 20 back to about ten days; the crafter bot's withering rule, 12 Dec (branch audit-fix)
 - The owner kept the audit's target (level 20 in at least 10 days): levels 1 to 10 keep FarmVille's table; from
   level 11 each level needs more, twice FarmVille's by level 20 and after (data/balance.json). Test 22's range
   moved with it. Local audit sims (45 days, seeds 1 and 2): level 20 on day 10 to 12 in every style.
