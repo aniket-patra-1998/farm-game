@@ -1369,7 +1369,9 @@ func _best_crop(next_visits: Array, also_pay := 0) -> String:
 			continue   # always ripens between visits and withers before the next
 		var rate := (float(crop["sell_price"]) - float(crop["seed_cost"])) / wait
 		if int(_want.get(id, 0)) > 0:
-			rate += 1e9   # a goal's crop first, as many plots as the goal still needs
+			# A goal's crop first, as many plots as the goal still needs; of two, the one that needs fewer (a day's
+			# small job is finished, not starved by a big one filling every free plot: 12 Dec).
+			rate += 1e9 - 1e6 * int(_want[id])
 		if rate > best_rate:
 			best_rate = rate
 			best = id

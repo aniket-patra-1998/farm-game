@@ -1,6 +1,14 @@
 # Where work stands (handoff between sessions)
 
-Newest first. Do not read this file whole: `grep -n "^## Shorter timers, 12 Dec (branch shorter-timers)
+Newest first. Do not read this file whole: `grep -n "^## Levels a little steeper after the shorter timers, 12 Dec (branch trim-pay)
+- The owner: trim the faster pace a little. Levels 1 to 10 keep FarmVille's table (the first sessions stay
+  quick); from level 11 each level needs a little more, a quarter more by level 20 and after (data/balance.json
+  `level_xp`, `xp_per_level_after_table`, `xp_growth_after_table`). Coins per harvest are as they were: a trim of
+  them barely moved the coins a farm spends (goal rewards carry most of it).
+- Balance sim (14 days, 3 visits, goals, seed 1): level 20 on day 7 (6 with the shorter timers, 11 before them);
+  all six targets met. The sim's bot finishes a day's small goal job before a big one fills every free plot.
+
+## Shorter timers, 12 Dec (branch shorter-timers)
 - The owner's pick B after a tester's note ("4-5 or 6 hours; new players see how long it takes and don't come
   back"): every crop grows in a quarter of FarmVille's time, snapped to a ladder (5, 10, 15, 30, 45 min, 1, 1.5, 2,
   3, 4, 6, 8, 12, 16, 24 h), capped at 4 h to level 10, 12 h to 20, 24 h after; animals, trees and harvest
