@@ -151,6 +151,7 @@ func _ready() -> void:
 	hud.tray.to_screen = func(p: Vector2) -> Vector2: return grid.get_global_transform_with_canvas() * p
 	grid.vehicle_seed_wanted.connect(hud.use_vehicle)
 	hud.bubble.to_screen = func(p: Vector2) -> Vector2: return grid.get_global_transform_with_canvas() * p
+	hud.expand_tag.to_screen = func(p: Vector2) -> Vector2: return grid.get_global_transform_with_canvas() * p
 	# Every word about a tap shows where the finger was, in the tapped thing's bubble (FarmVille's way), not a
 	# message at the top; the game's own news (a level, a find) stays a message.
 	grid.info.connect(func(text: String) -> void:

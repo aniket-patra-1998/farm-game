@@ -5,6 +5,9 @@ extends RefCounted
 ## drawing the 3D game still uses, so the old 2D world's drawing (PlaceholderArt, AnimalArt) is never compiled on a
 ## phone.
 
+const DASH := 14.0          # px, a dash of the next land's border (and the gap after it)
+const DASH_WIDTH := 3.0     # px, its white line
+const DASH_UNDER := 6.0     # px, the soft dark line under it, so it reads on bright grass
 const CROSS_WIDTH := 3.0   # px, the white cross over a place that can't be used (colour-blind players)
 
 
@@ -92,3 +95,12 @@ static func draw_stray_marker(ci: CanvasItem, at: Vector2) -> void:
 	ci.draw_circle(at + Vector2(-4, -2), 5, red)
 	ci.draw_circle(at + Vector2(4, -2), 5, red)
 	ci.draw_colored_polygon(PackedVector2Array([at + Vector2(-9, 0), at + Vector2(9, 0), at + Vector2(0, 10)]), red)
+
+
+## The land the next expansion adds (FarmGrid.next_land_outline): a white dashed line round it, over a soft dark
+## one so it reads on grass in any light (FarmVille 3's border). An empty outline draws nothing.
+static func draw_dashed_outline(ci: CanvasItem, outline: PackedVector2Array) -> void:
+	for k in range(outline.size() - 1):
+		ci.draw_dashed_line(outline[k], outline[k + 1], Color(0, 0, 0, 0.18), DASH_UNDER, DASH, true, true)
+	for k in range(outline.size() - 1):
+		ci.draw_dashed_line(outline[k], outline[k + 1], Color(1, 1, 1, 0.9), DASH_WIDTH, DASH, true, true)

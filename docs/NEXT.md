@@ -7,6 +7,16 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 
 
 
+## The next land on the farm's edge, 12 Dec (branch expand-border)
+- The owner's pick B (of three sample sheets): FarmVille 3's dashed border. The land the next step adds (the strip
+  along the two front sides: the farm grows down and right) is dashed on the grass (`FarmGrid.next_land_outline`,
+  `OverlayArt.draw_dashed_outline`); a tap there opens the Market's land card (`panel_requested("land")` ->
+  `FarmHud.show_land`). A paper pill at its front corner (`HudExpandTag`) says it in pictures: the new `land` icon
+  (tools/make_ui_icons.py, UiIcon), the size, then coins, gems when short of coins, the level's star greyed below
+  the level, a lock for any other need. Away while placing, on the showcase, with a panel open, off screen, or
+  at full size. Test 804.
+- Not seen: a phone; how it reads on a farm at 20x20 and up (the corner moves further from the middle).
+
 ## Buildings from shared parts, 11 Dec (branch building-depth)
 - The owner's finding: the same part was drawn in several places at different sizes (a yard's fence 0.26 tall,
   the laid fence 0.36; hay bales drawn three ways), which cost the farm its charm. Now `FarmParts`

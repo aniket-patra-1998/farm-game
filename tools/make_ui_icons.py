@@ -177,6 +177,15 @@ ICONS = {
              HI("ellipse", 0.45, cx=50, cy=40, rx=10, ry=5)],
     "ready": [P("path", "#ff9ccc", d="M24 32 L104 32 L64 104 Z"),
               HI("path", 0.5, d="M36 38 L60 38 L44 62 Z")],
+    # More land (the expansion tag on the farm's edge, HudExpandTag): a plot of grass seen as the farm is, its
+    # soil showing, and four gold arrows pushing out from its corners.
+    "land": [P("path", "#f8c33a", d=poly([(64, 4), (78, 24), (50, 24)])),
+             P("path", "#f8c33a", d=poly([(64, 124), (50, 104), (78, 104)])),
+             P("path", "#f8c33a", d=poly([(4, 64), (26, 52), (26, 76)])),
+             P("path", "#f8c33a", d=poly([(124, 64), (102, 76), (102, 52)])),
+             P("path", "#7cc04a", d=poly([(64, 30), (110, 64), (64, 98), (18, 64)])),
+             F("path", "#a0683a", d=poly([(64, 48), (88, 64), (64, 80), (40, 64)])),
+             HI("ellipse", 0.5, cx=52, cy=48, rx=10, ry=4)],
     "fit": [L("M80 80 L108 108", 12, "#b8773a"),
             P("circle", "#cdeefc", cx=54, cy=54, r=32),
             L("M42 42 L66 42 L66 66 L42 66 Z", 4, "#3d7dd8"),   # (a frame in the lens, as the drawn one: not a minus)
