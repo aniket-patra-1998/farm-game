@@ -11,7 +11,7 @@ extends Control
 const KINDS: Array[String] = ["coin", "gem", "star", "eye", "speaker", "note", "zoom_in", "zoom_out", "fit", "camera",
 	"arrow", "ribbon", "plus", "hoe", "seeds", "basket", "fertilizer", "move", "barn", "tag", "market", "album",
 	"neighbours", "inbox", "gear", "cross", "lock", "ready", "helpers", "farmhand", "arborist", "gardener", "unwither",
-	"fuel", "search", "calendar", "gift", "crown", "ticket", "ad", "close", "clock"]
+	"fuel", "search", "calendar", "gift", "crown", "ticket", "ad", "close", "clock", "land"]
 const READY_PINK := Color(1.0, 0.48, 0.72)   # the ready sign's pink (shaders/ready3d.gdshader)
 const STAR_POINTS := 5
 const STAR_INNER := 0.45   # the inner radius of a star, of its outer
@@ -337,6 +337,14 @@ func _paint() -> void:
 			_shape(_ring(0, 0, 0.85), UiTheme.color("sky_ink"))
 			_dot(_p(0, -0.42), 0.13, Color.WHITE)
 			_line(_p(0, -0.12), _p(0, 0.5), 0.17, Color.WHITE)
+		"land":   # (more land: a plot of grass, soil showing, four arrows pushing out of its corners)
+			for k in 4:
+				var d := Vector2.from_angle(k * PI / 2.0)
+				var side := Vector2(-d.y, d.x)
+				_shape(PackedVector2Array([_c + d * _r * 0.95, _c + (d * 0.62 + side * 0.22) * _r,
+					_c + (d * 0.62 - side * 0.22) * _r]), UiTheme.color("star"))
+			_shape(_pts([0, -0.52, 0.72, 0, 0, 0.52, -0.72, 0]), UiTheme.color("accent"))
+			_shape(_pts([0, -0.25, 0.36, 0, 0, 0.25, -0.36, 0]), UiTheme.color("wood_light"), false, false)
 		"lock":
 			_arc(_p(0, -0.2), _r * 0.4, PI, TAU, maxf(2.5, _s * 0.16), UiTheme.color("icon_outline"))
 			draw_arc(_p(0, -0.2), _r * 0.4, PI, TAU, 16, UiTheme.color("metal"), maxf(1.2, _s * 0.07), true)

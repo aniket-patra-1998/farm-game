@@ -53,6 +53,7 @@ var reveals: HudReveal   # the tools and menu buttons a new farm sees as goals n
 var sheet   # a tapped home's sheet, a BuildingSheet (made when first needed, then kept; untyped, not named here)
 var bubble: HudBubble   # what a tapped thing says about itself, above it
 var tray: HudTray       # the tools a tapped plot wants, beside it (and its vehicles)
+var expand_tag: HudExpandTag   # the next land's tag on the farm's edge (its size and price; opens the land card)
 var drift: SnowDrift      # snowflakes that drift down while it snows, to catch
 var moments: HudMoments   # the game's moments told as cards (a find, a star, the farm grown)
 var sell_check: SellCheck   # the sale's box before something worth keeping is sold (docs/QOL.md)
@@ -191,6 +192,8 @@ func _ready() -> void:
 	guide = HudGuide.new(self)
 	guide.build(root, top_h() + 8)
 	_build_toast(root)
+	expand_tag = HudExpandTag.new(self)   # (on the farm's edge: under the bubbles, trays and panels)
+	root.add_child(expand_tag)
 	bubble = HudBubble.new(self)
 	root.add_child(bubble)
 	tray = HudTray.new(self)
@@ -664,6 +667,8 @@ func show_panel(panel: String) -> void:
 	match panel:
 		"inbox":
 			show_inbox()
+		"land":   # not-ui (the next land's strip on the farm's edge was tapped)
+			show_land()
 
 
 ## The order board (OrderSystem, HudOrders).
@@ -698,6 +703,12 @@ func show_gems() -> void:
 ## The Market on the shelf that sells `id` (an item or a kind; the first shelf after Seeds for anything else).
 func show_market_for(id: String) -> void:
 	stall().open(id)
+
+
+## The Market with its land card open (the expansion tag and the dashed land on the farm's edge).
+func show_land() -> void:
+	stall().open(MarketStall.LAND)
+	stall().show_detail(MarketStall.LAND)
 
 
 ## The market stall (MarketStall), made when first opened.

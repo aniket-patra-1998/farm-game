@@ -332,6 +332,7 @@ func draw_overlay_on(ci: CanvasItem) -> void:
 			counts = Vector2i(Game.inside_total(o), Game.capacity(o))
 		if counts.x >= 0 and counts_shown:
 			OverlayArt.draw_count_sign(ci, g, counts.x, counts.y)
+	OverlayArt.draw_dashed_outline(ci, next_land_outline())
 	_draw_placing(ci)
 
 
@@ -355,6 +356,37 @@ static func scenery() -> Array:
 ## The four ground corners (top, right, bottom, left) of a footprint.
 func corners_of(row: int, col: int, w: int, h: int) -> PackedVector2Array:
 	return PackedVector2Array([top_of(row, col), top_of(row, col + w), top_of(row + h, col + w), top_of(row + h, col)])
+
+
+## The size the next land step grows the farm to, or 0 when none is shown: the farm is full size, or this is the
+## showcase, or something is being placed (FarmVille 3's dashed border, the owner's pick B of 12 Dec).
+func next_land_size() -> int:
+	if Game.in_showcase() or (placement != null and not placing.is_empty()):
+		return 0
+	return int(Game.land.next_expansion().get("size", 0))
+
+
+## The land the next step adds, dashed on the grass: the farm grows down and right (LandSystem.expand), so it is
+## the strip along the two front sides. Its outline in this node's space, from the back of one side round the
+## front corner to the back of the other; empty when no step is shown.
+func next_land_outline() -> PackedVector2Array:
+	var next := next_land_size()
+	if next <= 0:
+		return PackedVector2Array()
+	var size := Game.farm_size
+	return PackedVector2Array([top_of(0, size), top_of(0, next), top_of(next, next), top_of(next, 0), top_of(size, 0)])
+
+
+## The middle of the next land's front corner (where its tag stands, HudExpandTag), in this node's space.
+func next_land_corner() -> Vector2:
+	var next := next_land_size()
+	return (top_of(Game.farm_size, Game.farm_size) + top_of(next, next)) / 2.0
+
+
+## Whether tile (row, col) is in the land the next step adds (a tap there opens the Market's land card).
+func in_next_land(row: int, col: int) -> bool:
+	var next := next_land_size()
+	return next > 0 and row >= 0 and col >= 0 and row < next and col < next and not Game.in_farm(row, col)
 
 
 func _draw_placing(ci: CanvasItem) -> void:
@@ -877,6 +909,9 @@ func _apply_at(screen_pos: Vector2) -> void:
 			return
 	var i := index_at(to_local(world))
 	if i < 0:
+		var tile := tile_at_screen(screen_pos)
+		if in_next_land(tile.x, tile.y):
+			panel_requested.emit("land")
 		return
 	if tool == "vehicle" and Game.object_at(i).is_empty():
 		_drive(i)

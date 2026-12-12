@@ -749,3 +749,44 @@ func test_803_buildings_are_built_from_the_farms_shared_parts() -> void:
 	_check(bales.size() == 1 and FarmParts.key_of(bales[0]) == Objects3D.decor_key("hay_bale", 0, ""),
 		"its hay bale is drawn in the placed hay bales' batch")
 	shed.free()
+
+
+## The next land on the farm's edge (the owner's pick B, 12 Dec): the strip the next step adds is dashed round
+## and a tap there opens the land card; its tag says the size and what it asks for: the level's star until the
+## level, coins, gems when short of coins; nothing is shown once the farm is full size.
+func test_804_the_next_land_is_dashed_and_its_tag_says_what_it_asks() -> void:
+	Game.saving_enabled = false
+	Game.reset_game()
+	var grid := FarmGrid.new()
+	var size := Game.farm_size
+	var next := int(Game.land.next_expansion()["size"])
+	_eq(grid.next_land_size(), next, "the next step's size is shown")
+	var outline := grid.next_land_outline()
+	_eq(outline.size(), 5, "round the two front sides")
+	_eq(outline[2], grid.top_of(next, next), "through the new front corner")
+	_check(grid.in_next_land(size, 0) and grid.in_next_land(0, next - 1), "the strip along both front sides")
+	_check(not grid.in_next_land(size - 1, size - 1) and not grid.in_next_land(next, 0), "not the farm, nor past it")
+	var step := Game.land.next_expansion()
+	var s := HudExpandTag.state(next)
+	_eq(str(s["money"]), "star", "below the step's level: its star")
+	_eq(int(s["price"]), int(step["level"]), "..with the level")
+	_check(not bool(s["ready"]), "..greyed")
+	Game.xp = Game.xp_for_level(int(step["level"]))
+	Game.coins = int(step["coins"])
+	_eq(str(HudExpandTag.state(next)["money"]), "coin", "at its level with the coins: coins")
+	Game.coins = 0
+	Game.gems = int(step["gems"])
+	s = HudExpandTag.state(next)
+	_eq(str(s["money"]), "gem", "short of coins with the gems: gems")
+	_eq(int(s["price"]), int(step["gems"]), "..its gems")
+	var tag := HudExpandTag.new(null)
+	tag.show_state(s)
+	_eq(tag._size.text, "%d×%d" % [next, next], "the tag shows the size")
+	tag.free()
+	var steps: Array = Game.land.expansion_steps
+	Game.land.expansion_steps = []   # (as at full size: no step left)
+	_eq(grid.next_land_size(), 0, "full size: no next land")
+	_eq(grid.next_land_outline().size(), 0, "..nothing dashed")
+	Game.land.expansion_steps = steps
+	grid.free()
+	Game.reset_game()
