@@ -1173,7 +1173,7 @@ func _build(o: Dictionary) -> Node3D:
 					turn = _tree_turn(o)
 			"vehicle":
 				var rust := Game.wear.max_level() if o.get(Game.WRECK, false) else Game.wear.vehicle_level(str(o["id"]))
-				node = SpaceFit.fit_model(VehicleModel.build(it, Game.under_construction(o), false, rust), fp)
+				node = VehicleModel.build(it, Game.under_construction(o), false, rust)   # (as big as it is: over its tile)
 				node.visible = not Game.vehicles.is_running(str(o["id"]))   # (out at work: it is drawn driving)
 			"decor":
 				if Game.links.group_of(str(o["id"])) != "":

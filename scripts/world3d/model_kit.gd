@@ -99,6 +99,8 @@ const WALL_AO_STEP := 0.02         # the ground shade packed for a wall is a who
 
 
 ## Materials of the builders' own that draw a mesh by its vertex colours alone: a file carries them as paint.
+const MACHINE_RIM := 0.15      # a machine's paint: how much of the edge light it takes..
+const MACHINE_PATCHES := 0.2   # ..and of the brushy patches
 static var paint_like: Array[Material] = []
 static var roof_trim := RAKE_COLOUR   # the colour of roofs' edge boards being built (gold on a maxed building)
 static var _facet_mesh: ArrayMesh
@@ -138,6 +140,19 @@ static func paint(col: Color, shine := 0.0, sway := 0.0) -> ShaderMaterial:
 
 ## A tree's fruit in `col`: it grows and colours on the tree (shaders/fruit3d.gdshader). Mark each fruit made
 ## with it (`mark_fruit`) so the merged model knows where each one's middle is and when its turn comes.
+## A machine's paint (vehicles): even and matte, with little of the sun-side edge light and the brushy patches
+## that suit a painted wall or a coat, which on a curved panel read as a white glaze (owner, 12 Dec).
+static func machine(col: Color) -> ShaderMaterial:
+	var key := "machine:%s" % col.to_html()
+	if not _materials.has(key):
+		var m := (paint(col) as ShaderMaterial).duplicate() as ShaderMaterial
+		m.set_shader_parameter("edge_rim", MACHINE_RIM)
+		m.set_shader_parameter("patches", MACHINE_PATCHES)
+		m.set_shader_parameter("specular", 0.0)
+		_materials[key] = m
+	return _materials[key]
+
+
 ## `sway`: how far its tree bends in the wind (`sway_all` gives it the tree's own, so it rides its branch).
 static func fruit_paint(col: Color, sway := 0.0) -> ShaderMaterial:
 	var key := "fruit:%s:%.3f" % [col.to_html(), sway]
@@ -232,7 +247,8 @@ static func shine_of(mat: Material) -> float:
 static func is_coatable(mat: Material) -> bool:
 	var sm := mat as ShaderMaterial
 	return sm != null and sm.shader != null and sm.shader.resource_path == PAINT_SHADER \
-		and float(sm.get_shader_parameter("sway") if sm.get_shader_parameter("sway") != null else 0.0) <= 0.0
+		and float(sm.get_shader_parameter("sway") if sm.get_shader_parameter("sway") != null else 0.0) <= 0.0 \
+		and float(sm.get_shader_parameter("edge_rim") if sm.get_shader_parameter("edge_rim") != null else 1.0) >= 1.0
 
 
 ## Arrays whose vertex colours (made by `tint_arrays`) carry `shine` in their alpha, for the `coat` material.
@@ -588,6 +604,259 @@ static func box(parent: Node3D, lo: Vector3, hi: Vector3, mat: Material, shadow 
 	return mi
 
 
+
+
+## A box from `lo` to `hi` with its edges and corners cut off `bevel` wide (owner, 12 Dec: sharp-edged boxes read
+## as smooth plastic): each cut catches the light, so a part reads as made, not modelled. The same size as `box`.
+static func soft_box(parent: Node3D, lo: Vector3, hi: Vector3, mat: Material, bevel := 0.012,
+		shadow := true) -> MeshInstance3D:
+	var half := (hi - lo).abs() / 2.0
+	var b := minf(bevel, minf(half.x, minf(half.y, half.z)) * 0.9)
+	if b <= 0.0:
+		return box(parent, lo, hi, mat, shadow)
+	var key := "soft_box:%.4f:%.4f:%.4f:%.4f" % [half.x, half.y, half.z, b]
+	if not _meshes.has(key):
+		_meshes[key] = _soft_box_mesh(half, b)
+	var mi := MeshInstance3D.new()
+	mi.mesh = _meshes[key]
+	mi.position = (lo + hi) / 2.0
+	mi.material_override = mat
+	if not shadow:
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	return mi
+
+
+## A bevelled box's mesh, centred: six faces each inset `b`, a slanted strip along each of the twelve edges and a
+## small triangle at each corner, every facet flat-shaded and turned outward.
+static func _soft_box_mesh(half: Vector3, b: float) -> ArrayMesh:
+	# The corner (sx, sy, sz)'s point on the face across axis `axis` (that axis at full size, the others inset).
+	var pt := func(axis: int, sx: float, sy: float, sz: float) -> Vector3:
+		var v := Vector3(sx * (half.x - b), sy * (half.y - b), sz * (half.z - b))
+		v[axis] = [sx, sy, sz][axis] * half[axis]
+		return v
+	var quads: Array = []
+	for axis in 3:   # the faces
+		for side: float in [-1.0, 1.0]:
+			var q: Array = []
+			for k: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+				var c := [0.0, 0.0, 0.0]
+				c[axis] = side
+				c[(axis + 1) % 3] = k.x
+				c[(axis + 2) % 3] = k.y
+				q.append(pt.call(axis, c[0], c[1], c[2]))
+			quads.append(q)
+	for along in 3:   # the edges: along axis `along`, between the faces across the other two
+		var a := (along + 1) % 3
+		var c2 := (along + 2) % 3
+		for sa: float in [-1.0, 1.0]:
+			for sc: float in [-1.0, 1.0]:
+				var q: Array = []
+				for end: float in [-1.0, 1.0]:
+					var c := [0.0, 0.0, 0.0]
+					c[along] = end
+					c[a] = sa
+					c[c2] = sc
+					q.append([pt.call(a, c[0], c[1], c[2]), pt.call(c2, c[0], c[1], c[2])])
+				quads.append([q[0][0], q[1][0], q[1][1], q[0][1]])
+	var tris: Array = []
+	for q: Array in quads:
+		tris.append([q[0], q[1], q[2]])
+		tris.append([q[0], q[2], q[3]])
+	for sx: float in [-1.0, 1.0]:   # the corners
+		for sy: float in [-1.0, 1.0]:
+			for sz: float in [-1.0, 1.0]:
+				tris.append([pt.call(0, sx, sy, sz), pt.call(1, sx, sy, sz), pt.call(2, sx, sy, sz)])
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for t: Array in tris:
+		var p0: Vector3 = t[0]
+		var p1: Vector3 = t[1]
+		var p2: Vector3 = t[2]
+		var n := (p1 - p0).cross(p2 - p0).normalized()
+		if n.dot(p0 + p1 + p2) < 0.0:   # (convex round its middle: every facet faces away from it)
+			var swap := p1
+			p1 = p2
+			p2 = swap
+			n = -n
+		for p: Vector3 in [p0, p2, p1]:   # (Godot's front faces wind clockwise)
+			st.set_normal(n)
+			st.set_uv(Vector2(p.x + p.z, p.y))
+			st.add_vertex(p)
+	return st.commit()
+
+
+## A solid drawn as its side outline (`outline`: x forward, y up, any shape, curves as many points) pushed out
+## `half` to each side, its edges rounded off `bevel` wide, narrowing to `taper` of its width toward +x (a
+## bonnet to its nose). How a machine's body is drawn: its silhouette first, not stacked boxes (owner, 12 Dec).
+static func extrude(parent: Node3D, outline: Array, half: float, mat: Material, bevel := 0.02, taper := 1.0,
+		shadow := true) -> MeshInstance3D:
+	var key := "extrude:%d:%.4f:%.4f:%.3f" % [hash(outline), half, bevel, taper]
+	if not _meshes.has(key):
+		_meshes[key] = _extrude_mesh(outline, half, bevel, taper)
+	var mi := MeshInstance3D.new()
+	mi.mesh = _meshes[key]
+	mi.material_override = mat
+	if not shadow:
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	return mi
+
+
+## A shape turned round the up axis from its profile (`profile`: radius, height pairs from bottom to top): a
+## tyre (turned on its side), a tank, a hopper, a lamp. Shaded smooth round.
+static func lathe(parent: Node3D, profile: Array, mat: Material, sides := 16, shadow := true) -> MeshInstance3D:
+	var key := "lathe:%d:%d" % [hash(profile), sides]
+	if not _meshes.has(key):
+		_meshes[key] = _lathe_mesh(profile, scaled(sides, 8))
+	var mi := MeshInstance3D.new()
+	mi.mesh = _meshes[key]
+	mi.material_override = mat
+	if not shadow:
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	return mi
+
+
+## Adds triangle (a, b, c) to `st` facing `want` (its winding is turned to face it), with the normals given.
+static func _face_tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, na: Vector3, nb: Vector3, nc: Vector3,
+		want: Vector3) -> void:
+	if (b - a).cross(c - a).dot(want) < 0.0:
+		var t := b
+		b = c
+		c = t
+		var tn := nb
+		nb = nc
+		nc = tn
+	for v: Array in [[a, na], [c, nc], [b, nb]]:   # (Godot's front faces wind clockwise)
+		var p: Vector3 = v[0]
+		st.set_normal(v[1])
+		st.set_uv(Vector2(p.x + p.z, p.y))
+		st.add_vertex(p)
+
+
+static func _extrude_mesh(outline: Array, half: float, bevel: float, taper: float) -> ArrayMesh:
+	var pts := PackedVector2Array()
+	for p: Vector2 in outline:
+		if pts.is_empty() or pts[pts.size() - 1].distance_to(p) > 0.0001:
+			pts.append(p)
+	if pts.size() > 2 and pts[0].distance_to(pts[pts.size() - 1]) < 0.0001:
+		pts.remove_at(pts.size() - 1)
+	if Geometry2D.is_polygon_clockwise(pts):
+		pts.reverse()
+	var n := pts.size()
+	var lo_x := INF
+	var hi_x := -INF
+	for p in pts:
+		lo_x = minf(lo_x, p.x)
+		hi_x = maxf(hi_x, p.x)
+	var wide := func(x: float) -> float:
+		return lerpf(1.0, taper, clampf((x - lo_x) / maxf(hi_x - lo_x, 0.0001), 0.0, 1.0))
+	var edge_n: Array[Vector2] = []
+	for i in n:
+		var d := (pts[(i + 1) % n] - pts[i]).normalized()
+		edge_n.append(Vector2(d.y, -d.x))
+	var vert_n: Array[Vector2] = []
+	var inset := PackedVector2Array()
+	for i in n:
+		var vn := (edge_n[(i - 1 + n) % n] + edge_n[i]).normalized()
+		vert_n.append(vn)
+		var miter := 1.0 / maxf(0.5, vn.dot(edge_n[i]))
+		inset.append(pts[i] - vn * bevel * miter)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var smooth := func(i: int, e: int) -> Vector3:   # vertex i's normal on edge e: rounded where the turn is gentle
+		var v2: Vector2 = vert_n[i] if vert_n[i].dot(edge_n[e]) > 0.8 else edge_n[e]
+		return Vector3(v2.x, v2.y, 0.0)
+	for side: float in [-1.0, 1.0]:
+		var zf := func(x: float, inner: bool) -> float:
+			return side * ((half - bevel) if inner else half) * float(wide.call(x))
+		# The cap: the outline drawn in by the bevel.
+		var tris := Geometry2D.triangulate_polygon(inset)
+		var cap := inset
+		if tris.is_empty():
+			tris = Geometry2D.triangulate_polygon(pts)
+			cap = pts
+		var cn := Vector3(0, 0, side)
+		for t in range(0, tris.size(), 3):
+			var a := Vector3(cap[tris[t]].x, cap[tris[t]].y, zf.call(cap[tris[t]].x, false))
+			var b := Vector3(cap[tris[t + 1]].x, cap[tris[t + 1]].y, zf.call(cap[tris[t + 1]].x, false))
+			var c := Vector3(cap[tris[t + 2]].x, cap[tris[t + 2]].y, zf.call(cap[tris[t + 2]].x, false))
+			_face_tri(st, a, b, c, cn, cn, cn, cn)
+		# The rounded edge between the cap and the sides.
+		for i in n:
+			var j := (i + 1) % n
+			var o0 := Vector3(pts[i].x, pts[i].y, zf.call(pts[i].x, true))
+			var o1 := Vector3(pts[j].x, pts[j].y, zf.call(pts[j].x, true))
+			var i0 := Vector3(inset[i].x, inset[i].y, zf.call(inset[i].x, false))
+			var i1 := Vector3(inset[j].x, inset[j].y, zf.call(inset[j].x, false))
+			var m0 := (Vector3(vert_n[i].x, vert_n[i].y, 0.0) + cn).normalized()
+			var m1 := (Vector3(vert_n[j].x, vert_n[j].y, 0.0) + cn).normalized()
+			var want := (Vector3(edge_n[i].x, edge_n[i].y, 0.0) + cn).normalized()
+			_face_tri(st, o0, o1, i1, m0, m1, m1, want)
+			_face_tri(st, o0, i1, i0, m0, m1, m0, want)
+	for i in n:   # the sides
+		var j := (i + 1) % n
+		var a0 := Vector3(pts[i].x, pts[i].y, -(half - bevel) * float(wide.call(pts[i].x)))
+		var a1 := Vector3(pts[j].x, pts[j].y, -(half - bevel) * float(wide.call(pts[j].x)))
+		var b0 := Vector3(pts[i].x, pts[i].y, (half - bevel) * float(wide.call(pts[i].x)))
+		var b1 := Vector3(pts[j].x, pts[j].y, (half - bevel) * float(wide.call(pts[j].x)))
+		var ni: Vector3 = smooth.call(i, i)
+		var nj: Vector3 = smooth.call(j, i)
+		var want := Vector3(edge_n[i].x, edge_n[i].y, 0.0)
+		_face_tri(st, a0, a1, b1, ni, nj, nj, want)
+		_face_tri(st, a0, b1, b0, ni, nj, ni, want)
+	return st.commit()
+
+
+static func _lathe_mesh(profile: Array, sides: int) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var m := profile.size()
+	var pn: Array[Vector2] = []   # each profile point's outward normal (radius, height), averaged over its segments
+	for j in m:
+		var prev: Vector2 = profile[maxi(j - 1, 0)]
+		var next: Vector2 = profile[mini(j + 1, m - 1)]
+		var d := (next - prev).normalized()
+		pn.append(Vector2(d.y, -d.x))
+	for k in sides:
+		var a0 := TAU * k / sides
+		var a1 := TAU * (k + 1) / sides
+		for j in m - 1:
+			var p: Vector2 = profile[j]
+			var q: Vector2 = profile[j + 1]
+			var v := func(r: float, y: float, a: float) -> Vector3:
+				return Vector3(cos(a) * r, y, sin(a) * r)
+			var nv := func(nrm: Vector2, a: float) -> Vector3:
+				return Vector3(cos(a) * nrm.x, nrm.y, sin(a) * nrm.x).normalized()
+			var seg := (q - p).normalized()
+			var want: Vector3 = nv.call(Vector2(seg.y, -seg.x), (a0 + a1) / 2.0)
+			_face_tri(st, v.call(p.x, p.y, a0), v.call(q.x, q.y, a0), v.call(q.x, q.y, a1),
+				nv.call(pn[j], a0), nv.call(pn[j + 1], a0), nv.call(pn[j + 1], a1), want)
+			_face_tri(st, v.call(p.x, p.y, a0), v.call(q.x, q.y, a1), v.call(p.x, p.y, a1),
+				nv.call(pn[j], a0), nv.call(pn[j + 1], a1), nv.call(pn[j], a1), want)
+	return st.commit()
+
+
+## Points along a cubic curve from `a` to `d` (handles `b`, `c`), for outlines: `steps` segments, `a` left out
+## (so curves join end to end without doubling a point).
+static func curve(a: Vector2, b: Vector2, c: Vector2, d: Vector2, steps := 10) -> Array:
+	var out: Array = []
+	for i in range(1, steps + 1):
+		var t := float(i) / steps
+		var u := 1.0 - t
+		out.append(a * u * u * u + b * 3.0 * u * u * t + c * 3.0 * u * t * t + d * t * t * t)
+	return out
+
+
+## Points round an arc about `centre`, radius `r`, from angle `from` to `to` (radians, counter-clockwise for
+## to > from), `steps` segments, both ends included.
+static func arc(centre: Vector2, r: float, from: float, to: float, steps := 10) -> Array:
+	var out: Array = []
+	for i in steps + 1:
+		var a := lerpf(from, to, float(i) / steps)
+		out.append(centre + Vector2(cos(a), sin(a)) * r)
+	return out
 
 
 ## An open tub (a trough, a planter) from `lo` to `hi`: a floor and four walls `wall` thick, filled with

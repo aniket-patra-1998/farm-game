@@ -9,6 +9,16 @@
 // A shader that includes this gets `light()` and calls `finish_painted` (or `finish_lean`, for leaves, which have
 // a pattern of their own) on its colour, and sets `AO = FINISH_AMBIENT`.
 
+// A shader may set how much of the warm sun-side edge light and of the brushy patches its things take (a machine's
+// paint: little of either, or they read as a white glaze on every curve: owner, 12 Dec), by defining these
+// before it includes this file.
+#ifndef FINISH_RIM
+#define FINISH_RIM 1.0
+#endif
+#ifndef FINISH_PATCHES
+#define FINISH_PATCHES 1.0
+#endif
+
 global uniform float finish_grain;   // 0: no brushy patches (Quality `finish_grain`: they are worked out per pixel)
 global uniform float dark;           // 0 by day .. 1 at night (gold's lustre, the night's lights)
 global uniform sampler2D night_lights;   // the lights near the view at night (LightPools): a column each, its place
@@ -68,7 +78,7 @@ vec3 finish_painted(vec3 col, vec3 at, float number, float above, float reach) {
 	if (finish_grain > 0.0) {
 		float patch = finish_noise(at * PATCH_BROAD) * PATCH_BROAD_SHARE
 			+ finish_noise(at * PATCH_FINE) * (1.0 - PATCH_BROAD_SHARE);
-		col *= mix(PATCH_DARK, PATCH_LIGHT, patch);
+		col *= mix(1.0, mix(PATCH_DARK, PATCH_LIGHT, patch), FINISH_PATCHES);
 	}
 	return finish_lean(col, number) * mix(FOOT_DARK, FOOT_LIGHT, smoothstep(0.0, reach, above));
 }
@@ -129,7 +139,7 @@ void light() {
 	float facing = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
 	if (LIGHT_IS_DIRECTIONAL) {
 		float lit = facing * ATTENUATION;
-		float edge_light = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), FINISH_EDGE_SHARP) * lit;
+		float edge_light = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), FINISH_EDGE_SHARP) * lit * FINISH_RIM;
 		DIFFUSE_LIGHT += LIGHT_COLOR * (FINISH_SUN * lit + FINISH_SKY * (1.0 - lit) + FINISH_EDGE * edge_light) / PI;
 	} else {
 		DIFFUSE_LIGHT += facing * ATTENUATION * LIGHT_COLOR / PI;
