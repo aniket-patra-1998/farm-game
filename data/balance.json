@@ -513,11 +513,11 @@
    "note": "XP for plowing one plot."
   },
   "xp_per_level_after_table": {
-   "v": 92500,
+   "v": 148000,
    "note": "XP for the first level beyond the level table."
   },
   "xp_growth_after_table": {
-   "v": 6250,
+   "v": 10000,
    "note": "and this much more for each level after it, so levels keep slowing as the farm earns more (the table grows about as fast)"
   },
   "mastery_price_bonus": {
@@ -525,8 +525,8 @@
    "note": "a crop's price, per mastery star (MasterySystem has the stars)"
   },
   "level_xp": {
-   "v": [0, 15, 30, 70, 140, 250, 400, 600, 850, 1150, 1535, 1995, 2580, 3300, 4160, 5175, 6345, 7680, 9190, 10875, 12500, 14375, 16875, 20000, 23750, 28125, 33125, 38750, 45000, 52500, 61250, 71250, 81250, 92500, 103750, 116250, 128750, 141250, 153750, 166250, 178750, 191250, 203750, 216250, 228750, 241250, 253750, 266250, 278750, 291250, 303750, 316250, 328750, 341250, 353750, 366250, 378750, 391250, 403750, 416250, 428750, 441250, 453750, 466250, 478750, 491250, 503750, 516250, 528750, 541250, 554375, 568125, 582500, 597500, 613125, 630000, 648125, 667500, 688125, 710000, 733750, 759375, 786875, 816250, 848125, 882500, 919375, 958750, 1001250, 1046875, 1095625, 1148125, 1204375, 1265000, 1330000, 1400000, 1475000, 1555625, 1641875, 1734375],
-   "note": "Total XP needed to reach level n is entry n-1: FarmVille's own table (level 2 at 15, level 70 at 433,000, level 100 at 1,387,500; supercheats FarmVille guide ch. 20); from level 11 a little steeper, a quarter more by level 20 (owner, 12 Dec: timers a quarter to a sixth of FarmVille's brought levels twice as fast; trimmed a little, the first ten as they were)"
+   "v": [0, 15, 30, 70, 140, 250, 400, 600, 850, 1150, 1650, 2280, 3120, 4200, 5550, 7200, 9180, 11520, 14250, 17400, 20000, 23000, 27000, 32000, 38000, 45000, 53000, 62000, 72000, 84000, 98000, 114000, 130000, 148000, 166000, 186000, 206000, 226000, 246000, 266000, 286000, 306000, 326000, 346000, 366000, 386000, 406000, 426000, 446000, 466000, 486000, 506000, 526000, 546000, 566000, 586000, 606000, 626000, 646000, 666000, 686000, 706000, 726000, 746000, 766000, 786000, 806000, 826000, 846000, 866000, 887000, 909000, 932000, 956000, 981000, 1008000, 1037000, 1068000, 1101000, 1136000, 1174000, 1215000, 1259000, 1306000, 1357000, 1412000, 1471000, 1534000, 1602000, 1675000, 1753000, 1837000, 1927000, 2024000, 2128000, 2240000, 2360000, 2489000, 2627000, 2775000],
+   "note": "Total XP needed to reach level n is entry n-1: FarmVille's own table (level 2 at 15, level 70 at 433,000, level 100 at 1,387,500; supercheats FarmVille guide ch. 20); from level 11 steeper, twice FarmVille's by level 20 and after (owner, 12 Dec: timers a quarter to a sixth of FarmVille's brought levels twice as fast; level 20 kept at about ten days, the first ten levels as they were)"
   }
  },
  "recipes": {

@@ -910,7 +910,9 @@ func _want_craft_crops(growing: Dictionary) -> void:
 		var gap := 86400.0 / float(_visits)   # (a crop that withers before the next visit is no use to it)
 		for c: String in r.inputs():
 			if game.crops.has(c):
-				plantable = plantable and game.can_plant(c) and 2.0 * float(game.crops[c]["grow_seconds"]) >= gap
+				var crop: Dictionary = game.crops[c]   # (ripe and waiting until the next visit: its own window, 12 Dec)
+				plantable = plantable and game.can_plant(c) \
+					and float(crop["grow_seconds"]) + float(game.field.ripe_window(crop)) >= gap
 			elif short.has(c):
 				plantable = plantable and int(cr.market_stall().get(c, 0)) >= int(short[c])
 		if plantable and (best == null or cr.good_price(r.id) - r.worth(game.catalog)

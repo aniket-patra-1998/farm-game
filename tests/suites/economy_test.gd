@@ -63,7 +63,8 @@ func test_22_level_curve_rises_and_paces_the_beta() -> void:
 		_check(g.xp_for_level(lvl + 1) > g.xp_for_level(lvl), "level %d needs more XP than %d" % [lvl + 1, lvl])
 	# The pace itself is tuned with tools/balance_sim (level 20 in about two weeks at three visits a day, four
 	# weeks at one); here only that the curve stays in that neighbourhood, so a stray edit shows up.
-	_check(g.xp_for_level(20) >= 6000 and g.xp_for_level(20) <= 11000, "level 20 needs %d XP" % g.xp_for_level(20))
+	# (Timers shortened 12 Dec: levels 11 to 20 need up to twice FarmVille's XP, to keep level 20 at about ten days.)
+	_check(g.xp_for_level(20) >= 12000 and g.xp_for_level(20) <= 20000, "level 20 needs %d XP" % g.xp_for_level(20))
 	_done(g)
 
 
