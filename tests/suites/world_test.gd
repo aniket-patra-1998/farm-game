@@ -538,6 +538,7 @@ func test_546_the_2d_world_is_gone() -> void:
 
 
 func test_799_grass_grows_thick_along_edges_and_few_on_the_open_lawn() -> void:
+	var edge_least := int(Ground3D.EDGE_TUFTS / 2.0)  # (an edge leaves some of its tufts out at random: EDGE_TUFT_GAPS)
 	# (the soft tufts, PR #119, 11 Dec: a mower misses the edges of plots, paths and buildings)
 	Game.saving_enabled = false
 	Game.reset_game()
@@ -557,8 +558,8 @@ func test_799_grass_grows_thick_along_edges_and_few_on_the_open_lawn() -> void:
 	for r in range(1, 4):
 		for c in range(18, 22):
 			most_open = maxi(most_open, count.call(r, c))
-	_check(by_shed >= Ground3D.EDGE_TUFTS, "tufts gather along a building's foot (%d)" % by_shed)
-	_check(by_plot >= Ground3D.EDGE_TUFTS, "and along a plot's edge (%d)" % by_plot)
+	_check(by_shed >= edge_least, "tufts gather along a building's foot (%d)" % by_shed)
+	_check(by_plot >= edge_least, "and along a plot's edge (%d)" % by_plot)
 	_check(most_open < Ground3D.EDGE_TUFTS, "while the open lawn has only a few (at most %d)" % most_open)
 	_eq(count.call(18, 18), 0, "and none grow on the plot itself")
 	# A plot dug later thickens its neighbours' edges too; a change that moves no grass lays nothing again.
@@ -570,13 +571,13 @@ func test_799_grass_grows_thick_along_edges_and_few_on_the_open_lawn() -> void:
 	ground.update_tiles([Game.index_of(10, 10)])
 	_check(tufts.multimesh != before, "a plot dug lays them again")
 	var sides := ground.tile_tuft_count(10, 11)
-	_check(sides >= Ground3D.EDGE_TUFTS, "with the tile beside it grown thick along the new edge (%d)" % sides)
+	_check(sides >= edge_least, "with the tile beside it grown thick along the new edge (%d)" % sides)
 	# A building placed: its wear and its edge reach the grass beside it (Ground3D's shade, painted again).
 	var foot := Vector2i(12 + fp.y, 4)   # (row, column) just below where it will stand
 	var open_before := ground.tile_tuft_count(foot.x, foot.y)
 	Game.add_object({"uid": 9902, "id": "cow_shed", "row": 12, "col": 3, "t": Game.now(), "level": 1, "inside": {}})
 	ground.queue_rebuild()   # (as Farm3D's hearing of Game.objects_changed does)
-	_check(await _until(func() -> bool: return ground.tile_tuft_count(foot.x, foot.y) >= Ground3D.EDGE_TUFTS),
+	_check(await _until(func() -> bool: return ground.tile_tuft_count(foot.x, foot.y) >= edge_least),
 		"a building placed thickens the grass along its foot (%d, before %d)" % [ground.tile_tuft_count(foot.x, foot.y),
 		open_before])
 	ground.free()

@@ -10,7 +10,7 @@ uniform vec4 lawn_rect = vec4(0.0);      // where the lawn's painting lies (tile
 uniform sampler2D meadow : source_color, filter_linear, repeat_disable;
 uniform vec4 meadow_rect = vec4(0.0);
 uniform vec3 plain : source_color = vec3(0.44, 0.58, 0.29);   // its colour with no painting to read
-uniform vec2 size = vec2(0.26, 0.17);     // a tuft, across and tall (tiles)
+uniform vec2 size = vec2(0.22, 0.2);     // a tuft at its own scale 1, across and tall (tiles): fine (owner, 12 Dec)
 uniform vec3 foot_tone = vec3(0.6, 0.72, 0.78);
 uniform vec3 tip_tone = vec3(0.98, 1.0, 0.86);
 uniform float flutter = 0.05;
@@ -43,7 +43,8 @@ void vertex() {
 	float drawn = step(fract(own * TUFT_PICK + 0.31), grass_tufts);
 	vec2 corner = vec2((UV.x - 0.5) * size.x, up * size.y * (0.8 + 0.45 * fract(own * 7.0))) * drawn;
 	corner.x += sin(beat) * flutter * (0.5 + wind) * breath * up * up;
-	VERTEX = (vec4(corner, 0.0, 0.0) * MODELVIEW_MATRIX).xyz / length(MODELVIEW_MATRIX[0].xyz);
+	// (turned to the eye at its own scale: each one's size, Ground3D `_tile_tufts`, makes no two alike)
+	VERTEX = (vec4(corner, 0.0, 0.0) * MODELVIEW_MATRIX).xyz;
 	NORMAL = vec3(0.0, 1.0, 0.0);   // (lit as the grass it stands on)
 }
 
