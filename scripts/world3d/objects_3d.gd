@@ -13,7 +13,9 @@ const MODELLED := ["building", "barn", "crafting", "tree", "animal", "vehicle", 
 const TIMED_KINDS := ["tree", "bloom", "building", "barn", "crafting", "young"]   # what time alone can change
 const DECOR_MODEL := "res://scripts/world3d/decor_model.gd"
 const CLOCKED := &"clocked"  # on a part: surface -> its own material that ripens by the clock (`_clocked`)
-const TIMES: Array[StringName] = [&"ripe_from", &"ripe_len"]   # what `timed_material` sets
+const TIMES: Array[StringName] = [&"ripe_from", &"ripe_len"]   # what `timed_material` sets..
+const CLOCKED_SHADERS: Array[String] = [ModelKit.FRUIT_SHADER, ModelKit.CROWN_SHADER]   # ..on parts drawn with these
+
 const TIMED_KEPT := 256      # timed materials kept before the ones nothing is drawn with are dropped
 const HATCH_SHAKES := 3      # a mystery shakes this many times before it opens, each harder..
 const HATCH_REACH := 0.035   # ..by this much more, in tiles, to either side
@@ -1027,7 +1029,7 @@ static func _clocked(mi: MeshInstance3D, s: int) -> ShaderMaterial:
 	if not kept.has(s):
 		var m := (mi.material_override if s < 0 else (mi.mesh.surface_get_material(s) if mi.get_surface_override_material(s)
 			== null else mi.get_surface_override_material(s))) as ShaderMaterial
-		kept[s] = m if m != null and m.shader != null and m.shader.resource_path == ModelKit.FRUIT_SHADER else null
+		kept[s] = m if m != null and m.shader != null and m.shader.resource_path in CLOCKED_SHADERS else null
 		mi.set_meta(CLOCKED, kept)
 	return kept[s]
 

@@ -18,7 +18,7 @@ const SHADE_RES := 6               # shade-map texels per tile
 const SHADE_PAD := 2               # tiles of margin round the farm in the shade map
 ## What stands on a tile, by kind: [how much it shades the grass, how much it wears it].
 const SHADE_BY_KIND := {
-	"building": [0.75, 0.9], "vehicle": [0.55, 0.4], "tree": [0.5, 0.15], "decor": [0.2, 0.0],
+	"building": [0.75, 0.9], "vehicle": [0.55, 0.4], "tree": [0.5, 0.15], "decor": [0.45, 0.0],
 	"animal": [0.0, 0.55]}
 const FOREST_RECT := Rect2(-16.0, -16.0, 66.0, 66.0)  # tiles the forest floor map covers
 const FOREST_RES := 3              # its texels per tile
