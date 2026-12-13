@@ -26,7 +26,8 @@ const SCENE_FRAMES := 30         # frames each scene plays on a phone (about 3 s
 const PANEL_FRAMES := 5          # frames each panel stays open
 const PART_MARK := "BENCH_PART "   # not-ui (a part of the report on a line of its own: _tell)
 const PARTS := ["gpu", "scenes", "filled", "filled_play", "filled_scenes", "start"]
-const LINE_MOST := 3000          # a part longer than this goes a line for each of its own parts
+const LINE_MOST := 900           # a part longer than this goes a line for each of its own parts (a phone's log cut
+                                  # lines at about 1000 characters: the GPU split of 12 Dec came back unreadable)
 ## The ground's shader changed one part at a time (_ground_tries): [the name, the code, what it becomes].
 const GROUND_TRIES := [
 	["ground_unlit", "render_mode cull_disabled",   # not-ui (both shaders: per pixel and per corner)
