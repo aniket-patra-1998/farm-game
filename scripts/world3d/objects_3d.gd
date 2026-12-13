@@ -377,11 +377,16 @@ func sync_timed() -> void:
 		seen[uid] = true
 		if light and _views.has(uid) and not timed(o):
 			continue
-		if _shown_in_place(o):
-			continue
 		if spent > _budget_ms() * 1000:
-			left += 1          # out of time this frame: built on the next
+			left += 1          # out of time this frame: shown or built on the next (_build_todo looks in place first)
 			_todo.append(uid)
+			continue
+		# A refresh in place (a tree's fruit starting over, who's in a building) counts against the budget too: a
+		# harvest touches every tree and building at once, and froze a full farm for a second on the A05s.
+		var place_began := Time.get_ticks_usec()
+		var in_place := _shown_in_place(o)
+		spent += Time.get_ticks_usec() - place_began
+		if in_place:
 			continue
 		built += 1
 		var build_began := Time.get_ticks_usec()

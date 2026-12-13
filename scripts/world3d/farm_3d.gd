@@ -230,9 +230,15 @@ func _update_changed_plots() -> void:
 	var indices: Array = [] if _changed_all else _changed.keys()
 	_changed.clear()
 	_changed_all = false
+	var pt := PerfReadout.start()   # (each timed apart: a harvest or an hour gone redraws much of the field at once)
 	plots.update(indices)
+	PerfReadout.stop("plots_update", pt)
+	pt = PerfReadout.start()
 	crops.update(indices)
+	PerfReadout.stop("crops_update", pt)
+	pt = PerfReadout.start()
 	glints.update(indices)
+	PerfReadout.stop("glints_update", pt)
 	ground.update_tiles(indices)
 
 

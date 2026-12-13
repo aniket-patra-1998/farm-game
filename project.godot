@@ -61,6 +61,11 @@ pointing/emulate_touch_from_mouse=true
 
 locale/translations=PackedStringArray("res://locale/strings.en.translation")
 
+[physics]
+
+2d/physics_engine="Dummy"
+3d/physics_engine="Dummy"
+
 [rendering]
 
 renderer/rendering_method="mobile"
