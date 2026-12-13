@@ -263,20 +263,13 @@ func _shown_in_place(o: Dictionary) -> bool:
 	var v: Dictionary = _views.get(int(o["uid"]), {})
 	if v.get("key", "") != _key(o):
 		return false
-	# (each refresh timed apart, so a phone's report says which one a long frame went to)
-	var pt := PerfReadout.start()
 	if v.has("crown") or v.has("blooms"):
 		_ripen_view(v, o)   # (a tree just harvested: its fruit starts over; nothing when its cycle is as it was)
-	PerfReadout.stop("in_place_ripen", pt)
-	pt = PerfReadout.start()
 	if v.get("file", false) or v.get("states", false):
 		AssetRegistry.apply_state(v["node"], state_of(o))   # (ready, at work... shown in place)
-	PerfReadout.stop("in_place_state", pt)
-	pt = PerfReadout.start()
 	var fill := v.get("fill") as BuildingFill   # (kept with the view: finding it took a look through the node)
 	if fill != null and is_instance_valid(fill):
 		fill.refresh(o)  # who's in, how near ready: shown without rebuilding the building
-	PerfReadout.stop("in_place_fill", pt)
 	return true
 
 
@@ -377,16 +370,11 @@ func sync_timed() -> void:
 		seen[uid] = true
 		if light and _views.has(uid) and not timed(o):
 			continue
-		if spent > _budget_ms() * 1000:
-			left += 1          # out of time this frame: shown or built on the next (_build_todo looks in place first)
-			_todo.append(uid)
+		if _shown_in_place(o):
 			continue
-		# A refresh in place (a tree's fruit starting over, who's in a building) counts against the budget too: a
-		# harvest touches every tree and building at once, and froze a full farm for a second on the A05s.
-		var place_began := Time.get_ticks_usec()
-		var in_place := _shown_in_place(o)
-		spent += Time.get_ticks_usec() - place_began
-		if in_place:
+		if spent > _budget_ms() * 1000:
+			left += 1          # out of time this frame: built on the next
+			_todo.append(uid)
 			continue
 		built += 1
 		var build_began := Time.get_ticks_usec()
