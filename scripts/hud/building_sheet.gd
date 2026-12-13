@@ -49,7 +49,8 @@ const PAGE_SHARE := 0.42               # a tab's page, compact: at most this sha
 const INSIDE_SHARE := 0.2              # who lives inside, as pictures: at most this share of the screen (it scrolls)
 const SPECIAL_TABS := {                # a building's own extras (catalog `special`) get a tab, named for them
 	"mystery_eggs": "SHEET_TAB_EGGS", "calves": "SHEET_TAB_BABIES", "foals": "SHEET_TAB_BABIES",
-	"nursery": "SHEET_TAB_BABIES", "beehive": "SHEET_TAB_BEES", "truffles": "SHEET_TAB_TRUFFLES",
+	"lambs": "SHEET_TAB_BABIES", "nursery": "SHEET_TAB_BABIES", "beehive": "SHEET_TAB_BEES",
+	"truffles": "SHEET_TAB_TRUFFLES",
 	"garage": "SHEET_TAB_VEHICLES", "garden_shed": "SHEET_TAB_BLOOMS", "saplings": "SHEET_TAB_SAPLINGS",
 	"finds_home": "SHEET_TAB_FINDS",
 }

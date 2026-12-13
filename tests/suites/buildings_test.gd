@@ -791,3 +791,35 @@ func test_804_the_next_land_is_dashed_and_its_tag_says_what_it_asks() -> void:
 	Game.land.expansion_steps = steps
 	grid.free()
 	Game.reset_game()
+
+
+## A baby home says how its babies come, in plain words (owner's tester, 13 Dec: "I can't make babies in the
+## cowshed"): with the father inside, the odds a collection brings one and that there is nothing to tap; without
+## him, how to get one. The Sheep Pen and the Pig Pen say it too, the same way.
+func test_812_a_baby_home_says_how_its_babies_come() -> void:
+	var hud := FarmHud.new()
+	add_child(hud)
+	await get_tree().process_frame
+	for row: Array in [["cow_shed", "bull", "calf"], ["horse_stable", "stallion", "foal"],
+			["sheep_pen", "ram", "lamb"], ["pig_pen", "boar", "piglet"]]:
+		var home: String = row[0]
+		var odds := roundi(1.0 / Balance.f("specials.%s_chance" % row[2]))
+		var name := str(Game.item_data(home)["name"])
+		for with_him: bool in [true, false]:
+			var o := {"uid": -1, "id": home, "inside": {str(row[1]): 1} if with_him else {}}
+			var page := VBoxContainer.new()
+			hud.add_child(page)
+			hud.buildings.add_building_special_info(page, o)
+			var words := "\n".join(page.find_children("*", "Label", true, false).map(
+				func(l: Label) -> String: return l.text))
+			var keys: Array = HudBuildings.BABY_WORDS[row[2]]
+			if with_him:
+				_check(words.contains(UiTheme.tidy(tr(str(keys[0])) % [name, odds])),
+					"%s with a %s: the odds, 1 in %d" % [home, row[1], odds])
+				_check(words.contains(UiTheme.tidy(tr("BABIES_NOTHING_TO_TAP"))), "%s: nothing to tap" % home)
+			else:
+				_check(words.contains(UiTheme.tidy(tr(str(keys[1])))) and words.contains(UiTheme.tidy(
+					tr("BABIES_ADOPT_HOW") % [Game.strays.feeds_needed(), name])),
+					"%s without a %s: how to get one" % [home, row[1]])
+			page.free()
+	hud.queue_free()
