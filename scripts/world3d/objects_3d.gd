@@ -263,13 +263,20 @@ func _shown_in_place(o: Dictionary) -> bool:
 	var v: Dictionary = _views.get(int(o["uid"]), {})
 	if v.get("key", "") != _key(o):
 		return false
+	# (each refresh timed apart, so a phone's report says which one a long frame went to)
+	var pt := PerfReadout.start()
 	if v.has("crown") or v.has("blooms"):
 		_ripen_view(v, o)   # (a tree just harvested: its fruit starts over; nothing when its cycle is as it was)
+	PerfReadout.stop("in_place_ripen", pt)
+	pt = PerfReadout.start()
 	if v.get("file", false) or v.get("states", false):
 		AssetRegistry.apply_state(v["node"], state_of(o))   # (ready, at work... shown in place)
+	PerfReadout.stop("in_place_state", pt)
+	pt = PerfReadout.start()
 	var fill := v.get("fill") as BuildingFill   # (kept with the view: finding it took a look through the node)
 	if fill != null and is_instance_valid(fill):
 		fill.refresh(o)  # who's in, how near ready: shown without rebuilding the building
+	PerfReadout.stop("in_place_fill", pt)
 	return true
 
 
@@ -826,11 +833,15 @@ func _light_some() -> void:
 			_queue_changed(uid)
 			continue
 		_sweep_ready[uid] = Game.has_ready(o) or Game.breeding.born(o)
+		var pt := PerfReadout.start()
 		if v.get("file", false) or v.get("states", false):
 			AssetRegistry.apply_state(v["node"], state_of(o))
+		PerfReadout.stop("in_place_state", pt)
+		pt = PerfReadout.start()
 		var fill := v.get("fill") as BuildingFill   # (kept with the view: no search through the node each second)
 		if fill != null and is_instance_valid(fill):
 			fill.refresh(o)
+		PerfReadout.stop("in_place_fill", pt)
 	_sweep = end
 	if end >= Game.objects.size():
 		_sweep = -1
