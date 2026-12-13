@@ -838,15 +838,11 @@ func _light_some() -> void:
 			_queue_changed(uid)
 			continue
 		_sweep_ready[uid] = Game.has_ready(o) or Game.breeding.born(o)
-		var pt := PerfReadout.start()
 		if v.get("file", false) or v.get("states", false):
 			AssetRegistry.apply_state(v["node"], state_of(o))
-		PerfReadout.stop("in_place_state", pt)
-		pt = PerfReadout.start()
 		var fill := v.get("fill") as BuildingFill   # (kept with the view: no search through the node each second)
 		if fill != null and is_instance_valid(fill):
 			fill.refresh(o)
-		PerfReadout.stop("in_place_fill", pt)
 	_sweep = end
 	if end >= Game.objects.size():
 		_sweep = -1
