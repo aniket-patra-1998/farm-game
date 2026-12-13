@@ -28,7 +28,7 @@ jobs:
 
       - name: Lint GDScript (gdlint)
         run: |
-          pip install -q "gdtoolkit==4.*"
+          pip install -q "gdtoolkit==4.5.0"   # pinned: a newer 4.x flags variables that are used (13 Dec)
           gdlint autoload scripts tests tools
 
       - name: Catalog document and art manifest are up to date
