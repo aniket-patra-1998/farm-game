@@ -152,6 +152,7 @@ func _phase(open: Callable) -> Dictionary:
 	var began := Time.get_ticks_usec()
 	open.call()
 	var built := -1.0
+	var crops_shown := -1.0   # every crop showing its own picture (PaintedCrops painting none: a tester, 13 Dec)
 	var frames := 0
 	var long_frames := 0
 	var long_ms := 0.0
@@ -167,13 +168,64 @@ func _phase(open: Callable) -> Dictionary:
 		if ms >= LONG_FRAME_MS:
 			long_frames += 1
 			long_ms += ms
+		if crops_shown < 0.0 and PaintedCrops.pending() == 0:
+			crops_shown = (now - began) / 1000.0
 		if built < 0.0 and Objects3D.progress_in(get_tree()) >= 1.0 and _all_settled():
 			built = (now - began) / 1000.0
 		if built >= 0.0 and LoadingCover.covering == 0:
 			break
 	return {"built_ms": roundi(built), "whole_ms": roundi((Time.get_ticks_usec() - began) / 1000.0),
 		"frames": frames, "long_frames": long_frames, "long_ms": roundi(long_ms), "longest_ms": roundi(longest),
-		"objects": Game.objects.size()}
+		"objects": Game.objects.size(), "crops_shown_ms": roundi(crops_shown), "left": _left_unbuilt()}
+
+
+## What each 2D layer costs the GPU (`all` less the time with it alone hidden), and each of the interface's own
+## parts the same way: 13 Dec, the layers together cost the A05s 40 of its 46 ms a frame, and which one was unknown.
+func _gpu_by_layer(rid: RID, layers: Array[CanvasLayer]) -> Dictionary:
+	var out := {}
+	var all := await _gpu_median(rid)
+	for layer: CanvasLayer in layers:
+		if not is_instance_valid(layer):
+			continue
+		layer.visible = false
+		out["%s@%d" % [label_of(layer), layer.layer]] = snappedf(all - await _gpu_median(rid), 0.1)
+		layer.visible = true
+		if layer is FarmHud:
+			var parts: Array[Node] = []
+			for top: Node in layer.get_children():   # (the interface's parts sit one level under its root)
+				parts.append_array(top.get_children() if top.get_child_count() > 1 else [top])
+			for part: Node in parts:
+				if part is CanvasItem and (part as CanvasItem).visible:
+					(part as CanvasItem).visible = false
+					out["hud/" + label_of(part)] = snappedf(all - await _gpu_median(rid), 0.1)
+					(part as CanvasItem).visible = true
+	return out
+
+
+## A node's name for the report: its own name, or when that is made up ("@CanvasLayer@75"), its script's, or its
+## kind and what its first child is (the colour grade's ColorRect), so the phone's log says which it is.
+static func label_of(n: Node) -> String:
+	if not str(n.name).begins_with("@"):
+		return str(n.name)
+	var script := n.get_script() as Script
+	if script != null:
+		return script.resource_path.get_file().get_basename()
+	var first := n.get_child(0) if n.get_child_count() > 0 else null
+	var inside: String = "" if first == null else (first.get_script().resource_path.get_file().get_basename()
+		if first.get_script() != null else (str(first.name) if not str(first.name).begins_with("@") else first.get_class()))
+	return "%s(%s)" % [n.get_class(), inside]
+
+
+## What is still to build when a phase ends (all 0 once built): objects waiting, trees of the woods, plantings
+## of a building's fill, the share built; so a phase that runs out of time says what held it up.
+func _left_unbuilt() -> Dictionary:
+	var objects := 0
+	var woods := 0
+	for o: Objects3D in get_tree().get_nodes_in_group(Objects3D.GROUP):
+		objects += o._left
+		woods += o._woods.size()
+	return {"objects": objects, "woods": woods, "planting": BuildingFill.planting,
+		"share": snappedf(Objects3D.progress_in(get_tree()), 0.01)}
 
 
 ## Plays at the playing zoom for PLAY_SECONDS: frame times (average, 95th percentile, longest), draws, and the level
@@ -299,6 +351,7 @@ func _gpu_by_owner() -> Dictionary:
 	for layer in shown:
 		if is_instance_valid(layer):
 			layer.visible = true
+	out["layers"] = await _gpu_by_layer(rid, shown)
 	out.merge(await _ground_tries(rid, all))
 	out["context"] = _context()
 	# What animating the animals costs the GPU, apart from drawing them: the time that goes away while they stand

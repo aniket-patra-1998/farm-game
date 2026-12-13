@@ -104,3 +104,22 @@ func test_654_a_painted_crops_market_picture_and_harvest_pop() -> void:
 	layer.free()
 	_done(g)
 
+
+
+## Ripe pictures are painted first, and several at once (a tester, 13 Dec: on opening, the ripe crops showed only
+## after a while): with every painter busy, ripe pictures asked for wait ahead of the others, in the order asked.
+func test_814_ripe_pictures_first_and_several_at_once() -> void:
+	_check(PaintedCrops._at_once() >= 1 and PaintedCrops._at_once() <= PaintedCrops.MOST_AT_ONCE,
+		"between one and MOST_AT_ONCE pictures painted together")
+	var was_asked := PaintedCrops._asked.duplicate()
+	var was_queue := PaintedCrops._queue.duplicate()
+	PaintedCrops._asked.clear()
+	PaintedCrops._queue.clear()
+	for k in PaintedCrops._at_once():
+		PaintedCrops._asked["busy_%d" % k] = 1000000 + k   # (painters all busy: nothing new begins)
+	for name in ["a_young", "b_ripe", "c_young", "d_ripe"]:
+		PaintedCrops.want(name)
+	_eq(Array(PaintedCrops._queue), ["b_ripe", "d_ripe", "a_young", "c_young"], "ripe first, each in its turn")
+	_eq(PaintedCrops.pending(), PaintedCrops._at_once() + 4, "pending counts those painting and those waiting")
+	PaintedCrops._asked = was_asked
+	PaintedCrops._queue = was_queue

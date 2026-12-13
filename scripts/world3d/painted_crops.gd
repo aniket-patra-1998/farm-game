@@ -26,11 +26,16 @@ const POP_HEIGHT := 0.5              # how high a harvested plot's card springs 
 const POP_TIME := 0.42               # ..and how long that takes
 const WAITING := -1                   # in `_asked`: not begun yet
 const CHECK := 1.0                   # seconds between looks at the clock for the next plot due to change
+## How many pictures are painted at once, each on its own core (one core left for the game). One at a time, a
+## farm's first opening on a slow phone showed its ripe crops seconds late (a tester, 13 Dec: "after the farm
+## opens it shows only after a while that the crops are ready").
+const MOST_AT_ONCE := 4
+const RIPE := "_ripe"                # a ripe crop's picture: painted before the others (what the player came for)
 
 static var _art_known := {}   # picture name -> whether its recipe is in the game (_has_art)
 static var _pictures := {}   # name -> ImageTexture, made once
 static var _asked := {}      # name -> its task (WorkerThreadPool) being painted on another thread, or WAITING its turn
-static var _queue: Array[String] = []   # asked for and not yet begun: one is painted at a time, so frames stay even
+static var _queue: Array[String] = []   # asked for and not yet begun (ripe first): `_at_once()` are painted together
 static var _painted: Array = []   # [name, Image] painted there and not yet taken up (under `_lock`)
 static var _lock := Mutex.new()
 
@@ -105,15 +110,35 @@ static func want(name: String) -> void:
 	if _pictures.has(name) or _asked.has(name):
 		return
 	_asked[name] = WAITING
-	_queue.append(name)
+	if name.ends_with(RIPE):
+		var first := 0   # (after the ripe ones already waiting, before the rest)
+		while first < _queue.size() and str(_queue[first]).ends_with(RIPE):
+			first += 1
+		_queue.insert(first, name)
+	else:
+		_queue.append(name)
 	_begin_next()
 
 
-## Starts painting the next picture asked for, if none is being painted.
+## Starts painting the next pictures asked for, up to `_at_once()` being painted together.
 static func _begin_next() -> void:
-	if _queue.is_empty() or _asked.values().any(func(task: int) -> bool: return task != WAITING):
-		return
-	var name: String = _queue.pop_front()
+	var painting := _asked.values().filter(func(task: int) -> bool: return task != WAITING).size()
+	while not _queue.is_empty() and painting < _at_once():
+		_begin_one(str(_queue.pop_front()))
+		painting += 1
+
+
+## How many pictures may be painted together on this device: its cores but one, at least one, at most MOST_AT_ONCE.
+static func _at_once() -> int:
+	return clampi(OS.get_processor_count() - 1, 1, MOST_AT_ONCE)
+
+
+## How many pictures are still waiting or being painted (0: every crop shows its own; LoadBenchmark).
+static func pending() -> int:
+	return _asked.size()
+
+
+static func _begin_one(name: String) -> void:
 	_asked[name] = WorkerThreadPool.add_task(func() -> void:
 		var image := _paint(name)
 		_lock.lock()
