@@ -5,6 +5,15 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## A leaner start, 13 Dec (branch lean-start); plain words (#144, branch clear-words)
+- The vehicle, baby and royal builders load by path on first use (scripts/world3d/builders.gd, `Builders`);
+  the Market (hud.gd STALL_SCRIPT) and the benchmark (StartMarks.BENCHMARK) too. Measured on PC: 2796 KB
+  of scripts compiled before the first frame, now 2563 KB (271 → 266 classes). The building, decor and tree
+  builders stay: the farm builds its yards and sites with them for the first frame.
+- Naming view classes in the Game autoload costs nothing extra (they are reached anyway): left as it is.
+- Next for the start: a loading screen that moves while scripts compile (item 2); read the nightly A05s run.
+- #144: words a player reads say it plainly; tools/strings_lint.py fails on code-words ('(s)', 'x%d', 'round').
+
 ## The review of #140 answered, 13 Dec (branch review-140)
 - A decoration's painted flowers are gathered (PaintedBloom.begin/add/end): one part a picture, turned to the eye
   in painted3d (`feet_in_mesh`), so a turned bed or pot keeps its flowers; families come from the catalog.
