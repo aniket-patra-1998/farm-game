@@ -188,7 +188,7 @@ func _gpu_by_layer(rid: RID, layers: Array[CanvasLayer]) -> Dictionary:
 		if not is_instance_valid(layer):
 			continue
 		layer.visible = false
-		out[label_of(layer)] = snappedf(all - await _gpu_median(rid), 0.1)
+		out["%s@%d" % [label_of(layer), layer.layer]] = snappedf(all - await _gpu_median(rid), 0.1)
 		layer.visible = true
 		if layer is FarmHud:
 			var parts: Array[Node] = []
@@ -211,7 +211,7 @@ static func label_of(n: Node) -> String:
 	if script != null:
 		return script.resource_path.get_file().get_basename()
 	var first := n.get_child(0) if n.get_child_count() > 0 else null
-	var inside := "" if first == null else (first.get_script().resource_path.get_file().get_basename()
+	var inside: String = "" if first == null else (first.get_script().resource_path.get_file().get_basename()
 		if first.get_script() != null else (str(first.name) if not str(first.name).begins_with("@") else first.get_class()))
 	return "%s(%s)" % [n.get_class(), inside]
 
