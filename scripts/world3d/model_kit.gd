@@ -106,6 +106,7 @@ const WALL_AO_STEP := 0.02         # the ground shade packed for a wall is a who
 ## Materials of the builders' own that draw a mesh by its vertex colours alone: a file carries them as paint.
 const MACHINE_RIM := 0.15      # a machine's paint: how much of the edge light it takes..
 const MACHINE_PATCHES := 0.2   # ..and of the brushy patches
+const VEHICLE_SNOW := 0.15     # of winter's snow a vehicle's paint keeps (vehicle_paint)
 static var paint_like: Array[Material] = []
 static var roof_trim := RAKE_COLOUR   # the colour of roofs' edge boards being built (gold on a maxed building)
 static var _facet_mesh: ArrayMesh
@@ -168,6 +169,17 @@ static func paint(col: Color, shine := 0.0, sway := 0.0) -> ShaderMaterial:
 		m.set_shader_parameter("specular", 0.1 + shine * 0.4)
 		if sway > 0.0:
 			m.set_shader_parameter("sway", sway)
+		_materials[key] = m
+	return _materials[key]
+
+
+## A vehicle's paint: a machine's, keeping only VEHICLE_SNOW of winter's powder (owner, 14 Dec: the snow sheet's
+## tractor came out spotted like a cow; a vehicle is driven, its snow shaken off).
+static func vehicle_paint(col: Color) -> ShaderMaterial:
+	var key := "vehicle:%s:%s" % [col.to_html(), held]
+	if not _materials.has(key):
+		var m := machine(col).duplicate() as ShaderMaterial
+		m.set_shader_parameter("snow_keep", VEHICLE_SNOW)
 		_materials[key] = m
 	return _materials[key]
 

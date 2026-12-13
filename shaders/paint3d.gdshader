@@ -18,6 +18,7 @@ varying float height;
 varying float its_own;       // a number of this thing's own (finish_own): two of a kind differ a little
 varying vec3 world_pos;
 uniform float edge_rim = 1.0;     // how much of the sun-side edge light it takes (ModelKit.machine: little)
+uniform float snow_keep = 1.0;    // how much of the snow a part keeps (ModelKit.machine: a vehicle's paint, little)
 uniform float patches = 1.0;      // how much of the brushy light and dark patches (a machine's paint: little)
 #define FINISH_RIM edge_rim
 #define FINISH_PATCHES patches
@@ -54,8 +55,8 @@ void fragment() {
 	ALBEDO *= mix(1.0 - edge, 1.0, smoothstep(0.0, 0.5, facing));
 	// Weather on the surface: wet things are darker and glossier; snow lies on what faces up.
 	float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
-	float snow_amt = snow_lying(world_pos, up, snow_hold(height));
-	ALBEDO = mix(ALBEDO * (1.0 - 0.22 * wetness), snow_colour(snow_amt, up), snow_amt);
+	float snow_amt = snow_keep * snow_lying(world_pos, up, snow_hold(height));
+	ALBEDO = mix(ALBEDO * (1.0 - 0.22 * wetness), snow_colour_at(snow_amt, up, world_pos), snow_amt);
 	ROUGHNESS = mix(ROUGHNESS * (1.0 - 0.45 * wetness), 0.9, snow_amt);
 	float shine = shine_in_alpha ? shine_v : (1.0 - roughness) / 0.6;
 	if (shine >= GOLD_FROM) {   // (gold: metal, not paint)

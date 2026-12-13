@@ -131,12 +131,13 @@ void fragment() {
 		col = mix(col, held, puddle * 0.7);
 	}
 	if (snow_cover > 0.001) {
-		snowy = smoothstep(0.0, 0.2, snow_cover * 1.25 - (1.0 - fbm(p * 0.5 + 23.0)) * 0.4);
-		// Snow is not flat paper: soft drifts with cool blue hollows, and the odd glint where the sun catches it.
-		float drift = noise(p * 0.45 + 7.0);
-		vec3 snow = mix(vec3(0.82, 0.87, 0.95), vec3(0.97, 0.98, 1.0), smoothstep(0.2, 0.8, drift));
-		snow *= 0.96 + 0.06 * fine;
-		snow += vec3(0.1) * step(0.985, noise(p * 41.0)) * snow_cover;
+		// Powder (owner, 14 Dec): the finest grains of the whole lawn white, more as more falls, the grass showing
+		// through between them; thick where the patches lie (where snow collects); each grain lit or in shade.
+		float thick = smoothstep(0.0, 0.2, snow_cover * 1.25 - (1.0 - fbm(p * 0.5 + 23.0)) * 0.4);
+		float fine_grain = 0.6 * noise(p * 23.0 + 11.0) + 0.4 * noise(p * 51.0 + 2.0);
+		snowy = max(step(1.0 - snow_cover * 2.4, fine_grain) * 0.9, thick);
+		float lit = clamp((0.65 * noise(p * 13.0 + 5.0) + 0.35 * noise(p * 29.9 + 3.0)) * 1.4 - 0.15, 0.0, 1.0);
+		vec3 snow = mix(vec3(0.78, 0.84, 0.94), vec3(0.98, 0.99, 1.0), lit) + vec3(0.18) * step(0.975, noise(p * 47.0));
 		col = mix(col, snow, snowy);
 	}
 	ALBEDO = col;

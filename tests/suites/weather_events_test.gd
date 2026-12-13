@@ -58,3 +58,44 @@ func test_390_a_strike_draws_a_bolt_past_the_farm_and_the_fog_begins_past_it() -
 	_check(env.fog_depth_begin >= far_corner - 0.5, "it begins past the farm's far corner: the farm stays clear")
 	main.queue_free()
 	await get_tree().process_frame
+
+
+
+## Winter's powder heaps in drifts along the feet of things (owner, 14 Dec, the snow sheet's B): never on plowed
+## land; the same farm gives the same drifts; drawn only while snow lies and on a quality level that has them.
+## A vehicle's paint keeps little of the snow; flowers take their dusting (a field's crops none: the shader's own).
+func test_815_snow_drifts_lie_along_things_never_on_plowed_land() -> void:
+	var g := Game
+	var was := g.objects.duplicate(true)
+	var was_plots := g.plots.duplicate(true)
+	var spots := SnowDrifts.spots()
+	_check(not spots.is_empty(), "a farm with things on it has drifts")
+	_check(spots.all(func(s: Array) -> bool:
+		var i := g.index_of(int(floor(s[0].y)), int(floor(s[0].x)))
+		return g.on_farm(i) and g.field.phase(i) == g.Phase.GRASS), "every drift lies on grass")
+	_eq(SnowDrifts.spots(), spots, "the same farm, the same drifts")
+	var first: Vector2 = spots[0][0]
+	var under := g.index_of(int(floor(first.y)), int(floor(first.x)))
+	g.plots[under] = {"state": "plowed"}
+	_check(SnowDrifts.spots().all(func(s: Array) -> bool:
+		return g.index_of(int(floor(s[0].y)), int(floor(s[0].x))) != under), "plowed, a tile has no drift")
+	var levels: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Quality.DATA))
+	for level: String in ["low", "mid", "high", "ultra"]:
+		_check((levels["levels"][level] as Dictionary).has("snow_drifts"), "%s says whether it draws drifts" % level)
+	var surface := SurfaceWeather.new()
+	var drifts := SnowDrifts.new()
+	drifts.surface = surface
+	add_child(drifts)
+	surface.snow = 0.0
+	drifts._process(1.0)
+	_check(not drifts.visible, "no snow: no drifts drawn")
+	surface.snow = 0.2
+	drifts._process(1.0)
+	_eq(drifts.visible, bool(Quality.value("snow_drifts")), "snow lying: drawn where the quality level has them")
+	drifts.queue_free()
+	surface.free()
+	_check(float(ModelKit.vehicle_paint(Color.RED).get_shader_parameter("snow_keep")) < 0.5,
+		"a vehicle's paint keeps little snow")
+	_eq(PaintedBloom.card_material("daisy_1_open").get_shader_parameter("snow_dust"), 1.0, "flowers take a dusting")
+	g.plots = was_plots
+	g.set_objects(was)

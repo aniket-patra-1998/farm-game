@@ -11,6 +11,7 @@ uniform bool feet_in_mesh = false;    // many cards in one mesh (PaintedBloom.ad
                                       // corners sit at its flower's foot and are turned to the eye here, so a turned
                                       // decoration still shows them; its size (of `card`) rides in UV2.x
 uniform vec2 foot_at = vec2(0.0);     // ..and where the card's middle is from the flower's foot (tiles, at size 1)
+uniform float snow_dust = 0.0;       // how much a dusting of snow shows: 0 for a crop on plowed land (owner, 14 Dec), 1 for flowers
 uniform float cutoff = 0.5;
 uniform float depth = 0.6;        // how much of the picture's colour shows in full sun (crown3d's `depth`, 0.56)
 uniform float vivid = 0.94;       // its colours' strength, of the painted ones (1: as painted). Shown at 1.2 the
@@ -75,7 +76,7 @@ void fragment() {
 	// A dusting of snow in winter: on the picture's lit tops (its tones are its shading), in the ground's patches,
 	// never more than half: a crop under snow still reads as the crop.
 	float dust = snow_lying((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, 1.0, 0.0) * smoothstep(0.12, 0.45, dot(col, vec3(0.3, 0.55, 0.15)));
-	ALBEDO = mix(ALBEDO, SNOW_LIT * 0.8, 0.55 * dust);
+	ALBEDO = mix(ALBEDO, SNOW_LIT * 0.8, 0.55 * dust * snow_dust);
 	NORMAL = normalize((VIEW_MATRIX * vec4(-0.3, 0.9, 0.3, 0.0)).xyz);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;

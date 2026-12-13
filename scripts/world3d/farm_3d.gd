@@ -141,7 +141,14 @@ func _ready() -> void:
 	var perches := Perches.new()  # (birds that come down to sit on fences, scarecrows, statues)
 	perches.farm = self
 	add_child(perches)
-	add_child(SurfaceWeather.new())
+	var surface := SurfaceWeather.new()
+	add_child(surface)
+	var drifts := SnowDrifts.new()   # (winter's powder heaped along the feet of things: owner, 14 Dec)
+	drifts.surface = surface
+	add_child(drifts)
+	Game.objects_changed.connect(drifts.queue_rebuild)
+	Game.plot_changed.connect(drifts.plot_changed)
+	Game.farm_expanded.connect(drifts.queue_rebuild.unbind(1))   # (bound to the drifts: let go with them)
 	var trails := Trails.new()
 	add_child(trails)
 	var runs := VehicleRuns.new()

@@ -149,10 +149,17 @@ data/weather_effects.json, by crop and tree family, from what growers know; `Wea
   region: none outside winter, building over `snow.build_days` (21) of a winter with snow in its odds (every region,
   India's too), all winter at `snow.most` (0.22 of the open ground), thawing over `snow.thaw_days` (10) of the
   season after. A snowfall tops it up to the most within a minute; it settles back slowly. data/weather.json `snow`.
-- **Where it lies** (shaders/snow.gdshaderinc, every solid, canopy and crop shader): on what faces up, in the
-  ground's own patches by world position (a patch on the grass carries on over the roof and tree beside it);
-  raised tops hold half again more than the ground, floors near it as the ground; steep faces shed it; crops get
-  a light dusting. Quality `snow_patches` (off on low: tops simply white).
+- **Powder** (owner, 14 Dec: "powder like, grainy like sand accumulating"; the snow sheet's B): every top and
+  the lawn are dusted over their finest grains, white more of them as more falls, the grass showing through
+  between; full where the ground's own patches lie (by world position, so a patch on the grass carries on over the
+  roof beside it); each grain lit or in shade, the odd one glinting (shaders/snow.gdshaderinc `snow_lying`,
+  `snow_colour_at`; ground3d, yard3d). Raised tops hold half again more than the ground; steep faces shed it.
+  Quality `snow_patches` off (low): tops simply white, no noise per pixel.
+- **Drifts** (SnowDrifts): low lumpy grainy mounds along the foot of every building, decoration and fence and
+  round each tree's foot, never on plowed land; they rise with the snow that lies and sink with its thaw. One batch;
+  Quality `snow_drifts` (off on low). Numbers: data/weather.json `snow.drifts`.
+- **Never on plowed land** (owner, 14 Dec): the soil and the crops in it stay clear; flowers keep a dusting
+  (painted3d `snow_dust`). A vehicle's paint keeps little (ModelKit.vehicle_paint: it is driven).
 - **Ponds freeze** once the season's snow is `snow.ice_from` of the most (global `water_ice`); the pond's birds sit
   out on the bank (AnimalBehaviour.frozen), the frog is under the ice till spring.
 - **Snowflakes to catch** (SnowDrift, FindsSystem's drifting finds): while it snows, a big snowflake now and then

@@ -86,7 +86,7 @@ static func build(it: Dictionary, chassis := false, rig := false, rust := 0) -> 
 
 
 static func _paint(col: Color) -> Material:
-	return ModelKit.machine(col)
+	return ModelKit.vehicle_paint(col)
 
 
 ## A cab's roof: the vehicle's own paint a shade darker.
