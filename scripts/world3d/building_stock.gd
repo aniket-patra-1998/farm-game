@@ -76,19 +76,19 @@ static func _vehicles(root: Node3D, o: Dictionary, p: Vector3, fp: Vector2i) -> 
 	# it takes to fit side by side in the doorway.
 	var widths := 0.0
 	for id in shown:
-		widths += VehicleModel.width_of(Game.item_data(id))
+		widths += float(Builders.vehicle().width_of(Game.item_data(id)))
 	var door := DOOR_SHARE * fp.x
 	var fit := minf(VEHICLE_SCALE, door * DOOR_FILL / maxf(widths, 0.01))
 	var left := -widths * fit / 2.0
 	for n in shown.size():
 		var it := Game.item_data(shown[n])
-		var car := VehicleModel.build(it, false, false, Game.wear.vehicle_level(str(shown[n])))
+		var car: Node3D = Builders.vehicle().build(it, false, false, Game.wear.vehicle_level(str(shown[n])))
 		var pivot := Node3D.new()
 		pivot.rotation.y = -PI / 2.0                       # the model faces +x; the doorway faces +z
 		pivot.scale = Vector3.ONE * fit
 		car.position = Vector3(-0.5, 0, -0.5)               # turn about the vehicle's middle
 		pivot.add_child(car)
-		var w := VehicleModel.width_of(it) * fit
+		var w: float = Builders.vehicle().width_of(it) * fit
 		pivot.position = Vector3(p.x + left + w / 2.0, 0, p.z - VEHICLE_SETBACK)
 		left += w
 		root.add_child(pivot)

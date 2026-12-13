@@ -491,12 +491,7 @@ static func statue_material() -> ShaderMaterial:
 
 ## `part`'s place in `top` (one of its ancestors).
 static func _relative(top: Node3D, part: Node3D) -> Transform3D:
-	var t := Transform3D.IDENTITY
-	var n := part
-	while n != null and n != top:
-		t = n.transform * t
-		n = n.get_parent() as Node3D
-	return t
+	return ModelKit.relative(top, part)
 
 
 ## A stone urn on a foot, brimming with flowers, a few trailing over its rim.

@@ -122,13 +122,13 @@ static func model_of(id: String) -> Node3D:
 			TreeSpec.builder().build_at(t, mid, it, 1.0, true, PICTURE_LOOK)
 			return ModelKit.bake(t)
 		"vehicle":
-			return VehicleModel.build(it, false)
+			return Builders.vehicle().build(it, false)
 		"decor":
 			return Objects3D.decor_look(id, PICTURE_LOOK, "")   # (the farm's shared looks: built once)
 		"bloom":
 			return PaintedBloom.picture_card(id, PaintedCrops.facing())
 		"young":
-			return YoungModel.build(it, {"id": id, "uid": 7, "fed": 4}, 0.5)
+			return Builders.young().build(it, {"id": id, "uid": 7, "fed": 4}, 0.5)
 		"building", "barn", "crafting":
 			return Objects3D.building_look(id, Game.max_level(id))
 	return null

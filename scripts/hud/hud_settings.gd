@@ -299,10 +299,10 @@ func showcase_card() -> PanelContainer:
 	measure.tooltip_text = tr("BENCHMARK_HELP")
 	measure.pressed.connect(func() -> void:
 		hud.book.close_panel()
-		var bench := LoadBenchmark.start(hud.get_parent())
+		var bench = load(StartMarks.BENCHMARK).start(hud.get_parent())   # (by path: never compiled at the start)
 		bench.finished.connect(func(report: Dictionary) -> void:
 			DisplayServer.clipboard_set(JSON.stringify(report))
-			hud.show_message(tr("BENCHMARK_DONE") % LoadBenchmark.summary(report))))
+			hud.show_message(tr("BENCHMARK_DONE") % load(StartMarks.BENCHMARK).summary(report))))
 	inner.add_child(measure)
 	var trace := LoadTrace.previous()
 	if trace != "":

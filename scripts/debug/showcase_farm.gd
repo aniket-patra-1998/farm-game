@@ -197,7 +197,7 @@ static func _zone_items(g: GameState, zone: String) -> Array[String]:
 		if g.items[id].has("like"):
 			continue
 		# (The prestige pieces are as big as buildings: they stand with the buildings, which pack the big ones.)
-		var big := kind == "decor" and PrestigeModel.IDS.has(id)
+		var big := kind == "decor" and (Builders.prestige().IDS as Array).has(id)
 		if kind == zone and not big or zone == "building" and (g.is_building_item(id) or big) \
 				or zone == "decor" and kind == "young" or zone == "tree" and kind == "bloom":
 			out.append(id)
@@ -279,7 +279,7 @@ static func _fill_homes(g: GameState, now: int) -> void:
 		var cycle := g.cycle_of(b)
 		if cycle > 0 and not g.under_construction(b):
 			b["t"] = now - (cycle + 1 if k % READY_EVERY != READY_EVERY - 1 else int(cycle * PART_WAY))
-		if not PrestigeModel.IDS.has(str(b["id"])):
+		if not (Builders.prestige().IDS as Array).has(str(b["id"])):
 			k += 1   # (the prestige pieces, laid out with the buildings, don't shift which homes are ready)
 
 

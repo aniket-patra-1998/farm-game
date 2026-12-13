@@ -42,7 +42,7 @@ static func figure(kind_id: String, long: float) -> Node3D:
 		if model != null:
 			model.free()
 		return null
-	var stands := DecorModel._relative(model, mesh) * AnimalBones.box_of(mesh)
+	var stands := ModelKit.relative(model, mesh) * AnimalBones.box_of(mesh)
 	var fit := long / maxf(stands.size.x, 0.001)
 	var holder := Node3D.new()
 	var tilted := Node3D.new()
