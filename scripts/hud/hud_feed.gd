@@ -23,7 +23,8 @@ func add_feed_card(content: VBoxContainer, o: Dictionary) -> void:
 	var uid := int(o["uid"])
 	var card := BookPanel.card()
 	card.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
-	card.add_child(BookPanel.text(_status(o), UiTheme.HEADING))
+	var status := BookPanel.text(_status(o), UiTheme.HEADING)
+	card.add_child(status)
 	# One tap (owner, 2 Dec: fewer taps): the best feed it likes; every hungry one at once with a farmhand; the
 	# other feeds folded under "Choose" (owner, 5 Dec: no effect to pick, a feeding is for more coins).
 	var best := Game.feeds.best_feed_for(o)
@@ -35,7 +36,7 @@ func add_feed_card(content: VBoxContainer, o: Dictionary) -> void:
 		quick.add_child(feed_now)
 	var hungry := Game.objects.filter(func(x: Dictionary) -> bool: return Game.feeds.is_hungry(x)).size()
 	if hungry > 1 and Game.farmhands > 0:
-		var all := hud.panel_button(tr("FEED_ALL_HUNGRY") % [hungry, Game.farmhands])
+		var all := hud.panel_button(tr("FEED_ALL_HUNGRY") % hungry)
 		all.pressed.connect(func() -> void:
 			Game.use_helper("animal")
 			hud.close_panels())
@@ -50,8 +51,8 @@ func add_feed_card(content: VBoxContainer, o: Dictionary) -> void:
 	var hungry_now := Game.feeds.is_hungry(o)
 	var better := Game.feeds.feed_ids().any(func(f: String) -> bool:
 		return Game.feeds.can_feed(o, f, false) or Game.feeds.can_feed(o, f, true))
-	if not hungry_now and not better:
-		card.add_child(BookPanel.text(tr("FEED_NEXT_AFTER_COLLECT"), UiTheme.HEADING, BookPanel.SOFT))
+	if not hungry_now and not better:   # (one line: "Fed: +10% coins. Next treat after you collect.")
+		status.text = UiTheme.tidy(_status(o) + " " + tr("FEED_NEXT_AFTER_COLLECT"))
 		content.add_child(BookPanel.card_frame(card))
 		return
 	var more := VBoxContainer.new()
@@ -112,7 +113,8 @@ func _feed_button(o: Dictionary, uid: int, feed: String, rich: bool) -> Button:
 	var why := Game.feeds.problem(o, feed, rich)
 	if why != "":
 		b.disabled = true
-		b.tooltip_text = tr(PROBLEM_TEXT.get(why, why))
+		b.tooltip_text = tr("FEED_NEED") % Game.feeds.units_needed(o) if why == "NOT_ENOUGH_FEED" \
+			else tr(PROBLEM_TEXT.get(why, why))
 	b.pressed.connect(func() -> void:
 		Game.player.enqueue({"kind": "feed", "uid": uid, "feed": feed, "rich": rich})
 		hud.close_panels())

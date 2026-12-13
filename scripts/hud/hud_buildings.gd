@@ -5,10 +5,12 @@ extends RefCounted
 ## it is given; shared helpers (buttons, messages) are on `hud`.
 
 
-## Each baby home's words: [with its father inside, without him].
+## Each baby home's words: [with its father inside, without him, how to get him].
 const BABY_WORDS := {
-	"calf": ["BABIES_CALF_WITH", "BABIES_CALF_WITHOUT"], "foal": ["BABIES_FOAL_WITH", "BABIES_FOAL_WITHOUT"],
-	"lamb": ["BABIES_LAMB_WITH", "BABIES_LAMB_WITHOUT"], "piglet": ["BABIES_PIGLET_WITH", "BABIES_PIGLET_WITHOUT"],
+	"calf": ["BABIES_CALF_WITH", "BABIES_CALF_WITHOUT", "BABIES_CALF_ADOPT"],
+	"foal": ["BABIES_FOAL_WITH", "BABIES_FOAL_WITHOUT", "BABIES_FOAL_ADOPT"],
+	"lamb": ["BABIES_LAMB_WITH", "BABIES_LAMB_WITHOUT", "BABIES_LAMB_ADOPT"],
+	"piglet": ["BABIES_PIGLET_WITH", "BABIES_PIGLET_WITHOUT", "BABIES_PIGLET_ADOPT"],
 }
 
 var hud: FarmHud
@@ -172,16 +174,14 @@ func add_building_special_info(content: VBoxContainer, o: Dictionary) -> void:
 ## can bring one (its odds, from Balance); without him, how to get one. Nothing to tap: said, since players look
 ## for a button (owner's tester, 13 Dec: "I can't make babies in the cowshed").
 func add_babies_info(content: VBoxContainer, o: Dictionary, father: String, baby: String) -> void:
-	var home := str(Game.item_data(o["id"]).get("name", ""))
 	var words: Array = BABY_WORDS[baby]
 	if Game.has_inside(o, father):
 		var odds := maxi(1, roundi(1.0 / maxf(Balance.f("specials.%s_chance" % baby), 0.01)))
 		content.add_child(BookPanel.text(tr(str(words[0])) % odds, UiTheme.HEADING))
-		content.add_child(BookPanel.text(tr("BABIES_NOTHING_TO_TAP"), UiTheme.HEADING))
 		content.add_child(BookPanel.text(tr("BABIES_GO_TO_BARN"), UiTheme.HEADING, BookPanel.SOFT))
 	else:
 		content.add_child(BookPanel.text(tr(str(words[1])), UiTheme.HEADING))
-		content.add_child(BookPanel.text(tr("BABIES_ADOPT_HOW") % [Game.strays.feeds_needed(), home], UiTheme.HEADING,
+		content.add_child(BookPanel.text(tr(str(words[2])) % Game.strays.feeds_needed(), UiTheme.HEADING,
 			BookPanel.SOFT))
 
 

@@ -804,7 +804,6 @@ func test_812_a_baby_home_says_how_its_babies_come() -> void:
 			["sheep_pen", "ram", "lamb"], ["pig_pen", "boar", "piglet"]]:
 		var home: String = row[0]
 		var odds := roundi(1.0 / Balance.f("specials.%s_chance" % row[2]))
-		var name := str(Game.item_data(home)["name"])
 		for with_him: bool in [true, false]:
 			var o := {"uid": -1, "id": home, "inside": {str(row[1]): 1} if with_him else {}}
 			var page := VBoxContainer.new()
@@ -816,10 +815,10 @@ func test_812_a_baby_home_says_how_its_babies_come() -> void:
 			if with_him:
 				_check(words.contains(UiTheme.tidy(tr(str(keys[0])) % odds)),
 					"%s with a %s: the odds, 1 in %d" % [home, row[1], odds])
-				_check(words.contains(UiTheme.tidy(tr("BABIES_NOTHING_TO_TAP"))), "%s: nothing to tap" % home)
+				_check(words.contains(UiTheme.tidy(tr("BABIES_GO_TO_BARN"))), "%s: where babies go" % home)
 			else:
 				_check(words.contains(UiTheme.tidy(tr(str(keys[1])))) and words.contains(UiTheme.tidy(
-					tr("BABIES_ADOPT_HOW") % [Game.strays.feeds_needed(), name])),
+					tr(str(keys[2])) % Game.strays.feeds_needed())),
 					"%s without a %s: how to get one" % [home, row[1]])
 			page.free()
 	hud.queue_free()

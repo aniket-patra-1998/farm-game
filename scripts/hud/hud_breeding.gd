@@ -880,7 +880,10 @@ func _book_head(name: String) -> Control:
 			bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			head.add_child(bar)
-			head.add_child(_line(tr("BREED_BOOK_NEXT") % [int(row[0]), int(row[1])], UiTheme.CAPTION,
+			var potions := int(row[1])
+			var more := int(row[0]) - found
+			head.add_child(_line(tr("BREED_BOOK_NEXT_ONE") % more if potions == 1 else tr("BREED_BOOK_NEXT") % [more,
+				potions], UiTheme.CAPTION,
 				UiTheme.color("soft")))
 			break
 	return _band(head, "accent_soft", BOOK_HEAD_ALPHA)
