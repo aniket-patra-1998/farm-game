@@ -176,7 +176,7 @@ func add_babies_info(content: VBoxContainer, o: Dictionary, father: String, baby
 	var words: Array = BABY_WORDS[baby]
 	if Game.has_inside(o, father):
 		var odds := maxi(1, roundi(1.0 / maxf(Balance.f("specials.%s_chance" % baby), 0.01)))
-		content.add_child(BookPanel.text(tr(str(words[0])) % [home, odds], UiTheme.HEADING))
+		content.add_child(BookPanel.text(tr(str(words[0])) % odds, UiTheme.HEADING))
 		content.add_child(BookPanel.text(tr("BABIES_NOTHING_TO_TAP"), UiTheme.HEADING))
 		content.add_child(BookPanel.text(tr("BABIES_GO_TO_BARN"), UiTheme.HEADING, BookPanel.SOFT))
 	else:
@@ -218,7 +218,8 @@ func add_garage_info(content: VBoxContainer) -> void:
 	var owned := Game.vehicles.usable_vehicles()
 	var outside := Game.vehicles.loose_vehicles()
 	if outside > 0:
-		content.add_child(BookPanel.text(tr("X_VEHICLES_OUTSIDE") % outside, UiTheme.HEADING, BookPanel.SOFT))
+		var parked := tr("ONE_VEHICLE_OUTSIDE") if outside == 1 else tr("X_VEHICLES_OUTSIDE") % outside
+		content.add_child(BookPanel.text(parked, UiTheme.HEADING, BookPanel.SOFT))
 	if owned.is_empty():
 		content.add_child(
 			BookPanel.text(tr("NO_VEHICLES_YET_BUY_A_TRACTOR"), UiTheme.HEADING, BookPanel.SOFT)

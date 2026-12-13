@@ -814,7 +814,7 @@ func test_812_a_baby_home_says_how_its_babies_come() -> void:
 				func(l: Label) -> String: return l.text))
 			var keys: Array = HudBuildings.BABY_WORDS[row[2]]
 			if with_him:
-				_check(words.contains(UiTheme.tidy(tr(str(keys[0])) % [name, odds])),
+				_check(words.contains(UiTheme.tidy(tr(str(keys[0])) % odds)),
 					"%s with a %s: the odds, 1 in %d" % [home, row[1], odds])
 				_check(words.contains(UiTheme.tidy(tr("BABIES_NOTHING_TO_TAP"))), "%s: nothing to tap" % home)
 			else:

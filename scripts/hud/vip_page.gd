@@ -62,7 +62,8 @@ static func _hero(hud: FarmHud) -> Control:
 		state = BookPanel.text(TranslationServer.translate("VIP_NONE_YET"), UiTheme.BODY, BookPanel.SOFT)
 	elif vip.active():
 		var left := FarmGrid.format_duration(vip.seconds_left())
-		state = BookPanel.text(UiTheme.tidy(TranslationServer.translate("VIP_HERO_ACTIVE") % [left, vip.boost()]),
+		var more := roundi((vip.boost() - 1.0) * 100.0)   # (x1.25 said as +25%: owner, 13 Dec, plain words)
+		state = BookPanel.text(UiTheme.tidy(TranslationServer.translate("VIP_HERO_ACTIVE") % [left, more]),
 			UiTheme.BODY, BookPanel.GOOD)
 	else:
 		state = BookPanel.text(TranslationServer.translate("VIP_LAPSED"), UiTheme.BODY, BookPanel.SOFT)
