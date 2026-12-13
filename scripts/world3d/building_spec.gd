@@ -5,6 +5,7 @@ extends RefCounted
 ## asks these every sync; BuildingModel (loaded by path, only when a look has to be built) builds the model.
 ## Kept apart so a phone's start does not compile the builders (docs/PERF_RUN.md, the start).
 
+const LAMP_SPOTS := [[0.95, 0.07], [0.95, 0.93]]   # where a yard's lantern posts stand (shares of its ground)
 const PATH := "res://data/building_models.json"
 const MODEL := "res://scripts/world3d/building_model.gd"   # the builders, loaded when first asked for (`model`)
 const FOOT_OUT := 0.085      # a building's stone footing is this much wider than its walls (BuildingModel.PLINTH)

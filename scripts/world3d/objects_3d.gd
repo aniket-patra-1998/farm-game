@@ -1175,7 +1175,7 @@ func _build(o: Dictionary) -> Node3D:
 					turn = _tree_turn(o)
 			"vehicle":
 				var rust := Game.wear.max_level() if o.get(Game.WRECK, false) else Game.wear.vehicle_level(str(o["id"]))
-				node = VehicleModel.build(it, Game.under_construction(o), false, rust)   # (as big as it is: over its tile)
+				node = Builders.vehicle().build(it, Game.under_construction(o), false, rust)   # (as big as it is: over its tile)
 				node.visible = not Game.vehicles.is_running(str(o["id"]))   # (out at work: it is drawn driving)
 			"decor":
 				if Game.links.group_of(str(o["id"])) != "":
@@ -1201,7 +1201,7 @@ func _build(o: Dictionary) -> Node3D:
 						node.set_meta(BOX, batch["box"])
 						node.set_meta(PIECES, batch["pieces"])
 			"young":
-				node = SpaceFit.fit_model(YoungModel.build(it, o, Game.nurture.growth(o)), fp)
+				node = SpaceFit.fit_model(Builders.young().build(it, o, Game.nurture.growth(o)), fp)
 			"bloom":
 				# One of a few looks (Instancer), as for trees: from its file when it stands on its own.
 				# (one look whether in bud, in bloom or withered: its shader shows its life by the clock, `ripen`)

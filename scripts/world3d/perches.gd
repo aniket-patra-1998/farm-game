@@ -54,7 +54,7 @@ func top_of(id: String) -> float:
 		if not heights.has(shape):
 			var built := Objects3D._decor_built(id, 0, "")
 			for mesh: MeshInstance3D in built.find_children("*", "MeshInstance3D", true, false):   # not-ui (a class)
-				top = maxf(top, (DecorModel._relative(built, mesh) * mesh.get_aabb()).end.y * built.scale.y)
+				top = maxf(top, (ModelKit.relative(built, mesh) * mesh.get_aabb()).end.y * built.scale.y)
 			built.free()
 		_tops[id] = top
 	return _tops[id]

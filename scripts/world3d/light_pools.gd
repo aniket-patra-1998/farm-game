@@ -185,7 +185,7 @@ static func lights_of(o: Dictionary, pools: Variant = null) -> Array:
 	var id := str(o.get("id", ""))
 	if o.has("row") and Game.is_building_item(id) and not Game.under_construction(o) and not o.get("broken", false):
 		var fp := Game.footprint(id)
-		var body: Dictionary = BuildingModel.spec(id, int(o.get("level", 1))).get("body", {})
+		var body: Dictionary = BuildingSpec.spec(id, int(o.get("level", 1))).get("body", {})
 		var at: Array = body.get("at", [0.5, 0.42])
 		var corner := Vector3(int(o["col"]), 0, int(o["row"]))
 		var middle := corner + Vector3(float(at[0]) * fp.x, WINDOW_HIGH, float(at[1]) * fp.y)
@@ -212,8 +212,8 @@ static func pools_of(o: Dictionary) -> Array:
 			out.append([middle + turn * Vector3(float(p[0]), 0, float(p[1])), float(p[2]), bool(light.get("fire", false)),
 				float(p[3]) if p.size() > 3 else -1.0, bool(light.get("ground", true))])
 	if Game.is_building_item(id) and not Game.under_construction(o):
-		for f: Dictionary in BuildingModel.spec(id, int(o.get("level", 1))).get("features", []):
+		for f: Dictionary in BuildingSpec.spec(id, int(o.get("level", 1))).get("features", []):
 			if str(f.get("type", "")) == FEATURE:
-				for at: Array in f.get("spots", BuildingModel.LAMP_SPOTS):
+				for at: Array in f.get("spots", BuildingSpec.LAMP_SPOTS):
 					out.append([corner + Vector3(float(at[0]) * fp.x, 0, float(at[1]) * fp.y), LANTERN_POOL, false])
 	return out

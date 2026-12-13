@@ -66,13 +66,13 @@ static func create(run: VehicleWork, dust: DustPuffs, tracks: Trails) -> Vehicle
 
 
 func _start() -> void:
-	_scale = VehicleModel.scale_of(item)
+	_scale = Builders.vehicle().scale_of(item)
 	_dust_tint = VehicleMotion.dust_colour(work.job)
 	_dust_tint.a = 0.45
-	_model = VehicleModel.build(item, false, true, work.game.wear.vehicle_level(work.id))
+	_model = Builders.vehicle().build(item, false, true, work.game.wear.vehicle_level(work.id))
 	_model.position = Vector3(-0.5, 0, -0.5)     # turn about the vehicle's middle
 	add_child(_model)
-	var span := VehicleModel.width_of(item) * SHADE_SPAN   # (grounded as the farmer and the animals are)
+	var span: float = Builders.vehicle().width_of(item) * SHADE_SPAN   # (grounded as the farmer and the animals are)
 	add_child(GroundShade.under(AABB(Vector3(-span / 2.0, 0, -span / 2.0), Vector3(span, span, span)), true))
 	_rig()
 	_place()
@@ -88,12 +88,14 @@ func _rig() -> void:
 	_sprung.position = rest
 	_sprung_rest = rest
 	_model.add_child(_sprung)
+	var spin: StringName = Builders.vehicle().SPIN   # (the marks VehicleModel puts on its turning and lifting parts)
+	var lift: StringName = Builders.vehicle().LIFT
 	for child in _model.get_children():
 		if child == _sprung or not child is Node3D:
 			continue
 		var n := child as Node3D
-		if n.has_meta(VehicleModel.SPIN):
-			var radius := float(n.get_meta(VehicleModel.SPIN))
+		if n.has_meta(spin):
+			var radius := float(n.get_meta(spin))
 			if radius > 0.0:
 				_wheels.append(n)
 				_wheel_rest.append(n.transform)
@@ -102,11 +104,11 @@ func _rig() -> void:
 				_hang(n)
 				_reels.append(n)
 				_reel_rest.append(n.transform)
-		elif n.has_meta(VehicleModel.LIFT):
+		elif n.has_meta(lift):
 			_hang(n)
 			_tools.append(n)
 			_tool_rest.append(n.transform)
-			_tool_lift.append(float(n.get_meta(VehicleModel.LIFT)))
+			_tool_lift.append(float(n.get_meta(lift)))
 		else:
 			_hang(n)
 	# Dust leaves behind the rear wheels (the pair furthest back); smoke from the stack.
@@ -116,7 +118,7 @@ func _rig() -> void:
 	for w in _wheels:
 		if w.position.x < back + 0.05:
 			_rear.append(w.position + _model.position + Vector3(0, -w.position.y + 0.02, 0))
-	var ex: Vector3 = VehicleModel.EXHAUST.get(str(item.get("id", "")), Vector3(0.0, 0.4, 0.0))
+	var ex: Vector3 = (Builders.vehicle().EXHAUST as Dictionary).get(str(item.get("id", "")), Vector3(0.0, 0.4, 0.0))
 	_smoke_at = Vector3(0.5, 0, 0.5) + ex * _scale + _model.position
 
 

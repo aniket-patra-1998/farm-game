@@ -142,6 +142,16 @@ static func styled(hold: bool, cut: float, build: Callable) -> Node3D:
 	return made
 
 
+
+## Where `part` stands in `top`'s space: the transforms from it up to `top` (a model's piece inside its whole).
+static func relative(top: Node3D, part: Node3D) -> Transform3D:
+	var t := Transform3D.IDENTITY
+	var n := part
+	while n != null and n != top:
+		t = n.transform * t
+		n = n.get_parent() as Node3D
+	return t
+
 # ---------------------------------------------------------------- materials
 
 

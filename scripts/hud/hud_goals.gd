@@ -609,7 +609,7 @@ func _say_when_ready(uid: int) -> void:
 ## when the step takes any (`id` ""). Whether one was found.
 func point_at_card(id: String) -> bool:
 	if hud.stall_up():
-		var card := hud.stall().card_of(id)
+		var card: Control = hud.stall().call(&"card_of", id)
 		if card != null:
 			GuideArrow.point(hud, GuideArrow.at_control(card))
 		return card != null
@@ -629,7 +629,7 @@ func point_at_card(id: String) -> bool:
 ## The arrow at `id`'s card in the open Market (its shelf scrolled to it), while that card shows it.
 func _point_card(id: String) -> void:
 	if hud.stall_up():   # (the stall scrolled to its card and lit it when it opened: MarketStall.spotlight)
-		var card := hud.stall().card_of(id)
+		var card: Control = hud.stall().call(&"card_of", id)
 		if card != null:
 			GuideArrow.point(hud, GuideArrow.at_control(card))
 		return

@@ -158,7 +158,7 @@ func test_149_the_market_stall_sells_every_item_on_its_page() -> void:
 	await get_tree().process_frame
 	var hud: FarmHud = main.get("hud")
 	hud.show_market()
-	var st := hud.stall()
+	var st: MarketStall = hud.stall()
 	_check(st.is_open() and st.page == "", "the Market opens on its front page")
 	var want := {}
 	for id in Game.item_order:

@@ -175,7 +175,7 @@ func _watch() -> void:
 		return
 	var now := "%s %s %s %s %s %s" % [hud.book.is_open(), hud.sheet != null and hud.sheet.is_open(),
 		hud.grid != null and hud.grid.placing.is_empty(), Game.player.queue.is_empty(),
-		hud.stall().scene_word() if hud.stall_up() else "", hud.quests != null and hud.quests.is_open()]
+		str(hud.stall().call(&"scene_word")) if hud.stall_up() else "", hud.quests != null and hud.quests.is_open()]
 	if now != _scene:
 		_scene = now
 		_clear_arrows()   # (what it pointed at was in what just opened or closed)
