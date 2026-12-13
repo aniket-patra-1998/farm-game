@@ -301,11 +301,8 @@ func test_813_a_fed_animal_says_when_and_a_greyed_treat_says_why() -> void:
 		func(b: Button) -> bool: return b.disabled and b.is_visible_in_tree())
 	_eq(greyed.size(), 0, "no greyed treat buttons shown")
 	page.free()
-	# hungry, but ready to collect first: the treat button is greyed and the card says why
-	g.set_objects(was[0])
-	spot = g.free_spot_for("chicken")
-	g.buy_and_place("chicken", spot.x, spot.y)
-	o = g.object_at(g.index_of(spot.x, spot.y))
+	# the same hen, hungry again and ready to collect first: the treat button is greyed and the card says why
+	o.erase(FeedSystem.FED)
 	o["t"] = g.now() - 30 * 86400
 	_eq(g.feeds.problem(o, "grain"), "COLLECT_IT_FIRST", "a ready hen is collected before her treat")
 	page = VBoxContainer.new()
