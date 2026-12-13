@@ -175,6 +175,7 @@ static func end(root: Node3D, batch: Dictionary) -> void:
 		for flower: Array in batch[picture]:
 			most = maxf(most, float(flower[1]))
 		mesh.custom_aabb = box.grow(reach * most)
+		mesh.surface_set_material(0, card_material(picture, false, true))   # (compiled when made: ModelKit.bake)
 		var mi := MeshInstance3D.new()
 		mi.name = "blooms"
 		mi.mesh = mesh

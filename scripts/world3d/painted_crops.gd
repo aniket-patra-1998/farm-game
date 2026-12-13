@@ -27,6 +27,7 @@ const POP_TIME := 0.42               # ..and how long that takes
 const WAITING := -1                   # in `_asked`: not begun yet
 const CHECK := 1.0                   # seconds between looks at the clock for the next plot due to change
 
+static var _art_known := {}   # picture name -> whether its recipe is in the game (_has_art)
 static var _pictures := {}   # name -> ImageTexture, made once
 static var _asked := {}      # name -> its task (WorkerThreadPool) being painted on another thread, or WAITING its turn
 static var _queue: Array[String] = []   # asked for and not yet begun: one is painted at a time, so frames stay even
@@ -252,10 +253,18 @@ func _look_of(i: int) -> Array:
 		return []
 	var stage := CropClock.stage_of(i)
 	var name := picture_of(crop_id, stage)
-	if name == "" or not FileAccess.file_exists(ART % name):
+	if name == "" or not _has_art(name):
 		return []
 	return [name, Color(1.0 if stage == "withered" else 0.0, 1.0 if Game.field.is_fertilized(i) else 0.0,
 		CropClock.mastered(crop_id), 0.0)]
+
+
+## Whether picture `name` has its recipe in the game, asked of the files once per name: a full field's redraw asked
+## it of every plot (an hour gone, a harvest), a file look each in a phone's packed game.
+static func _has_art(name: String) -> bool:
+	if not _art_known.has(name):
+		_art_known[name] = FileAccess.file_exists(ART % name)
+	return _art_known[name]
 
 
 ## The picture a plot shows now, or "" (for tests).

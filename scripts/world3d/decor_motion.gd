@@ -187,6 +187,7 @@ static func landing(parent: Node3D, c: Vector3, inner: float, outer: float) -> M
 
 
 static func _water_part(parent: Node3D, c: Vector3, mesh: ArrayMesh, mat: Material) -> MeshInstance3D:
+	mesh.surface_set_material(0, mat)   # (on the mesh: compiled when it is made, ModelKit.bake)
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	mi.material_override = mat
