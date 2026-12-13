@@ -1330,6 +1330,10 @@ static func bake(root: Node3D) -> Node3D:
 		mi.mesh = mesh
 		mi.extra_cull_margin = float(margins[shadow])
 		for k in mats.size():
+			# On the mesh too, not only the node: Godot compiles a mesh's pipelines when the mesh is made, from the
+			# materials on its surfaces; one only on the node is compiled the first time it is drawn, a freeze (the
+			# A05s, 13 Dec: a new kind of thing on a full farm froze it for up to 1.3 s). The node's still wins.
+			mesh.surface_set_material(k, mats[k])
 			mi.set_surface_override_material(k, mats[k])
 		if not shadow:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -25,7 +25,7 @@ const SPLIT_OWNERS := ["Ground3D"]   # not-ui (owners whose GPU time is told par
 const SCENE_FRAMES := 30         # frames each scene plays on a phone (about 3 seconds on the A05s)
 const PANEL_FRAMES := 5          # frames each panel stays open
 const PART_MARK := "BENCH_PART "   # not-ui (a part of the report on a line of its own: _tell)
-const PARTS := ["gpu", "scenes", "filled", "filled_play", "filled_scenes", "start"]
+const PARTS := ["gpu", "scenes", "filled", "filled_play", "filled_scenes", "start", "pipelines"]
 const LINE_MOST := 900           # a part longer than this goes a line for each of its own parts (a phone's log cut
                                   # lines at about 1000 characters: the GPU split of 12 Dec came back unreadable)
 ## The ground's shader changed one part at a time (_ground_tries): [the name, the code, what it becomes].
@@ -76,14 +76,18 @@ func _run() -> void:
 	PerfReadout.timing = true   # (a long frame says what it went to)
 	await _until_whole()
 	report["own_farm_first"] = {"ms_since_start": Time.get_ticks_msec()}
+	report["pipelines"] = {"start": pipelines()}
 	_tell(report)
 	report["showcase_cold"] = await _phase(func() -> void: Game.open_showcase())
+	report["pipelines"]["showcase_cold"] = pipelines()
 	_tell(report)
 	report["own_farm"] = await _phase(func() -> void: Game.open_own_farm())
 	_tell(report)
 	report["showcase_warm"] = await _phase(func() -> void: Game.open_showcase())
+	report["pipelines"]["showcase_warm"] = pipelines()
 	_tell(report)
 	report["play"] = await _play()
+	report["pipelines"]["play"] = pipelines()
 	_tell(report)
 	report["gpu"] = await _gpu_by_owner()
 	_tell(report)
@@ -94,6 +98,7 @@ func _run() -> void:
 		ShowcaseFarm.fill(Game))
 	report["filled_play"] = await _play()
 	report["filled_scenes"] = await _scenes(FILLED_SCENES)
+	report["pipelines"]["filled"] = pipelines()
 	_tell(report)
 	AutoQuality.paused = false
 	PerfReadout.timing = false
@@ -104,6 +109,17 @@ func _run() -> void:
 	finished.emit(report)
 	if wanted():
 		get_tree().quit()
+
+
+## How many pipelines (shaders for one way of drawing) have been compiled since the start, by when (Godot's
+## monitors): `draw` and `surface` ones are compiled in the frame that first needs them, a freeze on a phone;
+## `mesh` ones when a mesh is made, `specialization` in the background.
+static func pipelines() -> Dictionary:
+	return {"canvas": Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_CANVAS),
+		"mesh": Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_MESH),
+		"surface": Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SURFACE),
+		"draw": Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW),
+		"specialization": Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SPECIALIZATION)}
 
 
 ## The report so far, as the log line (phone_bench.yml keeps a log's done line, else its longest) and in FILE.
@@ -266,6 +282,23 @@ func _gpu_by_owner() -> Dictionary:
 	vp.scaling_3d_scale = scale * 0.5
 	out["half_scale"] = await _gpu_median(rid)
 	vp.scaling_3d_scale = scale
+	# Nothing of the farm drawn, then no interface: what is left is the frame's own cost (the driver, the screen),
+	# which no change to what we draw can take away (13 Dec: half the pixels saved only 1.6 of the A05s's 46 ms).
+	var cam := vp.get_camera_3d()
+	if cam != null:
+		var mask := cam.cull_mask
+		cam.cull_mask = 0
+		out["no_3d"] = await _gpu_median(rid)
+		cam.cull_mask = mask
+	var shown: Array[CanvasLayer] = []
+	for layer: Node in get_tree().root.find_children("*", "CanvasLayer", true, false):   # not-ui
+		if (layer as CanvasLayer).visible:
+			shown.append(layer)
+			(layer as CanvasLayer).visible = false
+	out["no_ui"] = await _gpu_median(rid)
+	for layer in shown:
+		if is_instance_valid(layer):
+			layer.visible = true
 	out.merge(await _ground_tries(rid, all))
 	out["context"] = _context()
 	# What animating the animals costs the GPU, apart from drawing them: the time that goes away while they stand

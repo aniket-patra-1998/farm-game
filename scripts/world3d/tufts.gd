@@ -44,6 +44,7 @@ static func grass(root: Node3D, feet: Array, size := 1.0) -> MeshInstance3D:
 			st.add_vertex(foot)
 	var mesh := st.commit()
 	mesh.custom_aabb = box.grow(REACH * size)
+	mesh.surface_set_material(0, grass_material())   # (on the mesh: compiled when it is made, ModelKit.bake)
 	var mi := MeshInstance3D.new()
 	mi.name = "tufts"
 	mi.mesh = mesh
