@@ -5,6 +5,14 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## The review of #140 answered, 13 Dec (branch review-140)
+- A decoration's painted flowers are gathered (PaintedBloom.begin/add/end): one part a picture, turned to the eye
+  in painted3d (`feet_in_mesh`), so a turned bed or pot keeps its flowers; families come from the catalog.
+- A fence is painted by FarmParts.paint_of wherever it stands (placed, a yard's, a gate): one colour.
+- ModelKit.styled sets and restores the build switches; a box is softened only where the cut shows (SOFT_SHOWN).
+- The lawn's wildflower is back in Ground3D as it was; Tufts is the grass alone.
+- Tests 805-811 (tests/suites/decor_test.gd); tests/shots.gd takes decor_close (the fountain, gazebo, sundial).
+
 ## Decorations: held colours, the lawn's grass, painted flowers, a running fountain, 13 Dec (branch decor-rebuild)
 - Owner: decorations looked pale and smooth, with blob grass and still water. Every decoration is built with
   ModelKit.held (DecorPaint.held: whites to cream, light colours and greys capped, since a merged part's colour

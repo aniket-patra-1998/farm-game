@@ -68,7 +68,8 @@ const CHALKBOARD := Color("#34453a")
 ## A fountain's sheet of water, from its upper bowl's lip down to the basin's water (radius, height pairs).
 const FOUNTAIN_FALL := [Vector2(0.27, 0.666), Vector2(0.305, 0.66), Vector2(0.325, 0.63), Vector2(0.335, 0.55),
 	Vector2(0.345, 0.42), Vector2(0.355, 0.3), Vector2(0.365, 0.19)]
-const BED_BLOOM := 0.5    # a painted flower in a flower bed, of one on its own tile (PaintedBloom.in_model)..
+const BED_BLOOM := 0.5    # a painted flower in a flower bed, of one on its own tile (PaintedBloom.add)..
+const BED_ROW_LOWER := 0.05   # ..that much smaller each row nearer the front
 const POT_BLOOM := 0.38   # ..in a pot or urn..
 const BUNCH_BLOOM := 0.42 # ..in a bunch..
 const ARBOR_BLOOM := 0.26 # ..and climbing an arbor
@@ -100,12 +101,7 @@ static func model_id(it: Dictionary) -> String:
 static func build(it: Dictionary, fp: Vector2i, o: Dictionary) -> Node3D:
 	if model_id(it) in HOMES:
 		return _build(it, fp, o)   # (a home is a building, painted as the buildings are)
-	ModelKit.held = true
-	ModelKit.soften = 0.0 if model_id(it) in SHARP else SOFTEN
-	var made := _build(it, fp, o)
-	ModelKit.held = false
-	ModelKit.soften = 0.0
-	return made
+	return ModelKit.styled(true, 0.0 if model_id(it) in SHARP else SOFTEN, func() -> Node3D: return _build(it, fp, o))
 
 
 static func _build(it: Dictionary, fp: Vector2i, o: Dictionary) -> Node3D:
@@ -228,12 +224,15 @@ static func _build(it: Dictionary, fp: Vector2i, o: Dictionary) -> Node3D:
 			if own_colour:   # (a bed of one colour: its shades, with white among them)
 				petals = [col, col.lightened(0.3), Color("#ffffff"), col.darkened(0.12), col.lightened(0.15)]
 			var feet := []
+			var flowers := PaintedBloom.begin()
 			for k in 9:   # the plots' own painted flowers (PaintedBloom) in rows, the back row's a little taller
 				var row := k / 3
 				var p := c + Vector3(-0.24 + 0.24 * (k % 3) + rng.randf_range(-0.03, 0.03), 0.085,
 					-0.24 + 0.24 * row + rng.randf_range(-0.03, 0.03))
-				PaintedBloom.in_model(root, p, petals[(k * 2 + row) % petals.size()], BED_BLOOM - 0.05 * row, row == 0)
+				PaintedBloom.add(flowers, p, petals[(k * 2 + row) % petals.size()], BED_BLOOM - BED_ROW_LOWER * row,
+					row == 0)
 				feet.append(p + Vector3(rng.randf_range(-0.1, 0.1), 0, rng.randf_range(-0.1, 0.1)))
+			PaintedBloom.end(root, flowers)
 			Tufts.grass(root, feet, BED_TUFT)
 		"pink_flamingo":
 			_flamingo(root, c, col)
@@ -518,9 +517,11 @@ static func _urn(root: Node3D, c: Vector3, col: Color, bloom: Color, id: String)
 		LeafClumps.add(leaves, c + Vector3(cos(a) * r, 0.46, sin(a) * r), Vector3(cos(a) * 0.5, 0.85, sin(a) * 0.5),
 			SMALL_CLUMP, 0.5 + 0.5 * (1.0 - r / POT_LEAF_RING.y), LinkModels.HEDGE_LEAF, rng)
 	LeafClumps.end(root, leaves)
+	var flowers := PaintedBloom.begin()
 	for k in 3:   # painted flowers over the leaves (the plots' own: PaintedBloom)
 		var a := TAU * k / 3.0 + rng.randf() * 0.5
-		PaintedBloom.in_model(root, c + Vector3(cos(a) * 0.06, 0.44, sin(a) * 0.06), bloom if k else BLOOMS[0], POT_BLOOM)
+		PaintedBloom.add(flowers, c + Vector3(cos(a) * 0.06, 0.44, sin(a) * 0.06), bloom if k else BLOOMS[0], POT_BLOOM)
+	PaintedBloom.end(root, flowers)
 	for k in 3:   # trailing over the rim
 		var a := TAU * k / 3.0 + 0.6
 		rod(root, c + Vector3(cos(a) * 0.17, 0.45, sin(a) * 0.17), c + Vector3(cos(a) * 0.22, 0.3, sin(a) * 0.22), 0.012,
@@ -1015,13 +1016,15 @@ static func _arbor(root: Node3D, col: Color, bloom: Color, id: String) -> void:
 	for k in 22:   # over the top
 		leaf_at.append(Vector3(rng.randf_range(0.12, 0.88), rng.randf_range(0.83, 0.9), rng.randf_range(0.22, 0.78)))
 	var leaves := LeafClumps.begin()   # (soft clumps of leaves, as a tree's and a hedge's)
+	var flowers := PaintedBloom.begin()
 	for k in leaf_at.size():
 		var p: Vector3 = leaf_at[k]
 		LeafClumps.add(leaves, p, Vector3(p.x - 0.5, 0.7, p.z - 0.5).normalized(), ARBOR_CLUMP, clampf(p.y, 0.0, 1.0),
 			LinkModels.HEDGE_LEAF, rng)
 		if k % 4 == 0:   # climbing flowers: the plots' own painted ones (PaintedBloom)
-			PaintedBloom.in_model(root, p + Vector3(0, 0.02, 0), bloom.lightened(rng.randf() * 0.15), ARBOR_BLOOM)
+			PaintedBloom.add(flowers, p + Vector3(0, 0.02, 0), bloom.lightened(rng.randf() * 0.15), ARBOR_BLOOM)
 	LeafClumps.end(root, leaves)
+	PaintedBloom.end(root, flowers)
 
 
 ## A garden gazebo in cream and deep teal: a boarded deck on a stone base with a step and two pots, eight posts
@@ -1089,11 +1092,13 @@ static func _gazebo(root: Node3D, c: Vector3, col: Color, roof_col: Color) -> vo
 		ModelKit.surface(Color("#8e877a"), "stone", 0.3), 0.012)
 	step.position = Vector3(way.x, 0.03, way.z) + out * 0.22
 	step.rotation.y = atan2(out.x, out.z)
+	var flowers := PaintedBloom.begin()
 	for side: float in [-1.0, 1.0]:   # a pot of flowers each side of the step
 		var at := Vector3(way.x, 0, way.z) + out * 0.26 + out.cross(Vector3.UP) * side * 0.3
 		ModelKit.cylinder(root, at, 0.05, 0.07, ModelKit.machine(Color("#a65a3a")), 0.062, 8)
-		PaintedBloom.in_model(root, at + Vector3(0, 0.07, 0), Color("#d0607e") if side < 0 else Color("#e8b84a"),
+		PaintedBloom.add(flowers, at + Vector3(0, 0.07, 0), Color("#d0607e") if side < 0 else Color("#e8b84a"),
 			POT_BLOOM, true)
+	PaintedBloom.end(root, flowers)
 
 
 ## A farm stand: a boarded counter on a dark kick board under a thick top plank, crates of produce tilted to the
@@ -1192,10 +1197,12 @@ static func _bunch(root: Node3D, c: Vector3, accent: Color, id: String) -> void:
 	for side: float in [-1.0, 1.0]:
 		ModelKit.ball(root, c + Vector3(0.082, 0.093, side * 0.022), 0.02, ModelKit.paint(accent.darkened(0.25)),
 			Vector3(0.5, 0.8, 1.2))
+	var flowers := PaintedBloom.begin()
 	for k in 3:   # painted full blooms (the plots' own: PaintedBloom) standing up out of the pot
 		var ang := TAU * k / 3.0 + rng.randf()
-		PaintedBloom.in_model(root, c + Vector3(cos(ang) * 0.03, 0.12, sin(ang) * 0.03),
+		PaintedBloom.add(flowers, c + Vector3(cos(ang) * 0.03, 0.12, sin(ang) * 0.03),
 			accent.lightened(rng.randf() * 0.15), BUNCH_BLOOM, true)
+	PaintedBloom.end(root, flowers)
 
 
 ## A birdhouse on its post: a stone footing, a braced landing board, a boarded house under an overhanging roof

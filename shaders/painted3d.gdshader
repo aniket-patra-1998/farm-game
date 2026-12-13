@@ -7,6 +7,10 @@ render_mode cull_disabled, shadows_disabled;
 
 uniform sampler2D picture : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec2 card = vec2(1.3, 1.0);   // the card's size, in tiles
+uniform bool feet_in_mesh = false;    // many cards in one mesh (PaintedBloom.add: a decoration's flowers): each card's
+                                      // corners sit at its flower's foot and are turned to the eye here, so a turned
+                                      // decoration still shows them; its size (of `card`) rides in UV2.x
+uniform vec2 foot_at = vec2(0.0);     // ..and where the card's middle is from the flower's foot (tiles, at size 1)
 uniform float cutoff = 0.5;
 uniform float depth = 0.6;        // how much of the picture's colour shows in full sun (crown3d's `depth`, 0.56)
 uniform float vivid = 0.94;       // its colours' strength, of the painted ones (1: as painted). Shown at 1.2 the
@@ -30,21 +34,33 @@ varying float gold;       // 0..1: how far this crop is mastered: a golden cast
 varying float its_own;    // a number of this plot's own (finish_own): two plots of a kind differ a little, as trees do
 
 void vertex() {
+	vec3 flower_foot = vec3(0.0);
+	if (feet_in_mesh) {   // the card's corner, as a lone card's quad has it
+		flower_foot = VERTEX;
+		VERTEX = vec3((UV.x - 0.5) * card.x, (0.5 - UV.y) * card.y, 0.0);
+	}
 	withered = max(INSTANCE_CUSTOM.r, dried);
 	gold = INSTANCE_CUSTOM.b;
-	its_own = finish_own(MODEL_MATRIX[3].xyz);
+	its_own = finish_own((MODEL_MATRIX * vec4(flower_foot, 1.0)).xyz);
 	float foot = -0.5 * card.y;
 	float up = (VERTEX.y - foot) / card.y;   // 0 at the card's foot .. 1 at its top
 	float size = mix(1.0, rich_size, INSTANCE_CUSTOM.g);
 	VERTEX.x *= size;
 	VERTEX.y = foot + (VERTEX.y - foot) * size * (1.0 - droop * withered);
-	vec3 root = MODEL_MATRIX[3].xyz;   // this plot's own place: every plot sways on its own beat
+	vec3 root = (MODEL_MATRIX * vec4(flower_foot, 1.0)).xyz;   // this plot's own place: each sways on its own beat
 	// A gust rolls across the field (its phase follows the ground, so neighbours lean one after another, as wind
 	// moves through wheat), with each plant's own flutter on it; calm air leaves a little of both.
 	float gust = 0.5 + 0.5 * sin(TIME * 0.8 - (root.x + root.z) * 0.45);
 	float flutter = sin(TIME * 1.9 + root.x * 1.3 + root.z * 0.9);
 	float lean = mix(flutter, gust, gust_share);
 	VERTEX.x += lean * up * up * sway * (0.3 + wind) * (1.0 - 0.6 * withered);
+	if (feet_in_mesh) {
+		// Turned to the eye through the model's own matrix (which sizes it twice by the model's scale: undone).
+		vec2 corner = (VERTEX.xy + foot_at) * UV2.x;
+		VERTEX = flower_foot + (vec4(corner, 0.0, 0.0) * MODELVIEW_MATRIX).xyz
+			/ max(dot(MODEL_MATRIX[0].xyz, MODEL_MATRIX[0].xyz), 0.0001);
+		NORMAL = normalize((vec4(0.0, 0.0, 1.0, 0.0) * MODELVIEW_MATRIX).xyz);
+	}
 }
 
 void fragment() {

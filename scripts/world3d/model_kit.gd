@@ -76,8 +76,9 @@ const GLOW_LIFT := 0.02      # a pool of light lies this far above the ground
 const FACET_SEGMENTS := 8     # a faceted ball: around
 const FACET_RINGS := 4        # and up
 const MIN_DETAIL := 0.35
-const SOFT_LEAST := 0.03       # while `soften` is on, a box this thick or more has its edges cut..
-const SOFT_MOST := 0.02        # ..by `soften` of its thinnest side, at most this
+const SOFT_SHOWN := 0.01       # while `soften` is on, a box has its edges cut `soften` of its thinnest side when that
+                               # cut is this wide or more (about a pixel at the farm's zoom: a smaller one is triangles
+const SOFT_MOST := 0.02        # for nothing), at most this
 const BALL_SEGMENTS := 8
 const BALL_RINGS := 5
 const SMOOTH_SEGMENTS := 12   # the balls that make up an animal's body and head: round, not faceted
@@ -111,12 +112,12 @@ static var _facet_mesh: ArrayMesh
 static var _facet_low: ArrayMesh   # the same ball with fewer facets, for crowds
 ## How much detail the parts built now get, 1 full .. MIN_DETAIL: orchards and gardens build dozens of the
 ## same model, so BuildingFill lowers it while it builds them (fewer sides, rings, clumps and petals).
-## While a decoration is built (DecorModel.build, LinkModels.node), its colours are held off white
+static var detail := 1.0
+## While a decoration is built (DecorModel.build, LinkModels.node: `styled`), its colours are held off white
 ## (DecorPaint.held: the sun lifts a light colour to white on screen) and its boxes have their edges cut `soften` of
 ## their thinnest side, so a decoration reads as made and painted, not pale and modelled (owner, 12 Dec).
 static var held := false
 static var soften := 0.0
-static var detail := 1.0
 ## Set while an animal is built: its balls are round (SMOOTH_*), not the coarse ones trees and rocks use.
 static var round_balls := false
 static var _materials := {}  # key -> Material
@@ -127,6 +128,18 @@ static var _meshes := {}     # key -> Mesh (shared unit shapes)
 static var _white := {}   # material id -> [white twin, colour]
 ## Whether `bake` gives big meshes simpler levels of detail (off for one-off close-ups such as item pictures).
 static var lods := true
+
+
+## What `build` makes (a Callable returning a Node3D) built with colours held or not and boxes softened by `cut`,
+## the switches put back as they were after (so a build inside another keeps the outer one's).
+static func styled(hold: bool, cut: float, build: Callable) -> Node3D:
+	var was := [held, soften]
+	held = hold
+	soften = cut
+	var made: Node3D = build.call()
+	held = was[0]
+	soften = was[1]
+	return made
 
 
 # ---------------------------------------------------------------- materials
@@ -607,9 +620,9 @@ static func box(parent: Node3D, lo: Vector3, hi: Vector3, mat: Material, shadow 
 	var size := (hi - lo).abs()
 	if size.x <= 0.0001 or size.y <= 0.0001 or size.z <= 0.0001:
 		return null
-	var thinnest := minf(size.x, minf(size.y, size.z))
-	if soften > 0.0 and thinnest >= SOFT_LEAST:
-		return soft_box(parent, lo, hi, mat, minf(thinnest * soften, SOFT_MOST), shadow)
+	var cut := minf(size.x, minf(size.y, size.z)) * soften
+	if cut >= SOFT_SHOWN:
+		return soft_box(parent, lo, hi, mat, minf(cut, SOFT_MOST), shadow)
 	var mi := MeshInstance3D.new()
 	var mesh := BoxMesh.new()
 	mesh.size = size

@@ -52,7 +52,7 @@ static func model_of(part: Dictionary) -> Node3D:
 	if part["kind"] == DECOR:
 		return Objects3D.decor_built(str(part["id"]))
 	var root := Node3D.new()
-	var col: Color = part["col"]
+	var col := paint_of(part["col"])
 	var style := str(part["style"])
 	var mat := ModelKit.paint(col)
 	fence_post(root, Vector3.ZERO, POST_HALF, POST_TALL, mat if style == "picket" else ModelKit.paint(
@@ -83,6 +83,12 @@ static func stand(root: Node3D, parts: Array) -> void:
 		all.add_child(model)
 
 
+## The colour a fence of `col` is painted, whoever builds it (a placed fence, a yard's, a gate): held off white as
+## every decoration is (DecorPaint.held), so the same fence is one colour everywhere.
+static func paint_of(col: Color) -> Color:
+	return DecorPaint.held(col)
+
+
 ## A fence post standing on `at`: `half` its half width, `h` tall, under a cap that sheds the rain.
 static func fence_post(root: Node3D, at: Vector3, half: float, h: float, body: Material, cap: Material) -> void:
 	ModelKit.box(root, at + Vector3(-half, 0, -half), at + Vector3(half, h, half), body)
@@ -93,6 +99,7 @@ static func fence_post(root: Node3D, at: Vector3, half: float, h: float, body: M
 ## close boards ("tall"), pickets on two rails ("picket"), or three rails.
 static func fence_arm(a: Node3D, len: float, half: float, style: String, col: Color,
 		rng: RandomNumberGenerator) -> void:
+	col = paint_of(col)
 	var tall := style == "tall"
 	var picket := style == "picket"
 	var mat := ModelKit.paint(col)
