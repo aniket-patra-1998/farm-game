@@ -34,6 +34,16 @@ KEY_LIKE = re.compile(r"[A-Z][A-Z0-9_]*")
 LONGEST = 100   # characters a text the player reads at a glance may have (button 2 words, card line 6: docs/UI.md)
 LONG_OK = ("_INFO", "_HELP")   # what is read on purpose, behind an ⓘ or in Settings
 DEVELOPER = {"PERF_READOUT"}   # the testing readout (debug builds only)
+# Words a player can't read: code shorthand and our own notes (owner, 13 Dec: "the wording should be clear";
+# a tester could not read "Grain x2 (accepted, 2 a time)" or "Treats (our own touch)"). Say it in plain words.
+CODE_WORDS = [
+    (re.compile(r"\w\(s\)"), "a plural in brackets, '(s)': write the one and the many as two lines"),
+    (re.compile(r"\bx%d\b|%s x%d"), "'x%d' for a count: say 'you have %d'"),
+    (re.compile(r"\bthis round\b|\bnext round\b", re.I), "'round': say 'collection' or 'harvest'"),
+    (re.compile(r"our own touch", re.I), "a note for us, not the player"),
+    (re.compile(r"\b\d+ a time\)|%d a time\)"), "'N a time': say 'needs N'"),
+    (re.compile(r"too dear", re.I), "'too dear': say 'not enough coins'"),
+]
 
 
 def csv_keys():
@@ -55,6 +65,10 @@ def csv_keys():
         if not KEY_LIKE.fullmatch(row[0]):
             errors.append("%s:%d: key %s should be UPPER_SNAKE_CASE" % (STRINGS_CSV, n, row[0]))
         keys[row[0]] = row[1]
+        if row[0] not in DEVELOPER:
+            for pattern, why in CODE_WORDS:
+                if pattern.search(row[1]):
+                    errors.append("%s:%d: %s reads like code: %s" % (STRINGS_CSV, n, row[0], why))
         if len(row[1]) > LONGEST and not row[0].endswith(LONG_OK) and row[0] not in DEVELOPER:
             errors.append("%s:%d: %s is %d characters (at most %d): one short line, the rest in %s_INFO behind an ⓘ" % (
                 STRINGS_CSV, n, row[0], len(row[1]), LONGEST, row[0]))

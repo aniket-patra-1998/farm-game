@@ -5,6 +5,14 @@ extends RefCounted
 ## it is given; shared helpers (buttons, messages) are on `hud`.
 
 
+## Each baby home's words: [with its father inside, without him, how to get him].
+const BABY_WORDS := {
+	"calf": ["BABIES_CALF_WITH", "BABIES_CALF_WITHOUT", "BABIES_CALF_ADOPT"],
+	"foal": ["BABIES_FOAL_WITH", "BABIES_FOAL_WITHOUT", "BABIES_FOAL_ADOPT"],
+	"lamb": ["BABIES_LAMB_WITH", "BABIES_LAMB_WITHOUT", "BABIES_LAMB_ADOPT"],
+	"piglet": ["BABIES_PIGLET_WITH", "BABIES_PIGLET_WITHOUT", "BABIES_PIGLET_ADOPT"],
+}
+
 var hud: FarmHud
 
 
@@ -16,7 +24,9 @@ func _init(owner: FarmHud) -> void:
 ## trees or blooms (the home's picture says what).
 static func move_in_words(o: Dictionary, n: int) -> String:
 	var holds := str(Game.item_data(str(o.get("id", ""))).get("holds_kind", ""))
-	return TranslationServer.translate("MOVE_IN_ANIMALS" if holds == "" else "MOVE_IN") % n
+	if holds != "":
+		return TranslationServer.translate("MOVE_IN") % n
+	return TranslationServer.translate("MOVE_IN_ANIMAL" if n == 1 else "MOVE_IN_ANIMALS") % n
 
 
 ## A building's state in a few words: a frame and how far along, broken, ready, or how long until it is.
@@ -128,27 +138,22 @@ func add_building_special_info(content: VBoxContainer, o: Dictionary) -> void:
 			else:
 				eggs.free()   # (no eggs: the row was never shown; one left out of the tree is never freed)
 		"calves":
-			var bull := tr("A_BULL_LIVES_HERE_HARVESTS_CAN") if Game.has_inside(o, "bull") else tr("NO_BULL_YET_A_LONELY_BULL")
-			content.add_child(
-				BookPanel.text(bull + tr("HARVESTS_SOMETIMES_LEAVE_A_BAG_OF"), UiTheme.HEADING, BookPanel.SOFT)
-			)
+			add_babies_info(content, o, "bull", "calf")
+			content.add_child(BookPanel.text(tr("HARVESTS_SOMETIMES_LEAVE_A_BAG_OF"), UiTheme.HEADING, BookPanel.SOFT))
 		"foals":
-			var st := tr("A_STALLION_LIVES_HERE_HARVESTS_CAN") if Game.has_inside(o, "stallion") \
-				else tr("NO_STALLION_YET_A_WANDERING_STALLION")
-			content.add_child(
-				BookPanel.text(
-					tr("HORSES_HERE_ARE_READY_EVERY_DAY") % [FarmGrid.format_duration(Game.cycle_of(o)),
-						FarmGrid.format_duration(int(Game.item_data("horse").get("cycle_seconds", 0)))]
-						+ st + tr("HARVESTS_CAN_ALSO_GIVE_FARMHANDS_AND"),
-					UiTheme.HEADING,
-					BookPanel.SOFT
-				)
-			)
+			content.add_child(BookPanel.text(tr("HORSES_HERE_ARE_READY_EVERY_DAY") % [
+				FarmGrid.format_duration(Game.cycle_of(o)),
+				FarmGrid.format_duration(int(Game.item_data("horse").get("cycle_seconds", 0)))], UiTheme.HEADING))
+			add_babies_info(content, o, "stallion", "foal")
+			content.add_child(BookPanel.text(tr("HARVESTS_CAN_ALSO_GIVE_FARMHANDS_AND"), UiTheme.HEADING, BookPanel.SOFT))
+		"lambs":
+			add_babies_info(content, o, "ram", "lamb")
 		"nursery":
 			add_nursery_info(content, o)
 		"beehive":
 			add_hive_info(content, o)
 		"truffles":
+			add_babies_info(content, o, "boar", "piglet")
 			add_pig_pen_info(content, o)
 		"garage":
 			add_garage_info(content)
@@ -163,6 +168,21 @@ func add_building_special_info(content: VBoxContainer, o: Dictionary) -> void:
 					BookPanel.SOFT
 				)
 			)
+
+
+## How babies come to home `o` (FarmVille's bull, stallion, ram and boar): with the father inside, each collection
+## can bring one (its odds, from Balance); without him, how to get one. Nothing to tap: said, since players look
+## for a button (owner's tester, 13 Dec: "I can't make babies in the cowshed").
+func add_babies_info(content: VBoxContainer, o: Dictionary, father: String, baby: String) -> void:
+	var words: Array = BABY_WORDS[baby]
+	if Game.has_inside(o, father):
+		var odds := maxi(1, roundi(1.0 / maxf(Balance.f("specials.%s_chance" % baby), 0.01)))
+		content.add_child(BookPanel.text(tr(str(words[0])) % odds, UiTheme.HEADING))
+		content.add_child(BookPanel.text(tr("BABIES_GO_TO_BARN"), UiTheme.HEADING, BookPanel.SOFT))
+	else:
+		content.add_child(BookPanel.text(tr(str(words[1])), UiTheme.HEADING))
+		content.add_child(BookPanel.text(tr(str(words[2])) % Game.strays.feeds_needed(), UiTheme.HEADING,
+			BookPanel.SOFT))
 
 
 ## The Garden Shed: Perfect Bunches found while harvesting flowers, ready to place for 14 days.
@@ -198,7 +218,8 @@ func add_garage_info(content: VBoxContainer) -> void:
 	var owned := Game.vehicles.usable_vehicles()
 	var outside := Game.vehicles.loose_vehicles()
 	if outside > 0:
-		content.add_child(BookPanel.text(tr("X_VEHICLES_OUTSIDE") % outside, UiTheme.HEADING, BookPanel.SOFT))
+		var parked := tr("ONE_VEHICLE_OUTSIDE") if outside == 1 else tr("X_VEHICLES_OUTSIDE") % outside
+		content.add_child(BookPanel.text(parked, UiTheme.HEADING, BookPanel.SOFT))
 	if owned.is_empty():
 		content.add_child(
 			BookPanel.text(tr("NO_VEHICLES_YET_BUY_A_TRACTOR"), UiTheme.HEADING, BookPanel.SOFT)

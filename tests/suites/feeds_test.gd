@@ -271,3 +271,48 @@ func test_763_the_feed_card_feeds_in_one_tap_for_more_coins() -> void:
 	g.feeds.stock = was[1]
 	g.feeds.active = was[2]
 	g.player.queue = was[3]
+
+
+## Fed already, with nothing better to give: one line says the next treat goes in after collecting, and no list
+## of greyed buttons opens; a button that can't be pressed says why on the card, as a phone shows no tooltip
+## (owner's tester, 13 Dec: "what do these say?").
+func test_813_a_fed_animal_says_when_and_a_greyed_treat_says_why() -> void:
+	var g := Game
+	var was := [g.objects.duplicate(true), g.feeds.stock.duplicate(), g.feeds.active]
+	g.feeds.active = true
+	var spot := g.free_spot_for("chicken")
+	_check(g.buy_and_place("chicken", spot.x, spot.y), "a hen bought")
+	var o := g.object_at(g.index_of(spot.x, spot.y))
+	for k in 4:
+		g.feeds.add("grain", true)
+	_check(not g.feeds.feed(int(o["uid"]), "grain", true).is_empty(), "fed Rich Grain")
+	for k in 4:
+		g.feeds.add("grain")
+	var hud := FarmHud.new()
+	add_child(hud)
+	await get_tree().process_frame
+	var page := VBoxContainer.new()
+	hud.add_child(page)
+	hud.feed.add_feed_card(page, o)
+	var words := "\n".join(page.find_children("*", "Label", true, false).map(
+		func(l: Label) -> String: return l.text))
+	_check(words.contains(UiTheme.tidy(tr("FEED_NEXT_AFTER_COLLECT"))), "it says the next treat comes after collecting")
+	var greyed := page.find_children("*", "Button", true, false).filter(
+		func(b: Button) -> bool: return b.disabled and b.is_visible_in_tree())
+	_eq(greyed.size(), 0, "no greyed treat buttons shown")
+	page.free()
+	# the same hen, hungry again and ready to collect first: the treat button is greyed and the card says why
+	o.erase(FeedSystem.FED)
+	o["t"] = g.now() - 30 * 86400
+	_eq(g.feeds.problem(o, "grain"), "COLLECT_IT_FIRST", "a ready hen is collected before her treat")
+	page = VBoxContainer.new()
+	hud.add_child(page)
+	hud.feed.add_feed_card(page, o)
+	words = "\n".join(page.find_children("*", "Label", true, false).map(
+		func(l: Label) -> String: return l.text))
+	_check(words.contains(UiTheme.tidy(tr("COLLECT_IT_FIRST"))), "a greyed treat says why on the card")
+	page.free()
+	hud.queue_free()
+	g.set_objects(was[0])
+	g.feeds.stock = was[1]
+	g.feeds.active = was[2]

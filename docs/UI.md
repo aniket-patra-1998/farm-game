@@ -95,3 +95,7 @@ tiers, the Market under the sky, coin and gem 3). It grew from the paper look of
 - No hard-coded colours or sizes in layout code: everything from `ui_theme.json`.
 - The tutorial banner, placing bar and toasts keep working at every step; a test per phase.
 - Existing tests (and tap targets used by tests) keep passing; new behaviour gets its own test.
+- Words a player reads (owner, 13 Dec: "clean and compact and logical without a lot of cognitive overload"):
+  one fact a line; the number first; nothing a tab or button already says; about eight words at most. Plain
+  words, never ours ("round", "accepted", "x2", "(s)": `tools/strings_lint.py` fails on them); one and many
+  as two lines. A button that can't be pressed says why under it (a phone shows no tooltip).
