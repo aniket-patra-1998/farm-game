@@ -114,6 +114,7 @@ static func card_material(picture: String, dried := false, in_mesh := false) -> 
 		mat.set_shader_parameter("picture", ImageTexture.create_from_image(image) if image != null else null)
 		mat.set_shader_parameter("card", _card_size())
 		mat.set_shader_parameter("dried", 1.0 if dried else 0.0)
+		mat.set_shader_parameter("snow_dust", 1.0)   # (flowers take winter's dusting; a field's crops do not)
 		if in_mesh:
 			mat.set_shader_parameter("feet_in_mesh", true)
 			mat.set_shader_parameter("foot_at", _foot_offset())

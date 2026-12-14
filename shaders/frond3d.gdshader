@@ -61,7 +61,7 @@ void fragment() {
 	// Its tones are painted (TreeModel._frond_tone), so the sun lights every leaf nearly alike, as a leafy crown.
 	NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, flat_light));
 	float snow_amt = snow_lying((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, up, 1.0);
-	ALBEDO = mix(ALBEDO * (1.0 - 0.22 * wetness), snow_colour(snow_amt, up), snow_amt);
+	ALBEDO = mix(ALBEDO * (1.0 - 0.22 * wetness), snow_colour_at(snow_amt, up, (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz), snow_amt);
 	ROUGHNESS = mix(ROUGHNESS * (1.0 - 0.45 * wetness), 0.9, snow_amt);
 	AO = FINISH_AMBIENT;
 	EMISSION += ALBEDO * finish_night(INV_VIEW_MATRIX, VERTEX, NORMAL);   // (the night's lights near it)

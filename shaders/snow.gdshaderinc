@@ -2,6 +2,9 @@
 // laid out by the farm's own position, the ground's patches (ground3d: fbm(p * 0.5 + 23.0)), so a patch on the
 // grass carries on over the roof, the tree and the fence beside it, and no two trees of an orchard look alike.
 // Tops hold more than the open ground (SNOW_TOP_HOLD), yet never all: the cover itself is capped (SurfaceWeather).
+// Powder (owner, 14 Dec: "powder like, grainy like sand accumulating", the sheet's B): a top is dusted all over
+// with the finest grains, white more of them as more falls, and full where a patch lies; each grain is lit or in
+// shade and the odd one glints (`snow_colour_at`). The heaps along the edges are SnowDrifts'.
 // On a quality level without `snow_patches` the tops are simply white (no noise per pixel).
 // Including it declares the globals `snow_cover` and `snow_patches`.
 
@@ -11,6 +14,10 @@ global uniform float snow_patches;  // 0: no patches (Quality `snow_patches`: th
 const float SNOW_TOP_HOLD = 1.5;    // roofs, crowns and rails hold this much more than the open ground
 const vec3 SNOW_LIT = vec3(0.95, 0.97, 1.0);
 const vec3 SNOW_SHADE = vec3(0.80, 0.86, 0.95);   // the cool blue of snow on a slope and at a patch's edge
+const float POWDER_DUST = 1.6;   // how fast the powder's dust whitens a top's grains as the cover grows
+const float POWDER_SHOW = 0.9;   // how white a dusted grain is (a little of what is under it shows)
+const float GLINT_FROM = 0.975;  // grains brighter than this glint..
+const vec3 GLINT = vec3(0.18);   // ..this much
 
 float snow_hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -30,6 +37,11 @@ float snow_patch(vec2 p) {
 	return 0.5 * snow_noise(p) + 0.25 * snow_noise(p * 2.03) + 0.1875;
 }
 
+// Powder's grains: two sizes of grain, about ten and twenty-three to a tile (0..1).
+float snow_grain(vec2 p) {
+	return 0.65 * snow_noise(p * 10.0) + 0.35 * snow_noise(p * 23.0 + 11.0);
+}
+
 // How much snow lies on a surface (0..1): `up` how far it faces up (1: straight up), `at` where it is (world),
 // `hold` how much it keeps of the tops' share (1: a roof or a crown; less: a crop's leaves).
 float snow_lying(vec3 at, float up, float hold) {
@@ -39,8 +51,12 @@ float snow_lying(vec3 at, float up, float hold) {
 	// The steeper, the fewer patches hold, each still crisp (never a faded wash): a roof's pitch keeps some, a
 	// steep spire little, a wall none.
 	float c = snow_cover * mix(1.0, SNOW_TOP_HOLD, hold) * 1.25 * smoothstep(0.15, 0.6, up);
-	float spot = snow_patches > 0.0 ? snow_patch(at.xz) : 0.75;
-	return smoothstep(0.0, 0.15, c - (1.0 - spot) * 0.6);   // bare between the patches, even on a top
+	if (snow_patches <= 0.0) {
+		return smoothstep(0.0, 0.15, c - 0.15);   // (no noise per pixel: tops simply white)
+	}
+	float thick = smoothstep(0.0, 0.15, c - (1.0 - snow_patch(at.xz)) * 0.6);   // full where a patch lies
+	float dust = step(1.0 - c * POWDER_DUST, snow_noise(at.xz * 23.0 + 11.0) * 0.6 + snow_noise(at.xz * 51.0) * 0.4);
+	return max(dust * POWDER_SHOW, thick);
 }
 
 // How much of the tops' share a surface `above` the ground (in tiles) holds: a floor, a yard or a step
@@ -52,4 +68,15 @@ float snow_hold(float above) {
 // The snow's colour: lit where it lies thick and flat, cool blue where it thins or the surface turns away.
 vec3 snow_colour(float amount, float up) {
 	return mix(SNOW_SHADE, SNOW_LIT, smoothstep(0.3, 0.9, amount) * smoothstep(0.6, 0.95, up));
+}
+
+// Snow's colour at world point `at`: each grain of the powder lit or in shade, and the odd one glinting (as
+// `snow_colour` where the quality level works out no noise per pixel).
+vec3 snow_colour_at(float amount, float up, vec3 at) {
+	if (snow_patches <= 0.0) {
+		return snow_colour(amount, up);
+	}
+	float g = snow_grain(at.xz * 1.3 + 5.0);
+	vec3 c = mix(SNOW_SHADE, SNOW_LIT, clamp(g * 1.4 - 0.15, 0.0, 1.0) * smoothstep(0.3, 0.9, up));
+	return c + GLINT * step(GLINT_FROM, snow_noise(at.xz * 47.0));
 }

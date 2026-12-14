@@ -1389,7 +1389,7 @@ func test_743_winter_snow_builds_up_lies_all_winter_and_thaws() -> void:
 	Season.active = false
 	SurfaceWeather.forget_pack()
 	var low := FileAccess.get_file_as_string("res://shaders/snow.gdshaderinc")
-	_check(low.contains("snow_patches > 0.0"), "the patches are a quality level's: worked out per pixel")
+	_check(low.contains("snow_patches <= 0.0"), "the patches are a quality level's: worked out per pixel")
 	_check(not bool(Quality.value("snow_patches", "low")) and bool(Quality.value("snow_patches", "mid")),
 		"low goes without them, mid has them")
 

@@ -51,8 +51,11 @@ void fragment() {
 	float fine;
 	vec3 col = ground_static(world_pos.xz, fine);
 	col *= 1.0 - 0.25 * wetness;
-	float snowy = smoothstep(0.0, 0.2, snow_cover * YARD_SNOW - (1.0 - fbm(world_pos.xz * 0.5 + 23.0)) * 0.4);
-	col = mix(col, vec3(0.92, 0.94, 1.0), snowy);
+	// Powder (owner, 14 Dec), as the lawn's: dust over the finest grains, thick where a patch lies.
+	vec2 q = world_pos.xz;
+	float thick = smoothstep(0.0, 0.2, snow_cover * YARD_SNOW - (1.0 - fbm(q * 0.5 + 23.0)) * 0.4);
+	float snowy = max(step(1.0 - snow_cover * 2.0, 0.6 * fbm(q * 23.0 + 11.0) + 0.4 * fbm(q * 51.0 + 2.0)) * 0.9, thick);
+	col = mix(col, mix(vec3(0.78, 0.84, 0.94), vec3(0.98, 0.99, 1.0), fbm(q * 13.0 + 5.0)), snowy);
 	ALBEDO = col;
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.12;
