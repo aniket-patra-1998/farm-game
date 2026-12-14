@@ -95,7 +95,10 @@ func test_71_defaults_stack_and_classes_add_rules() -> void:
 	d.setup(entry)
 	_eq(d.kind, "decor", "its kind comes from its class")
 	_eq(d.footprint(), Vector2i(1, 1), "1x1 by default")
+	var was_xp := Game.xp
+	Game.xp = 0   # (a young farm: decorations give XP only below economy.decor_xp_until_level, whatever farm is saved)
 	_eq(d.buy_xp(), 3, "a decoration gives 1 XP per 100 coins, as everything does")
+	Game.xp = was_xp
 	_eq(d.sell_value(), 15, "sells for 5% (from Placeable)")
 	# Family defaults sit between the file's and the entry's.
 	var stacked := c._build(
