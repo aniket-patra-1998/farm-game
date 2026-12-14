@@ -331,7 +331,7 @@ func test_328_seed_tree_and_animal_cards_wear_their_mastery_stars() -> void:
 	var raised := roundi(price * (1.0 + 3 * Balance.f("economy.mastery_price_bonus"))
 		* (Balance.f("seasons.off_price_mult") if Game.off_season(crop) else 1.0))
 	_eq(pays, raised, "a mastered crop sells for its price raised by its stars")
-	_check(str(hud.seeds.seed_face(crop)["line"]).contains("%d coins" % pays), "and its seed card says so")
+	_check(str(hud.seeds.seed_face(crop)["line"]).contains("earns %d" % pays), "and its seed card says so")
 	list.press(crop)
 	_eq(main.get("grid").get("selected_crop"), crop, "tapping a card picks its seed")
 	content.free()
@@ -2356,4 +2356,26 @@ func test_817_a_big_card_is_over_everything_while_up() -> void:
 	_eq(m.get_index(), home, "closed: back where it was")
 	_check(HudLogin._amount_of({"gems": 1}).contains(UiTheme.tidy(tr("LOGIN_GEM"))), "one gem said as one")
 	_check(HudLogin._amount_of({"gems": 3}).contains(UiTheme.tidy(tr("LOGIN_GEMS"))), "three as gems")
+	hud.queue_free()
+
+
+## Every crop's Market card says how long it grows and what it earns ("4h · earns 35"): the big cards had
+## dropped the line once (a tester, 8 Dec; again 14 Dec), so every seed the Market shows is looked at.
+func test_819_every_seed_card_says_its_time() -> void:
+	var hud := FarmHud.new()
+	add_child(hud)
+	await get_tree().process_frame
+	var stall: Control = hud.stall()
+	stall.call(&"open", "seeds")
+	await get_tree().process_frame
+	var seen := 0
+	for id: String in Game.crops:
+		var card: Control = stall.call(&"_tall_card", id, Vector2(200, 300))
+		var words := "\n".join(card.find_children("*", "Label", true, false).map(
+			func(l: Label) -> String: return l.text))
+		var grow := FarmGrid.format_duration(int(Game.crops[id].get("grow_seconds", 0)))
+		_check(words.contains(UiTheme.tidy(grow)), "%s's card says its time (%s)" % [id, grow])
+		card.free()
+		seen += 1
+	_check(seen > 10, "every crop looked at")
 	hud.queue_free()

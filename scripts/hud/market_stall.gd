@@ -514,6 +514,8 @@ func _face(id: String) -> Dictionary:
 	return hud.seeds.seed_face(id) if Game.crops.has(id) else hud.market.card_face(id)
 
 
+## A card: its name, its picture, its line (a crop's time and earnings, "4h · earns 35": a tester, 8 Dec, and
+## again 14 Dec, when the big cards had dropped it), its price.
 func _tall_card(id: String, at: Vector2) -> Control:
 	var special := id == LAND or id == BOX
 	var face := _face(id)
@@ -525,6 +527,9 @@ func _tall_card(id: String, at: Vector2) -> Control:
 	col.add_child(_words(name, NAME_PX, BookPanel.INK))
 	var picture := LAND_PICTURE if id == LAND else ("ui:gift" if id == BOX else id)
 	col.add_child(_stage(picture, minf(at.x * 0.86, at.y * 0.5), locked))
+	var line := str(face.get("line", ""))   # (a crop's time and earnings, what a thing needs first)
+	if not special and line != "":
+		col.add_child(_words(UiTheme.tidy(line), BookPanel.font_px(UiTheme.CAPTION), BookPanel.SOFT))
 	var badge: Array = face.get("badge", [])
 	if not special and not badge.is_empty():
 		col.add_child(_price(badge, locked))
