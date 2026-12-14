@@ -64,8 +64,6 @@
       "variants": [
         {
           "id": "seeder",
-          "h": 2,
-          "_h": "its planter is wider than a tile: it stands on two by two (the scale bible, 15 Dec)",
           "name": "Seeder",
           "unlock_level": 14,
           "cost": 48000,

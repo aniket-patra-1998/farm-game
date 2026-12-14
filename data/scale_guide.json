@@ -69,17 +69,17 @@
  },
  "farmer": 0.7,
  "bible": {
-  "_doc": "The scale bible (owner, 15 Dec: claude/farm-composition-design): how tall things stand, in farmer heights (`farmer`, tiles), toy-like as FarmVille's. A door is as tall as a vehicle (owner: \"vehicles the same height as the door\"); a vehicle stands on two tiles (the seeder, wider, on two by two). The scale test holds every model to it.",
+  "_doc": "The scale bible (owner, 15 Dec: claude/farm-composition-design): how tall things stand, in farmer heights (`farmer`, tiles), toy-like as FarmVille's. The tallest vehicle stands as tall as a door (owner: \"vehicles the same height as the door\"), the others their own sizes under it; a vehicle stands on two tiles. The scale test holds every model to it.",
   "door": 1.6,
   "vehicle": 1.6,
   "lamp_post": 1.8,
   "tolerance": 0.06
  },
  "vehicles": {
-  "_doc": "Each vehicle's size against its sheet (VehicleModel), set so it stands the bible's `vehicle` height: tractor 1.40 -> 1.12 tiles, combine 1.57, harvester 1.54, seeder 1.08 before (test 825).",
-  "tractor": 0.8,
-  "harvester": 0.691,
-  "seeder": 0.96,
+  "_doc": "Each vehicle's size against its sheet (VehicleModel): all at 0.713 of before, so the tallest, the combine, stands the bible's `vehicle` height and each keeps its size against the others (a combine clearly bigger than a tractor, test 155): tractor 1.00 tiles, harvester 1.10, combine 1.12, seeder 0.77 (test 825).",
+  "tractor": 0.713,
+  "harvester": 0.677,
+  "seeder": 0.677,
   "combine": 0.556
  }
 }

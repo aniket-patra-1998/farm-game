@@ -1,7 +1,8 @@
 extends TestSuite
 ## Plowing, planting, growing, harvesting, withering, and levelling up.
 
-const FREE_TILES := 85   # of a new farm's 144: what its buildings, plots, animals and scenery must leave to plow
+const FREE_TILES := 84   # of a new farm's 144: what its buildings, plots, animals and scenery must leave to plow
+                         # (84 since its tractor stands on two tiles: the scale bible, 15 Dec)
 
 
 func test_01_new_farm_starts_like_the_classic_opening() -> void:
