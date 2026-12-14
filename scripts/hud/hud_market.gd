@@ -618,14 +618,24 @@ func land_card() -> Control:
 	else:
 		var with_coins := hud.panel_button(tr("EXPAND_COINS") % UiTheme.number(int(step["coins"])))
 		with_coins.disabled = Game.coins < int(step["coins"])
-		with_coins.pressed.connect(func() -> void: Game.land.expand(false))
+		with_coins.pressed.connect(func() -> void: _expanded(Game.land.expand(false)))
 		row.add_child(with_coins)
 		var with_gems := UiKit.priced(hud.panel_button(""), tr("EXPAND_NOW_GEMS"), int(step["gems"]))
 		with_gems.disabled = Game.gems < int(step["gems"])
-		GemAsk.on_press(with_gems, func() -> void: Game.land.expand(true))
+		GemAsk.on_press(with_gems, func() -> void: _expanded(Game.land.expand(true)))
 		row.add_child(with_gems)
 	inner.add_child(row)
 	return BookPanel.card_frame(inner)
+
+
+## After an expansion asked for from the Market: when the farm grew, the Market goes, so the bigger farm and its
+## card show at once (a tester, 14 Dec: the farm grew behind the Market and she saw nothing, and a second tap
+## asked for the next step); when it did not, its message says why (over the Market: FarmHud.stall).
+func _expanded(grew: bool) -> void:
+	if grew:
+		var stall := hud.stall()
+		stall.call(&"_close_detail")
+		stall.call(&"close")
 
 
 ## All about an item (the strip at the top of its shelf): what it holds or gives, and what it needs, with where
