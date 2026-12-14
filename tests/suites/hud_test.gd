@@ -2455,3 +2455,48 @@ func test_819_every_seed_card_says_its_time() -> void:
 	Season.active = active_was
 	Game.xp = xp_was
 	main.queue_free()
+
+
+## Every Market detail is drawn by the one layout, the land's and the Mystery Box's too (the owner, 14 Dec: the
+## land's was words in a box, no picture, its reason on its greyed button): a picture, a title, its facts, and a
+## greyed button's reason in words under the rest. The land says what it adds, the number first.
+func test_824_every_market_detail_is_the_one_layout() -> void:
+	var g := Game
+	var was := [g.farm_size, g.xp]
+	g.xp = 0
+	g.farm_size = int(g.land.expansion_steps[0]["size"]) - 2
+	var main := MAIN_SCENE.instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	var hud: FarmHud = main.get("hud")
+	var stall: Control = hud.stall()
+	stall.call(&"open")
+	for id: String in [MarketStall.LAND, MarketStall.BOX, "cow", "strawberries"]:
+		stall.call(&"show_detail", id)
+		await get_tree().process_frame
+		var detail: Control = stall.get(&"_detail")
+		var words := "\n".join(detail.find_children("*", "Label", true, false).map(func(l: Label) -> String:
+			return l.text))
+		var pictures := detail.find_children("*", "TextureRect", true, false).size() \
+			+ detail.find_children("*", "UiIcon", true, false).size()
+		_check(pictures > 0, "%s: its detail has its picture" % id)
+		_check(detail.find_children("*", "HFlowContainer", true, false).size() > 0, "%s: drawn by the one layout" % id)
+		if id == MarketStall.LAND:
+			var step := g.land.next_expansion()
+			var n := int(step["size"])
+			_check(words.contains(UiTheme.tidy(tr("LAND_PLOTS") % (n * n - g.farm_size * g.farm_size))),
+				"the land says what it adds, the number first")
+			var level_need: Array = g.land.step_requires(step).keys()
+			var unmet := Requirements.needs(g, g.land.step_requires(step)).filter(func(n: Dictionary) -> bool:
+				return not n["ok"])
+			_check(not unmet.is_empty() and words.contains(tr("CHECK_TODO") % unmet[0]["text"]),
+				"a farm too young to grow says why in words, once (%s)" % [level_need])
+			var expand: Array = detail.find_children("*", "Button", true, false).filter(func(b: Button) -> bool:
+				return b.text == UiTheme.tidy(tr("EXPAND_COINS") % UiTheme.number(int(step["coins"]))))
+			_check(not expand.is_empty() and (expand[0] as Button).disabled, "and its Expand is greyed")
+		stall.call(&"_close_detail")
+		await get_tree().process_frame
+	main.queue_free()
+	g.farm_size = was[0]
+	g.xp = was[1]
+	g.farm_expanded.emit(g.farm_size)

@@ -27,7 +27,7 @@ const SEEDS := "seed"       # not-ui (the seeds' page)
 const GEMS := "gems"        # not-ui (the gem packs' page)
 const LAND := "@land"       # not-ui (the land card among the buildings)
 const PAGE_KEY := "@page:"   # not-ui (a front tile's key among the cards, for the guide's arrow)
-const LAND_PICTURE := "white_picket_fence"   # more land, pictured by its fence
+const LAND_PICTURE := "ui:land"   # more land: the expansion's own icon (as on the farm's expand tag)
 const BOX := "@box"         # not-ui (the Mystery Box among the decorations)
 ## The front page's tiles: [page, title key, picture (an item id, or "ui:<icon>")].
 const PAGES := [[SEEDS, "SEED_LIST", "strawberries"], ["tree", "TREES", "apple_tree"], ["animal", "ANIMALS", "cow"],
@@ -636,33 +636,69 @@ func show_detail(id: String) -> void:
 	var card := PanelContainer.new()
 	UiKit.paper(card, 22)
 	middle.add_child(card)
-	if id == LAND or id == BOX:
-		var inner := VBoxContainer.new()
-		inner.custom_minimum_size.x = size.x * 0.5
-		inner.add_child(hud.market.land_card() if id == LAND else hud.market.mystery_box_card())
-		card.add_child(inner)
-		UiFx.open(_detail, card, null, true)
-		return
+	var d: Dictionary
+	if id == LAND:
+		d = hud.market.land_detail()
+	elif id == BOX:
+		d = hud.market.box_detail()
+	else:
+		d = _item_detail(id)
+	_detail_layout(card, d)
+	UiFx.open(_detail, card, null, true)
+
+
+## A Market item's detail, as the one layout draws it (`_detail_layout`).
+func _item_detail(id: String) -> Dictionary:
+	var it := _data(id)
+	var face := _face(id)
+	var about: String = hud.market.detail_of(id, it) if not Game.crops.has(id) else str(face.get("long", ""))
+	var extra: Array[Control] = []
+	if MasteryStars.values(id).size() > 0:
+		extra.append(MasteryStars.of(id))
+	var buy := UiKit.primary(hud.panel_button(_buy_words(id, face)))
+	buy.name = "MarketBuy"   # not-ui (a node's name)
+	buy.disabled = not bool(face.get("buyable", false))
+	GemAsk.on_press(buy, func() -> void: _buy(id),   # (a building priced in gems asks first: docs/QOL.md)
+		func() -> int: return int(Game.buildings.price_of(id).get("gems", 0)) if not Game.crops.has(id) else 0)
+	var buttons: Array[Control] = [buy]
+	var price := int(Game.buildings.price_of(id).get("coins", 0)) if not Game.crops.has(id) else 0
+	var offer := Game.offers.coins_offer(price - Game.coins) if price > Game.coins and not bool(face.get("locked",
+		false)) else 0
+	if offer > 0:   # (short of coins: an ad for what is missing, as the shelf offered)
+		var watch := UiKit.ad_mark(hud.panel_button(tr("AD_FOR_COINS") % UiTheme.number(offer)))
+		watch.name = "WatchForCoins"   # not-ui (a node's name)
+		watch.pressed.connect(func() -> void:
+			Game.offers.watch_coins(offer)
+			_close_detail())
+		buttons.append(watch)
+	return {"picture": id, "locked": bool(face.get("locked", false)), "title": str(it.get("name", id)),
+		"about": [about] if about != "" else [], "extra": extra, "needs": Requirements.list(Game, id),
+		"why": str(face.get("why", "")), "buttons": buttons}
+
+
+## The one layout of every Market detail (an item, the land, the Mystery Box: the land's had a body of its own,
+## words in a box with no picture, and broke the interface's rules, the owner, 14 Dec): its picture on the left;
+## its title, its facts (one a line), anything extra, its needs ticked with Go where to get each, why it can't be
+## had now, and its buttons on the right. `d`: {picture, locked, title, about: [String], extra: [Control],
+## needs: [{text, ok, what}], why, buttons: [Control]}.
+func _detail_layout(card: PanelContainer, d: Dictionary) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", int(UiTheme.size("section_gap")))
 	card.add_child(row)
-	row.add_child(_stage(id, minf(size.y * 0.42, 230.0), bool(_face(id).get("locked", false))))
+	row.add_child(_stage(str(d["picture"]), minf(size.y * 0.42, 230.0), bool(d.get("locked", false))))
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
 	col.custom_minimum_size.x = minf(size.x * 0.36, 420.0)
 	row.add_child(col)
-	var it := _data(id)
-	var face := _face(id)
-	col.add_child(_words(str(it.get("name", id)), UiTheme.TITLE, BookPanel.INK, false))
+	col.add_child(_words(str(d["title"]), UiTheme.TITLE, BookPanel.INK, false))
 	var words := _words_box(col)   # (what it is, its needs, why not: scrolls when taller than the screen allows)
-	var about: String = hud.market.detail_of(id, it) if not Game.crops.has(id) else str(face.get("long", ""))
-	if about != "":
-		var a := BookPanel.text(UiTheme.tidy(about), UiTheme.HEADING, BookPanel.SOFT)
+	for line: String in d.get("about", []):
+		var a := BookPanel.text(UiTheme.tidy(line), UiTheme.HEADING, BookPanel.SOFT)
 		a.custom_minimum_size.x = col.custom_minimum_size.x
 		words.add_child(a)
-	if MasteryStars.values(id).size() > 0:
-		words.add_child(MasteryStars.of(id))
-	for n: Dictionary in Requirements.list(Game, id):   # (each need not met, with Go: where to get it)
+	for c: Control in d.get("extra", []):
+		words.add_child(c)
+	for n: Dictionary in d.get("needs", []):   # (each need, ticked when met, with Go: where to get it)
 		var line := HBoxContainer.new()
 		line.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
 		var done: bool = n["ok"]
@@ -676,31 +712,17 @@ func show_detail(id: String) -> void:
 			go.pressed.connect(func() -> void: hud.get_thing(what))
 			line.add_child(go)
 		words.add_child(line)
-	var why := str(face.get("why", ""))
-	if why != "":
+	var why := str(d.get("why", ""))
+	if why != "":   # (why it can't be had now, under the rest and over its greyed button: docs/UI.md)
 		var w := BookPanel.text(UiTheme.tidy(why), UiTheme.HEADING, UiTheme.color("price_short"))
 		w.custom_minimum_size.x = col.custom_minimum_size.x
 		words.add_child(w)
-	var buttons := HBoxContainer.new()
-	buttons.add_theme_constant_override("separation", int(UiTheme.size("row_gap")))
-	var buy := UiKit.primary(hud.panel_button(_buy_words(id, face)))
-	buy.name = "MarketBuy"   # not-ui (a node's name)
-	buy.disabled = not bool(face.get("buyable", false))
-	GemAsk.on_press(buy, func() -> void: _buy(id),   # (a building priced in gems asks first: docs/QOL.md)
-		func() -> int: return int(Game.buildings.price_of(id).get("gems", 0)) if not Game.crops.has(id) else 0)
-	buttons.add_child(buy)
-	var price := int(Game.buildings.price_of(id).get("coins", 0)) if not Game.crops.has(id) else 0
-	var offer := Game.offers.coins_offer(price - Game.coins) if price > Game.coins and not bool(face.get("locked",
-		false)) else 0
-	if offer > 0:   # (short of coins: an ad for what is missing, as the shelf offered)
-		var watch := UiKit.ad_mark(hud.panel_button(tr("AD_FOR_COINS") % UiTheme.number(offer)))
-		watch.name = "WatchForCoins"   # not-ui (a node's name)
-		watch.pressed.connect(func() -> void:
-			Game.offers.watch_coins(offer)
-			_close_detail())
-		buttons.add_child(watch)
+	var buttons := HFlowContainer.new()   # (two that don't fit side by side go one under the other)
+	buttons.add_theme_constant_override("h_separation", int(UiTheme.size("row_gap")))
+	buttons.add_theme_constant_override("v_separation", int(UiTheme.size("row_gap")))
+	for b: Control in d.get("buttons", []):
+		buttons.add_child(b)
 	col.add_child(buttons)
-	UiFx.open(_detail, card, null, true)
 
 
 ## The detail card's words, in a scroll as tall as they are up to what the screen leaves (the title and the Buy

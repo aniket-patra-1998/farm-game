@@ -49,27 +49,6 @@ func _init(owner: FarmHud) -> void:
 			(_shelves[kind] as Array[String]).append(id)
 
 
-## The Market's shelves, FarmVille's way: Seeds, then one shelf per kind of item as a grid of cards. The Mystery
-## Box opens the Decorations shelf and more land closes the Buildings shelf (no Specials tab of its own). Each
-## shelf is a tab of the book.
-## Five picture tabs (owner's pick A, 29 Nov, Hay Day's way; there were nine): Farming (seeds, trees and flowers
-## behind chips), Animals, Buildings (vehicles and land among them), Decor (its decorations and, behind a chip, the
-## limited things) and Gems. [name, builder, picture] each (BookPanel.open_tabs).
-func tabs() -> Array:
-	_limited_kind = ""   # (the Market opens with the Limited shelf at its front)
-	return [[tr("MARKET_FARMING"), func(content: VBoxContainer) -> void: _build_chipped(content, FARMING),
-			"seeds"],   # not-ui (an icon)
-		[tr("ANIMALS"), func(content: VBoxContainer) -> void:
-			save_strip(content)
-			build_shelf(content, "animal"), "item:cow"],   # not-ui
-		[tr("BUILDINGS"), func(content: VBoxContainer) -> void:
-			save_strip(content)
-			build_shelf(content, "building"), "barn"],   # not-ui
-		[tr("MARKET_DECOR"), func(content: VBoxContainer) -> void: _build_chipped(content, DECOR),
-			"ribbon"],   # not-ui (an icon)
-		[tr("GEM_SHOP"), build_gems, "gem"]]   # (last: the gem meter's + opens it, docs/PURCHASES.md)   # not-ui
-
-
 ## What to save for (owner's pick 3A, 29 Nov: coins piled up with nothing asked of them): the cheapest building or
 ## land step unlocked at this level that the player can't afford yet. {id, name, coins, picture} or {}.
 func save_target() -> Dictionary:
@@ -125,34 +104,6 @@ func save_strip(content: VBoxContainer) -> void:
 	content.add_child(BookPanel.card_frame(row))
 
 
-## A tab of several shelves (`chips`: [[kind, name key]]): a row of chips over the one shown (`_chip[tab]`), a tap
-## on a chip showing that shelf in place.
-func _build_chipped(content: VBoxContainer, chips: Array) -> void:
-	var shown := chips.filter(func(c: Array) -> bool:
-		return str(c[0]) != LIMITED or not shelf_items(LIMITED).is_empty())   # (no limited things: no such chip)
-	var tab := str(chips[0][0])
-	var now := str(_chip.get(tab, chips[0][0] if tab != "seed" else "tree"))   # (Farming opens on trees, as FarmVille)
-	save_strip(content)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
-	content.add_child(row)
-	for c: Array in shown:
-		var kind := str(c[0])
-		var chip := UiKit.chip_button(tr(str(c[1])), kind == now)
-		chip.name = "Chip_" + kind   # not-ui (a node's name)
-		chip.pressed.connect(func() -> void:
-			_chip[tab] = kind
-			for n in content.get_children():
-				content.remove_child(n)
-				n.queue_free()
-			_build_chipped(content, chips))
-		row.add_child(chip)
-	if now == "seed":
-		hud.seeds.build_seeds(content)
-	else:
-		build_shelf(content, now)
-
-
 ## The Gems page: the starter pack (until bought) and the three gem packs, each with what it gives and Play's own
 ## price; where the store can't sell (not a Play build, offline, Play not answered yet) it says so.
 func build_gems(content: VBoxContainer) -> void:
@@ -184,99 +135,6 @@ func tab_for(id: String) -> int:
 	return int(where[0])
 
 
-## Everything of one kind for sale, as a grid of cards (its picture, name, a line about it, its price), under a
-## strip that tells all about a card that can't be bought yet when it is tapped (a phone has no tooltips). The
-## page is live: a refresh (coins changed) updates the cards on screen and the land and box cards in place.
-func build_shelf(content: VBoxContainer, kind: String) -> void:
-	var lists: Array[CardList] = []
-	var singles: Array = []   # [holder, builder] of the land card and the Mystery Box
-	var about := VBoxContainer.new()
-	var strip := BookPanel.card_frame(about)
-	strip.visible = false
-	strip.set_meta(&"about", true)
-	content.add_child(strip)
-	var tell := func(id: String, it: Dictionary, why: String) -> void: show_about(strip, about, id, it, why)
-	if kind == "decor":
-		singles.append([_single(content), mystery_box_card])   # (the Mystery Box first among the decorations)
-	if kind == LIMITED:
-		if AssetPacks.shared != null and AssetPacks.shared.total() > 0 and not AssetPacks.shared.downloaded():
-			singles.append([_single(content), download_card])   # (first: the download that makes them buyable)
-		lists.append_array(_build_limited(content, tell))
-	elif kind != "building":
-		lists.append(_add_list(content, shelf_items(kind), tell))
-	else:
-		for section: Array in BUILDING_TABS:
-			var ids := building_section(str(section[0]))
-			if ids.is_empty():
-				continue
-			content.add_child(BookPanel.text(tr(str(section[1])), int(UiTheme.design("font_section")), BookPanel.HEAD))
-			lists.append(_add_list(content, ids, tell))
-		# The vehicles among the buildings (they had a tab of their own until 29 Nov).
-		if not shelf_items("vehicle").is_empty():
-			content.add_child(BookPanel.text(tr("VEHICLES"), int(UiTheme.design("font_section")), BookPanel.HEAD))
-			lists.append(_add_list(content, shelf_items("vehicle"), tell))
-		# More land, after the buildings: it is a farm's biggest building job.
-		content.add_child(BookPanel.text(tr("LAND"), int(UiTheme.design("font_section")), BookPanel.HEAD))
-		singles.append([_single(content), land_card])
-	var update := func() -> void:
-		for list in lists:
-			list.refresh()
-		for one: Array in singles:
-			var holder: Container = one[0]
-			for c in holder.get_children():
-				c.queue_free()
-			holder.add_child((one[1] as Callable).call())
-	update.call()
-	BookPanel.set_live(content, update)
-
-
-## The Limited shelf (owner, 27 Nov: "too clunky and messy"; it was every variety at once, a heading and a
-## half-empty row a kind, nineteen screens of them). Its front is short: the landmarks (the showpieces to save
-## for), then one card for each kind that has limited varieties, animals and then trees; a tap on a kind's card
-## shows only that kind's varieties, with a way back. Returns the card lists it made.
-func _build_limited(content: VBoxContainer, tell: Callable) -> Array[CardList]:
-	var lists: Array[CardList] = []
-	var section := int(UiTheme.design("font_section"))
-	if _limited_kind != "":
-		var back := UiKit.quiet_button("‹ " + tr("LIMITED"), section)
-		back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		back.pressed.connect(func() -> void: _show_limited(content, ""))
-		content.add_child(back)
-		content.add_child(BookPanel.text(UiTheme.tidy(Game.name_of(_limited_kind) if Game.items.has(_limited_kind)
-			else _limited_kind), section, BookPanel.HEAD))
-		lists.append(_add_list(content, limited_of_kind(_limited_kind), tell))
-		return lists
-	if not landmarks().is_empty():
-		content.add_child(BookPanel.text(tr("LANDMARKS"), section, BookPanel.HEAD))
-		lists.append(_add_list(content, landmarks(), tell))
-	for part: Array in LIMITED_KINDS:
-		var kinds := limited_kinds(str(part[0]))
-		if kinds.is_empty():
-			continue
-		content.add_child(BookPanel.text(tr(str(part[1])), section, BookPanel.HEAD))
-		var list := CardList.make(kinds, kind_face, func(first: String) -> void: _show_limited(content, _plain_kind(first)),
-			hud.get_viewport().get_visible_rect().size.x)
-		list.search_menu = ""   # (the landmarks' list, or none, searches: a kind's card is not a thing for sale)
-		content.add_child(list)
-		lists.append(list)
-	return lists
-
-
-## Turns the Limited shelf to one kind's varieties (`kind` a plain kind's id), or back to its front (""), from the
-## top.
-func _show_limited(content: VBoxContainer, kind: String) -> void:
-	_limited_kind = kind
-	for c in content.get_children():
-		content.remove_child(c)
-		c.queue_free()
-	build_shelf(content, LIMITED)
-	var scroll := content.get_parent()
-	while scroll != null and not scroll is ScrollContainer:
-		scroll = scroll.get_parent()
-	if scroll != null:
-		(scroll as ScrollContainer).scroll_vertical = 0
-
-
 ## A kind's card on the Limited shelf's front, by the first of its varieties (whose picture it wears): the plain
 ## kind's name and how many varieties it has.
 func kind_face(first: String) -> Dictionary:
@@ -291,47 +149,6 @@ func kind_face(first: String) -> Dictionary:
 		"buyable": true,
 		"why": "",
 	}
-
-
-## The Limited tab's download (owner, 20 Nov: "a download option in the limited tab, when a player clicks it, it
-## first downloads everything so that placing is seamless; other games like BGMI do it"): the limited animals'
-## files, once, before they can be bought. Shows how far it has got; once all are here it is gone.
-func download_card() -> Control:
-	var packs := AssetPacks.shared
-	var box := VBoxContainer.new()
-	var frame := BookPanel.card_frame(box)
-	if packs == null or packs.downloaded():
-		frame.visible = false
-		return frame
-	box.add_child(BookPanel.text(tr("LIMITED_DOWNLOAD_TITLE"), int(UiTheme.design("font_count_name")), BookPanel.HEAD))
-	var done := packs.total() - packs.missing()
-	if packs.downloading():
-		box.add_child(BookPanel.text(UiTheme.tidy(tr("LIMITED_DOWNLOADING") % [UiTheme.number(done),
-			UiTheme.number(packs.total())]), int(UiTheme.design("font_card")), BookPanel.INK))
-		box.add_child(UiKit.thin_bar(done, packs.total()))
-	else:
-		box.add_child(BookPanel.text(UiTheme.tidy(tr("LIMITED_DOWNLOAD_WHY") % UiTheme.number(packs.total())),
-			int(UiTheme.design("font_card")), BookPanel.INK))
-		var go := UiKit.primary(hud.panel_button(tr("LIMITED_DOWNLOAD")))
-		go.pressed.connect(func() -> void:
-			packs.fetch_all()
-			hud.book.refresh())
-		box.add_child(go)
-	if not packs.arrived.is_connected(_on_pack):
-		packs.arrived.connect(_on_pack)   # (each pack that comes moves the bar on; the last makes them buyable)
-	return frame
-
-
-func _on_pack(_paths: Array[String]) -> void:
-	if hud != null and hud.book != null and hud.book.is_open():
-		hud.book.refresh()
-
-
-## A place on the page for one card that is built again on a refresh.
-func _single(content: VBoxContainer) -> VBoxContainer:
-	var holder := VBoxContainer.new()
-	content.add_child(holder)
-	return holder
 
 
 ## A card found by the Market's search: its own face (a seed's or the Market's), saying which shelf it is on.
@@ -446,60 +263,6 @@ static func _for_sale(id: String) -> bool:
 	return int(Game.item_data(id)["unlock_level"]) < 99 and Release.has(id)
 
 
-func _add_list(content: VBoxContainer, ids: Array[String], tell: Callable) -> CardList:
-	var list := CardList.make(ids, card_face, func(id: String) -> void: tap(id, tell),
-		hud.get_viewport().get_visible_rect().size.x)
-	# Search: the first list of a shelf searches the whole Market (every shelf), the others leave it to that one.
-	var first := content.find_children("*", "CardList", false, false).is_empty()   # not-ui (a class)
-	list.search_menu = "market" if first else ""
-	if first:   # (seeds too, and every result says its shelf)
-		list.search_pool = all_for_sale()
-		list.search_face_of = search_face
-		list.search_on_tap = func(id: String) -> void:
-			if Game.crops.has(id):
-				if Game.is_unlocked(id):
-					hud.choose_seed(id)
-			else:
-				tap(id, tell)
-	content.add_child(list)
-	return list
-
-
-## Fills the strip at the top of a shelf with all about one item: its picture and name, why it can't be bought
-## now, what it gives, and each thing it needs with where to get it.
-func show_about(strip: PanelContainer, about: VBoxContainer, id: String, it: Dictionary, why: String) -> void:
-	for c in about.get_children():
-		c.queue_free()
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
-	about.add_child(row)
-	var pic := TextureRect.new()
-	pic.texture = ItemIcons.of(id)
-	pic.custom_minimum_size = Vector2.ONE * UiTheme.size("card_icon")
-	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	row.add_child(pic)
-	var words := VBoxContainer.new()
-	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(words)
-	words.add_child(BookPanel.text(str(it["name"]), UiTheme.HEADING, BookPanel.SOFT))
-	if why != "":
-		words.add_child(BookPanel.text(why, UiTheme.HEADING, UiTheme.color("note")))
-	words.add_child(BookPanel.text(detail_of(id, it), UiTheme.HEADING, BookPanel.SOFT))
-	# Short of coins for it: an ad for what is missing, beside the reason (owner's pick 3, 28 Nov).
-	var price := int(Game.buildings.price_of(id).get("coins", 0))
-	var offer := Game.offers.coins_offer(price - Game.coins) if price > Game.coins else 0
-	if offer > 0:
-		var watch := UiKit.ad_mark(hud.panel_button(tr("AD_FOR_COINS") % UiTheme.number(offer)))
-		watch.name = "WatchForCoins"   # not-ui (a node's name)
-		watch.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		watch.pressed.connect(func() -> void: Game.offers.watch_coins(offer))
-		words.add_child(watch)
-	strip.visible = true
-	UiFx.crossfade(strip)   # (what was tapped fades in at the top of the shelf)
-	hud.book.scroll_to_top()
-
-
 ## One item's card face (CardFace): its picture, name, a line, its price, and whether it can be bought now and if
 ## not why (`why`, shown in the shelf's strip when tapped).
 func card_face(id: String) -> Dictionary:
@@ -589,43 +352,48 @@ func short_detail(id: String, it: Dictionary) -> String:
 	return ""
 
 
-func land_card() -> Control:
-	var inner := VBoxContainer.new()
-	inner.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
+## The land's detail, in the Market's one layout (MarketStall._detail_layout): the expansion's icon; what the next
+## step adds, the number first; its needs ticked (one unticked is why it can't be had yet); Expand for coins (the main
+## button) and Expand now for gems. At full size, just that.
+func land_detail() -> Dictionary:
 	var step := Game.land.next_expansion()
 	var size := Game.farm_size
+	var d := {"picture": MarketStall.LAND_PICTURE, "title": tr("MORE_LAND"), "about": [], "needs": [], "why": "",
+		"buttons": []}
 	if step.is_empty():
-		inner.add_child(BookPanel.text(tr("YOUR_FARM_IS_FULL_SIZE_X") % [size, size], UiTheme.BODY))
-		return BookPanel.card_frame(inner)
+		d["about"] = [tr("LAND_FULL") % [size, size]]
+		return d
 	var next := int(step["size"])
-	inner.add_child(BookPanel.text(tr("EXPAND_FROM_X_TO_X") % [size, size, next, next], UiTheme.BODY))
-	inner.add_child(BookPanel.text(
-		tr("ADDS_PLOTS_THE_DASHED_AREA_ON") % (next * next - size * size), UiTheme.HEADING))
-	var row := HFlowContainer.new()
-	row.add_theme_constant_override("h_separation", int(UiTheme.size("row_gap")))
-	row.add_theme_constant_override("v_separation", int(UiTheme.size("row_gap")))
-	var needs := Requirements.needs(Game, Game.land.step_requires(step))
-	if needs.size() > 1:   # (more than its level: the list, ticked)
-		BookPanel.needs_list(inner, needs)
-	if Game.level() < int(step["level"]):   # (coins or gems, every step needs its needs: LandSystem.expand)
-		var wait := hud.panel_button(tr("REACH_LEVEL_TO_EXPAND") % int(step["level"]))
-		wait.disabled = true
-		row.add_child(wait)
-	elif not Game.land.step_ready(step):
-		var short := hud.panel_button(tr("NEEDS_SHORT"))
-		short.disabled = true
-		row.add_child(short)
-	else:
-		var with_coins := hud.panel_button(tr("EXPAND_COINS") % UiTheme.number(int(step["coins"])))
-		with_coins.disabled = Game.coins < int(step["coins"])
-		with_coins.pressed.connect(func() -> void: _expanded(Game.land.expand(false)))
-		row.add_child(with_coins)
-		var with_gems := UiKit.priced(hud.panel_button(""), tr("EXPAND_NOW_GEMS"), int(step["gems"]))
-		with_gems.disabled = Game.gems < int(step["gems"])
-		GemAsk.on_press(with_gems, func() -> void: _expanded(Game.land.expand(true)))
-		row.add_child(with_gems)
-	inner.add_child(row)
-	return BookPanel.card_frame(inner)
+	d["about"] = [tr("LAND_PLOTS") % (next * next - size * size), tr("LAND_SIZES") % [next, next, size, size]]
+	d["needs"] = Requirements.needs(Game, Game.land.step_requires(step))
+	var ready := Game.land.step_ready(step)
+	var coins := int(step["coins"])
+	var gems := int(step["gems"])
+	if ready and Game.coins < coins and Game.gems < gems:   # (a need not met is said once: unticked, above)
+		d["why"] = tr("LAND_WHY_PRICE")
+	var with_coins := UiKit.primary(hud.panel_button(tr("EXPAND_COINS") % UiTheme.number(coins)))
+	with_coins.disabled = not ready or Game.coins < coins
+	with_coins.pressed.connect(func() -> void: _expanded(Game.land.expand(false)))
+	var with_gems := UiKit.priced(hud.panel_button(""), tr("EXPAND_NOW_GEMS"), gems)
+	with_gems.disabled = not ready or Game.gems < gems
+	GemAsk.on_press(with_gems, func() -> void: _expanded(Game.land.expand(true)))
+	d["buttons"] = [with_coins, with_gems] as Array[Control]
+	return d
+
+
+## The Mystery Box's detail, in the Market's one layout: its gift icon, what's inside, Open one for gems.
+func box_detail() -> Dictionary:
+	var cost := int(Game.mystery.box_data.get("gem_cost", Balance.i("mystery.mystery_box_gem_cost")))
+	var buy := UiKit.primary(UiKit.priced(hud.panel_button(""), tr("OPEN_ONE_GEMS"), cost))
+	buy.disabled = Game.gems < cost
+	GemAsk.on_press(buy, func() -> void:
+		var prize := Game.mystery.buy_mystery_box()
+		if prize != "":
+			hud.reveal(RevealCard.BOX, tr("MYSTERY_BOX"), prize, Game.mystery.last_rarity)
+			hud.book.refresh())
+	return {"picture": "ui:gift", "title": tr("MYSTERY_BOX"),
+		"about": [tr("ONE_SURPRISE_INSIDE_A_RARE_DECORATION"), tr("ONE_SURPRISE_INSIDE_A_RARE_DECORATION_INFO")],
+		"why": tr("BOX_WHY_GEMS") if buy.disabled else "", "buttons": [buy] as Array[Control]}
 
 
 ## After an expansion asked for from the Market: when the farm grew, the Market goes, so the bigger farm and its
@@ -692,25 +460,3 @@ func detail_of(id: String, it: Dictionary) -> String:
 			detail += " — " + str(need["hint"])
 	return detail
 
-
-## FarmVille's Mystery Box: one random prize, and the only way to get a Donkey.
-func mystery_box_card() -> Control:
-	var inner := VBoxContainer.new()
-	inner.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
-	inner.add_child(BookPanel.text(tr("MYSTERY_BOX"), UiTheme.BODY))
-	inner.add_child(
-		BookPanel.info(
-			tr("ONE_SURPRISE_INSIDE_A_RARE_DECORATION"), tr("ONE_SURPRISE_INSIDE_A_RARE_DECORATION_INFO"),
-			UiTheme.HEADING
-		)
-	)
-	var cost := int(Game.mystery.box_data.get("gem_cost", Balance.i("mystery.mystery_box_gem_cost")))
-	var buy := UiKit.priced(hud.panel_button(""), tr("OPEN_ONE_GEMS"), cost)
-	buy.disabled = Game.gems < cost
-	GemAsk.on_press(buy, func() -> void:
-		var prize := Game.mystery.buy_mystery_box()
-		if prize != "":
-			hud.reveal(RevealCard.BOX, tr("MYSTERY_BOX"), prize, Game.mystery.last_rarity)
-			hud.book.refresh())
-	inner.add_child(buy)
-	return BookPanel.card_frame(inner)
