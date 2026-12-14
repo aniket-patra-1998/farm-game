@@ -127,3 +127,33 @@ func test_816_drifts_are_not_laid_out_again_for_nothing() -> void:
 	g.plots = was_plots
 	drifts.queue_free()
 	surface.free()
+
+
+## Falling snow (the snow sheet's C): flakes only while it snows, as many as the quality level says; each flake
+## at least two screen pixels whatever the zoom (smaller ones flickered, as the powder on the ground once did), and
+## falling steadily (turbulence turned the flakes' way at random: they wandered up and the air emptied).
+func test_820_snow_falls_only_while_it_snows_and_never_under_two_pixels() -> void:
+	var g := Game
+	var was := g.weather_override
+	var levels: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Quality.DATA))
+	var last := 0
+	for level: String in ["low", "mid", "high", "ultra"]:
+		var n := int((levels["levels"][level] as Dictionary).get("snow_flakes", 0))
+		_check(n > last, "%s has more flakes than the level below (%d)" % [level, n])
+		last = n
+	var fall := SnowFall.new()
+	add_child(fall)
+	g.weather_override = "clear"
+	fall._wait = 0.0
+	fall._process(0.1)
+	_check(not fall.emitting, "clear: no flakes fall")
+	g.weather_override = "snow"
+	fall._wait = 0.0
+	fall._process(0.1)
+	_check(fall.emitting and fall.amount_ratio > 0.0, "snowing: flakes fall")
+	_check(not (fall.process_material as ParticleProcessMaterial).turbulence_enabled, "they fall steadily")
+	var shader := FileAccess.get_file_as_string(SnowFall.SHADER)
+	var min_px := shader.get_slice("const float MIN_PX = ", 1).get_slice(";", 0).to_float()
+	_check(min_px >= 2.0, "a flake is never under two pixels (%s)" % min_px)
+	fall.queue_free()
+	g.weather_override = was
