@@ -13779,7 +13779,7 @@
    "item": "tractor",
    "class": "Vehicle",
    "stage": "parked",
-   "tiles": 1,
+   "tiles": 2,
    "fill": 0.75,
    "refs": [
     "refs/tractor.png",
@@ -13792,7 +13792,7 @@
    "item": "harvester",
    "class": "Vehicle",
    "stage": "parked",
-   "tiles": 1,
+   "tiles": 2,
    "fill": 0.75,
    "refs": [
     "refs/harvester.png"
@@ -13804,7 +13804,7 @@
    "item": "seeder",
    "class": "Vehicle",
    "stage": "parked",
-   "tiles": 1,
+   "tiles": 2,
    "fill": 0.75,
    "refs": [
     "refs/seeder.png"
@@ -13816,7 +13816,7 @@
    "item": "combine",
    "class": "Vehicle",
    "stage": "parked",
-   "tiles": 1,
+   "tiles": 2,
    "fill": 0.75,
    "refs": [
     "refs/combine.png"

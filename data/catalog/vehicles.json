@@ -2,6 +2,8 @@
   "class": "Vehicle",
   "_note": "Vehicles work an area of plots per tap (2x2 up to 4x4) and burn fuel. Upgrades in the Garage cost Vehicle Parts.",
   "defaults": {
+    "w": 2,
+    "h": 1,
     "fuel_per_plot": 1,
     "upgrade_parts": [
       2,
@@ -62,6 +64,8 @@
       "variants": [
         {
           "id": "seeder",
+          "h": 2,
+          "_h": "its planter is wider than a tile: it stands on two by two (the scale bible, 15 Dec)",
           "name": "Seeder",
           "unlock_level": 14,
           "cost": 48000,

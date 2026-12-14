@@ -86,7 +86,7 @@ static func _vehicles(root: Node3D, o: Dictionary, p: Vector3, fp: Vector2i) -> 
 		var pivot := Node3D.new()
 		pivot.rotation.y = -PI / 2.0                       # the model faces +x; the doorway faces +z
 		pivot.scale = Vector3.ONE * fit
-		car.position = Vector3(-0.5, 0, -0.5)               # turn about the vehicle's middle
+		car.position = -VehicleModel.middle_of(it)          # turn about the vehicle's middle
 		pivot.add_child(car)
 		var w: float = Builders.vehicle().width_of(it) * fit
 		pivot.position = Vector3(p.x + left + w / 2.0, 0, p.z - VEHICLE_SETBACK)

@@ -14,6 +14,29 @@ static var _decor := {}
 static var _animals := {}   # the data's `animals`
 static var _stands := {}
 static var _measured := {}   # item id -> its measured height (building a model to measure it takes ~20 ms)
+static var _all := {}        # the whole data file, read once
+
+
+## The data file, read once.
+static func _data() -> Dictionary:
+	if _all.is_empty():
+		_all = DataFile.read(DATA)
+	return _all
+
+
+## The farmer's height in tiles: the scale bible's unit (data/scale_guide.json `farmer`).
+static func farmer() -> float:
+	return float(_data().get("farmer", 0.7))
+
+
+## How tall `what` stands on the scale bible, in tiles (`bible`: a door, a vehicle, a lamp post...).
+static func bible(what: String) -> float:
+	return float((_data()["bible"] as Dictionary)[what]) * farmer()
+
+
+## Vehicle `id`'s size against its sheet, so it stands the bible's vehicle height (data: `vehicles`).
+static func vehicle_size(id: String) -> float:
+	return float((_data()["vehicles"] as Dictionary).get(id, 1.0))
 
 
 ## What to multiply an item's size by so it stands within its kind's range (1.0 when it already does, or its

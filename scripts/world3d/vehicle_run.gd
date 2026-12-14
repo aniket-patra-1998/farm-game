@@ -70,7 +70,7 @@ func _start() -> void:
 	_dust_tint = VehicleMotion.dust_colour(work.job)
 	_dust_tint.a = 0.45
 	_model = Builders.vehicle().build(item, false, true, work.game.wear.vehicle_level(work.id))
-	_model.position = Vector3(-0.5, 0, -0.5)     # turn about the vehicle's middle
+	_model.position = -VehicleModel.middle_of(item)     # turn about the vehicle's middle
 	add_child(_model)
 	var span: float = Builders.vehicle().width_of(item) * SHADE_SPAN   # (grounded as the farmer and the animals are)
 	add_child(GroundShade.under(AABB(Vector3(-span / 2.0, 0, -span / 2.0), Vector3(span, span, span)), true))
@@ -83,7 +83,7 @@ func _start() -> void:
 
 ## Finds the wheels and reels in the built model and hangs the body on its own springy pivot.
 func _rig() -> void:
-	var rest := Vector3(0.5, 0.1, 0.5)
+	var rest := VehicleModel.middle_of(item) + Vector3(0, 0.1, 0)
 	_sprung = Node3D.new()
 	_sprung.position = rest
 	_sprung_rest = rest
@@ -119,7 +119,7 @@ func _rig() -> void:
 		if w.position.x < back + 0.05:
 			_rear.append(w.position + _model.position + Vector3(0, -w.position.y + 0.02, 0))
 	var ex: Vector3 = (Builders.vehicle().EXHAUST as Dictionary).get(str(item.get("id", "")), Vector3(0.0, 0.4, 0.0))
-	_smoke_at = Vector3(0.5, 0, 0.5) + ex * _scale + _model.position
+	_smoke_at = VehicleModel.middle_of(item) + ex * _scale + _model.position
 
 
 func tools() -> int:
