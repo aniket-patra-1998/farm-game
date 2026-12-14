@@ -17,6 +17,17 @@ tree_now() {
 }
 TREE="$(tree_now 2>/dev/null || true)"
 echo "PRECHECK TREE $TREE"
+# No test is lost on the way: a branch never has fewer tests than main (a test file written over by a new one of
+# the same name once took twelve tests with it, 15 Dec). A test removed on purpose: say so in KEEP_FEWER_TESTS.
+if git rev-parse --verify -q origin/main >/dev/null; then
+	main_tests="$(git grep -h -c "^func test_" origin/main -- tests/suites | awk '{s+=$1} END {print s+0}')"
+	now_tests="$(cat tests/suites/*.gd | grep -c "^func test_" || true)"
+	if [ "$now_tests" -lt "$main_tests" ] && [ -z "${KEEP_FEWER_TESTS:-}" ]; then
+		echo "TESTS LOST: $now_tests tests here, $main_tests on main (set KEEP_FEWER_TESTS=why to remove some)"
+		exit 1
+	fi
+	echo "tests: $now_tests (main $main_tests)"
+fi
 if command -v gdlint >/dev/null; then
 	gdlint autoload scripts tests tools
 else
