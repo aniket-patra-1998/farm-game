@@ -2334,3 +2334,26 @@ func test_793_the_quests_pop_up_stays_on_the_screen_and_scrolls_its_rows() -> vo
 	Game.open_own_farm()
 	main.queue_free()
 	await get_tree().process_frame
+
+
+## A big card (a visitor, a find) is drawn over everything while it is up, its dim catching taps on the quest
+## board and the doors too, and goes back under the panels when it closes (a render, 14 Dec: a visitor's card
+## drawn under an open panel). The login says one gem as one.
+func test_817_a_big_card_is_over_everything_while_up() -> void:
+	var hud := FarmHud.new()
+	add_child(hud)
+	await get_tree().process_frame
+	var m := hud.moments
+	var parent := m.get_parent()
+	var home := m.get_index()
+	_check(home < parent.get_child_count() - 1, "at rest it sits under the panels")
+	m.tell({"big": true, "title": "A visitor!", "name": "Piglet"})
+	await get_tree().process_frame
+	_eq(m.get_index(), parent.get_child_count() - 1, "a big card up: on top of everything")
+	m._close_big()
+	for k in 40:
+		await get_tree().process_frame
+	_eq(m.get_index(), home, "closed: back where it was")
+	_check(HudLogin._amount_of({"gems": 1}).contains(UiTheme.tidy(tr("LOGIN_GEM"))), "one gem said as one")
+	_check(HudLogin._amount_of({"gems": 3}).contains(UiTheme.tidy(tr("LOGIN_GEMS"))), "three as gems")
+	hud.queue_free()
