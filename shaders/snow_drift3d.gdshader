@@ -31,10 +31,12 @@ void vertex() {
 
 void fragment() {
 	vec2 q = world_pos.xz + world_pos.y * 1.7;
-	float grain = 0.65 * noise(q * 13.0 + 5.0) + 0.35 * noise(q * 29.9 + 3.0);
+	vec2 grain_px = fwidth(q) * 47.0;   // (afar, a grain under a pixel: its average, no flicker)
+	float far = smoothstep(0.3, 0.8, max(grain_px.x, grain_px.y));
+	float grain = mix(0.65 * noise(q * 13.0 + 5.0) + 0.35 * noise(q * 29.9 + 3.0), 0.5, far);
 	float sun = clamp(dot((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, normalize(sun_way)), 0.0, 1.0);
 	vec3 c = mix(vec3(0.62, 0.71, 0.88), vec3(0.98, 0.99, 1.0), clamp(grain * 0.5 + sun * 0.75, 0.0, 1.0));
-	ALBEDO = c + vec3(0.18) * step(0.975, noise(q * 47.0));
+	ALBEDO = c + vec3(0.18) * step(0.975, noise(q * 47.0)) * (1.0 - far);
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.2;
 }
