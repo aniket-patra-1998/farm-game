@@ -16,6 +16,7 @@ const CARD_GAP := 12.0
 const CARDS_SEEN := 4.0     # cards across the row on a phone
 const CARD_TALL := 1.45     # a card's height, of its width (at most the page's room)
 const NAME_PX := 18
+const PICTURE_LEAST := 0.3    # the least share of its size a card's picture keeps when the words need the room
 const GROW_ICON := 1.3        # a card's time and earnings icons, of their words' size
 const PRICE_PX := 18
 const DIM := 0.4
@@ -526,11 +527,12 @@ func _tall_card(id: String, at: Vector2) -> Control:
 	var col := _stack(b)
 	var name := tr("MORE_LAND") if id == LAND else (tr("MYSTERY_BOX") if id == BOX else str(face.get("name", "")))
 	col.add_child(_words(name, NAME_PX, BookPanel.INK))
-	var picture := LAND_PICTURE if id == LAND else ("ui:gift" if id == BOX else id)
-	col.add_child(_stage(picture, minf(at.x * 0.86, at.y * 0.5), locked))
 	var line := str(face.get("line", ""))   # (what a thing needs first)
 	if Game.crops.has(id):
 		col.add_child(_grows(id))
+		if Game.off_season(id):   # (its own line: on the row it ran past the card, a tester, 14 Dec)
+			var off_px := BookPanel.font_px(UiTheme.CAPTION)
+			col.add_child(_words(UiTheme.tidy(tr("CARD_OFF_SEASON")), off_px, BookPanel.SOFT))
 	elif not special and line != "":
 		col.add_child(_words(UiTheme.tidy(line), BookPanel.font_px(UiTheme.CAPTION), BookPanel.SOFT))
 	var badge: Array = face.get("badge", [])
@@ -540,6 +542,9 @@ func _tall_card(id: String, at: Vector2) -> Control:
 		var step := Game.land.next_expansion()
 		col.add_child(_price(["coin", UiTheme.number(int(step.get("coins", 0)))] if not step.is_empty()
 			else ["", tr("MARKET_LAND_FULL")], step.is_empty()))
+	var picture := LAND_PICTURE if id == LAND else ("ui:gift" if id == BOX else id)
+	col.add_child(_fitted(_stage(picture, minf(at.x * 0.86, at.y * 0.5), locked)))
+	col.move_child(col.get_child(-1), 1)
 	if not special and int(_data(id).get("unlock_level", 0)) == Game.level() and not locked:
 		_badge(b, "!")
 	b.pressed.connect(func() -> void:
@@ -553,24 +558,26 @@ func _tall_card(id: String, at: Vector2) -> Control:
 
 
 ## A crop's time and earnings as icons, as the price under it: [clock] 1h  [coin] +35 (the owner, 14 Dec: "we
-## had a timer icon"), and "off-season" when it is.
+## had a timer icon"); the earnings are the season's (off-season: its own line under this).
 func _grows(id: String) -> Control:
 	var crop: Dictionary = Game.crops[id]
-	var off := Game.off_season(id)
 	var px := BookPanel.font_px(UiTheme.CAPTION)
+	var row := HFlowContainer.new()   # (a narrow card puts the earnings under the time, never past its edge)
+	row.alignment = FlowContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("h_separation", int(UiTheme.size("hud_gap") * 2.0))
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(_icon_words("clock", FarmGrid.format_duration(int(crop["grow_seconds"])), px))
+	row.add_child(_icon_words("coin", "+" + UiTheme.number(Game.field.sells_for(id, Game.off_season(id))), px))
+	return row
+
+
+## An icon and its words, kept together on one line.
+func _icon_words(icon: String, text: String, px: int) -> Control:
 	var h := HBoxContainer.new()
-	h.alignment = BoxContainer.ALIGNMENT_CENTER
 	h.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	h.add_child(UiIcon.make("clock", px * GROW_ICON))
-	h.add_child(_one_line(FarmGrid.format_duration(int(crop["grow_seconds"])), px))
-	var gap := Control.new()
-	gap.custom_minimum_size.x = UiTheme.size("hud_gap")
-	h.add_child(gap)
-	h.add_child(UiIcon.make("coin", px * GROW_ICON))
-	h.add_child(_one_line("+" + UiTheme.number(Game.field.sells_for(id, off)), px))
-	if off:
-		h.add_child(_one_line(tr("CARD_OFF_SEASON"), px))
+	h.add_child(UiIcon.make(icon, px * GROW_ICON))
+	h.add_child(_one_line(text, px))
 	return h
 
 
@@ -772,6 +779,23 @@ func _stack(b: Button) -> VBoxContainer:
 
 
 ## A picture on a softly lit stage (the item drawn; a lock over it when locked).
+## A picture that takes the room its card's words leave, never more than its own size: larger text on a phone,
+## an off-season line, the earnings under the time, and the words once ran off the card's foot (14 Dec).
+func _fitted(stage: Control) -> Control:
+	var holder := Control.new()
+	holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	holder.custom_minimum_size.y = stage.custom_minimum_size.y * PICTURE_LEAST
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var side := stage.custom_minimum_size.x
+	stage.size = Vector2.ONE * side
+	holder.add_child(stage)
+	holder.resized.connect(func() -> void:
+		var s := clampf(minf(holder.size.x, holder.size.y) / side, 0.0, 1.0)
+		stage.scale = Vector2.ONE * s
+		stage.position = (holder.size - Vector2.ONE * side * s) / 2.0)
+	return holder
+
+
 func _stage(picture: String, side: float, locked: bool) -> Control:
 	var stage := Control.new()
 	stage.custom_minimum_size = Vector2.ONE * side

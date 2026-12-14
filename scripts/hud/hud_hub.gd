@@ -242,8 +242,10 @@ func _me() -> void:
 	var cards := HBoxContainer.new()
 	cards.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
 	if Game.vip.is_on():
-		cards.add_child(_card(tr("PLAYER_VIP") % Game.vip.level(), tr("HUB_VIP_LINE") % [UiTheme.number(Game.vip.points),
-			UiTheme.number(Game.vip.next_level_points())], func() -> void:
+		var next := Game.vip.next_level_points()   # (-1 at the top level: it once said "18k of -1 points")
+		var vip_line := tr("HUB_VIP_TOP") if next < 0 else tr("HUB_VIP_LINE") % [UiTheme.number(Game.vip.points),
+			UiTheme.number(next)]
+		cards.add_child(_card(tr("PLAYER_VIP") % Game.vip.level(), vip_line, func() -> void:
 				tab = "rewards"
 				_fill()))
 	cards.add_child(_card(tr("HUB_DAILY") % [Game.daily.login_day, DailySystem.CALENDAR],

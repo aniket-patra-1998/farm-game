@@ -1911,6 +1911,8 @@ func _off_screen(root: Node, screen: Rect2, where: String, out: Array[String], m
 			out.append("%s: %s \"%s\"" % [where, c.get_class(), str(c.get("text")).left(30)])
 		elif c is Label and _cut(c as Label):   # (inside the screen but its words clipped: ".emo" for Lemons, 7 Dec)
 			out.append("%s: cut \"%s\"" % [where, (c as Label).text.left(30)])
+		elif c is BaseButton and _overfull(c as BaseButton) != "":   # (words past a card's edge: "+144 · off-s", 14 Dec)
+			out.append("%s: past its card \"%s\"" % [where, _overfull(c as BaseButton)])
 		elif c is BaseButton and mm_per_unit > 0.0 and c.mouse_filter != Control.MOUSE_FILTER_IGNORE \
 				and (up == null or (up as Control).get_global_rect().grow(1.0).encloses(c.get_global_rect())):
 			taps.append(c)
@@ -1928,6 +1930,21 @@ func _off_screen(root: Node, screen: Rect2, where: String, out: Array[String], m
 			var least := minf(c.get_global_rect().get_area(), d.get_global_rect().get_area())
 			if both.get_area() > OVERLAP_SHARE * least:
 				out.append("%s: overlap %s / %s" % [where, _called(c), _called(d)])
+
+
+## What a card (a button) holds that needs more room than the card has, as its words ("": all fits): its laid out
+## content asks for its least size, and past the card's edge the next card is drawn over it ("+144 · off-s", 14 Dec).
+## (A badge sits on a card's corner by design: it is no container of the card's content.)
+func _overfull(b: BaseButton) -> String:
+	for n in b.get_children():
+		var box := n as Container
+		if box == null or not box.visible or box is PanelContainer and box.size.x < b.size.x * 0.5:
+			continue
+		var need := box.get_combined_minimum_size()
+		if need.x > b.size.x + 1.0 or need.y > b.size.y + 1.0:
+			return " ".join(box.find_children("*", "Label", true, false).map(func(l: Label) -> String:
+				return l.text)).left(40)
+	return ""
 
 
 ## Whether `c` is on the screen to be seen: shown, and not faded out (a bar that fades away under a sheet).
@@ -2399,22 +2416,42 @@ func test_818_expanding_from_the_market_shows() -> void:
 
 
 ## Every crop's Market card says how long it grows and what it earns ("4h · earns 35"): the big cards had
-## dropped the line once (a tester, 8 Dec; again 14 Dec), so every seed the Market shows is looked at.
+## dropped the line once (a tester, 8 Dec; again 14 Dec), so every seed the Market shows is looked at, at the
+## Market's own card size and off-season too, and no words run past a card's edge ("+144 · off-s", 14 Dec).
 func test_819_every_seed_card_says_its_time() -> void:
-	var hud := FarmHud.new()
-	add_child(hud)
+	var main := MAIN_SCENE.instantiate()   # (the whole game: the cards laid out as a player sees them)
+	add_child(main)
 	await get_tree().process_frame
+	var hud: FarmHud = main.get("hud")
 	var stall: Control = hud.stall()
-	stall.call(&"open", "seeds")
+	var xp_was := Game.xp
+	var active_was := Season.active
+	Game.xp = 999999   # (seasons count from a level, in a region with a winter: some crops off-season, their
+	Season.active = true   # cards' longest)
+	Season.set_region("north", false)
+	stall.call(&"open", MarketStall.SEEDS)
+	await get_tree().process_frame
 	await get_tree().process_frame
 	var seen := 0
+	var off := 0
+	var past: Array[String] = []
+	var cards: Dictionary = stall.get(&"_cards")
 	for id: String in Game.crops:
-		var card: Control = stall.call(&"_tall_card", id, Vector2(200, 300))
+		if not cards.has(id):
+			continue
+		var card: BaseButton = cards[id]
 		var words := "\n".join(card.find_children("*", "Label", true, false).map(
 			func(l: Label) -> String: return l.text))
 		var grow := FarmGrid.format_duration(int(Game.crops[id].get("grow_seconds", 0)))
 		_check(words.contains(UiTheme.tidy(grow)), "%s's card says its time (%s)" % [id, grow])
-		card.free()
+		if _overfull(card) != "":
+			past.append("%s: %s" % [id, _overfull(card)])
+		off += int(Game.off_season(id))
 		seen += 1
-	_check(seen > 10, "every crop looked at")
-	hud.queue_free()
+	_check(seen > 10, "every crop looked at (%d)" % seen)
+	_check(off > 0, "some off-season")
+	_eq(past, [] as Array[String], "no card's words run past its edge")
+	Season.set_region("", false)
+	Season.active = active_was
+	Game.xp = xp_was
+	main.queue_free()
