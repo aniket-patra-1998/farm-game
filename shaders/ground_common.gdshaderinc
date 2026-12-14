@@ -15,6 +15,25 @@ float noise(vec2 p) {
 	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
 }
 
+// Snow powder's grains at world point `p` (tiles), kept about POWDER_GRAIN_PX pixels across at every zoom: the
+// grain's size picks between two octaves of the noise and blends them, so it neither grows into blobs up close
+// (the owner, 14 Dec) nor falls under a pixel and flickers afar (a phone, 14 Dec). `far`: how far even the finest
+// octave is under a pixel (then drawn as its average). 0..1, its spread kept as the octaves blend.
+const float POWDER_GRAIN_PX = 3.0;
+const float POWDER_FREQ_LEAST = 8.0;   // grains a tile, at the most and least (close up, far off)
+const float POWDER_FREQ_MOST = 96.0;
+float powder_grain(vec2 p, out float far) {
+	vec2 w = fwidth(p);
+	float per_px = max(max(w.x, w.y), 1e-5);
+	float f = clamp(1.0 / (per_px * POWDER_GRAIN_PX), POWDER_FREQ_LEAST, POWDER_FREQ_MOST);
+	far = smoothstep(0.4, 0.8, per_px * f);
+	float l = log2(f);
+	float l0 = floor(l);
+	float t = l - l0;
+	float m = mix(noise(p * exp2(l0) + l0 * 7.31), noise(p * exp2(l0 + 1.0) + l0 * 7.31 + 7.31), t);
+	return 0.5 + (m - 0.5) / sqrt((1.0 - t) * (1.0 - t) + t * t);
+}
+
 float fbm(vec2 p) {
 	float v = 0.0;
 	float a = 0.5;

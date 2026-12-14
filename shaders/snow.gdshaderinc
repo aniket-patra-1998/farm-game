@@ -14,7 +14,7 @@ global uniform float snow_patches;  // 0: no patches (Quality `snow_patches`: th
 const float SNOW_TOP_HOLD = 1.5;    // roofs, crowns and rails hold this much more than the open ground
 const vec3 SNOW_LIT = vec3(0.95, 0.97, 1.0);
 const vec3 SNOW_SHADE = vec3(0.80, 0.86, 0.95);   // the cool blue of snow on a slope and at a patch's edge
-const float POWDER_DUST = 1.0;   // how fast the powder's dust whitens a top's grains as the cover grows
+const float POWDER_DUST = 1.6;   // how fast the powder's dust whitens a top's grains as the cover grows
 const float POWDER_SHOW = 0.9;   // how white a dusted grain is (a little of what is under it shows)
 const float GLINT_FROM = 0.975;  // grains brighter than this glint..
 const vec3 GLINT = vec3(0.18);   // ..this much
@@ -38,6 +38,25 @@ float snow_noise(vec2 p) {
 float snow_patch(vec2 p) {
 	p = p * 0.5 + 23.0;
 	return 0.5 * snow_noise(p) + 0.25 * snow_noise(p * 2.03) + 0.1875;
+}
+
+// Snow powder's grains at world point `p` (tiles), kept about SNOW_GRAIN_PX pixels across at every zoom: the
+// grain's size picks between two octaves of the noise and blends them, so it neither grows into blobs up close
+// (the owner, 14 Dec) nor falls under a pixel and flickers afar (a phone, 14 Dec). `far`: how far even the finest
+// octave is under a pixel (then drawn as its average). 0..1, its spread kept as the octaves blend.
+const float SNOW_GRAIN_PX = 3.0;
+const float SNOW_FREQ_LEAST = 8.0;   // grains a tile, at the most and least (close up, far off)
+const float SNOW_FREQ_MOST = 96.0;
+float snow_powder_grain(vec2 p, out float far) {
+	vec2 w = fwidth(p);
+	float per_px = max(max(w.x, w.y), 1e-5);
+	float f = clamp(1.0 / (per_px * SNOW_GRAIN_PX), SNOW_FREQ_LEAST, SNOW_FREQ_MOST);
+	far = smoothstep(0.4, 0.8, per_px * f);
+	float l = log2(f);
+	float l0 = floor(l);
+	float t = l - l0;
+	float m = mix(snow_noise(p * exp2(l0) + l0 * 7.31), snow_noise(p * exp2(l0 + 1.0) + l0 * 7.31 + 7.31), t);
+	return 0.5 + (m - 0.5) / sqrt((1.0 - t) * (1.0 - t) + t * t);
 }
 
 // How far the powder's grains are under one pixel, 0 (a grain covers pixels) to 1 (many grains a pixel). Seen
@@ -66,8 +85,9 @@ float snow_lying(vec3 at, float up, float hold) {
 		return smoothstep(0.0, 0.15, c - 0.15);   // (no noise per pixel: tops simply white)
 	}
 	float thick = smoothstep(0.0, 0.15, c - (1.0 - snow_patch(at.xz)) * 0.6);   // full where a patch lies
-	float dust = step(1.0 - c * POWDER_DUST, snow_noise(at.xz * 9.0 + 11.0) * 0.6 + snow_noise(at.xz * 19.0) * 0.4);
-	dust = mix(dust, smoothstep(0.25, 0.75, c * POWDER_DUST), powder_far(at.xz, 19.0));   // (afar: its average)
+	float far;
+	float dust = step(1.0 - c * POWDER_DUST, snow_powder_grain(at.xz, far));
+	dust = mix(dust, smoothstep(0.25, 0.75, c * POWDER_DUST), far);   // (afar: its average)
 	return max(dust * POWDER_SHOW, thick);
 }
 
