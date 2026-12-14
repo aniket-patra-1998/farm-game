@@ -21,7 +21,8 @@ static var _parts: Array = []  # the mound's mesh, made once: [{mesh, shadow}] (
 var surface: SurfaceWeather    # how much snow lies (Farm3D)
 var _batches: Array[MultiMeshInstance3D] = []
 var _laid := false             # laid out for the farm as it is
-var _tiles := {}               # tile index -> true: the tiles a drift stands on (a change of one lays them again)
+var _tiles := {}               # tile index -> true: the tiles a drift stands on (plowing one lays them again)
+var _laid_for := -1            # the fingerprint of the things heaped against when last laid out (`_fingerprint`)
 var _wait := 0.0
 
 
@@ -32,7 +33,9 @@ func _process(delta: float) -> void:
 	_wait = LOOK_EVERY
 	var on := surface != null and surface.snow > SHOWN_FROM and bool(Quality.value("snow_drifts"))
 	if on and not _laid:
-		lay_out()
+		_laid = true
+		if _fingerprint() != _laid_for or _plowed_under():   # (an hour's skip changes the farm, rarely its drifts)
+			lay_out()
 	visible = on
 
 
@@ -41,15 +44,34 @@ func queue_rebuild() -> void:
 	_laid = false
 
 
-## Plot `i` changed (-1: the field): laid out again only if a drift stands on it (it may have been plowed).
+## Plot `i` changed (-1: the field): looked at again only if a drift stands on it (it may have been plowed).
 func plot_changed(i: int) -> void:
 	if i < 0 or _tiles.has(i):
 		_laid = false
 
 
+## Whether a tile a drift stands on is no longer grass (plowed since the drifts were laid out).
+func _plowed_under() -> bool:
+	for i: int in _tiles:
+		if Game.field.phase(i) != Game.Phase.GRASS:
+			return true
+	return false
+
+
+## The things snow heaps against, as one number: what each is and where it stands, and the farm's size; the same
+## farm, the same number (the drifts are laid out again only when it changes).
+static func _fingerprint() -> int:
+	var parts: Array = [Game.farm_size]
+	for o: Dictionary in Game.objects:
+		if not NOT_HEAPED.has(Game.kind_of(o)):
+			parts.append([o.get("uid", 0), o["id"], o["row"], o["col"]])
+	return hash(parts)
+
+
 ## The drifts for the farm as it is, drawn now.
 func lay_out() -> void:
 	_laid = true
+	_laid_for = _fingerprint()
 	for b in _batches:
 		b.queue_free()
 	_batches.clear()

@@ -99,3 +99,31 @@ func test_815_snow_drifts_lie_along_things_never_on_plowed_land() -> void:
 	_eq(PaintedBloom.card_material("daisy_1_open").get_shader_parameter("snow_dust"), 1.0, "flowers take a dusting")
 	g.plots = was_plots
 	g.set_objects(was)
+
+
+## The drifts are laid out again only when what they heap against changes or a tile under one is plowed, not at
+## every change to the farm: an hour's skip touches every plot and many things (CI, 14 Dec: a 64 ms frame).
+func test_816_drifts_are_not_laid_out_again_for_nothing() -> void:
+	var g := Game
+	var was_plots := g.plots.duplicate(true)
+	var surface := SurfaceWeather.new()
+	surface.snow = 0.2
+	var drifts := SnowDrifts.new()
+	drifts.surface = surface
+	add_child(drifts)
+	drifts.lay_out()
+	var batches := drifts._batches.duplicate()
+	drifts.queue_rebuild()
+	drifts.plot_changed(-1)
+	drifts._process(1.0)
+	_eq(drifts._batches, batches, "nothing they heap against changed: the same batches")
+	if not drifts._tiles.is_empty():
+		var under: int = drifts._tiles.keys()[0]
+		g.plots[under] = {"state": "plowed"}
+		drifts.plot_changed(under)
+		drifts._process(1.0)
+		_check(drifts._batches != batches, "a tile under a drift plowed: laid out again")
+		_check(not drifts._tiles.has(under), "and none stands on it now")
+	g.plots = was_plots
+	drifts.queue_free()
+	surface.free()
