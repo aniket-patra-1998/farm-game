@@ -723,6 +723,11 @@ func stall() -> Control:
 		_stall = load(STALL_SCRIPT).new(self)
 		add_child(_stall)   # (over the interface: it is the last thing added)
 	_stall.move_to_front()
+	# The game's messages over the Market, not under it (a tester, 14 Dec: expanding from the Market "shows
+	# nothing": its message and its card were drawn behind it).
+	if _toast_holder.get_parent() != self:
+		_toast_holder.reparent(self)
+	_toast_holder.move_to_front()
 	return _stall
 
 

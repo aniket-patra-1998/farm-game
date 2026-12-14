@@ -2357,3 +2357,42 @@ func test_817_a_big_card_is_over_everything_while_up() -> void:
 	_check(HudLogin._amount_of({"gems": 1}).contains(UiTheme.tidy(tr("LOGIN_GEM"))), "one gem said as one")
 	_check(HudLogin._amount_of({"gems": 3}).contains(UiTheme.tidy(tr("LOGIN_GEMS"))), "three as gems")
 	hud.queue_free()
+
+
+## Expanding from the Market shows: the farm grew, so the Market goes and the bigger farm and its card show at
+## once; and the game's messages are drawn over the Market, not under it (a tester, 14 Dec: "it shows nothing").
+func test_818_expanding_from_the_market_shows() -> void:
+	var g := Game
+	var was := [g.farm_size, g.coins, g.xp]
+	g.xp = 999999
+	g.coins = 1000000
+	g.farm_size = int(g.land.expansion_steps[0]["size"]) - 2   # (a young farm: the first step is ahead)
+	var hud := FarmHud.new()
+	add_child(hud)
+	await get_tree().process_frame
+	var stall: Control = hud.stall()
+	_check(hud._toast_holder.get_index() > stall.get_index() and hud._toast_holder.get_parent() == stall.get_parent(),
+		"messages are drawn over the Market")
+	stall.call(&"open")
+	stall.call(&"show_detail", stall.get(&"LAND"))
+	await get_tree().process_frame
+	var size := g.farm_size
+	var step := g.land.next_expansion()
+	_check(not step.is_empty(), "a small farm can grow")
+	var label := UiTheme.tidy(tr("EXPAND_COINS") % UiTheme.number(int(step.get("coins", 0))))
+	var button: Button = null
+	for b: Button in stall.find_children("*", "Button", true, false):
+		if b.text == label:
+			button = b
+	_check(button != null, "the land card offers expanding with coins")
+	if button != null:
+		button.pressed.emit()
+		for k in 30:
+			await get_tree().process_frame
+		_check(g.farm_size > size, "the farm grew")
+		_check(not stall.visible, "the Market went, so the farm shows")
+	hud.queue_free()
+	g.farm_size = was[0]
+	g.coins = was[1]
+	g.xp = was[2]
+	g.farm_expanded.emit(g.farm_size)
