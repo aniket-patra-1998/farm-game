@@ -57,8 +57,10 @@ func _process(delta: float) -> void:
 		snow = WARM_ALPHA
 	_tune(_rain, rain, Color(0.86, 0.91, 1.0, 0.4 + 0.25 * rain))
 	_tune(_splash, rain, Color(0.85, 0.9, 1.0, 0.5 * rain))
-	_tune(_far, snow, Color(1, 1, 1, 0.6 * snow))
-	_tune(_near, snow, Color(1, 1, 1, 0.85 * snow))
+	# (Snow falls in the farm's 3D now, SnowFall: these flakes on the screen are kept for the 2D world only.)
+	var flat := snow if not ProjectSettings.get_setting(Farm3D.SETTING, false) else 0.0
+	_tune(_far, flat, Color(1, 1, 1, 0.6 * flat))
+	_tune(_near, flat, Color(1, 1, 1, 0.85 * flat))
 	_flash = maxf(0.0, _flash - delta * FLASH_FALL)
 	if _flash > 0.0 or _canvas.visible:
 		_canvas.visible = _flash > 0.0

@@ -143,6 +143,9 @@ func _ready() -> void:
 	add_child(perches)
 	var surface := SurfaceWeather.new()
 	add_child(surface)
+	var fall := SnowFall.new()   # (falling powder snow in 3D, over the camera's view: owner, 14 Dec)
+	fall.camera = camera
+	add_child(fall)
 	var drifts := SnowDrifts.new()   # (winter's powder heaped along the feet of things: owner, 14 Dec)
 	drifts.surface = surface
 	add_child(drifts)
