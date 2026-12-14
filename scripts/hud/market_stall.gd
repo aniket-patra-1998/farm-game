@@ -16,6 +16,7 @@ const CARD_GAP := 12.0
 const CARDS_SEEN := 4.0     # cards across the row on a phone
 const CARD_TALL := 1.45     # a card's height, of its width (at most the page's room)
 const NAME_PX := 18
+const GROW_ICON := 1.3        # a card's time and earnings icons, of their words' size
 const PRICE_PX := 18
 const DIM := 0.4
 const DETAIL_WORDS_HIGH := 0.5   # the detail card's words at most this share of the screen's height (title, Buy kept)
@@ -527,8 +528,10 @@ func _tall_card(id: String, at: Vector2) -> Control:
 	col.add_child(_words(name, NAME_PX, BookPanel.INK))
 	var picture := LAND_PICTURE if id == LAND else ("ui:gift" if id == BOX else id)
 	col.add_child(_stage(picture, minf(at.x * 0.86, at.y * 0.5), locked))
-	var line := str(face.get("line", ""))   # (a crop's time and earnings, what a thing needs first)
-	if not special and line != "":
+	var line := str(face.get("line", ""))   # (what a thing needs first)
+	if Game.crops.has(id):
+		col.add_child(_grows(id))
+	elif not special and line != "":
 		col.add_child(_words(UiTheme.tidy(line), BookPanel.font_px(UiTheme.CAPTION), BookPanel.SOFT))
 	var badge: Array = face.get("badge", [])
 	if not special and not badge.is_empty():
@@ -547,6 +550,35 @@ func _tall_card(id: String, at: Vector2) -> Control:
 	_cards[id] = b
 	Spotlight.tag(b, id)
 	return b
+
+
+## A crop's time and earnings as icons, as the price under it: [clock] 1h  [coin] +35 (the owner, 14 Dec: "we
+## had a timer icon"), and "off-season" when it is.
+func _grows(id: String) -> Control:
+	var crop: Dictionary = Game.crops[id]
+	var off := Game.off_season(id)
+	var px := BookPanel.font_px(UiTheme.CAPTION)
+	var h := HBoxContainer.new()
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(UiIcon.make("clock", px * GROW_ICON))
+	h.add_child(_one_line(FarmGrid.format_duration(int(crop["grow_seconds"])), px))
+	var gap := Control.new()
+	gap.custom_minimum_size.x = UiTheme.size("hud_gap")
+	h.add_child(gap)
+	h.add_child(UiIcon.make("coin", px * GROW_ICON))
+	h.add_child(_one_line("+" + UiTheme.number(Game.field.sells_for(id, off)), px))
+	if off:
+		h.add_child(_one_line(tr("CARD_OFF_SEASON"), px))
+	return h
+
+
+## Words that keep their one line (a narrow card on a small phone squeezed them into a cut column, test 775).
+func _one_line(text: String, px: int) -> Label:
+	var l := _words(UiTheme.tidy(text), px, BookPanel.SOFT)
+	l.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING   # (its whole width asked for: never trimmed to "…")
+	return l
 
 
 func _price(badge: Array, locked: bool) -> Control:
