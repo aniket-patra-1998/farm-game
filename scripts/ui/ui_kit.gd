@@ -215,6 +215,11 @@ static func priced(b: Button, words: String, gems: int) -> Button:
 	row.add_child(price)
 	b.add_child(row)
 	b.set_meta("price", gems)
+	var widen := func() -> void:   # (the button as big as its words and price: they never run past its edge; a
+		var sb := b.get_theme_stylebox("normal")   # button with no height of its own was once 4 px tall under them)
+		var need := row.get_combined_minimum_size()
+		b.custom_minimum_size = Vector2(maxf(b.custom_minimum_size.x, need.x + sb.content_margin_left
+			+ sb.content_margin_right), maxf(b.custom_minimum_size.y, need.y))   # (the row fills its height)
 	var fit := func() -> void:
 		var px := b.get_theme_font_size("font_size")
 		var colour := b.get_theme_color("font_disabled_color" if b.disabled else "font_color")
@@ -230,10 +235,9 @@ static func priced(b: Button, words: String, gems: int) -> Button:
 			gem.modulate.a = DISABLED_ALPHA if b.disabled else 1.0
 			row.add_child(gem)
 			row.move_child(gem, 1)
-		var sb := b.get_theme_stylebox("normal")
-		b.custom_minimum_size.x = maxf(b.custom_minimum_size.x,
-			row.get_combined_minimum_size().x + sb.content_margin_left + sb.content_margin_right)
+		widen.call()
 	b.ready.connect(fit, CONNECT_ONE_SHOT)
+	row.minimum_size_changed.connect(widen)   # (its words grew later, a larger text size: the button with them)
 	return b
 
 
