@@ -157,3 +157,25 @@ func test_820_snow_falls_only_while_it_snows_and_never_under_two_pixels() -> voi
 	_check(min_px >= 2.0, "a flake is never under two pixels (%s)" % min_px)
 	fall.queue_free()
 	g.weather_override = was
+
+
+## How much of the lying snow each surface keeps is set in one place, data/weather.json snow.budget, and every shader
+## that draws snow reads it (the owner, 14 Dec: the ground's snow to about 30%, less around the farm; it had been
+## tuned by hand in six shaders, each with numbers of its own, and the picked look drifted).
+func test_823_every_snowy_surface_keeps_its_share_from_the_one_budget() -> void:
+	var budget: Dictionary = WeatherEvents.rule("snow", "budget")
+	var surface := SurfaceWeather.new()
+	surface.advance({"snow": 0.0}, 0.1)   # (its first look sets the budget)
+	for k: String in ["ground", "around", "tops", "edge_fade"]:
+		_eq(float(ShaderGlobals.value(StringName("snow_" + k), -1.0)), float(budget[k]), "the shaders' snow_%s" % k)
+	surface.free()
+	_check(float(budget["ground"]) < 1.0 and float(budget["around"]) < 1.0, "the ground and the land around keep less")
+	for dir: String in ["res://shaders/"]:
+		for f: String in DirAccess.get_files_at(dir):
+			if not (f.ends_with(".gdshader") or f.ends_with(".gdshaderinc")) or f == "snow.gdshaderinc":
+				continue
+			var src := FileAccess.get_file_as_string(dir + f)
+			if not src.contains("snow_cover"):
+				continue
+			_check(src.contains("snow_ground") or src.contains("snow_tops") or src.contains("snow.gdshaderinc")
+				or src.contains("ground3d.gdshaderinc"), "%s reads its share of the snow from the budget" % f)

@@ -5,6 +5,7 @@ render_mode cull_back;
 // as the powder on the ground is (ground3d.gdshaderinc), cooler on the side turned from the sun.
 
 global uniform float snow_cover;   // 0..1 (SurfaceWeather)
+global uniform float snow_ground;   // the share of the lying snow the ground keeps (data/weather.json snow.budget)
 uniform float full = 0.22;         // the cover at which a drift stands its full height (data/weather.json snow.most)
 uniform float least_width = 0.7;   // a drift's width at the first of the snow, of its full width
 uniform vec3 sun_way = vec3(-0.5, 0.8, -0.3);   // where the light comes from, for the shaded side
@@ -23,7 +24,7 @@ float noise(vec2 p) {
 }
 
 void vertex() {
-	float f = clamp(snow_cover / full, 0.0, 1.0);
+	float f = clamp(snow_cover * snow_ground / full, 0.0, 1.0);
 	VERTEX.y *= f;
 	VERTEX.xz *= mix(least_width, 1.0, f);
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;

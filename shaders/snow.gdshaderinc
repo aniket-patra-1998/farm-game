@@ -9,6 +9,10 @@
 // Including it declares the globals `snow_cover` and `snow_patches`.
 
 global uniform float snow_cover;    // 0..1: how much snow lies on the open ground (SurfaceWeather)
+global uniform float farm_span;     // the farm's side in tiles (Ground3D): snow thins past it
+global uniform float snow_around;   // the share kept past the farm's edge (data/weather.json snow.budget)..
+global uniform float snow_edge_fade;   // ..fading over this many tiles
+global uniform float snow_tops;     // the share of the lying snow roofs, crowns and rails keep
 global uniform float snow_patches;  // 0: no patches (Quality `snow_patches`: they are worked out per pixel)
 
 const float SNOW_TOP_HOLD = 1.5;    // roofs, crowns and rails hold this much more than the open ground
@@ -38,6 +42,15 @@ float snow_noise(vec2 p) {
 float snow_patch(vec2 p) {
 	p = p * 0.5 + 23.0;
 	return 0.5 * snow_noise(p) + 0.25 * snow_noise(p * 2.03) + 0.1875;
+}
+
+// How much of the snow lies at `xz` (tiles): all of it on the farm, thinning past its edge (the owner, 14 Dec).
+float snow_share_at(vec2 xz) {
+	if (farm_span <= 0.0) {
+		return 1.0;
+	}
+	vec2 beyond = max(max(-xz, xz - vec2(farm_span)), vec2(0.0));
+	return mix(1.0, snow_around, smoothstep(0.0, snow_edge_fade, length(beyond)));
 }
 
 // Snow powder's grains at world point `p` (tiles), kept about SNOW_GRAIN_PX pixels across at every zoom: the
@@ -80,7 +93,7 @@ float snow_lying(vec3 at, float up, float hold) {
 	}
 	// The steeper, the fewer patches hold, each still crisp (never a faded wash): a roof's pitch keeps some, a
 	// steep spire little, a wall none.
-	float c = snow_cover * mix(1.0, SNOW_TOP_HOLD, hold) * 1.25 * smoothstep(0.15, 0.6, up);
+	float c = snow_cover * snow_tops * snow_share_at(at.xz) * mix(1.0, SNOW_TOP_HOLD, hold) * 1.25 * smoothstep(0.15, 0.6, up);
 	if (snow_patches <= 0.0) {
 		return smoothstep(0.0, 0.15, c - 0.15);   // (no noise per pixel: tops simply white)
 	}

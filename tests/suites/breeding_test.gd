@@ -334,14 +334,18 @@ func test_790_a_bred_animal_s_card_shows_its_animal_before_its_photo() -> void:
 			var plain := Image.create(ItemIcons.side(), ItemIcons.side(), false, Image.FORMAT_RGBA8)
 			plain.fill(Color.RED)   # (its kind's picture, made: on a phone, the one the game ships)
 			ItemIcons._textures[kind] = ImageTexture.create_from_image(plain)
+			ItemIcons._images[kind] = plain
 			ItemIcons._waiting.erase(kind)
 			ItemIcons._textures.erase(id)   # (as on a phone that has not photographed it yet)
 			ItemIcons._waiting.erase(id)
-			var shown := ItemIcons.of(id).get_image()
+			ItemIcons._stickers.erase(id)
+			var shown := ItemIcons._meanwhile(id)   # (his kind's picture in his coat: red is no body colour, kept)
 			_check(shown.get_pixel(ItemIcons.side() / 2, ItemIcons.side() / 2).is_equal_approx(Color.RED),
 				"%s: the father %s shows his animal while his coat's photo waits" % [name, id])
 			ItemIcons._textures.erase(id)
 			ItemIcons._waiting.erase(id)
+			ItemIcons._stickers.erase(id)
+			ItemIcons._images.erase(kind)
 			if kept == null:
 				ItemIcons._textures.erase(kind)
 			else:
@@ -354,6 +358,7 @@ func test_790_a_bred_animal_s_card_shows_its_animal_before_its_photo() -> void:
 func test_801_a_breeding_card_wears_its_animals_own_coat() -> void:
 	# (a tester, 11 Dec: every parent card showed the same animal; and a plain horse, chestnut, was called "White")
 	var page := HudBreeding.new(null)
+	ItemIcons.release_statics()
 	var known := CoatLook.colours()
 	for name: String in Game.breeding.lines():
 		var l := Game.breeding.line(name)
@@ -370,21 +375,63 @@ func test_801_a_breeding_card_wears_its_animals_own_coat() -> void:
 			var coat := str(l["plain"][kind]["coat"])
 			_eq(page.coat_words(kind), tr(BreedingSystem.COAT_WORD + coat.to_upper()),
 				"%s: a plain %s is called by its own coat, %s" % [name, kind, coat])
-			_eq(_worn(page, kind), CoatLook.rgb(CoatLook.colour(coat)), "%s: and its picture wears it" % kind)
+			_near(_worn(kind), CoatLook.colour(coat), "%s: and its picture wears it" % kind)
 	var grey := BreedId.make("horse", {"pattern": BreedId.PLAIN, "coat": "grey", "mark": "", "second": ""})
-	_eq(_worn(page, grey), CoatLook.rgb(CoatLook.colour("grey")),
-		"a bred grey mare's picture is grey, not her kind's chestnut")
+	_near(_worn(grey), CoatLook.colour("grey"), "a bred grey mare's picture is grey, not her kind's chestnut")
 	_eq(page.coat_words(grey), tr(BreedingSystem.COAT_WORD + "GREY"), "and she is called grey")
 
 
-## The coat colour the card's picture of `id` is painted in (the coat sticker shader's `coat`), or -1s for none.
-func _worn(page: HudBreeding, id: String) -> Vector3:
-	var tile := page._photo(id, 96.0)
-	var out := -Vector3.ONE
-	for pic: TextureRect in tile.find_children("*", "TextureRect", true, false):
-		var m := pic.material as ShaderMaterial
-		if m != null:
-			out = m.get_shader_parameter("coat")
-	tile.free()
-	return out
+## The coat colour `id`'s picture is painted in (ItemIcons.sticker_of, the one picture of an animal for every card):
+## its kind's body pixels as painted, on average.
+func _worn(id: String) -> Color:
+	var kind := BreedId.kind_of(id)
+	ItemIcons.of(kind)
+	for k in 50:
+		if ItemIcons.is_made(kind):
+			break
+		ItemIcons.draw_some()
+	ItemIcons.sticker_of(id)
+	var plain := ItemIcons.image_of(kind)
+	var worn := ItemIcons.image_of(ItemIcons.STICKER + id)
+	var body: Color = CoatSticker.body_of(kind)
+	var sum := Vector3.ZERO
+	var n := 0
+	for y in range(0, plain.get_height(), 2):
+		for x in range(0, plain.get_width(), 2):
+			var c := plain.get_pixel(x, y)
+			if c.a > 0.9 and CoatSticker.body_share(c, body) > 0.99:   # (the body, as the painting sees it)
+				var w := worn.get_pixel(x, y)
+				var lit := maxf(c.r, maxf(c.g, c.b)) / maxf(body.r, maxf(body.g, body.b))
+				sum += Vector3(w.r, w.g, w.b) / maxf(minf(lit, CoatSticker.BRIGHTEST), 0.01)
+				n += 1
+	_check(n > 20, "%s's picture has its body colour to paint (%d pixels)" % [kind, n])
+	var mean := sum / maxf(n, 1.0)
+	return Color(mean.x, mean.y, mean.z)
 
+
+func _near(a: Color, b: Color, what: String) -> void:
+	_check(Vector3(a.r, a.g, a.b).distance_to(Vector3(b.r, b.g, b.b)) < 0.06, "%s (%s, %s)" % [what, a, b])
+
+
+
+## Every place a bred animal shows wears its coat, not only the breeding page's own cards (the owner, 14 Dec: the
+## fathers for sale all showed the same plain horse; "any fix should fix all"): one picture, CoatSticker, for the
+## breeding cards, the fathers for sale and a bred animal's photo while it waits to be made. Every breeding kind.
+func test_822_every_place_a_bred_animal_shows_wears_its_coat() -> void:
+	ItemIcons.release_statics()
+	var page := HudBreeding.new(null)
+	for name: String in Game.breeding.lines():
+		var l := Game.breeding.line(name)
+		var coats: Array = l.get("colours", [])
+		for kind: String in [str(l["mother"]), str(l["father"]), str(l["young"])]:
+			var coat := str(coats[coats.size() - 1])
+			var id := BreedId.make(kind, {"pattern": BreedId.PLAIN, "coat": coat, "mark": "", "second": ""})
+			_near(_worn(id), CoatLook.colour(coat), "%s %s: its picture wears %s" % [name, kind, coat])
+			var tile := page._photo(id, 96.0)
+			var pics := tile.find_children("*", "TextureRect", true, false)
+			_check(not pics.is_empty() and (pics[0] as TextureRect).texture == ItemIcons.sticker_of(id),
+				"%s: the breeding card shows the one coat picture" % kind)
+			tile.free()
+			var meanwhile := ItemIcons._meanwhile(id)
+			_check(meanwhile.get_data() == ItemIcons.image_of(ItemIcons.STICKER + id).get_data(),
+				"%s: its photo, until made, is the coat picture too" % kind)

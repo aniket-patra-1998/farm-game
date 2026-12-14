@@ -1911,6 +1911,8 @@ func _off_screen(root: Node, screen: Rect2, where: String, out: Array[String], m
 			out.append("%s: %s \"%s\"" % [where, c.get_class(), str(c.get("text")).left(30)])
 		elif c is Label and _cut(c as Label):   # (inside the screen but its words clipped: ".emo" for Lemons, 7 Dec)
 			out.append("%s: cut \"%s\"" % [where, (c as Label).text.left(30)])
+		elif c is CardFace and (c as CardFace).name_cut():   # (a third line of a name was cut: "Chestnut Stallion,")
+			out.append("%s: name cut \"%s\"" % [where, str((c as CardFace).face.get("name", "")).left(30)])
 		elif c is BaseButton and _overfull(c as BaseButton) != "":   # (words past a card's edge: "+144 · off-s", 14 Dec)
 			out.append("%s: past its card \"%s\"" % [where, _overfull(c as BaseButton)])
 		elif c is BaseButton and mm_per_unit > 0.0 and c.mouse_filter != Control.MOUSE_FILTER_IGNORE \

@@ -18,16 +18,23 @@ uniform bool feet_in_mesh = false;   // many tufts in one mesh (Tufts: a decorat
                                      // sit at its foot, and its size (of a lawn tuft) rides in UV2.x
 global uniform float wind;
 global uniform float snow_cover;
+global uniform float farm_span;   // the farm's side in tiles: snow thins past it (as the ground's)
+global uniform float snow_ground;   // the share of the lying snow the ground keeps (data/weather.json snow.budget)
+global uniform float snow_around;   // ..past the farm's edge, of that
+global uniform float snow_edge_fade;   // ..fading over this many tiles
 global uniform float grass_tufts;   // the share of tufts drawn (Quality `grass_tufts`): fewer on a weak phone
 const float TUFT_PICK = 13.7;      // scatters each tuft's own number before a share of them is picked
 varying vec3 base;
 varying float up;
 varying float mirrored;
+varying float snow_here;   // the share of the snow at its foot: thinner past the farm's edge
 
 void vertex() {
 	vec3 foot = feet_in_mesh ? VERTEX : vec3(0.0);
 	vec3 at = (MODEL_MATRIX * vec4(foot, 1.0)).xyz;
 	base = plain;
+	vec2 beyond = max(max(-at.xz, at.xz - vec2(farm_span)), vec2(0.0));
+	snow_here = farm_span > 0.0 ? mix(1.0, snow_around, smoothstep(0.0, snow_edge_fade, length(beyond))) : 1.0;
 	vec2 luv = (at.xz - lawn_rect.xy) / max(lawn_rect.zw, vec2(0.001));
 	vec2 muv = (at.xz - meadow_rect.xy) / max(meadow_rect.zw, vec2(0.001));
 	if (lawn_rect.z > 0.0 && luv.x > 0.0 && luv.y > 0.0 && luv.x < 1.0 && luv.y < 1.0) {
@@ -63,7 +70,7 @@ void fragment() {
 	float lit = up + (t.r - 0.55) * 0.35;
 	vec3 col = mix(base * foot_tone, base * 0.86, smoothstep(0.16, 0.26, lit));
 	col = mix(col, base * tip_tone, smoothstep(0.5, 0.6, lit));
-	ALBEDO = mix(col, vec3(0.93, 0.95, 0.98), snow_cover * smoothstep(0.35, 0.7, lit));
+	ALBEDO = mix(col, vec3(0.93, 0.95, 0.98), snow_cover * snow_ground * snow_here * smoothstep(0.35, 0.7, lit));
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.05;
 }

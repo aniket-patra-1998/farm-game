@@ -242,3 +242,12 @@ func test_689_the_loading_pictures_cover_any_screen() -> void:
 	_check(LoadingScene.names().has(any.scene_name), "not named, it is one of them")
 	any.free()
 	_check(load(str(LoadingScene.data()["sails"]["file"])) is Texture2D, "the windmill's sails have their image")
+
+
+## The showcase has the season's own weather: it was built as a new farm, whose clear spell kept the snow from
+## falling there (the owner, 14 Dec: "why is it not snowing in the showcase farm?").
+func test_821_the_showcase_has_the_season_s_weather() -> void:
+	Game.saving_enabled = false
+	Game.open_showcase()
+	_check(Game.clear_until <= Game.now(), "no new farm's clear spell")
+	Game.open_own_farm()

@@ -27,6 +27,7 @@ const SIZED := "#"            # "cow_shed#3": the picture of a building at that 
 ## "3d:cow": the picture of an item photographed from its model even when it has a drawn one (`photo_of`: the Breed
 ## tab's animals, owner 6 Dec: "the actual animals' pictures"). A bred animal is always photographed, coat and all.
 const PHOTO := "3d:"
+const STICKER := "coat:"      # (a key of `_images`: an animal's sticker in its coat, `sticker_of`)
 ## An item's drawn picture (tools/make_item_icons.py: the look the owner picked 2 Dec, "bold sticker"): a vector
 ## file, drawn here at the screen's size. An item with one never has its model photographed.
 const DRAWN := "res://art/icons/items/%s.svg"
@@ -42,6 +43,10 @@ static var _drawing: Array[String] = []   # items whose drawn picture is still t
 static var _saving: Array[int] = []   # pictures being written to disk off the main thread (task ids)
 static var _asked := {}       # item id -> the frame it was last asked for
 static var _on_disk := {}     # item id -> its files in the cache (listed once a session)
+static var _stickers := {}    # animal id -> its sticker in its coat (CoatSticker; `sticker_of`)
+static var _images := {}      # item id -> the picture's image as made here (kept: reading a texture back from the
+                              # graphics chip stalls it, and a headless run has none to read)
+static var _sticker_wait := {}   # kind -> ids whose coat sticker waits on the kind's own picture being drawn
 
 
 ## The picture for `item_id`: from disk when it was made before, else a texture that is blank until its turn
@@ -59,6 +64,7 @@ static func of(item_id: String) -> Texture2D:
 				kept.resize(side(), side(), Image.INTERPOLATE_LANCZOS)
 		if kept != null and kept.get_width() == side():
 			_textures[item_id] = ImageTexture.create_from_image(kept)
+			_images[item_id] = kept
 			return _textures[item_id]
 		_textures[item_id] = ImageTexture.create_from_image(_meanwhile(item_id))
 		_waiting.append(item_id)
@@ -67,15 +73,39 @@ static func of(item_id: String) -> Texture2D:
 	return _textures[item_id]
 
 
-## What a picture shows until it is made: a bred animal its plain kind's picture (its coat comes with its own
-## photo, which may wait on its kind's pack: a card is never blank, owner 10 Dec); anything else nothing.
+## What a picture shows until it is made: a bred animal its kind's sticker in its own coat (CoatSticker: its photo
+## may wait on its kind's pack, and the plain kind made every coat look alike, 14 Dec; a card is never blank, owner
+## 10 Dec); anything else nothing.
 static func _meanwhile(item_id: String) -> Image:
-	var kind := BreedId.kind_of(base_of(item_id))
-	if kind != base_of(item_id) and BreedId.is_bred(base_of(item_id)):
-		var plain := of(kind).get_image()
-		if plain != null and not plain.is_empty() and plain.get_size() == Vector2i(side(), side()):
-			return plain
+	var id := base_of(item_id)
+	var kind := BreedId.kind_of(id)
+	if kind != id and BreedId.is_bred(id):
+		sticker_of(id)
+		var worn: Image = _images.get(STICKER + id)
+		if worn != null and not worn.is_empty() and worn.get_size() == Vector2i(side(), side()):
+			return worn
 	return Image.create(side(), side(), false, Image.FORMAT_RGBA8)
+
+
+## Animal `id`'s sticker (its kind's drawn picture) wearing its coat: the one picture of a breeding animal for every
+## card (CoatSticker). Painted once a look and kept; until its kind's own picture is drawn it shows that, and is
+## painted the moment it is (`draw_some`), on the same texture, so the cards showing it change with it.
+static func sticker_of(id: String) -> Texture2D:
+	if _stickers.has(id):
+		return _stickers[id]
+	var kind := BreedId.kind_of(id)
+	of(kind)
+	var plain: Image = _images.get(kind)
+	var tex := ImageTexture.create_from_image(Image.create(side(), side(), false, Image.FORMAT_RGBA8))
+	_stickers[id] = tex
+	if plain != null:
+		_images[STICKER + id] = CoatSticker.painted(plain, id)
+		tex.set_image(_images[STICKER + id])
+	else:
+		var waiting: Array = _sticker_wait.get(kind, [])
+		waiting.append(id)
+		_sticker_wait[kind] = waiting
+	return tex
 
 
 ## The picture of `item_id` photographed from its 3D model, never its drawn picture (an animal as the farm shows
@@ -108,6 +138,11 @@ static func side() -> int:
 	return _side
 
 
+## The image of `item_id`'s picture as made here (null until it is): read this, never the texture back.
+static func image_of(item_id: String) -> Image:
+	return _images.get(item_id)
+
+
 ## Whether `item_id`'s picture is drawn (from disk, or made this session): until then it is blank.
 static func is_made(item_id: String) -> bool:
 	return _textures.has(item_id) and not _waiting.has(item_id) and not _drawing.has(item_id) \
@@ -132,6 +167,11 @@ static func draw_some() -> void:
 		if img.load_svg_from_string(FileAccess.get_file_as_string(_drawn(id)), side() / DRAWN_UNIT) == OK:
 			img.generate_mipmaps()
 			(_textures[id] as ImageTexture).set_image(img)
+			_images[id] = img
+			for waiting: String in _sticker_wait.get(id, []):   # (their coats, now the kind's picture is here)
+				_images[STICKER + waiting] = CoatSticker.painted(img, waiting)
+				(_stickers[waiting] as ImageTexture).set_image(_images[STICKER + waiting])
+			_sticker_wait.erase(id)
 		drawn += 1
 
 
@@ -227,3 +267,6 @@ static func release_statics() -> void:
 	_finish_saves(true)
 	_drawing.clear()
 	_textures.clear()
+	_stickers.clear()
+	_sticker_wait.clear()
+	_images.clear()
