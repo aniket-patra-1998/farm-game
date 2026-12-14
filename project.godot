@@ -123,6 +123,26 @@ snow_cover={
 "type": "float",
 "value": 0.0
 }
+farm_span={
+"type": "float",
+"value": 0.0
+}
+snow_ground={
+"type": "float",
+"value": 1.0
+}
+snow_around={
+"type": "float",
+"value": 1.0
+}
+snow_tops={
+"type": "float",
+"value": 1.0
+}
+snow_edge_fade={
+"type": "float",
+"value": 1.0
+}
 water_ice={
 "type": "float",
 "value": 0.0

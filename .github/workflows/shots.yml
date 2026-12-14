@@ -85,6 +85,11 @@ jobs:
             echo "Drawing errors found"; exit 1
           fi
           python3 tools/check_godot_log.py shots.log
+          # The snow held to what the owner approved: how much white it adds on and around the farm, and no static
+          # (tools/snow_measure.gd, tests/snow_refs.json).
+          timeout 600 xvfb-run -a -s "-screen 0 1280x720x24" ./godot-bin/godot --rendering-method gl_compatibility \
+            --rendering-driver opengl3 --resolution 960x540 --path . res://tools/snow_measure.tscn 2>&1 | tee snow.log
+          grep -q "SNOW OK" snow.log || { grep "SNOW" snow.log; echo "The snow moved from what was approved"; exit 1; }
           ls ci_shots
           timeout 120 xvfb-run -a -s "-screen 0 1280x720x24" ./godot-bin/godot --rendering-method gl_compatibility \
             --rendering-driver opengl3 --resolution 1280x720 --path . res://tools/style_preview.tscn 2>&1 | grep -E "STYLE|ERROR" || true

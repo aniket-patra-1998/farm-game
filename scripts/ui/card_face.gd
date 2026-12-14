@@ -170,6 +170,17 @@ func _draw() -> void:
 		_draw_badge(font, y)
 
 
+## Whether this card's name is cut: more lines than NAME_LINES even at the least size (the fit sweep, test 775).
+func name_cut() -> bool:
+	var font := get_theme_default_font()
+	var inside := size.x - 2.0 * UiTheme.size("card_pad")
+	var name := str(face.get("name", ""))
+	var px := fitted_px(font, name, inside, UiTheme.text_px("font_card"))
+	name = fitted_name(font, name, inside, px)
+	return font.get_multiline_string_size(name, HORIZONTAL_ALIGNMENT_CENTER, inside, px).y \
+		> font.get_height(px) * NAME_LINES + 0.5
+
+
 ## The size `name` is drawn at on a card `wide` px inside: `px`, or smaller until its longest word fits whole
 ## ("Strawberries" was cut to "Strawber" on a phone, 2 Dec), never under NAME_LEAST of the screen's floor.
 static func fitted_px(font: Font, name: String, wide: float, px: int) -> int:
@@ -178,8 +189,10 @@ static func fitted_px(font: Font, name: String, wide: float, px: int) -> int:
 		if word.length() > longest.length():
 			longest = word
 	var least := int(ceil(UiTheme.min_font() * NAME_LEAST))
-	while px > least and font.get_string_size(longest, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > wide:
-		px -= 1
+	while px > least and (font.get_string_size(longest, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > wide
+			or font.get_multiline_string_size(name, HORIZONTAL_ALIGNMENT_CENTER, wide, px).y
+			> font.get_height(px) * NAME_LINES + 0.5):
+		px -= 1   # (smaller until its longest word fits and it wraps to NAME_LINES: a third line was cut, 14 Dec)
 	return px
 
 

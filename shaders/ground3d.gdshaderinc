@@ -68,8 +68,23 @@ const float GRAIN = 0.1;   // the live grain over the baked look
 
 varying vec3 world_pos;
 
+global uniform float farm_span;   // the farm's side in tiles (Ground3D): snow thins past it
+global uniform float snow_ground;   // the share of the lying snow the ground keeps (data/weather.json snow.budget)
+global uniform float snow_around;   // ..past the farm's edge, of that
+global uniform float snow_edge_fade;   // ..fading over this many tiles
 #include "res://shaders/ground_common.gdshaderinc"
 #include "res://shaders/rain_rings.gdshaderinc"
+
+const float GROUND_DUST = 2.4;   // how fast the lawn's grains whiten as snow lies
+// How much of the ground's snow lies at `xz` (tiles): all of it on the farm, thinning past its edge (the owner,
+// 14 Dec: the same snow on the land around the farm looked bad).
+float ground_snow_share(vec2 xz) {
+	if (farm_span <= 0.0) {
+		return 1.0;
+	}
+	vec2 beyond = max(max(-xz, xz - vec2(farm_span)), vec2(0.0));
+	return mix(1.0, snow_around, smoothstep(0.0, snow_edge_fade, length(beyond)));
+}
 
 void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -130,13 +145,14 @@ void fragment() {
 		}
 		col = mix(col, held, puddle * 0.7);
 	}
-	if (snow_cover > 0.001) {
+	float cover = snow_cover * snow_ground * ground_snow_share(p);
+	if (cover > 0.001) {
 		// Powder (owner, 14 Dec): the finest grains of the whole lawn white, more as more falls, the grass showing
 		// through between them; thick where the patches lie (where snow collects); each grain lit or in shade.
-		float thick = smoothstep(0.0, 0.2, snow_cover * 1.25 - (1.0 - fbm(p * 0.5 + 23.0)) * 0.4);
+		float thick = smoothstep(0.0, 0.2, cover * 1.25 - (1.0 - fbm(p * 0.5 + 23.0)) * 0.4);
 		float far;   // (grains a few pixels across at every zoom: powder_grain)
 		float fine_grain = powder_grain(p, far);
-		float dust = mix(step(1.0 - snow_cover * 2.4, fine_grain), smoothstep(0.25, 0.75, snow_cover * 2.4), far);
+		float dust = mix(step(1.0 - cover * GROUND_DUST, fine_grain), smoothstep(0.25, 0.75, cover * GROUND_DUST), far);
 		snowy = max(dust * 0.9, thick);
 		float lit = clamp((0.65 * noise(p * 13.0 + 5.0) + 0.35 * noise(p * 29.9 + 3.0)) * 1.4 - 0.15, 0.0, 1.0);
 		lit = mix(lit, 0.7, far);

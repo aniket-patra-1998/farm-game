@@ -47,6 +47,7 @@ const FILL_KINDS := ["apple_tree", "cow", "hay_bale", "chicken", "orange_tree", 
 ## empty when everything fits, which a test checks).
 static func build(g: GameState) -> Array[String]:
 	g.reset_game()
+	g.clear_until = 0   # (the season's own weather: a new farm's clear spell hid the snow falling, 14 Dec)
 	var now := g.now()
 	g.objects.clear()
 	for i in g.plots.size():

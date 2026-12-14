@@ -39,6 +39,7 @@ global uniform float snow_cover;  // 0..1: how much snow lies on what faces up (
 
 varying vec3 world_pos;
 
+global uniform float snow_ground;   // the share of the lying snow the ground keeps (data/weather.json snow.budget)
 #include "res://shaders/ground_common.gdshaderinc"
 
 const float YARD_SNOW = 0.95;   // a yard is trodden: thinner snow than the open ground's (1.25; owner, 5 Dec)
@@ -53,10 +54,10 @@ void fragment() {
 	col *= 1.0 - 0.25 * wetness;
 	// Powder (owner, 14 Dec), as the lawn's: dust over the finest grains, thick where a patch lies.
 	vec2 q = world_pos.xz;
-	float thick = smoothstep(0.0, 0.2, snow_cover * YARD_SNOW - (1.0 - fbm(q * 0.5 + 23.0)) * 0.4);
+	float thick = smoothstep(0.0, 0.2, snow_cover * snow_ground * YARD_SNOW - (1.0 - fbm(q * 0.5 + 23.0)) * 0.4);
 	float far;   // (grains a few pixels across at every zoom, as the lawn's: powder_grain)
-	float dust = mix(step(1.0 - snow_cover * 2.0, powder_grain(q, far)),
-		smoothstep(0.25, 0.75, snow_cover * 2.0), far);
+	float dust = mix(step(1.0 - snow_cover * snow_ground * 2.4, powder_grain(q, far)),
+		smoothstep(0.25, 0.75, snow_cover * snow_ground * 2.4), far);
 	float snowy = max(dust * 0.9, thick);
 	col = mix(col, mix(vec3(0.78, 0.84, 0.94), vec3(0.98, 0.99, 1.0), mix(fbm(q * 13.0 + 5.0), 0.7, far)), snowy);
 	ALBEDO = col;

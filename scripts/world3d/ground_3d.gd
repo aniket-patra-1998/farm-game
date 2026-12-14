@@ -339,6 +339,7 @@ func rebuild_timed() -> void:
 		_meadow_tufts = PackedFloat32Array()
 		_scatter_flowers(n)  # flowers grow only off the farm, so only its size moves them
 	_grass[0].set_shader_parameter("farm_n", float(n))
+	ShaderGlobals.set_value(&"farm_span", float(n))   # (snow thins past the farm's edge: shaders/snow.gdshaderinc)
 	_grass[1].set_shader_parameter("edge_n", float(n))
 	if n != _baked_size:
 		_baked_size = n

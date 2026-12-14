@@ -46,6 +46,13 @@ func _process(delta: float) -> void:
 
 
 ## Eases wetness and snow toward `weather` (the Weather dictionary) over `delta` seconds, and tells the shaders.
+## How much of the lying snow each surface keeps, for every shader (data/weather.json snow.budget): the one place.
+static func apply_budget() -> void:
+	var b: Dictionary = WeatherEvents.rule("snow", "budget")
+	for k: String in ["ground", "around", "tops", "edge_fade"]:
+		ShaderGlobals.set_value(StringName("snow_" + k), float(b[k]))
+
+
 func advance(weather: Dictionary, delta: float) -> void:
 	wet = ease_toward(wet, minf(float(weather.get("rain", 0.0)) / RAIN_FOR_FULL, 1.0), delta, WET_RISE, WET_FALL)
 	var most := float(WeatherEvents.rule("snow", "most"))
@@ -53,6 +60,7 @@ func advance(weather: Dictionary, delta: float) -> void:
 	var falling := minf(float(weather.get("snow", 0.0)) / SNOW_FOR_FULL, 1.0) * most
 	if not _started:   # the farm opens on the snow that lies, not on a bare farm that whitens
 		_started = true
+		apply_budget()
 		snow = pack
 		ice = ice_for(pack)
 	var settle := float(WeatherEvents.rule("snow", "settle_per_minute")) / 60.0
