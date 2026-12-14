@@ -54,6 +54,7 @@ var _small_left := 0.0
 var _showing := {}             # the card up now ({} none)
 var _spin := 0.0
 var _waiting := false
+var _home := -1                # where it sits among the interface's layers when no big card is up
 
 
 ## A card up as the interface goes (a test's, or the game quitting) lets the farm go with it.
@@ -229,6 +230,11 @@ func _build_big() -> void:
 
 
 func _show_big(card: Dictionary) -> void:
+	# Over everything while it is up, its dim catching every tap (the quest board, the left-hand doors, a panel
+	# opened by the guide): one window at a time. A render, 14 Dec: a visitor's card drawn under an open panel.
+	if get_parent() != null:
+		_home = get_index()
+		get_parent().move_child(self, -1)
 	(_title.get_meta("label") as Label).text = UiTheme.tidy(str(card.get("title", "")))
 	_name.text = UiTheme.tidy(str(card.get("name", "")) if not card.has("count") else tr("MOMENT_COUNT") % [
 		str(card["name"]), int(card["count"])])   # (a find says how many, one too; a visitor just its name)
@@ -287,6 +293,9 @@ func _close_big() -> void:
 	UiFx.close(_dim, func() -> void:
 		_dim.visible = false
 		_showing = {}
+		if _home >= 0 and get_parent() != null:   # (back among the interface's layers, under the panels)
+			get_parent().move_child(self, mini(_home, get_parent().get_child_count() - 1))
+			_home = -1
 		_next())
 
 

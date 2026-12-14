@@ -259,8 +259,9 @@ static func _amount_of(reward: Dictionary) -> String:
 	var bits: Array[String] = []
 	for k: String in ["gems", "fertilizer", "unwither"]:
 		if reward.has(k):
-			bits.append(TranslationServer.translate("LOGIN_PLUS") % [int(reward[k]), TranslationServer.translate(
-				str(EXTRA_WORDS[k]))])
+			var n := int(reward[k])
+			var word := "LOGIN_GEM" if k == "gems" and n == 1 else str(EXTRA_WORDS[k])   # ("+1 gem", "+3 gems")
+			bits.append(TranslationServer.translate("LOGIN_PLUS") % [n, TranslationServer.translate(word)])
 	return UiTheme.tidy(" ".join(PackedStringArray(bits)))
 
 
