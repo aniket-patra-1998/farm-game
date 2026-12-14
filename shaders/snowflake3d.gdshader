@@ -5,7 +5,7 @@ render_mode blend_mix, depth_draw_never, cull_disabled, diffuse_lambert, specula
 // under a pixel and flicker as the powder on the ground once did; it is lit as everything is (the sun, the moon,
 // the lamps), so it is white by day, gold at dusk and dim moonlit blue by night.
 
-uniform float flake_px = 5.0;      // a flake's size on the screen (the particle's scale varies it)
+uniform float flake_share = 0.0035;   // a flake's size, of the screen's height (the sheet's C: 2.5 px of 720)
 uniform float softness = 0.45;     // how soft its edge is, of its radius
 uniform float sway = 0.15;         // how far a flake sways side to side as it falls, in tiles
 const float SWAY_RATE = 1.3;       // its sways a second (each flake starts at its own point of the sway)
@@ -22,7 +22,7 @@ void vertex() {
 	at.x += sin(TIME * SWAY_RATE + float(INSTANCE_ID) * 2.399) * sway;
 	// world units in a screen pixel (the camera is orthographic: the same everywhere in the view)
 	float per_px = 2.0 / (PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y);
-	float size = max(flake_px * scale, MIN_PX) * per_px;
+	float size = max(flake_share * VIEWPORT_SIZE.y * scale, MIN_PX) * per_px;
 	MODELVIEW_MATRIX = mat4(vec4(size, 0, 0, 0), vec4(0, size, 0, 0), vec4(0, 0, 1, 0), at);
 	MODELVIEW_NORMAL_MATRIX = mat3(1.0);
 	up_view = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;

@@ -134,12 +134,9 @@ void fragment() {
 		// Powder (owner, 14 Dec): the finest grains of the whole lawn white, more as more falls, the grass showing
 		// through between them; thick where the patches lie (where snow collects); each grain lit or in shade.
 		float thick = smoothstep(0.0, 0.2, snow_cover * 1.25 - (1.0 - fbm(p * 0.5 + 23.0)) * 0.4);
-		// Seen from afar (a grain under a pixel) the powder is drawn as its average, an even frosting: grain by
-		// grain it flickered as grey static over the whole farm (a phone, zoomed out, 14 Dec).
-		vec2 grain_px = fwidth(p) * 19.0;
-		float far = smoothstep(0.3, 0.8, max(grain_px.x, grain_px.y));
-		float fine_grain = 0.6 * noise(p * 9.0 + 11.0) + 0.4 * noise(p * 19.0 + 2.0);
-		float dust = mix(step(1.0 - snow_cover * 1.4, fine_grain), smoothstep(0.25, 0.75, snow_cover * 1.4), far);
+		float far;   // (grains a few pixels across at every zoom: powder_grain)
+		float fine_grain = powder_grain(p, far);
+		float dust = mix(step(1.0 - snow_cover * 2.4, fine_grain), smoothstep(0.25, 0.75, snow_cover * 2.4), far);
 		snowy = max(dust * 0.9, thick);
 		float lit = clamp((0.65 * noise(p * 13.0 + 5.0) + 0.35 * noise(p * 29.9 + 3.0)) * 1.4 - 0.15, 0.0, 1.0);
 		lit = mix(lit, 0.7, far);

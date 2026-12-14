@@ -40,7 +40,7 @@ func _ready() -> void:
 	var quad := QuadMesh.new()
 	var mat := ShaderMaterial.new()
 	mat.shader = load(SHADER)
-	mat.set_shader_parameter("flake_px", float(fall["px"]))
+	mat.set_shader_parameter("flake_share", float(fall["screen"]))
 	mat.set_shader_parameter("sway", float(fall["sway"]))
 	quad.surface_set_material(0, mat)   # (on the mesh: its pipeline is made with it, not at the first flake)
 	draw_pass_1 = quad
