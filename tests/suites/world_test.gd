@@ -329,10 +329,10 @@ func test_828_weather_blends_straight_into_the_next_with_its_own_wind() -> void:
 			if absf(float(before[k]) - float(after[k])) > 0.01:
 				_check(false, "block %d: %s jumps at the edge (%.2f to %.2f)" % [b, k, before[k], after[k]])
 		meets += 1
-		var mid_before := Weather.current(edge - length / 2, "Spring", 12.0)
 		if str(before["state"]) == "rain" and str(after["state"]) == "rain":
-			kept += 1
-			_eq(float(after["rain"]), float(mid_before["rain"]), "two rainy blocks: it rains as hard across the edge")
+			kept += 1   # (as hard as the rain's own day curve says there, with no dip at the edge)
+			_eq(float(after["rain"]), float(Weather._lived("rain", edge, 12.0)["rain"]),
+				"two rainy blocks: it rains as hard across the edge")
 	_check(meets == 300, "every edge checked")
 	_check(kept > 0, "some rainy blocks follow each other (else the last check checks nothing)")
 	_eq(float(Weather.current(t0, "Summer", 12.0, "storm")["wind"]), float(Weather.look_of("storm")["wind"]),

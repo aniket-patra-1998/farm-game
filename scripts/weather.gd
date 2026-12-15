@@ -123,15 +123,17 @@ static func _day_curve(points: Array, hour: float) -> float:
 	return float((points[points.size() - 1] as Array)[1])
 
 
-## A state's look with how hard it falls now: its snow (and so on, as each weather gets its life) from its `light`
-## `count` of the peak at intensity 0 to all of it at 1.
+## A state's look with how hard it falls now: the part its life `scales` (snow's snow, rain's rain) from its `light`
+## `count` of the peak at intensity 0 to all of it at 1 (rain: drizzle at 0, rain at 1).
 static func _lived(state: String, unix_time: int, hour: float) -> Dictionary:
 	var look := look_of(state)
 	if not WeatherEvents.data("life").has(state):
 		return look
-	var light: Dictionary = (WeatherEvents.data("life")[state] as Dictionary)["light"]
+	var life: Dictionary = WeatherEvents.data("life")[state]
+	var key := str(life["scales"])
 	var out := look.duplicate()
-	out["snow"] = float(look["snow"]) * lerpf(float(light["count"]), 1.0, intensity(state, unix_time, hour))
+	out[key] = float(look[key]) * lerpf(float((life["light"] as Dictionary)["count"]), 1.0,
+		intensity(state, unix_time, hour))
 	return out
 
 
