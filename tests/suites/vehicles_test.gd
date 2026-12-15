@@ -67,7 +67,7 @@ func test_56_seeder_plants_and_harvester_harvests() -> void:
 	g.coins = 1000000
 	g.xp = g.xp_for_level(14)
 	for v in ["tractor", "seeder", "harvester"]:
-		_check(g.buy_and_place(v, 11, ["tractor", "seeder", "harvester"].find(v)), "%s bought" % v)
+		_check(g.buy_and_place(v, 11, ["tractor", "seeder", "harvester"].find(v) * 2), "%s bought" % v)   # (two tiles each)
 	_park(g, ["tractor", "seeder", "harvester"])
 	g.vehicles.use_vehicle("tractor", 8, 8)
 	_check(g.vehicles.use_vehicle("seeder", 8, 8, "").is_empty(), "the seeder needs a seed")
@@ -254,7 +254,7 @@ func test_61_partial_blocks_and_edges() -> void:
 	g.coins = 1000000
 	g.xp = g.xp_for_level(14)
 	for v in ["tractor", "seeder", "harvester"]:
-		_check(g.buy_and_place(v, 11, ["tractor", "seeder", "harvester"].find(v)), "%s bought" % v)
+		_check(g.buy_and_place(v, 11, ["tractor", "seeder", "harvester"].find(v) * 2), "%s bought" % v)   # (two tiles each)
 	_park(g, ["tractor", "seeder", "harvester"])
 	# The edge: an area hanging off the farm's corner works only the plot on the farm.
 	var n := g.farm_size - 1

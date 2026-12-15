@@ -40,7 +40,6 @@ const LIFT := &"vehicle_lift"
 const LIFTED := 0.5
 const EXHAUST := {"tractor": Vector3(0.65, 1.47, -0.16), "seeder": Vector3(0.55, 1.18, -0.14),
 	"harvester": Vector3(-0.3, 1.56, 0.28), "combine": Vector3(-0.8, 2.36, 0.3)}   # where the smoke leaves
-const SIZE := {"tractor": 1.0, "harvester": 0.95, "seeder": 0.95, "combine": 0.78}   # each against the Tractor
 const WIDTH := {"tractor": 1.18, "seeder": 1.5, "harvester": 1.2, "combine": 2.45}  # across, in sheet units
 
 static var _rig := false  # while a rig is being built, wheels and reels are pivots that can turn
@@ -48,7 +47,12 @@ static var _rig := false  # while a rig is being built, wheels and reels are piv
 
 ## How big the whole model stands on the farm (sheet units to tiles).
 static func scale_of(it: Dictionary) -> float:
-	return SCALE * UNIT * float(SIZE.get(str(it.get("id", "")), 1.0))
+	return SCALE * UNIT * ScaleGuide.vehicle_size(str(it.get("id", "")))   # (the scale bible's height: test 825)
+
+
+## The middle of vehicle `it`'s footprint (two tiles long, one across: the scale bible), where its model stands.
+static func middle_of(it: Dictionary) -> Vector3:
+	return Vector3(float(it.get("w", 1)) / 2.0, 0, float(it.get("h", 1)) / 2.0)
 
 
 ## How wide the vehicle stands across its direction of travel, in tiles.
@@ -62,7 +66,7 @@ static func build(it: Dictionary, chassis := false, rig := false, rust := 0) -> 
 	_rig = rig and not chassis
 	var root := Node3D.new()
 	var body := Node3D.new()
-	body.position = Vector3(0.5, 0, 0.5)
+	body.position = middle_of(it)
 	body.scale = Vector3.ONE * scale_of(it)
 	root.add_child(body)
 	# Rust spreads through the paint it has (docs/RUST.md): browner and duller at each level.
@@ -82,6 +86,10 @@ static func build(it: Dictionary, chassis := false, rig := false, rust := 0) -> 
 			_combine(body, col)
 		_:
 			_tractor(body, col)
+	# Its middle over its tiles' middle (built off its centre, a long one overhung an end of its tiles).
+	var reach := SpaceFit.reach(root)
+	var mid := middle_of(it)
+	body.position += Vector3(mid.x - reach.get_center().x, 0, mid.z - reach.get_center().y)
 	return ModelKit.bake(root)
 
 

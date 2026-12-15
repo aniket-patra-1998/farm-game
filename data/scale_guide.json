@@ -1,70 +1,85 @@
 {
-  "_doc": "How tall each kind of thing should stand, in tiles (scripts/world3d/scale_guide.gd): [lowest, highest]. A model measured outside its range is scaled to the nearest edge (ScaleGuide.factor), so sizes agree with each other (a flower never stands as tall as a tree) without editing every model. Ranges apply to a thing standing alone; packed fields (orchards, gardens) scale each member from there.",
-  "stand": {
-    "_doc": "How tall a tree is built to stand (TreeModel lengthens a short kind's trunk to reach it, times its own tallness); its trunk is then drawn a little shorter (TreeModel.TRUNK_LENGTH), so the tree range below starts under it.",
-    "tree": 1.5
-  },
-  "heights": {
-    "tree": [
-      1.4,
-      2.4
-    ],
-    "bloom": [
-      0.85,
-      1.1
-    ]
-  },
-  "decor": {
-    "_doc": "Decorations are drawn this much bigger than they are modelled: FarmVille's were chunky and filled their tile. `default` for every decoration, `ids` for the ones that already fill their footprint.",
-    "default": 1.5,
-    "ids": {
-      "flower_bed": 1.0,
-      "small_pond": 1.0,
-      "large_pond": 1.0,
-      "bridge": 1.0,
-      "arbor": 1.15,
-      "farm_stand": 1.15,
-      "water_well": 1.2,
-      "mailbox": 1.9,
-      "pink_flamingo": 2.2,
-      "garden_gnome": 2.2,
-      "birdhouse": 2.0,
-      "lamp_post": 1.7,
-      "birdbath": 1.8,
-      "wheelbarrow": 1.8,
-      "sundial": 1.7,
-      "farm_arch": 1.0,
-      "hedge_arch": 1.0,
-      "stone_arch": 1.0,
-      "produce_crates": 1.6,
-      "chicken_statue": 1.0,
-      "sheep_statue": 1.0,
-      "pig_statue": 1.0,
-      "cow_statue": 1.0,
-      "horse_statue": 1.0
-    }
-  },
-  "animals": {
-    "_doc": "How big an animal is drawn against its file (the owner, 25 Nov): a little smaller on the open farm, so buildings and trees stand over the animals (`default`; `ids` for a kind with a size of its own: a bee by its hive is a speck beside a rabbit), and smaller again in a building's yard (`yard`, of its open-farm size; `yard_ids` for a kind with its own), so a building with its animals reads as a home and not a prop beside giants. Each family is drawn at its own share of that (`families`, by the catalog family; tools/look_shot SIZE measures): measured 2 Dec against an adult cow, a hen was half a cow's length and as tall as a goat, a turkey as tall as a goat, a llama taller than a horse; the owner's art bible has a hen at about a third of a cow, so the birds, rabbits and the turtle are drawn at three quarters and the middle-sized kinds a little under. All animals 5% smaller again (owner, 2 Dec: the farm grander in scale): `default` 0.88 to 0.836, the bee 0.5 to 0.475.",
-    "default": 0.836,
-    "ids": {
-      "bee": 0.475
-    },
-    "families": {
-      "chicken": 0.75,
-      "turkey": 0.72,
-      "duck": 0.75,
-      "goose": 0.75,
-      "rabbit": 0.72,
-      "turtle": 0.7,
-      "sheep": 0.9,
-      "goat": 0.9,
-      "pig": 0.9,
-      "camelid": 0.85
-    },
-    "yard": 0.68,
-    "yard_ids": {
-      "bee": 1.0
-    }
+ "_doc": "How tall each kind of thing should stand, in tiles (scripts/world3d/scale_guide.gd): [lowest, highest]. A model measured outside its range is scaled to the nearest edge (ScaleGuide.factor), so sizes agree with each other (a flower never stands as tall as a tree) without editing every model. Ranges apply to a thing standing alone; packed fields (orchards, gardens) scale each member from there.",
+ "stand": {
+  "_doc": "How tall a tree is built to stand (TreeModel lengthens a short kind's trunk to reach it, times its own tallness); its trunk is then drawn a little shorter (TreeModel.TRUNK_LENGTH), so the tree range below starts under it.",
+  "tree": 1.5
+ },
+ "heights": {
+  "tree": [
+   1.4,
+   2.4
+  ],
+  "bloom": [
+   0.85,
+   1.1
+  ]
+ },
+ "decor": {
+  "_doc": "Decorations are drawn this much bigger than they are modelled: FarmVille's were chunky and filled their tile. `default` for every decoration, `ids` for the ones that already fill their footprint.",
+  "default": 1.5,
+  "ids": {
+   "flower_bed": 1.0,
+   "small_pond": 1.0,
+   "large_pond": 1.0,
+   "bridge": 1.0,
+   "arbor": 1.15,
+   "farm_stand": 1.15,
+   "water_well": 1.2,
+   "mailbox": 1.9,
+   "pink_flamingo": 2.2,
+   "garden_gnome": 2.2,
+   "birdhouse": 2.0,
+   "lamp_post": 1.36,
+   "birdbath": 1.8,
+   "wheelbarrow": 1.8,
+   "sundial": 1.7,
+   "farm_arch": 1.0,
+   "hedge_arch": 1.0,
+   "stone_arch": 1.0,
+   "produce_crates": 1.6,
+   "chicken_statue": 1.0,
+   "sheep_statue": 1.0,
+   "pig_statue": 1.0,
+   "cow_statue": 1.0,
+   "horse_statue": 1.0
   }
+ },
+ "animals": {
+  "_doc": "How big an animal is drawn against its file (the owner, 25 Nov): a little smaller on the open farm, so buildings and trees stand over the animals (`default`; `ids` for a kind with a size of its own: a bee by its hive is a speck beside a rabbit), and smaller again in a building's yard (`yard`, of its open-farm size; `yard_ids` for a kind with its own), so a building with its animals reads as a home and not a prop beside giants. Each family is drawn at its own share of that (`families`, by the catalog family; tools/look_shot SIZE measures): measured 2 Dec against an adult cow, a hen was half a cow's length and as tall as a goat, a turkey as tall as a goat, a llama taller than a horse; the owner's art bible has a hen at about a third of a cow, so the birds, rabbits and the turtle are drawn at three quarters and the middle-sized kinds a little under. All animals 5% smaller again (owner, 2 Dec: the farm grander in scale): `default` 0.88 to 0.836, the bee 0.5 to 0.475.",
+  "default": 0.836,
+  "ids": {
+   "bee": 0.475
+  },
+  "families": {
+   "chicken": 0.75,
+   "turkey": 0.72,
+   "duck": 0.75,
+   "goose": 0.75,
+   "rabbit": 0.72,
+   "turtle": 0.7,
+   "sheep": 0.9,
+   "goat": 0.9,
+   "pig": 0.9,
+   "camelid": 0.85
+  },
+  "yard": 0.68,
+  "yard_ids": {
+   "bee": 1.0
+  }
+ },
+ "farmer": 0.7,
+ "bible": {
+  "_doc": "The scale bible (owner, 15 Dec: claude/farm-composition-design): how tall things stand, in farmer heights (`farmer`, tiles), toy-like as FarmVille's. The tallest vehicle stands as tall as a door (owner: \"vehicles the same height as the door\"), the others their own sizes under it; a vehicle stands on two tiles. The scale test holds every model to it.",
+  "door": 1.6,
+  "vehicle": 1.6,
+  "lamp_post": 1.8,
+  "tolerance": 0.06
+ },
+ "vehicles": {
+  "_doc": "Each vehicle's size against its sheet (VehicleModel): all at 0.713 of before, so the tallest, the combine, stands the bible's `vehicle` height and each keeps its size against the others (a combine clearly bigger than a tractor, test 155): tractor 1.00 tiles, harvester 1.10, combine 1.12, seeder 0.77 (test 825).",
+  "tractor": 0.713,
+  "harvester": 0.677,
+  "seeder": 0.677,
+  "combine": 0.556
+ }
 }

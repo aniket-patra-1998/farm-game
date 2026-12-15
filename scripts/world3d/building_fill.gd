@@ -396,7 +396,7 @@ func _show_company(company: Array, o: Dictionary) -> void:
 				pivot.position = Vector3(spot.x, 0, spot.y)
 				pivot.rotation.y = COMPANY_TURN
 				var car: Node3D = Builders.vehicle().build(it)
-				car.position = Vector3(-0.5, 0, -0.5)                    # (turned about its own middle)
+				car.position = -VehicleModel.middle_of(it)               # (turned about its own middle)
 				pivot.add_child(car)
 				_props.add_child(pivot)
 	_stand_residents(picks, spots, 1.0)
