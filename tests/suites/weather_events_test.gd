@@ -264,3 +264,54 @@ func test_830_snow_falls_lightly_in_the_morning_and_peaks_at_night_as_made() -> 
 	_check(fall.speed_scale < 1.0 and float(mat.get_shader_parameter("flake_share")) < float(made["screen"])
 		and float(mat.get_shader_parameter("sway")) > float(made["sway"]), "light snow: slower, finer, drifting more")
 	fall.queue_free()
+
+
+## Rain falls in the farm's 3D as drizzle, rain or heavy rain (owner, 15 Dec: the rain sheet's C, soft cozy dashes
+## with rings where they land; drizzle, rain and heavy rain like real weather): drizzle slow, short and ringless
+## next to rain, heavy rain fast, long and full; the rain weather between drizzle and rain over its day (drizzly
+## mornings, the afternoon's showers the heaviest), a storm heavy rain; the old streaks on the screen gone from
+## the 3D farm; the wet farm drying over `rain.dry_minutes`, not two and a half minutes.
+func test_831_rain_falls_in_3d_as_drizzle_rain_or_heavy_rain() -> void:
+	var kinds: Dictionary = WeatherEvents.rule("rain", "fall")["kinds"]
+	var drizzle := RainFall.kind_at(float(kinds["drizzle"]["at"]))
+	var rain := RainFall.kind_at(float(kinds["rain"]["at"]))
+	var heavy := RainFall.kind_at(float(kinds["heavy"]["at"]))
+	for k: String in kinds["rain"]:
+		_eq(float(rain[k]), float(kinds["rain"][k]), "rain is the picked look exactly (%s)" % k)
+	_check(float(drizzle["speed"]) < float(rain["speed"]) and float(rain["speed"]) < float(heavy["speed"]),
+		"drizzle falls slowest, heavy rain fastest")
+	_check(float(drizzle["length"]) < float(rain["length"]) and float(rain["length"]) < float(heavy["length"]),
+		"drizzle is shortest, heavy rain longest")
+	_check(float(drizzle["rings"]) < float(rain["rings"]) * 0.5, "drizzle hardly rings")
+	_eq(float(heavy["drops"]), 1.0, "heavy rain has every drop the quality level allows")
+	_eq(float(RainFall.kind_at(0.0)["drops"]), 0.0, "no rain, no drops")
+	for level: String in ["low", "mid", "high", "ultra"]:
+		var q: Dictionary = (DataFile.read("res://data/quality.json")["levels"] as Dictionary)[level]
+		_check(q.has("rain_drops") and q.has("rain_rings"), "%s says how many drops and rings" % level)
+	var t0 := 1767225600
+	_check(Weather._day_curve(WeatherEvents.data("life")["rain"]["day"], 8.0)
+		< Weather._day_curve(WeatherEvents.data("life")["rain"]["day"], 15.0) * 0.5, "mornings drizzle, afternoons pour")
+	for m in 24 * 4:
+		var look := Weather.current(t0 + m * 900, "Summer", m / 4.0, "rain")
+		_check(float(look["rain"]) >= float(kinds["drizzle"]["at"]) - 0.01
+			and float(look["rain"]) <= float(kinds["rain"]["at"]) + 0.001, "the rain weather: drizzle to rain")
+	_eq(float(Weather.current(t0, "Summer", 15.0, "storm")["rain"]), float(kinds["heavy"]["at"]), "a storm pours")
+	var fall := RainFall.new()
+	add_child(fall)
+	fall.shape(float(kinds["rain"]["at"]))
+	_check(is_equal_approx(fall.drops.amount_ratio, float(kinds["rain"]["drops"])), "rain: its drops")
+	_eq(fall.drops.speed_scale, 1.0, "falling as made")
+	fall.shape(float(kinds["heavy"]["at"]))
+	_check(fall.drops.speed_scale > 1.0, "heavy rain falls faster")
+	fall.queue_free()
+	_check(FileAccess.get_file_as_string("res://scripts/weather_layer.gd").contains("flat_rain"),
+		"the old streaks on the screen are for the 2D world only")
+	# drying
+	var surface := SurfaceWeather.new()
+	surface.wet = 1.0
+	var dry := float(WeatherEvents.rule("rain", "dry_minutes")) * 60.0
+	surface.advance({"rain": 0.0, "snow": 0.0}, dry * 0.5)
+	_check(surface.wet > 0.3, "half the drying time on, the farm is still wet")
+	surface.advance({"rain": 0.0, "snow": 0.0}, dry * 0.6)
+	_eq(surface.wet, 0.0, "and dry by the end of it")
+	surface.free()

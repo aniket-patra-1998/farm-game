@@ -11,7 +11,6 @@ extends Node
 ## and goes with the thaw (shaders/water3d.gdshader; PondLife.frozen: the pond's birds sit out on the bank).
 
 const WET_RISE := 1.0 / 30.0      # per second while it rains
-const WET_FALL := 1.0 / 150.0     # and drying out afterwards
 const SNOW_RISE := 1.0 / 60.0      # of the most snow, per second, while a snowfall tops it up
 const DAY := 86400
 const WINTER := "Winter"           # not-ui: the season snow builds up in
@@ -54,7 +53,8 @@ static func apply_budget() -> void:
 
 
 func advance(weather: Dictionary, delta: float) -> void:
-	wet = ease_toward(wet, minf(float(weather.get("rain", 0.0)) / RAIN_FOR_FULL, 1.0), delta, WET_RISE, WET_FALL)
+	wet = ease_toward(wet, minf(float(weather.get("rain", 0.0)) / RAIN_FOR_FULL, 1.0), delta, WET_RISE,
+		1.0 / (60.0 * float(WeatherEvents.rule("rain", "dry_minutes"))))   # (drying out: data, owner 15 Dec)
 	var most := float(WeatherEvents.rule("snow", "most"))
 	var pack := snow_pack(Game.now())
 	var falling := minf(float(weather.get("snow", 0.0)) / SNOW_FOR_FULL, 1.0) * most

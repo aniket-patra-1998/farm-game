@@ -38,6 +38,7 @@ var camera_2d: Camera2D
 
 var camera: Camera3D
 var lightning: Lightning3D   # a storm's bolts and their flash (WeatherEvents.struck)
+var rain_fall: RainFall      # the rain falling in 3D
 var sun: DirectionalLight3D
 var clock: CropClock
 var fill: DirectionalLight3D     # soft sky light from the side away from the sun, so shade keeps its form
@@ -146,6 +147,9 @@ func _ready() -> void:
 	var fall := SnowFall.new()   # (falling powder snow in 3D, over the camera's view: owner, 14 Dec)
 	fall.camera = camera
 	add_child(fall)
+	rain_fall = RainFall.new()   # (rain falling in 3D, over the camera's view: owner, 15 Dec, the rain sheet's C)
+	rain_fall.camera = camera
+	add_child(rain_fall)
 	var drifts := SnowDrifts.new()   # (winter's powder heaped along the feet of things: owner, 14 Dec)
 	drifts.surface = surface
 	add_child(drifts)
