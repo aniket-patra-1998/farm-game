@@ -331,8 +331,8 @@ func test_648_a_home_at_its_biggest_has_a_taller_lead_and_something_beside_it() 
 	# one more storey"; never just the same building again.)
 	# (The owner, 15 Dec: no towers: "remove the tower ... instead add another storey for the higher levels". The
 	# biggest goes up a storey and wears its crown; each has one life of its own.)
-	var moving := {"cow_shed": "weathervane", "sheep_pen": "chimney", "goat_pen": "weathervane",
-		"horse_stable": "weathervane", "pig_pen": "whirligig"}
+	var moving := {"cow_shed": "gold_vane", "sheep_pen": "chimney", "goat_pen": "gold_vane",
+		"horse_stable": "gold_vane", "pig_pen": "whirligig"}
 	var g := _farm()
 	for id: String in moving:
 		var small := BuildingSpec.spec(id, 1)
@@ -349,7 +349,8 @@ func test_648_a_home_at_its_biggest_has_a_taller_lead_and_something_beside_it() 
 			"%s's lead is wider too" % id)
 		for size in range(1, g.max_level(id) + 1):
 			_check(_of_type(BuildingSpec.spec(id, size), "crown_tower").is_empty(), "%s size %d has no tower" % [id, size])
-		_check(not _of_type(big, "crown").is_empty(), "%s wears its crown at its biggest" % id)
+		_check(not _of_type(big, "crown").is_empty() and not _of_type(big, "gold_vane").is_empty(),
+			"%s wears its crown and its gold animal at its biggest (the cosmetics kept, owner 16 Dec)" % id)
 		# (Light and alive: one thing of its own moves at its biggest, by the wind or on its own.)
 		_check(_of_type(small, moving[id]).is_empty() and not _of_type(big, moving[id]).is_empty(),
 			"%s's %s moves only at its bigger sizes" % [id, moving[id]])

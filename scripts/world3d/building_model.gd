@@ -89,6 +89,7 @@ const TOWER_WINDOW := 0.6      # how far up its walls the windows sit, and their
 const TOWER_PANE := 0.48
 const TOWER_DOOR := 0.42       # its door at the foot: half its width against the tower's, its height the foot's
 const TOWER_DOOR_TALL := 0.92
+const GOLD_VANE_ALONG := 0.24  # a home's gold vane stands this far along its ridge from the left end
 const VANE_ROD := 0.3          # the vane's iron rod over the roof's point, its ball and its arrows
 const VANE_BALL := 0.07
 const VANE_ARROWS := 0.2
@@ -1499,6 +1500,15 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 			for one: Array in BUTTERFLIES:
 				DecorMotion.orbit(root, Vector3(fw * float(one[0]), float(one[1]), fd * float(one[2])),
 					DecorMotion.butterfly(Color.html(str(one[3]))), DecorMotion.FLUTTERING)
+		"gold_vane":
+			# A home at its biggest: its own animal in gold on a rod at its roof's top (owner, 15 Dec: the tower that
+			# carried it is gone; the cosmetics stay). The vane itself is the game's GoldVane, hung on the mark.
+			# (along the ridge toward its left end: the farm's star floats over the middle)
+			var tip := Vector3(lerpf(lo.x, hi.x, GOLD_VANE_ALONG), float(ctx.get("top", hi.y)), (lo.z + hi.z) / 2.0)
+			ModelKit.box(root, tip + Vector3(-0.01, 0, -0.01), tip + Vector3(0.01, VANE_ROD, 0.01),
+				ModelKit.paint(Color("#2e2e2e"), 0.3))
+			ModelKit.ball(root, tip + Vector3(0, 0.02, 0), VANE_BALL, ModelKit.gold(GOLD))
+			_vane_mark(root, str(f.get("animal", "")), tip + Vector3(0, VANE_ROD, 0), float(f.get("h", VANE_TALL)))
 		"weathervane":
 			var top: float = ctx.get("top", hi.y)
 			var x := (lo.x + hi.x) / 2.0 + float(f.get("shift", 0.0))
