@@ -233,6 +233,7 @@ func _fill() -> void:
 		var scroll := ScrollContainer.new()
 		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		UiKit.keep_place(scroll, "market_gems")
 		packs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		scroll.add_child(packs)
 		_body.add_child(scroll)
@@ -289,6 +290,7 @@ func _results() -> void:
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	UiKit.keep_place(scroll, "market_found:" + query)
 	var cards := HBoxContainer.new()
 	cards.add_theme_constant_override("separation", int(CARD_GAP))
 	scroll.add_child(cards)
@@ -459,6 +461,7 @@ func _category() -> void:
 		var rail_scroll := ScrollContainer.new()
 		rail_scroll.custom_minimum_size.x = RAIL_W
 		rail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		UiKit.keep_place(rail_scroll, "market_rail:" + page)
 		var rail := VBoxContainer.new()
 		rail.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
 		rail_scroll.add_child(rail)
@@ -478,6 +481,7 @@ func _category() -> void:
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	UiKit.keep_place(scroll, "market_cards:%s:%s:%s" % [page, section, can_buy_only])
 	var cards := HBoxContainer.new()
 	cards.add_theme_constant_override("separation", int(CARD_GAP))
 	scroll.add_child(cards)
@@ -728,7 +732,7 @@ func _detail_layout(card: PanelContainer, d: Dictionary) -> void:
 ## The detail card's words, in a scroll as tall as they are up to what the screen leaves (the title and the Buy
 ## button always show: a building's long line once pushed Buy off a phone's screen, 6 Dec).
 func _words_box(col: VBoxContainer) -> VBoxContainer:
-	var scroll := ScrollContainer.new()
+	var scroll := ScrollContainer.new()   # (not kept: a new thing's words start at their top)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	col.add_child(scroll)

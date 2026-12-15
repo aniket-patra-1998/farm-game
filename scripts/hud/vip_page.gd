@@ -125,7 +125,7 @@ static func _cell(grid: GridContainer, words: String, size: int, colour: Color) 
 ## The levels in a row: each its points and bonus; reached ones ticked, this one lit, the rest waiting.
 static func _levels() -> Control:
 	var vip := Game.vip
-	var scroll := ScrollContainer.new()
+	var scroll := ScrollContainer.new()   # (not kept: it opens at this level on purpose)
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.custom_minimum_size.y = LEVEL_CARD.y + UiTheme.size("hud_gap") * 2.0
 	var row := HBoxContainer.new()

@@ -1838,6 +1838,102 @@ func test_745_a_snowflake_drifts_down_swaying_and_a_tap_catches_it() -> void:
 	await get_tree().process_frame
 
 
+## A list made again by a tap keeps its place (UiKit.keep_place): on every phone shape, the Market's Animals rail
+## scrolled down and a lower kind tapped stays where it was (tester, 15 Dec: it jumped to its top at every tap,
+## and the still pictures and fit sweeps could not see it), and the cards' row keeps its place when the page is
+## made again; a different kind's row starts at its start.
+func test_827_a_list_made_again_by_a_tap_keeps_its_place() -> void:
+	Game.saving_enabled = false
+	var root := get_tree().root
+	var was := root.size
+	var scrolled_rails := 0
+	for shape: Array in SCREENS:
+		root.size = Vector2i(shape[1])
+		await get_tree().process_frame
+		UiTheme.pretend_screen(Vector2(shape[1]), root.get_visible_rect().size, float(shape[2]))
+		Game.reset_game()
+		Game.open_showcase()
+		var main := MAIN_SCENE.instantiate()
+		add_child(main)
+		await get_tree().process_frame
+		var st: MarketStall = (main.get("hud") as FarmHud).stall()
+		st.open("animal")
+		for k in 3:
+			await get_tree().process_frame
+		var rail := _rail_of(st)
+		_check(rail != null, "%s: the Animals page has its rail" % shape[0])
+		if rail != null and rail.get_v_scroll_bar().max_value > rail.size.y + 1.0:
+			scrolled_rails += 1
+			rail.scroll_vertical = int(rail.get_v_scroll_bar().max_value)
+			await get_tree().process_frame
+			var at := rail.scroll_vertical
+			var chips := rail.get_child(0).get_children()
+			(chips[chips.size() - 1] as Button).pressed.emit()   # (the lowest kind)
+			for k in UiKit.KEEP_PLACE_FRAMES + 1:
+				await get_tree().process_frame
+			var after := _rail_of(st)
+			_check(after != rail, "%s: the tap made the page again" % shape[0])
+			_eq(after.scroll_vertical, at, "%s: the rail stays where it was scrolled to" % shape[0])
+		main.queue_free()
+		await get_tree().process_frame
+	root.size = was
+	UiTheme.rescale()
+	Game.open_own_farm()
+	_check(scrolled_rails > 0, "on some phone the rail is taller than the box (else this checks nothing)")
+	# Kept by name: a list made again opens where the last of its name was; another name starts at its start.
+	for k in 2:
+		var box := ScrollContainer.new()
+		box.size = Vector2(100, 100)
+		box.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		UiKit.keep_place(box, "test_827" if k == 0 else "test_827_other")
+		var tall := Control.new()
+		tall.custom_minimum_size = Vector2(50, 1000)
+		box.add_child(tall)
+		add_child(box)
+		for f in 3:
+			await get_tree().process_frame
+		if k == 0:
+			box.scroll_vertical = 400
+			await get_tree().process_frame
+			_eq(UiKit.kept_place("test_827"), Vector2i(0, 400), "its place is kept as it scrolls")
+			box.queue_free()
+			var again := ScrollContainer.new()
+			again.size = Vector2(100, 100)
+			UiKit.keep_place(again, "test_827")
+			var t2 := Control.new()
+			t2.custom_minimum_size = Vector2(50, 1000)
+			again.add_child(t2)
+			add_child(again)
+			for f in 3:
+				await get_tree().process_frame
+			_eq(again.scroll_vertical, 400, "made again, it opens where it was")
+			again.queue_free()
+		else:
+			_eq(box.scroll_vertical, 0, "a different list starts at its start")
+			box.queue_free()
+	# Every scroll box the panels make in code keeps its place, or says why not.
+	for f: String in ["res://scripts/hud/", "res://scripts/"]:
+		for file: String in DirAccess.get_files_at(f):
+			if not file.ends_with(".gd"):
+				continue
+			var lines := FileAccess.get_file_as_string(f + file).split("\n")
+			for i in lines.size():
+				if not lines[i].contains("ScrollContainer.new()"):
+					continue
+				var near := "\n".join(lines.slice(i, i + 6))
+				_check(near.contains("keep_place") or lines[i].contains("(not kept:"),
+					"%s:%d: a scroll box made in code keeps its place (UiKit.keep_place) or says why not" % [file, i + 1])
+
+
+func _rail_of(st: MarketStall) -> ScrollContainer:
+	for n in st.find_children("*", "ScrollContainer", true, false):
+		var s := n as ScrollContainer
+		if s.horizontal_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED and s.get_child_count() > 0 \
+				and s.get_child(0) is VBoxContainer and not s.is_queued_for_deletion():
+			return s
+	return null
+
+
 func test_772_the_markets_cards_let_a_drag_scroll_their_row() -> void:
 	Game.saving_enabled = false
 	Game.reset_game()

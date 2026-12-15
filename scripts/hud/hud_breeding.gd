@@ -463,6 +463,7 @@ func _chooser(card: VBoxContainer, o: Dictionary, p: Dictionary, key: String, na
 		var tall := PAIR_SIDE + line * CHOICE_LINES + UiTheme.size("hud_gap")
 		var scroll := ScrollContainer.new()
 		scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		UiKit.keep_place(scroll, "breed_choose:%s:%s" % [key, side])
 		scroll.custom_minimum_size.y = tall + UiTheme.size("hud_gap")
 		var row := HBoxContainer.new()
 		row.name = "Fathers" if fathers else "Mothers"   # not-ui (a node's name)
@@ -839,6 +840,7 @@ func build_book(page: VBoxContainer, o: Dictionary) -> void:
 				grid.add_child(_pale(mother))
 	var scroll := ScrollContainer.new()
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	UiKit.keep_place(scroll, "breed_book:" + name)
 	scroll.add_child(grid)
 	var fit := func() -> void: scroll.custom_minimum_size.y = grid.get_combined_minimum_size().y + BOOK_GAP
 	scroll.ready.connect(fit, CONNECT_ONE_SHOT)
