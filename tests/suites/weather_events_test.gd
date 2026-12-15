@@ -315,3 +315,29 @@ func test_831_rain_falls_in_3d_as_drizzle_rain_or_heavy_rain() -> void:
 	surface.advance({"rain": 0.0, "snow": 0.0}, dry * 0.6)
 	_eq(surface.wet, 0.0, "and dry by the end of it")
 	surface.free()
+
+
+## Wet surfaces (owner, 15 Dec: the rain surfaces sheet's B): every solid shader takes its wet look from the one
+## place (shaders/wet.gdshaderinc: richer, a sky gloss, heavy rain's bounce), none keeps a copy of its own; and every
+## global value any shader reads is one the project declares (a slip in project.godot renamed finish_grain, 15 Dec,
+## and only a rendered picture showed it).
+func test_832_one_wet_look_and_every_shader_global_declared() -> void:
+	for f: String in ["paint3d.gdshader", "master_solid.gdshader", "wall3d.gdshader"]:
+		var code := FileAccess.get_file_as_string("res://shaders/" + f)
+		_check(code.contains("wet.gdshaderinc") and code.contains("wet_colour("), "%s is wet the shared way" % f)
+		_check(not code.contains("0.22 * wetness"), "%s keeps no wet look of its own" % f)
+	var ground := FileAccess.get_file_as_string("res://shaders/ground3d.gdshaderinc")
+	_check(ground.contains("PUDDLE_MIRROR") and ground.contains("smoothstep(0.25, 0.6, clamp(rings("),
+		"puddles mirror the sky, broken by crisp rings")
+	var found := 0
+	for f: String in DirAccess.get_files_at("res://shaders"):
+		if not (f.ends_with(".gdshader") or f.ends_with(".gdshaderinc")):
+			continue
+		for line: String in FileAccess.get_file_as_string("res://shaders/" + f).split("\n"):
+			if not line.begins_with("global uniform "):
+				continue
+			var words := line.split(" ", false)
+			var name := words[3].trim_suffix(";")
+			found += 1
+			_check(ProjectSettings.has_setting("shader_globals/" + name), "%s reads %s: the project declares it" % [f, name])
+	_check(found > 20, "the shaders' globals were found (%d)" % found)

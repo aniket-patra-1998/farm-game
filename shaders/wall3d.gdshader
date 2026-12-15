@@ -21,6 +21,7 @@ varying vec3 world_pos;
 #include "res://shaders/surface_patterns.gdshaderinc"
 #include "res://shaders/finish.gdshaderinc"
 #include "res://shaders/snow.gdshaderinc"
+#include "res://shaders/wet.gdshaderinc"
 
 varying vec3 tint;  // the part's colour when baked into a merged mesh (white if none)
 varying float pack; // and its style and ground shade, when they ride in the vertex alpha
@@ -53,7 +54,7 @@ void fragment() {
 	// Weather on the surface: wet things are darker and glossier; snow lies on what faces up.
 	float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
 	float snow_amt = snow_lying(world_pos, up, snow_hold(height));
-	ALBEDO = mix(ALBEDO * (1.0 - 0.22 * wetness), snow_colour_at(snow_amt, up, world_pos), snow_amt);
+	ALBEDO = mix(wet_colour(ALBEDO, up, world_pos), snow_colour_at(snow_amt, up, world_pos), snow_amt);
 	ROUGHNESS = mix(ROUGHNESS * (1.0 - 0.45 * wetness), 0.9, snow_amt);
 
 	METALLIC = style_k == 5 ? 0.3 : 0.0;
