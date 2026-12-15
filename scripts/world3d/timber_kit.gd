@@ -2,14 +2,13 @@ class_name TimberKit
 extends RefCounted
 ## The craft every building of the new look shares (owner, 15 Dec: the LowPoly_Farm_02 blueprints, "a distinct and
 ## massive step up" at about the same cost): upright boards of their own tones on the walls, boards down a plank
-## roof, a sill board at the walls' foot, X-braced panels on a wall with no windows, rafter ends under the eaves. A building takes it with
-## `"kit": "timber"` in data/building_models.json. Only the faces the camera sees (front +z, right +x) are
-## dressed: the back two are never in view, and cost nothing. Openings (doors, stall doors) are left clear, so an
-## open door shows the dark inside and not a batten.
+## roof, a sill board at the walls' foot, X-braced panels on a wall with no windows, rafter ends under the eaves.
+## A building takes it with `"kit": "timber"` in data/building_models.json. Only the faces the camera sees (front
+## +z, right +x) are dressed: the back two are never in view, and cost nothing. Openings (doors, stall doors) are
+## left clear, so an open door shows the dark inside and not a board.
 
 const SILL_H := 0.05           # the sill board at the walls' foot: its height and how far it stands out
 const SILL_OUT := 0.022
-const OPENING_PAD := 0.05      # battens keep this far clear of an opening's edge
 const PANEL := 0.5             # a braced wall is cut into panels about this wide, a post between each
 const POST := 0.028            # half a panel post's width
 const BRACE := 0.034           # a brace's thickness
@@ -50,7 +49,7 @@ static func covers(spec: Dictionary) -> bool:
 static func walls(root: Node3D, spec: Dictionary, lo: Vector3, hi: Vector3, top: float, wall: Color, trim: Color,
 		bw: float) -> void:
 	if str((spec.get("body", {}) as Dictionary).get("walls", "boards")) not in WOODEN:
-		return   # (stone or plaster walls take no battens or braces; their roofs still show their rafters)
+		return   # (stone or plaster walls take no boards or braces; their roofs still show their rafters)
 	var y0 := lo.y + (BuildingModel.PLINTH if lo.y <= 0.0 else 0.0)
 	wall_boards(root, spec, lo, hi, top, wall, bw)
 	var braced := int(spec.get("windows", 0)) == 0
