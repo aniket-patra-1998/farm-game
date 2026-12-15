@@ -76,8 +76,8 @@ func test_633_animals_are_sized_for_the_farm_and_smaller_in_a_yard() -> void:
 	_check(cow < 1.0 and cow > 0.7, "an animal at large is drawn a little smaller than its file (%.2f)" % cow)
 	_check(ScaleGuide.animal_scale("bee") < cow, "a bee much smaller: a speck by its hive, not a rabbit's size")
 	var yard := ScaleGuide.yard_scale("cow")
-	_check(yard < 0.8 and yard > 0.5,
-		"in a yard an animal is drawn clearly smaller again (%.2f of its size at large)" % yard)
+	_check(yard < 1.0 and yard > 0.8,   # (owner, 15 Dec: bigger in the yard, clearly seen; 0.68 before)
+		"in a yard an animal is drawn a little smaller than at large (%.2f of its size)" % yard)
 	var made := Animal3D.file_stride("cow")
 	var at_large := Animal3D.create(g.item_data("cow"), null, Vector3.ZERO)
 	var at_home := Animal3D.create(g.item_data("cow"), null, Vector3.ZERO, yard)
@@ -384,17 +384,18 @@ func test_648_a_home_at_its_biggest_has_a_taller_lead_and_something_beside_it() 
 	_done(g)
 
 
-func test_649_every_animal_home_hangs_its_animal_s_market_picture_at_its_gate() -> void:
-	# (The owner, 26 Nov: "a signboard with the animal icon for each building... the same icons in the market".)
+func test_649_a_gate_sign_hangs_its_market_picture_and_animal_homes_have_none() -> void:
+	# (The owner, 26 Nov: a signboard with the animal's Market picture at each home's gate; 15 Dec: animal homes
+	# keep fewer props, the sign with its lantern and flag gone from them; the Garage keeps its tractor's.)
 	var g := _farm()
 	for id: String in HOMES:
+		_eq(_of_type(BuildingSpec.spec(id, 1), "gate_sign").size(), 0, "%s has no sign at its gate" % id)
+	for id: String in ["garage"]:
 		var signs := _of_type(BuildingSpec.spec(id, 1), "gate_sign")
 		_eq(signs.size(), 1, "%s has a sign at its gate" % id)
 		if signs.is_empty():
 			continue
 		var animal := str((signs[0] as Dictionary)["animal"])
-		_check((g.item_data(id).get("holds", []) as Array).has(animal),
-			"%s's sign shows an animal it holds (%s)" % [id, animal])
 		for level: int in [1, g.max_level(id)]:
 			var model: Node3D = BuildingSpec.model().build(g.item_data(id), g.footprint(id), level)
 			var mark := model.find_child(GateSign.mark_name(animal), true, false) as Node3D
@@ -414,9 +415,9 @@ func test_649_every_animal_home_hangs_its_animal_s_market_picture_at_its_gate() 
 	_check(sign_code.contains(WIND) and sign_code.contains(FINISH),
 		"a board sways in the shared wind and wears the finish")
 	# (A home's file is the model alone, held to its budget of draws: the farm hangs the board, one draw more.)
-	var made := AssetRegistry.instance("cow_shed")
-	var made_mark := made.find_child(GateSign.mark_name("cow"), true, false) if made != null else null
-	_check(made_mark != null and made_mark.get_child_count() == 0, "a Dairy Farm's file marks the place and no more")
+	var made := AssetRegistry.instance("garage")
+	var made_mark := made.find_child(GateSign.mark_name("tractor"), true, false) if made != null else null
+	_check(made_mark != null and made_mark.get_child_count() == 0, "a Garage's file marks the place and no more")
 	if made != null:
 		made.free()
 	var farm_code := FileAccess.get_file_as_string("res://scripts/world3d/objects_3d.gd")

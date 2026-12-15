@@ -917,3 +917,40 @@ func test_766_a_fed_animal_eats_and_neighbours_glance_at_a_tap() -> void:
 	_eq(far.state, AnimalBehaviour.State.GRAZE, "the far one is left be")
 	life.free()
 	AnimalBehaviour.night = was_night
+
+
+## Animal homes by day and night (owner, 15 Dec): by day a home's doors stand open while it has animals; at dusk its
+## animals go in through the door (as from the rain) and the doors shut; at night none of its animals is out, and
+## its "z z z" rises from its door, not over each animal; a pond's birds still sleep on its bank.
+func test_834_animals_sleep_inside_behind_shut_doors_at_night() -> void:
+	var was := AnimalBehaviour.night
+	var mind := AnimalBehaviour.new(AnimalRig.of(Game.item_data("cow")), 7, Vector2(40, 20))
+	mind.shelter_at = Vector2(10, 0)
+	AnimalBehaviour.night = false
+	mind.rain = 0.0
+	_check(not mind._wants_in(), "by day, out in the yard")
+	AnimalBehaviour.night = true
+	_check(mind._wants_in(), "at night, in through its home's door")
+	mind.roost_at = Vector2(5, 5)
+	_check(not mind._wants_in(), "a pond's bird with a roost sleeps on the bank instead")
+	var homeless := AnimalBehaviour.new(AnimalRig.of(Game.item_data("cow")), 8, Vector2(40, 20))
+	_check(not homeless._wants_in(), "one with no home's door sleeps where it is")
+	var fill := BuildingFill.new()
+	AnimalBehaviour.night = false
+	_check(fill._door_rest() == 0.0, "an empty home's doors stay shut")
+	fill.residents.append(Animal3D.new())
+	_eq(fill._door_rest(), BuildingFill.DOOR_DAY, "a home with animals: its doors stand open by day")
+	AnimalBehaviour.night = true
+	_eq(fill._door_rest(), 0.0, "and shut at night")
+	(fill.residents[0] as Node).free()
+	fill.residents.clear()
+	fill.free()
+	SleepMarks.doors.clear()
+	var marks := SleepMarks.new()
+	add_child(marks)
+	SleepMarks.at_door(marks, Vector3(3, 0.4, 3))
+	_eq(marks.show_over([] as Array[Animal3D]), 1, "a z z z at the door of a home whose animals sleep inside")
+	SleepMarks.at_door(marks, Vector3.INF)
+	_eq(marks.show_over([] as Array[Animal3D]), 0, "none when they're out")
+	marks.queue_free()
+	AnimalBehaviour.night = was

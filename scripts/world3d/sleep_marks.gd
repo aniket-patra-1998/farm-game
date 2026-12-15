@@ -11,6 +11,9 @@ const SIZE := 0.36            # the quad's side in tiles: the z's rise this far 
 const MOST := 96              # sleepers shown at once (a farm's every animal is fewer on screen)
 const SPREAD := 0.618         # each sleeper's phase, from its own number, so they are not in step
 
+## Homes whose animals sleep inside: a "z z z" at each door (owner, 15 Dec: none outside at night; the z's come
+## from the door). Who -> where (in the farm's space); BuildingFill says.
+static var doors := {}
 var _where: Array[Vector3] = []   # where each z z z is (a CPU copy: the GPU's can't be read back everywhere)
 
 
@@ -33,6 +36,14 @@ func _ready() -> void:
 	visible = false
 
 
+## Home `who`'s animals sleep inside, its door at `where` (Vector3.INF: they don't, or it's gone).
+static func at_door(who: Object, where: Vector3) -> void:
+	if where.is_finite():
+		doors[who.get_instance_id()] = where
+	else:
+		doors.erase(who.get_instance_id())
+
+
 func _process(_delta: float) -> void:
 	show_over(Animal3D.sleepers)
 
@@ -52,6 +63,13 @@ func show_over(sleepers: Array[Animal3D]) -> int:
 		_where.append(to_local(nose))
 		multimesh.set_instance_transform(n, Transform3D(Basis.IDENTITY, _where[n]))
 		multimesh.set_instance_custom_data(n, Color(fposmod(a.get_instance_id() * SPREAD, 1.0), 0, 0, 0))
+		n += 1
+	for key: int in doors:   # (and a z z z at each door its home's animals sleep behind)
+		if n >= MOST:
+			break
+		_where.append(to_local(doors[key]))
+		multimesh.set_instance_transform(n, Transform3D(Basis.IDENTITY, _where[n]))
+		multimesh.set_instance_custom_data(n, Color(fposmod(key * SPREAD, 1.0), 0, 0, 0))
 		n += 1
 	multimesh.visible_instance_count = n
 	visible = n > 0
