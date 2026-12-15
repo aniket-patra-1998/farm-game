@@ -55,8 +55,8 @@ func show_over(sleepers: Array[Animal3D]) -> int:
 	for a in sleepers:
 		if n >= MOST:
 			break
-		if not is_instance_valid(a) or not a.is_inside_tree() or not a.is_visible_in_tree():
-			continue
+		if not is_instance_valid(a) or not a.is_inside_tree() or not a.is_visible_in_tree() or a.housed:
+			continue   # (a home's animals have their one z z z at its door)
 		var nose := a.nose_asleep()
 		if not nose.is_finite():
 			continue

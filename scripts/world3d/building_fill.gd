@@ -467,6 +467,7 @@ func _stand_residents(picks: Array, spots: Array, size: float) -> void:
 		add_child(a)
 		a.set_meta(SPOT, at)
 		a.update(0.0)
+		a.housed = true
 		residents.append(a)
 	_place_roosts()
 	for a in residents:   # (a farm opened at night: its animals are in already, asleep behind their door)
@@ -1111,7 +1112,8 @@ func _process(delta: float) -> void:
 		_rest_doors()
 	if residents.is_empty():
 		return
-	SleepMarks.at_door(self, _door_front() if _shut() and _indoors > 0 else Vector3.INF)
+	# (one "z z z" a home, at its door, whoever sleeps in or by it: owner, 16 Dec)
+	SleepMarks.at_door(self, _door_front() if _shut() and (AnimalBehaviour.night or _indoors > 0) else Vector3.INF)
 	var cam := get_viewport().get_camera_3d()
 	# Out of sight, the yard's minds think a few times a second, not every frame (nobody sees it).
 	var seen := cam == null or _yard_in_view(cam)
