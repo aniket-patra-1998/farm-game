@@ -17,6 +17,7 @@ const CORNER_OUT := 0.35    # how much of a corner close button stands out past 
 const PRICE_GAP := 0.3     # a priced button's gap between its words, gem and number, of its text size
 const PRICE_GEM := 1.2     # the gem on a priced button, of its text size
 const DISABLED_ALPHA := 0.5   # a disabled priced button's gem
+const KEEP_PLACE_FRAMES := 4   # a kept scroll box has this many frames to lay out before its place is given up
 const AD_ROUND := 1.15    # a round ad button, of a panel button's height
 const AD_ROUND_ICON := 0.6   # its clapperboard, of its size
 const AD_ICON := 1.35   # an ad button's clapperboard, of its words' size
@@ -37,6 +38,7 @@ const HALO_ON := 0.85        # ..and round the tool in hand
 const HALO_RING := 1.6       # the tool in hand's green ring, against a button's edge
 const FLOAT_ICON := 0.94     # a floating button's icon, of its size (no disc round it to leave room for)
 
+static var _places := {}   # keep_place: where each kept scroll box was last scrolled to, by its key
 static var _paper_theme: Theme
 
 ## A button or card inside a scroll lets a drag through to it, so a list moves wherever a finger drags, as on any
@@ -639,6 +641,47 @@ static func tab_button(words: String, on: bool, picture := "") -> Button:
 		b.add_theme_color_override(state, UiTheme.color("tab_text_on" if on else "tab_text"))
 	UiFx.press_bounce(b)
 	return b
+
+
+## A scroll box made again when its panel is rebuilt (a tap, a purchase, a refresh) opens where the last one of the
+## same `key` was scrolled to, not back at its start: the Market's Animals rail jumped to its top at every tap of a
+## lower kind (tester, 15 Dec). Every rebuilt scroll box goes through this (a test lists them); `key` names what it
+## shows, so a different list starts at its start.
+static func keep_place(scroll: ScrollContainer, key: String) -> void:
+	var want: Vector2i = _places.get(key, Vector2i.ZERO)
+	var restoring := [want != Vector2i.ZERO]
+	# (put again at each change of its range as it lays out, for its first frames: a new bar's range is a made-up
+	# 0..100 until its content is in, so a place under 100 seems reached early and the real range then resets it)
+	var put := func() -> void:
+		if restoring[0] and is_instance_valid(scroll):
+			scroll.scroll_horizontal = want.x
+			scroll.scroll_vertical = want.y
+	var gone := [false]   # (a box being taken down resets as it goes: that is not where it was scrolled to)
+	scroll.tree_exiting.connect(func() -> void: gone[0] = true)
+	var save := func(_v: float) -> void:
+		if not restoring[0] and not gone[0] and is_instance_valid(scroll) and scroll.is_inside_tree():
+			_places[key] = Vector2i(scroll.scroll_horizontal, scroll.scroll_vertical)
+	for bar: ScrollBar in [scroll.get_h_scroll_bar(), scroll.get_v_scroll_bar()]:
+		bar.changed.connect(put)
+		bar.value_changed.connect(save)
+	if not restoring[0]:
+		return
+	var frames := [0]
+	var tick := func() -> void:   # (laid out within a few frames: what can't be reached by then never will be)
+		frames[0] += 1
+		put.call()
+		if frames[0] >= KEEP_PLACE_FRAMES:
+			restoring[0] = false
+	scroll.ready.connect(func() -> void:
+		scroll.get_tree().process_frame.connect(tick)
+		scroll.tree_exiting.connect(func() -> void:
+			if scroll.get_tree().process_frame.is_connected(tick):
+				scroll.get_tree().process_frame.disconnect(tick), CONNECT_ONE_SHOT), CONNECT_ONE_SHOT)
+
+
+## Where a kept scroll box of `key` was last scrolled to (keep_place; tests).
+static func kept_place(key: String) -> Vector2i:
+	return _places.get(key, Vector2i.ZERO)
 
 
 ## A chip inside a tab (the Market's Seeds / Trees / Flowers): smaller than a tab, green when on.

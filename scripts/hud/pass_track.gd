@@ -60,7 +60,7 @@ static func road(hud: FarmHud) -> Control:
 	holder.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	outer.add_child(holder)
-	var scroll := ScrollContainer.new()
+	var scroll := ScrollContainer.new()   # (not kept: it opens at this tier on purpose)
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER   # (dragged, as a phone does)
 	scroll.custom_minimum_size.y = size.y * 2.0 + band() + ROOM * 2.0

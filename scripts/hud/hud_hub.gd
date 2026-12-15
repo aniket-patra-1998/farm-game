@@ -67,7 +67,7 @@ func _init(owner: FarmHud) -> void:
 	head.add_child(shut)
 	col.add_child(head)
 	SkyBand.under(_box, head)
-	_scroll = ScrollContainer.new()
+	_scroll = ScrollContainer.new()   # (not kept: made once with the hub)
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	col.add_child(_scroll)
 	_page = VBoxContainer.new()

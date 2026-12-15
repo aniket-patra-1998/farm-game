@@ -126,7 +126,7 @@ func _ready() -> void:
 	_tab_bar.visible = false
 	col.add_child(_tab_bar)
 
-	var scroll := ScrollContainer.new()
+	var scroll := ScrollContainer.new()   # (not kept: made once with its panel)
 	_scroll = scroll
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.custom_minimum_size = Vector2(0, UiTheme.size("book_height"))

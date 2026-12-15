@@ -138,7 +138,7 @@ func _init(owner: FarmHud) -> void:
 	_main.add_theme_constant_override("separation", gap)
 	column.add_child(_main)
 	_main.add_child(_build_numbers(gap))
-	_inside_scroll = ScrollContainer.new()
+	_inside_scroll = ScrollContainer.new()   # (not kept: made once with the sheet)
 	_inside_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	# (dragged, no bar: a bar that came and went changed the width the two rows of animals wrap in, their height
 	# with it, and so the bar again, without end in one frame; a finger drags it anyway)
@@ -153,7 +153,7 @@ func _init(owner: FarmHud) -> void:
 	_extras.add_theme_constant_override("separation", gap)
 	_main.add_child(_extras)
 	_main.add_child(_build_next(gap))
-	_page_scroll = ScrollContainer.new()
+	_page_scroll = ScrollContainer.new()   # (not kept: made once with the sheet)
 	_page_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_page_scroll.visible = false
 	_page = VBoxContainer.new()
