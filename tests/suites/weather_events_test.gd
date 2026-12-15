@@ -184,3 +184,50 @@ func test_823_every_snowy_surface_keeps_its_share_from_the_one_budget() -> void:
 				continue
 			_check(src.contains("snow_ground") or src.contains("snow_tops") or src.contains("snow.gdshaderinc")
 				or src.contains("ground3d.gdshaderinc"), "%s reads its share of the snow from the budget" % f)
+
+
+## The snow's life day to day (SnowPack; owner, 15 Dec: snow fully thought through, step 1 the warmth): one warmth
+## from the season, the hour and the weather, below 0 in winter nights and above 0 on summer days, smooth through
+## the day; melt only above 0, icicles grown only where melt water meets the cold, frost formed only on nights
+## below 0 and gone by late morning; and the levels the same whichever way time got there (offline, on any phone).
+func test_829_one_warmth_melts_and_freezes_the_snow() -> void:
+	var start := 1767225600   # (a winter week: 1 Jan 2026)
+	var melt_above := true
+	var frost_morning := 0
+	var frosts := 0
+	var last_w := SnowPack.warmth(start, "Winter")
+	var grew_warm := true
+	var last := SnowPack.levels(start, "Winter")
+	for i in 7 * 48:
+		var t := start + i * 1800
+		var w := SnowPack.warmth(t, "Winter")
+		_check(absf(w - last_w) < 3.0, "the warmth moves smoothly (%.1f to %.1f)" % [last_w, w])
+		last_w = w
+		var lv := SnowPack.levels(t, "Winter")
+		for k: String in SnowPack.LEVELS:
+			_check(float(lv[k]) >= 0.0 and float(lv[k]) <= 1.0, "%s stays 0..1" % k)
+		if float(lv["melt"]) > float(last["melt"]) + 0.01 and w < -0.5:
+			melt_above = false
+		if float(lv["icicles"]) > float(last["icicles"]) + 0.01 and w > 2.0:
+			grew_warm = false
+		var hour := DayCycle.local_hour(t, DayCycle.device_bias_minutes())
+		if float(lv["frost"]) > 0.05:
+			frosts += 1
+		if hour >= 12.0 and hour < 18.0 and float(lv["frost"]) > 0.05:
+			frost_morning += 1
+		last = lv
+	_check(melt_above, "the snow melts only when it is above freezing")
+	_check(grew_warm, "icicles grow only where melt water meets the cold, never in the warm")
+	_check(frosts > 0, "a winter week has frosty nights")
+	_eq(frost_morning, 0, "and every frost is gone by midday")
+	var noon := start + 86400 * 3 + 12 * 3600
+	_check(SnowPack.warmth(noon, "Summer") > 0.0, "a summer day is above freezing")
+	_check(SnowPack.levels(noon, "Summer")["icicles"] == 0.0, "and grows no icicles")
+	var night := start + 86400 * 2 + 3 * 3600
+	_check(SnowPack.warmth(night, "Winter") < 0.0, "a winter night is below freezing")
+	# The same whichever way time got there: worked out fresh, after other times, or jumped to.
+	var t0 := start + 86400 * 5 + 5 * 3600 + 777
+	var walked := SnowPack.levels(t0, "Winter")
+	SnowPack.levels(t0 - 86400 * 3, "Summer")
+	SnowPack.levels(t0 + 86400 * 9, "Winter")
+	_eq(SnowPack.levels(t0, "Winter"), walked, "the same levels after time away, on any phone")
