@@ -20,6 +20,10 @@ const SKEP_ROOM := 1.35       # ..and the room it keeps clear round it in its ya
 const FEATURE_R := {"rock": 0.3, "pool": 0.32, "wallow": 0.34, "carrots": 0.26, "fuel_pump": 0.18, "burrow": 0.34,
 	"patch": 0.4}
 const PATCH_DEEP := 0.72       # a vegetable patch's depth as a share of its width
+const TROUGH := Vector3(0.5, 0.13, 0.17)   # a water trough when its record does not say: length, height, width
+const TROUGH_FROM_CORNER := 0.12   # it ends this far back from the yard's front left corner..
+const TROUGH_OFF_FENCE := 0.05     # ..standing this far in from the left fence
+const YARD_INSET := 0.06        # a yard's fence stands this far in from its plot's edge (BuildingModel._yard)
 const WOOD := Color("#8a5a36")
 const HAY := Color("#e2c25a")
 
@@ -42,6 +46,10 @@ static func look_of(key: String) -> float:
 ## animals in it are most of what is seen.
 static func _styled(s: Dictionary) -> Dictionary:
 	var body: Dictionary = s["body"]
+	var cls := str(s.get("class", ""))
+	if cls != "":
+		_classed(s, cls)
+		return s
 	body["h"] = float(body.get("h", 0.85)) * look_of("walls")
 	var door_style := str((s.get("door", {}) as Dictionary).get("style", "barn"))
 	if float(body["h"]) >= look_of("walls_small") and door_style not in ["none", "hatch"]:
@@ -65,6 +73,31 @@ static func _styled(s: Dictionary) -> Dictionary:
 	door["h"] = minf(float(door.get("h", 0.55)) * look_of("door"), float(body["h"]) * 0.8)
 	s["door"] = door
 	return s
+
+
+## A building of a class (barn, house, hut) stands to the scale bible: its walls reach its class's eave at every
+## size (a hut's legs counted in), its door is the bible's door (a barn's) or a house door; the shared look's
+## squashing and least walls are for buildings without a class.
+static func _classed(s: Dictionary, cls: String) -> void:
+	var body: Dictionary = s["body"]
+	var lift := 0.0
+	for f: Dictionary in s.get("features", []):
+		if f.get("type") == "stilts":
+			lift = float(f.get("h", 0.2))
+	body["h"] = ScaleGuide.bible(cls + "_eave") - lift
+	var door: Dictionary = s.get("door", {})
+	if str(door.get("style", "barn")) not in ["none", "hatch", "mesh"]:
+		door["tall"] = ScaleGuide.bible("door" if cls == "barn" else "house_door")
+	door["w"] = float(door.get("w", 0.28)) * look_of("door")
+	s["door"] = door
+	if (s.get("features", []) as Array).any(func(f: Dictionary) -> bool: return f.get("type") == "yard"):
+		var k := look_of("shed")
+		var at: Array = body.get("at", [0.5, 0.42])
+		var w := float(body.get("w", 0.7))
+		var d := float(body.get("d", 0.66))
+		body["at"] = [float(at[0]) - w * (1.0 - k) / 2.0, float(at[1]) - d * (1.0 - k) / 2.0]
+		body["w"] = w * k
+		body["d"] = d * k
 
 
 static func spec(id: String, level := 1) -> Dictionary:
@@ -159,8 +192,10 @@ static func taken(s: Dictionary, fp: Vector2i) -> Array[Rect2]:
 			"porch", "stall_doors":
 				out.append(Rect2(lo.x, hi.y, bw, 0.32))
 			"water_trough":
-				var spot := trough_at(hi, fw, fd)
-				out.append(Rect2(spot.x - 0.22, spot.y - 0.09, 0.44, 0.18))
+				var spot := trough_at(f, fw, fd)
+				var size := trough_size(f)
+				out.append(Rect2(spot.x - size.z / 2.0 - 0.04, spot.y - size.x / 2.0 - 0.04, size.z + 0.08,
+					size.x + 0.08))
 			"silo":
 				var p: Array = f.get("at", [0.85, 0.2])
 				var r := float(f.get("r", 0.22)) + 0.04
@@ -192,21 +227,26 @@ static func taken(s: Dictionary, fp: Vector2i) -> Array[Rect2]:
 	return out
 
 
-## Where a yard's water trough stands, by its building's front right corner `hi` (x, z).
-static func trough_at(hi: Vector2, fw: float, fd: float) -> Vector2:
-	return Vector2(minf(hi.x + 0.45, fw - 0.3), minf(hi.y + 0.35, fd - 0.2))
+## Where a yard's water trough stands (its middle; it runs along z): against the left fence by the front corner,
+## near the gate, where the farmer fills it over the rails (owner, 15 Dec: the yards "illogical"; it stood loose in
+## the yard). Not along the front or right fence: those face the camera, and a trough is lower than their rails.
+static func trough_at(f: Dictionary, fw: float, fd: float) -> Vector2:
+	var size := trough_size(f)
+	return Vector2(YARD_INSET + TROUGH_OFF_FENCE + size.z / 2.0, fd - YARD_INSET - TROUGH_FROM_CORNER - size.x / 2.0)
+
+
+## A water trough's length, height and width: as long as its animal's body and about knee high (`len`, `h`,
+## `w` in its record, in tiles; owner, 15 Dec: it was "too small", a hoof long beside a horse).
+static func trough_size(f: Dictionary) -> Vector3:
+	return Vector3(float(f.get("len", TROUGH.x)), float(f.get("h", TROUGH.y)), float(f.get("w", TROUGH.z)))
 
 
 ## Where the animals of a yard can drink: the middle of each water trough in it (BuildingFill sends them).
 static func troughs(s: Dictionary, fp: Vector2i) -> Array[Vector2]:
-	var body: Dictionary = s["body"]
-	var at: Array = body.get("at", [0.5, 0.42])
-	var hi := Vector2(float(at[0]) * fp.x + float(body.get("w", 0.7)) * fp.x / 2.0,
-		float(at[1]) * fp.y + float(body.get("d", 0.66)) * fp.y / 2.0)
 	var out: Array[Vector2] = []
 	for f: Dictionary in s.get("features", []):
 		if str(f.get("type", "")) == "water_trough":
-			out.append(trough_at(hi, fp.x, fp.y))
+			out.append(trough_at(f, fp.x, fp.y))
 	return out
 
 
