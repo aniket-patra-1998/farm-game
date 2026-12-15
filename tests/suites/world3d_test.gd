@@ -55,7 +55,7 @@ func test_95_every_thing_on_the_farm_has_a_3d_model() -> void:
 		"nest_boxes", "water_trough", "hay_bales", "beehives", "trees", "pond", "sign", "flowers", "barrels",
 		"duck_house", "wing", "lean_to", "weathervane", "arch", "balcony", "hoist", "dormers", "awning", "flag",
 		"skep", "hut", "vip_badge", "gate_sign", "whirligig", "birds", "crown_tower", "lanterns", "court",
-		"feathers", "butterflies"]
+		"feathers", "butterflies", "deck"]
 	known.append_array(BuildingModel.SIGNATURES)
 	known.append_array(BuildingDress.FEATURES)   # (the dressing's own: sacks, a windmill, an oven...)
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(BuildingModel.PATH))
@@ -692,26 +692,21 @@ func test_104_a_building_shows_how_full_and_how_ready_it_is() -> void:
 	_eq(Objects3D.store_fill(dairy), BuildingDress.FULL, "and full when it is ready to collect")
 	_check(fill._produce == null, "the yard piles no produce of its own beside a building that shows it")
 	dairy["t"] = Game.now() - int(Game.cycle_of(dairy) / 2.0)
-	# Whoever lives in a home looks out of its windows, half full or full (when a head fits them: one too big for
-	# the windows doesn't squeeze in, and nobody looks out).
-	var fits := fill._windows.is_empty() or BuildingFill._file_head("cow", float(fill._windows[0]["size"])) != null
-	_check(not fits or (fill._peekers != null and fill._peekers.get_child_count() > 0),
-		"a half-full home has heads at its windows when a head fits them")
+	# (The owner, 16 Dec: heads at the windows only if they look as good as FarmVille's; they did not: none.)
 	dairy["inside"] = {"cow": cap}
 	fill.refresh(dairy)
-	_check(not fits or (fill._peekers != null and fill._peekers.get_child_count() > 0),
-		"a full home looks out of its windows when a head fits them")
-	_check(fill._peekers == null or fill._peekers.get_child_count() <= BuildingFill.PEEKERS, "but only a few at a time")
-	dairy["inside"] = {"cow": int(cap / 2.0)}
-	fill.refresh(dairy)
-	_check(fill._peekers != null, "and they stay when it is no longer full")
-	# Collected: the doors swing open, then close again.
-	_check(not fill.doors_open(), "the doors are shut")
+	_check(fill._peekers == null and not BuildingFill.PEEKING, "nobody looks out of a full home's windows")
+	# Its doors rest open by day and shut at night (owner, 15 Dec); collecting swings them wide, and they settle
+	# back to where they rest.
+	var rest := fill._door_rest()
 	fill.celebrate()
 	await get_tree().create_timer(0.45).timeout
 	_check(fill.doors_open(), "collecting opens the doors")
 	await get_tree().create_timer(BuildingFill.DOOR_HOLD + 0.8).timeout
-	_check(not fill.doors_open(), "and they close again")
+	for hinge: Node3D in fill._doors:
+		if not hinge.has_meta(BuildingSpec.SLIDE):
+			_check(absf(hinge.rotation.y - float(hinge.get_meta(BuildingSpec.DOOR)) * rest) < 0.05,
+				"and they settle back where they rest now (%.2f)" % hinge.rotation.y)
 	model.queue_free()
 	# An orchard shows the trees it holds.
 	var orchard := {"uid": 9202, "id": "orchard", "row": 10, "col": 10, "t": Game.now(), "level": 1,

@@ -746,10 +746,12 @@ func test_803_buildings_are_built_from_the_farms_shared_parts() -> void:
 	_check(shed.get_node_or_null(NodePath(FarmParts.YARD)) != null and parts.size() > 8,
 		"its model keeps the yard's parts apart, for the farm to draw in batches (%d parts)" % parts.size())
 	_check(AssetRegistry.draws(shed.get_node(NodePath(FarmParts.YARD))) == 0, "and they are none of the building's draws")
-	var bales := parts.filter(func(p: Dictionary) -> bool: return p["kind"] == FarmParts.DECOR and p["id"] == "hay_bale")
-	_check(bales.size() == 1 and FarmParts.key_of(bales[0]) == Objects3D.decor_key("hay_bale", 0, ""),
-		"its hay bale is drawn in the placed hay bales' batch")
 	shed.free()
+	# (An animal home's yard has no loose bales now, owner 15 Dec: "illogical"; an orchard's still has.)
+	var orchard := BuildingModel.yard_parts(Game.item_data("orchard"), Game.footprint("orchard"), 1)
+	var bales := orchard.filter(func(p: Dictionary) -> bool: return p["kind"] == FarmParts.DECOR and p["id"] == "hay_bale")
+	_check(bales.size() == 1 and FarmParts.key_of(bales[0]) == Objects3D.decor_key("hay_bale", 0, ""),
+		"a yard's hay bale is drawn in the placed hay bales' batch")
 
 
 ## The next land on the farm's edge (the owner's pick B, 12 Dec): the strip the next step adds is dashed round

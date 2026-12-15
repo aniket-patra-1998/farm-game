@@ -942,6 +942,11 @@ func test_834_animals_sleep_inside_behind_shut_doors_at_night() -> void:
 	_eq(fill._door_rest(), BuildingFill.DOOR_DAY, "a home with animals: its doors stand open by day")
 	AnimalBehaviour.night = true
 	_eq(fill._door_rest(), 0.0, "and shut at night")
+	AnimalBehaviour.night = false
+	fill._indoors = fill.residents.size()
+	_eq(fill._door_rest(), 0.0, "and once all are in from the rain (owner, 16 Dec)")
+	fill._indoors = 0
+	AnimalBehaviour.night = true
 	(fill.residents[0] as Node).free()
 	fill.residents.clear()
 	fill.free()
@@ -952,5 +957,10 @@ func test_834_animals_sleep_inside_behind_shut_doors_at_night() -> void:
 	_eq(marks.show_over([] as Array[Animal3D]), 1, "a z z z at the door of a home whose animals sleep inside")
 	SleepMarks.at_door(marks, Vector3.INF)
 	_eq(marks.show_over([] as Array[Animal3D]), 0, "none when they're out")
+	# (The owner, 16 Dec: "each building should have only 1 zzz": a home's animals sleep under its door's one.)
+	_check(FileAccess.get_file_as_string("res://scripts/world3d/sleep_marks.gd").contains("or a.housed:"),
+		"a home's own animals have no z z z of their own")
+	_check(FileAccess.get_file_as_string("res://scripts/world3d/building_fill.gd").contains("a.housed = true"),
+		"and its animals know they are housed")
 	marks.queue_free()
 	AnimalBehaviour.night = was

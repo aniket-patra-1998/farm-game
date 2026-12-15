@@ -1252,9 +1252,19 @@ func _rest_doors() -> void:
 	for hinge in _doors:
 		if hinge.has_meta(BuildingSpec.SLIDE):
 			continue
-		var tw := hinge.create_tween()
+		var tw := _door_tween(hinge)
 		tw.tween_property(hinge, "rotation:y", float(hinge.get_meta(BuildingSpec.DOOR)) * _door_rest(), DOOR_EASE) \
 			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+## A new tween for `hinge`, the one it had stopped: two never pull a door against each other.
+func _door_tween(hinge: Node3D) -> Tween:
+	var old: Variant = hinge.get_meta(&"tween", null)
+	if old is Tween and (old as Tween).is_valid():
+		(old as Tween).kill()
+	var tw := hinge.create_tween()
+	hinge.set_meta(&"tween", tw)
+	return tw
 
 
 ## Where its door is, at SLEEP_HIGH (in the farm's space): the middle of its body's front, as BuildingModel puts it.
@@ -1272,9 +1282,10 @@ func _exit_tree() -> void:
 ## Collected: the doors swing open (or the shutter rolls up) and close again, the produce springs off,
 ## and everyone out in the yard looks up.
 func celebrate() -> void:
+	_night_doors = int(_shut())   # (the swing ends where the doors rest now: nothing else to ease them to)
 	for hinge in _doors:
 		var swing := float(hinge.get_meta(BuildingSpec.DOOR))
-		var tw := hinge.create_tween()
+		var tw := _door_tween(hinge)
 		if hinge.has_meta(BuildingSpec.SLIDE):
 			var up := float(hinge.get_meta(BuildingSpec.SLIDE))
 			tw.tween_property(hinge, "position:y", hinge.position.y + up, 0.3).set_trans(Tween.TRANS_QUAD) \
