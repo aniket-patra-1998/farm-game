@@ -91,7 +91,8 @@ func test_815_snow_drifts_lie_along_things_never_on_plowed_land() -> void:
 	_check(not drifts.visible, "no snow: no drifts drawn")
 	surface.snow = 0.2
 	drifts._process(1.0)
-	_eq(drifts.visible, bool(Quality.value("snow_drifts")), "snow lying: drawn where the quality level has them")
+	_eq(drifts.visible, bool(Quality.value("snow_drifts")) and SnowDrifts.ground_keeps(),
+		"snow lying: drawn where the quality level has them and the ground keeps snow")
 	drifts.queue_free()
 	surface.free()
 	_check(float(ModelKit.vehicle_paint(Color.RED).get_shader_parameter("snow_keep")) < 0.5,
@@ -106,6 +107,9 @@ func test_815_snow_drifts_lie_along_things_never_on_plowed_land() -> void:
 func test_816_drifts_are_not_laid_out_again_for_nothing() -> void:
 	var g := Game
 	var was_plots := g.plots.duplicate(true)
+	var budget: Dictionary = WeatherEvents.rule("snow", "budget")
+	var was_ground: float = budget["ground"]
+	budget["ground"] = 0.4   # (a ground that keeps snow: the data keeps none on it now, so no drifts are heaped)
 	var surface := SurfaceWeather.new()
 	surface.snow = 0.2
 	var drifts := SnowDrifts.new()
@@ -125,6 +129,7 @@ func test_816_drifts_are_not_laid_out_again_for_nothing() -> void:
 		_check(drifts._batches != batches, "a tile under a drift plowed: laid out again")
 		_check(not drifts._tiles.has(under), "and none stands on it now")
 	g.plots = was_plots
+	budget["ground"] = was_ground
 	drifts.queue_free()
 	surface.free()
 

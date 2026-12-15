@@ -2,8 +2,8 @@ extends Node
 ## Holds the snow to what the owner approved, with a real renderer (CI's Screenshots job; `tools/dev.sh shot
 ## tools/snow_measure.tscn`). On a starter farm, by night and by day, with no flakes falling:
 ##  - how much white the lying snow adds to the ground on the farm and on the land around it (each held to
-##    tests/snow_refs.json within TOLERANCE, the land around always below the farm): the owner, 14 Dec, the ground
-##    to about 30% of what it showed, less around the farm; and before that the picked look drifted unseen;
+##    tests/snow_refs.json within TOLERANCE, the land around never above the farm): the owner, 15 Dec, no snow on
+##    the ground, only on the trees and buildings (14 Dec: about 30%); and before that the picked look drifted unseen;
 ##  - static: the camera moved a third of a pixel, zoomed out, changes the snowy ground no more than STATIC_MOST
 ##    times what it changes the same ground bare (the powder flickered as grey static on phones, 14 Dec).
 ## `-- --update` writes the refs from what it sees: only after the owner approves a new look.
@@ -47,8 +47,8 @@ func _ready() -> void:
 		var added := _added(bare, snowy)
 		seen[hour + "_farm"] = added[0]
 		seen[hour + "_around"] = added[1]
-		if added[1] >= added[0]:
-			fails.append("%s: the land around (%.1f) has no less snow than the farm (%.1f)" % [hour, added[1], added[0]])
+		if added[1] > added[0] + 0.5:
+			fails.append("%s: the land around (%.1f) has more snow than the farm (%.1f)" % [hour, added[1], added[0]])
 	_aim(FAR_ZOOM)
 	var still := []
 	for cover: float in [0.0, COVER]:
