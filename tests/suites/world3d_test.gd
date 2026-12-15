@@ -2687,11 +2687,11 @@ func test_777_a_rainbow_now_and_then_after_a_real_shower_by_day() -> void:
 
 
 func test_779_rain_is_cool_and_cozy_not_gloomy() -> void:
-	var rain: Dictionary = Weather.LOOKS["rain"]
-	var storm: Dictionary = Weather.LOOKS["storm"]
+	var rain: Dictionary = Weather.look_of("rain")
+	var storm: Dictionary = Weather.look_of("storm")
 	_check(float(rain["dim"]) <= 0.12 and float(rain["desat"]) <= 0.15, "rain barely darkens or greys the farm")
 	_check(float(storm["dim"]) > float(rain["dim"]), "a storm is still darker than rain")
-	_check(float(rain.get("cool", 0.0)) > 0.0 and float(Weather.LOOKS["clear"].get("cool", 0.0)) == 0.0,
+	_check(float(rain.get("cool", 0.0)) > 0.0 and float(Weather.look_of("clear").get("cool", 0.0)) == 0.0,
 		"rain's light turns cool blue-grey; a clear day's doesn't")
 	var ground := FileAccess.get_file_as_string("res://shaders/ground3d.gdshaderinc")
 	var water := FileAccess.get_file_as_string("res://shaders/water3d.gdshader")
