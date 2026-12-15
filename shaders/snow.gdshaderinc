@@ -12,10 +12,13 @@ global uniform float snow_cover;    // 0..1: how much snow lies on the open grou
 global uniform float farm_span;     // the farm's side in tiles (Ground3D): snow thins past it
 global uniform float snow_around;   // the share kept past the farm's edge (data/weather.json snow.budget)..
 global uniform float snow_edge_fade;   // ..fading over this many tiles
+global uniform float snow_ground;   // the share the open ground keeps: things lying on it (paths, flagstones) keep that too
 global uniform float snow_tops;     // the share of the lying snow roofs, crowns and rails keep
 global uniform float snow_patches;  // 0: no patches (Quality `snow_patches`: they are worked out per pixel)
 
 const float SNOW_TOP_HOLD = 1.5;    // roofs, crowns and rails hold this much more than the open ground
+// tiles up: below the first a surface lies on the ground and keeps the ground's share; above the second, a top's
+const vec2 SNOW_ON_GROUND = vec2(0.06, 0.16);
 const vec3 SNOW_LIT = vec3(0.95, 0.97, 1.0);
 const vec3 SNOW_SHADE = vec3(0.80, 0.86, 0.95);   // the cool blue of snow on a slope and at a patch's edge
 const float POWDER_DUST = 1.6;   // how fast the powder's dust whitens a top's grains as the cover grows
@@ -94,6 +97,7 @@ float snow_lying(vec3 at, float up, float hold) {
 	// The steeper, the fewer patches hold, each still crisp (never a faded wash): a roof's pitch keeps some, a
 	// steep spire little, a wall none.
 	float c = snow_cover * snow_tops * snow_share_at(at.xz) * mix(1.0, SNOW_TOP_HOLD, hold) * 1.25 * smoothstep(0.15, 0.6, up);
+	c *= mix(snow_ground, 1.0, smoothstep(SNOW_ON_GROUND.x, SNOW_ON_GROUND.y, at.y));   // (owner, 15 Dec: none on the ground)
 	if (snow_patches <= 0.0) {
 		return smoothstep(0.0, 0.15, c - 0.15);   // (no noise per pixel: tops simply white)
 	}

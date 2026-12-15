@@ -31,12 +31,18 @@ func _process(delta: float) -> void:
 	if _wait > 0.0:
 		return
 	_wait = LOOK_EVERY
-	var on := surface != null and surface.snow > SHOWN_FROM and bool(Quality.value("snow_drifts"))
+	var on := surface != null and surface.snow > SHOWN_FROM and bool(Quality.value("snow_drifts")) and ground_keeps()
 	if on and not _laid:
 		_laid = true
 		if _fingerprint() != _laid_for or _plowed_under():   # (an hour's skip changes the farm, rarely its drifts)
 			lay_out()
 	visible = on
+
+
+## Whether the ground keeps any of the snow (data/weather.json snow.budget `ground`): drifts are ground snow, so
+## none are heaped where it keeps none (owner, 15 Dec: snow only on the trees and buildings).
+static func ground_keeps() -> bool:
+	return float((WeatherEvents.rule("snow", "budget") as Dictionary).get("ground", 0.0)) > 0.0
 
 
 ## The farm's things changed: laid out again at the next look while snow lies.
