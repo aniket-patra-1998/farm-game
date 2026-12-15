@@ -996,6 +996,9 @@ static func _windows(ctx: Dictionary, count: int, trim: Color, rows := 1) -> voi
 		return
 	var wall_h: float = (ctx["hi"] as Vector3).y - (ctx["lo"] as Vector3).y
 	var size := minf(0.2, wall_h * (0.3 if rows == 1 else 0.42 / rows)) * BuildingSpec.look_of("window")
+	var cls := str((ctx["spec"] as Dictionary).get("class", ""))
+	if cls != "":   # (a building of a class has its class's windows, from the scale bible)
+		size = ScaleGuide.bible(cls + "_window")
 	size = minf(size, wall_h * 0.5 / rows)   # (big, but inside its wall)
 	for row in rows:
 		var share := 0.58 if rows == 1 else lerpf(0.32, 0.74, row / (rows - 1.0))

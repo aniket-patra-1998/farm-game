@@ -35,7 +35,10 @@ const DOOR_OPEN := 1.75       # radians a door swings open
 const DOOR_HOLD := 1.2        # seconds it stays open
 const DOOR_DAY := 1.4         # radians a home's doors stand open by day (shut at night: owner, 15 Dec)
 const DOOR_EASE := 0.9        # seconds they take to open in the morning or shut at dusk
-const SLEEP_HIGH := 0.42      # where a home's "z z z" rises from at night: its door, this high (tiles)
+const PEEKING := false        # whether full homes show heads at their windows
+const SLEEP_HIGH := 0.42      # where a home's "z z z" rises from at night: its door, this high (tiles)..
+const SLEEP_OUT := 0.3        # ..and this far out in front of it: a "z z z" faces the camera, so as the z's rise
+                              # they lean back toward the wall, which hid them when they started at the door
 const PRODUCE_STEPS := 6      # piles grow in this many steps as collection nears
 const PRODUCE_SCALE := 1.5    # and are drawn this much bigger than life: they must read from across the farm
 const DOOR_STEP := 0.1        # tiles before a home's door where an animal going in from the rain is last seen
@@ -84,7 +87,7 @@ var _spec := {}
 var _who := ""                # who's inside, as last shown
 var _who_peeking := ""
 var _indoors := 0             # residents gone in (from the rain, or for the night), as last counted
-var _night_doors := -1        # whether its doors were last set for the night (1), the day (0), or not yet (-1)
+var _night_doors := -1        # whether its doors were last set shut (1), open (0), or not yet (-1)
 var _stage := ""              # how near ready, as last shown
 var _produce: Node3D
 var _peekers: Node3D           # heads looking out of the windows while the home is full
@@ -544,6 +547,8 @@ func _show_peekers(inside: Dictionary) -> void:
 	if _peekers != null:
 		_peekers.queue_free()
 		_peekers = null
+	if not PEEKING:
+		return   # (owner, 16 Dec: heads at the windows go unless they look as good as FarmVille's: off)
 	if inside.is_empty() or _windows.is_empty():
 		return
 	var picks := pick_kinds(inside, mini(PEEKERS, _windows.size()), PEEKERS)
@@ -1101,12 +1106,12 @@ func _process(delta: float) -> void:
 		var eye := get_viewport().get_camera_3d()
 		if eye != null:
 			_plant_lod(eye)
-	if int(AnimalBehaviour.night) != _night_doors:
-		_night_doors = int(AnimalBehaviour.night)
+	if int(_shut()) != _night_doors:
+		_night_doors = int(_shut())
 		_rest_doors()
 	if residents.is_empty():
 		return
-	SleepMarks.at_door(self, _door_front() if AnimalBehaviour.night and _indoors > 0 else Vector3.INF)
+	SleepMarks.at_door(self, _door_front() if _shut() and _indoors > 0 else Vector3.INF)
 	var cam := get_viewport().get_camera_3d()
 	# Out of sight, the yard's minds think a few times a second, not every frame (nobody sees it).
 	var seen := cam == null or _yard_in_view(cam)
@@ -1231,7 +1236,13 @@ func _yard_in_view(cam: Camera3D) -> bool:
 ## How far a home's doors stand open now, of DOOR_DAY's radians: open by day while it has animals, shut at night
 ## (owner, 15 Dec: open by day, closed at night, the animals in).
 func _door_rest() -> float:
-	return 0.0 if AnimalBehaviour.night or residents.is_empty() else DOOR_DAY
+	return 0.0 if _shut() else DOOR_DAY
+
+
+## Whether a home's doors are shut now: at night, when it is empty, and once every animal is in from the rain
+## (owner, 16 Dec: open under the sun; closed in the rain and at night, a "z z z" at the door).
+func _shut() -> bool:
+	return AnimalBehaviour.night or residents.is_empty() or _indoors >= residents.size()
 
 
 ## The doors ease to where they rest now (`_door_rest`): open in the morning, shut at dusk. A shutter stays down.
@@ -1249,7 +1260,7 @@ func _door_front() -> Vector3:
 	var body: Dictionary = _spec.get("body", {})
 	var at: Array = body.get("at", [0.5, 0.42])
 	var front := float(at[1]) * _fp.y + float(body.get("d", 0.66)) * _fp.y / 2.0
-	return to_global(Vector3(float(at[0]) * _fp.x, SLEEP_HIGH, front + 0.06))
+	return to_global(Vector3(float(at[0]) * _fp.x, SLEEP_HIGH, front + SLEEP_OUT))
 
 
 func _exit_tree() -> void:

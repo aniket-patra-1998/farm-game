@@ -69,12 +69,15 @@
  },
  "farmer": 0.7,
  "bible": {
-  "_doc": "The scale bible (owner, 15 Dec: claude/farm-composition-design): how tall things stand, in farmer heights (`farmer`, tiles), toy-like as FarmVille's. The tallest vehicle stands as tall as a door (owner: \"vehicles the same height as the door\"), the others their own sizes under it; a vehicle stands on two tiles. The scale test holds every model to it. A building of a `class` (data/building_models.json) stands to its class's eave (`barn_eave`, `house_eave`, `hut_eave`: a hut's legs included) at every size, its door the bible's `door` (a barn) or `house_door` (owner, 15 Dec: heights \"all over the place\").",
+  "_doc": "The scale bible (owner, 15 Dec: claude/farm-composition-design): how tall things stand, in farmer heights (`farmer`, tiles), toy-like as FarmVille's. The tallest vehicle stands as tall as a door (owner: \"vehicles the same height as the door\"), the others their own sizes under it; a vehicle stands on two tiles. The scale test holds every model to it. A building of a `class` (data/building_models.json) stands to its class's eave (`barn_eave`, `house_eave`, `hut_eave`: a hut's legs included) at every size, its door the bible's `door` (a barn) or `house_door` (owner, 15 Dec: heights \"all over the place\"), its windows its class's (`barn_window`...: owner, 16 Dec, \"bigger windows\").",
   "door": 1.6,
   "house_door": 1.2,
   "barn_eave": 1.9,
   "house_eave": 1.5,
   "hut_eave": 1.2,
+  "barn_window": 0.7,
+  "house_window": 0.6,
+  "hut_window": 0.38,
   "vehicle": 1.6,
   "lamp_post": 1.8,
   "tolerance": 0.06
