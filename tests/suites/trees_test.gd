@@ -704,3 +704,19 @@ func test_802_the_leaf_share_floor_is_one_number_and_baking_keeps_each_meshs_mar
 	_check(is_equal_approx(float(margins.get(false, -1.0)), 1.0), "the other keeps its own, by the widest axis")
 	baked.free()
 
+
+
+## Crisp, bold crowns (owner, 15 Dec: the trees sheet's "sharper + bold"): the leaf picture drawn at 512 and kept
+## lossless (at 256, compressed, the leaves looked low-res), read a little sharper than the distance asks; the
+## crown's colours bold: little white in its middle tone or its sun, deep darks, richer.
+func test_833_crowns_are_crisp_and_bold() -> void:
+	var tex: Texture2D = load(ModelKit.LEAF_CLUMP)
+	_eq(tex.get_width(), 512, "the leaf picture is drawn at 512")
+	_check(FileAccess.get_file_as_string(ModelKit.LEAF_CLUMP + ".import").contains("compress/mode=0"),
+		"and kept lossless")
+	var code := FileAccess.get_file_as_string("res://shaders/crown3d.gdshader")
+	_check(code.contains("texture(clump, UV, LEAF_SHARPEN)") and code.contains("const float LEAF_SHARPEN = -0.75"),
+		"read a little sharper")
+	for want: String in ["uniform float pale = 0.028", "uniform float sun_mix = 0.12", "uniform float leaf_dark = 0.6",
+			"uniform float vivid = 1.3"]:
+		_check(code.contains(want), "bold: " + want)

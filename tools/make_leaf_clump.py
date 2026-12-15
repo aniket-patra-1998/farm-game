@@ -9,7 +9,9 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-SIZE = 256
+SIZE = 512        # (owner, 15 Dec: the leaves looked low-res at 256; drawn at DRAW_SCALE times and scaled down)
+DRAW_SCALE = 2
+W = SIZE * DRAW_SCALE
 SEED = 7
 OUT = Path(__file__).resolve().parent.parent / "art" / "textures" / "leaf_clump.png"
 # (leaves, how far out they start, length, half width, how light) for each ring, back to front, of SIZE
@@ -26,20 +28,20 @@ def leaf(im, cx, cy, ang, length, wide, tone):
     v = int(255 * tone)
     d.polygon([(cx + x * ca - y * sa, cy + x * sa + y * ca) for x, y in pts], fill=(v, v, v, 255))
     rib = int(v * VEIN)
-    d.line([(cx, cy), (cx + length * ca * 0.9, cy + length * sa * 0.9)], fill=(rib, rib, rib, 255), width=2)
+    d.line([(cx, cy), (cx + length * ca * 0.9, cy + length * sa * 0.9)], fill=(rib, rib, rib, 255), width=max(2, W // 128))
     im.alpha_composite(lay)
 
 
 def main():
     rng = random.Random(SEED)
-    im = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    im = Image.new("RGBA", (W, W), (0, 0, 0, 0))
     for count, out, length, wide, tone in RINGS:
         for k in range(count):
             a = 2 * math.pi * (k + rng.random() * 0.5) / count
-            leaf(im, SIZE / 2 + math.cos(a) * out * SIZE, SIZE / 2 + math.sin(a) * out * SIZE, a,
-                 length * SIZE * rng.uniform(0.85, 1.1), wide * SIZE, tone * rng.uniform(0.93, 1.0))
+            leaf(im, W / 2 + math.cos(a) * out * W, W / 2 + math.sin(a) * out * W, a,
+                 length * W * rng.uniform(0.85, 1.1), wide * W, tone * rng.uniform(0.93, 1.0))
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    im.save(OUT)
+    im.resize((SIZE, SIZE), Image.LANCZOS).save(OUT)   # (drawn big and scaled down: clean, crisp edges)
 
 
 if __name__ == "__main__":
