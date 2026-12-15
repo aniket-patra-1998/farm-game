@@ -247,9 +247,11 @@ func test_609_the_repair_offer_is_laid_out_and_a_building_in_repair_says_how_lon
 	Game.parts[part] = 500
 	# In for its repair, the bubble says how long is left and offers nothing more.
 	_check(Game.wear.repair(uid), "the repair starts")
+	var left_before := Game.wear.repair_left(uid)
 	bubble.show_repair(Vector2(300, 300), WearSystem.key_of(uid))
-	_eq(bubble._line.text, UiTheme.tidy(tr("WEAR_REPAIR_LEFT") % FarmGrid.format_duration(Game.wear.repair_left(uid))),
-		"being repaired: how long is left")
+	var said := [left_before, Game.wear.repair_left(uid)].map(func(left: int) -> String:   # (a second may tick between)
+		return UiTheme.tidy(tr("WEAR_REPAIR_LEFT") % FarmGrid.format_duration(left)))
+	_check(said.has(bubble._line.text), "being repaired: how long is left (%s)" % bubble._line.text)
 	_check(not bubble._act.visible and not bubble._costs.visible and not bubble._takes.visible, "and no offer")
 	# Its sign stays over it, and is told how far the repair is (the gear turns, the pips fill).
 	var marks := RustMarks.new()

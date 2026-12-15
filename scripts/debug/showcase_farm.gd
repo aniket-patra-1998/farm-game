@@ -351,6 +351,19 @@ static func _plant_field(g: GameState, now: int) -> void:
 
 
 ## Tells everything showing the farm that it's a different farm now.
+## The weather the showcase opens with: snow falling in a season it can snow in (the owner, 15 Dec: the showcase
+## showed winter's snow lying and none falling, the hour's roll being cloudy), else the real weather (""). Tapping
+## the clock still tries every weather from there.
+static func opening_weather(g: GameState) -> String:
+	return opening_weather_in(Season.odds_key(g.season()))
+
+
+## ..in the season whose weather odds are `odds_key` (data/balance.json weather.odds).
+static func opening_weather_in(odds_key: String) -> String:
+	var odds: Dictionary = (Balance.d("weather.odds") as Dictionary).get(odds_key, {})
+	return "snow" if float(odds.get("snow", 0.0)) > 0.0 else ""
+
+
 static func announce(g: GameState) -> void:
 	g.coins_changed.emit(g.coins)
 	g.gems_changed.emit(g.gems)

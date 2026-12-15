@@ -1803,6 +1803,8 @@ func open_showcase() -> Array[String]:
 	trace("own farm saved")  # not-ui
 	save_path = SHOWCASE_SAVE_PATH
 	var left_out: Array[String] = load(SHOWCASE_SCRIPT).build(self)
+	weather_override = load(SHOWCASE_SCRIPT).opening_weather(self)
+	weather_fx.try_weather(weather_override)
 	trace("showcase laid out: %d objects" % objects.size())  # not-ui
 	save_game()
 	trace("showcase saved")  # not-ui
