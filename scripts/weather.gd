@@ -96,6 +96,45 @@ static func strength_at(unix_time: int) -> float:
 	return clampf(minf(into, length - into) / Balance.f("weather.ease_seconds"), 0.0, 1.0)
 
 
+## How hard a weather is now, 0..1 (1 its peak; data/weather.json `life`; a weather with no life of its own is always
+## at its peak): its day curve at `hour` times its breath, a slow wander of the time (the same on every phone).
+static func intensity(state: String, unix_time: int, hour: float) -> float:
+	var life: Dictionary = WeatherEvents.data("life").get(state, {})
+	if life.is_empty():
+		return 1.0
+	var breath: Dictionary = life["breath"]
+	var x := unix_time / (float(breath["minutes"]) * 60.0)
+	var i := floori(x)
+	var f := x - i
+	var wander := lerpf(_hash01(i, "breath:" + state), _hash01(i + 1, "breath:" + state), f * f * (3.0 - 2.0 * f))
+	return clampf(_day_curve(life["day"], hour) * (1.0 - float(breath["depth"]) * wander), 0.0, 1.0)
+
+
+## A day curve's level at `hour`: its points [hour, level], eased from one to the next (flat at each point, so a
+## point's level is the most or least around it).
+static func _day_curve(points: Array, hour: float) -> float:
+	var h := fposmod(hour, 24.0)
+	for k in range(1, points.size()):
+		var a: Array = points[k - 1]
+		var b: Array = points[k]
+		if h <= float(b[0]):
+			var u := (h - float(a[0])) / maxf(float(b[0]) - float(a[0]), 0.001)
+			return lerpf(float(a[1]), float(b[1]), 0.5 - 0.5 * cos(PI * u))
+	return float((points[points.size() - 1] as Array)[1])
+
+
+## A state's look with how hard it falls now: its snow (and so on, as each weather gets its life) from its `light`
+## `count` of the peak at intensity 0 to all of it at 1.
+static func _lived(state: String, unix_time: int, hour: float) -> Dictionary:
+	var look := look_of(state)
+	if not WeatherEvents.data("life").has(state):
+		return look
+	var light: Dictionary = (WeatherEvents.data("life")[state] as Dictionary)["light"]
+	var out := look.duplicate()
+	out["snow"] = float(look["snow"]) * lerpf(float(light["count"]), 1.0, intensity(state, unix_time, hour))
+	return out
+
+
 ## What each state does to the picture at full strength (data/weather.json `looks`: every key in every state).
 static func look_of(state: String) -> Dictionary:
 	return WeatherEvents.rule("looks", state)
@@ -103,8 +142,9 @@ static func look_of(state: String) -> Dictionary:
 
 ## The look right now: the block's own look, blended at its edges straight into its neighbour's (rain into storm
 ## darkens, never brightening through clear between; until 15 Dec every block faded out to clear at its edges, so
-## two rainy blocks cleared up for a moment between them). An override (the showcase, the debug button) is its look
-## in full. {state, name, cover, dim, desat, cool, rain, snow, fog, lightning, wind}
+## two rainy blocks cleared up for a moment between them). An override (the showcase, the debug button) is its
+## look in full, with how hard it falls now (its day curve: the showcase's snow is light in the morning too).
+## {state, name, cover, dim, desat, cool, rain, snow, fog, lightning, wind}
 static func current(unix_time: int, season: String, hour: float, override := "") -> Dictionary:
 	var state := override if override != "" else state_at(unix_time, season, hour)
 	var other := state
@@ -119,8 +159,8 @@ static func current(unix_time: int, season: String, hour: float, override := "")
 		elif length - into < ease:
 			other = state_at(unix_time + length, season, hour + length / 3600.0)
 			own = 0.5 + 0.5 * (length - into) / ease
-	var mine := look_of(state)
-	var theirs := look_of(other)
+	var mine := _lived(state, unix_time, hour)
+	var theirs := _lived(other, unix_time, hour)
 	var out := {"state": state, "name": NAMES[state]}
 	for k: String in mine:
 		out[k] = lerpf(float(theirs[k]), float(mine[k]), own)

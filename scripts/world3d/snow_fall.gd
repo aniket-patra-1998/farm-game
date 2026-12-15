@@ -15,6 +15,8 @@ var camera: Camera3D        # whose view the snow covers (Farm3D)
 var _wait := 0.0
 var _looked := false   # (the first look: a farm opened while it snows starts with the air full)
 var _snow := 0.0
+var _flake := 0.0      # the flake's own size and sway, as made (the peak's: data/weather.json snow.fall)
+var _sway := 0.0
 
 
 func _ready() -> void:
@@ -40,8 +42,10 @@ func _ready() -> void:
 	var quad := QuadMesh.new()
 	var mat := ShaderMaterial.new()
 	mat.shader = load(SHADER)
-	mat.set_shader_parameter("flake_share", float(fall["screen"]))
-	mat.set_shader_parameter("sway", float(fall["sway"]))
+	_flake = float(fall["screen"])
+	_sway = float(fall["sway"])
+	mat.set_shader_parameter("flake_share", _flake)
+	mat.set_shader_parameter("sway", _sway)
 	quad.surface_set_material(0, mat)   # (on the mesh: its pipeline is made with it, not at the first flake)
 	draw_pass_1 = quad
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -57,13 +61,25 @@ func _process(delta: float) -> void:
 	_wait = LOOK_EVERY
 	_snow = float(Game.weather().get("snow", 0.0))
 	var on := _snow > SHOWN_FROM
-	amount_ratio = clampf(_snow, 0.0, 1.0)
+	amount_ratio = clampf(_snow, 0.0, 1.0)   # (how many: Weather's snow, already as hard as it falls now)
+	_shape(Weather.intensity("snow", Game.now(), DayCycle.local_hour(Game.now(), DayCycle.device_bias_minutes())))
 	if on != emitting:
 		emitting = on
 		if on and not _looked:
 			restart()   # (fills the air at once, as `preprocess` says; snow that starts later falls from the top)
 	_looked = true
 	visible = on or emitting
+
+
+## How a fall `intensity` (0..1; 1 the peak, everything as made) falls: a light one slower (the whole fall's clock,
+## so a flake still reaches the ground and as many hang in the air), its flakes a little smaller and swaying more
+## (data/weather.json `life.snow.light`; owner, 15 Dec: one rate all day felt monotonous).
+func _shape(intensity: float) -> void:
+	var light: Dictionary = (WeatherEvents.data("life")["snow"] as Dictionary)["light"]
+	speed_scale = lerpf(float(light["speed"]), 1.0, intensity)
+	var mat := (draw_pass_1 as QuadMesh).surface_get_material(0) as ShaderMaterial
+	mat.set_shader_parameter("flake_share", _flake * lerpf(float(light["size"]), 1.0, intensity))
+	mat.set_shader_parameter("sway", _sway * lerpf(float(light["drift"]), 1.0, intensity))
 
 
 ## Over the camera's view: a box as wide as what it shows, its top HEIGHT above the ground it looks at.
