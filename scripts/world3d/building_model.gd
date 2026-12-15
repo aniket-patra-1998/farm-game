@@ -745,6 +745,9 @@ static func _body(ctx: Dictionary) -> void:
 		top = ModelKit.roof(root, kind, lo, hi, rise, float(r.get("overhang", 0.1)), roof_mat, wall_mat)
 		if TimberKit.on(s):
 			TimberKit.rafters(root, kind, lo, hi, rise, float(r.get("overhang", 0.1)))
+			if str(r.get("style", "")) == "planks":
+				TimberKit.roof_boards(root, kind, lo, hi, rise, float(r.get("overhang", 0.1)),
+					Color.html(str(r.get("color", "#8e3b2c"))))
 	ctx["top"] = top
 	ctx["lo"] = lo
 	ctx["hi"] = hi
@@ -834,6 +837,9 @@ static func _upper_storey(ctx: Dictionary, lo: Vector3, hi: Vector3, wall_mat: M
 			own_wall)
 		if TimberKit.on(s):
 			TimberKit.rafters(root, kind, ulo, uhi, pitch * minf(uw, ud) / 2.0, float(r.get("overhang", 0.08)))
+			if str(r.get("style", "")) == "planks":
+				TimberKit.roof_boards(root, kind, ulo, uhi, pitch * minf(uw, ud) / 2.0, float(r.get("overhang", 0.08)),
+					Color.html(str(up_roof.get("color", r.get("color", "#8e3b2c")))))
 	if TimberKit.on(s):
 		var loft := (s.get("features", []) as Array).any(func(f: Dictionary) -> bool: return f.get("type") == "loft_door")
 		TimberKit.walls(root, {"windows": int(upper.get("windows", 2)), "door": {"style": "barn" if loft else "none",

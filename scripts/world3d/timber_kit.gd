@@ -23,6 +23,16 @@ const RAFTER := 0.036          # a rafter's thickness
 const RAFTER_UNDER := 0.032    # how far under the roof's face its rafters run
 const RAFTER_WOOD := Color("#7a4f30")
 const STALL_X := 0.022
+const BOARD_W := 0.1           # an upright wall board's width..
+const BOARD_GAP := 0.007       # ..the gap either side of it (the wall behind shows dark)..
+const BOARD_OUT := 0.014       # ..how proud of the wall it stands..
+const BOARD_RAGGED := 0.025    # ..and how much shorter than the wall's top it may be cut
+const BOARD_TONE := 0.09       # how much lighter or darker one board is than the next, at most
+const ROOF_BOARD_W := 0.12     # a roof board's width, its thickness, how far it lies over the roof's face,
+const ROOF_BOARD_T := 0.024
+const ROOF_LIFT := 0.006
+const ROOF_RAGGED := 0.025     # how uneven their ends are, and how far off square one may lie (radians)
+const ROOF_SKEW := 0.018
 const WOODEN: Array[String] = ["boards", "planks"]   # the walls the battens and braces go on         # the white X on a stall door's lower leaf: its thickness
 
 
@@ -37,20 +47,8 @@ static func walls(root: Node3D, spec: Dictionary, lo: Vector3, hi: Vector3, top:
 	if str((spec.get("body", {}) as Dictionary).get("walls", "boards")) not in WOODEN:
 		return   # (stone or plaster walls take no battens or braces; their roofs still show their rafters)
 	var y0 := lo.y + (BuildingModel.PLINTH if lo.y <= 0.0 else 0.0)
-	var batten := ModelKit.paint(wall.darkened(BATTEN_DARKER))
-	var open := openings(spec, lo, hi, bw)
-	var x := lo.x + BATTEN_STEP
-	while x < hi.x - BATTEN_STEP * 0.5:
-		if not open.any(func(o: Vector2) -> bool: return x > o.x - OPENING_PAD and x < o.y + OPENING_PAD):
-			ModelKit.box(root, Vector3(x - BATTEN_W / 2.0, y0, hi.z), Vector3(x + BATTEN_W / 2.0, top, hi.z + BATTEN_OUT),
-				batten)
-		x += BATTEN_STEP
+	wall_boards(root, spec, lo, hi, top, wall, bw)
 	var braced := int(spec.get("windows", 0)) == 0
-	var z := lo.z + BATTEN_STEP
-	while z < hi.z - BATTEN_STEP * 0.5:
-		ModelKit.box(root, Vector3(hi.x, y0, z - BATTEN_W / 2.0), Vector3(hi.x + BATTEN_OUT, top, z + BATTEN_W / 2.0),
-			batten)
-		z += BATTEN_STEP
 	var frame := ModelKit.paint(trim)
 	ModelKit.box(root, Vector3(lo.x - SILL_OUT, y0, lo.z - SILL_OUT), Vector3(hi.x + SILL_OUT, y0 + SILL_H,
 		hi.z + SILL_OUT), frame)
@@ -66,6 +64,72 @@ static func walls(root: Node3D, spec: Dictionary, lo: Vector3, hi: Vector3, top:
 				var nxt := lerpf(lo.z, hi.z, float(k + 1) / panels)
 				beam(root, Vector3(face, y0 + SILL_H, at + POST), Vector3(face, y1, nxt - POST), BRACE, frame)
 				beam(root, Vector3(face, y0 + SILL_H, nxt - POST), Vector3(face, y1, at + POST), BRACE, frame)
+
+
+## Upright boards over the walls of lo..hi on the two faces the camera sees, each its own tone with a dark gap
+## either side (blueprint walls are boards, not paint): replaces the battens on a building with `"boards": true`.
+static func wall_boards(root: Node3D, spec: Dictionary, lo: Vector3, hi: Vector3, top: float, wall: Color,
+		bw: float) -> void:
+	if str((spec.get("body", {}) as Dictionary).get("walls", "boards")) not in WOODEN:
+		return
+	var y0 := lo.y + (BuildingModel.PLINTH if lo.y <= 0.0 else 0.0)
+	var open := openings(spec, lo, hi, bw)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(str(lo) + str(hi))
+	var n := maxi(1, roundi((hi.x - lo.x) / BOARD_W))
+	var w := (hi.x - lo.x) / n
+	for k in n:
+		var x := lo.x + w * (k + 0.5)
+		if open.any(func(o: Vector2) -> bool: return x + w / 2.0 > o.x and x - w / 2.0 < o.y):
+			continue
+		ModelKit.box(root, Vector3(x - w / 2.0 + BOARD_GAP, y0, hi.z), Vector3(x + w / 2.0 - BOARD_GAP,
+			top + rng.randf_range(-BOARD_RAGGED, 0.0), hi.z + BOARD_OUT), ModelKit.surface(_tone(wall, rng), "plaster"))
+	n = maxi(1, roundi((hi.z - lo.z) / BOARD_W))
+	w = (hi.z - lo.z) / n
+	for k in n:
+		var z := lo.z + w * (k + 0.5)
+		ModelKit.box(root, Vector3(hi.x, y0, z - w / 2.0 + BOARD_GAP), Vector3(hi.x + BOARD_OUT,
+			top + rng.randf_range(-BOARD_RAGGED, 0.0), z + w / 2.0 - BOARD_GAP), ModelKit.surface(_tone(wall, rng), "plaster"))
+
+
+## Boards laid down every slope of a `kind` roof over lo..hi (as ModelKit.roof draws it), each its own tone, a
+## little uneven in length and lie, the roof's own face showing dark in the gaps: a roof of `"style": "planks"`.
+static func roof_boards(root: Node3D, kind: String, lo: Vector3, hi: Vector3, rise: float, over: float,
+		col: Color) -> void:
+	if not kind in ["gable", "gambrel"]:
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(str(lo) + kind)
+	for s: Array in ModelKit.roof_slopes(kind, lo, hi, rise, over):
+		var e0: Vector3 = s[0]
+		var along: Vector3 = s[1] - s[0]
+		var up: Vector3 = s[3] - s[0]
+		var length := along.length()
+		var run := up.length()
+		if length < 0.01 or run < 0.01:
+			continue
+		var u := along / length
+		var v := up / run
+		var normal := u.cross(v)
+		if normal.y < 0.0:
+			normal = -normal
+		var n := maxi(1, roundi(length / ROOF_BOARD_W))
+		var w := length / n
+		for k in n:
+			var long := run + rng.randf_range(-ROOF_RAGGED, ROOF_RAGGED)
+			var mi := ModelKit.box(root, Vector3(-w / 2.0 + BOARD_GAP, -ROOF_BOARD_T / 2.0, -long / 2.0),
+				Vector3(w / 2.0 - BOARD_GAP, ROOF_BOARD_T / 2.0, long / 2.0), ModelKit.surface(_tone(col, rng), "plaster", 0.0))
+			if mi == null:
+				continue
+			var basis := Basis(u, normal, v).rotated(normal, rng.randf_range(-ROOF_SKEW, ROOF_SKEW))
+			mi.transform = Transform3D(basis, e0 + u * w * (k + 0.5) + v * (run / 2.0)
+				+ normal * (ROOF_BOARD_T / 2.0 + ROOF_LIFT))
+
+
+## A board's own tone: the paint a little lighter or darker, at random (each board cut from its own plank).
+static func _tone(col: Color, rng: RandomNumberGenerator) -> Color:
+	var t := rng.randf_range(-BOARD_TONE, BOARD_TONE)
+	return col.lightened(t) if t > 0.0 else col.darkened(-t)
 
 
 ## The spans along the front (x from, x to) a door or a stall door takes: battens keep clear of them.
