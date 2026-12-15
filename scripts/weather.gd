@@ -12,76 +12,6 @@ const FOGGY_BY := ["clear", "partly_cloudy", "cloudy"]   # fog forms out of thes
 # Display names, as keys in locale/strings.csv (shown with tr()).
 const NAMES := {"clear": "WEATHER_SUNNY", "partly_cloudy": "WEATHER_PARTLY_CLOUDY", "cloudy": "WEATHER_CLOUDY",
 	"rain": "WEATHER_RAIN", "storm": "WEATHER_STORM", "fog": "WEATHER_FOG", "snow": "WEATHER_SNOW"}
-## What each state does to the picture, at full strength.
-const LOOKS := {
-	"clear":         {
-		"cover": 0.10,
-		"dim": 0.00,
-		"desat": 0.00,
-		"rain": 0.0,
-		"snow": 0.0,
-		"fog": 0.0,
-		"lightning": 0.0
-	},
-	"partly_cloudy": {
-		"cover": 0.40,
-		"dim": 0.04,
-		"desat": 0.05,
-		"rain": 0.0,
-		"snow": 0.0,
-		"fog": 0.0,
-		"lightning": 0.0
-	},
-	"cloudy":        {
-		"cover": 0.80,
-		"dim": 0.14,
-		"desat": 0.22,
-		"rain": 0.0,
-		"snow": 0.0,
-		"fog": 0.0,
-		"lightning": 0.0
-	},
-	"rain":          {   # (cool and cozy, not gloomy: owner's rain pass, 6 Dec; "cool": the blue cast, windows lit)
-		"cover": 0.95,
-		"dim": 0.10,
-		"desat": 0.12,
-		"cool": 0.6,
-		"rain": 0.7,
-		"snow": 0.0,
-		"fog": 0.10,
-		"lightning": 0.0
-	},
-	"storm":         {
-		"cover": 1.00,
-		"dim": 0.22,
-		"desat": 0.20,
-		"cool": 0.9,
-		"rain": 1.0,
-		"snow": 0.0,
-		"fog": 0.15,
-		"lightning": 1.0
-	},
-	"fog":           {
-		"cover": 0.60,
-		"dim": 0.08,
-		"desat": 0.30,
-		"rain": 0.0,
-		"snow": 0.0,
-		"fog": 0.75,
-		"lightning": 0.0
-	},
-	"snow":          {   # (a bright, high-key day: snow light is cold, not grey; owner, 27 Nov: "the snow is weird")
-		"cover": 0.7,
-		"dim": 0.0,
-		"desat": 0.1,
-		"rain": 0.0,
-		"snow": 0.8,
-		"fog": 0.15,
-		"lightning": 0.0
-	},
-}
-
-
 static var _spread: Dictionary = {}   # persistence -> sorted samples of the noise, to turn it into an even 0..1
 
 
@@ -159,21 +89,39 @@ static func _even(x: float, corr: float, salt: String) -> float:
 	return float(sorted.bsearch(_smooth(x, salt))) / float(sorted.size())
 
 
-## 0 to 1: how far the block's weather has faded in (it eases in and out over `weather.ease_seconds`).
+## 0 to 1: how far into its block a time is, from either edge, over `weather.ease_seconds` (1: the block's own look).
 static func strength_at(unix_time: int) -> float:
 	var length := block()
 	var into := unix_time % length
 	return clampf(minf(into, length - into) / Balance.f("weather.ease_seconds"), 0.0, 1.0)
 
 
-## The look right now: the block's look blended from clear by its strength.
-## {state, name, cover, dim, desat, rain, snow, fog, lightning}
+## What each state does to the picture at full strength (data/weather.json `looks`: every key in every state).
+static func look_of(state: String) -> Dictionary:
+	return WeatherEvents.rule("looks", state)
+
+
+## The look right now: the block's own look, blended at its edges straight into its neighbour's (rain into storm
+## darkens, never brightening through clear between; until 15 Dec every block faded out to clear at its edges, so
+## two rainy blocks cleared up for a moment between them). An override (the showcase, the debug button) is its look
+## in full. {state, name, cover, dim, desat, cool, rain, snow, fog, lightning, wind}
 static func current(unix_time: int, season: String, hour: float, override := "") -> Dictionary:
 	var state := override if override != "" else state_at(unix_time, season, hour)
-	var s := 1.0 if override != "" else strength_at(unix_time)
-	var base: Dictionary = LOOKS["clear"]
-	var full: Dictionary = LOOKS[state]
+	var other := state
+	var own := 1.0
+	if override == "":
+		var length := block()
+		var into := unix_time % length
+		var ease := minf(Balance.f("weather.ease_seconds"), length / 2.0)
+		if into < ease:   # (at the edge half each: the two blocks meet on the same look)
+			other = state_at(unix_time - length, season, hour - length / 3600.0)
+			own = 0.5 + 0.5 * into / ease
+		elif length - into < ease:
+			other = state_at(unix_time + length, season, hour + length / 3600.0)
+			own = 0.5 + 0.5 * (length - into) / ease
+	var mine := look_of(state)
+	var theirs := look_of(other)
 	var out := {"state": state, "name": NAMES[state]}
-	for k in base:
-		out[k] = lerpf(float(base[k]), float(full[k]), s)
+	for k: String in mine:
+		out[k] = lerpf(float(theirs[k]), float(mine[k]), own)
 	return out

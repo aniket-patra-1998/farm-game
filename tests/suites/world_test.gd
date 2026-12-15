@@ -297,12 +297,46 @@ func test_83_weather_is_steady_seasonal_and_eases_in() -> void:
 	var storm := Weather.current(t0, "Summer", 12.0, "storm")
 	_eq(storm["state"], "storm", "an override forces the weather")
 	_eq(float(storm["rain"]), 1.0, "a storm rains hard")
-	_check(float(storm["lightning"]) > 0.0 and float(storm["dim"]) > float(Weather.LOOKS["rain"]["dim"]),
+	_check(float(storm["lightning"]) > 0.0 and float(storm["dim"]) > float(Weather.look_of("rain")["dim"]),
 		"with lightning, and darker than rain")
 	var g := _farm()
 	g.weather_override = "fog"
 	_eq(tr(g.weather()["name"]), "Fog", "the game reports its weather, by a key in the strings file")
 	_done(g)
+
+
+## One weather into the next (15 Dec, the weather groundwork): every state has every part of a look (so none is
+## lost in a blend: rain's cool light was), a block blends straight into its neighbour at its edges (the two meet on
+## the same look; two rainy blocks never clear up between them), and the wind is the weather's own.
+func test_828_weather_blends_straight_into_the_next_with_its_own_wind() -> void:
+	var keys := (Weather.look_of("clear") as Dictionary).keys()
+	for state: String in Weather.STATES:
+		_eq((Weather.look_of(state) as Dictionary).keys(), keys, "%s has every part of a look" % state)
+	_check(float(Weather.look_of("storm")["wind"]) > float(Weather.look_of("clear")["wind"]),
+		"a storm blows harder than a clear day")
+	_check(float(Weather.look_of("fog")["wind"]) < float(Weather.look_of("clear")["wind"]), "fog is still air")
+	_check(float(Weather.current(0, "Summer", 12.0, "rain").get("cool", 0.0)) > 0.0,
+		"rain's cool light reaches the weather the game reads (until 15 Dec the blend dropped it)")
+	var length := Weather.block()
+	var t0 := 1767225600 - 1767225600 % length
+	var meets := 0
+	var kept := 0
+	for b in 300:
+		var edge := t0 + b * length
+		var before := Weather.current(edge - 1, "Spring", 12.0)
+		var after := Weather.current(edge, "Spring", 12.0)
+		for k: String in keys:
+			if absf(float(before[k]) - float(after[k])) > 0.01:
+				_check(false, "block %d: %s jumps at the edge (%.2f to %.2f)" % [b, k, before[k], after[k]])
+		meets += 1
+		var mid_before := Weather.current(edge - length / 2, "Spring", 12.0)
+		if str(before["state"]) == "rain" and str(after["state"]) == "rain":
+			kept += 1
+			_eq(float(after["rain"]), float(mid_before["rain"]), "two rainy blocks: it rains as hard across the edge")
+	_check(meets == 300, "every edge checked")
+	_check(kept > 0, "some rainy blocks follow each other (else the last check checks nothing)")
+	_eq(float(Weather.current(t0, "Summer", 12.0, "storm")["wind"]), float(Weather.look_of("storm")["wind"]),
+		"an override is its weather in full")
 
 
 func test_113_finding_an_object_by_uid_stays_right_however_the_list_changes() -> void:
