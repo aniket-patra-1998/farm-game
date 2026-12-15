@@ -40,6 +40,7 @@ const PATH_WIDTH := Vector2(0.1, 0.15)   # ..each this wide (a radius, in tiles,
 const STALL_TALL := 0.56       # a stall door's frame, when its record does not say; its lower leaf's share of
 const STALL_LEAF := 0.54       # that, and the open top's
 const STALL_OPEN := 0.93
+const WALLOW := Color("#94704a")   # a wallow's wet mud: brown, lighter than the yard's (dark read as black clumps)
 const LOFT_OPENING := 0.3      # the span of an upper floor's front a hayloft door keeps clear of battens
 const STILT_IN := 0.04          # a leg stands this far in from the floor's corner..
 const STILT_POST := 0.032       # ..half this thick
@@ -1704,7 +1705,7 @@ static func _signature(ctx: Dictionary, f: Dictionary) -> void:
 					ModelKit.paint(PASTELS[k % PASTELS.size()]))
 		"rock":
 			# Boulders piled into a little mountain, a ledge on top for the goats to stand on.
-			var stone := ModelKit.surface(STONE, "stone", 0.15)
+			var stone := ModelKit.surface(PALE_STONE, "stone", 0.0)   # (pale, no ground shade: dark ones read as clumps)
 			for b: Vector4 in ROCK_BOULDERS:   # (x, z offset as shares of r, radius share, height share)
 				ModelKit.ball(root, at + Vector3(b.x * r, 0, b.y * r), b.z * r, stone, Vector3(1, b.w, 1))
 			ModelKit.box(root, at + Vector3(-r * 0.3, r * 0.95, -r * 0.25), at + Vector3(r * 0.3, r * 1.02, r * 0.25),
@@ -1718,8 +1719,11 @@ static func _signature(ctx: Dictionary, f: Dictionary) -> void:
 			if water != null:
 				water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		"wallow":
-			ModelKit.ball(root, at + Vector3(0, -0.01, 0), 1.0, ModelKit.paint(GROUNDS["mud"].darkened(0.25), 0.4),
-				Vector3(r, 0.04, r * 0.8))
+			# (wet brown mud with no shine: owner, 15 Dec, a glossy dark disc read as "black shiny clumps")
+			# (a flat patch, lit evenly: a squashed ball shaded its rim black)
+			var mud := ModelKit.cylinder(root, at + Vector3(0, 0.012, 0), r, 0.008, ModelKit.paint(WALLOW), r, 14)
+			mud.scale.z = 0.8
+			mud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			for k in 3:
 				var a := TAU * k / 3.0 + 0.4
 				ModelKit.ball(root, at + Vector3(cos(a) * r * 0.55, 0.02, sin(a) * r * 0.45), 0.035,

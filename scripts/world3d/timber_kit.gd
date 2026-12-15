@@ -22,7 +22,8 @@ const RAFTER_STEP := 0.15      # tiles between rafter ends
 const RAFTER := 0.036          # a rafter's thickness
 const RAFTER_UNDER := 0.032    # how far under the roof's face its rafters run
 const RAFTER_WOOD := Color("#7a4f30")
-const STALL_X := 0.022         # the white X on a stall door's lower leaf: its thickness
+const STALL_X := 0.022
+const WOODEN: Array[String] = ["boards", "planks"]   # the walls the battens and braces go on         # the white X on a stall door's lower leaf: its thickness
 
 
 static func on(spec: Dictionary) -> bool:
@@ -33,6 +34,8 @@ static func on(spec: Dictionary) -> bool:
 ## right side, the sill board, and on a right side with no windows a framed and X-braced wall.
 static func walls(root: Node3D, spec: Dictionary, lo: Vector3, hi: Vector3, top: float, wall: Color, trim: Color,
 		bw: float) -> void:
+	if str((spec.get("body", {}) as Dictionary).get("walls", "boards")) not in WOODEN:
+		return   # (stone or plaster walls take no battens or braces; their roofs still show their rafters)
 	var y0 := lo.y + (BuildingModel.PLINTH if lo.y <= 0.0 else 0.0)
 	var batten := ModelKit.paint(wall.darkened(BATTEN_DARKER))
 	var open := openings(spec, lo, hi, bw)
