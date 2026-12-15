@@ -246,8 +246,9 @@ func test_689_the_loading_pictures_cover_any_screen() -> void:
 
 ## The showcase has the season's own weather: it was built as a new farm, whose clear spell kept the snow from
 ## falling there (the owner, 14 Dec: "why is it not snowing in the showcase farm?").
-func test_821_the_showcase_has_the_season_s_weather() -> void:
+func test_821_the_showcase_has_the_season_s_weather_and_no_new_farm_steps() -> void:
 	Game.saving_enabled = false
 	Game.open_showcase()
 	_check(Game.clear_until <= Game.now(), "no new farm's clear spell")
+	_check(not HudGuide.guiding(), "and no new farm's guided steps (Maple's 1/10 showed over the showcase)")
 	Game.open_own_farm()

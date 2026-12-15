@@ -58,6 +58,10 @@ static func build(g: GameState) -> Array[String]:
 	g.coins = COINS
 	g.gems = GEMS
 	g.tutorial_step = GameState.Tutorial.DONE
+	for id: String in g.goals.new_farm_chains():   # (Maple's welcome steps are a new farm's: none in the showcase)
+		g.goals.chain_step.erase(id)
+		if not g.goals.chains_done.has(id):
+			g.goals.chains_done.append(id)
 	for p in g.part_ids:
 		g.parts[p] = STOCK
 	g.unwithers = STOCK
