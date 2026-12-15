@@ -2120,7 +2120,8 @@ static func _deck(ctx: Dictionary, f: Dictionary) -> void:
 	var rail := ModelKit.paint(Color("#f3eee2"))
 	var gap := DECK_GAP / 2.0
 	var mid := (lo.x + hi.x) / 2.0
-	for run: Array in [[Vector3(lo.x, y, z1), Vector3(mid - gap, y, z1)], [Vector3(mid + gap, y, z1), Vector3(hi.x, y, z1)],
+	for run: Array in [[Vector3(lo.x, y, z1), Vector3(mid - gap, y, z1)],
+			[Vector3(mid + gap, y, z1), Vector3(hi.x, y, z1)],
 			[Vector3(lo.x, y, hi.z), Vector3(lo.x, y, z1)], [Vector3(hi.x, y, hi.z), Vector3(hi.x, y, z1)]]:
 		_rail(root, run[0], run[1], DECK_RAIL, rail)
 		_rail(root, run[0], run[1], DECK_RAIL * 0.45, rail)

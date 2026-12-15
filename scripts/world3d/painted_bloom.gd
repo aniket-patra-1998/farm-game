@@ -156,9 +156,9 @@ static func add(batch: Dictionary, at: Vector3, col: Color, size := 1.0, full :=
 
 
 ## A flower's head alone, sitting at `at`: for a flower resting among leaves or on a support rather than growing out
-## of soil (an arbor's beams, an urn's leaves; a bed, a pot or a bunch shows whole flowers, `add`). It shows the top HEAD_SHARE of its picture, the bloom and its upper leaves,
-## and none of the stem and soil a planted one stands on (owner, 15 Dec: an arbor's roses looked like whole plants in
-## pots). The same batch as `add`.
+## of soil (an arbor's beams, an urn's leaves; a bed, a pot or a bunch shows whole flowers, `add`). It shows the
+## top HEAD_SHARE of its picture, the bloom and its upper leaves, and none of the stem and soil a planted one stands
+## on (owner, 15 Dec: an arbor's roses looked like whole plants in pots). The same batch as `add`.
 static func add_head(batch: Dictionary, at: Vector3, col: Color, size := 1.0, full := false) -> void:
 	_add(batch, at, col, size, full, HEAD_SHARE)
 

@@ -1,16 +1,12 @@
 class_name TimberKit
 extends RefCounted
 ## The craft every building of the new look shares (owner, 15 Dec: the LowPoly_Farm_02 blueprints, "a distinct and
-## massive step up" at about the same cost): battens with depth over the boards' joints, a sill board at the walls'
-## foot, X-braced panels on a wall with no windows, rafter ends under the eaves. A building takes it with
+## massive step up" at about the same cost): upright boards of their own tones on the walls, boards down a plank
+## roof, a sill board at the walls' foot, X-braced panels on a wall with no windows, rafter ends under the eaves. A building takes it with
 ## `"kit": "timber"` in data/building_models.json. Only the faces the camera sees (front +z, right +x) are
 ## dressed: the back two are never in view, and cost nothing. Openings (doors, stall doors) are left clear, so an
 ## open door shows the dark inside and not a batten.
 
-const BATTEN_STEP := 0.11      # tiles between battens
-const BATTEN_W := 0.018        # a batten's width..
-const BATTEN_OUT := 0.012      # ..and how proud of the wall it stands
-const BATTEN_DARKER := 0.14    # its shade against the wall (it throws a line of shadow, so it reads as a board)
 const SILL_H := 0.05           # the sill board at the walls' foot: its height and how far it stands out
 const SILL_OUT := 0.022
 const OPENING_PAD := 0.05      # battens keep this far clear of an opening's edge
@@ -22,7 +18,7 @@ const RAFTER_STEP := 0.15      # tiles between rafter ends
 const RAFTER := 0.036          # a rafter's thickness
 const RAFTER_UNDER := 0.032    # how far under the roof's face its rafters run
 const RAFTER_WOOD := Color("#7a4f30")
-const STALL_X := 0.022
+const STALL_X := 0.022         # the white X on a stall door's lower leaf: its thickness
 const BOARD_W := 0.1           # an upright wall board's width..
 const BOARD_GAP := 0.007       # ..the gap either side of it (the wall behind shows dark)..
 const BOARD_OUT := 0.014       # ..how proud of the wall it stands..
@@ -36,7 +32,7 @@ const ROOF_SKEW := 0.018
 const FRONT_HIDDEN: Array[Vector3] = [Vector3.FORWARD, Vector3.DOWN]   # a front board's back and underside
 const SIDE_HIDDEN: Array[Vector3] = [Vector3.LEFT, Vector3.DOWN]       # a right side board's
 const UNDER_HIDDEN: Array[Vector3] = [Vector3.DOWN]                    # a roof board's underside
-const WOODEN: Array[String] = ["boards", "planks"]   # the walls the battens and braces go on         # the white X on a stall door's lower leaf: its thickness
+const WOODEN: Array[String] = ["boards", "planks"]   # the walls the boards and braces go on
 
 
 static func on(spec: Dictionary) -> bool:
@@ -49,7 +45,7 @@ static func covers(spec: Dictionary) -> bool:
 	return on(spec) and str((spec.get("body", {}) as Dictionary).get("walls", "boards")) in WOODEN
 
 
-## The walls' craft for the block lo..hi (its walls' top at `top`, under the frieze): battens on the front and the
+## The walls' craft for the block lo..hi (its walls' top at `top`, under the frieze): boards on the front and the
 ## right side, the sill board, and on a right side with no windows a framed and X-braced wall.
 static func walls(root: Node3D, spec: Dictionary, lo: Vector3, hi: Vector3, top: float, wall: Color, trim: Color,
 		bw: float) -> void:
@@ -76,7 +72,7 @@ static func walls(root: Node3D, spec: Dictionary, lo: Vector3, hi: Vector3, top:
 
 
 ## Upright boards over the walls of lo..hi on the two faces the camera sees, each its own tone with a dark gap
-## either side (blueprint walls are boards, not paint): replaces the battens on a building with `"boards": true`.
+## either side (blueprint walls are boards, not paint).
 static func wall_boards(root: Node3D, spec: Dictionary, lo: Vector3, hi: Vector3, top: float, wall: Color,
 		bw: float) -> void:
 	if str((spec.get("body", {}) as Dictionary).get("walls", "boards")) not in WOODEN:
@@ -144,7 +140,7 @@ static func _tone(col: Color, rng: RandomNumberGenerator) -> Color:
 	return col.lightened(t) if t > 0.0 else col.darkened(-t)
 
 
-## The spans along the front (x from, x to) a door or a stall door takes: battens keep clear of them.
+## The spans along the front (x from, x to) a door or a stall door takes: boards keep clear of them.
 static func openings(spec: Dictionary, lo: Vector3, hi: Vector3, bw: float) -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	var door: Dictionary = spec.get("door", {})
