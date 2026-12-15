@@ -252,3 +252,23 @@ func test_821_the_showcase_has_the_season_s_weather_and_no_new_farm_steps() -> v
 	_check(Game.clear_until <= Game.now(), "no new farm's clear spell")
 	_check(not HudGuide.guiding(), "and no new farm's guided steps (Maple's 1/10 showed over the showcase)")
 	Game.open_own_farm()
+
+
+## In a season it can snow in, the showcase opens with snow falling (the owner, 15 Dec: snow lay there and none
+## fell, the hour's roll being cloudy); in any other, the real weather. Back home, the real weather again.
+func test_826_the_showcase_opens_snowing_when_it_can_snow() -> void:
+	var odds: Dictionary = Balance.d("weather.odds")
+	var snowy_seasons := 0
+	for key: String in odds:
+		var snows := float((odds[key] as Dictionary).get("snow", 0.0)) > 0.0
+		snowy_seasons += 1 if snows else 0
+		_eq(ShowcaseFarm.opening_weather_in(key), "snow" if snows else "", "%s: snow falling only where it can snow" % key)
+	_check(snowy_seasons > 0, "some season snows")
+	Game.saving_enabled = false
+	Game.open_showcase()
+	var want := ShowcaseFarm.opening_weather(Game)
+	_eq(Game.weather_override, want, "the showcase opens with that weather")
+	if want == "snow":
+		_eq(str(Game.weather()["state"]), "snow", "and snow is what falls")
+	Game.open_own_farm()
+	_eq(Game.weather_override, "", "back home, the real weather")
