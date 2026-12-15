@@ -33,11 +33,20 @@ const ROOF_BOARD_T := 0.024
 const ROOF_LIFT := 0.006
 const ROOF_RAGGED := 0.025     # how uneven their ends are, and how far off square one may lie (radians)
 const ROOF_SKEW := 0.018
+const FRONT_HIDDEN: Array[Vector3] = [Vector3.FORWARD, Vector3.DOWN]   # a front board's back and underside
+const SIDE_HIDDEN: Array[Vector3] = [Vector3.LEFT, Vector3.DOWN]       # a right side board's
+const UNDER_HIDDEN: Array[Vector3] = [Vector3.DOWN]                    # a roof board's underside
 const WOODEN: Array[String] = ["boards", "planks"]   # the walls the battens and braces go on         # the white X on a stall door's lower leaf: its thickness
 
 
 static func on(spec: Dictionary) -> bool:
 	return str(spec.get("kit", "")) == "timber"
+
+
+## Whether the kit's boards cover this building's walls on the faces the camera sees: its wall block can then be
+## a plain one (ModelKit.plain_box), its cut edges hidden under the boards anyway.
+static func covers(spec: Dictionary) -> bool:
+	return on(spec) and str((spec.get("body", {}) as Dictionary).get("walls", "boards")) in WOODEN
 
 
 ## The walls' craft for the block lo..hi (its walls' top at `top`, under the frieze): battens on the front and the
@@ -51,7 +60,7 @@ static func walls(root: Node3D, spec: Dictionary, lo: Vector3, hi: Vector3, top:
 	var braced := int(spec.get("windows", 0)) == 0
 	var frame := ModelKit.paint(trim)
 	ModelKit.box(root, Vector3(lo.x - SILL_OUT, y0, lo.z - SILL_OUT), Vector3(hi.x + SILL_OUT, y0 + SILL_H,
-		hi.z + SILL_OUT), frame)
+		hi.z + SILL_OUT), frame, false)
 	if braced:
 		var panels := maxi(1, roundi((hi.z - lo.z) / PANEL))
 		var y1 := top
@@ -59,7 +68,7 @@ static func walls(root: Node3D, spec: Dictionary, lo: Vector3, hi: Vector3, top:
 		for k in panels + 1:
 			var at := lerpf(lo.z, hi.z, float(k) / panels)
 			if k > 0 and k < panels:
-				ModelKit.box(root, Vector3(hi.x, y0, at - POST), Vector3(face, y1, at + POST), frame)
+				ModelKit.box(root, Vector3(hi.x, y0, at - POST), Vector3(face, y1, at + POST), frame, false)
 			if k < panels:
 				var nxt := lerpf(lo.z, hi.z, float(k + 1) / panels)
 				beam(root, Vector3(face, y0 + SILL_H, at + POST), Vector3(face, y1, nxt - POST), BRACE, frame)
@@ -82,14 +91,16 @@ static func wall_boards(root: Node3D, spec: Dictionary, lo: Vector3, hi: Vector3
 		var x := lo.x + w * (k + 0.5)
 		if open.any(func(o: Vector2) -> bool: return x + w / 2.0 > o.x and x - w / 2.0 < o.y):
 			continue
-		ModelKit.box(root, Vector3(x - w / 2.0 + BOARD_GAP, y0, hi.z), Vector3(x + w / 2.0 - BOARD_GAP,
-			top + rng.randf_range(-BOARD_RAGGED, 0.0), hi.z + BOARD_OUT), ModelKit.surface(_tone(wall, rng), "plaster"))
+		ModelKit.faced_box(root, Vector3(x - w / 2.0 + BOARD_GAP, y0, hi.z), Vector3(x + w / 2.0 - BOARD_GAP,
+			top + rng.randf_range(-BOARD_RAGGED, 0.0), hi.z + BOARD_OUT), ModelKit.surface(_tone(wall, rng), "plaster"),
+			FRONT_HIDDEN)
 	n = maxi(1, roundi((hi.z - lo.z) / BOARD_W))
 	w = (hi.z - lo.z) / n
 	for k in n:
 		var z := lo.z + w * (k + 0.5)
-		ModelKit.box(root, Vector3(hi.x, y0, z - w / 2.0 + BOARD_GAP), Vector3(hi.x + BOARD_OUT,
-			top + rng.randf_range(-BOARD_RAGGED, 0.0), z + w / 2.0 - BOARD_GAP), ModelKit.surface(_tone(wall, rng), "plaster"))
+		ModelKit.faced_box(root, Vector3(hi.x, y0, z - w / 2.0 + BOARD_GAP), Vector3(hi.x + BOARD_OUT,
+			top + rng.randf_range(-BOARD_RAGGED, 0.0), z + w / 2.0 - BOARD_GAP), ModelKit.surface(_tone(wall, rng), "plaster"),
+			SIDE_HIDDEN)
 
 
 ## Boards laid down every slope of a `kind` roof over lo..hi (as ModelKit.roof draws it), each its own tone, a
@@ -117,8 +128,9 @@ static func roof_boards(root: Node3D, kind: String, lo: Vector3, hi: Vector3, ri
 		var w := length / n
 		for k in n:
 			var long := run + rng.randf_range(-ROOF_RAGGED, ROOF_RAGGED)
-			var mi := ModelKit.box(root, Vector3(-w / 2.0 + BOARD_GAP, -ROOF_BOARD_T / 2.0, -long / 2.0),
-				Vector3(w / 2.0 - BOARD_GAP, ROOF_BOARD_T / 2.0, long / 2.0), ModelKit.surface(_tone(col, rng), "plaster", 0.0))
+			var mi := ModelKit.faced_box(root, Vector3(-w / 2.0 + BOARD_GAP, -ROOF_BOARD_T / 2.0, -long / 2.0),
+				Vector3(w / 2.0 - BOARD_GAP, ROOF_BOARD_T / 2.0, long / 2.0), ModelKit.surface(_tone(col, rng), "plaster", 0.0),
+				UNDER_HIDDEN)
 			if mi == null:
 				continue
 			var basis := Basis(u, normal, v).rotated(normal, rng.randf_range(-ROOF_SKEW, ROOF_SKEW))
@@ -188,7 +200,7 @@ static func beam(root: Node3D, a: Vector3, b: Vector3, t: float, mat: Material) 
 	if length < 0.001:
 		return
 	var mi := ModelKit.box(root, Vector3(-t / 2.0, -t / 2.0, -length / 2.0), Vector3(t / 2.0, t / 2.0, length / 2.0),
-		mat)
+		mat, false)   # (a timber this thin throws no shadow worth drawing it twice for)
 	if mi == null:
 		return
 	var dir := (b - a) / length

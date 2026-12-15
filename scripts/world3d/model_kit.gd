@@ -659,6 +659,49 @@ static func box(parent: Node3D, lo: Vector3, hi: Vector3, mat: Material, shadow 
 
 
 
+## A box with square edges whatever `soften` says: for a block whose faces are covered by something else (a wall
+## under its boards), where cut edges would cost triangles nobody sees.
+static func plain_box(parent: Node3D, lo: Vector3, hi: Vector3, mat: Material, shadow := true) -> MeshInstance3D:
+	var keep := soften
+	soften = 0.0
+	var mi := box(parent, lo, hi, mat, shadow)
+	soften = keep
+	return mi
+
+
+## A box with only the faces that can be seen: `hidden` holds the outward normals (in the box's own axes) of the
+## faces left out: a board on a wall needs no back or underside, a roof board no underside. It throws no shadow
+## unless asked (a board's shadow is too small to see, and it would be drawn a second time for it).
+static func faced_box(parent: Node3D, lo: Vector3, hi: Vector3, mat: Material, hidden: Array[Vector3],
+		shadow := false) -> MeshInstance3D:
+	var half := (hi - lo).abs() / 2.0
+	if half.x <= 0.00005 or half.y <= 0.00005 or half.z <= 0.00005:
+		return null
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for n: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.UP, Vector3.DOWN, Vector3.BACK, Vector3.FORWARD]:
+		if hidden.has(n):
+			continue
+		var u := Vector3.UP if absf(n.y) < 0.5 else Vector3.RIGHT
+		var v := n.cross(u)
+		var c := n * half
+		var du := u * half
+		var dv := v * half
+		var quad := [c - du - dv, c - du + dv, c + du + dv, c + du - dv]
+		for k: int in [0, 1, 2, 0, 2, 3]:
+			st.set_normal(n)
+			st.set_uv(Vector2(0.5, 0.5) + Vector2([0.0, 0.0, 1.0, 1.0][k] - 0.5, [0.0, 1.0, 1.0, 0.0][k] - 0.5))
+			st.add_vertex(quad[k])
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.position = (lo + hi) / 2.0
+	mi.material_override = mat
+	if not shadow:
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	return mi
+
+
 ## A box from `lo` to `hi` with its edges and corners cut off `bevel` wide (owner, 12 Dec: sharp-edged boxes read
 ## as smooth plastic): each cut catches the light, so a part reads as made, not modelled. The same size as `box`.
 static func soft_box(parent: Node3D, lo: Vector3, hi: Vector3, mat: Material, bevel := 0.012,

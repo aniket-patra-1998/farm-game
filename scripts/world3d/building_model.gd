@@ -32,6 +32,7 @@ const DOOR_HEAD := 0.3        # the wall left above a barn door, so the eave nev
 const SLIDE := BuildingSpec.SLIDE
 const STORING := "storing"   # not-ui (a building type: Game.building_type)
 const PLAN := BuildingSpec.PLAN
+const PLAN_LEAST := 0.04      # a shape thinner than this (a board, a batten, a rafter) is left out of the plan
 const PLAN_SNAP := 0.005     # two shapes within this of each other, in tiles, are the same shape
 const HARVESTING := "harvesting"   # not-ui (a building type: Game.building_type)
 const ROUGH_TUFTS := 8            # wisps of straw lying on a rough yard's grass
@@ -256,6 +257,9 @@ static func _plan(ctx: Dictionary, it: Dictionary, fp: Vector2i, level: int) -> 
 		if have.has(_shape_key(shape)):
 			continue
 		var from := shape[0] as MeshInstance3D
+		var size: Vector3 = ((shape[1] as Transform3D) * from.mesh.get_aabb()).size
+		if minf(size.x, minf(size.y, size.z)) < PLAN_LEAST:
+			continue   # (the next size's structure, not its every board and batten: owner, 16 Dec, "optimize")
 		var mesh := ArrayMesh.new()
 		for s in from.mesh.get_surface_count():   # (one vertex layout for all of them: they merge into one draw)
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,
@@ -717,7 +721,10 @@ static func _body(ctx: Dictionary) -> void:
 		ModelKit.box(root, lo - Vector3(0.045, 0, 0.045), Vector3(hi.x + 0.045, PLINTH, hi.z + 0.045),
 			ModelKit.surface(STONE, "stone", 0.3))
 	var wall_mat := ModelKit.surface(ctx["wall"], walls)
-	ModelKit.box(root, Vector3(lo.x, maxf(lo.y, PLINTH * 0.5), lo.z), hi, wall_mat)
+	if TimberKit.covers(s):
+		ModelKit.plain_box(root, Vector3(lo.x, maxf(lo.y, PLINTH * 0.5), lo.z), hi, wall_mat)
+	else:
+		ModelKit.box(root, Vector3(lo.x, maxf(lo.y, PLINTH * 0.5), lo.z), hi, wall_mat)
 	# White corner boards.
 	var t := 0.035 * BuildingSpec.look_of("trim")
 	for corner: Vector2 in [Vector2(lo.x, lo.z), Vector2(hi.x, lo.z), Vector2(hi.x, hi.z), Vector2(lo.x, hi.z)]:
@@ -808,7 +815,10 @@ static func _upper_storey(ctx: Dictionary, lo: Vector3, hi: Vector3, wall_mat: M
 	if upper.has("walls") or upper.has("color"):
 		own_wall = ModelKit.surface(Color.html(str(upper.get("color", "#" + (ctx["wall"] as Color).to_html(false)))),
 			str(upper.get("walls", (s["body"] as Dictionary).get("walls", "boards"))))
-	ModelKit.box(root, ulo, uhi, own_wall)
+	if TimberKit.on(s) and str(upper.get("walls", (s["body"] as Dictionary).get("walls", "boards"))) in TimberKit.WOODEN:
+		ModelKit.plain_box(root, ulo, uhi, own_wall)
+	else:
+		ModelKit.box(root, ulo, uhi, own_wall)
 	# A trim band where the storeys meet, and white corner boards up the upper floor.
 	ModelKit.box(root, ulo - Vector3(0.02, 0, 0.02), Vector3(uhi.x + 0.02, ulo.y + 0.04, uhi.z + 0.02),
 		ModelKit.paint(trim))
