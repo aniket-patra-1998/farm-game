@@ -22,6 +22,7 @@ global uniform float wind;
 #include "res://shaders/surface_patterns.gdshaderinc"
 #include "res://shaders/finish.gdshaderinc"
 #include "res://shaders/snow.gdshaderinc"
+#include "res://shaders/wet.gdshaderinc"
 // A limited animal's coat touch (CoatTouch): 0 for everything else, which then pays nothing for it.
 uniform int touch = 0;
 uniform vec3 touch_colour = vec3(0.0);   // the coat's own colour (what a star fades into), as the file's colours are
@@ -64,7 +65,7 @@ void fragment() {
 		col *= mix(0.9, 1.06, smoothstep(0.0, 1.3, height));   // (lighter towards the top, as the sky lights it)
 		col *= mix(1.0 - float(k % 32) * 0.02, 1.0, smoothstep(0.0, 0.35, height));
 		col = finish_painted(col, world_pos, its_own, height, FOOT_REACH_WALL);
-		ALBEDO = mix(col * (1.0 - 0.22 * wetness), snow_colour_at(snow_amt, up, world_pos), snow_amt);
+		ALBEDO = mix(wet_colour(col, up, world_pos), snow_colour_at(snow_amt, up, world_pos), snow_amt);
 		ROUGHNESS = mix((style_k == 5 ? 0.45 : 0.9) * (1.0 - 0.45 * wetness), 0.9, snow_amt);
 		METALLIC = style_k == 5 ? 0.3 : 0.0;
 		SPECULAR = style_k == 5 ? 0.35 : 0.08;
@@ -77,7 +78,7 @@ void fragment() {
 		float ao = mix(1.0 - ground_ao, 1.0, smoothstep(0.0, ao_reach, height));
 		float facing = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
 		ALBEDO = base * ao * mix(1.0 - edge, 1.0, smoothstep(0.0, 0.5, facing));
-		ALBEDO = mix(ALBEDO * (1.0 - 0.22 * wetness), snow_colour_at(snow_amt, up, world_pos), snow_amt);
+		ALBEDO = mix(wet_colour(ALBEDO, up, world_pos), snow_colour_at(snow_amt, up, world_pos), snow_amt);
 		// (a part's own shine: the same curve as ModelKit.paint's)
 		float rough = alpha_holds == 1 ? 1.0 - COLOR.a * 0.6 : roughness;
 		ROUGHNESS = mix(rough * (1.0 - 0.45 * wetness), 0.9, snow_amt);

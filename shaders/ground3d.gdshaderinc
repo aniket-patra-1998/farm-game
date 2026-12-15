@@ -51,6 +51,8 @@ uniform float edge_n = 0.0;     // the meadow: the farm's size in tiles (0: none
 
 global uniform float wetness;     // 0..1: how wet everything is (SurfaceWeather): darker, glossier
 global uniform float rain;        // 0..1: how hard it rains now (SurfaceWeather): rings in the puddles
+const float PUDDLE_MIRROR = 1.3;  // how bright the sky in a puddle, of puddle_sky
+const float PUDDLE_HOLDS = 0.92;  // how much of a puddle is that sky (the rest the ground under it)
 global uniform float snow_cover;  // 0..1: how much snow lies on what faces up (SurfaceWeather)
 
 // The still look painted once into a texture (Ground3D.bake), its colour; bake_rect is the
@@ -139,11 +141,13 @@ void fragment() {
 		puddle = smoothstep(puddle_from, puddle_from + 0.06, hollow) * wetness;
 		float rim = smoothstep(puddle_from - 0.07, puddle_from, hollow) * wetness - puddle;
 		col *= 1.0 - wet_darken * wetness - 0.3 * rim;
-		vec3 held = puddle_sky * (0.85 + 0.2 * fine);
+		// (the rain surfaces sheet's B, owner 15 Dec: a puddle nearly mirrors the sky, broken by crisp bright rings)
+		vec3 held = puddle_sky * PUDDLE_MIRROR * (0.85 + 0.2 * fine);
 		if (rain > 0.01) {
-			held = mix(held, vec3(0.92, 0.95, 1.0), clamp(rings(p * 5.0, TIME), 0.0, 1.0) * 0.6 * rain);
+			float r = smoothstep(0.25, 0.6, clamp(rings(p * 5.0, TIME), 0.0, 1.0));
+			held = mix(held, vec3(0.95, 0.97, 1.0), r * rain);
 		}
-		col = mix(col, held, puddle * 0.7);
+		col = mix(col, held, puddle * PUDDLE_HOLDS);
 	}
 	float cover = snow_cover * snow_ground * ground_snow_share(p);
 	if (cover > 0.001) {

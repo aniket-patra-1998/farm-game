@@ -24,6 +24,7 @@ uniform float patches = 1.0;      // how much of the brushy light and dark patch
 #define FINISH_PATCHES patches
 #include "res://shaders/finish.gdshaderinc"
 #include "res://shaders/snow.gdshaderinc"
+#include "res://shaders/wet.gdshaderinc"
 
 varying vec3 tint;  // the part's colour when baked into a merged mesh (white if none)
 varying float shine_v;
@@ -56,7 +57,7 @@ void fragment() {
 	// Weather on the surface: wet things are darker and glossier; snow lies on what faces up.
 	float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
 	float snow_amt = snow_keep * snow_lying(world_pos, up, snow_hold(height));
-	ALBEDO = mix(ALBEDO * (1.0 - 0.22 * wetness), snow_colour_at(snow_amt, up, world_pos), snow_amt);
+	ALBEDO = mix(wet_colour(ALBEDO, up, world_pos), snow_colour_at(snow_amt, up, world_pos), snow_amt);
 	ROUGHNESS = mix(ROUGHNESS * (1.0 - 0.45 * wetness), 0.9, snow_amt);
 	float shine = shine_in_alpha ? shine_v : (1.0 - roughness) / 0.6;
 	if (shine >= GOLD_FROM) {   // (gold: metal, not paint)
