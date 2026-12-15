@@ -1263,9 +1263,10 @@ func _rest_doors() -> void:
 
 ## A new tween for `hinge`, the one it had stopped: two never pull a door against each other.
 func _door_tween(hinge: Node3D) -> Tween:
-	var old: Variant = hinge.get_meta(&"tween", null)
-	if old is Tween and (old as Tween).is_valid():
-		(old as Tween).kill()
+	if hinge.has_meta(&"tween"):
+		var old: Variant = hinge.get_meta(&"tween")
+		if old is Tween and (old as Tween).is_valid():
+			(old as Tween).kill()
 	var tw := hinge.create_tween()
 	hinge.set_meta(&"tween", tw)
 	return tw
