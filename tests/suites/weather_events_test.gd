@@ -231,3 +231,36 @@ func test_829_one_warmth_melts_and_freezes_the_snow() -> void:
 	SnowPack.levels(t0 - 86400 * 3, "Summer")
 	SnowPack.levels(t0 + 86400 * 9, "Winter")
 	_eq(SnowPack.levels(t0, "Winter"), walked, "the same levels after time away, on any phone")
+
+
+## Snow with a shape over the day (owner, 15 Dec: one rate all day felt monotonous; light and slow in the morning,
+## building towards night, today's rate the peak): never above the peak, at the peak exactly as made, lighter in the
+## morning than late at night, smooth through the day, the same time the same on every phone.
+func test_830_snow_falls_lightly_in_the_morning_and_peaks_at_night_as_made() -> void:
+	var t0 := 1767225600
+	var most := 0.0
+	var last := Weather.intensity("snow", t0, 0.0)
+	for m in 24 * 60:
+		var hour := m / 60.0
+		var i := Weather.intensity("snow", t0 + m * 60, hour)
+		_check(i >= 0.0 and i <= 1.0, "never above the peak (%.2f at %.1f h)" % [i, hour])
+		_check(absf(i - last) < 0.05, "smooth minute to minute (%.2f to %.2f at %.1f h)" % [last, i, hour])
+		last = i
+		most = maxf(most, Weather._day_curve(WeatherEvents.data("life")["snow"]["day"], hour))
+	_eq(most, 1.0, "the day's curve reaches the peak")
+	_check(Weather._day_curve(WeatherEvents.data("life")["snow"]["day"], 8.0)
+		< Weather._day_curve(WeatherEvents.data("life")["snow"]["day"], 22.0) * 0.5, "the morning is light, the night full")
+	_eq(Weather.intensity("snow", t0 + 999, 9.5), Weather.intensity("snow", t0 + 999, 9.5), "the same on every phone")
+	_eq(Weather.intensity("clear", t0, 8.0), 1.0, "a weather with no life of its own is always at its peak")
+	var fall := SnowFall.new()
+	add_child(fall)
+	fall._shape(1.0)
+	var mat := (fall.draw_pass_1 as QuadMesh).surface_get_material(0) as ShaderMaterial
+	var made: Dictionary = WeatherEvents.rule("snow", "fall")
+	_eq(fall.speed_scale, 1.0, "at the peak the flakes fall as made")
+	_eq(float(mat.get_shader_parameter("flake_share")), float(made["screen"]), "as big")
+	_eq(float(mat.get_shader_parameter("sway")), float(made["sway"]), "swaying as much")
+	fall._shape(0.0)
+	_check(fall.speed_scale < 1.0 and float(mat.get_shader_parameter("flake_share")) < float(made["screen"])
+		and float(mat.get_shader_parameter("sway")) > float(made["sway"]), "light snow: slower, finer, drifting more")
+	fall.queue_free()
