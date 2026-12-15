@@ -449,6 +449,10 @@ static func _keep_look(model: Node) -> void:
 
 ## Stands `picks` (animal ids) in the yard, the first of them at each of `spots`, drawn at `size`.
 func _stand_residents(picks: Array, spots: Array, size: float) -> void:
+	# (Grown ones take the yard's spots first: a young one is never out without its mother, owner 5 Dec, however
+	# few spots a yard has.)
+	var grown := picks.filter(func(id: String) -> bool: return not AnimalRig.of(Game.item_data(id)).young)
+	picks = grown + picks.filter(func(id: String) -> bool: return AnimalRig.of(Game.item_data(id)).young)
 	for a in residents:
 		a.queue_free()
 	residents.clear()

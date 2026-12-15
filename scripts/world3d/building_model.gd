@@ -89,6 +89,7 @@ const TOWER_WINDOW := 0.6      # how far up its walls the windows sit, and their
 const TOWER_PANE := 0.48
 const TOWER_DOOR := 0.42       # its door at the foot: half its width against the tower's, its height the foot's
 const TOWER_DOOR_TALL := 0.92
+const BELL_ALONG := 0.78       # a home's bell hangs this far along its front, clear of its door and loft door
 const GOLD_VANE_ALONG := 0.24  # a home's gold vane stands this far along its ridge from the left end
 const VANE_ROD := 0.3          # the vane's iron rod over the roof's point, its ball and its arrows
 const VANE_BALL := 0.07
@@ -1500,6 +1501,14 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 			for one: Array in BUTTERFLIES:
 				DecorMotion.orbit(root, Vector3(fw * float(one[0]), float(one[1]), fd * float(one[2])),
 					DecorMotion.butterfly(Color.html(str(one[3]))), DecorMotion.FLUTTERING)
+		"bell":
+			# The home's gold bell on an iron bracket out from its gable, under the eave, beside the hayloft door.
+			var at: Vector3 = ctx.get("upper_hi", hi)
+			var hang := Vector3(lerpf(lo.x, hi.x, BELL_ALONG), at.y - BELL_UNDER, hi.z + BELL_OUT)
+			var iron := ModelKit.paint(Color("#2e2e2e"), 0.3)
+			ModelKit.box(root, Vector3(hang.x - 0.01, hang.y, hi.z), Vector3(hang.x + 0.01, hang.y + 0.02, hang.z + 0.02),
+				iron)
+			_bell(root, hang, ModelKit.gold(GOLD), iron)
 		"gold_vane":
 			# A home at its biggest: its own animal in gold on a rod at its roof's top (owner, 15 Dec: the tower that
 			# carried it is gone; the cosmetics stay). The vane itself is the game's GoldVane, hung on the mark.
@@ -1671,11 +1680,16 @@ static func _crown_tower(ctx: Dictionary, f: Dictionary) -> void:
 		var hang := Vector3(spot.x, th - TOWER_CORNICE - BELL_UNDER, thi.z + BELL_OUT)
 		ModelKit.box(root, Vector3(hang.x - 0.01, hang.y, thi.z), Vector3(hang.x + 0.01, hang.y + 0.02,
 			hang.z + 0.02), iron)
-		var bell := Node3D.new()
-		ModelKit.cylinder(bell, Vector3(0, -0.13, 0), 0.075, 0.1, gold, 0.035, 10)
-		ModelKit.ball(bell, Vector3(0, -0.03, 0), 0.036, gold)
-		ModelKit.ball(bell, Vector3(0, -0.14, 0), 0.02, iron)
-		DecorMotion.orbit(root, hang, bell, DecorMotion.TOLLING)
+		_bell(root, hang, gold, iron)
+
+
+## A gold bell hung from its own top at `hang`: it tolls (a Dairy Farm's, at its biggest).
+static func _bell(root: Node3D, hang: Vector3, gold: Material, iron: Material) -> void:
+	var bell := Node3D.new()
+	ModelKit.cylinder(bell, Vector3(0, -0.13, 0), 0.075, 0.1, gold, 0.035, 10)
+	ModelKit.ball(bell, Vector3(0, -0.03, 0), 0.036, gold)
+	ModelKit.ball(bell, Vector3(0, -0.14, 0), 0.02, iron)
+	DecorMotion.orbit(root, hang, bell, DecorMotion.TOLLING)
 
 
 ## The mark a home's gold weathervane is hung on in the game (GoldVane), `tall` high, standing at `at` and
