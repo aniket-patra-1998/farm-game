@@ -6,6 +6,7 @@ extends Control
 
 const INK := Color("#3a2614")
 const WIDE := 760.0          # the card, at most
+const MOST_SHOWN := 12       # pictures of what's new, at most (two rows of six): the rest is one "+N more" chip
 const ROSETTE := 190.0       # the rosette across..
 const PICTURE := 250.0       # ..and the column of sky it stands in
 const NUMBER := 0.5          # the level's figures, of the rosette's width
@@ -124,8 +125,17 @@ func _show(lvl: int) -> void:
 	# What's new, as pictures (its name on a long press): the pictures say it faster than a list of names.
 	var ids := Game.unlock_ids_at(lvl)
 	_unlock_title.visible = not ids.is_empty()
-	for id in ids:
+	# (a level that opens a lot, a family of variants with it, would push the card off a short screen: test 449)
+	var shown := ids if ids.size() <= MOST_SHOWN else ids.slice(0, MOST_SHOWN - 1)
+	for id in shown:
 		_unlocks.add_child(_picture(id))
+	if shown.size() < ids.size():
+		var more := _label(UiTheme.tidy(tr("UNLOCKS_MORE") % UiTheme.number(ids.size() - shown.size())), UiTheme.HEADING,
+			BookPanel.SOFT)
+		more.custom_minimum_size = Vector2.ONE * UiTheme.size("unlock_picture")
+		more.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		more.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_unlocks.add_child(more)
 	_card.custom_minimum_size.x = minf(WIDE, get_viewport_rect().size.x - 64.0)
 	_pop_in()
 	_burst_confetti()
