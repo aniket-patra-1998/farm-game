@@ -8,6 +8,7 @@ extends RefCounted
 const DASH := 14.0          # px, a dash of the next land's border (and the gap after it)
 const DASH_WIDTH := 3.0     # px, its white line
 const DASH_UNDER := 6.0     # px, the soft dark line under it, so it reads on bright grass
+const OWNER_TINT := 0.16     # how strongly a refused place's owner's plot is tinted red
 const CROSS_WIDTH := 3.0   # px, the white cross over a place that can't be used (colour-blind players)
 
 
@@ -20,6 +21,15 @@ static func draw_footprint(ci: CanvasItem, corners: PackedVector2Array, ok: bool
 	ci.draw_polyline(edge, Color(1, 1, 1, 0.9), 2.5)
 	if not ok:
 		_cross(ci, corners)
+
+
+## The whole plot of whatever a refused place belongs to: a soft red over it and a white dashed ring round it (a
+## building's own ground can look like open grass: this shows where it ends; never colour alone).
+static func draw_owner_ground(ci: CanvasItem, corners: PackedVector2Array) -> void:
+	ci.draw_colored_polygon(corners, Color(1.0, 0.3, 0.25, OWNER_TINT))
+	var ring := PackedVector2Array(corners)
+	ring.append(corners[0])
+	draw_dashed_outline(ci, ring)
 
 
 ## A white cross corner to corner over a place that can't be used, so it never rests on red against green alone

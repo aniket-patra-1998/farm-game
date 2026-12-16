@@ -5,6 +5,14 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Fences stay in hand; refused spots say whose they are, 16 Dec (branch fence-placing)
+- A tester could not lay a fence in front of the Barn (its 4x4 plot is mostly open-looking grass) and had to go
+  back to the Market after every line. Lines and rings now stay in hand like a single decoration (`_lay`,
+  `keeps_placing`); a refused spot says why live on the bar (`Placement.why_not`, BuildingSystem's words) and the
+  owner's whole plot is ringed (`blockers`, `OverlayArt.draw_owner_ground`, `BuildingSystem.holder_in`). Test 838.
+- Still open: buildings whose plot is mostly bare grass (Barn, Bakery, Winery, Spa, Feed Mill, Beehive, Garden
+  Shed) need visible ground of their own; that comes with their redesign.
+
 ## Animal homes in the new style; flower heads, 16 Dec (branch homes-new-style)
 - Eight homes rebuilt from the LowPoly_Farm_02 shapes (blueprints only: the pack stays out of this repo; the
   owner has its FBX, the colour texture still to come for its props). Classes barn/house/hut (scale bible),

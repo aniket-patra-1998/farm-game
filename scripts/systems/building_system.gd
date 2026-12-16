@@ -297,6 +297,13 @@ func place_why(item_id: String, row: int, col: int, ignore_uid := -1, strict := 
 	return Why.OK
 
 
+## Whose ground (row, col) is for `item_id`'s footprint there: the uid standing on its first taken tile, or -1. What
+## the placing overlay rings when a spot is refused (the UI asks; it never works out ground itself).
+func holder_in(item_id: String, row: int, col: int, ignore_uid := -1) -> int:
+	var i := _first_taken(item_id, row, col, ignore_uid)
+	return game.holder_at(i) if i != -1 else -1
+
+
 ## The first tile under the footprint that something else stands on (-1 if none).
 func _first_taken(item_id: String, row: int, col: int, ignore_uid: int) -> int:
 	var fp := game.footprint(item_id)
