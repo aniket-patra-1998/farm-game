@@ -573,3 +573,47 @@ func test_735_every_menu_reads_whole_at_the_largest_text() -> void:
 	UiTheme.rescale()
 	UiKit.release_statics()
 
+
+
+## The frame of what a building's next size adds shows only while its upgrade is open (owner, 16 Dec: "only when
+## a building is being upgraded"; the rest of the time it is not drawn at all).
+func test_841_a_buildings_next_size_shows_only_while_its_upgrade_is_open() -> void:
+	Game.saving_enabled = false
+	Game.reset_game()
+	Game.open_showcase()
+	var main := MAIN_SCENE.instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	var hud: FarmHud = main.get("hud")
+	var home := {}
+	var other := {}
+	for x: Dictionary in Game.objects:
+		if not Game.is_building_item(str(x["id"])) or Game.under_construction(x) or x.get("broken", false):
+			continue
+		if home.is_empty() and Game.is_home(x) and Game.special_of(x) != "finds_home" \
+				and Game.max_level(str(x["id"])) > 1 and Game.feeds.is_feedable(x):
+			home = x
+			home["level"] = 1   # (the showcase's homes are at full size: this one can grow again)
+		elif other.is_empty():
+			other = x
+	_check(not home.is_empty() and not other.is_empty(), "a home that can grow, and another building")
+	if home.is_empty() or other.is_empty():
+		main.queue_free()
+		return
+	var states := Objects3D.new()
+	var plan := func(o: Dictionary) -> bool: return bool(states.state_of(o).get(BuildingSpec.PLAN, false))
+	_check(not plan.call(home) and not plan.call(other), "on the farm no building shows its next size")
+	hud.show_building(int(home["uid"]))
+	await _settle()
+	_check(not plan.call(home), "nor while its sheet is on another page")
+	var tabs: SheetTabs = hud.sheet.get("_tabs")
+	tabs.pick((tabs.get("_keys") as Array).find("SHEET_TAB_GROW"))
+	await _settle()
+	_check(plan.call(home), "its upgrade open, the home shows its next size")
+	_check(not plan.call(other), "and only that home")
+	hud.sheet.close()
+	for f in 30:
+		await get_tree().process_frame
+	_check(not plan.call(home), "the sheet closed, it is gone again")
+	states.free()
+	main.queue_free()

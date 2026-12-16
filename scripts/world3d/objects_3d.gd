@@ -166,6 +166,12 @@ func _ready() -> void:
 	add_child(_rings)
 	sync()
 	Game.farm_expanded.connect(func(_n: int) -> void: _build_scenery())
+	Game.plan_shown.connect(func(uid: int, was: int) -> void:
+		for u: int in [was, uid]:   # (shown in place: the frame is a state of the building's file)
+			var v: Dictionary = _views.get(u, {})
+			var o := Game.object_by_uid(u)
+			if not v.is_empty() and not o.is_empty() and (v.get("file", false) or v.get("states", false)):
+				AssetRegistry.apply_state(v["node"], state_of(o)))
 	# A vehicle standing on the farm is out of sight while it is drawn at work (VehicleRuns), and back after.
 	Game.vehicles.run_started.connect(func(run: VehicleWork) -> void: _show_standing(run.id, false))
 	Game.vehicles.run_finished.connect(func(run: VehicleWork) -> void: _show_standing(run.id, true))
@@ -949,7 +955,8 @@ func state_of(o: Dictionary) -> Dictionary:
 		state["level"] = Game.look_level(o)
 		state["working"] = _at_work(o)
 		state["fill"] = store_fill(o)
-		state[BuildingSpec.PLAN] = Release.on("plans") and not state["broken"]   # (what its next size adds, framed)
+		# (what its next size adds, framed: only while its upgrade is open, Game.show_plan)
+		state[BuildingSpec.PLAN] = Release.on("plans") and not state["broken"] and int(o["uid"]) == Game.plan_uid
 		if Game.vip.level() > 0 and not state["broken"] and Game.building_def(str(o["id"])).shows_vip():
 			state["vip"] = Game.vip.active()   # (its badge: gold and turning, or grey metal; none before VIP 1)
 		if Game.under_construction(o):

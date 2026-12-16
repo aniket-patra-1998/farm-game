@@ -25,6 +25,8 @@ signal farm_opened   # another farm was laid out in place of this one (the showc
 ## whole farm (scaling report: a change costs one object, not all of them). A move, a turn, a purchase or a sale is
 ## still `objects_changed`.
 signal object_changed(uid: int)
+# The building whose next size is shown framed changed (`plan_uid`): `was` stops showing it, `uid` starts.
+signal plan_shown(uid: int, was: int)
 # A find, said where it was made in its rarity's colours ("common", "uncommon", "rare", "legendary"): on a plot
 # (fuel, a collectible, a gopher, a golden harvest...) or on a thing (a bird at a tree, a calf born, a stray).
 signal found(index: int, text: String, rarity: String)
@@ -203,6 +205,7 @@ var systems: Array[GameSystem] = []   # all of the above, for load_data/reset/sa
 
 
 var objects_revision := 0          # goes up whenever anything on the farm may have changed (derived totals key on it)
+var plan_uid := -1                 # the one building whose next size is framed: its upgrade is open (show_plan)
 var tiles_revision := 0            # goes up only when which tile holds what has really changed (unlike the next)
 ## While objects_changed is being told: the things that came, went or moved in this change, when the change knows
 ## them (`objects_updated(uid)`: that one thing, and whatever joined or left with it); empty: anything may have
@@ -1153,6 +1156,17 @@ func release_updates() -> void:
 		for uid: int in uids:
 			object_changed.emit(uid)
 		queue_save()
+
+
+## Frames what building `uid`'s next size adds while its upgrade is open, and none otherwise (-1): owner, 16 Dec,
+## "only when a building is being upgraded"; the rest of the time the frame is not drawn at all. A view, not the
+## farm: nothing is saved.
+func show_plan(uid: int) -> void:
+	if uid == plan_uid:
+		return
+	var was := plan_uid
+	plan_uid = uid
+	plan_shown.emit(uid, was)
 
 
 ## Tells the farm its things changed. Given `uid` (the one thing a rule just changed), and that thing still standing

@@ -460,6 +460,14 @@ func add_expansion_card(content: VBoxContainer, o: Dictionary, uid: int) -> void
 	var next_name := str(next.get("name", tr("NEXT_SIZE")))
 	var card := BookPanel.card()
 	card.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
+	# While this card is seen, the building shows its next size framed on the farm (Game.show_plan); hidden with
+	# the sheet, or gone with its page, it shows none.
+	var framed := func() -> void: Game.show_plan(uid if card.is_visible_in_tree() else -1)
+	card.ready.connect(framed)
+	card.visibility_changed.connect(framed)
+	card.tree_exiting.connect(func() -> void:
+		if Game.plan_uid == uid:
+			Game.show_plan(-1))
 	card.add_child(BookPanel.text(tr("EXPAND_TO_HOLDS") % [next_name, int(next["capacity"])], UiTheme.BODY))
 	BookPanel.needs_list(card, Requirements.needs(Game, next.get("requires", {})))
 	for m in need:

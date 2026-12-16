@@ -5,6 +5,11 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## The next size's frame only while upgrading, 16 Dec (branch plan-on-upgrade)
+- Owner: the yellow frame of what a building's next size adds shows only when it is being upgraded. It is on while
+  the building's upgrade card is on screen (a home's Grow page, the Barn's storage page) and off everywhere else
+  (`Game.show_plan`, `Game.plan_shown`; test 841). Off, it is not drawn: fewer draws on a farm of growing homes.
+
 ## Fences stay in hand; refused spots say whose they are, 16 Dec (branch fence-placing)
 - A tester could not lay a fence in front of the Barn (its 4x4 plot is mostly open-looking grass) and had to go
   back to the Market after every line. Lines and rings now stay in hand like a single decoration (`_lay`,
