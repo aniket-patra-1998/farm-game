@@ -369,7 +369,11 @@ func test_97_taps_land_on_what_is_drawn_and_it_reacts() -> void:
 			laid += 1
 	_eq(laid, 6, "letting go lays all six")
 	_check(Game.coins < before, "and charges for them (level-up gifts may soften it)")
-	_check(grid.placing.is_empty(), "and the hand is empty")
+	# (The fence stays in hand for the next line, as a tapped decoration does: owner, 16 Dec. Cancel puts it down.)
+	_check(str(grid.placing.get("item", "")) == "wooden_fence" and not grid.placing.has("line"),
+		"and the fence stays in hand for the next line")
+	grid.cancel_placing()
+	_check(grid.placing.is_empty(), "until Cancel empties the hand")
 	await get_tree().process_frame
 	await get_tree().process_frame
 	main.free()

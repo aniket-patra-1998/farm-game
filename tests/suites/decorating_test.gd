@@ -187,6 +187,51 @@ func test_722_a_ring_is_the_border_of_the_rectangle_each_tile_once_and_coins_lay
 	_eq(Game.links.mask(corner), LinkShape.N | LinkShape.W, "its far corner joins both sides")
 
 
+func test_838_a_fence_stays_in_hand_after_each_line_and_a_refused_spot_says_whose_it_is() -> void:
+	# (A tester, 16 Dec: "Fence ta kache lagano jacche na ... br br mrkt e gia abr kinte hocche": a fence would not go
+	# down in front of the Barn, on what looked like open grass, and each line meant another trip to the Market.)
+	_fresh()
+	_put("barn", 10, 10)
+	Game.coins = 1000000
+	var p := Placement.new(null)
+	p.state = {"item": "wooden_fence", "uid": -1, "row": -1, "col": -1, "shape": Placement.LINE,
+		"anchor": Vector2i(12, 6)}
+	var into: Array = p._line_to(Vector2i(12, 13))
+	var ok := p._line_ok(into)
+	_eq(ok.count(true), 4, "a line run into the Barn's ground lays only up to it")
+	_eq(p.why_not(into, ok), tr("PLACE_TAKEN") % Game.name_of("barn"), "and says whose ground the rest is")
+	_eq(tr("PLACE_TAKEN") % Game.name_of("barn"), "That spot belongs to the Barn.", "in words that fit open grass")
+	var barn_uid := int(Game.object_at(Game.index_of(10, 10))["uid"])
+	_eq(p.blockers(into, ok), [barn_uid], "the Barn is the one whose whole plot is shown")
+	p.state["anchor"] = Vector2i(11, 11)
+	var inside: Array = p._line_to(Vector2i(11, 12))
+	_eq(p._line_ok(inside).count(true), 0, "inside the plot, nothing")
+	_eq(p.why_not(inside, p._line_ok(inside)), tr("PLACE_TAKEN") % Game.name_of("barn"), "and the bar says why")
+	Game.plots[Game.index_of(3, 3)] = {"state": "planted", "crop": "wheat", "t": Game.now()}
+	p.state["anchor"] = Vector2i(3, 3)
+	var crop: Array = p._line_to(Vector2i(3, 3))
+	_eq(p.why_not(crop, p._line_ok(crop)), tr("PLACE_PLANTED"), "a crop says it is a crop")
+	var cost := int(Game.item_data("wooden_fence")["cost"])
+	Game.coins = cost - 1
+	p.state["anchor"] = Vector2i(20, 2)
+	var poor: Array = p._line_to(Vector2i(20, 4))
+	_eq(p.why_not(poor, p._line_ok(poor)), Game.buildings.can_buy("wooden_fence").text, "and coins say coins")
+	# Laid, the fence stays in hand for the next line, paid as each lands, till Cancel or the coins run out.
+	Game.coins = 1000000
+	p.state["anchor"] = Vector2i(16, 2)
+	var line: Array = p._line_to(Vector2i(16, 6))
+	p._lay(line, p._line_ok(line))
+	_eq(str(p.state.get("item", "")), "wooden_fence", "the fence is still in hand after its line")
+	_eq(str(p.state.get("shape", "")), Placement.LINE, "ready for another line")
+	_check(not p.state.has("anchor") and not p.state.has("line"), "starting fresh")
+	p.state["anchor"] = Vector2i(18, 2)
+	line = p._line_to(Vector2i(18, 3))
+	Game.coins = cost * 2
+	p._lay(line, p._line_ok(line))
+	_check(p.state.is_empty(), "with no coins left for one more, it is put down")
+	_eq(Game.objects.filter(func(o: Dictionary) -> bool: return o["id"] == "wooden_fence").size(), 7, "5 then 2 laid")
+
+
 func test_723_a_row_of_decorations_lays_copies_a_gap_apart_all_turned_as_the_hand() -> void:
 	_fresh()
 	var p := Placement.new(null)

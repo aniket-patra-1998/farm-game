@@ -416,6 +416,16 @@ func _draw_placing(ci: CanvasItem) -> void:
 			var bfp := Game.footprint(b["id"])
 			OverlayArt.draw_home_highlight(ci, corners_of(int(b["row"]), int(b["col"]), bfp.x, bfp.y), true,
 				int(uid) == hovered, t)
+	# Whose ground a refused place is: that thing's whole plot, ringed (a building's ground can look like open grass).
+	var owners: Array = placing.get("blockers", [])
+	if not placing.has("line") and hovered == -1 and int(placing.get("refused", -1)) == -1:
+		var holder := Game.buildings.holder_in(placing["item"], row, col, int(placing["uid"]))
+		owners = [holder] if holder != -1 else []
+	for uid: int in owners:
+		var o := Game.object_by_uid(uid)
+		if not o.is_empty():
+			var ofp := Game.footprint(o["id"])
+			OverlayArt.draw_owner_ground(ci, corners_of(int(o["row"]), int(o["col"]), ofp.x, ofp.y))
 	if placing.has("line"):   # (a line, ring or row being dragged: each piece's place, green or red)
 		var oks: Array = placing.get("line_ok", [])
 		var line: Array = placing["line"]

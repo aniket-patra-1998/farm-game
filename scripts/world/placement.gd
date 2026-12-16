@@ -163,6 +163,34 @@ func _forget_line() -> void:
 	state.erase("anchor")
 	state.erase("line")
 	state.erase("line_ok")
+	state.erase("blockers")
+
+
+## Why the first piece of a line that won't go down won't (BuildingSystem's own words: whose ground it is, a crop,
+## the farm's edge, or the coins), or "" when every piece goes down.
+func why_not(line: Array, ok: Array) -> String:
+	var item := str(state["item"])
+	for i in line.size():
+		if i < ok.size() and ok[i]:
+			continue
+		var t: Vector2i = line[i]
+		var spot := Game.buildings.can_place(item, t.x, t.y)
+		return spot.text if not spot.ok() else Game.buildings.can_buy(item).text
+	return ""
+
+
+## Whose ground the pieces of a line that won't go down are on: their uids, each once (the overlay rings each
+## one's whole plot, so open-looking grass that is a building's shows as its).
+func blockers(line: Array, ok: Array) -> Array:
+	var out := []
+	for i in line.size():
+		if i < ok.size() and ok[i]:
+			continue
+		var t: Vector2i = line[i]
+		var uid := Game.buildings.holder_in(str(state["item"]), t.x, t.y)
+		if uid != -1 and not out.has(uid):
+			out.append(uid)
+	return out
 
 
 
@@ -274,10 +302,13 @@ func _line_input(event: InputEvent, tile: Vector2i, released: bool) -> void:
 	if line != state.get("line", []) or ok != state.get("line_ok", []):
 		state["line"] = line
 		state["line_ok"] = ok
+		state["blockers"] = blockers(line, ok)
 		var laid := ok.count(true)
 		var cost := int(Game.item_data(state["item"]).get("cost", 0))
 		var what := str(Game.item_data(state["item"])["name"])
-		grid.placing_changed.emit(tr("LAY_PIECES_FOR_COINS") % [laid, what, laid * cost])
+		# (nothing of it would go down: the bar says why, as the finger moves, not only once it lets go)
+		grid.placing_changed.emit(why_not(line, ok) if laid == 0 and not line.is_empty()
+			else tr("LAY_PIECES_FOR_COINS") % [laid, what, laid * cost])
 		grid.queue_redraw()
 	state["row"] = tile.x
 	state["col"] = tile.y
@@ -301,14 +332,20 @@ func _lay(line: Array, ok: Array) -> void:
 			break
 		laid += 1
 		last = t
+	var reason := why_not(line, ok)
 	_forget_line()
 	if laid == 0:
 		Feedback.moment("error")
 		if grid != null:
-			grid.info.emit(tr("IT_DOESN_T_FIT_THERE_TRY"))
+			grid.info.emit(reason if reason != "" else tr("IT_DOESN_T_FIT_THERE_TRY"))
 		return
 	_kept_item = item
 	_kept_turn = turn
+	# A purchase stays in hand for more, as one bought by the tap does (keeps_placing: a decoration, coins for one
+	# more), whether laid one at a time, in a row, a line or a ring; each is paid as it lands (owner, 16 Dec).
+	var keep := keeps_placing(item)
+	if not keep:
+		cancel()
 	if grid == null:
 		return
 	if not grid.pieces.three_d:
@@ -317,12 +354,9 @@ func _lay(line: Array, ok: Array) -> void:
 	grid.float_words(grid.corners_of(last.x, last.y, fp.x, fp.y)[2], "-%d" % (laid * cost), "cost")
 	if laid < line.size():
 		grid.info.emit(tr("LAID_OF_THE_REST_WERE_BLOCKED") % [laid, line.size()])
-	if row and keeps_placing(item):
-		# A row stays in hand for the next, as a single decoration does (each is paid as it lands).
-		grid.placing_changed.emit(tr("PLACE_ANOTHER") % Game.name_of(item))
+	if keep:
+		grid.placing_changed.emit((tr("PLACE_ANOTHER") if row else tr("LAY_ANOTHER")) % Game.name_of(item))
 		grid.queue_redraw()
-	else:
-		cancel()
 
 
 ## Where the thing being placed comes from, as HousingSystem expects it.
@@ -394,8 +428,9 @@ func cancel() -> void:
 	if from_storage:   # (a thing placed from the inbox past a full Barn goes back to the inbox: SocialSystem.claim)
 		if Game.storage.spill_over() > 0:
 			Game.inventory_changed.emit()
-	grid.placing_changed.emit("")
-	grid.queue_redraw()
+	if grid != null:
+		grid.placing_changed.emit("")
+		grid.queue_redraw()
 
 
 
