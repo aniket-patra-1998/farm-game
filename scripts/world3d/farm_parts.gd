@@ -7,8 +7,15 @@ class_name FarmParts
 const POST_TALL := LinkModels.HEIGHT        # a fence post, as the fence you lay
 const POST_HALF := LinkModels.POST
 const GATE_POST_TALL := LinkModels.GATE_POST
-const POST_EVERY := 0.5                     # at most this far from one post to the next
+const POST_EVERY := 1.0                     # at most this far from one post to the next (owner, 16 Dec: fewer parts)
 const POST_WORN := 0.12                     # a post and a privacy fence's rails are this much darker than the boards
+const CAP_THICK := 0.014                    # a fence post's flat cap: this thick, this much wider than the post
+const CAP_OVER := 1.35
+const RAIL_THICK := 0.009                   # half a fence rail's thickness, a rail board this deep (real: 1.5 x 3.5 in)
+const RAIL_DEEP := 0.05
+const BOARD_THICK := 0.018                  # a privacy fence's board's thickness, a picket's (real: 5/8 in), its point
+const PICKET_THICK := 0.013
+const PICKET_POINT := 0.045
 const YARD := &"yard_parts"                  # the node of a building's model that holds its yard's parts
 const SPAN := "span"                        # a part: a fence post and its arm to the next
 const DECOR := "decor"                      # a part: a placed decoration, itself
@@ -91,8 +98,12 @@ static func paint_of(col: Color) -> Color:
 
 ## A fence post standing on `at`: `half` its half width, `h` tall, under a cap that sheds the rain.
 static func fence_post(root: Node3D, at: Vector3, half: float, h: float, body: Material, cap: Material) -> void:
-	ModelKit.box(root, at + Vector3(-half, 0, -half), at + Vector3(half, h, half), body)
-	ModelKit.cylinder(root, at + Vector3(0, h, 0), half * 1.45, 0.035, cap, 0.012, 4)
+	# A slender post with its edges taken off and a thin flat cap a little wider (owner, 16 Dec: the same height,
+	# built leaner, nothing it does not need).
+	ModelKit.bar(root, at + Vector3(-half, 0, -half), at + Vector3(half, h - CAP_THICK, half), body, ModelKit.BAR_BEVEL,
+		false)   # (its ends: under the cap and in the ground)
+	ModelKit.bar(root, at + Vector3(-half * CAP_OVER, h - CAP_THICK, -half * CAP_OVER), at + Vector3(half * CAP_OVER,
+		h, half * CAP_OVER), cap, 0.003)
 
 
 ## What runs from a fence post to the next, `len` along `a`'s own -z from a post `half` wide: a privacy fence's
@@ -109,32 +120,36 @@ static func fence_arm(a: Node3D, len: float, half: float, style: String, col: Co
 	if tall:
 		# Close-set boards of slightly different heights between two rails: a privacy fence.
 		for y: float in [0.1, 0.34]:
-			ModelKit.box(a, Vector3(-0.04, y, -len), Vector3(0.04, y + 0.05, -half), worn)
+			ModelKit.bar(a, Vector3(-RAIL_THICK, y, -len), Vector3(RAIL_THICK, y + 0.045, -half), worn)
 		var zb := 0.05
 		while zb < len - 0.01:
 			var bh := LinkModels.TALL_HEIGHT - 0.04 + rng.randf_range(-0.015, 0.015)
-			ModelKit.box(a, Vector3(-0.016, 0, -zb - 0.035), Vector3(0.016, bh, -zb + 0.035), mat)
+			ModelKit.bar(a, Vector3(RAIL_THICK, 0, -zb - 0.032), Vector3(RAIL_THICK + BOARD_THICK, bh, -zb + 0.032),
+				mat, 0.004)
 			zb += 0.07
 	elif picket:
-		# Pickets with gaps you can see through, each with a pointed top, on two rails a shade darker (so
+		# Pickets with gaps you can see through, each with a pointed top, on two slim rails a shade darker (so
 		# the pickets stand out from them and the fence never reads as one white band).
 		var rail := ModelKit.paint(col.darkened(0.2))
 		for y: float in [0.08, 0.21]:
-			ModelKit.box(a, Vector3(-0.012, y, -len), Vector3(0.012, y + 0.035, -half), rail)
+			ModelKit.bar(a, Vector3(-RAIL_THICK * 0.8, y, -len), Vector3(RAIL_THICK * 0.8, y + 0.03, -half), rail, 0.004)
 		var z := gap * 0.75
+		var x0 := RAIL_THICK * 0.8
+		var x1 := x0 + PICKET_THICK
 		while z < len - 0.02:
 			var ph := 0.3 + rng.randf_range(-0.012, 0.012)
 			var board := ModelKit.paint(col.darkened(rng.randf() * 0.07))
-			ModelKit.box(a, Vector3(0.012, 0.015, -z - wide), Vector3(0.032, ph, -z + wide), board)
-			ModelKit.faces(a, [[Vector3(0.012, ph, -z - wide), Vector3(0.012, ph, -z + wide),
-				Vector3(0.012, ph + 0.05, -z)], [Vector3(0.032, ph, -z - wide), Vector3(0.032, ph, -z + wide),
-				Vector3(0.032, ph + 0.05, -z)], [Vector3(0.012, ph, -z - wide), Vector3(0.032, ph, -z - wide),
-				Vector3(0.032, ph + 0.05, -z), Vector3(0.012, ph + 0.05, -z)], [Vector3(0.012, ph, -z + wide),
-				Vector3(0.032, ph, -z + wide), Vector3(0.032, ph + 0.05, -z), Vector3(0.012, ph + 0.05, -z)]],
-				Vector3(0.022, ph, -z), board)
+			ModelKit.bar(a, Vector3(x0, 0.015, -z - wide), Vector3(x1, ph, -z + wide), board, 0.004, false)
+			ModelKit.faces(a, [[Vector3(x0, ph, -z - wide), Vector3(x0, ph, -z + wide),
+				Vector3(x0, ph + PICKET_POINT, -z)], [Vector3(x1, ph, -z - wide), Vector3(x1, ph, -z + wide),
+				Vector3(x1, ph + PICKET_POINT, -z)], [Vector3(x0, ph, -z - wide), Vector3(x1, ph, -z - wide),
+				Vector3(x1, ph + PICKET_POINT, -z), Vector3(x0, ph + PICKET_POINT, -z)], [Vector3(x0, ph, -z + wide),
+				Vector3(x1, ph, -z + wide), Vector3(x1, ph + PICKET_POINT, -z), Vector3(x0, ph + PICKET_POINT, -z)]],
+				Vector3((x0 + x1) / 2.0, ph, -z), board)
 			z += gap
 	else:
+		# Three flat boards, each its own shade of the wood (owner, 16 Dec: thin boards, not square bars).
 		for y: float in [0.08, 0.19, 0.3]:
 			var yy := y + rng.randf_range(-0.004, 0.004)
-			ModelKit.box(a, Vector3(-0.03, yy, -len), Vector3(0.03, yy + 0.06, -half),
+			ModelKit.bar(a, Vector3(-RAIL_THICK, yy, -len), Vector3(RAIL_THICK, yy + RAIL_DEEP, -half),
 				ModelKit.surface(col.darkened(rng.randf() * 0.14), "boards", 0.0))   # (each rail its own shade)

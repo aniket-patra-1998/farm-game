@@ -87,6 +87,7 @@ var home := Vector3.ZERO         # the tile centre it wanders around
 var housed := false              # it lives in a home's yard: its home's door has the one "z z z" (SleepMarks)
 
 var drop := 0.0                  # height above the ground while dropping in (tweened by land())
+var perch := 0.0                 # height it stands at over the ground (BuildingFill: a duck lodge's floor, its ramp)
 var afloat := false              # it is on water (BuildingFill says so): it swims low and dabbles, not pecks
 var float_share := 0.0           # how far it has settled into the water, 0..1
 var dabble := 0.0                # how far a swimmer has tipped forward to feed, 0..1
@@ -670,7 +671,7 @@ func update(delta: float) -> void:
 	float_share = move_toward(float_share, 1.0 if afloat else 0.0, FLOAT_EASE * delta)
 	if behaviour != null:
 		var sunk := reach().y * FLOAT_SINK * float_share
-		position = home + IsoProjection.ground_of(behaviour.offset) + Vector3(0, drop - sunk, 0)
+		position = home + IsoProjection.ground_of(behaviour.offset) + Vector3(0, drop + perch - sunk, 0)
 	# (only while it feeds: a swimmer asleep keeps its head low without going under)
 	var feeding := behaviour != null and behaviour.state == AnimalBehaviour.State.GRAZE
 	dabble = move_toward(dabble, 1.0 if feeding else 0.0, DABBLE_EASE * delta)

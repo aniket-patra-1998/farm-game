@@ -23,7 +23,7 @@ const BANK_HIGH := 0.028      # ..and this high
 const AWNING_REACH := 0.09   # an awning's outer edge stands this far past its middle, and hangs..
 const AWNING_DROP := 0.034    # ..this much lower than it
 const AWNING_POST := 0.016    # half the thickness of the posts it stands on
-const FRAME_OUT := 0.04      # a window's frame stands this proud of its wall
+const FRAME_OUT := 0.025      # a window's frame stands this proud of its wall
 const WINDOWS := BuildingSpec.WINDOWS
 const DOOR := BuildingSpec.DOOR
 const DOOR_WALL := 0.85       # the wall height a door's own height is given for
@@ -42,6 +42,57 @@ const STALL_TALL := 0.56       # a stall door's frame, when its record does not 
 const STALL_LEAF := 0.54       # that, and the open top's
 const STALL_OPEN := 0.93
 const WALLOW := Color("#94704a")   # a wallow's wet mud: brown, lighter than the yard's (dark read as black clumps)
+const DUCK_ROOF := Color("#b5492f")
+const DUCK_TIMBER := Color("#c08a55")
+# A Duck Pond's lodge and bridge (claude/duck-pond-design-2026-12-16), sized against the farm: a duck stands
+# 0.27, a fence 0.33, a lamp post 1.25, the hutch and coop 1.35 and 1.51 (tools/scale_probe.tscn).
+const LODGE := BuildingSpec.LODGE        # the lodge: half its width, its ground floor's height, half its depth..
+const LODGE_UPPER := 0.4                  # ..its upper floor this high, this much narrower (owner: tapering)..
+const LODGE_TAPER := 0.72
+const LODGE_STILTS := BuildingSpec.LODGE_STILTS   # ..its floor this high on posts (a ramp up), a floor this thick..
+const LODGE_FLOOR := 0.03
+const LODGE_PILLAR := 0.02                # ..half a pillar's width; its ramps this wide, with a cleat this often
+const LODGE_RAMP := BuildingSpec.LODGE_RAMP
+const LODGE_CLEAT := 0.07
+const RAMP_RUN := 0.4                     # a home's ramp runs this far out from its deck, its foot this high (on its
+const YARD_RAMP_FOOT := 0.045             # yard's floor, not under it)
+const RAMP_FOOT := BuildingSpec.RAMP_FOOT   # a ramp's foot rests this high (on the ground, not under the grass)
+const LODGE_PITCH := 0.7                  # its roof's rise against half its depth, and how far its eaves reach
+const LODGE_OVER := 0.045
+# The duck house's parts at the pack's proportions (farmstructures_16 measured: posts about 2% of its height,
+# planks 1.3% thick, spindles 0.5%; tools/_lowpoly/islands.gd), against its walls' height.
+const HOUSE_DEPTH := 0.5                  # the house takes this share of the platform's depth (the porch the rest)
+const HOUSE_POST := 0.013                 # half a post's width, a brace's thickness, a sill's and a plate's height
+const HOUSE_BRACE := 0.012
+const HOUSE_PLATE := 0.018
+const HOUSE_BOARD := 0.09                 # a wall board's width (a batten at each joint, this half wide)
+const HOUSE_BATTEN := 0.004
+const HOUSE_DOOR := Vector2(0.06, 0.22)   # half the doorway's width, its height
+const HOUSE_EAVES := 0.07                 # the roof's long eaves
+const PORCH_HIGH := 0.92                  # the porch roof's low edge against the walls' height, falling this much
+const PORCH_FALL := 0.05
+const RAIL_HIGH := 0.12                   # the porch railing's height
+const POND_BRIDGE := 0.22                 # a walled pond's bridge: this wide, its arch rising this share of its run
+const POND_ARCH := 0.14
+const BRIDGE_WOOD := Color("#9a6a3e")     # its posts and beams (the lodge's pillars), its planks lighter
+const BRIDGE_DECK := Color("#c99a66")
+const LANDING_OUT := 0.12                 # each end this far out past the wall, on a stone step this high..
+const LANDING_HIGH := 0.035
+const LANDING_DEEP := 0.12                # ..reaching this far on past the end
+const SMALL_TRIM := 0.4                   # a small house's roof trim against a building's (ModelKit.trim_scale)
+# The second batch of homes (claude/animal-homes-redo-design-2026-12-16), sized against the farm (a bee 0.475 of its
+# file, a dog, the farmer 0.7, a fence 0.33):
+const SHELTER_TALL := 0.6                 # the bee shelter's front posts, its roof falling this much to the back
+const SHELTER_FALL := 0.12
+const HIVE := Vector3(0.11, 0.095, 0.09)   # a white hive box: half its width, one box's height, half its depth..
+const HIVE_STAND := 0.07                  # ..on a stand this high, the next hive this far along
+const HIVE_GAP := 0.26
+const HIVE_WHITE := Color("#f4f1e8")
+const BOWL_R := 0.06                      # a dog's bowl: its radius, its height, the next this far along
+const BOWL_TALL := 0.035
+const BOWL_GAP := 0.15
+const LOOKOUT := Vector3(0.26, 0.22, 0.2)   # the dog's lookout: half its width, its deck's height, half its depth..
+const LOOKOUT_RAIL := 0.14                # ..its rail this high over the deck
 const LOFT_OPENING := 0.3      # the span of an upper floor's front a hayloft door keeps clear of battens
 const STILT_IN := 0.04          # a leg stands this far in from the floor's corner..
 const STILT_POST := 0.032       # ..half this thick
@@ -53,6 +104,7 @@ const DECK_DEPTH := 0.2         # a front deck's depth when its record does not 
 const DECK_GAP := 0.16          # the gap in its front railing where the ramp comes up
 const DECK_RAIL := 0.16         # its railing's height (a second rail at under half that)
 const DECK_POST := 0.022        # half a deck post's width
+const DECK_ROOF := 0.008                  # half a deck roof's thickness (a thin plank roof, not a slab)
 const DECK_UNDER := 0.03        # its pent roof starts this far under the eave..
 const DECK_PITCH := 0.45        # ..and falls this much for each tile out
 const DECK_OVER := 0.03
@@ -108,7 +160,6 @@ const BELL_UNDER := 0.12
 const LAMP_SPOTS := BuildingSpec.LAMP_SPOTS
 const COURT_EDGE := 0.34       # a top size's own ground leaves this much lawn inside the fence
 const OWN_EDGE_BITES := 14       # the soft edge of a yard's own ground: this many rounds along its sides
-const OWN_SPECKS := 22           # and this many specks of what lies on it (straw, pebbles, wet in the mud)
 const BUTTERFLIES := [[0.3, 0.3, 0.82, "#f2a03a"], [0.62, 0.42, 0.88, "#efe6ff"]]   # x, height, z (shares), colour
 const MOBILE_TURN := 0.7       # how fast a nursery's mobile goes round at its biggest size (radians a second)
 const FEATHERS_AT := 0.85      # how far up to its top a coop's feathers drift from
@@ -213,6 +264,13 @@ static func sizes_of(id: String) -> Array:
 ## `fill` only say which it shows first, and `show_state` changes that without building anything.
 static func build(it: Dictionary, fp: Vector2i, level := 1, active := true, broken := false,
 		fill := 0) -> Node3D:
+	# Every box with its edges taken off as a decoration's are (owner, 16 Dec: buildings looked like Lego up
+	# close); a block covered by something else stays square (ModelKit.plain_box).
+	return ModelKit.styled(ModelKit.held, DecorModel.SOFTEN if ModelKit.soften == 0.0 else ModelKit.soften,
+		func() -> Node3D: return _build(it, fp, level, active, broken, fill))
+
+
+static func _build(it: Dictionary, fp: Vector2i, level: int, active: bool, broken: bool, fill: int) -> Node3D:
 	var ctx := _assemble(it, fp, level, active, broken, fill)
 	var root: Node3D = ctx["root"]
 	if not broken:
@@ -751,9 +809,10 @@ static func _body(ctx: Dictionary) -> void:
 		var rise := float(r.get("pitch", 0.7)) * span / 2.0
 		var roof_mat := ModelKit.surface(Color.html(str(r.get("color", "#8e3b2c"))), str(r.get("style", "shingles")),
 			0.0)
+		ModelKit.trim_scale = float(r.get("trim", 1.0))   # (a small home's thin roof: its edges as slim, owner 16 Dec)
 		top = ModelKit.roof(root, kind, lo, hi, rise, float(r.get("overhang", 0.1)), roof_mat, wall_mat)
+		ModelKit.trim_scale = 1.0
 		if TimberKit.on(s):
-			TimberKit.rafters(root, kind, lo, hi, rise, float(r.get("overhang", 0.1)))
 			if str(r.get("style", "")) == "planks":
 				TimberKit.roof_boards(root, kind, lo, hi, rise, float(r.get("overhang", 0.1)),
 					Color.html(str(r.get("color", "#8e3b2c"))))
@@ -848,7 +907,6 @@ static func _upper_storey(ctx: Dictionary, lo: Vector3, hi: Vector3, wall_mat: M
 		top = ModelKit.roof(root, kind, ulo, uhi, pitch * minf(uw, ud) / 2.0, float(r.get("overhang", 0.08)), mat,
 			own_wall)
 		if TimberKit.on(s):
-			TimberKit.rafters(root, kind, ulo, uhi, pitch * minf(uw, ud) / 2.0, float(r.get("overhang", 0.08)))
 			if str(r.get("style", "")) == "planks":
 				TimberKit.roof_boards(root, kind, ulo, uhi, pitch * minf(uw, ud) / 2.0, float(r.get("overhang", 0.08)),
 					Color.html(str(up_roof.get("color", r.get("color", "#8e3b2c")))))
@@ -1086,15 +1144,11 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 		"deck":
 			_deck(ctx, f)
 		"ramp":
-			var ramp := ModelKit.box(
-				root,
-				Vector3(-0.07, -0.01, 0),
-				Vector3(0.07, 0.01, 0.42),
-				ModelKit.surface(WOOD, "boards")
-			)
-			if ramp != null:
-				ramp.position = Vector3((lo.x + hi.x) / 2.0, float(ctx["lift"]) / 2.0, hi.z + 0.17 + _deck_depth(ctx))
-				ramp.rotation.x = atan2(float(ctx["lift"]), 0.4)
+			# The farm's one plank ramp with its cleats (owner, 16 Dec: a slab read as Lego), from the deck's
+			# front down to the ground.
+			var top := Vector3((lo.x + hi.x) / 2.0, float(ctx["lift"]), hi.z + _deck_depth(ctx))
+			_lodge_ramp(root, top, top + Vector3(0, YARD_RAMP_FOOT - float(ctx["lift"]), RAMP_RUN), ModelKit.paint(
+				WOOD.lightened(0.12)), ModelKit.paint(WOOD.darkened(0.2)))
 		"nest_boxes":
 			for k in 3:
 				var z := lerpf(lo.z + 0.08, hi.z - 0.08, k / 2.0)
@@ -1443,13 +1497,36 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 		"pond":
 			var rx := fw * 0.4 * float(f.get("size", 1.0))   # (a pond grows with its home's size)
 			var rz := fd * 0.36 * float(f.get("size", 1.0))
+			if f.has("rx"):   # (a pond `rx` of its home's width across, `rz` of its depth)
+				rx = fw * float(f["rx"])
+				rz = fd * float(f["rz"])
 			var centre := Vector3(fw / 2.0, 0, fd / 2.0)
+			if f.has("at"):
+				var spot := BuildingSpec.yard_spot(f, fw, fd)
+				centre = Vector3(spot.x, 0, spot.y)
 			# No ducks of its own: a Duck Pond's ducks are the ones living in it (BuildingFill), so an empty
 			# pond looks empty.
 			# (`still`: its reeds do not sway; a building's file moves only by its named parts)
-			PondModel.build(root, centre, rx, rz, 7, int(f.get("lilies", 5)), true)
+			var gaps: Array[float] = []
+			if f.has("bridge"):
+				var a := deg_to_rad(float(f["bridge"]))
+				gaps = [a, a + PI]
+			PondModel.build(root, centre, rx, rz, 7, int(f.get("lilies", 5)), true, bool(f.get("blooms", false)),
+				bool(f.get("wall", false)), gaps, POND_BRIDGE, Color.html(str(f.get("wall_color", "#aaa598"))))
+			if f.has("bridge"):
+				_pond_bridge(ctx, centre, rx, rz, gaps)
 		"duck_house":
 			_duck_house(ctx, f)
+		"duck_lodge":
+			_duck_lodge(ctx, f)
+		"bee_shelter":
+			_bee_shelter(ctx, f)
+		"hive_boxes":
+			_hive_boxes(ctx, f)
+		"bowls":
+			_bowls(ctx, f)
+		"lookout":
+			_lookout(ctx, f)
 		"trees":
 			# Rows of three, spread over the yard; more trees, more rows, a little smaller.
 			var n := int(f.get("count", 6))
@@ -2030,6 +2107,248 @@ static func _duck_house(ctx: Dictionary, f: Dictionary) -> void:
 			ctx["upper_hi"] = hi
 
 
+## A walled pond's arched wooden bridge across it (claude/duck-pond-design-2026-12-16): from a stone step on the
+## grass outside the wall at the angle `gaps[1]`, through the wall's openings and over the water, to a step outside
+## the wall across (`gaps[0]`), built as the pack's arched bridges are (BridgeKit); no lamps (owner, 16 Dec).
+## The far step is where the lodge's stepping stones start.
+static func _pond_bridge(ctx: Dictionary, c: Vector3, rx: float, rz: float, gaps: Array[float]) -> void:
+	var root: Node3D = ctx["root"]
+	var ends: Array[Vector3] = []
+	for a in gaps:
+		var reach := Vector2(cos(a) * rx, sin(a) * rz).length() * PondModel.WALL_OUT
+		ends.append(c + Vector3(cos(a), 0, sin(a)) * (reach + LANDING_OUT) + Vector3(0, LANDING_HIGH, 0))
+	var along := (ends[0] - ends[1]).normalized()
+	var across := Vector3.UP.cross(along).normalized()
+	var stone := ModelKit.paint(LinkModels.WALL_STONE.darkened(0.1))
+	for k in 2:
+		var out := along * (1.0 if k == 0 else -1.0)
+		var foot := Vector3(ends[k].x, 0, ends[k].z)
+		var corners: Array[Vector3] = [foot - across * (POND_BRIDGE / 2.0 + 0.04) - out * 0.03,
+			foot + across * (POND_BRIDGE / 2.0 + 0.04) + out * LANDING_DEEP]
+		ModelKit.box(root, Vector3(minf(corners[0].x, corners[1].x), 0, minf(corners[0].z, corners[1].z)),
+			Vector3(maxf(corners[0].x, corners[1].x), LANDING_HIGH, maxf(corners[0].z, corners[1].z)), stone)
+	BridgeKit.arched(root, ends[1], ends[0], POND_BRIDGE, POND_ARCH * ends[0].distance_to(ends[1]), BRIDGE_WOOD,
+		BRIDGE_DECK)
+	ctx["bridge_end"] = Vector3(ends[0].x, 0, ends[0].z) + along * LANDING_DEEP
+
+
+## The Beehive's bee shelter (claude/animal-homes-redo-design-2026-12-16): four posts and a thin pent roof over
+## the straw hives (`skep` features under it), open at the front, its back boarded; `w` wide, `d` deep.
+static func _bee_shelter(ctx: Dictionary, f: Dictionary) -> void:
+	var root: Node3D = ctx["root"]
+	var spot := BuildingSpec.yard_spot(f, ctx["fw"], ctx["fd"])
+	var half := Vector2(float(f.get("w", 0.9)), float(f.get("d", 0.42))) / 2.0
+	var lo := Vector3(spot.x - half.x, 0, spot.y - half.y)
+	var hi := Vector3(spot.x + half.x, SHELTER_TALL, spot.y + half.y)
+	var wood := ModelKit.paint(BRIDGE_WOOD)
+	for c: Vector2 in [Vector2(lo.x, lo.z), Vector2(hi.x, lo.z), Vector2(hi.x, hi.z), Vector2(lo.x, hi.z)]:
+		ModelKit.box(root, Vector3(c.x - LODGE_PILLAR, 0, c.y - LODGE_PILLAR), Vector3(c.x + LODGE_PILLAR,
+			hi.y - (0.0 if c.y < spot.y else SHELTER_FALL), c.y + LODGE_PILLAR), wood)
+	ModelKit.box(root, Vector3(lo.x, SHELTER_TALL * 0.35, lo.z - 0.012), Vector3(hi.x, hi.y - 0.04, lo.z + 0.012),
+		ModelKit.paint(DUCK_TIMBER))   # (its back boarded against the wind)
+	ModelKit.trim_scale = SMALL_TRIM
+	ModelKit.roof(root, "shed", Vector3(lo.x, hi.y - SHELTER_FALL, lo.z), Vector3(hi.x, hi.y - SHELTER_FALL, hi.z),
+		SHELTER_FALL, LODGE_OVER, ModelKit.surface(Color.html(str(f.get("color", "#b5492f"))), "planks", 0.0), wood)
+	ModelKit.trim_scale = 1.0
+	ctx["top"] = maxf(float(ctx.get("top", 0.0)), hi.y)
+
+
+## White hive boxes on low stands (the Beehive, claude/animal-homes-redo-design): `count` of them in a row from
+## `at`, each `supers` boxes high under a pitched lid, a dark slot at its foot for the bees.
+static func _hive_boxes(ctx: Dictionary, f: Dictionary) -> void:
+	var root: Node3D = ctx["root"]
+	var spot := BuildingSpec.yard_spot(f, ctx["fw"], ctx["fd"])
+	var white := ModelKit.paint(HIVE_WHITE)
+	var lid := ModelKit.paint(Color.html(str(f.get("lid", "#b5492f"))))
+	var wood := ModelKit.paint(BRIDGE_WOOD)
+	for k in int(f.get("count", 2)):
+		var p := Vector3(spot.x + k * HIVE_GAP, 0, spot.y + (k % 2) * 0.06)
+		var supers := int(f.get("supers", 2)) + (k % 2)
+		ModelKit.box(root, p + Vector3(-HIVE.x, 0, -HIVE.z), p + Vector3(HIVE.x, HIVE_STAND, HIVE.z), wood)
+		for b in supers:
+			var y := HIVE_STAND + b * HIVE.y
+			ModelKit.box(root, p + Vector3(-HIVE.x + 0.006, y, -HIVE.z + 0.006), p + Vector3(HIVE.x - 0.006, y + HIVE.y - 0.006,
+				HIVE.z - 0.006), white)
+			ModelKit.box(root, p + Vector3(-HIVE.x, y + HIVE.y - 0.008, -HIVE.z), p + Vector3(HIVE.x, y + HIVE.y,
+				HIVE.z), ModelKit.paint(HIVE_WHITE.darkened(0.12)), false)
+		var top := HIVE_STAND + supers * HIVE.y
+		ModelKit.trim_scale = SMALL_TRIM
+		ModelKit.roof(root, "gable", p + Vector3(-HIVE.x, top, -HIVE.z), p + Vector3(HIVE.x, top, HIVE.z), 0.035, 0.015,
+			lid, white)
+		ModelKit.trim_scale = 1.0
+		ModelKit.box(root, p + Vector3(-HIVE.x * 0.6, HIVE_STAND + 0.004, HIVE.z - 0.004), p + Vector3(HIVE.x * 0.6,
+			HIVE_STAND + 0.018, HIVE.z + 0.002), ModelKit.paint(DARK), false)
+
+
+## A dog's two bowls by its door (the Dog House): one of food, one of water.
+static func _bowls(ctx: Dictionary, f: Dictionary) -> void:
+	var root: Node3D = ctx["root"]
+	var spot := BuildingSpec.yard_spot(f, ctx["fw"], ctx["fd"])
+	for k in 2:
+		var p := Vector3(spot.x + k * BOWL_GAP, 0, spot.y)
+		ModelKit.cylinder(root, p, BOWL_R, BOWL_TALL, ModelKit.paint(Color.html(["#c0392b", "#2f7fc1"][k]), 0.4),
+			BOWL_R * 0.8, 12)
+		ModelKit.cylinder(root, p + Vector3(0, BOWL_TALL, 0), BOWL_R * 0.78, 0.004, ModelKit.paint(
+			[Color("#8a5a36"), Color("#8fd3f0")][k]), -1.0, 12)
+
+
+## The Dog House's lookout at its top size: a low deck on posts with a rail round it and a cleated ramp up (the
+## pack's low deck with ramp), where its dog keeps watch; `at` its middle.
+static func _lookout(ctx: Dictionary, f: Dictionary) -> void:
+	var root: Node3D = ctx["root"]
+	var spot := BuildingSpec.yard_spot(f, ctx["fw"], ctx["fd"])
+	var half := Vector2(LOOKOUT.x, LOOKOUT.z)
+	var lo := Vector3(spot.x - half.x, 0, spot.y - half.y)
+	var hi := Vector3(spot.x + half.x, LOOKOUT.y, spot.y + half.y)
+	var wood := ModelKit.paint(BRIDGE_WOOD)
+	var deck := ModelKit.paint(BRIDGE_DECK)
+	for c: Vector2 in [Vector2(lo.x, lo.z), Vector2(hi.x, lo.z), Vector2(hi.x, hi.z), Vector2(lo.x, hi.z)]:
+		ModelKit.box(root, Vector3(c.x - LODGE_PILLAR, 0, c.y - LODGE_PILLAR), Vector3(c.x + LODGE_PILLAR,
+			hi.y + LOOKOUT_RAIL, c.y + LODGE_PILLAR), wood)
+	ModelKit.box(root, Vector3(lo.x - 0.015, hi.y - LODGE_FLOOR, lo.z - 0.015), Vector3(hi.x + 0.015, hi.y,
+		hi.z + 0.015), deck)
+	var corners: Array[Vector3] = [Vector3(lo.x, hi.y + LOOKOUT_RAIL, lo.z), Vector3(hi.x, hi.y + LOOKOUT_RAIL, lo.z),
+		Vector3(hi.x, hi.y + LOOKOUT_RAIL, hi.z), Vector3(lo.x, hi.y + LOOKOUT_RAIL, hi.z)]
+	for k in 3:   # (railed round but for the front, where the ramp comes up)
+		TimberKit.beam(root, corners[(k + 3) % 4], corners[k], 0.018, wood)
+	_lodge_ramp(root, Vector3(spot.x, hi.y, hi.z), Vector3(spot.x, RAMP_FOOT, hi.z + hi.y * 2.2), deck, wood)
+	ctx["top"] = maxf(float(ctx.get("top", 0.0)), hi.y + LOOKOUT_RAIL)
+
+
+## A Duck Pond's duck house on its bank, after the pack's raised house (farmstructures_16; claude/duck-pond-
+## design-2026-12-16, owner 16 Dec: built the pack's way, its proportions, from the kit's own pieces): a plank
+## platform on short stilts braced crosswise, a boarded house at the back under a gable roof of thin planks with
+## long eaves, an open porch in front under a lean-to roof with a spindle railing round it, and the ramp down from
+## the porch to the water (no window: within the home's draws). The ducks that go in sleep on the porch, seen
+## between its spindles (BuildingFill). With
+## `storeys` 2 the house rises a narrower floor over a thin pent roof (owner: tapering).
+static func _duck_lodge(ctx: Dictionary, f: Dictionary) -> void:
+	var root: Node3D = ctx["root"]
+	var spot := BuildingSpec.yard_spot(f, ctx["fw"], ctx["fd"])
+	var p := Vector3(spot.x, 0, spot.y)
+	var storeys := int(f.get("storeys", 1))
+	var wood := ModelKit.paint(BRIDGE_WOOD)
+	var deck := ModelKit.paint(BRIDGE_DECK)
+	var walls := ModelKit.paint(DUCK_TIMBER)
+	var batten := ModelKit.paint(DUCK_TIMBER.darkened(0.18))
+	var roof_mat := ModelKit.paint(DUCK_ROOF)   # (under its planks: a plain paint, no draw of its own)
+	var half := Vector3(LODGE.x, 0, LODGE.z)
+	var lodge := BuildingSpec.lodge_from(f, ctx["fw"], ctx["fd"])   # (its way in and ramp, as BuildingFill knows them)
+	var floor_y := LODGE_STILTS
+	var lo := p - half
+	var hi := p + half
+	# The platform: a plank floor on posts, braced crosswise on the sides the camera sees.
+	ModelKit.box(root, Vector3(lo.x, floor_y - LODGE_FLOOR, lo.z), Vector3(hi.x, floor_y, hi.z), deck)
+	var stilts: Array[Vector2] = [Vector2(lo.x, lo.z), Vector2(hi.x, lo.z), Vector2(hi.x, hi.z), Vector2(lo.x, hi.z),
+		Vector2(p.x, hi.z), Vector2(hi.x, p.z)]
+	for c: Vector2 in stilts:
+		ModelKit.bar(root, Vector3(c.x - HOUSE_POST, 0, c.y - HOUSE_POST), Vector3(c.x + HOUSE_POST,
+			floor_y - LODGE_FLOOR, c.y + HOUSE_POST), wood, ModelKit.BAR_BEVEL, false)   # (ends: ground, floor)
+	for pair: Array in [[Vector3(lo.x, 0, hi.z), Vector3(p.x, floor_y - LODGE_FLOOR, hi.z)],
+			[Vector3(p.x, 0, hi.z), Vector3(hi.x, floor_y - LODGE_FLOOR, hi.z)],
+			[Vector3(hi.x, 0, lo.z), Vector3(hi.x, floor_y - LODGE_FLOOR, p.z)],
+			[Vector3(hi.x, 0, p.z), Vector3(hi.x, floor_y - LODGE_FLOOR, hi.z)]]:
+		TimberKit.beam(root, pair[0], pair[1], HOUSE_BRACE, wood)
+	# The house at the back: boarded walls (battens over plain paint: a board look without another surface),
+	# posts at its corners, a doorway onto the porch, a window on the side the camera sees.
+	var house_hi := Vector3(hi.x, floor_y + LODGE.y, lo.z + (hi.z - lo.z) * HOUSE_DEPTH)
+	_house_box(root, Vector3(lo.x, floor_y, lo.z), house_hi, walls, batten, wood)
+	var door_x := (lo.x + hi.x) / 2.0
+	ModelKit.box(root, Vector3(door_x - HOUSE_DOOR.x, floor_y, house_hi.z), Vector3(door_x + HOUSE_DOOR.x,
+		floor_y + HOUSE_DOOR.y, house_hi.z + 0.006), ModelKit.paint(DARK), false)
+	var top_lo := Vector3(lo.x, floor_y, lo.z)
+	var top_hi := house_hi
+	if storeys > 1:   # (a thin pent roof round the house, a narrower floor rising from it)
+		var skirt := SKIRT_PITCH * (house_hi.z - lo.z) / 2.0
+		ModelKit.trim_scale = SMALL_TRIM
+		ModelKit.roof(root, "hip", Vector3(lo.x, floor_y, lo.z), house_hi, skirt, LODGE_OVER, roof_mat, walls)
+		ModelKit.trim_scale = 1.0
+		var mid := (Vector3(lo.x, 0, lo.z) + house_hi) / 2.0
+		var up := Vector3((hi.x - lo.x), 0, (house_hi.z - lo.z)) / 2.0 * LODGE_TAPER
+		top_lo = Vector3(mid.x - up.x, house_hi.y + skirt * 0.6, mid.z - up.z)
+		top_hi = Vector3(mid.x + up.x, house_hi.y + skirt * 0.6 + LODGE_UPPER, mid.z + up.z)
+		_house_box(root, top_lo, top_hi, walls, batten, wood)
+	var rise := (top_hi.z - top_lo.z) / 2.0 * LODGE_PITCH
+	ModelKit.trim_scale = SMALL_TRIM
+	ModelKit.roof(root, "gable", top_lo, top_hi, rise, HOUSE_EAVES, roof_mat, walls)
+	ModelKit.trim_scale = 1.0
+	TimberKit.roof_boards(root, "gable", top_lo, top_hi, rise, HOUSE_EAVES, DUCK_ROOF)
+	# The porch in front: two posts carrying a lean-to roof off the house's wall, a spindle railing round it but
+	# where the ramp comes up.
+	var porch_top := floor_y + LODGE.y * PORCH_HIGH
+	for x: float in [lo.x + HOUSE_POST, hi.x - HOUSE_POST]:
+		ModelKit.bar(root, Vector3(x - HOUSE_POST, floor_y, hi.z - HOUSE_POST * 2.0), Vector3(x + HOUSE_POST,
+			porch_top, hi.z), wood, ModelKit.BAR_BEVEL, false)
+	ModelKit.trim_scale = SMALL_TRIM
+	ModelKit.roof(root, "shed", Vector3(lo.x, porch_top, house_hi.z), Vector3(hi.x, porch_top, hi.z), PORCH_FALL,
+		HOUSE_EAVES * 0.6, roof_mat, wood)
+	ModelKit.trim_scale = 1.0
+	var door: Vector2 = lodge["door"]
+	var gap := Vector2(door.x - LODGE_RAMP / 2.0 - 0.02, door.x + LODGE_RAMP / 2.0 + 0.02)
+	TimberKit.balustrade(root, Vector3(lo.x, floor_y, hi.z), Vector3(gap.x, floor_y, hi.z), RAIL_HIGH, wood)
+	TimberKit.balustrade(root, Vector3(gap.y, floor_y, hi.z), Vector3(hi.x, floor_y, hi.z), RAIL_HIGH, wood)
+	TimberKit.balustrade(root, Vector3(hi.x, floor_y, house_hi.z), Vector3(hi.x, floor_y, hi.z), RAIL_HIGH, wood)
+	TimberKit.balustrade(root, Vector3(lo.x, floor_y, house_hi.z), Vector3(lo.x, floor_y, hi.z), RAIL_HIGH, wood)
+	# The way in: the ramp from the porch's gap down toward the pond.
+	var foot := Vector3((lodge["foot"] as Vector2).x, RAMP_FOOT, (lodge["foot"] as Vector2).y)
+	_lodge_ramp(root, Vector3(door.x, floor_y, door.y), foot, deck, wood)
+	# Stepping stones from the bridge's step to the ramp's foot.
+	var landing: Variant = ctx.get("bridge_end")
+	if landing is Vector3:
+		var from: Vector3 = landing
+		var to := Vector3(foot.x, 0, foot.z + 0.04)
+		var steps := roundi(from.distance_to(to) / 0.13)
+		for k in steps:
+			var at := from.lerp(to, (k + 0.5) / steps)
+			var stone := ModelKit.cylinder(root, Vector3.ZERO, 0.05, 0.02,
+				ModelKit.paint(LinkModels.WALL_STONE.lightened(0.05)), -1.0, 7)
+			stone.position = Vector3(at.x, 0.01, at.z)
+			stone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ctx["top"] = maxf(float(ctx.get("top", 0.0)), top_hi.y + rise)
+	ctx["upper_lo"] = top_lo
+	ctx["upper_hi"] = top_hi
+
+
+## A boarded house's block lo..hi: plain walls with upright battens on the faces the camera sees (the boards'
+## joints), a slim post at each corner and a sill and a plate along its foot and top.
+static func _house_box(root: Node3D, lo: Vector3, hi: Vector3, walls: Material, batten: Material,
+		wood: Material) -> void:
+	ModelKit.plain_box(root, lo, hi, walls)
+	var n := maxi(2, roundi((hi.x - lo.x) / HOUSE_BOARD))
+	for k in range(1, n):
+		var x := lerpf(lo.x, hi.x, float(k) / n)
+		ModelKit.box(root, Vector3(x - HOUSE_BATTEN, lo.y, hi.z), Vector3(x + HOUSE_BATTEN, hi.y, hi.z + 0.006), batten,
+			false)
+	n = maxi(2, roundi((hi.z - lo.z) / HOUSE_BOARD))
+	for k in range(1, n):
+		var z := lerpf(lo.z, hi.z, float(k) / n)
+		ModelKit.box(root, Vector3(hi.x, lo.y, z - HOUSE_BATTEN), Vector3(hi.x + 0.006, hi.y, z + HOUSE_BATTEN), batten,
+			false)
+	for c: Vector2 in [Vector2(lo.x, hi.z), Vector2(hi.x, hi.z), Vector2(hi.x, lo.z)]:
+		ModelKit.bar(root, Vector3(c.x - HOUSE_POST, lo.y, c.y - HOUSE_POST), Vector3(c.x + HOUSE_POST, hi.y,
+			c.y + HOUSE_POST), wood, ModelKit.BAR_BEVEL, false)
+	for y: float in [lo.y, hi.y - HOUSE_PLATE]:
+		ModelKit.bar(root, Vector3(lo.x, y, hi.z), Vector3(hi.x, y + HOUSE_PLATE, hi.z + HOUSE_POST), wood)
+		ModelKit.bar(root, Vector3(hi.x, y, lo.z), Vector3(hi.x + HOUSE_POST, y + HOUSE_PLATE, hi.z), wood)
+
+
+## A plank ramp from `top` (its upper end, at a floor's edge) down to `foot` on the ground, cleats across it.
+static func _lodge_ramp(root: Node3D, top: Vector3, foot: Vector3, deck: Material, cleat: Material) -> void:
+	var length := top.distance_to(foot)
+	var dir := (foot - top) / length
+	var across := Vector3.UP.cross(dir).normalized()
+	# (a box is built round its own middle: the plank's middle goes halfway down the ramp, under its face)
+	var basis := Basis(across, dir.cross(across), dir)
+	var mi := ModelKit.box(root, Vector3(-LODGE_RAMP / 2.0, -0.006, -length / 2.0), Vector3(LODGE_RAMP / 2.0, 0.006,
+		length / 2.0), deck)
+	if mi != null:
+		mi.transform = Transform3D(basis, top + dir * (length / 2.0) - basis.y * 0.006)
+	for k in range(1, roundi(length / LODGE_CLEAT)):
+		var at := top + dir * (k * LODGE_CLEAT)
+		TimberKit.beam(root, at - across * LODGE_RAMP * 0.45 + Vector3(0, 0.012, 0), at + across * LODGE_RAMP * 0.45
+			+ Vector3(0, 0.012, 0), 0.012, cleat)
+
+
 ## A little house of the building's own kind standing in its yard (a second coop, a small hutch): walls in the
 ## building's colours on stub legs (`stilts`) under its own kind of roof, a dark way in at the front. A building
 ## grows by its body growing and one of these joining it (docs/WORLD.md), so it is always smaller than the body.
@@ -2147,20 +2466,19 @@ static func _deck(ctx: Dictionary, f: Dictionary) -> void:
 	for run: Array in [[Vector3(lo.x, y, z1), Vector3(mid - gap, y, z1)],
 			[Vector3(mid + gap, y, z1), Vector3(hi.x, y, z1)],
 			[Vector3(lo.x, y, hi.z), Vector3(lo.x, y, z1)], [Vector3(hi.x, y, hi.z), Vector3(hi.x, y, z1)]]:
-		_rail(root, run[0], run[1], DECK_RAIL, rail)
-		_rail(root, run[0], run[1], DECK_RAIL * 0.45, rail)
+		TimberKit.balustrade(root, run[0], run[1], DECK_RAIL, rail)   # (spindles, the pack's way: owner 16 Dec)
 	if not bool(f.get("roof", true)):
 		return
 	var eave := hi.y - DECK_UNDER
 	var post_top := eave - depth * DECK_PITCH
 	for x: float in [lo.x + DECK_POST, hi.x - DECK_POST]:
-		ModelKit.box(root, Vector3(x - DECK_POST, y, z1 - DECK_POST * 2.0), Vector3(x + DECK_POST, post_top, z1), rail)
-	var roof := ModelKit.box(root, Vector3(-(hi.x - lo.x) / 2.0 - DECK_OVER, -0.015, -depth / 2.0 - DECK_OVER),
-		Vector3((hi.x - lo.x) / 2.0 + DECK_OVER, 0.015, depth / 2.0 + DECK_OVER),
+		ModelKit.bar(root, Vector3(x - DECK_POST, y, z1 - DECK_POST * 2.0), Vector3(x + DECK_POST, post_top, z1), rail)
+	var roof := ModelKit.box(root, Vector3(-(hi.x - lo.x) / 2.0 - DECK_OVER, -DECK_ROOF, -depth / 2.0 - DECK_OVER),
+		Vector3((hi.x - lo.x) / 2.0 + DECK_OVER, DECK_ROOF, depth / 2.0 + DECK_OVER),
 		ModelKit.surface(Color.html(str(((ctx["spec"] as Dictionary)["roof"] as Dictionary).get("color", "#8e3b2c"))),
 		str(((ctx["spec"] as Dictionary)["roof"] as Dictionary).get("style", "shingles")), 0.0))
 	if roof != null:
-		roof.position = Vector3(mid, (eave + post_top) / 2.0 + 0.015, hi.z + depth / 2.0)
+		roof.position = Vector3(mid, (eave + post_top) / 2.0 + DECK_ROOF, hi.z + depth / 2.0)
 		roof.rotation.x = atan(DECK_PITCH)
 
 
@@ -2187,7 +2505,7 @@ static func _yard_ground(ctx: Dictionary) -> String:
 
 
 ## A yard's own ground inside the fence, `edge` in from it: a soft-edged patch of the animal's ground (none for
-## grass: the lawn is its ground), with what lies on it: straw, pebbles in earth, wet hollows in mud.
+## grass: the lawn is its ground); nothing scattered on it (owner, 16 Dec: specks were clutter).
 static func _own_ground(root: Node3D, fw: float, fd: float, edge: float, ground: String) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(ground) + int(fw * 100.0)
@@ -2200,23 +2518,3 @@ static func _own_ground(root: Node3D, fw: float, fd: float, edge: float, ground:
 			var x := lerpf(edge, fw - edge, t) if side < 2 else (edge if side == 2 else fw - edge)
 			var z := (edge if side == 0 else fd - edge) if side < 2 else lerpf(edge, fd - edge, t)
 			ModelKit.cylinder(root, Vector3(x, 0.012, z), rng.randf_range(0.08, 0.16), 0.006, earth, -1.0, 10)
-	for k in OWN_SPECKS:
-		var at := Vector3(rng.randf_range(edge, fw - edge), 0.018, rng.randf_range(edge, fd - edge))
-		match ground:
-			"straw":
-				var wisp := ModelKit.box(root, Vector3(-0.05, 0, -0.008), Vector3(0.05, 0.008, 0.008),
-					ModelKit.paint(GROUNDS["straw"].lightened(0.25)), false)
-				wisp.position = at
-				wisp.rotation.y = rng.randf() * PI
-			"mud":
-				if k % 4 == 0:
-					ModelKit.cylinder(root, at, rng.randf_range(0.07, 0.14), 0.004,
-						ModelKit.paint(GROUNDS["mud"].darkened(0.3), 0.6), -1.0, 10)
-			"dirt":
-				if k % 2 == 0:
-					ModelKit.ball(root, at, rng.randf_range(0.012, 0.022), ModelKit.paint(Color("#a59c8c")),
-						Vector3(1.0, 0.6, 1.0))
-			_:
-				if k % 3 == 0:   # worn patches in the grass
-					ModelKit.cylinder(root, at - Vector3(0, 0.004, 0), rng.randf_range(0.06, 0.12), 0.004,
-						ModelKit.surface(GROUNDS["dirt"], "plaster", 0.0), -1.0, 10)

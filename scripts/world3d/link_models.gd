@@ -10,19 +10,21 @@ extends RefCounted
 
 const VARIANTS := 3          # different hand-built looks of every shape, picked by where the piece stands
 const HEIGHT := 0.36         # a fence's posts
-const POST := 0.045          # half the width of a post
+const POST := 0.03           # half the width of a post (slender, owner 16 Dec: fences were too thick)
 const WALL_TOP := 0.38
 const TALL_HEIGHT := 0.54    # a privacy fence's posts
 const GATE_POST := 0.4
 const GATE_AJAR := 0.35      # radians a gate's leaf stands open
 const PICKET_GAP := 0.15     # from one picket to the next along a picket fence, in tiles..
-const PICKET_HALF := 0.035   # ..and half a picket's width (the rest is the gap you see through)
+const PICKET_HALF := 0.024   # ..and half a picket's width (the rest is the gap you see through)
 const HEDGE_HALF := 0.17     # half a clipped hedge's thickness
 const HEDGE_TOP := 0.5       # and its height
 const HEDGE_FOOT := 0.1      # its leaves start this far up its faces
 const HEDGE_CLUMP := 0.2     # a clump of its leaves, across..
 const HEDGE_CLUMP_STEP := 0.085   # ..and how far apart they are
 const HEDGE_LEAF := Color("#5fae4a")   # their middle tone (crown3d makes the sunlit and shaded ones)
+const KERB_HALF := 0.022     # a thin kerb of the cap's stone: half its width, its height
+const KERB_HIGH := 0.05
 const WALL_STONE := Color("#aaa598")   # the warm grey a stone wall leans toward (its own colour is a cold blue-grey)
 const MORTAR := Color("#cdbfa8")       # between a brick path's bricks
 const BRICK_ROWS := 8        # rows of bricks across a path tile, four bricks long, each row half a brick along
@@ -44,7 +46,7 @@ static func parts(it: Dictionary, kind: int, variant: int) -> Array:
 	var root := Node3D.new()
 	var group := Linking.group_of_shape(str(it.get("shape", "")))
 	# (painted as every decoration is; its edges are left whole: a run's pieces meet flush)
-	ModelKit.styled(true, 0.0, func() -> Node3D:
+	ModelKit.styled(true, DecorModel.SOFTEN, func() -> Node3D:
 		build(root, it, group, LinkShape.canon(kind), kind, variant % VARIANTS)
 		return root)
 	var out := []
@@ -224,6 +226,21 @@ static func _wall(root: Node3D, col: Color, kind: int, reach: Array[float], rng:
 				st.rotation.y = rng.randf_range(-0.2, 0.2)
 		ModelKit.box(a, Vector3(-0.09, 0.35, -len), Vector3(0.09, 0.385, -0.12),
 			ModelKit.paint(stone.lightened(0.08).darkened(rng.randf() * 0.12)))
+
+
+## A thin kerb of the stone wall's cap from `a` to `b` on the ground (a walled pond's rim, owner 16 Dec: "very
+## thin"): its pale cap stone, KERB_HIGH high and KERB_HALF either side, in the wall's paints (`col` its colour).
+static func stone_kerb(root: Node3D, a: Vector3, b: Vector3, col: Color, rng: RandomNumberGenerator) -> void:
+	var length := a.distance_to(b)
+	if length < 0.01:
+		return
+	var dir := (b - a) / length
+	var mi := ModelKit.box(root, Vector3(-KERB_HALF, -KERB_HIGH / 2.0, -length / 2.0 - 0.003), Vector3(KERB_HALF,
+		KERB_HIGH / 2.0, length / 2.0 + 0.003), ModelKit.paint(col.lerp(WALL_STONE, 0.7).lightened(0.08).darkened(
+		rng.randf() * 0.12)))
+	if mi != null:   # (a box is built round its own middle: the middle of the run, half its height up)
+		mi.transform = Transform3D(Basis(Vector3.UP.cross(dir).normalized(), Vector3.UP, dir), (a + b) / 2.0
+			+ Vector3(0, KERB_HIGH / 2.0, 0))
 
 
 ## A path tile: the slab runs to the tile's edge on the sides it joins (no seam of grass between tiles) and
