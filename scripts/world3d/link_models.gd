@@ -46,7 +46,7 @@ static func parts(it: Dictionary, kind: int, variant: int) -> Array:
 	var root := Node3D.new()
 	var group := Linking.group_of_shape(str(it.get("shape", "")))
 	# (painted as every decoration is; its edges are left whole: a run's pieces meet flush)
-	ModelKit.styled(true, DecorModel.SOFTEN, func() -> Node3D:
+	ModelKit.styled(true, DecorPaint.SOFTEN, func() -> Node3D:
 		build(root, it, group, LinkShape.canon(kind), kind, variant % VARIANTS)
 		return root)
 	var out := []

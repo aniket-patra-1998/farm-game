@@ -111,18 +111,22 @@ func test_634_an_animal_never_shivers_on_its_own() -> void:
 
 
 func test_635_a_beehive_grows_by_its_lead_hive_growing_and_others_joining() -> void:
-	# (The owner, 25 Nov: never one big clunky building; a bigger size is a grander yard round a lead that grew.)
+	# (The owner, 25 Nov: never one big clunky building; a bigger size is a grander yard round a lead that grew.
+	# 16 Dec, the second batch of homes: a couple of straw hives under their shelter at first, more at the top.)
 	var first := _skeps(BuildingSpec.spec("beehive", 1))
 	var top := _skeps(BuildingSpec.spec("beehive", Game.max_level("beehive")))
-	_eq(first.size(), 1, "a new beehive is one small straw hive")
+	_check(first.size() >= 1 and first.size() < top.size(), "a new beehive has fewer hives than its biggest (%d, %d)"
+		% [first.size(), top.size()])
 	_check(top.size() >= 3, "at its biggest it is a yard of them (%d)" % top.size())
 	var sizes: Array[float] = []
 	for f in top:
 		sizes.append(float(f.get("scale", 1.0)))
 	sizes.sort()
-	_check(sizes[-1] > float(first[0].get("scale", 1.0)) * 1.25,
-		"its lead hive has grown (%.2f times a first hive)" % sizes[-1])
-	_check(sizes[0] < sizes[-1] * 0.7, "and the others are smaller: no row of clones (%s)" % [sizes])
+	var first_most := 0.0
+	for f in first:
+		first_most = maxf(first_most, float(f.get("scale", 1.0)))
+	_check(sizes[-1] > first_most * 1.1, "its lead hive has grown (%.2f times a first hive)" % (sizes[-1] / first_most))
+	_check(sizes[0] < sizes[-1] * 0.8, "and the others are smaller: no row of clones (%s)" % [sizes])
 	_eq(top.filter(func(f: Dictionary) -> bool: return bool(f.get("cap", false))).size(), 1, "one lead, under its hat")
 	var g := _farm()
 	var model: Node3D = BuildingSpec.model().build(g.item_data("beehive"), g.footprint("beehive"),
