@@ -7,7 +7,7 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 
 ## The next size's frame only while upgrading, 16 Dec (branch plan-on-upgrade)
 - Owner: the yellow frame of what a building's next size adds shows only when it is being upgraded. It is on while
-  the building's upgrade card is on screen (a home's Grow page, the Barn's storage page) and off everywhere else
+  the building's upgrade card is on screen (a home's Grow page; the Barn has no frame) and off everywhere else
   (`Game.show_plan`, `Game.plan_shown`; test 841). Off, it is not drawn: fewer draws on a farm of growing homes.
 
 ## Fences stay in hand; refused spots say whose they are, 16 Dec (branch fence-placing)
