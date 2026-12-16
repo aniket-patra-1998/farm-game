@@ -96,8 +96,8 @@ static var _glows := {}   # colour -> glowing material
 
 ## The decoration whose model `it` is drawn with: its own, or the one it is a colour or a finish of (the
 ## catalog's `like`: a pink hay bale is a hay bale in pink, with no code of its own).
-static func model_id(it: Dictionary) -> String:
-	return str(it.get("like", it.get("id", "")))
+static func model_id(it: Dictionary) -> String:   # (a pack look's own file aside: the original it stands in as)
+	return str(it.get("like", it.get("fallback", it.get("id", ""))))
 
 
 static func build(it: Dictionary, fp: Vector2i, o: Dictionary) -> Node3D:
