@@ -56,7 +56,7 @@ static func room_of(id: String) -> float:
 		var model := Objects3D.decor_built(id)
 		var box := AABB()
 		var first := true
-		for m: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		for m: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):   # not-ui (a node class)
 			var b: AABB = m.transform * m.mesh.get_aabb()
 			var p := m.get_parent()
 			while p != null and p != model and p is Node3D:
