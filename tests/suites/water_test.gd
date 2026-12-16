@@ -108,8 +108,12 @@ func test_419_animals_with_a_trough_near_go_to_it_and_drink() -> void:
 	var spec := BuildingModel.spec("cow_shed", 1)
 	var fp := Game.footprint("cow_shed")
 	_eq(BuildingSpec.troughs(spec, fp).size(), 1, "a Cow Shed's yard has its water trough")
-	_check(BuildingSpec.troughs(BuildingModel.spec("chicken_coop", 1), Game.footprint("chicken_coop")).is_empty(),
-		"a Chicken Coop's has none")
+	# (A coop's hens drink too, owner 15 Dec, "logical" yards: a small waterer, shorter than a cow's trough.)
+	var coop := BuildingModel.spec("chicken_coop", 1)
+	var waterer := (coop["features"] as Array).filter(func(f: Dictionary) -> bool: return f["type"] == "water_trough")
+	var trough := (spec["features"] as Array).filter(func(f: Dictionary) -> bool: return f["type"] == "water_trough")
+	_check(waterer.size() == 1 and BuildingSpec.trough_size(waterer[0]).x < BuildingSpec.trough_size(trough[0]).x,
+		"a Chicken Coop's is a small waterer")
 	var mind := AnimalBehaviour.new(AnimalRig.of(Game.item_data("cow")), 7, Vector2(14, 7))
 	mind.offset = Vector2.ZERO
 	var drank := false

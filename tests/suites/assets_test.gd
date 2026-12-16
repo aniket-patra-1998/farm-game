@@ -356,11 +356,15 @@ func test_389_harvesting_buildings_follow_their_rules() -> void:
 				_check(part != null and part.visible == (look == BuildingDress.FULL), "%s size %d: ready look %d is a part"
 					% [id, level, look])
 			node.free()
-			# A yard is rough ground with a couple of hay bales; an animal home's biggest has a stone court, a
-			# white picket fence, lantern posts and its crown tower in their place.
+			# A yard is rough ground with nothing loose in it (owner, 15 Dec: no bales); an animal home's biggest has
+			# its own ground in a white picket fence, lantern posts, its crown and its gold animal (no tower).
 			var kinds: Array = (spec["features"] as Array).map(func(b: Dictionary) -> String: return str(b["type"]))
 			var grand := level > 1 and Game.building_def(id).one_when_full()
-			if grand:
+			var classed := str(spec.get("class", "")) != ""   # (the homes in the new style, owner 15 Dec)
+			if grand and classed:
+				_check(not kinds.has("crown_tower") and kinds.has("lanterns") and kinds.has("crown")
+					and kinds.has("gold_vane"), "%s size %d: its crown, gold animal and lanterns, no tower" % [id, level])
+			elif grand:
 				_check(kinds.has("crown_tower") and kinds.has("lanterns"), "%s size %d: its crown tower and lanterns"
 					% [id, level])
 			for f: Dictionary in spec["features"]:
@@ -371,8 +375,8 @@ func test_389_harvesting_buildings_follow_their_rules() -> void:
 					_check(f.get("rough", false), "%s size %d: its yard is rough ground" % [id, level])
 					var bales := (spec["features"] as Array).filter(func(b: Dictionary) -> bool:
 						return b["type"] == "hay_bales")
-					_check(bales.size() == 1 and int(bales[0].get("count", 0)) == 2, "%s size %d: with a couple of hay bales"
-						% [id, level])
+					_check(bales.is_empty() if classed else bales.size() == 1 and int(bales[0].get("count", 0)) == 2,
+						"%s size %d: %s" % [id, level, "no loose bales in it" if classed else "a couple of hay bales"])
 		_check(tall[1] > tall[0] * 1.3, "%s: one storey, then two (%.2f, %.2f tall)" % [id, tall[0], tall[1]])
 		_check(AssetRegistry.has_site(id), "%s going up is made as files" % id)
 		_check(fp.x > 0, "%s has a footprint" % id)

@@ -37,6 +37,9 @@ const FEATURES: Array[String] = ["sacks", "crates", "cask", "oven", "emblem", "c
 	"press", "pour", "boiler", "jet", "rack", "hay_rack",
 	"milk_cans", "perch", "feeder", "bench", "woodpile"]
 const GOLD := Color("#f2c14e")
+const SHOE_IRON := Color("#7d8388")   # a horseshoe's worn iron
+const SHOE_R := 0.032                 # its toe's half width, and how far back its heels run
+const SHOE_HEEL := 0.02
 const GRAIN := Color("#e8b93c")
 ## The features that can be a crafting building's animated part: each is a thing you can see when it stands still.
 const MACHINES: Array[String] = ["sails", "chute", "oven", "chimney", "press", "pour", "boiler", "jet"]
@@ -664,7 +667,7 @@ static func _table(ctx: Dictionary, at: Vector3, goods: String, boards: Material
 
 
 ## One of the goods on a rack: a loaf, a bottle, a tray of eggs, a milk can, a pot of honey, a bundle of wool, a
-## basket of truffles, a sack of oats, a crate of fruit or a basket of flowers.
+## basket of truffles, a sack of oats, a crate of fruit, a basket of flowers or a stack of horseshoes.
 static func _good(root: Node3D, at: Vector3, kind: String, n: int) -> void:
 	if kind == "wool":
 		# A bundle of fleece tied round the middle.
@@ -702,6 +705,22 @@ static func _good(root: Node3D, at: Vector3, kind: String, n: int) -> void:
 	elif kind == "pots":
 		ModelKit.cylinder(root, at, 0.042, 0.085, ModelKit.paint(Color("#e9a11b"), 0.7), 0.05, 8)
 		ModelKit.cylinder(root, at + Vector3(0, 0.085, 0), 0.054, 0.022, ModelKit.paint(CREAM), 0.054, 8)
+	elif kind == "horseshoes":
+		# A little stack of horseshoes lying flat, each turned a little on the one under it (owner, 16 Dec: a
+		# stable's goods). A shoe: its round toe of three short bars, a heel bar back from each end.
+		var iron := ModelKit.paint(SHOE_IRON.lightened(0.08 * (n % 2)), 0.5)
+		for k in 3:
+			var turn := (k - 1) * 0.4 + n * 0.3
+			var y := 0.008 + k * 0.014
+			var bend: Array[Vector3] = []
+			for p in 4:   # (the toe's curve, from one side round to the other)
+				var a := PI * p / 3.0
+				bend.append(Vector3(cos(a) * SHOE_R, y, sin(a) * SHOE_R))
+			bend.push_front(bend[0] + Vector3(0, 0, -SHOE_HEEL))
+			bend.push_back(bend[bend.size() - 1] + Vector3(0, 0, -SHOE_HEEL))
+			for p in bend.size() - 1:
+				TimberKit.beam(root, at + bend[p].rotated(Vector3.UP, turn), at + bend[p + 1].rotated(Vector3.UP, turn),
+					0.012, iron)
 	elif kind == "bottles":
 		var glass: Color = [Color("#3b9bb8"), Color("#e58fb0"), Color("#f3eee2")][n % 3]
 		ModelKit.cylinder(root, at, 0.035, 0.09, ModelKit.paint(glass), 0.03, 6)

@@ -30,15 +30,25 @@ global uniform float wetness;
 #include "res://shaders/finish.gdshaderinc"
 #include "res://shaders/snow.gdshaderinc"
 
+varying vec2 pic;         // where on the picture this point is: its UV, or within the picture's top alone (a head)
 varying float withered;   // 0 a living plot .. 1 a withered one
 varying float gold;       // 0..1: how far this crop is mastered: a golden cast
 varying float its_own;    // a number of this plot's own (finish_own): two plots of a kind differ a little, as trees do
 
 void vertex() {
 	vec3 flower_foot = vec3(0.0);
+	pic = UV;
+	vec2 from_foot = foot_at;
 	if (feet_in_mesh) {   // the card's corner, as a lone card's quad has it
 		flower_foot = VERTEX;
 		VERTEX = vec3((UV.x - 0.5) * card.x, (0.5 - UV.y) * card.y, 0.0);
+		if (UV2.y > 0.0) {
+			// A flower's head alone (PaintedBloom.add_head: one set on something): the picture's top UV2.y share,
+			// its foot where the flower was placed; no stem or soil under it.
+			pic = vec2(UV.x, UV.y * UV2.y);
+			VERTEX.y = -0.5 * card.y + (1.0 - UV.y) * UV2.y * card.y;
+			from_foot = vec2(0.0, 0.5 * card.y);
+		}
 	}
 	withered = max(INSTANCE_CUSTOM.r, dried);
 	gold = INSTANCE_CUSTOM.b;
@@ -57,7 +67,7 @@ void vertex() {
 	VERTEX.x += lean * up * up * sway * (0.3 + wind) * (1.0 - 0.6 * withered);
 	if (feet_in_mesh) {
 		// Turned to the eye through the model's own matrix (which sizes it twice by the model's scale: undone).
-		vec2 corner = (VERTEX.xy + foot_at) * UV2.x;
+		vec2 corner = (VERTEX.xy + from_foot) * UV2.x;
 		VERTEX = flower_foot + (vec4(corner, 0.0, 0.0) * MODELVIEW_MATRIX).xyz
 			/ max(dot(MODEL_MATRIX[0].xyz, MODEL_MATRIX[0].xyz), 0.0001);
 		NORMAL = normalize((vec4(0.0, 0.0, 1.0, 0.0) * MODELVIEW_MATRIX).xyz);
@@ -65,7 +75,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec4 paint = texture(picture, UV);
+	vec4 paint = texture(picture, pic);
 	ALPHA = paint.a;
 	ALPHA_SCISSOR_THRESHOLD = cutoff;
 	vec3 col = paint.rgb;

@@ -54,9 +54,10 @@ const SPECIAL_TABS := {                # a building's own extras (catalog `speci
 	"garage": "SHEET_TAB_VEHICLES", "garden_shed": "SHEET_TAB_BLOOMS", "saplings": "SHEET_TAB_SAPLINGS",
 	"finds_home": "SHEET_TAB_FINDS",
 }
-const ADDS := [["crown_tower", "ADDS_VANE"], ["upper", "ADDS_FLOOR"], ["hut", "ADDS_HUT"], ["skep", "ADDS_HIVES"],
-	["silo", "ADDS_SILO"], ["egg_chutes", "ADDS_CHUTE"], ["stall_doors", "ADDS_STALL"], ["duck_house", "ADDS_DUCK_HOUSE"],
-	["lean_to", "ADDS_LEAN_TO"], ["cupola", "ADDS_CUPOLA"]]   # what a next size adds, most telling first
+const ADDS := [["gold_vane", "ADDS_VANE"], ["crown_tower", "ADDS_VANE"], ["upper", "ADDS_FLOOR"], ["hut", "ADDS_HUT"],
+	["skep", "ADDS_HIVES"], ["silo", "ADDS_SILO"], ["egg_chutes", "ADDS_CHUTE"], ["stall_doors", "ADDS_STALL"],
+	["duck_house", "ADDS_DUCK_HOUSE"], ["wing", "ADDS_WING"], ["nest_boxes", "ADDS_NESTS"], ["lean_to", "ADDS_LEAN_TO"],
+	["cupola", "ADDS_CUPOLA"]]   # what a next size adds, most telling first
 
 var hud: FarmHud
 var tall := false           # dragged up to its tall height

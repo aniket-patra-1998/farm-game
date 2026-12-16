@@ -32,12 +32,31 @@ const DOOR_HEAD := 0.3        # the wall left above a barn door, so the eave nev
 const SLIDE := BuildingSpec.SLIDE
 const STORING := "storing"   # not-ui (a building type: Game.building_type)
 const PLAN := BuildingSpec.PLAN
+const PLAN_LEAST := 0.04      # a shape thinner than this (a board, a batten, a rafter) is left out of the plan
 const PLAN_SNAP := 0.005     # two shapes within this of each other, in tiles, are the same shape
 const HARVESTING := "harvesting"   # not-ui (a building type: Game.building_type)
 const ROUGH_TUFTS := 8            # wisps of straw lying on a rough yard's grass
 const PATH_STEP := 0.12           # the trodden path from a yard's gate to the door: a worn patch this far apart..
 const PATH_WIDTH := Vector2(0.1, 0.15)   # ..each this wide (a radius, in tiles, at random between)
-const DUCK_HOUSE := Vector3(0.2, 0.24, 0.16)   # a duck house: half its width, its walls' height, half its depth
+const STALL_TALL := 0.56       # a stall door's frame, when its record does not say; its lower leaf's share of
+const STALL_LEAF := 0.54       # that, and the open top's
+const STALL_OPEN := 0.93
+const WALLOW := Color("#94704a")   # a wallow's wet mud: brown, lighter than the yard's (dark read as black clumps)
+const LOFT_OPENING := 0.3      # the span of an upper floor's front a hayloft door keeps clear of battens
+const STILT_IN := 0.04          # a leg stands this far in from the floor's corner..
+const STILT_POST := 0.032       # ..half this thick
+const STILT_BRACED := 0.14      # legs this tall or more are cross-braced..
+const STILT_BRACE := 0.03       # ..with a brace this thick
+const STILT_RIM := 0.045        # the floor's edge board: how deep, and how far it stands out
+const STILT_RIM_OUT := 0.02
+const DECK_DEPTH := 0.2         # a front deck's depth when its record does not say
+const DECK_GAP := 0.16          # the gap in its front railing where the ramp comes up
+const DECK_RAIL := 0.16         # its railing's height (a second rail at under half that)
+const DECK_POST := 0.022        # half a deck post's width
+const DECK_UNDER := 0.03        # its pent roof starts this far under the eave..
+const DECK_PITCH := 0.45        # ..and falls this much for each tile out
+const DECK_OVER := 0.03
+const DUCK_HOUSE :=Vector3(0.2, 0.24, 0.16)   # a duck house: half its width, its walls' height, half its depth
 const HUT_OVER := 0.06          # how far a yard's little house's roof overhangs its walls
 const HUT_DOOR := 0.45         # its way in, as a share of its front's width
 const TIN := Color("#cfd6da")   # a tin vent's metal
@@ -70,6 +89,8 @@ const TOWER_WINDOW := 0.6      # how far up its walls the windows sit, and their
 const TOWER_PANE := 0.48
 const TOWER_DOOR := 0.42       # its door at the foot: half its width against the tower's, its height the foot's
 const TOWER_DOOR_TALL := 0.92
+const BELL_ALONG := 0.78       # a home's bell hangs this far along its front, clear of its door and loft door
+const GOLD_VANE_ALONG := 0.24  # a home's gold vane stands this far along its ridge from the left end
 const VANE_ROD := 0.3          # the vane's iron rod over the roof's point, its ball and its arrows
 const VANE_BALL := 0.07
 const VANE_ARROWS := 0.2
@@ -238,6 +259,9 @@ static func _plan(ctx: Dictionary, it: Dictionary, fp: Vector2i, level: int) -> 
 		if have.has(_shape_key(shape)):
 			continue
 		var from := shape[0] as MeshInstance3D
+		var size: Vector3 = ((shape[1] as Transform3D) * from.mesh.get_aabb()).size
+		if minf(size.x, minf(size.y, size.z)) < PLAN_LEAST:
+			continue   # (the next size's structure, not its every board and batten: owner, 16 Dec, "optimize")
 		var mesh := ArrayMesh.new()
 		for s in from.mesh.get_surface_count():   # (one vertex layout for all of them: they merge into one draw)
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,
@@ -699,7 +723,10 @@ static func _body(ctx: Dictionary) -> void:
 		ModelKit.box(root, lo - Vector3(0.045, 0, 0.045), Vector3(hi.x + 0.045, PLINTH, hi.z + 0.045),
 			ModelKit.surface(STONE, "stone", 0.3))
 	var wall_mat := ModelKit.surface(ctx["wall"], walls)
-	ModelKit.box(root, Vector3(lo.x, maxf(lo.y, PLINTH * 0.5), lo.z), hi, wall_mat)
+	if TimberKit.covers(s):
+		ModelKit.plain_box(root, Vector3(lo.x, maxf(lo.y, PLINTH * 0.5), lo.z), hi, wall_mat)
+	else:
+		ModelKit.box(root, Vector3(lo.x, maxf(lo.y, PLINTH * 0.5), lo.z), hi, wall_mat)
 	# White corner boards.
 	var t := 0.035 * BuildingSpec.look_of("trim")
 	for corner: Vector2 in [Vector2(lo.x, lo.z), Vector2(hi.x, lo.z), Vector2(hi.x, hi.z), Vector2(lo.x, hi.z)]:
@@ -710,6 +737,8 @@ static func _body(ctx: Dictionary) -> void:
 		ModelKit.paint(trim))
 	ModelKit.box(root, Vector3(lo.x - 0.006, hi.y - FRIEZE - 0.03, lo.z - 0.006), Vector3(hi.x + 0.006, hi.y - FRIEZE,
 		hi.z + 0.006), ModelKit.paint((ctx["wall"] as Color).darkened(0.42)), false)
+	if TimberKit.on(s):
+		TimberKit.walls(root, s, lo, hi, hi.y - FRIEZE, ctx["wall"], trim, bw)
 	# Roof.
 	var r: Dictionary = s["roof"]
 	var kind := str(r.get("type", "gable"))
@@ -723,6 +752,11 @@ static func _body(ctx: Dictionary) -> void:
 		var roof_mat := ModelKit.surface(Color.html(str(r.get("color", "#8e3b2c"))), str(r.get("style", "shingles")),
 			0.0)
 		top = ModelKit.roof(root, kind, lo, hi, rise, float(r.get("overhang", 0.1)), roof_mat, wall_mat)
+		if TimberKit.on(s):
+			TimberKit.rafters(root, kind, lo, hi, rise, float(r.get("overhang", 0.1)))
+			if str(r.get("style", "")) == "planks":
+				TimberKit.roof_boards(root, kind, lo, hi, rise, float(r.get("overhang", 0.1)),
+					Color.html(str(r.get("color", "#8e3b2c"))))
 	ctx["top"] = top
 	ctx["lo"] = lo
 	ctx["hi"] = hi
@@ -768,8 +802,10 @@ static func _upper_storey(ctx: Dictionary, lo: Vector3, hi: Vector3, wall_mat: M
 	var roof_mat := ModelKit.surface(roof_col, str(r.get("style", "shingles")), 0.0)
 	var bw: float = ctx["bw"]
 	var bd: float = ctx["bd"]
-	# The ground floor's own roof: low, all round, as a skirt under the upper floor.
-	ModelKit.roof(root, "hip", lo, hi, SKIRT_PITCH * minf(bw, bd) / 2.0, SKIRT_OVER, roof_mat, wall_mat)
+	# The ground floor's own roof: low, all round, as a skirt under the upper floor (none under a barn's loft,
+	# whose walls simply go on up: `"skirt": false`).
+	if bool(upper.get("skirt", true)):
+		ModelKit.roof(root, "hip", lo, hi, SKIRT_PITCH * minf(bw, bd) / 2.0, SKIRT_OVER, roof_mat, wall_mat)
 	var c: Vector3 = ctx["centre"]
 	var uw := bw * float(upper.get("w", 0.8))
 	var ud := bd * float(upper.get("d", 0.86))
@@ -781,7 +817,10 @@ static func _upper_storey(ctx: Dictionary, lo: Vector3, hi: Vector3, wall_mat: M
 	if upper.has("walls") or upper.has("color"):
 		own_wall = ModelKit.surface(Color.html(str(upper.get("color", "#" + (ctx["wall"] as Color).to_html(false)))),
 			str(upper.get("walls", (s["body"] as Dictionary).get("walls", "boards"))))
-	ModelKit.box(root, ulo, uhi, own_wall)
+	if TimberKit.on(s) and str(upper.get("walls", (s["body"] as Dictionary).get("walls", "boards"))) in TimberKit.WOODEN:
+		ModelKit.plain_box(root, ulo, uhi, own_wall)
+	else:
+		ModelKit.box(root, ulo, uhi, own_wall)
 	# A trim band where the storeys meet, and white corner boards up the upper floor.
 	ModelKit.box(root, ulo - Vector3(0.02, 0, 0.02), Vector3(uhi.x + 0.02, ulo.y + 0.04, uhi.z + 0.02),
 		ModelKit.paint(trim))
@@ -808,6 +847,15 @@ static func _upper_storey(ctx: Dictionary, lo: Vector3, hi: Vector3, wall_mat: M
 			mat = ModelKit.surface(Color.html(str(up_roof["color"])), str(r.get("style", "shingles")), 0.0)
 		top = ModelKit.roof(root, kind, ulo, uhi, pitch * minf(uw, ud) / 2.0, float(r.get("overhang", 0.08)), mat,
 			own_wall)
+		if TimberKit.on(s):
+			TimberKit.rafters(root, kind, ulo, uhi, pitch * minf(uw, ud) / 2.0, float(r.get("overhang", 0.08)))
+			if str(r.get("style", "")) == "planks":
+				TimberKit.roof_boards(root, kind, ulo, uhi, pitch * minf(uw, ud) / 2.0, float(r.get("overhang", 0.08)),
+					Color.html(str(up_roof.get("color", r.get("color", "#8e3b2c")))))
+	if TimberKit.on(s):
+		var loft := (s.get("features", []) as Array).any(func(f: Dictionary) -> bool: return f.get("type") == "loft_door")
+		TimberKit.walls(root, {"windows": int(upper.get("windows", 2)), "door": {"style": "barn" if loft else "none",
+			"w": LOFT_OPENING * 0.7 / uw}}, ulo, uhi, uhi.y, (ctx["wall"] as Color), trim, uw)
 	ctx["upper_lo"] = ulo
 	ctx["upper_hi"] = uhi
 	var sub := ctx.duplicate()
@@ -847,7 +895,8 @@ static func _door(ctx: Dictionary, trim: Color) -> void:
 	var bw: float = ctx["bw"]
 	var w := float(d.get("w", 0.28)) * bw / 0.7
 	# A barn's big doors grow with its walls (up to half again); a house door stays a house door.
-	var h := float(d.get("h", 0.55)) * (clampf((hi.y - lo.y) / DOOR_WALL, 1.0, 1.5) if style == "barn" else 1.0)
+	var h := float(d["tall"]) if d.has("tall") else float(d.get("h", 0.55)) * (clampf((hi.y - lo.y) / DOOR_WALL, 1.0,
+		1.5) if style == "barn" else 1.0)
 	if style == "barn":
 		h = minf(h, hi.y - lo.y - DOOR_HEAD)
 	var x := (lo.x + hi.x) / 2.0
@@ -949,6 +998,9 @@ static func _windows(ctx: Dictionary, count: int, trim: Color, rows := 1) -> voi
 		return
 	var wall_h: float = (ctx["hi"] as Vector3).y - (ctx["lo"] as Vector3).y
 	var size := minf(0.2, wall_h * (0.3 if rows == 1 else 0.42 / rows)) * BuildingSpec.look_of("window")
+	var cls := str((ctx["spec"] as Dictionary).get("class", ""))
+	if cls != "":   # (a building of a class has its class's windows, from the scale bible)
+		size = ScaleGuide.bible(cls + "_window")
 	size = minf(size, wall_h * 0.5 / rows)   # (big, but inside its wall)
 	for row in rows:
 		var share := 0.58 if rows == 1 else lerpf(0.32, 0.74, row / (rows - 1.0))
@@ -1030,12 +1082,9 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 		return
 	match str(f.get("type", "")):
 		"stilts":
-			var lift: float = ctx["lift"]
-			for corner: Vector2 in [Vector2(lo.x + 0.05, lo.z + 0.05), Vector2(hi.x - 0.05, lo.z + 0.05),
-					Vector2(hi.x - 0.05, hi.z - 0.05), Vector2(lo.x + 0.05, hi.z - 0.05)]:
-				ModelKit.box(root, Vector3(corner.x - 0.03, 0, corner.y - 0.03), Vector3(corner.x + 0.03, lift,
-					corner.y + 0.03),
-					ModelKit.paint(WOOD))
+			_stilts(ctx, Vector2(lo.x, lo.z), Vector2(hi.x, hi.z), float(ctx["lift"]))
+		"deck":
+			_deck(ctx, f)
 		"ramp":
 			var ramp := ModelKit.box(
 				root,
@@ -1044,7 +1093,7 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 				ModelKit.surface(WOOD, "boards")
 			)
 			if ramp != null:
-				ramp.position = Vector3((lo.x + hi.x) / 2.0, float(ctx["lift"]) / 2.0, hi.z + 0.17)
+				ramp.position = Vector3((lo.x + hi.x) / 2.0, float(ctx["lift"]) / 2.0, hi.z + 0.17 + _deck_depth(ctx))
 				ramp.rotation.x = atan2(float(ctx["lift"]), 0.4)
 		"nest_boxes":
 			for k in 3:
@@ -1251,20 +1300,26 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 			ctx["top"] = top + 0.28 * k
 		"stall_doors":
 			var n := int(f.get("count", 4))
+			var tall := float(f.get("h", STALL_TALL))   # (a stall's frame; its lower leaf and its open top in step)
 			for k in n:
 				var x := lerpf(lo.x, hi.x, (k + 0.5) / n)
 				var w := (hi.x - lo.x) / n * 0.62
 				var y0 := PLINTH
 				ModelKit.box(root, Vector3(x - w / 2 - 0.02, y0, hi.z), Vector3(
 					x + w / 2 + 0.02,
-					y0 + 0.56,
+					y0 + tall,
 					hi.z + 0.02
 				),
 					ModelKit.paint(Color("#f3eee2")))
-				ModelKit.box(root, Vector3(x - w / 2, y0, hi.z + 0.02), Vector3(x + w / 2, y0 + 0.3, hi.z + 0.035),
+				ModelKit.box(root, Vector3(x - w / 2, y0, hi.z + 0.02), Vector3(x + w / 2, y0 + tall * STALL_LEAF,
+					hi.z + 0.035),
 					ModelKit.surface(Color("#7a4a2a"), "boards"))
+				if TimberKit.on(ctx["spec"]):
+					TimberKit.stall_x(root, x - w / 2 + 0.02, x + w / 2 - 0.02, y0 + 0.02, y0 + tall * STALL_LEAF - 0.02,
+						hi.z + 0.042)
 				# The open top half: dark inside the stall.
-				ModelKit.box(root, Vector3(x - w / 2, y0 + 0.3, hi.z + 0.005), Vector3(x + w / 2, y0 + 0.52,
+				ModelKit.box(root, Vector3(x - w / 2, y0 + tall * STALL_LEAF, hi.z + 0.005), Vector3(x + w / 2,
+					y0 + tall * STALL_OPEN,
 					hi.z + 0.02),
 					ModelKit.paint(Color("#1f1612")))
 		"porch":
@@ -1319,12 +1374,14 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 			# Smoke curling up from it (GPU-animated, one draw), while the building works.
 			DecorMotion.effect(BuildingDress.when(ctx, "working", true), "smoke", Vector3(mid.x, top + 0.22, mid.z))
 		"water_trough":
-			var spot := BuildingSpec.trough_at(Vector2(hi.x, hi.z), fw, fd)
+			var spot := BuildingSpec.trough_at(f, fw, fd)
+			var size := BuildingSpec.trough_size(f)
 			var x := spot.x
 			var z := spot.y
 			# (a harvesting building's trough holds painted water in the water's own blue, which does not move: the
 			# real water would be a draw more than a building's budget has)
-			ModelKit.tub(root, Vector3(x - 0.2, 0, z - 0.07), Vector3(x + 0.2, 0.12, z + 0.07), 0.02,
+			ModelKit.tub(root, Vector3(x - size.z / 2.0, 0, z - size.x / 2.0), Vector3(x + size.z / 2.0, size.y,
+				z + size.x / 2.0), 0.025,
 				ModelKit.surface(WOOD, "boards", 0.2), ModelKit.paint(STILL_WATER, 0.9)
 				if ctx.get("harvesting", false) else ModelKit.water())
 		"hay_bales" when f.has("at"):
@@ -1444,6 +1501,23 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 			for one: Array in BUTTERFLIES:
 				DecorMotion.orbit(root, Vector3(fw * float(one[0]), float(one[1]), fd * float(one[2])),
 					DecorMotion.butterfly(Color.html(str(one[3]))), DecorMotion.FLUTTERING)
+		"bell":
+			# The home's gold bell on an iron bracket out from its gable, under the eave, beside the hayloft door.
+			var at: Vector3 = ctx.get("upper_hi", hi)
+			var hang := Vector3(lerpf(lo.x, hi.x, BELL_ALONG), at.y - BELL_UNDER, hi.z + BELL_OUT)
+			var iron := ModelKit.paint(Color("#2e2e2e"), 0.3)
+			ModelKit.box(root, Vector3(hang.x - 0.01, hang.y, hi.z), Vector3(hang.x + 0.01, hang.y + 0.02, hang.z + 0.02),
+				iron)
+			_bell(root, hang, ModelKit.gold(GOLD), iron)
+		"gold_vane":
+			# A home at its biggest: its own animal in gold on a rod at its roof's top (owner, 15 Dec: the tower that
+			# carried it is gone; the cosmetics stay). The vane itself is the game's GoldVane, hung on the mark.
+			# (along the ridge toward its left end: the farm's star floats over the middle)
+			var tip := Vector3(lerpf(lo.x, hi.x, GOLD_VANE_ALONG), float(ctx.get("top", hi.y)), (lo.z + hi.z) / 2.0)
+			ModelKit.box(root, tip + Vector3(-0.01, 0, -0.01), tip + Vector3(0.01, VANE_ROD, 0.01),
+				ModelKit.paint(Color("#2e2e2e"), 0.3))
+			ModelKit.ball(root, tip + Vector3(0, 0.02, 0), VANE_BALL, ModelKit.gold(GOLD))
+			_vane_mark(root, str(f.get("animal", "")), tip + Vector3(0, VANE_ROD, 0), float(f.get("h", VANE_TALL)))
 		"weathervane":
 			var top: float = ctx.get("top", hi.y)
 			var x := (lo.x + hi.x) / 2.0 + float(f.get("shift", 0.0))
@@ -1606,11 +1680,16 @@ static func _crown_tower(ctx: Dictionary, f: Dictionary) -> void:
 		var hang := Vector3(spot.x, th - TOWER_CORNICE - BELL_UNDER, thi.z + BELL_OUT)
 		ModelKit.box(root, Vector3(hang.x - 0.01, hang.y, thi.z), Vector3(hang.x + 0.01, hang.y + 0.02,
 			hang.z + 0.02), iron)
-		var bell := Node3D.new()
-		ModelKit.cylinder(bell, Vector3(0, -0.13, 0), 0.075, 0.1, gold, 0.035, 10)
-		ModelKit.ball(bell, Vector3(0, -0.03, 0), 0.036, gold)
-		ModelKit.ball(bell, Vector3(0, -0.14, 0), 0.02, iron)
-		DecorMotion.orbit(root, hang, bell, DecorMotion.TOLLING)
+		_bell(root, hang, gold, iron)
+
+
+## A gold bell hung from its own top at `hang`: it tolls (a Dairy Farm's, at its biggest).
+static func _bell(root: Node3D, hang: Vector3, gold: Material, iron: Material) -> void:
+	var bell := Node3D.new()
+	ModelKit.cylinder(bell, Vector3(0, -0.13, 0), 0.075, 0.1, gold, 0.035, 10)
+	ModelKit.ball(bell, Vector3(0, -0.03, 0), 0.036, gold)
+	ModelKit.ball(bell, Vector3(0, -0.14, 0), 0.02, iron)
+	DecorMotion.orbit(root, hang, bell, DecorMotion.TOLLING)
 
 
 ## The mark a home's gold weathervane is hung on in the game (GoldVane), `tall` high, standing at `at` and
@@ -1669,7 +1748,7 @@ static func _signature(ctx: Dictionary, f: Dictionary) -> void:
 					ModelKit.paint(PASTELS[k % PASTELS.size()]))
 		"rock":
 			# Boulders piled into a little mountain, a ledge on top for the goats to stand on.
-			var stone := ModelKit.surface(STONE, "stone", 0.15)
+			var stone := ModelKit.surface(PALE_STONE, "stone", 0.0)   # (pale, no ground shade: dark ones read as clumps)
 			for b: Vector4 in ROCK_BOULDERS:   # (x, z offset as shares of r, radius share, height share)
 				ModelKit.ball(root, at + Vector3(b.x * r, 0, b.y * r), b.z * r, stone, Vector3(1, b.w, 1))
 			ModelKit.box(root, at + Vector3(-r * 0.3, r * 0.95, -r * 0.25), at + Vector3(r * 0.3, r * 1.02, r * 0.25),
@@ -1683,8 +1762,11 @@ static func _signature(ctx: Dictionary, f: Dictionary) -> void:
 			if water != null:
 				water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		"wallow":
-			ModelKit.ball(root, at + Vector3(0, -0.01, 0), 1.0, ModelKit.paint(GROUNDS["mud"].darkened(0.25), 0.4),
-				Vector3(r, 0.04, r * 0.8))
+			# (wet brown mud with no shine: owner, 15 Dec, a glossy dark disc read as "black shiny clumps")
+			# (a flat patch, lit evenly: a squashed ball shaded its rim black)
+			var mud := ModelKit.cylinder(root, at + Vector3(0, 0.012, 0), r, 0.008, ModelKit.paint(WALLOW), r, 14)
+			mud.scale.z = 0.8
+			mud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			for k in 3:
 				var a := TAU * k / 3.0 + 0.4
 				ModelKit.ball(root, at + Vector3(cos(a) * r * 0.55, 0.02, sin(a) * r * 0.45), 0.035,
@@ -2029,6 +2111,65 @@ static func _skep_door(root: Node3D, at: Vector3, y: float, r: float, s: float, 
 	if board:
 		ModelKit.box(root, at + Vector3(-0.05 * s, y - 0.004, r * 0.9), at + Vector3(0.05 * s, y + 0.008, r + 0.075 * s),
 			wood)
+
+
+## Legs under a raised floor (blueprints E to H): a square post at each corner, a cross brace on the two sides
+## the camera sees, and the floor's edge board round the top.
+static func _stilts(ctx: Dictionary, lo: Vector2, hi: Vector2, lift: float) -> void:
+	var root: Node3D = ctx["root"]
+	var wood := ModelKit.paint(WOOD)
+	var a := Vector2(lo.x + STILT_IN, lo.y + STILT_IN)
+	var b := Vector2(hi.x - STILT_IN, hi.y - STILT_IN)
+	for corner: Vector2 in [a, Vector2(b.x, a.y), b, Vector2(a.x, b.y)]:
+		ModelKit.box(root, Vector3(corner.x - STILT_POST, 0, corner.y - STILT_POST),
+			Vector3(corner.x + STILT_POST, lift, corner.y + STILT_POST), wood)
+	if lift >= STILT_BRACED:
+		var top := lift - STILT_RIM
+		_beam(root, Vector3(a.x, 0.02, b.y), Vector3(b.x, top, b.y), STILT_BRACE, wood)   # (the front)
+		_beam(root, Vector3(b.x, 0.02, a.y), Vector3(b.x, top, b.y), STILT_BRACE, wood)   # (the right side)
+	ModelKit.box(root, Vector3(lo.x - STILT_RIM_OUT, lift - STILT_RIM, lo.y - STILT_RIM_OUT),
+		Vector3(hi.x + STILT_RIM_OUT, lift, hi.y + STILT_RIM_OUT), ModelKit.surface(WOOD.lightened(0.12), "boards", 0.2))
+
+
+## A covered deck across a raised building's front (blueprints E to H): boards at the floor's height on legs of its
+## own, a railing round its open sides with a gap where the ramp comes up, two posts and a pent roof under the eave.
+static func _deck(ctx: Dictionary, f: Dictionary) -> void:
+	var root: Node3D = ctx["root"]
+	var lo: Vector3 = ctx["lo"]
+	var hi: Vector3 = ctx["hi"]
+	var depth := _deck_depth(ctx)
+	var y := float(ctx["lift"])
+	var z1 := hi.z + depth
+	_stilts(ctx, Vector2(lo.x, hi.z), Vector2(hi.x, z1), y)
+	var rail := ModelKit.paint(Color("#f3eee2"))
+	var gap := DECK_GAP / 2.0
+	var mid := (lo.x + hi.x) / 2.0
+	for run: Array in [[Vector3(lo.x, y, z1), Vector3(mid - gap, y, z1)],
+			[Vector3(mid + gap, y, z1), Vector3(hi.x, y, z1)],
+			[Vector3(lo.x, y, hi.z), Vector3(lo.x, y, z1)], [Vector3(hi.x, y, hi.z), Vector3(hi.x, y, z1)]]:
+		_rail(root, run[0], run[1], DECK_RAIL, rail)
+		_rail(root, run[0], run[1], DECK_RAIL * 0.45, rail)
+	if not bool(f.get("roof", true)):
+		return
+	var eave := hi.y - DECK_UNDER
+	var post_top := eave - depth * DECK_PITCH
+	for x: float in [lo.x + DECK_POST, hi.x - DECK_POST]:
+		ModelKit.box(root, Vector3(x - DECK_POST, y, z1 - DECK_POST * 2.0), Vector3(x + DECK_POST, post_top, z1), rail)
+	var roof := ModelKit.box(root, Vector3(-(hi.x - lo.x) / 2.0 - DECK_OVER, -0.015, -depth / 2.0 - DECK_OVER),
+		Vector3((hi.x - lo.x) / 2.0 + DECK_OVER, 0.015, depth / 2.0 + DECK_OVER),
+		ModelKit.surface(Color.html(str(((ctx["spec"] as Dictionary)["roof"] as Dictionary).get("color", "#8e3b2c"))),
+		str(((ctx["spec"] as Dictionary)["roof"] as Dictionary).get("style", "shingles")), 0.0))
+	if roof != null:
+		roof.position = Vector3(mid, (eave + post_top) / 2.0 + 0.015, hi.z + depth / 2.0)
+		roof.rotation.x = atan(DECK_PITCH)
+
+
+## How deep this size's front deck is (0 without one): the ramp starts past it.
+static func _deck_depth(ctx: Dictionary) -> float:
+	for f: Dictionary in (ctx["spec"] as Dictionary).get("features", []):
+		if f.get("type") == "deck":
+			return float(f.get("depth", DECK_DEPTH))
+	return 0.0
 
 
 static func _rail(root: Node3D, a: Vector3, b: Vector3, y: float, mat: Material) -> void:

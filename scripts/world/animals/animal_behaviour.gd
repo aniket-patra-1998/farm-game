@@ -338,7 +338,10 @@ func _enter(s: State, seconds := -1.0) -> void:
 
 ## It rains hard enough to go indoors from (AnimalRig.weather `shelter_from`), and it has a door to go in by.
 func _wants_in() -> bool:
-	return shelter_at.is_finite() and rain >= AnimalRig.weather("shelter_from", 0.5)
+	# (out of the rain; and at night, one with a home's door goes in to sleep (owner, 15 Dec: no animal out at night,
+	# the doors shut); one with a roost of its own, a pond's bird, sleeps there instead)
+	return shelter_at.is_finite() and (rain >= AnimalRig.weather("shelter_from", 0.5)
+		or (night and not roost_at.is_finite()))
 
 
 ## It rains hard enough for animals to mind (AnimalRig.weather `turn_from`).

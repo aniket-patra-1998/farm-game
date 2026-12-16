@@ -76,8 +76,8 @@ func test_633_animals_are_sized_for_the_farm_and_smaller_in_a_yard() -> void:
 	_check(cow < 1.0 and cow > 0.7, "an animal at large is drawn a little smaller than its file (%.2f)" % cow)
 	_check(ScaleGuide.animal_scale("bee") < cow, "a bee much smaller: a speck by its hive, not a rabbit's size")
 	var yard := ScaleGuide.yard_scale("cow")
-	_check(yard < 0.8 and yard > 0.5,
-		"in a yard an animal is drawn clearly smaller again (%.2f of its size at large)" % yard)
+	_check(yard < 1.0 and yard > 0.8,   # (owner, 15 Dec: bigger in the yard, clearly seen; 0.68 before)
+		"in a yard an animal is drawn a little smaller than at large (%.2f of its size)" % yard)
 	var made := Animal3D.file_stride("cow")
 	var at_large := Animal3D.create(g.item_data("cow"), null, Vector3.ZERO)
 	var at_home := Animal3D.create(g.item_data("cow"), null, Vector3.ZERO, yard)
@@ -174,36 +174,34 @@ func test_636_an_animal_with_a_home_goes_in_from_hard_rain_and_comes_out_after()
 func test_637_the_coop_and_the_hutch_are_known_by_their_outlines_and_grow_by_a_lead() -> void:
 	# (docs/WORLD.md: a home is a small unit with its own outline; a bigger size is its body grown and a little
 	# one of its kind beside it, never the same cabin stacked higher.)
+	# (The owner, 15 Dec, from the LowPoly_Farm_02 blueprints G and H: a coop is a wooden hut high on braced legs,
+	# a covered deck and a ramp up to its hatch; the hutch stays a long low box under a lid.)
 	var coop := BuildingSpec.spec("chicken_coop", 1)
 	var hutch := BuildingSpec.spec("rabbit_hutch", 1)
-	_check(float(coop["roof"]["pitch"]) >= 1.8 and str(coop["roof"]["type"]) == "gable",
-		"the Chicken Coop is an A-frame: low walls under a steep roof")
+	_check(not _of_type(coop, "stilts").is_empty() and not _of_type(coop, "deck").is_empty()
+		and not _of_type(coop, "ramp").is_empty(), "the Chicken Coop is a hut on legs, a deck and a ramp up to it")
 	_eq(str(hutch["roof"]["type"]), "shed", "the Rabbit Hutch a long low box under a lid")
 	_check(float(hutch["body"]["w"]) > float(hutch["body"]["d"]) * 1.5, "longer than it is deep")
 	_check(str(coop["roof"]["color"]) != str(hutch["roof"]["color"]), "and each has a roof colour of its own")
 	for id: String in ["chicken_coop", "rabbit_hutch"]:
 		var first := BuildingSpec.spec(id, 1)
 		var top := BuildingSpec.spec(id, Game.max_level(id))
-		_check(float(top["body"]["w"]) > float(first["body"]["w"]) and float(top["body"]["h"]) > float(first["body"]["h"]),
-			"%s: its body has grown at its biggest" % id)
-		# (The owner, 26 Nov: the lead "should also get one more storey" at its biggest. An A-frame has none to
-		# give; the hutch has a second tier of hutches now, on a lead that grew first.)
-		# (The owner, 3 Dec, on FarmVille's sizes: "all building from level 4 onwards should have a storey", so the
-		# coop's loft comes at its fourth size; up to Huge the A-frame grows by its lead and its roof alone.)
+		# (Its walls stand to its class's eave at every size, owner 15 Dec; it grows wider and goes up a storey.)
+		_check(float(top["body"]["w"]) > float(first["body"]["w"]), "%s: its body has grown at its biggest" % id)
 		_check(id != "chicken_coop" or (BuildingSpec.spec(id, 3).get("upper", {}) as Dictionary).is_empty(),
-			"%s: up to its third size an A-frame has no storey stacked on it" % id)
+			"%s: up to its third size it has no storey stacked on it" % id)
 		_check(not (top.get("upper", {}) as Dictionary).is_empty(), "%s: its biggest has an upper storey" % id)
-		# The little one of its kind joins it at a middle size; the biggest gathers it into one grand house, its
-		# crown tower beside it.
-		var joined := BuildingSpec.spec(id, 3 if id == "chicken_coop" else 2)
-		var huts: Array = (joined["features"] as Array).filter(func(f: Dictionary) -> bool: return f.get("type") == "hut")
-		_eq(huts.size(), 1, "%s: one little house of its kind has joined it" % id)
-		var fp := Game.footprint(id)
+		_check(_of_type(top, "crown_tower").is_empty() and not _of_type(top, "crown").is_empty(),
+			"%s: its biggest wears its crown, and no tower (owner, 15 Dec)" % id)
+		_check(_of_type(first, "hut").is_empty(), "%s: a new one stands alone" % id)
+	# The coop's little brooder hut joins it at a middle size.
+	var joined := BuildingSpec.spec("chicken_coop", 3)
+	var huts: Array = (joined["features"] as Array).filter(func(f: Dictionary) -> bool: return f.get("type") == "hut")
+	_eq(huts.size(), 1, "chicken_coop: one little house of its kind has joined it")
+	if huts.size() == 1:
+		var fp := Game.footprint("chicken_coop")
 		_check(float(huts[0]["w"]) < float(joined["body"]["w"]) * fp.x
-			and float(huts[0]["h"]) < float(joined["body"]["h"]), "%s: smaller than the lead" % id)
-		_check(not _of_type(top, "crown_tower").is_empty(), "%s: its biggest has its crown tower" % id)
-		_check(((first["features"] as Array).filter(func(f: Dictionary) -> bool: return f.get("type") == "hut")).is_empty(),
-			"%s: a new one stands alone" % id)
+			and float(huts[0]["h"]) < float(joined["body"]["h"]), "chicken_coop: smaller than the lead")
 
 
 func test_638_a_building_at_its_biggest_marks_where_the_farm_s_star_floats() -> void:
@@ -331,14 +329,12 @@ func test_647_every_animal_home_is_known_by_its_own_outline_and_colour() -> void
 func test_648_a_home_at_its_biggest_has_a_taller_lead_and_something_beside_it() -> void:
 	# (The owner, 25 and 26 Nov: the parts get bigger too; "the hero component in each building should also get
 	# one more storey"; never just the same building again.)
-	# (The owner, 3 Dec, on FarmVille's sizes: the biggest is one grand house, not a pile; what stands beside it
-	# is its crown tower with the home's gold weathervane, and each has one life of its own.)
-	var beside := {"cow_shed": "crown_tower", "sheep_pen": "crown_tower", "goat_pen": "crown_tower",
-		"horse_stable": "crown_tower", "pig_pen": "crown_tower"}
-	var moving := {"cow_shed": "crown_tower", "sheep_pen": "chimney", "goat_pen": "birds",
-		"horse_stable": "flag", "pig_pen": "whirligig"}
+	# (The owner, 15 Dec: no towers: "remove the tower ... instead add another storey for the higher levels". The
+	# biggest goes up a storey and wears its crown; each has one life of its own.)
+	var moving := {"cow_shed": "gold_vane", "sheep_pen": "chimney", "goat_pen": "gold_vane",
+		"horse_stable": "gold_vane", "pig_pen": "whirligig"}
 	var g := _farm()
-	for id: String in beside:
+	for id: String in moving:
 		var small := BuildingSpec.spec(id, 1)
 		var big := BuildingSpec.spec(id, g.max_level(id))
 		var tall_small := float((small["body"] as Dictionary)["h"])
@@ -351,50 +347,39 @@ func test_648_a_home_at_its_biggest_has_a_taller_lead_and_something_beside_it() 
 			tall_big])
 		_check(float((big["body"] as Dictionary)["w"]) > float((small["body"] as Dictionary)["w"]),
 			"%s's lead is wider too" % id)
-		_check(_of_type(small, beside[id]).is_empty() and not _of_type(big, beside[id]).is_empty(),
-			"%s gains a %s" % [id, beside[id]])
+		for size in range(1, g.max_level(id) + 1):
+			_check(_of_type(BuildingSpec.spec(id, size), "crown_tower").is_empty(), "%s size %d has no tower" % [id, size])
+		_check(not _of_type(big, "crown").is_empty() and not _of_type(big, "gold_vane").is_empty(),
+			"%s wears its crown and its gold animal at its biggest (the cosmetics kept, owner 16 Dec)" % id)
 		# (Light and alive: one thing of its own moves at its biggest, by the wind or on its own.)
 		_check(_of_type(small, moving[id]).is_empty() and not _of_type(big, moving[id]).is_empty(),
-			"%s's %s moves only at its biggest" % [id, moving[id]])
-	# (A part that swings or circles by its shader is named for the way it goes, so a home's file carries it and
-	# the game sets it going again: before, only spinning parts and effects came through a file.)
-	var barn := AssetRegistry.instance("cow_shed", {"level": g.max_level("cow_shed")})
-	var vanes := barn.find_children("%s_tolling_*" % DecorMotion.ORBIT, "Node3D", true, false) if barn != null else []
-	_eq(vanes.size(), 1, "a Dairy Farm's file has its bell")
-	for vane: Node3D in vanes:
-		_check(DecorMotion.is_part(vane), "a part the game knows")
-		var turning := 0
-		for part in vane.get_children():
-			var drawn := (part as MeshInstance3D).material_override as ShaderMaterial
-			turning += 1 if drawn != null and drawn.shader.resource_path == DecorMotion.ORBIT_SHADER else 0
-		_check(turning > 0, "..tolling (%d of its meshes)" % turning)
-	if barn != null:
-		barn.free()
+			"%s's %s moves only at its bigger sizes" % [id, moving[id]])
 	_eq(DecorMotion.ORBITS.find_key(DecorMotion.CIRCLING), "circling", "a way of going is known by its name")
 	# (The owner, 26 Nov: "at max level [they] don't look the part... not grand enough"; 3 Dec, on the storeys
-	# stacked three high: "the max levels look cluttered". So the top size goes up by one storey and its tower.)
+	# stacked three high: "the max levels look cluttered". So the top size goes up by one storey.)
 	for id: String in ["cow_shed", "sheep_pen", "goat_pen", "nursery_barn"]:
 		var top: Dictionary = BuildingSpec.spec(id, g.max_level(id)).get("upper", {})
 		_check(not top.is_empty() and (top.get("upper", {}) as Dictionary).is_empty(),
 			"%s has one upper storey at its biggest, none stacked on it" % id)
 	var ark: Node3D = BuildingSpec.model().build(g.item_data("pig_pen"), g.footprint("pig_pen"), g.max_level("pig_pen"))
 	var spinning := ark.find_children(DecorMotion.SPIN + "_*", "Node3D", true, false)
-	_eq(spinning.size(), 1, "the ark's tin vent is one spinning part")
+	_eq(spinning.size(), 1, "the sty's tin vent is one spinning part")
 	ark.free()
 	_done(g)
 
 
-func test_649_every_animal_home_hangs_its_animal_s_market_picture_at_its_gate() -> void:
-	# (The owner, 26 Nov: "a signboard with the animal icon for each building... the same icons in the market".)
+func test_649_a_gate_sign_hangs_its_market_picture_and_animal_homes_have_none() -> void:
+	# (The owner, 26 Nov: a signboard with the animal's Market picture at each home's gate; 15 Dec: animal homes
+	# keep fewer props, the sign with its lantern and flag gone from them; the Garage keeps its tractor's.)
 	var g := _farm()
 	for id: String in HOMES:
+		_eq(_of_type(BuildingSpec.spec(id, 1), "gate_sign").size(), 0, "%s has no sign at its gate" % id)
+	for id: String in ["garage"]:
 		var signs := _of_type(BuildingSpec.spec(id, 1), "gate_sign")
 		_eq(signs.size(), 1, "%s has a sign at its gate" % id)
 		if signs.is_empty():
 			continue
 		var animal := str((signs[0] as Dictionary)["animal"])
-		_check((g.item_data(id).get("holds", []) as Array).has(animal),
-			"%s's sign shows an animal it holds (%s)" % [id, animal])
 		for level: int in [1, g.max_level(id)]:
 			var model: Node3D = BuildingSpec.model().build(g.item_data(id), g.footprint(id), level)
 			var mark := model.find_child(GateSign.mark_name(animal), true, false) as Node3D
@@ -414,9 +399,9 @@ func test_649_every_animal_home_hangs_its_animal_s_market_picture_at_its_gate() 
 	_check(sign_code.contains(WIND) and sign_code.contains(FINISH),
 		"a board sways in the shared wind and wears the finish")
 	# (A home's file is the model alone, held to its budget of draws: the farm hangs the board, one draw more.)
-	var made := AssetRegistry.instance("cow_shed")
-	var made_mark := made.find_child(GateSign.mark_name("cow"), true, false) if made != null else null
-	_check(made_mark != null and made_mark.get_child_count() == 0, "a Dairy Farm's file marks the place and no more")
+	var made := AssetRegistry.instance("garage")
+	var made_mark := made.find_child(GateSign.mark_name("tractor"), true, false) if made != null else null
+	_check(made_mark != null and made_mark.get_child_count() == 0, "a Garage's file marks the place and no more")
 	if made != null:
 		made.free()
 	var farm_code := FileAccess.get_file_as_string("res://scripts/world3d/objects_3d.gd")
@@ -495,6 +480,70 @@ func test_107_buildings_are_compact_and_tall_like_farmville_s() -> void:
 
 func _skeps(spec: Dictionary) -> Array:
 	return _of_type(spec, "skep")
+
+
+func test_835_animal_homes_stand_to_their_class_and_their_yards_hold_what_the_animal_uses() -> void:
+	# (The owner, 15 Dec: heights "all over the place"; the yards "illogical", a trough "too small", "black shiny
+	# clumps". A home's walls reach its class's eave at every size (data/scale_guide.json bible), a trough is as long
+	# as its animal against the left fence by the gate, and nothing lies loose in the yard.)
+	var classes := {}
+	for id: String in HOMES:
+		var first := BuildingSpec.spec(id, 1)
+		var cls := str(first.get("class", ""))
+		if cls == "":
+			continue
+		var lift := 0.0
+		for f: Dictionary in _of_type(first, "stilts"):
+			lift = float(f.get("h", 0.0))
+		for size in range(1, Game.max_level(id) + 1):
+			var s := BuildingSpec.spec(id, size)
+			var stilts := _of_type(s, "stilts")
+			var legs := float(stilts[0].get("h", 0.0)) if not stilts.is_empty() else 0.0
+			_check(is_equal_approx(float(s["body"]["h"]) + legs, ScaleGuide.bible(cls + "_eave")),
+				"%s size %d stands to the %s eave" % [id, size, cls])
+			_check(_of_type(s, "hay_bales").is_empty(), "%s size %d has no loose bales in its yard" % [id, size])
+			for f: Dictionary in _of_type(s, "water_trough"):
+				var at := BuildingSpec.trough_at(f, Game.footprint(id).x, Game.footprint(id).y)
+				_check(at.x < 0.5, "%s's trough stands against the left fence (%.2f)" % [id, at.x])
+				_check(BuildingSpec.trough_size(f).x >= 0.3, "%s's trough is as long as its animal" % id)
+		classes[cls] = true
+	_check(classes.size() == 3, "barns, houses and huts (%s)" % [classes.keys()])
+	# The goat's rock and the pig's wallow in natural colours, not dark and glossy.
+	var code := FileAccess.get_file_as_string("res://scripts/world3d/building_model.gd")
+	_check(code.contains("ModelKit.surface(PALE_STONE, \"stone\", 0.0)"), "the goats' rock is pale stone")
+	_check(BuildingModel.WALLOW.v > 0.5 and code.contains("ModelKit.paint(WALLOW)"), "a wallow is brown mud, no shine")
+
+
+func test_836_the_timber_kit_dresses_only_what_is_seen_and_plans_leave_it_out() -> void:
+	# (The owner, 16 Dec: "optimize them now w/o losing on quality".)
+	var holder := Node3D.new()
+	var board := ModelKit.faced_box(holder, Vector3.ZERO, Vector3(0.1, 1.0, 0.014), ModelKit.paint(Color.WHITE),
+		TimberKit.FRONT_HIDDEN)
+	var tris := (board.mesh as ArrayMesh).surface_get_array_len(0) / 3
+	_eq(tris, 8, "a wall board has no back or underside: four faces")
+	_check(board.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "and throws no shadow")
+	holder.free()
+	var stable := BuildingModel.build(Game.item_data("horse_stable"), Game.footprint("horse_stable"), 4, false)
+	for part: Node3D in stable.find_children("*" + BuildingModel.PLAN + "*", "Node3D", true, false):
+		for mi: MeshInstance3D in part.find_children("*", "MeshInstance3D", true, false):
+			var size := mi.mesh.get_aabb().size
+			_check(minf(size.x, minf(size.y, size.z)) >= BuildingModel.PLAN_LEAST - 0.001,
+				"the plan of the next size has no boards in it")
+	stable.free()
+
+
+func test_837_a_flower_set_on_something_shows_its_head_alone() -> void:
+	# (The owner, 15 Dec: an arbor's roses looked like whole plants in pots.)
+	var batch := PaintedBloom.begin()
+	PaintedBloom.add(batch, Vector3.ZERO, Color("#d6304a"))
+	PaintedBloom.add_head(batch, Vector3.ONE, Color("#d6304a"))
+	var flowers: Array = batch.values()[0]
+	_eq(float(flowers[0][2]), 0.0, "a planted flower shows its whole picture")
+	_eq(float(flowers[1][2]), PaintedBloom.HEAD_SHARE, "one set on something its head alone")
+	var code := FileAccess.get_file_as_string("res://scripts/world3d/decor_model.gd")
+	_check(code.contains("PaintedBloom.add_head(flowers, p + Vector3(0, 0.02, 0)"), "an arbor's roses are heads")
+	_check(FileAccess.get_file_as_string("res://shaders/painted3d.gdshader").contains("UV2.y > 0.0"),
+		"the card shader shows the picture's top alone for a head")
 
 
 func _of_type(spec: Dictionary, type: String) -> Array:

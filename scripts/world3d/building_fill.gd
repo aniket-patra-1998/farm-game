@@ -33,6 +33,12 @@ const FILE_REACH := 0.3      # an animal made as a file: radius against its whol
 const WANDER := 0.1           # tiles a resident strays from its place
 const DOOR_OPEN := 1.75       # radians a door swings open
 const DOOR_HOLD := 1.2        # seconds it stays open
+const DOOR_DAY := 1.4         # radians a home's doors stand open by day (shut at night: owner, 15 Dec)
+const DOOR_EASE := 0.9        # seconds they take to open in the morning or shut at dusk
+const PEEKING := false        # whether full homes show heads at their windows
+const SLEEP_HIGH := 0.42      # where a home's "z z z" rises from at night: its door, this high (tiles)..
+const SLEEP_OUT := 0.3        # ..and this far out in front of it: a "z z z" faces the camera, so as the z's rise
+                              # they lean back toward the wall, which hid them when they started at the door
 const PRODUCE_STEPS := 6      # piles grow in this many steps as collection nears
 const PRODUCE_SCALE := 1.5    # and are drawn this much bigger than life: they must read from across the farm
 const DOOR_STEP := 0.1        # tiles before a home's door where an animal going in from the rain is last seen
@@ -80,7 +86,8 @@ var _fp := Vector2i.ONE
 var _spec := {}
 var _who := ""                # who's inside, as last shown
 var _who_peeking := ""
-var _indoors := 0             # residents gone in from the rain, as last counted
+var _indoors := 0             # residents gone in (from the rain, or for the night), as last counted
+var _night_doors := -1        # whether its doors were last set shut (1), open (0), or not yet (-1)
 var _stage := ""              # how near ready, as last shown
 var _produce: Node3D
 var _peekers: Node3D           # heads looking out of the windows while the home is full
@@ -442,6 +449,10 @@ static func _keep_look(model: Node) -> void:
 
 ## Stands `picks` (animal ids) in the yard, the first of them at each of `spots`, drawn at `size`.
 func _stand_residents(picks: Array, spots: Array, size: float) -> void:
+	# (Grown ones take the yard's spots first: a young one is never out without its mother, owner 5 Dec, however
+	# few spots a yard has.)
+	var grown := picks.filter(func(id: String) -> bool: return not AnimalRig.of(Game.item_data(id)).young)
+	picks = grown + picks.filter(func(id: String) -> bool: return AnimalRig.of(Game.item_data(id)).young)
 	for a in residents:
 		a.queue_free()
 	residents.clear()
@@ -460,8 +471,12 @@ func _stand_residents(picks: Array, spots: Array, size: float) -> void:
 		add_child(a)
 		a.set_meta(SPOT, at)
 		a.update(0.0)
+		a.housed = true
 		residents.append(a)
 	_place_roosts()
+	for a in residents:   # (a farm opened at night: its animals are in already, asleep behind their door)
+		a.behaviour.indoors = AnimalBehaviour.night and a.behaviour.shelter_at.is_finite() \
+			and not a.behaviour.roost_at.is_finite()
 	_find_mothers()
 
 
@@ -537,6 +552,8 @@ func _show_peekers(inside: Dictionary) -> void:
 	if _peekers != null:
 		_peekers.queue_free()
 		_peekers = null
+	if not PEEKING:
+		return   # (owner, 16 Dec: heads at the windows go unless they look as good as FarmVille's: off)
 	if inside.is_empty() or _windows.is_empty():
 		return
 	var picks := pick_kinds(inside, mini(PEEKERS, _windows.size()), PEEKERS)
@@ -1094,8 +1111,13 @@ func _process(delta: float) -> void:
 		var eye := get_viewport().get_camera_3d()
 		if eye != null:
 			_plant_lod(eye)
+	if int(_shut()) != _night_doors:
+		_night_doors = int(_shut())
+		_rest_doors()
 	if residents.is_empty():
 		return
+	# (one "z z z" a home, at its door, whoever sleeps in or by it: owner, 16 Dec)
+	SleepMarks.at_door(self, _door_front() if _shut() and (AnimalBehaviour.night or _indoors > 0) else Vector3.INF)
 	var cam := get_viewport().get_camera_3d()
 	# Out of sight, the yard's minds think a few times a second, not every frame (nobody sees it).
 	var seen := cam == null or _yard_in_view(cam)
@@ -1217,12 +1239,58 @@ func _yard_in_view(cam: Camera3D) -> bool:
 	return false
 
 
+## How far a home's doors stand open now, of DOOR_DAY's radians: open by day while it has animals, shut at night
+## (owner, 15 Dec: open by day, closed at night, the animals in).
+func _door_rest() -> float:
+	return 0.0 if _shut() else DOOR_DAY
+
+
+## Whether a home's doors are shut now: at night, when it is empty, and once every animal is in from the rain
+## (owner, 16 Dec: open under the sun; closed in the rain and at night, a "z z z" at the door).
+func _shut() -> bool:
+	return AnimalBehaviour.night or residents.is_empty() or _indoors >= residents.size()
+
+
+## The doors ease to where they rest now (`_door_rest`): open in the morning, shut at dusk. A shutter stays down.
+func _rest_doors() -> void:
+	for hinge in _doors:
+		if hinge.has_meta(BuildingSpec.SLIDE):
+			continue
+		var tw := _door_tween(hinge)
+		tw.tween_property(hinge, "rotation:y", float(hinge.get_meta(BuildingSpec.DOOR)) * _door_rest(), DOOR_EASE) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+## A new tween for `hinge`, the one it had stopped: two never pull a door against each other.
+func _door_tween(hinge: Node3D) -> Tween:
+	if hinge.has_meta(&"tween"):
+		var old: Variant = hinge.get_meta(&"tween")
+		if old is Tween and (old as Tween).is_valid():
+			(old as Tween).kill()
+	var tw := hinge.create_tween()
+	hinge.set_meta(&"tween", tw)
+	return tw
+
+
+## Where its door is, at SLEEP_HIGH (in the farm's space): the middle of its body's front, as BuildingModel puts it.
+func _door_front() -> Vector3:
+	var body: Dictionary = _spec.get("body", {})
+	var at: Array = body.get("at", [0.5, 0.42])
+	var front := float(at[1]) * _fp.y + float(body.get("d", 0.66)) * _fp.y / 2.0
+	return to_global(Vector3(float(at[0]) * _fp.x, SLEEP_HIGH, front + SLEEP_OUT))
+
+
+func _exit_tree() -> void:
+	SleepMarks.at_door(self, Vector3.INF)
+
+
 ## Collected: the doors swing open (or the shutter rolls up) and close again, the produce springs off,
 ## and everyone out in the yard looks up.
 func celebrate() -> void:
+	_night_doors = int(_shut())   # (the swing ends where the doors rest now: nothing else to ease them to)
 	for hinge in _doors:
 		var swing := float(hinge.get_meta(BuildingSpec.DOOR))
-		var tw := hinge.create_tween()
+		var tw := _door_tween(hinge)
 		if hinge.has_meta(BuildingSpec.SLIDE):
 			var up := float(hinge.get_meta(BuildingSpec.SLIDE))
 			tw.tween_property(hinge, "position:y", hinge.position.y + up, 0.3).set_trans(Tween.TRANS_QUAD) \
@@ -1234,7 +1302,8 @@ func celebrate() -> void:
 			tw.tween_property(hinge, "rotation:y", swing * DOOR_OPEN, 0.32).set_trans(Tween.TRANS_BACK) \
 				.set_ease(Tween.EASE_OUT)
 			tw.tween_interval(DOOR_HOLD)
-			tw.tween_property(hinge, "rotation:y", 0.0, 0.45).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+			tw.tween_property(hinge, "rotation:y", swing * _door_rest(), 0.45).set_trans(Tween.TRANS_BOUNCE) \
+				.set_ease(Tween.EASE_OUT)
 	if _produce != null:
 		var pile := _produce
 		_produce = null

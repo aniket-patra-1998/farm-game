@@ -8,6 +8,7 @@ extends Node3D
 const ART := "res://art/painted/blooms/%s.paintz"
 const PICTURE := Vector2(256, 330)   # a picture's size, in its own pixels..
 const FOOT := Vector2(128, 300)      # ..and where the flower stands in it (tools/paint_plants.py)
+const HEAD_SHARE := 0.5              # the top of a picture a flower's head alone shows (add_head)
 const CHECK := 1.0                   # seconds between looks at the clock
 const BUD := "bud"
 const OPEN := "open"
@@ -151,10 +152,22 @@ static func begin() -> Dictionary:
 ## A flower of the family nearest `col` (family_like) with its foot at `at`, `size` of one on its own tile; `full`:
 ## a full bloom of three heads.
 static func add(batch: Dictionary, at: Vector3, col: Color, size := 1.0, full := false) -> void:
+	_add(batch, at, col, size, full, 0.0)
+
+
+## A flower's head alone, sitting at `at`: for a flower resting among leaves or on a support rather than growing out
+## of soil (an arbor's beams, an urn's leaves; a bed, a pot or a bunch shows whole flowers, `add`). It shows the
+## top HEAD_SHARE of its picture, the bloom and its upper leaves, and none of the stem and soil a planted one stands
+## on (owner, 15 Dec: an arbor's roses looked like whole plants in pots). The same batch as `add`.
+static func add_head(batch: Dictionary, at: Vector3, col: Color, size := 1.0, full := false) -> void:
+	_add(batch, at, col, size, full, HEAD_SHARE)
+
+
+static func _add(batch: Dictionary, at: Vector3, col: Color, size: float, full: bool, head: float) -> void:
 	var picture := "%s_%d_%s" % [family_like(col), 3 if full else 1, OPEN]
 	if not batch.has(picture):
 		batch[picture] = []
-	(batch[picture] as Array).append([at, size])
+	(batch[picture] as Array).append([at, size, head])
 
 
 ## Stands the flowers gathered in `batch` in `root`: parts the bake leaves whole.
@@ -169,7 +182,7 @@ static func end(root: Node3D, batch: Dictionary) -> void:
 			for uv: Vector2 in Tufts.CARD:
 				st.set_normal(Vector3.UP)
 				st.set_uv(uv)
-				st.set_uv2(Vector2(flower[1], 0.0))
+				st.set_uv2(Vector2(flower[1], flower[2]))   # (its size, and its head's share when it shows only that)
 				st.add_vertex(flower[0])
 		var mesh := st.commit()
 		var most := 0.0

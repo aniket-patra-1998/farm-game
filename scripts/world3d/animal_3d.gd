@@ -84,6 +84,7 @@ var motion: AnimalMotion         # its body's weight: leaning, swaying, lagging,
 var heading := 0.0               # radians around +y; 0 faces +x
 
 var home := Vector3.ZERO         # the tile centre it wanders around
+var housed := false              # it lives in a home's yard: its home's door has the one "z z z" (SleepMarks)
 
 var drop := 0.0                  # height above the ground while dropping in (tweened by land())
 var afloat := false              # it is on water (BuildingFill says so): it swims low and dabbles, not pecks

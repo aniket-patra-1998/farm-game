@@ -5,6 +5,16 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Animal homes in the new style; flower heads, 16 Dec (branch homes-new-style)
+- Eight homes rebuilt from the LowPoly_Farm_02 shapes (blueprints only: the pack stays out of this repo; the
+  owner has its FBX, the colour texture still to come for its props). Classes barn/house/hut (scale bible),
+  `TimberKit` (scripts/world3d/timber_kit.gd), trough rule, produce stalls, no towers, crown at the top size.
+- Doors open in sun, shut at night and once all are in from rain; one "z z z" a home at its door (it was hidden
+  behind the wall: SLEEP_OUT). Heads at windows off (PEEKING). Flowers on things: `PaintedBloom.add_head`.
+- Cost: stable size 4 12.8k → 7.7k triangles; phone view 299k (target 300k). Tests 835-837, 834 extended.
+- Not done: the pack's props in yards (needs color_1024x1024.jpg), the other buildings in this style (next),
+  checking rain shelter in motion (animals walk in from rain 0.5 up; a midday shower is under it).
+
 ## A leaner start, 13 Dec (branch lean-start); plain words (#144, branch clear-words)
 - The vehicle, baby and royal builders load by path on first use (scripts/world3d/builders.gd, `Builders`);
   the Market (hud.gd STALL_SCRIPT) and the benchmark (StartMarks.BENCHMARK) too. Measured on PC: 2796 KB

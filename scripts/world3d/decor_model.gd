@@ -73,6 +73,7 @@ const BED_ROW_LOWER := 0.05   # ..that much smaller each row nearer the front
 const POT_BLOOM := 0.38   # ..in a pot or urn..
 const BUNCH_BLOOM := 0.42 # ..in a bunch..
 const ARBOR_BLOOM := 0.26 # ..and climbing an arbor
+const URN_BLOOMS := 0.5   # how high an urn's flower heads sit: on top of its leaves, not down in them
 const ARBOR_CLUMP := 0.13 # a clump of an arbor's climbing leaves, across
 const BED_TUFT := 0.6     # the lawn's grass (Tufts) between a bed's flowers, of a lawn tuft..
 const FOOT_TUFT := 0.85   # ..round a decoration's foot..
@@ -515,7 +516,8 @@ static func _urn(root: Node3D, c: Vector3, col: Color, bloom: Color, id: String)
 	var flowers := PaintedBloom.begin()
 	for k in 3:   # painted flowers over the leaves (the plots' own: PaintedBloom)
 		var a := TAU * k / 3.0 + rng.randf() * 0.5
-		PaintedBloom.add(flowers, c + Vector3(cos(a) * 0.06, 0.44, sin(a) * 0.06), bloom if k else BLOOMS[0], POT_BLOOM)
+		PaintedBloom.add_head(flowers, c + Vector3(cos(a) * 0.06, URN_BLOOMS, sin(a) * 0.06), bloom if k else BLOOMS[0],
+			POT_BLOOM)
 	PaintedBloom.end(root, flowers)
 	for k in 3:   # trailing over the rim
 		var a := TAU * k / 3.0 + 0.6
@@ -1017,7 +1019,7 @@ static func _arbor(root: Node3D, col: Color, bloom: Color, id: String) -> void:
 		LeafClumps.add(leaves, p, Vector3(p.x - 0.5, 0.7, p.z - 0.5).normalized(), ARBOR_CLUMP, clampf(p.y, 0.0, 1.0),
 			LinkModels.HEDGE_LEAF, rng)
 		if k % 4 == 0:   # climbing flowers: the plots' own painted ones (PaintedBloom)
-			PaintedBloom.add(flowers, p + Vector3(0, 0.02, 0), bloom.lightened(rng.randf() * 0.15), ARBOR_BLOOM)
+			PaintedBloom.add_head(flowers, p + Vector3(0, 0.02, 0), bloom.lightened(rng.randf() * 0.15), ARBOR_BLOOM)
 	LeafClumps.end(root, leaves)
 	PaintedBloom.end(root, flowers)
 
