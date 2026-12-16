@@ -45,6 +45,10 @@ global uniform float snow_ground;   // the share of the lying snow the ground ke
 const float YARD_SNOW = 0.95;   // a yard is trodden: thinner snow than the open ground's (1.25; owner, 5 Dec)
 
 void vertex() {
+	// The yard lies under the water's plane: the water's mirror (WaterMirror, its eye below the ground) sees past it.
+	if (CAMERA_POSITION_WORLD.y < 0.0) {
+		VERTEX = vec3(0.0);
+	}
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 

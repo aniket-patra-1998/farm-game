@@ -21,6 +21,7 @@ func _ready() -> void:
 	_beds = MultiMeshInstance3D.new()
 	_beds.material_override = soil_material()
 	_beds.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # flat: it only takes shadows
+	_beds.layers = ModelKit.GROUND_LAYER
 	add_child(_beds)
 	rebuild()
 
