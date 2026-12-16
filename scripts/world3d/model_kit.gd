@@ -4,6 +4,8 @@ extends RefCounted
 ## mesh with its normals facing out, placed under a parent node; and the shared materials they're made of
 ## (made once and reused, so a farm of buildings needs a handful of materials, not hundreds).
 
+const BAR_BEVEL := 0.006       # how much a bar's long edges are taken off (ModelKit.bar), at most this share
+const BAR_MOST := 0.3          # of its thinner side
 const PAINT_SHADER := "res://shaders/paint3d.gdshader"
 const FROND_SHADER := "res://shaders/frond3d.gdshader"   # a palm's fronds, a banana tree's leaves (FrondMesh)
 const STAR_SHADER := "res://shaders/star3d.gdshader"     # a Galaxy tree's stars
@@ -34,19 +36,19 @@ const LIVE_TUFTS := "kit_tufts"     # (Tufts: a thing's grass)
 const LIVE_BLOOM := "kit_bloom:"    # ..and a painted flower's card, by its picture (PaintedBloom.card_material)
 const SHADE_STRENGTH := 0.5   # how dark the soft shade round a building's foot is at its middle
 const RAKE_COLOUR := Color("#f3eee2")   # barge boards up a roof's sloped ends
-const RAKE_WIDTH := 0.05
+const RAKE_WIDTH := 0.032
 const EDGE_DARKEN := 0.22     # a roof's thick edges and ridge caps: its own colour this much darker..
 const EDGE_INK := Color("#6b4a36")   # ..and drawn this far toward a warm dark brown, never toward black: a navy
 const EDGE_WARMTH := 0.3             # or dark brown roof kept a near-black band (the storybook family's warm ink)
 const FLARE := 0.06           # a roof's eaves kick out this much further, at a shallower slope (a storybook roof)..
 const FLARE_DROP := 0.3       # ..falling this share of what the slope above would over that run
-const EAVE_THICK := 0.07      # a roof's edge is this thick at the eaves..
-const FASCIA := 0.03          # ..over a board this high in the trim's colour
+const EAVE_THICK := 0.045      # a roof's edge is this thick at the eaves..
+const FASCIA := 0.02          # ..over a board this high in the trim's colour
 const DOME_FILL := 0.9   # a dome's width, as a share of the roof it stands on
 const BARREL_STEPS := 8        # the flat strips a round roof is bent from
 const CORNICE := 0.07    # the slab under it
 const DOME_DRUM := 0.14  # and the drum it stands on
-const RIDGE_CAP := 0.045      # the cap along a ridge: half its width, and its height
+const RIDGE_CAP := 0.03      # the cap along a ridge: half its width, and its height
 const SPRIG_LEAF_WIDE := 1.7   # how broad each is, of the slim leaf they were (thin pointed leaves read as sharp)..
 const SPRIG_LEAF_ROUND := 0.45  # ..and how round its ends are (1: pointed like a blade; less: blunter)
 # A tree's fruit is never made simpler with distance (bake keeps it whole: simplified, it turned into gems), so every
@@ -119,6 +121,9 @@ static var detail := 1.0
 ## their thinnest side, so a decoration reads as made and painted, not pale and modelled (owner, 12 Dec).
 static var held := false
 static var soften := 0.0
+## How thick the roofs being built have their edges, barge boards and ridge caps, against a building's (a small
+## house sets it lower round its own roof, owner 16 Dec: thick trim on a little roof hid the house under it).
+static var trim_scale := 1.0
 ## Set while an animal is built: its balls are round (SMOOTH_*), not the coarse ones trees and rocks use.
 static var round_balls := false
 static var _materials := {}  # key -> Material
@@ -1039,6 +1044,37 @@ static func facet_ball(parent: Node3D, centre: Vector3, r: float, mat: Material,
 	return mi
 
 
+## A box from `lo` to `hi` with its four long edges (those along its longest side) chamfered by `bevel`: a timber
+## with its corners taken off, so its edges catch the light and it reads made, not cut from a block (owner, 16 Dec:
+## pieces looked like Lego up close). Its ends are flat. 28 triangles; 16 with `ends` false, for a piece whose ends
+## are never seen (a picket under its point and over the grass, a post under its cap and in the ground).
+static func bar(parent: Node3D, lo: Vector3, hi: Vector3, mat: Material, bevel := BAR_BEVEL,
+		ends := true) -> MeshInstance3D:
+	var size := hi - lo
+	var axis := 0 if size.x >= size.y and size.x >= size.z else (1 if size.y >= size.z else 2)
+	var u := (axis + 1) % 3
+	var v := (axis + 2) % 3
+	var b := minf(bevel, minf(size[u], size[v]) * BAR_MOST)
+	var ring: Array[Vector2] = [Vector2(lo[u] + b, lo[v]), Vector2(hi[u] - b, lo[v]), Vector2(hi[u], lo[v] + b),
+		Vector2(hi[u], hi[v] - b), Vector2(hi[u] - b, hi[v]), Vector2(lo[u] + b, hi[v]), Vector2(lo[u], hi[v] - b),
+		Vector2(lo[u], lo[v] + b)]
+	var at := func(along: float, p: Vector2) -> Vector3:
+		var out := Vector3.ZERO
+		out[axis] = along
+		out[u] = p.x
+		out[v] = p.y
+		return out
+	var list := []
+	for k in ring.size():
+		var p0: Vector2 = ring[k]
+		var p1: Vector2 = ring[(k + 1) % ring.size()]
+		list.append([at.call(lo[axis], p0), at.call(lo[axis], p1), at.call(hi[axis], p1), at.call(hi[axis], p0)])
+	for end: float in ([lo[axis], hi[axis]] if ends else []):
+		for k in range(1, ring.size() - 1):
+			list.append([at.call(end, ring[0]), at.call(end, ring[k]), at.call(end, ring[k + 1])])
+	return faces(parent, list, (lo + hi) / 2.0, mat)
+
+
 ## A mesh from flat faces (each a list of 3 or 4 points), with each face's normal facing away from
 ## `inside`, so lighting is right whichever way round the points were listed.
 static func faces(parent: Node3D, list: Array, inside: Vector3, mat: Material) -> MeshInstance3D:
@@ -1248,10 +1284,11 @@ static func _rake_boards(parent: Node3D, slopes: Array) -> void:
 			var length := a.distance_to(b)
 			if length < 0.01:
 				continue
-			var mi := box(parent, Vector3(-RAKE_WIDTH / 2.0, -RAKE_WIDTH / 2.0, -length / 2.0),
-				Vector3(RAKE_WIDTH / 2.0, RAKE_WIDTH / 2.0, length / 2.0), white)
+			var w := RAKE_WIDTH * trim_scale
+			var mi := box(parent, Vector3(-w / 2.0, -w / 2.0, -length / 2.0), Vector3(w / 2.0, w / 2.0, length / 2.0),
+				white)
 			var dir := (b - a) / length
-			mi.transform = Transform3D(Basis.looking_at(dir, Vector3.UP), (a + b) / 2.0 + Vector3(0, RAKE_WIDTH * 0.4,
+			mi.transform = Transform3D(Basis.looking_at(dir, Vector3.UP), (a + b) / 2.0 + Vector3(0, w * 0.4,
 				0))
 
 
@@ -1275,10 +1312,10 @@ static func _darker(mat: Material) -> Material:
 ## The thick edge of a roof along its eave from `a` to `b` (level, along x or z): the roof's own dark edge, over a
 ## fascia board in the trim's colour.
 static func _edge_board(parent: Node3D, a: Vector3, b: Vector3, edge: Material) -> void:
-	var lo := Vector3(minf(a.x, b.x), a.y - EAVE_THICK, minf(a.z, b.z)) - Vector3(0.012, 0, 0.012)
+	var lo := Vector3(minf(a.x, b.x), a.y - EAVE_THICK * trim_scale, minf(a.z, b.z)) - Vector3(0.012, 0, 0.012)
 	var hi := Vector3(maxf(a.x, b.x), a.y + 0.006, maxf(a.z, b.z)) + Vector3(0.012, 0, 0.012)
 	box(parent, lo, hi, edge)
-	box(parent, Vector3(lo.x + 0.02, lo.y - FASCIA, lo.z + 0.02), Vector3(hi.x - 0.02, lo.y, hi.z - 0.02),
+	box(parent, Vector3(lo.x + 0.02, lo.y - FASCIA * trim_scale, lo.z + 0.02), Vector3(hi.x - 0.02, lo.y, hi.z - 0.02),
 		paint(roof_trim), false)
 
 
@@ -1288,9 +1325,9 @@ static func _ridge_cap(parent: Node3D, a: Vector3, b: Vector3, mat: Material) ->
 	var length := a.distance_to(b)
 	if length < 0.01:
 		return
-	var cap := cylinder(parent, Vector3.ZERO, RIDGE_CAP, length + 0.04, _darker(mat), -1.0, 5)
+	var cap := cylinder(parent, Vector3.ZERO, RIDGE_CAP * trim_scale, length + 0.04, _darker(mat), -1.0, 5)
 	cap.transform = Transform3D(Basis.looking_at((b - a) / length, Vector3.UP) * Basis(Vector3.RIGHT, PI / 2.0),
-		(a + b) / 2.0 + Vector3(0, RIDGE_CAP * 0.3, 0))
+		(a + b) / 2.0 + Vector3(0, RIDGE_CAP * trim_scale * 0.3, 0))
 	cap.scale = Vector3(1.0, 1.0, 0.75)
 	# (it lies on the roof, whose shadow covers its own)
 	cap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

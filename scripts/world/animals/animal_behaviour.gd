@@ -89,6 +89,8 @@ var shelter_at := Vector2.INF    ## its home's door, from its home spot, in px (
 ## Where it sleeps at night, from its home spot, in px (BuildingFill: a pond's birds on its bank by their house,
 ## not asleep on the water; owner, 3 Dec).
 var roost_at := Vector2.INF
+var roost_via := Vector2.INF     ## a point it goes by into its roost and out again (a duck lodge's ramp foot)
+var roost_in_rain := false        ## its roost is under a roof (a duck lodge): it goes there in the rain too
 var indoors := false             ## it has gone in out of the rain: its body is not shown until it comes out
 var stride_tiles := 0.0          ## the ground one cycle of its legs covers, in tiles (its body says: Animal3D)
 var going := Vector2.ZERO        ## the way it is walking, in px (a direction; zero while it stays where it is)
@@ -104,6 +106,8 @@ var mother: AnimalBehaviour
 var mother_from := Vector2.ZERO  ## her home spot from this one's, in px
 
 var _rng := RandomNumberGenerator.new()
+var _via_passed := false          # it has come by roost_via on its way in
+var _roosted := false             # it has been at a roost it leaves by roost_via
 var _left := 0.0                 # seconds left in this state
 var _target := Vector2.ZERO
 var _to_drink := false           # the walk it is on ends at the water
@@ -240,17 +244,30 @@ func _choose_next() -> void:
 		return
 	indoors = false
 	# At night one with a roost goes there first, and sleeps the night through there (it does not wander back
-	# onto the water to stir).
-	if night and roost_at.is_finite():
+	# onto the water to stir). One whose roost is under a roof (a duck lodge) goes there out of the rain too, and
+	# in and out by its way in (the lodge's ramp: owner, 16 Dec).
+	var wet := roost_in_rain and rain >= AnimalRig.weather("shelter_from", 0.5)
+	if (night or wet) and roost_at.is_finite():
+		_via_passed = _via_passed or not roost_via.is_finite() or (roost_via - offset).length() <= ARRIVED
 		if (roost_at - offset).length() > ARRIVED:
-			_target = roost_at
+			_target = roost_at if _via_passed else roost_via
 			if absf(_target.x - offset.x) > 1.0:
 				facing = signf(_target.x - offset.x)
 			_to_roost = true
 			_enter(State.WALK)
 		else:
-			_enter(State.SLEEP)
+			_roosted = roost_via.is_finite()
+			_enter(State.SLEEP if night else State.IDLE)
 		return
+	if _roosted:   # (out of its roost the way it went in)
+		if (roost_via - offset).length() > ARRIVED:
+			_target = roost_via
+			if absf(_target.x - offset.x) > 1.0:
+				facing = signf(_target.x - offset.x)
+			_enter(State.WALK)
+			return
+		_roosted = false
+		_via_passed = false
 	# A frozen pond (owner, 5 Dec): its birds keep to the bank by day too, sitting the cold out where they roost,
 	# now and then standing to look about.
 	if frozen and roost_at.is_finite():
@@ -408,9 +425,9 @@ func _walk(delta: float) -> void:
 			_to_shelter = false
 			indoors = _wants_in()
 			_enter(State.IDLE)
-		elif _to_roost:
+		elif _to_roost:   # (at its roost asleep, at night; by its way in, or in from the rain, it carries on)
 			_to_roost = false
-			_enter(State.SLEEP)
+			_enter(State.SLEEP if night and _target == roost_at else State.IDLE)
 		else:
 			_enter(State.IDLE)
 		return

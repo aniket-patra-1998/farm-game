@@ -180,3 +180,62 @@ func test_719_a_ponds_birds_go_to_their_roost_on_the_bank_at_night_and_sleep_the
 		free.update(1.0 / 60.0)
 	_check(free.offset.length() < 30.0, "an animal with no roost sleeps where it is, as before")
 	AnimalBehaviour.night = was
+
+
+## Follows `mind` for `seconds`, and gives the nearest it came to `point` on the way.
+func _nearest_on_way(mind: AnimalBehaviour, point: Vector2, seconds: float) -> float:
+	var nearest := INF
+	for k in int(seconds * 60.0):
+		mind.update(1.0 / 60.0)
+		nearest = minf(nearest, mind.offset.distance_to(point))
+	return nearest
+
+
+func test_839_a_duck_with_a_lodge_goes_in_by_its_ramp_at_night_and_in_the_rain_and_comes_out_the_same_way() -> void:
+	# (owner, 16 Dec: some ducks stay in the lodge at night and in the rain, some outside; claude/duck-pond-design)
+	var duck := AnimalRig.of(Game.item_data("duck"))
+	var was := [AnimalBehaviour.night, AnimalBehaviour.rain]
+	var mind := AnimalBehaviour.new(duck, 7, Vector2(14, 7))
+	mind.roost_at = Vector2(-60, -40)
+	mind.roost_via = Vector2(-50, 10)
+	mind.roost_in_rain = true
+	AnimalBehaviour.night = true
+	_check(_nearest_on_way(mind, mind.roost_via, 70.0) <= 3.0, "at night it goes by the ramp's foot..")
+	_check(mind.offset.distance_to(mind.roost_at) <= 4.0, "..up into the lodge (%s)" % mind.offset)
+	_eq(mind.state, AnimalBehaviour.State.SLEEP, "and sleeps there")
+	AnimalBehaviour.night = false
+	_check(_nearest_on_way(mind, mind.roost_via, 70.0) <= 3.0, "in the morning it comes out by the ramp too")
+	_check(mind.offset.distance_to(mind.roost_at) > 20.0, "and is out of the lodge")
+	AnimalBehaviour.rain = 1.0
+	for k in 4200:   # (seventy seconds: a duck waddles)
+		mind.update(1.0 / 60.0)
+	_check(mind.offset.distance_to(mind.roost_at) <= 4.0, "in the rain it goes into the lodge as well")
+	_check(mind.state != AnimalBehaviour.State.SLEEP, "awake there: it is day")
+	var out := AnimalBehaviour.new(duck, 7, Vector2(14, 7))
+	out.roost_at = Vector2(40, 18)   # (a bank roost, as before)
+	for k in 900:
+		out.update(1.0 / 60.0)
+	_check(out.offset.distance_to(out.roost_at) > 10.0, "one roosting on the bank stays out in the rain, on the water")
+	AnimalBehaviour.night = was[0]
+	AnimalBehaviour.rain = was[1]
+
+
+func test_840_a_duck_lodge_takes_half_the_ducks_in_on_its_floor_and_its_ramp_climbs_to_it() -> void:
+	for level in range(1, BuildingSpec.sizes_of("duck_pond").size() + 1):
+		var lodge := BuildingSpec.lodge_of(BuildingSpec.spec("duck_pond", level), Vector2i(3, 3))
+		_check(not lodge.is_empty(), "the Duck Pond has a lodge at size %d" % level)
+		var floor_rect: Rect2 = lodge["floor"]
+		var spots := BuildingFill.lodge_roosts(lodge, 3)
+		_eq(spots.size(), 3, "a spot inside for each that goes in")
+		for p: Vector2 in spots:
+			_check(floor_rect.has_point(p), "each on the lodge's floor (%s in %s)" % [p, floor_rect])
+			_eq(BuildingFill.perch_at(lodge, p), float(lodge["high"]), "standing at the floor's height")
+		var door: Vector2 = lodge["door"]
+		var foot: Vector2 = lodge["foot"]
+		_check(absf(BuildingFill.perch_at(lodge, foot) - BuildingSpec.RAMP_FOOT) < 0.01, "the ramp's foot on the ground")
+		var mid := BuildingFill.perch_at(lodge, door.lerp(foot, 0.5))
+		_check(mid > BuildingSpec.RAMP_FOOT and mid < float(lodge["high"]), "halfway up the ramp, halfway up (%.2f)" % mid)
+		_eq(BuildingFill.perch_at(lodge, foot + Vector2(0.5, 0.3)), 0.0, "off the lodge and its ramp, on the ground")
+	_eq(BuildingFill.lodge_goers(6), [0, 2, 4], "half of a pond's ducks go in, every other one")
+	_eq(BuildingFill.lodge_goers(1), [0], "one alone goes in")
+	_check(BuildingSpec.lodge_of(BuildingSpec.spec("chicken_coop", 1), Vector2i(3, 3)).is_empty(), "a coop has none")
