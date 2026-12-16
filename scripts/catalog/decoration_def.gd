@@ -58,6 +58,8 @@ func validate(catalog) -> Array[String]:
 	var out := super.validate(catalog)
 	if str(data.get("shape", "")) == "" and not STARTER_SCENERY.has(id):
 		out.append(_err("needs a shape to draw until it has final art"))
+	if data.has("pack") and not (catalog.get_def(str(data.get("fallback", ""))) is DecorationDef):
+		out.append(_err("a pack look's `fallback` names a decoration (%s)" % data.get("fallback", "")))
 	if like() != id and not (catalog.get_def(like()) is DecorationDef):
 		out.append(_err("`like` names a decoration (%s)" % like()))
 	if statue_of() != "" and not (catalog.get_def(statue_of()) is AnimalDef):

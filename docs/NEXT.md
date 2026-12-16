@@ -5,6 +5,19 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## The pack's looks as decoration variants; yard parts never overlap, 16 Dec (branch pack-decor)
+- Owner: keep all of ours and add the LowPoly_Farm_02 pack's looks beside them as new variants (claude/pack-decorations-
+  list-2026-12-16). First 15: Stone Well, Pavilion, Porch Cottage, Dormer Farmhouse, four lanterns, Oak Barrel, Green
+  Drum, five chairs and stools. Catalog `pack` + `fallback`, recipes in data/pack_looks.json, files made by
+  tools/pack_import.tscn into art/licensed/ (git-ignored), drawn by DecorModel or, without the file, as the original
+  (test 842). Market pictures drawn in tools/icon_art/places.py. docs/ASSETS.md "Licensed models".
+- Pavilion, Porch Cottage and Dormer Farmhouse follow the Gazebo and Log Cabin, which are not in V1 (owner to decide).
+- Test 843: a building's loose yard parts never stand on each other, the fence or its walls (owner: "why are items
+  overlapping?"); the top sizes' lamp posts stood on the fence: `FarmParts.clear_of_fence` moves them in.
+- Still to do by the owner: the private repo aniket-patra-1998/farm-game-licensed holds the .scn files; its deploy
+  key goes in the secret LICENSED_ART_KEY. The pack licence's "no AI" term is the owner's to settle before release.
+- Next: the water (anime-like quality, real reflections, beautiful at night); the owner's pick of the pack ideas.
+
 ## The next size's frame only while upgrading, 16 Dec (branch plan-on-upgrade)
 - Owner: the yellow frame of what a building's next size adds shows only when it is being upgraded. It is on while
   the building's upgrade card is on screen (a home's Grow page; the Barn has no frame) and off everywhere else

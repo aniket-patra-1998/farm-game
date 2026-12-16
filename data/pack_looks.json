@@ -1,0 +1,20 @@
+{
+  "_doc": "The LowPoly_Farm_02 pack's looks used as decoration variants (docs/ASSETS.md, Licensed models). tools/pack_import.gd turns each into art/licensed/<id>.scn (never in git): `pack` its model in the pack, `paint` how its pieces are coloured, `size` how big: `plot` fits its footprint, `height` stands that many times as tall as `like` (the decoration it is a variant of). Colours are ours; the pack's own colour image is not used.",
+  "looks": {
+    "stone_well": {"pack": "props_91", "paint": {"kind": "well", "roof": "#b5482f"}, "size": {"height": 1.0}},
+    "pavilion": {"pack": "farmstractures_03", "paint": {"kind": "house", "wall": "#f2ece2", "roof": "#8a4a3a"}, "size": {"plot": 0.92}},
+    "porch_cottage": {"pack": "house_07", "paint": {"kind": "house", "wall": "#8a5a36", "roof": "#5a4a3c"}, "size": {"plot": 0.92}},
+    "dormer_farmhouse": {"pack": "house_06", "paint": {"kind": "house", "wall": "#a3302a", "roof": "#4a3f3a"}, "size": {"plot": 0.92}},
+    "hook_lantern": {"pack": "streetlight_a001", "paint": {"kind": "lamp"}, "size": {"height": 1.0}},
+    "lantern_post": {"pack": "streetlight_a004", "paint": {"kind": "lamp"}, "size": {"height": 1.0}},
+    "tall_lantern_post": {"pack": "streetlight_a005", "paint": {"kind": "lamp"}, "size": {"height": 1.0}},
+    "slim_lantern_post": {"pack": "streetlight_a006", "paint": {"kind": "lamp"}, "size": {"height": 1.0}},
+    "oak_barrel": {"pack": "barrel_b001", "paint": {"kind": "barrel"}, "size": {"height": 1.0}},
+    "green_drum": {"pack": "barrel_a001", "paint": {"kind": "drum"}, "size": {"height": 1.0}},
+    "armchair": {"pack": "chair_a001", "paint": {"kind": "wood"}, "size": {"height": 1.15}},
+    "garden_chair": {"pack": "chair_a002", "paint": {"kind": "wood"}, "size": {"height": 1.15}},
+    "high_stool": {"pack": "chair_b001", "paint": {"kind": "wood"}, "size": {"height": 0.95}},
+    "stool": {"pack": "chair_b004", "paint": {"kind": "wood"}, "size": {"height": 0.7}},
+    "little_stool": {"pack": "chair_b007", "paint": {"kind": "wood"}, "size": {"height": 0.6}}
+  }
+}

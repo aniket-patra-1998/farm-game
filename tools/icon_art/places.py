@@ -783,6 +783,131 @@ SHADE_TREES = {"oak_tree": ("round", "#4f9a3a"), "maple_tree": ("round", "#e2673
                "pine_tree": ("pine", "#2f7a4a")}
 
 
+# ------------------------------------------------------------------ the pack's looks (data/pack_looks.json)
+# Each a variant of one of ours, drawn after its own shape so the Market never shows two of the same picture.
+
+
+def stone_well(p, c, r):
+    well(p, STONE, r or "#b5482f")
+    p.line("M362 190 L404 190 L404 222", DARK_WOOD, 10)   # (its crank)
+    p.part(poly((236, 232), (276, 232), (272, 262), (240, 262)), DARK_WOOD, line=0.8)
+
+
+def pavilion(p, c, r):
+    c = c or WHITE
+    p.part(rrect(70, 410, 442, 452, 8), WOOD, inside=[("M%d 410 L%d 452" % (x, x), shade(WOOD, 0.8), 1, 4) for x in range(100, 442, 34)])
+    for x in (104, 256, 408):
+        p.part(rrect(x - 12, 200, x + 12, 416, 4), c)
+    p.part(rrect(92, 330, 420, 350, 4), c, line=0.8)
+    for x in range(124, 400, 22):
+        if abs(x - 256) > 16:
+            p.line("M%d 350 L%d 410" % (x, x), c, 6)
+    p.part(rrect(150, 440, 362, 470, 6), STONE, line=0.8)
+    roof(p, 104, 408, 214, 96, r or "#8a4a3a", kind="hip", over=40)
+
+
+def porch_cottage(p, c, r):
+    c = c or "#8a5a36"
+    walls(p, 110, 220, 402, 400, c, "boards")
+    for x in (110, 210, 302, 402):
+        p.line("M%d 220 L%d 400" % (x, x), WHITE, 8)
+    p.line("M110 300 L402 300", WHITE, 7)
+    window(p, 140, 248, 190, 292)
+    window(p, 322, 248, 372, 292)
+    door(p, 228, 300, 284, 400, DARK_WOOD)
+    roof(p, 110, 402, 230, 70, r or "#5a4a3c", over=40)
+    p.part(rrect(60, 396, 452, 432, 6), WOOD, dark=[rrect(60, 420, 452, 436)])
+    for x in range(70, 452, 38):
+        p.line("M%d 360 L%d 400" % (x, x), WHITE, 6)
+    p.line("M64 362 L200 362 M312 362 L448 362", WHITE, 7)
+    p.part(rrect(210, 430, 302, 462, 6), WOOD, line=0.8)
+
+
+def dormer_farmhouse(p, c, r):
+    c = c or "#a3302a"
+    r = r or "#4a3f3a"
+    walls(p, 90, 230, 422, 420, c, "planks")
+    for x in (90, 200, 312, 422):
+        p.line("M%d 230 L%d 420" % (x, x), WHITE, 8)
+    roof(p, 90, 422, 244, 70, r, over=40)
+    for x in (150, 256, 362):
+        p.part(poly((x - 34, 200), (x + 34, 200), (x, 150)), r, line=0.8)
+        p.part(rrect(x - 26, 196, x + 26, 236, 4), c, inside=[(rrect(x - 16, 202, x + 16, 230, 3), GLASS)], line=0.8)
+    p.part(poly((50, 330), (462, 330), (440, 300), (72, 300)), r, line=0.8)   # (the porch's roof)
+    for x in (80, 190, 322, 432):
+        p.part(rrect(x - 7, 330, x + 7, 430, 3), WHITE)
+    window(p, 120, 350, 170, 400)
+    window(p, 342, 350, 392, 400)
+    door(p, 230, 344, 282, 430, DARK_WOOD)
+    p.part(rrect(50, 424, 462, 456, 6), WOOD, dark=[rrect(50, 444, 462, 460)])
+
+
+def _lantern_post(p, tall, thick, hook=False):
+    iron = "#3a3a44"
+    top = 470 - tall
+    p.part(rrect(256 - thick * 1.8, 440, 256 + thick * 1.8, 466, 6), iron)
+    p.part(rrect(256 - thick, top, 256 + thick, 446, 4), "#4a4a56", gloss=[(256 - thick / 2, top + 80, 2, 60, 0)])
+    if hook:
+        p.line("M256 %d L350 %d" % (top + 10, top + 10), iron, 10)
+        p.line("M340 %d L340 %d" % (top + 10, top + 36), iron, 5)
+        x, y = 340, top + 36
+    else:
+        x, y = 256, top - 64
+    p.part(rrect(x - 30, y, x + 30, y + 64, 6), "#ffe07a", inside=[("M%d %d L%d %d" % (x, y, x, y + 64), iron, 1, 5)],
+           light=[ell(x - 12, y + 30, 6, 20)])
+    p.part(poly((x - 38, y + 4), (x + 38, y + 4), (x, y - 30)), iron)
+    p.part(rrect(x - 34, y + 60, x + 34, y + 72, 4), iron, line=0.8)
+
+
+def oak_barrel(p, c, a):
+    c = c or "#8a5a34"
+    p.part("M160 120 C126 240 126 350 160 460 L352 460 C386 350 386 240 352 120 Z", c,
+           inside=[("M%d 120 q-12 170 0 340" % x, shade(c, 0.72), 1, 5) for x in (208, 256, 304)],
+           dark=["M352 120 C386 240 386 350 352 460 L312 460 C336 350 336 240 312 120 Z"], light=[ell(184, 250, 10, 70)])
+    for y in (160, 290, 420):
+        p.part(rrect(136 if y == 290 else 148, y, 376 if y == 290 else 364, y + 22, 8), "#3a3a3e", line=0.7)
+    p.part(ell(256, 120, 96, 22), tint(c, 0.15), inside=[(ell(256, 120, 78, 14), shade(c, 0.85))], line=0.9)
+
+
+def green_drum(p, c, a):
+    c = c or "#4f6b5a"
+    p.part(rrect(150, 120, 362, 460, 12), c, dark=[rrect(320, 120, 362, 460)], light=[rrect(170, 140, 186, 440, 6)])
+    for y in (150, 290, 420):
+        p.part(rrect(144, y, 368, y + 16, 6), shade(c, 0.6), line=0.7)
+    p.part(ell(256, 120, 106, 22), tint(c, 0.15), inside=[(circ(300, 118, 10), shade(c, 0.6))], line=0.9)
+
+
+def _chair(p, seat_y, back, arms, wide=1.0):
+    c = WOOD
+    x0, x1 = 256 - 120 * wide, 256 + 120 * wide
+    for x in (x0 + 16, x1 - 16):
+        p.part(rrect(x - 12, seat_y, x + 12, 462, 4), DARK_WOOD)
+    if back:
+        for x in (x0 + 16, x1 - 16):
+            p.part(rrect(x - 12, seat_y - back, x + 12, seat_y, 4), DARK_WOOD)
+        p.part(rrect(x0 + 8, seat_y - back, x1 - 8, seat_y - back + 60, 8), c, light=[rrect(x0 + 20, seat_y - back + 8, x1 - 60, seat_y - back + 16, 3)])
+        p.part(rrect(x0 + 8, seat_y - back + 90, x1 - 8, seat_y - back + 120, 6), c)
+    if arms:
+        for x in (x0, x1):
+            p.part(rrect(x - 18, seat_y - 90, x + 18, seat_y - 66, 6), c, line=0.8)
+    p.part(rrect(x0, seat_y, x1, seat_y + 40, 8), c, dark=[rrect(x0, seat_y + 26, x1, seat_y + 44)])
+    p.line("M%d %d L%d %d" % (x0 + 20, 420, x1 - 20, 420), DARK_WOOD, 8)
+
+
+PACK_LOOKS = {"pavilion": pavilion, "porch_cottage": porch_cottage, "dormer_farmhouse": dormer_farmhouse,
+              "stone_well": stone_well}
+PACK_ACCENTED = {"oak_barrel": oak_barrel, "green_drum": green_drum}
+PACK_PLAIN = {"hook_lantern": lambda p, c: _lantern_post(p, 330, 12, hook=True),
+              "lantern_post": lambda p, c: _lantern_post(p, 300, 14),
+              "tall_lantern_post": lambda p, c: _lantern_post(p, 360, 11),
+              "slim_lantern_post": lambda p, c: _lantern_post(p, 320, 8),
+              "armchair": lambda p, c: _chair(p, 300, 190, True),
+              "garden_chair": lambda p, c: _chair(p, 300, 230, False, 0.85),
+              "high_stool": lambda p, c: _chair(p, 230, 110, False, 0.8),
+              "stool": lambda p, c: _chair(p, 300, 0, False, 0.85),
+              "little_stool": lambda p, c: _chair(p, 350, 0, False, 0.7)}
+
+
 def decoration(p, it, world):
     i, c = it.get("like") or it["id"], it.get("color")   # (a colour or a finish of another: its drawing, this one's colour)
     if it.get("animal"):
@@ -790,6 +915,15 @@ def decoration(p, it, world):
         return
     if it.get("like") and i == "flower_bed" and c:
         p.wash = lambda was: kit.mix(was, c, 0.8) if kit.flowery(was) else was   # (a bed of one colour)
+    if i in PACK_LOOKS:
+        PACK_LOOKS[i](p, None, None)   # (their own colours: the catalog's are the original's, for its stand-in)
+        return
+    if i in PACK_ACCENTED:
+        PACK_ACCENTED[i](p, None, None)
+        return
+    if i in PACK_PLAIN:
+        PACK_PLAIN[i](p, None)
+        return
     if i in SHADE_TREES:
         form, leaf_c = SHADE_TREES[i]
         if form == "pine":

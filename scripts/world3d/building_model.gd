@@ -1564,8 +1564,9 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 		"lanterns":
 			# Lamp posts at the yard's front: the lamp post you can place, itself.
 			for at: Array in f.get("spots", LAMP_SPOTS):
-				(ctx["yard"] as Array).append(FarmParts.decor_part("lamp_post", Vector3(float(at[0]) * fw, 0,
-					float(at[1]) * fd)))
+				var spot := Vector3(float(at[0]) * fw, 0, float(at[1]) * fd)
+				(ctx["yard"] as Array).append(FarmParts.decor_part("lamp_post", FarmParts.clear_of_fence("lamp_post",
+					spot, fw, fd, BuildingSpec.YARD_INSET)))
 		"court":
 			# A top size's yard floor: the animal's own ground (mud, straw, earth, grass) with a soft edge and what
 			# lies on it, a strip of lawn left round it inside the fence (owner's pick B, 5 Dec: not a stone court).

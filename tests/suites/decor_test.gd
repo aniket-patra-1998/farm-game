@@ -145,3 +145,29 @@ func test_811_a_fence_is_one_colour_placed_in_a_yard_or_at_a_gate() -> void:
 		_check(lightest <= DecorPaint.HELD_MOST + 0.01, "%s fence is held off white (%.2f)" % [pair[1], lightest])
 	yard.free()
 	placed.free()
+
+
+## The pack's looks (owner, 16 Dec: kept beside ours as new variants): each has its recipe, each names the
+## decoration it is a variant of, and where its licensed file is missing (CI, a build without the private repo) it
+## is drawn as that decoration, whole.
+func test_842_a_pack_look_has_its_recipe_and_stands_in_as_its_original_without_its_file() -> void:
+	var looks: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/pack_looks.json"))["looks"]
+	var packed: Array[String] = []
+	for id: String in Game.item_order:
+		if Game.items[id].has("pack"):
+			packed.append(id)
+	_eq(packed.size(), looks.size(), "every pack look in the catalog has its recipe, and every recipe its item")
+	for id: String in packed:
+		var it: Dictionary = Game.items[id]
+		_check(looks.has(id) and str(looks[id]["pack"]) == str(it["pack"]), "%s: its recipe names the same model" % id)
+		var fallback := str(it.get("fallback", ""))
+		_check(Game.items.has(fallback) and not Game.items[fallback].has("pack"), "%s stands in as %s" % [id, fallback])
+		_eq(Game.footprint(id), Game.footprint(fallback), "%s: the size of the decoration it is a variant of" % id)
+		if ResourceLoader.exists(DecorModel.LICENSED % id):
+			continue   # (this machine has the licensed file: it is drawn, as in the game)
+		var drawn := ModelKit.bake(DecorModel.build(it, Game.footprint(id), {}))
+		var stand := ModelKit.bake(DecorModel.build(Game.item_data(fallback), Game.footprint(fallback), {}))
+		_eq(AssetRegistry.triangles(drawn), AssetRegistry.triangles(stand), "%s without its file is drawn as %s" % [id,
+			fallback])
+		drawn.free()
+		stand.free()

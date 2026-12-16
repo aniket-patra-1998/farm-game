@@ -58,6 +58,7 @@ const RANCH_SPAN := 0.46    # a ranch arch's posts stand at its tile's edges, wh
 const HOUSE_AT := 0.5       # how high a birdhouse's landing board stands on its post, in tiles
 const HOMES := ["farmhouse", "log_cabin"]
 const SHARP := ["stone_arch"]   # built of many stones: cut edges would cost more triangles than they show
+const LICENSED := "res://art/licensed/%s.scn"   # not-ui (a licensed look's file, by its item's id: never in git)
 const SOFTEN := DecorPaint.SOFTEN   # a decoration's boxes have this much of their thinnest side cut from each edge
 const BATH_STONE := Color("#bdb6a6")   # the warm stone a birdbath is turned from (mixed with its own colour)
 const SANDSTONE := Color("#8f8167")   # a sundial's warm carved stone (mixed with its own colour)
@@ -100,6 +101,20 @@ static func model_id(it: Dictionary) -> String:
 
 
 static func build(it: Dictionary, fp: Vector2i, o: Dictionary) -> Node3D:
+	if it.has("pack"):
+		# A look from the LowPoly_Farm_02 pack (docs/ASSETS.md, "Licensed models"): its file, made in our colours
+		# and scale by tools/pack_import.gd, is never in git. Where it is missing (a build without the licensed
+		# files) the decoration it is a variant of is drawn in its place, whole.
+		var path := LICENSED % str(it["id"])
+		if ResourceLoader.exists(path):
+			var model := (load(path) as PackedScene).instantiate() as Node3D
+			ModelKit.adopt(model)   # (its lantern glass and paint: the kit's own, live with the hour)
+			model.position = Vector3(fp.x / 2.0, 0, fp.y / 2.0)
+			var holder := Node3D.new()
+			holder.add_child(model)
+			return holder
+		it = Game.item_data(str(it["fallback"]))
+		fp = Game.footprint(str(it["id"]))
 	if model_id(it) in HOMES:
 		return _build(it, fp, o)   # (a home is a building, painted as the buildings are)
 	return ModelKit.styled(true, 0.0 if model_id(it) in SHARP else SOFTEN, func() -> Node3D: return _build(it, fp, o))

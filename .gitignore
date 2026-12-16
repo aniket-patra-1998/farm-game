@@ -35,3 +35,7 @@ store/preview.mp4
 
 # Scratch scenes for a one-off picture or probe (look-check skill): run, then deleted, never committed
 tools/_*
+
+# Licensed models (bought, or from a pack whose licence forbids re-uploading the files): never in git.
+# docs/ASSETS.md, "Licensed models"; made by tools/pack_import.gd, fetched by the phone build from a private repo.
+art/licensed/
