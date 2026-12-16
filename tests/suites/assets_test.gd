@@ -684,9 +684,12 @@ func test_392_a_building_that_can_still_grow_shows_what_it_lacks_as_a_frame() ->
 	var objects := Objects3D.new()
 	add_child(objects)
 	var coop := {"uid": 9501, "id": "chicken_coop", "row": 1, "col": 1, "t": Game.now(), "level": 1, "inside": {}}
-	_check(objects.state_of(coop)[BuildingModel.PLAN], "a building on the farm is asked to show its frame")
+	_check(not objects.state_of(coop)[BuildingModel.PLAN], "a building on the farm shows no frame by itself")
+	Game.show_plan(9501)   # (its upgrade open: owner 16 Dec, the frame only then; test 841 opens the real card)
+	_check(objects.state_of(coop)[BuildingModel.PLAN], "while its upgrade is open, it is asked to show its frame")
 	coop["broken"] = true
 	_check(not objects.state_of(coop)[BuildingModel.PLAN], "not a broken one")
+	Game.show_plan(-1)
 	objects.queue_free()
 
 
