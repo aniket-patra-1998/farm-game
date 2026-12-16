@@ -10,6 +10,22 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   the building's upgrade card is on screen (a home's Grow page; the Barn has no frame) and off everywhere else
   (`Game.show_plan`, `Game.plan_shown`; test 841). Off, it is not drawn: fewer draws on a farm of growing homes.
 
+## Animal homes, second batch, and a leaner base kit, 16 Dec (branch duck-pond-lodge)
+- Designs and sources: project docs claude/duck-pond-design-2026-12-16, claude/animal-homes-redo-design-2026-12-16,
+  claude/base-art-research-2026-12-16 (how the LowPoly_Farm_02 pack builds things: bevelled pieces, thin parts; the
+  pack is a blueprint only, nothing of it is in this repo). Heights unchanged (owner 16 Dec).
+- Duck Pond: a walled pond crossed by an arched footbridge (`BridgeKit.arched`), the duck house built like the pack's
+  structure 16 (stilts, boarded house, tapered upper floor, porch with a spindle railing, ramp), at the top-left;
+  thin picket fence, grass yard, no lamps, no pillars. Every other duck sleeps on its porch and goes in from the rain
+  by the ramp; the rest on the bank (tests 839, 840).
+- Beehive (a shelter over straw skeps, hive boxes), Gopher Garden, Dog House (bowls, a lookout at the top): grass
+  yards in thin picket fences (test 389 checks the beehive's). The first batch of homes keeps its picked looks.
+- The base kit, for every building: boxes softened (`ModelKit.styled`), timbers as bevelled `ModelKit.bar`s (ends
+  left off where never seen), slimmer roof trim, posts, pickets and boards, `TimberKit.balustrade`; rafter ends and
+  ground specks removed. Barn walls (`"walls": "planks"`) take wide planks in their own tones, painted in one draw.
+- Goods (eggs, cans...) are unchanged (owner: keep them as they are).
+- Next: the Barn, grand and unique, with the same recipe and the pack's parts as blueprints. Later: the haze (mid tier at full scale).
+
 ## Fences stay in hand; refused spots say whose they are, 16 Dec (branch fence-placing)
 - A tester could not lay a fence in front of the Barn (its 4x4 plot is mostly open-looking grass) and had to go
   back to the Market after every line. Lines and rings now stay in hand like a single decoration (`_lay`,

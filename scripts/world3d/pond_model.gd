@@ -28,14 +28,22 @@ const CATTAIL := Color("#6b4423")
 const PAD := Color("#4f9a3a")
 const BLOOM := Color("#f4a6c8")
 const BLOOM_HEART := Color("#f2c230")
+const LILY_BLOOMS: Array[Color] = [Color("#f4a6c4"), Color("#fbf3f6"), Color("#f7c9da")]   # a water lily in flower..
+const LILY_HEAD := 0.34                                                               # ..and its size
+const WALL_OUT := 1.04       # a walled pond's thin stone kerb runs round it here (of the shore's radius)..
+const WALL_PIECES := 40      # ..drawn in this many straight pieces round
+const PIER_CLEAR := 0.03     # the wall's ends either side of a way through stand clear of it by this much
 
 static var _earth_material: StandardMaterial3D
 
 
 ## Builds a pond under `root`, centred at `c`, `rx` by `rz` at its shore. `still`: its reeds do not sway (a
 ## building made as a file moves only by its named parts).
+## `wall`: a low stone wall round it (a built pond's shore is smooth), open at each angle of `gaps` for a way
+## through `gap_wide` across (a bridge's end), a pier either side.
 static func build(root: Node3D, c: Vector3, rx: float, rz: float, seed_value: int, lilies := 4,
-		still := false) -> void:
+		still := false, blooms := false, wall := false, gaps: Array[float] = [], gap_wide := 0.0,
+		wall_col := LinkModels.WALL_STONE) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value * 7919 + 13
 	var phase := rng.randf() * TAU
@@ -43,19 +51,63 @@ static func build(root: Node3D, c: Vector3, rx: float, rz: float, seed_value: in
 	for k in SHORE_POINTS:
 		var a := TAU * k / SHORE_POINTS
 		var r := 1.0
-		for w: Array in WOBBLE:
-			r += float(w[1]) * sin(float(w[0]) * a + phase * float(w[0]))
+		if not wall:
+			for w: Array in WOBBLE:
+				r += float(w[1]) * sin(float(w[0]) * a + phase * float(w[0]))
 		shore.append(r)
-	root.add_child(_ground(c, rx, rz, shore))
+	if wall:
+		_wall(root, c, rx, rz, rng, gaps, gap_wide, wall_col)
+	root.add_child(_ground(c, rx, rz, shore, wall))
 	var water := MeshInstance3D.new()
 	water.mesh = _surface(c, rx, rz, shore)
 	water.material_override = ModelKit.pond_water()
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(water)
 	_shallows(root, c, rx, rz, shore, rng)
-	_stones(root, c, rx, rz, shore, rng)
+	if not wall:   # (a walled pond's shore is its wall, no loose stones under it)
+		_stones(root, c, rx, rz, shore, rng)
 	_cattails(root, c, rx, rz, shore, rng, still)
-	_lilies(root, c, rx, rz, rng, lilies)
+	_lilies(root, c, rx, rz, rng, lilies, blooms)
+
+
+## The thin stone kerb round a built pond (owner, 16 Dec: walls "very thin"): the stone wall's cap stone
+## (LinkModels.stone_kerb, `col` its colour) piece by piece round the shore, open at each angle of `gaps` for
+## `wide` across, its ends standing clear of what goes through (owner, 16 Dec: no pillars).
+static func _wall(root: Node3D, c: Vector3, rx: float, rz: float, rng: RandomNumberGenerator, gaps: Array[float],
+		wide: float, col: Color) -> void:
+	var opens: Array[float] = []   # (half of each opening, as an angle round, by the wall's reach there)
+	var cuts_at: Array[float] = []   # (where the wall stops either side of each opening)
+	for g in gaps:
+		var reach := Vector2(cos(g) * rx, sin(g) * rz).length() * WALL_OUT
+		opens.append((wide / 2.0 + PIER_CLEAR) / reach)
+		cuts_at.append(g - opens[-1])
+		cuts_at.append(g + opens[-1])
+	var spans: Array = []   # [from, to] angles of wall: each stretch between cuts that is not an opening
+	if gaps.is_empty():
+		spans.append([0.0, TAU])
+	else:
+		var cuts: Array[float] = []
+		for a in cuts_at:
+			cuts.append(fposmod(a, TAU))
+		cuts.sort()
+		for k in cuts.size():
+			var from := cuts[k]
+			var to := cuts[(k + 1) % cuts.size()] + (TAU if k == cuts.size() - 1 else 0.0)
+			var mid := (from + to) / 2.0
+			var open := false
+			for i in gaps.size():
+				open = open or absf(angle_difference(mid, gaps[i])) < opens[i]
+			if not open:
+				spans.append([from, to])
+	for span: Array in spans:
+		var from: float = span[0]
+		var to: float = span[1]
+		var pieces := maxi(1, roundi((to - from) / TAU * WALL_PIECES))
+		for k in pieces:
+			var a0 := lerpf(from, to, float(k) / pieces)
+			var a1 := lerpf(from, to, float(k + 1) / pieces)
+			LinkModels.stone_kerb(root, c + Vector3(cos(a0) * rx * WALL_OUT, 0, sin(a0) * rz * WALL_OUT),
+				c + Vector3(cos(a1) * rx * WALL_OUT, 0, sin(a1) * rz * WALL_OUT), col, rng)
 
 
 ## Where the shore is at point `k` round (on the ground), times `out`.
@@ -67,9 +119,11 @@ static func _at(c: Vector3, rx: float, rz: float, shore: PackedFloat32Array, k: 
 
 ## The bank and the bed: rings from the grassy lip down past the shore into a bowl, coloured grass to mud to
 ## the dark bed, in one mesh (its own colours, so it is one draw).
-static func _ground(c: Vector3, rx: float, rz: float, shore: PackedFloat32Array) -> MeshInstance3D:
-	# Each ring: [out, height, colour].
-	var rings := [[LIP, LIP_EDGE, GRASS], [1.04, LIP_HEIGHT, GRASS.lerp(MUD, 0.5)], [1.0, SHORE_HEIGHT, MUD],
+static func _ground(c: Vector3, rx: float, rz: float, shore: PackedFloat32Array, grassy := false) -> MeshInstance3D:
+	# Each ring: [out, height, colour]. A walled pond's bank is grass down to the water (owner, 16 Dec: grassy).
+	var bank := GRASS.darkened(0.12) if grassy else MUD
+	var rings := [[LIP, LIP_EDGE, GRASS], [1.04, LIP_HEIGHT, GRASS if grassy else GRASS.lerp(MUD, 0.5)],
+		[1.0, SHORE_HEIGHT, bank],
 		[BED_IN, BED_HEIGHT, MUD.lerp(BED, 0.5)], [DEEP, DEEP_HEIGHT, BED]]
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -159,7 +213,9 @@ static func _cattails(root: Node3D, c: Vector3, rx: float, rz: float, shore: Pac
 
 
 ## Lily pads floating on the water (a disc with a notch), one or two with a pink bloom.
-static func _lilies(root: Node3D, c: Vector3, rx: float, rz: float, rng: RandomNumberGenerator, n: int) -> void:
+static func _lilies(root: Node3D, c: Vector3, rx: float, rz: float, rng: RandomNumberGenerator, n: int,
+		blooms := false) -> void:
+	var flowers := PaintedBloom.begin()
 	for k in n:
 		var a := TAU * k / maxf(n, 1.0) + rng.randf_range(-0.4, 0.4)
 		var out := rng.randf_range(0.35, 0.7)
@@ -182,12 +238,16 @@ static func _lilies(root: Node3D, c: Vector3, rx: float, rz: float, rng: RandomN
 		pad.rotation.y = rng.randf() * TAU
 		pad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(pad)
-		if k % 2 == 0:
+		if k % 2 == 0 and blooms:
+			# A water lily in flower: the painted flowers' own head, sitting on its pad (PaintedBloom.add_head).
+			PaintedBloom.add_head(flowers, p + Vector3(0, 0.006, 0), LILY_BLOOMS[k / 2 % LILY_BLOOMS.size()], LILY_HEAD)
+		elif k % 2 == 0:
 			for j in 6:
 				var b := TAU * j / 6.0
 				ModelKit.ball(root, p + Vector3(cos(b) * 0.02, 0.012, sin(b) * 0.02), 0.024, ModelKit.paint(BLOOM),
 					Vector3(0.7, 1.3, 0.7))
 			ModelKit.ball(root, p + Vector3(0, 0.014, 0), 0.012, ModelKit.paint(BLOOM_HEART))
+	PaintedBloom.end(root, flowers)
 
 
 ## The bank's material: its colours from the mesh, matte.

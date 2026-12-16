@@ -8,30 +8,35 @@ extends RefCounted
 ## left clear, so an open door shows the dark inside and not a board.
 
 const SILL_H := 0.05           # the sill board at the walls' foot: its height and how far it stands out
-const SILL_OUT := 0.022
+const SILL_OUT := 0.014
 const PANEL := 0.5             # a braced wall is cut into panels about this wide, a post between each
-const POST := 0.028            # half a panel post's width
-const BRACE := 0.034           # a brace's thickness
-const BRACE_OUT := 0.02        # how proud of the wall the frame stands
-const RAFTER_STEP := 0.15      # tiles between rafter ends
-const RAFTER := 0.036          # a rafter's thickness
-const RAFTER_UNDER := 0.032    # how far under the roof's face its rafters run
-const RAFTER_WOOD := Color("#7a4f30")
+const POST := 0.02            # half a panel post's width
+const BRACE := 0.022           # a brace's thickness
+const BRACE_OUT := 0.012        # how proud of the wall the frame stands
 const STALL_X := 0.022         # the white X on a stall door's lower leaf: its thickness
-const BOARD_W := 0.1           # an upright wall board's width..
-const BOARD_GAP := 0.007       # ..the gap either side of it (the wall behind shows dark)..
-const BOARD_OUT := 0.014       # ..how proud of the wall it stands..
-const BOARD_RAGGED := 0.025    # ..and how much shorter than the wall's top it may be cut
-const BOARD_TONE := 0.09       # how much lighter or darker one board is than the next, at most
-const ROOF_BOARD_W := 0.12     # a roof board's width, its thickness, how far it lies over the roof's face,
-const ROOF_BOARD_T := 0.024
+const BOARD_W := 0.09           # an upright wall board's width (a batten at each joint, this half wide)..
+const BATTEN := 0.004
+const PLANK_W := 0.15          # a barn's wall plank's width
+const BATTEN_DARK := 0.18      # ..a shade darker than the wall; the corner posts and plate darker still, this half
+const FRAME_DARK := 0.3        # wide (and the plate this high)
+const CORNER := 0.012
+const PLATE := 0.018
+const BOARD_GAP := 0.004       # ..the gap either side of it (the wall behind shows dark)..
+const BOARD_OUT := 0.008       # ..how proud of the wall it stands..
+const BOARD_TONE := 0.05       # how much lighter or darker one board is than the next, at most
+const FRONT_HIDDEN: Array[Vector3] = [Vector3.FORWARD, Vector3.DOWN]   # a front plank's back and underside
+const SIDE_HIDDEN: Array[Vector3] = [Vector3.LEFT, Vector3.DOWN]       # a right side plank's
+const ROOF_BOARD_W := 0.16     # a roof board's width, its thickness, how far it lies over the roof's face,
+const ROOF_BOARD_T := 0.014
 const ROOF_LIFT := 0.006
-const ROOF_RAGGED := 0.025     # how uneven their ends are, and how far off square one may lie (radians)
-const ROOF_SKEW := 0.018
-const FRONT_HIDDEN: Array[Vector3] = [Vector3.FORWARD, Vector3.DOWN]   # a front board's back and underside
-const SIDE_HIDDEN: Array[Vector3] = [Vector3.LEFT, Vector3.DOWN]       # a right side board's
+const ROOF_RAGGED := 0.01     # how uneven their ends are, and how far off square one may lie (radians)
+const ROOF_SKEW := 0.006
 const UNDER_HIDDEN: Array[Vector3] = [Vector3.DOWN]                    # a roof board's underside
 const WOODEN: Array[String] = ["boards", "planks"]   # the walls the boards and braces go on
+
+const SPINDLE_GAP := 0.05  # a railing's spindles this far apart, each this half wide (too thin to bevel), its rails
+const SPINDLE := 0.0035
+const RAIL := 0.009
 
 
 static func on(spec: Dictionary) -> bool:
@@ -70,32 +75,61 @@ static func walls(root: Node3D, spec: Dictionary, lo: Vector3, hi: Vector3, top:
 				beam(root, Vector3(face, y0 + SILL_H, nxt - POST), Vector3(face, y1, at + POST), BRACE, frame)
 
 
-## Upright boards over the walls of lo..hi on the two faces the camera sees, each its own tone with a dark gap
-## either side (blueprint walls are boards, not paint).
+## The walls' boards on the two faces of lo..hi the camera sees, the pack's way (owner, 16 Dec: a box per board
+## read as Lego): the plain wall with a thin batten at each board's joint, a slim post at each front corner and a
+## plate along the top, clear of the doors.
 static func wall_boards(root: Node3D, spec: Dictionary, lo: Vector3, hi: Vector3, top: float, wall: Color,
 		bw: float) -> void:
 	if str((spec.get("body", {}) as Dictionary).get("walls", "boards")) not in WOODEN:
 		return
 	var y0 := lo.y + (BuildingModel.PLINTH if lo.y <= 0.0 else 0.0)
 	var open := openings(spec, lo, hi, bw)
+	var frame := ModelKit.paint(wall.darkened(FRAME_DARK))
+	if str((spec.get("body", {}) as Dictionary).get("walls", "")) == "planks":
+		_planks(root, lo, hi, y0, top, wall, open)   # (a barn's big walls: each plank its own shade, owner 16 Dec)
+	else:
+		_battens(root, lo, hi, y0, top, ModelKit.paint(wall.darkened(BATTEN_DARK)), open)
+	for c: Vector2 in [Vector2(lo.x, hi.z), Vector2(hi.x, hi.z), Vector2(hi.x, lo.z)]:
+		ModelKit.bar(root, Vector3(c.x - CORNER, y0, c.y - CORNER), Vector3(c.x + CORNER, top, c.y + CORNER), frame)
+	ModelKit.bar(root, Vector3(lo.x, top - PLATE, hi.z), Vector3(hi.x, top, hi.z + CORNER), frame)
+	ModelKit.bar(root, Vector3(hi.x, top - PLATE, lo.z), Vector3(hi.x + CORNER, top, hi.z), frame)
+
+
+## A thin batten at each board's joint over the plain wall, on the faces the camera sees, clear of `open`.
+static func _battens(root: Node3D, lo: Vector3, hi: Vector3, y0: float, top: float, batten: Material,
+		open: Array[Vector2]) -> void:
+	var n := maxi(2, roundi((hi.x - lo.x) / BOARD_W))
+	for k in range(1, n):
+		var x := lerpf(lo.x, hi.x, float(k) / n)
+		if open.any(func(o: Vector2) -> bool: return x > o.x and x < o.y):
+			continue
+		ModelKit.box(root, Vector3(x - BATTEN, y0, hi.z), Vector3(x + BATTEN, top, hi.z + BOARD_OUT), batten, false)
+	n = maxi(2, roundi((hi.z - lo.z) / BOARD_W))
+	for k in range(1, n):
+		var z := lerpf(lo.z, hi.z, float(k) / n)
+		ModelKit.box(root, Vector3(hi.x, y0, z - BATTEN), Vector3(hi.x + BOARD_OUT, top, z + BATTEN), batten, false)
+
+
+## Wide upright planks over a barn's walls on the faces the camera sees, each its own shade with a hairline gap,
+## their tops even, clear of `open`.
+static func _planks(root: Node3D, lo: Vector3, hi: Vector3, y0: float, top: float, wall: Color,
+		open: Array[Vector2]) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(str(lo) + str(hi))
-	var n := maxi(1, roundi((hi.x - lo.x) / BOARD_W))
+	var n := maxi(1, roundi((hi.x - lo.x) / PLANK_W))
 	var w := (hi.x - lo.x) / n
 	for k in n:
 		var x := lo.x + w * (k + 0.5)
 		if open.any(func(o: Vector2) -> bool: return x + w / 2.0 > o.x and x - w / 2.0 < o.y):
 			continue
-		ModelKit.faced_box(root, Vector3(x - w / 2.0 + BOARD_GAP, y0, hi.z), Vector3(x + w / 2.0 - BOARD_GAP,
-			top + rng.randf_range(-BOARD_RAGGED, 0.0), hi.z + BOARD_OUT), ModelKit.surface(_tone(wall, rng), "plaster"),
-			FRONT_HIDDEN)
-	n = maxi(1, roundi((hi.z - lo.z) / BOARD_W))
+		ModelKit.faced_box(root, Vector3(x - w / 2.0 + BOARD_GAP, y0, hi.z), Vector3(x + w / 2.0 - BOARD_GAP, top,
+			hi.z + BOARD_OUT), ModelKit.paint(_tone(wall, rng)), FRONT_HIDDEN)   # (paints: every plank one draw)
+	n = maxi(1, roundi((hi.z - lo.z) / PLANK_W))
 	w = (hi.z - lo.z) / n
 	for k in n:
 		var z := lo.z + w * (k + 0.5)
-		ModelKit.faced_box(root, Vector3(hi.x, y0, z - w / 2.0 + BOARD_GAP), Vector3(hi.x + BOARD_OUT,
-			top + rng.randf_range(-BOARD_RAGGED, 0.0), z + w / 2.0 - BOARD_GAP), ModelKit.surface(_tone(wall, rng), "plaster"),
-			SIDE_HIDDEN)
+		ModelKit.faced_box(root, Vector3(hi.x, y0, z - w / 2.0 + BOARD_GAP), Vector3(hi.x + BOARD_OUT, top,
+			z + w / 2.0 - BOARD_GAP), ModelKit.paint(_tone(wall, rng)), SIDE_HIDDEN)
 
 
 ## Boards laid down every slope of a `kind` roof over lo..hi (as ModelKit.roof draws it), each its own tone, a
@@ -124,7 +158,7 @@ static func roof_boards(root: Node3D, kind: String, lo: Vector3, hi: Vector3, ri
 		for k in n:
 			var long := run + rng.randf_range(-ROOF_RAGGED, ROOF_RAGGED)
 			var mi := ModelKit.faced_box(root, Vector3(-w / 2.0 + BOARD_GAP, -ROOF_BOARD_T / 2.0, -long / 2.0),
-				Vector3(w / 2.0 - BOARD_GAP, ROOF_BOARD_T / 2.0, long / 2.0), ModelKit.surface(_tone(col, rng), "plaster", 0.0),
+				Vector3(w / 2.0 - BOARD_GAP, ROOF_BOARD_T / 2.0, long / 2.0), ModelKit.paint(_tone(col, rng)),
 				UNDER_HIDDEN)
 			if mi == null:
 				continue
@@ -157,31 +191,6 @@ static func openings(spec: Dictionary, lo: Vector3, hi: Vector3, bw: float) -> A
 	return out
 
 
-## Rafter ends under the eaves of a `kind` roof over lo..hi (as ModelKit.roof draws it), on the eaves facing the
-## camera: each a timber running from the wall out to the eave, just under the roof's face.
-static func rafters(root: Node3D, kind: String, lo: Vector3, hi: Vector3, rise: float, over: float) -> void:
-	if not kind in ["gable", "gambrel", "shed"] or over <= 0.01:
-		return
-	var slopes: Array = ModelKit.roof_slopes(kind, lo, hi, rise, over)
-	if slopes.is_empty():
-		return
-	var wood := ModelKit.paint(RAFTER_WOOD)
-	var eaves: Array = [slopes[0]] if kind == "shed" else [slopes[0], slopes[slopes.size() / 2]]
-	for s: Array in eaves:
-		var e0: Vector3 = s[0]
-		var e1: Vector3 = s[1]
-		var up: Vector3 = s[3] - s[0]
-		var run := Vector2(up.x, up.z).length()
-		if run < 0.001 or (-up.x - up.z) <= 0.0:   # (an eave facing away from the camera)
-			continue
-		var n := maxi(2, roundi(e0.distance_to(e1) / RAFTER_STEP))
-		var inward := up * (over / run)
-		var down := Vector3(0, -RAFTER_UNDER, 0)
-		for k in range(1, n):
-			var p := e0.lerp(e1, float(k) / n) + down
-			beam(root, p + inward, p - inward.normalized() * 0.01, RAFTER, wood)
-
-
 ## The white X over a stall door's lower leaf (x0..x1, y0..y1, standing at z).
 static func stall_x(root: Node3D, x0: float, x1: float, y0: float, y1: float, z: float) -> void:
 	var white := ModelKit.paint(Color("#f3eee2"))
@@ -201,3 +210,17 @@ static func beam(root: Node3D, a: Vector3, b: Vector3, t: float, mat: Material) 
 	var dir := (b - a) / length
 	var up := Vector3.UP if absf(dir.y) < 0.99 else Vector3.FORWARD
 	mi.transform = Transform3D(Basis.looking_at(dir, up), (a + b) / 2.0)
+
+
+## A spindle railing from `a` to `b` (on the floor it stands on), `h` high (the pack's porch railings): a rail at
+## its foot and one along its top, slim spindles between, every SPINDLE_GAP.
+static func balustrade(root: Node3D, a: Vector3, b: Vector3, h: float, mat: Material) -> void:
+	var length := a.distance_to(b)
+	if length < SPINDLE_GAP:
+		return
+	for y: float in [0.015, h - RAIL]:
+		beam(root, a + Vector3(0, y, 0), b + Vector3(0, y, 0), RAIL * 2.0, mat)
+	var n := maxi(1, roundi(length / SPINDLE_GAP))
+	for k in range(1, n):
+		var at := a.lerp(b, float(k) / n)
+		ModelKit.plain_box(root, at + Vector3(-SPINDLE, 0.015, -SPINDLE), at + Vector3(SPINDLE, h - RAIL, SPINDLE), mat)

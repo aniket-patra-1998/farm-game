@@ -26,6 +26,11 @@ const TROUGH_OFF_FENCE := 0.05     # ..standing this far in from the left fence
 const YARD_INSET := 0.06        # a yard's fence stands this far in from its plot's edge (BuildingModel._yard)
 const WOOD := Color("#8a5a36")
 const HAY := Color("#e2c25a")
+const LODGE := Vector3(0.38, 0.5, 0.3)    # a duck lodge: half its width, its ground floor's height, half its depth..
+const LODGE_STILTS := 0.15                # ..its floor this high on posts, a ramp up to it this many times as long
+const LODGE_RAMP_RUN := 3.0               # as it climbs (a gentle 1 in 3 for ducks), this wide, its foot resting
+const LODGE_RAMP := 0.13                  # this high (on the ground, not under the plot's grass)
+const RAMP_FOOT := 0.02
 
 static var _data := {}
 static var _fills := {}   # fill_of, by "id|level"
@@ -204,6 +209,9 @@ static func taken(s: Dictionary, fp: Vector2i) -> Array[Rect2]:
 				var spot := yard_spot(f, fw, fd)
 				var half := Vector2(float(f.get("w", HUT.x)), float(f.get("d", HUT.y))) / 2.0 + Vector2(0.06, 0.06)
 				out.append(Rect2(spot - half, half * 2.0 + Vector2(0.0, 0.1)))
+			"duck_lodge":
+				var spot := yard_spot(f, fw, fd)
+				out.append(Rect2(spot.x - 0.42, spot.y - 0.34, 0.84, 0.9))   # (its ramp out in front)
 			"duck_house":
 				var p: Array = f.get("at", [0.82, 0.2])
 				out.append(Rect2(float(p[0]) * fw - 0.24, float(p[1]) * fd - 0.2, 0.48, 0.8))
@@ -249,6 +257,25 @@ static func troughs(s: Dictionary, fp: Vector2i) -> Array[Vector2]:
 			out.append(trough_at(f, fp.x, fp.y))
 	return out
 
+
+
+## The duck lodge of spec `s` on footprint `fp` (BuildingModel._duck_lodge), in the yard's tiles: its ground
+## floor ("floor", a Rect2), the floor's height ("high"), the middle of its way in ("door") and its ramp's foot
+## ("foot"); {} for a home without one.
+static func lodge_of(s: Dictionary, fp: Vector2i) -> Dictionary:
+	for f: Dictionary in s.get("features", []):
+		if f.get("type") == "duck_lodge":
+			return lodge_from(f, fp.x, fp.y)
+	return {}
+
+
+## The duck lodge of feature `f` on a footprint `fw` by `fd` (see lodge_of).
+static func lodge_from(f: Dictionary, fw: float, fd: float) -> Dictionary:
+	var spot := yard_spot(f, fw, fd)
+	var half := Vector2(LODGE.x, LODGE.z)
+	var door := Vector2(spot.x - half.x * 0.5, spot.y + half.y)
+	return {"floor": Rect2(spot - half, half * 2.0), "high": LODGE_STILTS, "door": door,
+		"foot": door + Vector2(0, LODGE_STILTS * LODGE_RAMP_RUN)}
 
 ## Where a feature that stands in the yard goes: its `at` (shares of the footprint), or the front right corner.
 static func yard_spot(f: Dictionary, fw: float, fd: float) -> Vector2:

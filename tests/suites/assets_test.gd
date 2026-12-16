@@ -361,6 +361,26 @@ func test_389_harvesting_buildings_follow_their_rules() -> void:
 			var kinds: Array = (spec["features"] as Array).map(func(b: Dictionary) -> String: return str(b["type"]))
 			var grand := level > 1 and Game.building_def(id).one_when_full()
 			var classed := str(spec.get("class", "")) != ""   # (the homes in the new style, owner 15 Dec)
+			if kinds.has("duck_lodge"):
+				# The Duck Pond (owner, 16 Dec: claude/duck-pond-design): a grass yard in a thin picket fence at every
+				# size, no lamps; at its biggest its crown and the golden duck in the water.
+				for f: Dictionary in spec["features"]:
+					if f["type"] == "yard":
+						_check(str(f.get("fence", "")) == "picket" and str(f.get("ground", "")) == "grass",
+							"%s size %d: a grass yard in a picket fence" % [id, level])
+				_check(not kinds.has("lanterns"), "%s size %d: no lamps" % [id, level])
+				_check(not grand or (kinds.has("crown") and kinds.has("crown_tower")),
+					"%s size %d: its crown and golden duck" % [id, level])
+				continue
+			if id == "beehive":
+				# The second batch of homes (owner, 16 Dec: claude/animal-homes-redo-design): a grass yard in a thin
+				# picket fence, its straw hives under their shelter, at every size.
+				for f: Dictionary in spec["features"]:
+					if f["type"] == "yard":
+						_check(str(f.get("fence", "")) == "picket" and str(f.get("ground", "")) == "grass",
+							"%s size %d: a grass yard in a picket fence" % [id, level])
+				_check(kinds.has("bee_shelter"), "%s size %d: its hives under their shelter" % [id, level])
+				continue
 			if grand and classed:
 				_check(not kinds.has("crown_tower") and kinds.has("lanterns") and kinds.has("crown")
 					and kinds.has("gold_vane"), "%s size %d: its crown, gold animal and lanterns, no tower" % [id, level])
@@ -455,13 +475,14 @@ func test_696_a_home_at_its_biggest_wears_its_gold_vane_and_its_own_life() -> vo
 	_check(DecorMotion.ORBITS.has("tolling") and DecorMotion.ORBITS.has("fluttering")
 		and DecorMotion.EFFECTS.has("feathers"),
 		"the bell's toll, the butterflies and the feathers are ways the game knows")
-	var water: Array[float] = []
+	# The Duck Pond grows by its lodge (owner, 16 Dec: one floor, then two; its pond as big as its plot allows at
+	# every size), and its golden duck at the top.
+	var floors: Array[int] = []
 	for level in [1, 2, 3]:
 		for f: Dictionary in BuildingModel.spec("duck_pond", level)["features"]:
-			if f["type"] == "pond":
-				water.append(float(f.get("size", 1.0)))
-	_check(water.size() == 3 and water[0] < water[1] and water[1] < water[2],
-		"the Duck Pond's water grows with its size (%s)" % [water])
+			if f["type"] == "duck_lodge":
+				floors.append(int(f.get("storeys", 1)))
+	_eq(floors, [1, 2, 2] as Array[int], "the Duck Pond's lodge: one floor, then two")
 
 
 func test_390_storing_buildings_are_gltf_files_too() -> void:

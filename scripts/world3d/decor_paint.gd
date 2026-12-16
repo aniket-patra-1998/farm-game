@@ -2,6 +2,8 @@ class_name DecorPaint
 extends RefCounted
 ## The decorations' shared colours: DecorModel, LinkModels (hedges) and YoungModel paint with them.
 
+const SOFTEN := 0.22   # a decoration's boxes (and every building's, fence's) have this much of their thinnest side
+                       # cut from each edge (here, so the light builders need not load DecorModel)
 const WOOD := Color("#a8743f")
 const DARK_WOOD := Color("#6e4a2a")
 const STONE := Color("#9aa4ad")

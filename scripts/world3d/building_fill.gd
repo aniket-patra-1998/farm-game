@@ -12,7 +12,8 @@ extends Node3D
 const COMPANY_TURN := -0.6   # how a vehicle of a store's company is turned where it stands, in radians
 const SWIM_WITHIN := 0.9     # an animal this far out from a pond's middle (1: its shore) or less is on the water
 const SPOT := &"home_spot"   # meta: where an animal in a yard stands at home (its offsets are from there)
-const ROOST_SHORE := 1.2     # where a pond's birds sleep at night: this far out from its middle (1: its shore)
+const ROOST_SHORE := 1.2     # where a pond's birds sleep at night: this far out from its middle (1: its shore)..
+const ROOST_IN_YARD := 0.2   # ..and at least this far in from the edge of their home's plot
 const WAKE_EVERY := 0.35     # seconds between the looks at who leaves a ring on the water (each in its turn)..
 const WAKE_TURNS := 6        # ..one swimmer in this many at each look (a ring every two seconds: at one a second
 							# each swimmer sat in a ring that never left)
@@ -31,6 +32,9 @@ const MAX_KINDS := 5          # the most different kinds a home shows (FarmVille
 const CROWD_FULL_DETAIL := 6.0   # members in one orchard or garden built at full detail; more share that budget
 const FILE_REACH := 0.3      # an animal made as a file: radius against its whole length (nose to tail)
 const WANDER := 0.1           # tiles a resident strays from its place
+const LODGE_INSET := 0.1      # a duck asleep in a lodge sits this far in from its walls, its rows this far apart..
+const LODGE_ROW := 0.1   # (both rows on the duck house's porch, in front of the house)
+const LODGE_RAMP_SLACK := 0.04   # ..and one this far off its ramp's edge is still on it
 const DOOR_OPEN := 1.75       # radians a door swings open
 const DOOR_HOLD := 1.2        # seconds it stays open
 const DOOR_DAY := 1.4         # radians a home's doors stand open by day (shut at night: owner, 15 Dec)
@@ -119,6 +123,7 @@ var _own_ready := false        # the model has its own ready part (`when_fill_*`
 var _company_look := -1        # the look the yard's company was last shown for (a store that keeps company)
 var _props: Node3D             # ..and what of it stands still: its trees, its vehicle
 var _water := {}               # the pond its animals swim on, here: {"at": its middle, "reach": its half sizes}
+var _lodge := {}               # its duck lodge (BuildingSpec.lodge_of), {} for a home without one
 var _rings: WaterRings         # where its swimmers' rings go (Objects3D's)
 var _wake_in := 0.0
 var _wake_turn := 0
@@ -131,6 +136,7 @@ static func create(o: Dictionary, model: Node3D) -> BuildingFill:
 	f._id = str(o["id"])
 	f._fp = Game.footprint(f._id)
 	f._spec = BuildingSpec.spec(f._id, Game.look_level(o))
+	f._lodge = BuildingSpec.lodge_of(f._spec, f._fp)
 	f._own_ready = model.find_child(AssetRegistry.STATE + "fill_1", true, false) != null   # not-ui (a part's name)
 	for c in model.get_children():
 		if c.has_meta(BuildingSpec.WINDOWS):
@@ -1170,18 +1176,69 @@ func _place_roosts() -> void:
 	var at: Vector3 = _water["at"]
 	var reach: Vector2 = _water["reach"]
 	var from := Vector2(at.x, at.z)
+	# With a lodge, every other one sleeps in it, and goes in out of the rain (owner, 16 Dec: some in, some out).
+	var goers := lodge_goers(residents.size()) if not _lodge.is_empty() else []
+	var inside := lodge_roosts(_lodge, goers.size()) if not goers.is_empty() else []
 	for k in residents.size():   # (each on the bank nearest where it swims: owner's pick B, 3 Dec)
 		var a := residents[k]
 		var spot: Vector2 = a.get_meta(SPOT, Vector2(a.position.x, a.position.z))
+		if k in goers:
+			var bed: Vector2 = inside[goers.find(k)] - spot
+			var via: Vector2 = (_lodge["foot"] as Vector2) - spot
+			a.behaviour.roost_at = IsoProjection.grid_of(Vector3(bed.x, 0, bed.y))
+			a.behaviour.roost_via = IsoProjection.grid_of(Vector3(via.x, 0, via.y))
+			a.behaviour.roost_in_rain = true
+			continue
 		var w := spot - from
 		var o := Vector2(w.x / reach.x, w.y / reach.y).length()
 		var place := from + (w if o > 0.01 else Vector2(0, reach.y)) * (ROOST_SHORE / maxf(o, 0.01))
+		# (on its own grass: a big pond's bank roost is kept inside the yard's fence)
+		place = place.clamp(Vector2.ONE * ROOST_IN_YARD, Vector2(_fp) - Vector2.ONE * ROOST_IN_YARD)
 		var d := place - spot
 		a.behaviour.roost_at = IsoProjection.grid_of(Vector3(d.x, 0, d.y))
 
 
+## Which of `n` animals of a pond go into its lodge (owner, 16 Dec: some in, some out): every other one, the
+## first included (so one alone goes in).
+static func lodge_goers(n: int) -> Array:
+	return range(0, n, 2)
+
+
+## Where `n` animals going into `lodge` (BuildingSpec.lodge_of) sleep: on its porch in the half its way in opens
+## to (so they come in by it, not through its railing), two rows of them.
+static func lodge_roosts(lodge: Dictionary, n: int) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var floor_rect: Rect2 = lodge["floor"]
+	var door: Vector2 = lodge["door"]
+	var x0 := floor_rect.position.x + LODGE_INSET
+	var x1 := maxf(x0, 2.0 * door.x - x0)
+	var per_row := maxi(1, ceili(n / 2.0))
+	for k in n:
+		var x := lerpf(x0, x1, (k % per_row + 0.5) / per_row)
+		var z := floor_rect.end.y - LODGE_INSET - (k / per_row) * LODGE_ROW
+		out.append(Vector2(x, z))
+	return out
+
+
+## How high something at `p` stands over the ground, in the yard of `lodge` (BuildingSpec.lodge_of): its floor's
+## height on its floor, climbing evenly up its ramp, and nothing anywhere else.
+static func perch_at(lodge: Dictionary, p: Vector2) -> float:
+	if lodge.is_empty():
+		return 0.0
+	var high := float(lodge["high"])
+	if (lodge["floor"] as Rect2).grow(0.02).has_point(p):
+		return high
+	var door: Vector2 = lodge["door"]
+	var foot: Vector2 = lodge["foot"]
+	var t := (p.y - door.y) / (foot.y - door.y)
+	if absf(p.x - door.x) <= BuildingSpec.LODGE_RAMP / 2.0 + LODGE_RAMP_SLACK and t >= 0.0 and t <= 1.0:
+		return lerpf(high, BuildingSpec.RAMP_FOOT, t)
+	return 0.0
+
+
 ## The animals over the pond's water float on it (Animal3D.afloat), unless it is frozen: then they stand on the
-## ice. Each swimmer leaves a ring on the water now and then, a wider one while it dabbles.
+## ice. Each swimmer leaves a ring on the water now and then, a wider one while it dabbles. One in or by a lodge
+## stands at its floor's height, or its ramp's.
 func _swim(delta: float) -> void:
 	var at: Vector3 = _water["at"]
 	var reach: Vector2 = _water["reach"]
@@ -1189,6 +1246,8 @@ func _swim(delta: float) -> void:
 	for a in residents:
 		var out := Vector2((a.position.x - at.x) / reach.x, (a.position.z - at.z) / reach.y)
 		a.afloat = open and out.length() <= SWIM_WITHIN
+		if not _lodge.is_empty():
+			a.perch = perch_at(_lodge, Vector2(a.position.x, a.position.z))
 	_wake_in -= delta
 	if _wake_in > 0.0 or _rings == null:
 		return
@@ -1274,6 +1333,9 @@ func _door_tween(hinge: Node3D) -> Tween:
 
 ## Where its door is, at SLEEP_HIGH (in the farm's space): the middle of its body's front, as BuildingModel puts it.
 func _door_front() -> Vector3:
+	if not _lodge.is_empty():   # (a pond's: its lodge's way in)
+		var door: Vector2 = _lodge["door"]
+		return to_global(Vector3(door.x, float(_lodge["high"]) + SLEEP_HIGH, door.y + SLEEP_OUT))
 	var body: Dictionary = _spec.get("body", {})
 	var at: Array = body.get("at", [0.5, 0.42])
 	var front := float(at[1]) * _fp.y + float(body.get("d", 0.66)) * _fp.y / 2.0
