@@ -79,7 +79,7 @@ static func _levels_at(at: int, odds_key: String) -> Dictionary:
 	var out := {"melt": 0.0, "keep": 1.0, "water": 0.0, "icicles": 0.0, "frost": 0.0, "ice": 0.0}
 	var sum := 0.0
 	for s in range(at - steps, at):
-		var here := _at(s * step, odds_key)
+		var here := _at(s * step + step / 2, odds_key)   # (a step goes by its middle's weather, not its start's)
 		var warm := float(here[0])
 		var snowing := float(here[1])
 		var lit := float(here[2])

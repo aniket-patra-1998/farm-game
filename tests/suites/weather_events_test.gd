@@ -196,18 +196,18 @@ func test_829_one_warmth_melts_and_freezes_the_snow() -> void:
 	var frost_morning := 0
 	var frosts := 0
 	var last_w := SnowPack.warmth(start, "Winter")
+	var hour_ago := last_w   # (the pack moves by the hour: snow may go on melting up to an hour after it turns cold)
 	var grew_warm := true
 	var last := SnowPack.levels(start, "Winter")
 	for i in 7 * 48:
 		var t := start + i * 1800
 		var w := SnowPack.warmth(t, "Winter")
 		_check(absf(w - last_w) < 3.0, "the warmth moves smoothly (%.1f to %.1f)" % [last_w, w])
-		last_w = w
 		var lv := SnowPack.levels(t, "Winter")
 		for k: String in SnowPack.LEVELS:
 			_check(float(lv[k]) >= 0.0 and float(lv[k]) <= 1.0, "%s stays 0..1" % k)
-		if float(lv["melt"]) > float(last["melt"]) + 0.01 and w < -0.5:
-			melt_above = false
+		if float(lv["melt"]) > float(last["melt"]) + 0.01 and w < -0.5 and last_w < -0.5 and hour_ago < -0.5:
+			melt_above = false   # (an hour and more of frost, and still melting: wrong in any time zone)
 		if float(lv["icicles"]) > float(last["icicles"]) + 0.01 and w > 2.0:
 			grew_warm = false
 		var hour := DayCycle.local_hour(t, DayCycle.device_bias_minutes())
@@ -216,6 +216,8 @@ func test_829_one_warmth_melts_and_freezes_the_snow() -> void:
 		if hour >= 12.0 and hour < 18.0 and float(lv["frost"]) > 0.05:
 			frost_morning += 1
 		last = lv
+		hour_ago = last_w   # (half an hour before this sample: the next sample's hour ago)
+		last_w = w
 	_check(melt_above, "the snow melts only when it is above freezing")
 	_check(grew_warm, "icicles grow only where melt water meets the cold, never in the warm")
 	_check(frosts > 0, "a winter week has frosty nights")
