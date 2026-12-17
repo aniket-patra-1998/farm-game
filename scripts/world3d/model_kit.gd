@@ -101,6 +101,7 @@ const LOD_MIN_TRIANGLES := 600     # a baked mesh this big or bigger gets simple
 const LOD_NORMAL_MERGE := 25.0     # degrees: faces this close in angle may merge when a level is made simpler
 const LOD_NORMAL_SPLIT := 60.0     # and faces this far apart keep a hard edge
 const WALL_SHADER := "res://shaders/wall3d.gdshader"
+const OWN_SIZE := &"own_size"   # a wall material's mark: it keeps its own pattern size when merged (surface_own)
 const WALL_STYLES := 7             # boards, logs, stone, plaster, shingles, metal, planks
 const WALL_AO_STEP := 0.02         # the ground shade packed for a wall is a whole number of these
 
@@ -271,6 +272,17 @@ static func coat() -> ShaderMaterial:
 		m.set_meta(WHITE_TWIN, true)
 		_materials["coat"] = m
 	return _materials["coat"]
+
+
+## A wall surface (as `surface`) that keeps its own pattern size when a model is merged, at the cost of a draw of
+## its own: for a showpiece whose stone must read finer than a building's (the castle, 17 Dec).
+static func surface_own(col: Color, style: String, ao := 0.45, size := 1.0) -> Material:
+	var key := "own:%s:%s:%s:%s" % [col.to_html(), style, ao, size]
+	if not _materials.has(key):
+		var m := surface(col, style, ao, size).duplicate() as ShaderMaterial
+		m.set_meta(OWN_SIZE, true)
+		_materials[key] = m
+	return _materials[key]
 
 
 ## The one white wall material that reads each part's pattern and ground shade from its vertex alpha (`wall_pack`).
@@ -1532,7 +1544,9 @@ static func tinted(mat: Material) -> Array:
 	if is_coatable(sm):
 		_white[id] = [coat(), Color(colour.r, colour.g, colour.b, shine_of(sm))]
 		return _white[id]
-	if sm.shader.resource_path == WALL_SHADER:
+	# (a wall made to keep its own pattern size, `surface_own`, gets its own white twin below: the coat draws every
+	# pattern at one size. Owner, 17 Dec: the castle's fine stone.)
+	if sm.shader.resource_path == WALL_SHADER and not sm.has_meta(OWN_SIZE):
 		_white[id] = [wall_coat(), Color(colour.r, colour.g, colour.b,
 			wall_pack(int(sm.get_shader_parameter("style")), float(sm.get_shader_parameter("ground_ao"))))]
 		return _white[id]

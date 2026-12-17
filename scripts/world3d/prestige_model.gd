@@ -12,16 +12,13 @@ extends RefCounted
 const IDS := ["hot_air_balloon", "clock_tower", "stone_castle"]   # not-ui (catalog ids)
 const STONE := Color("#cfc7b6")
 const STONE_DARK := Color("#9a9283")
-const CASTLE_STONE := Color("#e8cf9c")   # (warm honey stone, not grey: the castle read bland, owner 7 Dec)
-const CASTLE_DARK := Color("#b39a70")
-# The castle's look, set once (the 17 Dec look sheet's options set them in turn; the pick stays): its stone, its
-# darker courses, how deep and how fine its joints read, its roofs, and whether its island is grass.
-static var stone_col := CASTLE_STONE
-static var dark_col := CASTLE_DARK
-static var mortar := 0.24
-static var fine := 0.5
-static var roof_col := Color("#b4452f")
-static var grass_island := false
+# The castle's look (owner's pick A, 17 Dec): warm sandstone at a fine stone size of its own (ModelKit.surface_own),
+# red roofs, on a grass island.
+const CASTLE_STONE := Color("#e6cb94")
+const CASTLE_DARK := Color("#b49563")
+const CASTLE_AO := 0.3
+const CASTLE_SIZE := 0.5
+const ISLAND_GRASS := Color("#6f9a45")
 const TRIM := Color("#e6dfd0")
 const GOLD := Color("#d6a531")
 const WOOD := Color("#8a5a32")
@@ -58,7 +55,6 @@ const LEATHER := Color("#6e3f22")   # the basket's padded rim
 const BASKET_HALF := 0.27    # the basket's half width
 const BASKET_WALL := 0.035   # how thick its woven sides are
 const PLASTER := Color("#ece5d6")
-const ISLAND_GRASS := Color("#6f9a45")   # the castle's island as grass (a look option, 17 Dec)
 const IVY := Color("#4f7a3a")
 const SHUTTER := Color("#4f7186")   # the windows' shutters: slate blue on honey stone
 const MORTAR := 0.24         # how deep the castle's joints read (the clock tower's keep the stone's own)
@@ -173,14 +169,14 @@ static func _flag(root: Node3D, foot: Vector3, tall: float, size: Vector2, strea
 ## red cones, a gatehouse with its doors, iron bands and a ramp, banners on the walls, and a tall keep at the back
 ## with lit windows and a turret flying the castle's banner. Gold lines run along its walls' top and round its towers.
 static func _castle(root: Node3D, c: Vector3) -> void:
-	var stone := ModelKit.surface(stone_col, "stone", mortar, fine)
-	var dark := ModelKit.surface(dark_col, "stone", mortar, fine)
-	var roof := ModelKit.surface(roof_col, "shingles", 0.1)
+	var stone := ModelKit.surface_own(CASTLE_STONE, "stone", CASTLE_AO, CASTLE_SIZE)
+	var dark := ModelKit.surface_own(CASTLE_DARK, "stone", CASTLE_AO, CASTLE_SIZE)
+	var roof := ModelKit.surface(ROOF_RED, "shingles", 0.1)
 	var hollow := ModelKit.paint(HOLLOW)
 	var wall := 1.38
 	var wh := WALL_GRAND if stage >= 6 else 1.0   # (at its grandest the walls are raised, as a castle's were)
 	ModelKit.box(root, c + Vector3(-1.86, 0, -1.86), c + Vector3(1.86, 0.1, 1.86),
-		ModelKit.paint(ISLAND_GRASS) if grass_island else dark)
+		ModelKit.paint(ISLAND_GRASS))
 	if stage <= 3:   # the builders' camp: a tent and the next stage's materials stacked by it
 		_camp(root, c + Vector3(1.25, 0.1, 1.55))
 	if stage == 0:
@@ -332,7 +328,7 @@ static func _gatehouse(root: Node3D, c: Vector3, wall: float, stone: Material, d
 			ModelKit.cylinder(root, at + Vector3(0, 1.76, 0), 0.31, 0.08, stone, -1.0, 14)
 			_ring(root, at, 1.84, 0.28, 7, Vector3(0.12, 0.1, 0.07), stone)
 			ModelKit.cylinder(root, at + Vector3(0, 1.83, 0), 0.32, 0.05, ModelKit.gold(GOLD), 0.3, 14)
-			ModelKit.cylinder(root, at + Vector3(0, 1.86, 0), 0.31, 0.72, ModelKit.surface(roof_col, "shingles", 0.1),
+			ModelKit.cylinder(root, at + Vector3(0, 1.86, 0), 0.31, 0.72, ModelKit.surface(ROOF_RED, "shingles", 0.1),
 				0.0, 14)
 			_flag(root, at + Vector3(0, 2.54, 0), 0.3, Vector2(0.22, 0.11), true)
 			_window(root, at, 0, 0.0, 0.06, Vector2(1.2, 1.4), 0.26, false)
@@ -370,7 +366,7 @@ static func _gatehouse(root: Node3D, c: Vector3, wall: float, stone: Material, d
 ## The water round the castle's island, a stone kerb outside it, the drawbridge let down across it from the gate
 ## on its chains, and a duck paddling in it.
 static func _moat(root: Node3D, c: Vector3) -> void:
-	var dark := ModelKit.surface(dark_col, "stone", mortar, fine)
+	var dark := ModelKit.surface_own(CASTLE_DARK, "stone", CASTLE_AO, CASTLE_SIZE)
 	var iron := ModelKit.paint(IRON)
 	for side in 4:
 		var along := MOAT if side % 2 == 0 else ISLAND   # (two sides run the whole way, two fit between them)
@@ -490,7 +486,7 @@ static func _camp(root: Node3D, at: Vector3) -> void:
 	tent.rotation.y = PI / 4.0
 	ModelKit.cylinder(root, at, 0.012, 0.44, ModelKit.paint(WOOD), -1.0, 4)
 	var pile := at + Vector3(-0.55, 0, 0.05)
-	var stone := ModelKit.surface(stone_col, "stone", mortar, fine)
+	var stone := ModelKit.surface_own(CASTLE_STONE, "stone", CASTLE_AO, CASTLE_SIZE)
 	for k in 3:
 		ModelKit.box(root, pile + Vector3(k * 0.1 - 0.15, 0, -0.06), pile + Vector3(k * 0.1 - 0.06, 0.08, 0.06), stone)
 	ModelKit.box(root, pile + Vector3(-0.16, 0.08, -0.05), pile + Vector3(0.14, 0.12, -0.01), ModelKit.paint(WOOD))
@@ -553,7 +549,7 @@ static func _keep(root: Node3D, c: Vector3, stone: Material, dark: Material) -> 
 				upper + 0.02 if k < 2 else -upper - 0.02)
 			ModelKit.cylinder(root, corner + Vector3(0, -0.12, 0), 0.04, 0.12, dark, 0.11, 8)
 			ModelKit.cylinder(root, corner, 0.11, 0.42, stone, -1.0, 10)
-			ModelKit.cylinder(root, corner + Vector3(0, 0.42, 0), 0.14, 0.36, ModelKit.surface(roof_col, "shingles", 0.1),
+			ModelKit.cylinder(root, corner + Vector3(0, 0.42, 0), 0.14, 0.36, ModelKit.surface(ROOF_RED, "shingles", 0.1),
 				0.0, 10)
 			ModelKit.ball(root, corner + Vector3(0, 0.8, 0), 0.025, ModelKit.gold(GOLD))
 		base += 0.86
