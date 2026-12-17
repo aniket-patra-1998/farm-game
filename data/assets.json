@@ -17,6 +17,11 @@
       "triangles": 15000.0,
       "draws": 10.0
     },
+    "pond_home": {
+      "_doc": "The Duck Pond: a building's budget and two draws more, for its pond's lily pads and their painted flowers (the flowers asked for by the owner, 17 Dec).",
+      "triangles": 15000.0,
+      "draws": 12.0
+    },
     "farmer": {
       "triangles": 21000.0,
       "draws": 2.0
@@ -609,7 +614,7 @@
     "duck_pond": {
       "model": "res://art/models/buildings/duck_pond_{level}.glb",
       "site": "res://art/models/buildings/duck_pond_site_{stage}.glb",
-      "budget": "building"
+      "budget": "pond_home"
     },
     "sheep_pen": {
       "model": "res://art/models/buildings/sheep_pen_{level}.glb",

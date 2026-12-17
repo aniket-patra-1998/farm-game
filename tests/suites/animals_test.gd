@@ -966,56 +966,159 @@ func test_834_animals_sleep_inside_behind_shut_doors_at_night() -> void:
 	AnimalBehaviour.night = was
 
 
-func test_847_a_mother_now_and_then_leads_her_young_in_a_line() -> void:
-	# Owner, 17 Dec: rare moments at a home, by chance, not all the time; for now only the Duck Pond (ducklings
-	# round the pond behind their mother) and the Chicken Coop (a hen with her chicks).
-	_eq(HomeEvents.rows().keys().size(), 2, "only two homes have them for now")
-	for id: String in ["duck_pond", "chicken_coop"]:
+func test_847_a_hen_now_and_then_leads_her_chicks_in_a_line() -> void:
+	# Owner, 17 Dec: rare moments at a home, by chance, not all the time; at the Chicken Coop a hen walks out with
+	# her chicks (accepted as it is), or flaps where she stands.
+	HomeEvents._playing = 0
+	for id: String in HomeEvents.rows():
 		var row: Dictionary = HomeEvents.rows()[id]
-		_check(float(row["chance"]) < 1.0 and float(row["every"][0]) >= 30.0, "%s's comes by chance, now and then" % id)
+		_check(float(row["chance"]) < 1.0 and float(row["every"][0]) >= 30.0, "%s's come by chance, now and then" % id)
+		_check(not (row.get("moments", {}) as Dictionary).is_empty(), "%s names its moments" % id)
 	var was_night := AnimalBehaviour.night
 	var was_rain := AnimalBehaviour.rain
 	AnimalBehaviour.night = false
 	AnimalBehaviour.rain = 0.0
-	for id: String in ["duck_pond", "chicken_coop"]:
-		var fill := BuildingFill.new()
-		fill.uid = 77
-		fill._id = id
-		add_child(fill)
-		if id == "duck_pond":
-			fill._water = {"at": Vector3(0.6, 0, 0.6), "reach": Vector2(0.35, 0.3)}
-		var mom_id := "duck" if id == "duck_pond" else "chicken"
-		var mind := AnimalBehaviour.new(AnimalRig.of(Game.item_data(mom_id)), 5, Vector2(14, 7))
-		var mom := Animal3D.create(Game.item_data(mom_id), mind, Vector3(0.3, 0, 0.3), 0.8)
-		mom.set_meta(BuildingFill.SPOT, Vector2(0.3, 0.3))
-		fill.add_child(mom)
-		fill.residents.append(mom)
-		var events := fill.events()
-		_check(events != null and events.start(), "%s: a mother leads a moment" % id)
-		var young := events.young()
-		var row: Dictionary = HomeEvents.rows()[id]
-		_check(young.size() >= int(row["count"][0]) and young.size() <= int(row["count"][1]), "%s: her young come out" % id)
-		_check(fill.residents.size() == young.size() + 1, "%s: they are in the yard with her" % id)
-		_eq(young[0].behaviour.leader, mind, "%s: the first follows her" % id)
-		for k in range(1, young.size()):
-			_eq(young[k].behaviour.leader, young[k - 1].behaviour, "%s: each the one ahead" % id)
-		_check(not mind.tour.is_empty(), "%s: she has a round to walk" % id)
-		for f in 600:   # (ten seconds of the yard)
-			mind.update(1.0 / 60.0)
-			for c in young:
-				c.behaviour.update(1.0 / 60.0)
-		var spread := 0.0
+	var fill := _yard_of("chicken_coop")
+	var mind := AnimalBehaviour.new(AnimalRig.of(Game.item_data("chicken")), 5, Vector2(14, 7))
+	var mom := Animal3D.create(Game.item_data("chicken"), mind, Vector3(0.3, 0, 0.3), 0.8)
+	mom.set_meta(BuildingFill.SPOT, Vector2(0.3, 0.3))
+	fill.add_child(mom)
+	fill.residents.append(mom)
+	var events := fill.events()
+	_check(events != null and events.start("chicks"), "a hen leads her chicks")
+	var young := events.young()
+	var row: Dictionary = HomeEvents.rows()["chicken_coop"]
+	_check(young.size() >= int(row["count"][0]) and young.size() <= int(row["count"][1]), "her chicks come out")
+	_check(fill.residents.size() == young.size() + 1, "they are in the yard with her")
+	_eq(young[0].behaviour.leader, mind, "the first follows her")
+	for k in range(1, young.size()):
+		_eq(young[k].behaviour.leader, young[k - 1].behaviour, "each the one ahead")
+	_check(not mind.tour.is_empty(), "she has a round to walk")
+	for f in 600:   # (ten seconds of the yard)
+		mind.update(1.0 / 60.0)
 		for c in young:
-			var lead := c.behaviour.leader
-			var lead_at: Vector2 = c.behaviour.leader_from + lead.offset
-			spread = maxf(spread, (lead_at - c.behaviour.offset).length() / maxf(c.behaviour.gap, 0.001))
-		_check(spread < 3.0, "%s: the line keeps together as she walks (%.1f gaps at most)" % [id, spread])
-		events.finish()
-		_check(events.young().is_empty() and fill.residents.size() == 1 and mind.tour.is_empty(),
-			"%s: at its end the young go and she carries on" % id)
-		AnimalBehaviour.night = true
-		_check(not events.start(), "%s: never at night" % id)
-		AnimalBehaviour.night = false
-		fill.free()
+			c.behaviour.update(1.0 / 60.0)
+	var spread := 0.0
+	for c in young:
+		var lead := c.behaviour.leader
+		var lead_at: Vector2 = c.behaviour.leader_from + lead.offset
+		spread = maxf(spread, (lead_at - c.behaviour.offset).length() / maxf(c.behaviour.gap, 0.001))
+	_check(spread < 3.0, "the line keeps together as she walks (%.1f gaps at most)" % spread)
+	events.finish(false)
+	_check(events.young().is_empty() and fill.residents.size() == 1 and mind.tour.is_empty(),
+		"at its end the chicks go and she carries on")
+	mind._enter(AnimalBehaviour.State.IDLE)   # (standing still: only then)
+	_check(events.start("flap") and mind.state == AnimalBehaviour.State.FLAP, "or she flaps, where she stands")
+	events.finish(false)
+	_check(float(AnimalRig.of(Game.item_data("chicken")).behaviour().get("flap", 0.0)) == 0.0,
+		"a hen's everyday flap is gone: her flap is the moment, and rare")
+	AnimalBehaviour.night = true
+	_check(not events.start(), "never at night")
+	AnimalBehaviour.night = false
+	fill.free()
 	AnimalBehaviour.night = was_night
 	AnimalBehaviour.rain = was_rain
+
+
+func test_848_staged_moments_walk_one_line_through_their_gateways() -> void:
+	# claude/home-moments-staged-design-2026-12-17: a staged moment brings its own animals; they appear at the start
+	# of one straight line through the home's gateways, and go at its end. The parade over the bridge's deck, the
+	# lesson in and out of the kerb's two gates, the pig in and out of the mud trough's open ends.
+	HomeEvents._playing = 0
+	var was_night := AnimalBehaviour.night
+	var was_rain := AnimalBehaviour.rain
+	AnimalBehaviour.night = false
+	AnimalBehaviour.rain = 0.0
+	var inside := Rect2(Vector2.ONE * BuildingSpec.YARD_INSET, Vector2(3, 3) - Vector2.ONE * BuildingSpec.YARD_INSET * 2.0)
+	var pond := _yard_of("duck_pond")
+	var f := BuildingSpec.pond_of(pond._spec)
+	var mid := BuildingSpec.yard_spot(f, 3, 3)
+	pond.set_water(Vector3(mid.x, 0.03, mid.y), Vector2(0.87, 1.13), null)
+	_resident(pond, "duck", Vector2(1.44, 0.85))
+	var paths := pond.paths()
+	_eq(paths.gates.size(), 2, "the Duck Pond's kerb has its two gates")
+	_check(PondPaths.gate_angles(f, Vector2i(3, 3)).size() == 2, "and its model leaves them open")
+	var events := pond.events()
+	_check(events.start("parade"), "the parade starts")
+	var line: Dictionary = events._line
+	for p: Vector2 in [line["s"], line["e"]]:
+		_check(inside.has_point(p) and paths.on_bridge(p), "it starts and ends on the bridge's steps, in the yard")
+	_check(absf((line["s"] as Vector2).y - paths.ends[0].y) < 0.01, "along the deck's middle line")
+	_check(_walk(pond, events, 40.0), "it walks over and is gone")
+	_check(events.start("lesson"), "the lesson starts")
+	line = events._line
+	var run: Vector2 = (line["e"] as Vector2) - (line["s"] as Vector2)
+	for g in paths.gates:
+		var t := (g - (line["s"] as Vector2)).dot(run.normalized())
+		var off := ((line["s"] as Vector2) + run.normalized() * t).distance_to(g)
+		_check(off < 0.02 and t > 0.0 and t < run.length(), "its line goes through each gate")
+	for stop: Array in line["way"].slice(1, -1):
+		var p: Vector2 = stop[0]
+		_check(paths.in_water(p) and not paths.on_bridge(p, 0.1) and p.y > paths.c.y,
+			"she swims about the open water in front of the bridge")
+	_check(_walk(pond, events, 60.0), "the family swims in, about and out, and is gone")
+	_eq(pond.residents.size(), 1 + _leaving(pond), "the pond keeps its own duck")
+	pond.free()
+	var pen := _yard_of("pig_pen")
+	_resident(pen, "pig", Vector2(0.8, 0.8))
+	events = pen.events()
+	_check(events.start("mud"), "a pig comes to the mud trough")
+	line = events._line
+	var w := pen.feature("wallow")
+	var trough := BuildingSpec.trough_size(w)
+	var at := BuildingSpec.yard_spot(w, 3, 3)
+	_check((line["s"] as Vector2).x < at.x - trough.x / 2.0 and (line["e"] as Vector2).x > at.x + trough.x / 2.0
+		and absf((line["s"] as Vector2).y - at.y) < 0.001, "in at one open end, out of the other, along its middle")
+	_check(inside.has_point(line["s"]) and inside.has_point(line["e"]), "both in the yard")
+	_check((line["way"] as Array).any(func(s: Array) -> bool: return s[2] == "sit"), "it sits in the middle")
+	_check(_walk(pen, events, 40.0), "and goes")
+	# (never more than a couple of homes at once, the farm over)
+	HomeEvents._playing = HomeEvents.MOST_AT_ONCE
+	_check(not events.start("mud"), "the farm's cap holds")
+	HomeEvents._playing = 0
+	AnimalBehaviour.night = true
+	_check(not events.start("mud"), "never at night")
+	pen.free()
+	AnimalBehaviour.night = was_night
+	AnimalBehaviour.rain = was_rain
+
+
+## A yard of building `id` on its own (3 by 3), for the moments' tests.
+func _yard_of(id: String) -> BuildingFill:
+	var fill := BuildingFill.new()
+	fill.uid = 77
+	fill._id = id
+	fill._spec = BuildingSpec.spec(id)
+	fill._fp = Vector2i(3, 3)
+	add_child(fill)
+	return fill
+
+
+## One of the yard's own animals of `id`, standing at `spot`.
+func _resident(fill: BuildingFill, id: String, spot: Vector2) -> Animal3D:
+	var mind := AnimalBehaviour.new(AnimalRig.of(Game.item_data(id)), 5, Vector2(14, 7))
+	var a := Animal3D.create(Game.item_data(id), mind, Vector3(spot.x, 0, spot.y), 0.8)
+	a.set_meta(BuildingFill.SPOT, spot)
+	fill.add_child(a)
+	fill.residents.append(a)
+	return a
+
+
+## Runs the yard's staged moment up to `most` seconds; whether it ended by itself (each of its animals gone at its
+## line's end).
+func _walk(fill: BuildingFill, events: HomeEvents, most: float) -> bool:
+	for k in int(most * 30.0):
+		for a in fill.residents.duplicate():
+			if is_instance_valid(a) and a.has_meta(&"staged"):
+				a.behaviour.update(1.0 / 30.0)
+				a.update(1.0 / 30.0)
+		events.step(1.0 / 30.0, true)
+		if not events.running():
+			return true
+	events.finish(false)
+	return false
+
+
+## The yard's staged animals still on their way out (their going plays out over the next moment).
+func _leaving(fill: BuildingFill) -> int:
+	return fill.residents.filter(func(a: Animal3D) -> bool: return a.has_meta(&"staged")).size()

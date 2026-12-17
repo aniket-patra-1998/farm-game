@@ -6,7 +6,6 @@ extends Node3D
 ## (DecorMotion.orbit, shaders/firefly3d.gdshader); only the fish's leap runs here, and only while it is in
 ## the air. A frozen pond has no fish leaping and no dragonflies.
 
-const PAD := Color("#4f9a3a")
 const FROG := Color("#5fae3c")
 const FISH := Color("#f08a3c")
 const WING := Color("#d8eef5")
@@ -50,8 +49,9 @@ func _build() -> void:
 	# A frog on its own lily pad, near the bank.
 	var seat := Node3D.new()
 	_frog = seat
-	var pad := ModelKit.cylinder(seat, Vector3.ZERO, 0.07, 0.006, ModelKit.paint(PAD), -1.0, 9)
-	pad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var pad_rng := RandomNumberGenerator.new()
+	pad_rng.seed = 7
+	PondModel.lily_pad(seat, Vector3.ZERO, 0.07, pad_rng)   # (the farm's one lily pad)
 	ModelKit.ball(seat, Vector3(0, 0.03, 0), 0.032, ModelKit.paint(FROG), Vector3(1.0, 0.75, 1.25))
 	for side: float in [-1.0, 1.0]:
 		ModelKit.ball(seat, Vector3(side * 0.016, 0.052, -0.022), 0.011, ModelKit.paint(FROG.lightened(0.2)))

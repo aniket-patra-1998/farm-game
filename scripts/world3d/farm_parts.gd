@@ -4,6 +4,13 @@ class_name FarmParts
 ## fence is the same fence wherever it stands. A building that builds from these says so in its description
 ## (`kit` in data/building_models.json); the sizes are the laid fence's own (LinkModels).
 
+const TROUGH_WALL := 0.035   # a trough's planks, thick enough to read at the playing zoom..
+const TROUGH_FOOT := 0.18    # ..standing on feet this share of its height..
+const TROUGH_LIP := 0.012    # ..its end boards this much proud of its sides and rim..
+const TROUGH_FILL := 0.82    # ..filled this far up..
+const TROUGH_OPEN_FILL := 0.025   # ..an open-ended one's fill a low slab this high (walked through)..
+const TROUGH_MUD := Color("#6e4b2c")   # ..its mud: wet, darker than the yard's dirt, no shine..
+const TROUGH_LUMPS := 2      # ..a mud one with this many lumps in it
 const POST_TALL := LinkModels.HEIGHT        # a fence post, as the fence you lay
 const POST_HALF := LinkModels.POST
 const GATE_POST_TALL := LinkModels.GATE_POST
@@ -124,6 +131,51 @@ static func stand(root: Node3D, parts: Array) -> void:
 ## every decoration is (DecorPaint.held), so the same fence is one colour everywhere.
 static func paint_of(col: Color) -> Color:
 	return DecorPaint.held(col)
+
+
+## A trough (owner, 17 Dec: the troughs were "very small and lean"; a mud one for the pigs): a chunky plank box on
+## two low feet, its end boards standing a little proud, filled near its brim with `fill` (water, or mud with a few
+## lumps in it when `mud`). `c` the middle of its foot, `size` its length, height and width (tiles); it runs along z
+## unless `along_x`. `open_ends`: no end boards and no feet, its two sides standing on the ground with its fill a low
+## slab between them, so an animal walks straight in at one end and out at the other (the mud trough's gateways:
+## claude/home-moments-staged-design-2026-12-17).
+static func trough(root: Node3D, c: Vector3, size: Vector3, wood: Material, fill: Material, along_x := false,
+		mud := false, open_ends := false) -> void:
+	var half := Vector3(size.z, 0.0, size.x) / 2.0 if not along_x else Vector3(size.x, 0.0, size.z) / 2.0
+	var foot := TROUGH_FOOT * size.y if not open_ends else 0.0
+	var lo := c + Vector3(-half.x, foot, -half.z)
+	var hi := c + Vector3(half.x, size.y, half.z)
+	var run := Vector3(0, 0, 1) if not along_x else Vector3(1, 0, 0)
+	var side := Vector3(1, 0, 0) if not along_x else Vector3(0, 0, 1)
+	var len := maxf(half.x, half.z)
+	var wide := minf(half.x, half.z)
+	var top := lerpf(lo.y + TROUGH_WALL, hi.y, TROUGH_FILL)
+	if open_ends:
+		for k: float in [-1.0, 1.0]:   # (its two long sides)
+			var a := c - run * len + side * k * (wide - TROUGH_WALL)
+			var b := c + run * len + side * k * wide + Vector3(0, size.y, 0)
+			ModelKit.box(root, a.min(b), a.max(b), wood)
+		top = TROUGH_OPEN_FILL
+		var f0 := c - run * len - side * (wide - TROUGH_WALL)
+		var f1 := c + run * len + side * (wide - TROUGH_WALL) + Vector3(0, top, 0)
+		ModelKit.box(root, f0.min(f1), f0.max(f1), fill, false)
+	else:
+		ModelKit.tub(root, lo, hi, TROUGH_WALL, wood, fill, TROUGH_FILL)
+	for k: float in ([] if open_ends else [-1.0, 1.0]):
+		# (a foot block under each end, and the end board standing proud of the sides)
+		var at := c + run * k * (len - TROUGH_WALL * 2.0)
+		ModelKit.box(root, at - side * (wide + TROUGH_WALL * 0.5) - run * TROUGH_WALL, at + side * (wide +
+			TROUGH_WALL * 0.5) + run * TROUGH_WALL + Vector3(0, foot, 0), wood)
+		var end := c + run * k * (len - TROUGH_WALL / 2.0)
+		ModelKit.box(root, end - side * (wide + TROUGH_LIP) - run * TROUGH_WALL / 2.0 + Vector3(0, foot, 0),
+			end + side * (wide + TROUGH_LIP) + run * TROUGH_WALL / 2.0 + Vector3(0, size.y + TROUGH_LIP, 0), wood)
+	if mud:
+		var lump := TROUGH_MUD.lightened(0.14)
+		for k in TROUGH_LUMPS:   # (a few flat, lighter patches in it, drying: it reads as mud and not a board)
+			var t := (k + 0.5) / float(TROUGH_LUMPS) - 0.5
+			var blot := ModelKit.cylinder(root, c + run * t * len * 1.1 + side * wide * (0.25 if k % 2 == 0 else -0.2)
+				+ Vector3(0, top, 0), wide * 0.45, 0.003, ModelKit.paint(lump), -1.0, 10)
+			blot.scale = Vector3(1.4, 1.0, 1.0) if along_x else Vector3(1.0, 1.0, 1.4)
 
 
 ## A fence post standing on `at`: `half` its half width, `h` tall, under a cap that sheds the rain.

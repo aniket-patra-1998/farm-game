@@ -125,6 +125,7 @@ var _own_ready := false        # the model has its own ready part (`when_fill_*`
 var _company_look := -1        # the look the yard's company was last shown for (a store that keeps company)
 var _props: Node3D             # ..and what of it stands still: its trees, its vehicle
 var _water := {}               # the pond its animals swim on, here: {"at": its middle, "reach": its half sizes}
+var _paths: PondPaths          # that pond's places: its open water, its bridge (null without a pond)
 var _lodge := {}               # its duck lodge (BuildingSpec.lodge_of), {} for a home without one
 var _rings: WaterRings         # where its swimmers' rings go (Objects3D's)
 var _wake_in := 0.0
@@ -159,6 +160,9 @@ static func kept_clear(s: Dictionary, fp: Vector2i) -> Array[Rect2]:
 	var stilts := (s.get("features", []) as Array).any(func(f: Dictionary) -> bool: return f.get("type") == "stilts")
 	if not out.is_empty() and float(body.get("w", 0.7)) > 0.0 and not stilts:
 		out[0] = out[0].grow(BuildingSpec.FOOT_OUT)
+	var bridge := PondPaths.bridge_room(BuildingSpec.pond_of(s), fp)   # (no duck stands at home on the bridge)
+	if bridge.has_area():
+		out.append(bridge)
 	return out
 
 
@@ -462,7 +466,7 @@ func _stand_residents(picks: Array, spots: Array, size: float) -> void:
 	var grown := picks.filter(func(id: String) -> bool: return not AnimalRig.of(Game.item_data(id)).young)
 	picks = grown + picks.filter(func(id: String) -> bool: return AnimalRig.of(Game.item_data(id)).young)
 	if _events != null:
-		_events.finish()   # (a moment's young go with the animals they followed)
+		_events.finish(false)   # (a moment's young go with the animals they followed)
 	_spots = spots.duplicate()
 	for a in residents:
 		a.queue_free()
@@ -485,6 +489,7 @@ func _stand_residents(picks: Array, spots: Array, size: float) -> void:
 		a.housed = true
 		residents.append(a)
 	_place_roosts()
+	_keep_ways()
 	for a in residents:   # (a farm opened at night: its animals are in already, asleep behind their door)
 		a.behaviour.indoors = AnimalBehaviour.night and a.behaviour.shelter_at.is_finite() \
 			and not a.behaviour.roost_at.is_finite()
@@ -1135,6 +1140,8 @@ func _process(delta: float) -> void:
 	var seen := cam == null or _yard_in_view(cam)
 	if seen and cam != null:
 		_set_lod(cam)
+	if _events != null:   # (its moments: only while it is seen near enough to tell; else one ends at once)
+		_events.step(delta, seen and _lod < 2)
 	_idle += delta
 	if not seen:
 		if (Engine.get_process_frames() + get_instance_id()) % OFFSCREEN_STRIDE != 0:
@@ -1164,8 +1171,6 @@ func _process(delta: float) -> void:
 		_lod = -1
 	if not _water.is_empty():
 		_swim(delta)
-	if _events != null:
-		_events.step(delta, true)
 
 
 ## Where its animals stand at home: the yard's open ground (Vector2 places, x and z).
@@ -1190,7 +1195,56 @@ func events() -> HomeEvents:
 func set_water(at: Vector3, reach: Vector2, rings: WaterRings) -> void:
 	_water = {"at": at, "reach": reach}
 	_rings = rings
+	_paths = PondPaths.of(at, reach, BuildingSpec.pond_of(_spec), _fp)
 	_place_roosts()
+	_keep_ways()
+
+
+## A ring on its pond's water at `p` (x and z), as a swimmer's splash: a show animal coming or going (HomeEvents).
+func splash(p: Vector2) -> void:
+	if _rings == null or _water.is_empty():
+		return
+	var at: Vector3 = _water["at"]
+	_rings.ring(to_global(Vector3(p.x, at.y, p.y)) + Vector3(0, 0.004, 0), WAKE.x, WAKE.y * 1.6, WAKE.z)
+
+
+## The first feature of `type` of its building's record (empty without one).
+func feature(type: String) -> Dictionary:
+	for f: Dictionary in _spec.get("features", []):
+		if f.get("type") == type:
+			return f
+	return {}
+
+
+## Its footprint, in tiles.
+func footprint() -> Vector2i:
+	return _fp
+
+
+## Its pond's places (PondPaths), or null.
+func paths() -> PondPaths:
+	return _paths
+
+
+## The ways its animals may wander (AnimalBehaviour.walk_ok): never over or through its pond's bridge (owner,
+## 17 Dec: "ducks are overlapping with the bridge").
+func _keep_ways() -> void:
+	if _paths == null or not _paths.bridge:
+		return
+	for a in residents:
+		keep_way(a)
+
+
+## `a` keeps off its pond's bridge when it wanders.
+func keep_way(a: Animal3D) -> void:
+	if _paths == null or not _paths.bridge or a.behaviour == null:
+		return
+	var spot: Vector2 = a.get_meta(SPOT, Vector2(a.position.x, a.position.z))
+	var paths := _paths
+	a.behaviour.walk_ok = func(from: Vector2, to: Vector2) -> bool:
+		var f := IsoProjection.ground_of(from)
+		var t := IsoProjection.ground_of(to)
+		return paths.clear(spot + Vector2(f.x, f.z), spot + Vector2(t.x, t.z))
 
 
 ## A pond's animals that are seen on it sleep on its bank at night (owner, 3 Dec: not asleep on the water; pick B):
@@ -1270,9 +1324,19 @@ func _swim(delta: float) -> void:
 	var open := not PondLife.frozen()
 	for a in residents:
 		var out := Vector2((a.position.x - at.x) / reach.x, (a.position.z - at.z) / reach.y)
-		a.afloat = open and out.length() <= SWIM_WITHIN
-		if not _lodge.is_empty():
-			a.perch = perch_at(_lodge, Vector2(a.position.x, a.position.z))
+		var p := Vector2(a.position.x, a.position.z)
+		var was := a.afloat
+		var deck := _paths != null and _paths.on_bridge(p)
+		a.afloat = open and out.length() <= SWIM_WITHIN and not deck
+		if deck:
+			a.perch = _paths.deck_height(p)   # (up and over its bridge's arch: HomeEvents)
+		elif not _lodge.is_empty():
+			a.perch = perch_at(_lodge, p)
+		else:
+			a.perch = 0.0
+		if was != a.afloat and open and a.visible:   # (into the water or out of it: a ring, owner 17 Dec)
+			if _rings != null:
+				_rings.ring(to_global(Vector3(p.x, at.y, p.y)) + Vector3(0, 0.004, 0), WAKE.x, WAKE.y * 1.6, WAKE.z)
 	_wake_in -= delta
 	if _wake_in > 0.0 or _rings == null:
 		return

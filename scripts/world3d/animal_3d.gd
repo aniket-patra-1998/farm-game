@@ -18,6 +18,15 @@ const FEET_SHARE := 0.06                        # of a file-made animal's height
 const REST_RIGHT := PI / 12.0
 const REST_LEFT := PI * 17.0 / 12.0
 const SETTLE_RATE := 1.2                        # how fast it eases round to stand side-on (radians/s)
+const SIT_DROP := 0.45                          # sat, its body drops this share of its leg..
+const SIT_TILT := 0.44                          # ..and tips back this much (radians, about 25 degrees)
+const FLAP_TIPTOE := 0.25                       # a bird flapping rises this share of its leg..
+const FLAP_REAR := 0.3                          # ..its chest up this much (radians)
+const SWIM_RATE := 2.6                          # a swimmer's bob, radians a second..
+const SWIM_BOB := 0.05                          # ..this share of its body's height (twice it under way)..
+const YOUNG_PADDLE := 2.3                       # ..a young one's this many times quicker..
+const SWIM_WIGGLE := 0.14                       # ..its tail end wiggling this much (radians; a grown one a quarter)
+const YOUNG_FLOAT := 0.3                        # ..a young one this share of that
 const FLOAT_SINK := 0.22                        # how much of its height is under the water when it swims
 const FLOAT_EASE := 3.0                         # how fast it settles into the water or steps out (per second)
 const DABBLE_EASE := 1.4                        # how fast a swimmer tips under to feed and comes up (per second):
@@ -423,13 +432,17 @@ func _pose_file(p: AnimalPose) -> void:
 	var k0 := int(at) % frames
 	var k1 := (k0 + 1) % frames
 	var f := at - floorf(at)
+	# On water it glides (owner, 17 Dec: not the walk's waddle on the water): its legs paddle unseen under the
+	# surface, its body keeps level, and it only bobs, a young one quicker with a little wiggle of its tail end.
+	var swim := float_share
+	var still := 1.0 - swim
 	for k in _walk_frames:
 		var w := 0.0
 		if k == k0:
 			w += (1.0 - f) * p.stride
 		if k == k1:
 			w += f * p.stride
-		_shape(walk_move(k), w)
+		_shape(walk_move(k), w * still)
 	_shape("head", smoothstep(0.0, 1.0, p.head))
 	var look := clampf(p.look + motion.head_yaw * 0.8, -1.0, 1.0)
 	_shape("look_left", maxf(look, 0.0))
@@ -457,9 +470,16 @@ func _pose_file(p: AnimalPose) -> void:
 		lift = p.hop * _leg * 0.8
 	if bug:
 		lift += sin(p.time * BEE_HOVER_RATE) * _r.y * BEE_HOVER
+	var paddle := SWIM_RATE * (YOUNG_PADDLE if rig.young else 1.0)
+	var going := clampf(p.stride, 0.0, 1.0)
+	lift += swim * sin(p.time * paddle) * _r.y * SWIM_BOB * (1.0 + going)
+	var wiggle := swim * going * sin(p.time * paddle * 2.0) * (SWIM_WIGGLE if rig.young else SWIM_WIGGLE * 0.25)
+	var stretch := clampf(p.wing, 0.0, 1.0) * (1.0 - swim) if rig.type == "bird" else 0.0
+	lift += stretch * _leg * FLAP_TIPTOE
+	lift -= p.sit * _leg * SIT_DROP   # (sat: rear down, front up, as one tilt of the body)
 	_body.position = Vector3(0, lift, 0)
-	_body.rotation = Vector3(motion.roll + (0.0 if _file_shapes.has(CoatTouch.SHAKE_A) else shake_roll(p.shake)), 0,
-		motion.pitch)
+	_body.rotation = Vector3(motion.roll * still + (0.0 if _file_shapes.has(CoatTouch.SHAKE_A) else
+		shake_roll(p.shake)), wiggle, motion.pitch + stretch * FLAP_REAR + p.sit * SIT_TILT)
 	_body.scale = Vector3(1.0 + motion.squash * 0.6, 1.0 - motion.squash, 1.0 + motion.squash * 0.6)
 	if _file_bones != null:
 		_file_bones.pose(_file_mesh)
@@ -675,7 +695,8 @@ func update(delta: float) -> void:
 	# On water it sits low, its legs under the surface; its peck is a dabble, tipping forward with its head under.
 	float_share = move_toward(float_share, 1.0 if afloat else 0.0, FLOAT_EASE * delta)
 	if behaviour != null:
-		var sunk := reach().y * FLOAT_SINK * float_share
+		# (a young one rides high on the water, like a cork: its head is most of its height; owner, 17 Dec)
+		var sunk := reach().y * FLOAT_SINK * (YOUNG_FLOAT if rig.young else 1.0) * float_share
 		position = home + IsoProjection.ground_of(behaviour.offset) + Vector3(0, drop + perch - sunk, 0)
 	# (only while it feeds: a swimmer asleep keeps its head low without going under)
 	var feeding := behaviour != null and behaviour.state == AnimalBehaviour.State.GRAZE
@@ -692,7 +713,7 @@ func update(delta: float) -> void:
 		var want := atan2(-way.z, way.x)
 		heading = rotate_toward(heading, want, TURN_RATE * delta)
 		off = absf(angle_difference(heading, want))
-	elif behaviour == null or not behaviour.drinking:
+	elif behaviour == null or not (behaviour.drinking or behaviour.keep_facing):
 		# Standing (grazing, idling): it settles side-on to the view, as FarmVille always showed its animals,
 		# never tail-on or head-on (which, from above, reads as a pole).
 		var rest := REST_RIGHT if absf(angle_difference(heading, REST_RIGHT)) < absf(angle_difference(heading, REST_LEFT)) \

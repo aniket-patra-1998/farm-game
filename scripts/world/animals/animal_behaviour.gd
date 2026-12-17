@@ -32,6 +32,10 @@ const AIR := 0.8                 # of a bounding stride it is off the ground; th
 const AIR_PACE := 1.2            # it covers ground faster in the air than its even pace..
 const LAND_PACE := 0.4           # ..and checks as it lands (its weight comes down before it springs again)
 const TOUR_PECK := 0.6           # a bird leading its young pecks at a stop of its round this share of the time
+const TOUR_WALK_ON := 1.0         # seconds more a walk of its round goes on when its time is up short of the spot
+const FLAP_BEAT := 19.0           # a flap's wing beats, radians a second (three or four to a flap)
+const SIT_DOWN := 0.4             # seconds it takes to sit down..
+const SIT_UP := 0.3               # ..and to get up
 const BEHIND_SLACK := 0.6         # one in a line sets off again once it is this much of its gap out of place..
 const LINE_WALK := 0.6            # ..walking at least this long (seconds) before it looks again
 const CATCH_UP := 1.8             # how much faster than its pace one in a line goes when it has fallen behind
@@ -62,7 +66,7 @@ const DURATIONS := {
 	State.WALK: Vector2(2.0, 6.0),     # the most a walk may take
 	State.GRAZE: Vector2(3.0, 7.0),
 	State.LOOK: Vector2(1.2, 2.6),
-	State.FLAP: Vector2(0.6, 0.9),
+	State.FLAP: Vector2(1.0, 1.4),
 	State.DISPLAY: Vector2(2.5, 4.0),
 	State.FROLIC: Vector2(1.0, 2.2),
 	State.SLEEP: Vector2(9.0, 20.0),   # a doze: then it may stir, look about, and doze again
@@ -111,6 +115,11 @@ var leader: AnimalBehaviour      ## one it walks or swims close behind, in a lin
 var leader_from := Vector2.ZERO  ## the leader's home spot from this one's, in px
 var gap := 0.0                   ## how far behind its leader it keeps, in px
 var tour: Array[Vector2] = []    ## spots it goes to in turn, from its home spot, in px, pausing at each (HomeEvents)
+var tour_rests: Array[float] = []  ## seconds it stands at each spot of its round (none: a short pause; 0: on at once)
+var tour_acts: Array[String] = []  ## what it does at each rest of its tour: "graze", "look", "sit" (HomeEvents)
+var keep_facing := false         ## standing, it keeps the way it faces (a staged animal never turns: HomeEvents)
+var pace := 1.0                  ## its walks this many times its usual pace (a staged family, brisk: HomeEvents)
+var walk_ok: Callable            ## (from, to) in px -> whether a walk of its own may go there (PondPaths)
 var mother_from := Vector2.ZERO  ## her home spot from this one's, in px
 
 var _rng := RandomNumberGenerator.new()
@@ -136,6 +145,8 @@ var _jump := 0.0                 # seconds left of the start it gives when tappe
 var _show := 0.0                 # seconds left of its showing off
 var _shake := 0.0                # seconds left of its coat's shake
 var _eat_hop := false            # its eating (eat) ends in a little hop
+var _touring := false             # it is walking to a spot of its tour
+var _sitting := false             # sat down at a rest of its tour (tour_acts "sit")
 var _follow_soon := false        # its mother has set off: its next choice is to go after her
 
 
@@ -296,10 +307,12 @@ func _choose_next() -> void:
 		_enter(State.SLEEP)
 		return
 	# Leading a line of young (HomeEvents): to the next spot of its round, with a pause at each to peck or look.
+	if _touring and state == State.WALK and (_target - offset).length() > ARRIVED:
+		_left = TOUR_WALK_ON   # (still on its way to a spot of its tour, the last too: it walks on, not cut short)
+		return
+	_touring = false
 	if not tour.is_empty():
-		if state == State.WALK:
-			_enter(State.GRAZE if is_bird() and _rng.randf() < TOUR_PECK else State.LOOK, _rng.randf_range(0.6, 1.6))
-			return
+		_touring = true
 		_target = tour.pop_front()
 		if absf(_target.x - offset.x) > 1.0:
 			facing = signf(_target.x - offset.x)
@@ -366,6 +379,7 @@ func _choose_next() -> void:
 
 func _enter(s: State, seconds := -1.0) -> void:
 	state = s
+	_sitting = false
 	var d: Vector2 = DURATIONS[s]
 	_left = seconds if seconds >= 0.0 else _rng.randf_range(d.x, d.y)
 	# In the rain an animal standing about turns its tail to it (not one looking round at whoever tapped it).
@@ -393,6 +407,11 @@ func _start_walk(frolic := false) -> void:
 		var a := _rng.randf() * TAU
 		var r := sqrt(_rng.randf())
 		var to := Vector2(cos(a) * range_px.x, sin(a) * range_px.y) * r * huddle
+		if walk_ok.is_valid() and not walk_ok.call(offset, to):
+			if attempt == 5:   # (nowhere it may go from here: it stays and looks about)
+				_enter(State.LOOK)
+				return
+			continue
 		if _norm(to - offset) >= MIN_WALK or attempt == 5:
 			_target = to
 			break
@@ -424,6 +443,39 @@ func _watch_mother() -> void:
 		_follow_soon = true
 		_left = minf(_left, _rng.randf_range(AnimalRig.life("follow_delay_min", 0.4),
 			AnimalRig.life("follow_delay_max", 1.2)))
+
+
+## At a spot of its round: it stands its rest there (the next of `tour_rests`, else a short pause), doing the next
+## of `tour_acts` (grazing or rooting, looking about, sitting), else pecking or looking about.
+func _rest_on_round() -> void:
+	var rest: float = tour_rests.pop_front() if not tour_rests.is_empty() else _rng.randf_range(0.6, 1.6)
+	var act: String = tour_acts.pop_front() if not tour_acts.is_empty() else ""
+	if rest <= 0.0:
+		_left = 0.0
+		_enter(State.IDLE, 0.0)
+		return
+	match act:
+		"sit":
+			_enter(State.IDLE, rest)
+			_sitting = true
+		"graze":
+			_enter(State.GRAZE, rest)
+		"look":
+			_enter(State.LOOK, rest)
+		_:
+			_enter(State.GRAZE if is_bird() and _rng.randf() < TOUR_PECK else State.LOOK, rest)
+
+
+## Flaps now where it stands (a hen's moment at her coop: HomeEvents).
+func flap() -> void:
+	_enter(State.FLAP)
+
+
+## A little hop (coming into or leaving a moment: HomeEvents), a bird's wings lifting with it.
+func hop() -> void:
+	_jump = JUMP_TIME
+	if is_bird():
+		pose.wing = 1.0
 
 
 ## One in a line (HomeEvents): it keeps `gap` behind its leader, on the way the leader goes, walking (or
@@ -466,6 +518,8 @@ func _walk(delta: float) -> void:
 		elif _to_roost:   # (at its roost asleep, at night; by its way in, or in from the rain, it carries on)
 			_to_roost = false
 			_enter(State.SLEEP if night and _target == roost_at else State.IDLE)
+		elif not tour.is_empty() or not tour_rests.is_empty():
+			_rest_on_round()
 		else:
 			_enter(State.IDLE)
 		return
@@ -476,7 +530,7 @@ func _walk(delta: float) -> void:
 	var per_px := IsoProjection.ground_of(going).length()
 	var stride := stride_on_ground()
 	var speed := stride * rig.num("speed", 10.0) * rig.scale / maxf(rig.cycle_length(), 0.001)
-	speed *= (FROLIC_SPEED if state == State.FROLIC else 1.0) * _flight_pace()
+	speed *= (FROLIC_SPEED if state == State.FROLIC else 1.0) * _flight_pace() * pace
 	speed *= 1.0 - smoothstep(TURN_FREE, TURN_HOLD, _off_course)
 	if leader != null:   # (fallen behind in a line: it hurries, as young ones do, up to CATCH_UP times its pace)
 		speed *= clampf(to.length() / maxf(gap, 0.001), 1.0, CATCH_UP)
@@ -558,6 +612,8 @@ func _ease_body(delta: float) -> void:
 				_left = minf(_left, 0.5)   # (dawn: it wakes)
 	var asleep := state == State.SLEEP and lies
 	pose.sleep = move_toward(pose.sleep, 1.0 if asleep else 0.0, delta * (SLEEP_DOWN if asleep else SLEEP_UP))
+	var sat := _sitting and state == State.IDLE
+	pose.sit = move_toward(pose.sit, 1.0 if sat else 0.0, delta / (SIT_DOWN if sat else SIT_UP))
 	var rate := HEAD_DOWN_EASE if head_to > pose.head else HEAD_UP_EASE
 	if is_bird():
 		rate *= BIRD_HEAD  # a bird's head moves quicker than a cow's, though not in a blur
@@ -571,7 +627,10 @@ func _ease_body(delta: float) -> void:
 	pose.look = lerpf(pose.look, look_to, 1.0 - exp(-delta * look_ease))
 	_shake_coat(delta, walking)
 	pose.jaw = sin(pose.time * 11.0) * pose.head if state == State.GRAZE and not is_bird() else 0.0
-	pose.wing = move_toward(pose.wing, 1.0 if state == State.FLAP else 0.0, delta * 9.0)
+	# (a hen's flap is a stretch: up on her toes, wings beating a few times: owner, 17 Dec)
+	var beat := 0.55 + 0.45 * sin(pose.time * FLAP_BEAT) if state == State.FLAP else 0.0
+	pose.wing = move_toward(pose.wing, beat, delta * 14.0) if state == State.FLAP \
+		else move_toward(pose.wing, 0.0, delta * 9.0)
 	pose.display = move_toward(pose.display, 1.0 if state == State.DISPLAY else 0.0, delta * 2.5)
 	if _jump > 0.0:
 		_jump = maxf(_jump - delta, 0.0)
