@@ -20,6 +20,16 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - Not done: the hummingbird and the circling/flock birds are still drawn as before. Must be seen on the
   owner's phone (a grown farm with a birdhouse) before merging.
 
+## Anime water: one water, a mirror of the farm, 17 Dec (branch water-anime)
+- Owner's request: water that is anime-like, with real reflections, lamps' light at night, the ground's rain
+  rings plus ripples, one look for every water. Shown as sheets (today vs new: noon, night, rain, night rain);
+  owner: "I like the water. It's good enough."
+- Done: shaders/water3d.gdshader is the new water; WaterMirror (scripts/world3d/water_mirror.gd) on Farm3D;
+  ModelKit.GROUND_LAYER (meadow, lawn, beds) left out of the mirror; yard3d hides from an eye below the ground;
+  Quality `water_mirror` (off on low). docs/WATER.md "Mirror". Test 844 (water suite).
+- Not done: puddles still drawn by the ground shader (move them onto the same look); a lamp in front of a pond
+  lights only water right beside it; pond rims unchanged. Not seen on a phone: the mirror's cost there.
+
 ## The next size's frame only while upgrading, 16 Dec (branch plan-on-upgrade)
 - Owner: the yellow frame of what a building's next size adds shows only when it is being upgraded. It is on while
   the building's upgrade card is on screen (a home's Grow page; the Barn has no frame) and off everywhere else

@@ -48,6 +48,7 @@ var plots: Plots3D
 var crops: PaintedCrops
 var glints: Glints3D
 var objects: Objects3D
+var water_mirror: WaterMirror   # the farm above as every still water shows it (WaterMirror)
 var outline: Outline3D   # the line of light round the homes that can take what is carried
 var trees: TreeLife
 var farmer: Farmer3D
@@ -126,6 +127,9 @@ func _ready() -> void:
 		AssetPacks.shared.arrived.connect(objects.remake, CONNECT_DEFERRED)
 	add_child(objects)
 	add_child(LightPools.new())   # (the light fires and lamps throw on the ground at night)
+	water_mirror = WaterMirror.new()
+	water_mirror.source = camera
+	add_child(water_mirror)
 	outline = Outline3D.new()
 	add_child(outline)
 	StartMarks.mark("w_objects")   # not-ui

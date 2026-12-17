@@ -31,3 +31,15 @@ all looks and behaves alike and costs nothing to script.
 Not the one water, by the draw budget: a harvesting building's yard trough and the Spa's pool are painted
 water in the same blue (`BuildingModel.STILL_WATER`). They do not move, take rain or freeze; the real water
 would be a draw more than a building's eight.
+
+## Mirror (owner's pick, 17 Dec: "I like the water")
+Every water is one material (shaders/water3d.gdshader; DecorMotion.water, pond_water): ponds, the duck pond, the
+fountain, the birdbath, troughs and wells. It is painted, not real: a clear sky-blue by day, a moonlit blue at
+night, the farm above mirrored softly in a few painted tones, slow drifting shine lines, a warm streak and a small
+pool of light from each lamp near it at night, and the ground's own rain rings (rain_rings.gdshaderinc) with
+ripples that bend the mirror. The mirror (WaterMirror, on Farm3D) is the farm's camera mirrored in the water's
+plane (PondModel.WATER_LEVEL), drawing a small picture (a third of the screen) that every water reads by its
+place on the screen. The flat ground is on ModelKit.GROUND_LAYER, which the mirror leaves out; a yard under the
+water's plane hides itself from an eye below the ground (yard3d). Raised water (a birdbath, a trough, a well)
+shows the painted sky, not the mirror, which holds only at the ground's level. Quality `water_mirror`: off on
+low (the picture is not drawn; the water keeps its painted sky). Puddles are still the ground's own (next).
