@@ -369,8 +369,8 @@ func test_389_harvesting_buildings_follow_their_rules() -> void:
 						_check(str(f.get("fence", "")) == "picket" and str(f.get("ground", "")) == "grass",
 							"%s size %d: a grass yard in a picket fence" % [id, level])
 				_check(not kinds.has("lanterns"), "%s size %d: no lamps" % [id, level])
-				_check(not grand or (kinds.has("crown") and kinds.has("crown_tower")),
-					"%s size %d: its crown and golden duck" % [id, level])
+				_check(not grand or (kinds.has("crown") and not kinds.has("crown_tower")),
+					"%s size %d: its crown, and no golden duck fountain (owner, 17 Dec)" % [id, level])
 				continue
 			if id == "beehive":
 				# The second batch of homes (owner, 16 Dec: claude/animal-homes-redo-design): a grass yard in a thin
@@ -440,7 +440,6 @@ func test_389_harvesting_buildings_follow_their_rules() -> void:
 func test_696_a_home_at_its_biggest_wears_its_gold_vane_and_its_own_life() -> void:
 	var life := {"chicken_coop": "feathers", "horse_stable": "orbit_flutter", "cow_shed": "orbit_tolling",
 		"sheep_pen": "smoke", "goat_pen": "orbit_circling", "rabbit_hutch": "orbit_fluttering",
-		"duck_pond": "orbit_fluttering",
 		"nursery_barn": "spin", "pig_pen": "spin"}
 	var homes := 0
 	for id: String in Game.item_order:
@@ -448,6 +447,8 @@ func test_696_a_home_at_its_biggest_wears_its_gold_vane_and_its_own_life() -> vo
 		if def == null or not def.one_when_full():
 			continue
 		homes += 1
+		if not life.has(id):
+			continue   # (the Duck Pond: no fountain with its vane, no butterflies; its pond is its life: owner, 17 Dec)
 		var node := AssetRegistry.instance(id, {"level": def.max_level(), "fill": BuildingDress.FULL})
 		var marks := node.find_children(GoldVane.MARK + "_*", "Node3D", true, false)
 		_eq(marks.size(), 1, "%s: one mark for its vane" % id)
@@ -476,7 +477,7 @@ func test_696_a_home_at_its_biggest_wears_its_gold_vane_and_its_own_life() -> vo
 		and DecorMotion.EFFECTS.has("feathers"),
 		"the bell's toll, the butterflies and the feathers are ways the game knows")
 	# The Duck Pond grows by its lodge (owner, 16 Dec: one floor, then two; its pond as big as its plot allows at
-	# every size), and its golden duck at the top.
+	# every size).
 	var floors: Array[int] = []
 	for level in [1, 2, 3]:
 		for f: Dictionary in BuildingModel.spec("duck_pond", level)["features"]:
