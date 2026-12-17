@@ -1,5 +1,5 @@
 {
-  "about": "Assets made as files (docs/ASSETS.md): item id -> its model and budget. An item not listed is drawn by its code-built stand-in.",
+  "about": "Assets made as files (docs/ASSETS.md): item id -> its model and budget. An item not listed is drawn by its code-built stand-in. `in_app`: never put in a level pack (the wild birds, WildBird: a decoration may draw one from the first minute).",
   "budgets": {
     "animal": {
       "triangles": 11000.0,
@@ -23,6 +23,41 @@
     }
   },
   "assets": {
+    "sparrow": {
+      "model": "res://art/models/animals/sparrow.glb",
+      "budget": "animal",
+      "in_app": true
+    },
+    "robin": {
+      "model": "res://art/models/animals/robin.glb",
+      "budget": "animal",
+      "in_app": true
+    },
+    "bluebird": {
+      "model": "res://art/models/animals/bluebird.glb",
+      "budget": "animal",
+      "in_app": true
+    },
+    "cardinal": {
+      "model": "res://art/models/animals/cardinal.glb",
+      "budget": "animal",
+      "in_app": true
+    },
+    "goldfinch": {
+      "model": "res://art/models/animals/goldfinch.glb",
+      "budget": "animal",
+      "in_app": true
+    },
+    "blackbird": {
+      "model": "res://art/models/animals/blackbird.glb",
+      "budget": "animal",
+      "in_app": true
+    },
+    "hummingbird": {
+      "model": "res://art/models/animals/hummingbird.glb",
+      "budget": "animal",
+      "in_app": true
+    },
     "chicken": {
       "model": "res://art/models/animals/chicken.glb",
       "budget": "animal"

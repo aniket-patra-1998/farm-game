@@ -72,6 +72,7 @@ const GOLD := Color("#e2b23a")        # gold, when a part names no shade of its 
 const FIRE_POOL := Color(1.0, 0.56, 0.22)
 const FIRE_FALLOFF := 1.15  # a fire's light fades slower than a window's (its middle is under its own stones)..
 const FIRE_GAIN := 1.35     # ..and burns brighter   # the light a fire throws on the ground (a window's is yellower)
+const GROUND_LAYER := 1 << 12  # the flat ground (meadow, lawn, beds): the water's mirror leaves it out (WaterMirror)
 const NIGHT_LAYER := 1 << 10   # the render layer of the light pools windows and lamps throw: looked at only at night
 const POOLS_FROM := 0.01       # how dark it is before a pool of light is worth drawing
 const GLOW_LIFT := 0.02      # a pool of light lies this far above the ground

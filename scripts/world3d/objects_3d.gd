@@ -1087,7 +1087,13 @@ static func shows_of(o: Dictionary) -> String:
 
 ## What a decoration's look is kept under (its kind, which of its looks, and what a sign or bunch shows).
 static func decor_key(id: String, look: int, shows: String) -> String:
-	return Instancer.key_of(["decor", id, look, shows, Game.mastery.colour_of(shows)])
+	return Instancer.key_of(["decor", drawn_as(id), look, shows, Game.mastery.colour_of(shows)])
+
+
+## The decoration `id` is drawn as (DecorationDef.drawn_as: a pack look without its file is its original).
+static func drawn_as(id: String) -> String:
+	var d := Game.catalog.get_def(id) as DecorationDef
+	return d.drawn_as() if d != null else id
 
 
 ## The decorations' builders (DecorModel), loaded by path when a look must be built: a look ModelStore keeps never
@@ -1098,7 +1104,7 @@ static func decor_model() -> GDScript:
 
 static func _decor_built(id: String, look: int, shows: String) -> Node3D:
 	var fp := Game.footprint(id)
-	var built: Node3D = decor_model().build(Game.item_data(id), fp, {"uid": look, "crop": shows})
+	var built: Node3D = decor_model().build(Game.item_data(drawn_as(id)), fp, {"uid": look, "crop": shows})
 	# (A tree's crown overhangs by design; an arch stands out to its tile's edges, where a fence or hedge meets it.)
 	if not id.ends_with("_tree") and not Linking.is_met(str(Game.item_data(id).get("shape", ""))):
 		built = SpaceFit.fit_model(built, fp)

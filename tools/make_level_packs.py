@@ -3,7 +3,8 @@
 (docs/PACKS.md "Online", step 3): data/level_packs.json, read by AssetPacks; and leaves those files out of the
 Play Store build (export_presets.cfg, the AAB preset's exclude_filter). Items of the first levels
 (data/packs.json `starter_level`), crops, blooms and the farmer stay in the app; an item never in the Market
-(a stray, a lost animal, a plain baby: unlock level 99) goes in the pack "extras", fetched at the start.
+(a stray, a lost animal, a plain baby: unlock level 99) goes in the pack "extras", fetched at the start. An entry
+marked `in_app` (the wild birds) is never packed.
 The debug and benchmark APKs keep every file, so the phone bench draws the same farm. --check: fail when
 either file is not what this would write."""
 import glob, json, os, re, sys
@@ -58,6 +59,8 @@ def build():
         files = files_of(entry)
         if iid.startswith(KEEP_PREFIX) or not files or any(f.startswith("res://" + d) for f in files for d in KEEP_DIRS):
             continue
+        if entry.get("in_app"):
+            continue   # (always in the app: the farm's wild birds, drawn by decorations a farm may have from day one)
         lvl = item.get(iid, (NEVER, ""))[0]
         if lvl >= NEVER and entry.get("budget") == "building":
             continue   # (never sold: the starter Barn, there from the first minute)

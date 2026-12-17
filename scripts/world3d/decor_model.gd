@@ -6,6 +6,7 @@ extends RefCounted
 ## path (Objects3D.decor_model()) only when a look must be built, which a look kept by ModelStore never needs.
 ## The node's origin is the footprint's back corner; `o` is the placed object (a mastery sign's crop, a bunch's flower).
 
+const SONGBIRD := 0.13          # a wild bird on a decoration, beak to tail (tiles; owner, 17 Dec: a bit smaller)
 const WOOD := DecorPaint.WOOD
 const DARK_WOOD := DecorPaint.DARK_WOOD
 const STONE := DecorPaint.STONE
@@ -58,7 +59,6 @@ const RANCH_SPAN := 0.46    # a ranch arch's posts stand at its tile's edges, wh
 const HOUSE_AT := 0.5       # how high a birdhouse's landing board stands on its post, in tiles
 const HOMES := ["farmhouse", "log_cabin"]
 const SHARP := ["stone_arch"]   # built of many stones: cut edges would cost more triangles than they show
-const LICENSED := "res://art/licensed/%s.scn"   # not-ui (a licensed look's file, by its item's id: never in git)
 const SOFTEN := DecorPaint.SOFTEN   # a decoration's boxes have this much of their thinnest side cut from each edge
 const BATH_STONE := Color("#bdb6a6")   # the warm stone a birdbath is turned from (mixed with its own colour)
 const SANDSTONE := Color("#8f8167")   # a sundial's warm carved stone (mixed with its own colour)
@@ -105,7 +105,7 @@ static func build(it: Dictionary, fp: Vector2i, o: Dictionary) -> Node3D:
 		# A look from the LowPoly_Farm_02 pack (docs/ASSETS.md, "Licensed models"): its file, made in our colours
 		# and scale by tools/pack_import.gd, is never in git. Where it is missing (a build without the licensed
 		# files) the decoration it is a variant of is drawn in its place, whole.
-		var path := LICENSED % str(it["id"])
+		var path := DecorationDef.LICENSED % str(it["id"])
 		if ResourceLoader.exists(path):
 			var model := (load(path) as PackedScene).instantiate() as Node3D
 			ModelKit.adopt(model)   # (its lantern glass and paint: the kit's own, live with the hour)
@@ -895,7 +895,7 @@ static func _scarecrow(root: Node3D, c: Vector3, hat_col: Color, id: String) -> 
 	ModelKit.cylinder(hat, Vector3.ZERO, 0.16, 0.012, ModelKit.paint(hat_col), 0.15, 16)
 	ModelKit.cylinder(hat, Vector3.ZERO, 0.085, 0.085, ModelKit.paint(hat_col), 0.07, 12)
 	ModelKit.cylinder(hat, Vector3(0, 0.012, 0), 0.087, 0.02, ModelKit.paint(Color("#a8402f")), -1.0, 12)
-	var crow := songbird(Color("#2b2b33"), Color("#3c3c46"))
+	var crow := bird("blackbird", Color("#2b2b33"), Color("#3c3c46"))   # not-ui (a kind's id)
 	crow.position = c + Vector3(0, 0.49, -0.2)
 	crow.rotation.y = -PI / 2.0 - 0.4
 	crow.scale = Vector3.ONE * 1.15
@@ -1249,7 +1249,7 @@ static func _birdhouse(root: Node3D, c: Vector3, col: Color, wall: Color, id: St
 	_disc(root, door, 0.05, 0.008, ModelKit.paint(col))
 	_disc(root, door + Vector3(0.004, 0, 0), 0.034, 0.008, ModelKit.paint(Color("#1d1712")))
 	_disc(root, door + Vector3(0.03, -0.075, 0), 0.008, 0.07, dark)
-	var sitter := songbird(Color("#d8553a"), Color("#f1dfc4"))
+	var sitter := bird("robin", Color("#d8553a"), Color("#f1dfc4"))   # not-ui (a kind's id)
 	sitter.position = door + Vector3(0.05, -0.066, 0)
 	sitter.rotation.y = -PI / 2.0 + 0.5
 	root.add_child(sitter)
@@ -1286,15 +1286,27 @@ static func _birdbath(root: Node3D, c: Vector3, col: Color, id: String) -> void:
 			ModelKit.paint(STONE.darkened(rng.randf() * 0.25)), Vector3(1.2, 0.6, 1.0))
 	ModelKit.ball(root, c + Vector3(-0.07, 0.447 + WATER_LIFT, 0.06), 0.03, ModelKit.paint(Color("#4f9a3c")),
 		Vector3(1.0, 0.12, 1.0))   # a leaf afloat
-	var drinker := songbird(Color("#7a5a3a"), Color("#e9d9bd"))
+	var drinker := bird("sparrow", Color("#7a5a3a"), Color("#e9d9bd"))   # not-ui (a kind's id)
 	drinker.position = c + Vector3(0.2, 0.47, 0.06)
 	drinker.rotation.y = 1.9
 	drinker.rotation.x = 0.35   # (head down, drinking)
 	root.add_child(drinker)
-	var bather := songbird(Color("#3f7fc4"), Color("#f2ead8"))
+	var bather := bird("bluebird", Color("#3f7fc4"), Color("#f2ead8"))   # not-ui (a kind's id)
 	bather.position = c + Vector3(-0.02, 0.447, -0.07)
 	bather.rotation.y = -0.6
 	root.add_child(bather)
+
+
+## A wild bird of `kind` at rest (WildBird: a plain mesh), facing -z, its feet at the origin; without its file,
+## the small bird drawn here in `col` and `belly`.
+static func bird(kind: String, col: Color, belly: Color) -> Node3D:
+	var wild := WildBird.make(kind, SONGBIRD)
+	if wild == null:
+		return songbird(col, belly)
+	var b := Node3D.new()
+	wild.rotation.y = PI / 2.0   # (WildBird faces +x)
+	b.add_child(wild)
+	return b
 
 
 ## A small bird at rest, facing -z, its feet at the origin: a round body with a pale belly, a head with a beak

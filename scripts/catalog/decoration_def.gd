@@ -6,7 +6,10 @@ extends PlaceableDef
 
 const STARTER_SCENERY := ["farmhouse", "mailbox", "farm_stand"]  ## drawn by id, not shape
 const PATH_SHAPE := "path"   ## dirt, brick and stone paths (data/linking.json's group of the same name)
+const LICENSED := "res://art/licensed/%s.scn"   ## a pack look's file, by its id (docs/ASSETS.md: never in git)
 const OPENS := {"mailbox": "inbox"}   ## a tap on these opens a panel of the interface (FarmHud.show_panel)
+
+static var _have_file := {}   # pack look id -> whether its licensed file is in this build (asked once)
 
 
 ## Buy XP only below economy.decor_xp_until_level (audit 27 Nov: idle coins bought levels).
@@ -29,6 +32,17 @@ func is_landmark() -> bool:
 ## or a finish of another is `like` it.
 func like() -> String:
 	return str(data.get("like", id))
+
+
+## The decoration it is drawn as: its own id, but a pack look whose licensed file is not in this build is drawn as
+## the original it is a variant of, kept and batched with it (a build without the files draws no more than before).
+func drawn_as() -> String:
+	if not data.has("pack"):
+		return id
+	if not _have_file.has(id):
+		_have_file[id] = ResourceLoader.exists(LICENSED % id)
+	return id if _have_file[id] else str(data.get("fallback", id))
+
 
 
 ## The animal a statue is of ("" when it is not a statue): that animal's own model stands on the plinth.

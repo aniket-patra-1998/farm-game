@@ -20,7 +20,7 @@ class Registry(unittest.TestCase):
     def test_every_game_animal_can_be_built(self):
         missing = [n for names in GAME.values() for n in names if n not in MADE]
         self.assertEqual(missing, [])
-        self.assertEqual(sum(len(v) for v in GAME.values()), 78 + sum(len(v) for v in limited.GAME.values()))
+        self.assertEqual(sum(len(v) for v in GAME.values()), 87 + sum(len(v) for v in limited.GAME.values()))
 
 
 class Limited(unittest.TestCase):
@@ -113,7 +113,7 @@ class BuildAndMove(unittest.TestCase):
         p = dict(gait=0.25, stride=1.0)
         V, _n = deform(model, W, pose(rig, p), p, rig)
         still = W[:, 0] >= 1.0 - 1e-9    # points that are wholly shell
-        self.assertGreater(still.sum(), 1000, "most of a turtle is shell")
+        self.assertGreater(still.mean(), 0.3, "much of a turtle is shell")   # (a share: the smooth skin has half the points)
         self.assertTrue(np.allclose(V[still], model["V"][still]), "the shell does not move when the legs do")
 
 
@@ -136,8 +136,11 @@ class Bones(unittest.TestCase):
                         self.assertLess(np.abs(E.posed(a, Wn, rest, changes, {m: 1.0}) - V).max(), 1e-9, m)
                 self.assertIn("blink", names)
                 self.assertEqual(len([m for m in names if m.startswith("walk_")]), E.WALK_FRAMES)
-                # (the game reads four bones a point: what is left out is a sliver of the weight)
-                self.assertLess((1.0 - np.sort(Wn, 1)[:, -E.BONES_EACH:].sum(1)).max(), 0.12)
+                # (the game reads four bones a point, the rest shared out among them: what is left out is a sliver of
+                # the weight, but for a handful of points where head, neck and ears meet on the smooth skin)
+                lost = 1.0 - np.sort(Wn, 1)[:, -E.BONES_EACH:].sum(1)
+                self.assertLess((lost > 0.12).mean(), 0.005)
+                self.assertLess(lost.max(), 0.2)
         self.assertIn("display", [m for m, _c in E._rigged(*self._turkey())[2]])
 
     def test_the_farmer_s_bones_make_its_moves(self):

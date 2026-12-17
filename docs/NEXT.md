@@ -18,6 +18,31 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   key goes in the secret LICENSED_ART_KEY. The pack licence's "no AI" term is the owner's to settle before release.
 - Next: the water (anime-like quality, real reflections, beautiful at night); the owner's pick of the pack ideas.
 
+## Smooth animals, cow and hen fixes, round ducks, the wild birds, 17 Dec (branch smooth-animals)
+- Owner's picks (sheets of 17 Dec): every animal smooth and round with half the skin's triangles, "do not change
+  the eyes"; the cow's dewlap gone (it read as a bent leg); hens' short broad beak growing out of the face; ducks
+  with a bigger, rounder head on a shorter neck (eyes kept their size); songbirds a bit smaller.
+- Art tool: build.lightest skins fine and cuts by quadric collapse (qem.c), the face drawn on the grid skin and
+  carried over (face_of); coats blended across points (export._blend_coats). All animals re-exported (about a
+  quarter fewer triangles in all, the skins half). Tool tests: turtle's shell as a share; the four-bone cut
+  allows a handful of points.
+- Wild birds (WildBird): the songbirds as plain meshes posed here (folded, wings up), never boned; birdhouse,
+  birdbath, scarecrow and Perches use them, each with its old bird as the fallback. Files always in the app
+  (assets.json `in_app`, make_level_packs). The 9 Dec songbirds closed the game on the owner's phone (boned birds
+  inside decorations, kept by ModelStore; files in the extras pack): neither holds now. Test 845.
+- Not done: the hummingbird and the circling/flock birds are still drawn as before. Must be seen on the
+  owner's phone (a grown farm with a birdhouse) before merging.
+
+## Anime water: one water, a mirror of the farm, 17 Dec (branch water-anime)
+- Owner's request: water that is anime-like, with real reflections, lamps' light at night, the ground's rain
+  rings plus ripples, one look for every water. Shown as sheets (today vs new: noon, night, rain, night rain);
+  owner: "I like the water. It's good enough."
+- Done: shaders/water3d.gdshader is the new water; WaterMirror (scripts/world3d/water_mirror.gd) on Farm3D;
+  ModelKit.GROUND_LAYER (meadow, lawn, beds) left out of the mirror; yard3d hides from an eye below the ground;
+  Quality `water_mirror` (off on low). docs/WATER.md "Mirror". Test 844 (water suite).
+- Not done: puddles still drawn by the ground shader (move them onto the same look); a lamp in front of a pond
+  lights only water right beside it; pond rims unchanged. Not seen on a phone: the mirror's cost there.
+
 ## The next size's frame only while upgrading, 16 Dec (branch plan-on-upgrade)
 - Owner: the yellow frame of what a building's next size adds shows only when it is being upgraded. It is on while
   the building's upgrade card is on screen (a home's Grow page; the Barn has no frame) and off everywhere else
