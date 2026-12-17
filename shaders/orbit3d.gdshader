@@ -6,6 +6,7 @@ render_mode cull_back;
 // wide (facing along it), or with `swing` > 0 turns back and forth that far instead of round.
 
 global uniform float wind;
+global uniform float dark;     // 0..1, night (ShaderGlobals)
 uniform float speed = 1.0;      // radians a second round the circle (or the swing's pace)
 uniform float radius = 0.0;
 uniform float swing = 0.0;      // > 0: swings this many radians either way instead of going round
@@ -15,6 +16,8 @@ uniform float phase = 0.0;
 uniform float flap = 0.0;       // > 0: a flier's wings (whatever lies further out than `shoulder` either side) beat
 uniform float flap_rate = 10.0; // this many radians up and down, at this pace, in bursts with glides between
 uniform float shoulder = 0.03;
+uniform float glide = 1.0;     // how much of the time a flier glides, wings level, between bursts (0: it beats on)
+uniform float day_only = 0.0;  // > 0: a creature of the day (a bird, a butterfly): gone at night, back at dawn
 uniform float toll = 0.0;       // > 0: hangs from its own top and swings this far (radians) forward and back, as a bell
 uniform float dip = 0.0;        // > 0: a swimmer that dabbles: now and then it tips forward this far (radians), head under
 
@@ -36,7 +39,7 @@ void vertex() {
 	if (flap > 0.0 && abs(v.x) > shoulder) {
 		// Both wings turn about their shoulders together, up then down; between bursts it glides, wings level.
 		float side = sign(v.x);
-		float a0 = sin(t * flap_rate) * flap * smoothstep(-0.2, 0.4, sin(t * 0.9));
+		float a0 = sin(t * flap_rate) * flap * mix(1.0, smoothstep(-0.2, 0.4, sin(t * 0.9)), glide);
 		float ca = cos(a0);
 		float sa = sin(a0);
 		float out_x = abs(v.x) - shoulder;
@@ -58,6 +61,9 @@ void vertex() {
 	float s = sin(a);
 	VERTEX = vec3(p.x * c + p.z * s, p.y + sin(t * bob_rate * 6.2832) * bob, -p.x * s + p.z * c);
 	NORMAL = vec3(n.x * c + n.z * s, n.y, -n.x * s + n.z * c);
+	if (day_only > 0.0) {   // (at dusk it is gone to roost: drawn to nothing, so nothing flies at night)
+		VERTEX *= 1.0 - smoothstep(0.35, 0.55, dark);
+	}
 }
 
 void fragment() {
