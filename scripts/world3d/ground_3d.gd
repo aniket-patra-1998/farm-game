@@ -138,10 +138,12 @@ func _ready() -> void:
 	_meadow.mesh = plane
 	_meadow.material_override = meadow_grass
 	_meadow.name = "Meadow"   # not-ui (named: the phone benchmark's GPU sweep times each part of the ground)
+	_meadow.layers = ModelKit.GROUND_LAYER
 	add_child(_meadow)
 	Quality.notifier.emitted.connect(_apply_light)
 	_slab = MeshInstance3D.new()
 	_slab.name = "Lawn"   # not-ui
+	_slab.layers = ModelKit.GROUND_LAYER
 	add_child(_slab)
 	_slab.set_meta("grass", grass)
 	_tufts = MultiMeshInstance3D.new()

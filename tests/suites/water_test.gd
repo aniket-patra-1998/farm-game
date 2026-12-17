@@ -147,3 +147,47 @@ func test_420_the_weather_shows_on_the_water() -> void:
 	_check(PondLife.frozen(), "snow lying: ponds are frozen over")
 	ShaderGlobals.reset()
 	weather.free()
+
+
+func test_844_still_water_mirrors_the_farm() -> void:
+	# The anime water (owner, 17 Dec: "I like the water"): every still water mirrors the farm above it through
+	# one camera under the water's plane (WaterMirror), the ground left out of what it sees, on a quality level.
+	var water := FileAccess.get_file_as_string("res://shaders/water3d.gdshader")
+	_check(water.contains("uniform sampler2D mirror") and water.contains("night_lights"),
+		"the water shows the mirror's picture and the lamps' light at night")
+	_check(not bool(Quality.value("water_mirror", "low")) and bool(Quality.value("water_mirror", "mid")),
+		"low goes without the mirror, a phone's mid has it")
+	_check(ModelKit.GROUND_LAYER & 1 == 0, "the ground is on its own layer, not the first")
+	_check(FileAccess.get_file_as_string("res://shaders/yard3d.gdshader").contains("CAMERA_POSITION_WORLD.y < 0.0"),
+		"a yard under the water's plane is hidden from the mirror's eye")
+	Game.reset_game()
+	var main := (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var world: Farm3D = main.get("world_3d")
+	if world == null:
+		main.free()
+		_check(false, "the farm is drawn in 3D")
+		return
+	var mirror: WaterMirror = world.water_mirror
+	_check(mirror != null and mirror.source == world.camera, "the farm has one mirror following its camera")
+	if mirror != null:
+		var eye := mirror.eye()
+		_check(eye.cull_mask & ModelKit.GROUND_LAYER == 0 and eye.cull_mask & ModelKit.NIGHT_LAYER == 0,
+			"the mirror sees past the ground and the light pools on it")
+		_check(eye.cull_mask & 1 != 0, "and sees everything standing on the farm")
+		var cam := world.camera.global_position
+		_check(absf(eye.global_position.y - (2.0 * WaterMirror.PLANE - cam.y)) < 0.01,
+			"its eye is the farm camera's, mirrored in the water's plane")
+		_check((eye.global_transform.basis.z.y > 0.0) == (world.camera.global_transform.basis.z.y < 0.0),
+			"looking up where the farm's camera looks down")
+		var lv := Quality.level()
+		Quality.choose("low")
+		await get_tree().process_frame
+		_eq(float(DecorMotion.water().get_shader_parameter("mirror_on")), 0.0, "on low the water shows no mirror")
+		Quality.choose(lv)
+		await get_tree().process_frame
+		_eq(float(DecorMotion.water().get_shader_parameter("mirror_on")), 1.0, "and has it back on mid")
+	main.free()
+	Game.reset_game()
