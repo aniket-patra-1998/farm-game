@@ -81,6 +81,12 @@
     "gobble": {"pitch_jitter": 0.05, "files": ["res://art/sound/voices/turkey_1.ogg"]},
     "quack": {"pitch_jitter": 0.05, "files": ["res://art/sound/voices/duck_1.ogg", "res://art/sound/voices/duck_2.ogg", "res://art/sound/voices/duck_3.ogg"]},
     "bleat": {"pitch_jitter": 0.05, "files": ["res://art/sound/voices/goat_1.ogg", "res://art/sound/voices/goat_2.ogg"]},
+    "bark": {"pitch_jitter": 0.08, "layers": [
+      {"wave": "saw", "freq": 380, "freq_end": 210, "dur": 0.13, "attack": 0.006, "release": 0.07, "gain": 0.3},
+      {"wave": "square", "freq": 190, "freq_end": 120, "dur": 0.12, "attack": 0.006, "release": 0.07, "gain": 0.1},
+      {"wave": "noise", "dur": 0.05, "attack": 0.002, "release": 0.04, "gain": 0.1},
+      {"wave": "saw", "freq": 400, "freq_end": 220, "dur": 0.12, "attack": 0.006, "release": 0.07, "gain": 0.24, "delay": 0.22},
+      {"wave": "noise", "dur": 0.04, "attack": 0.002, "release": 0.03, "gain": 0.08, "delay": 0.22}]},
     "squeak": {"pitch_jitter": 0.12, "layers": [
       {"wave": "sine", "freq": 1800, "freq_end": 2400, "dur": 0.08, "attack": 0.004, "release": 0.05, "gain": 0.25}]},
     "buzz": {"pitch_jitter": 0.05, "files": ["res://art/sound/voices/bee_1.ogg"]},
@@ -91,7 +97,7 @@
     "baa_young": {"pitch_jitter": 0.05, "files": ["res://art/sound/voices/lamb_1.ogg", "res://art/sound/voices/lamb_2.ogg", "res://art/sound/voices/lamb_3.ogg", "res://art/sound/voices/lamb_4.ogg"]},
     "bleat_young": {"pitch_jitter": 0.05, "files": ["res://art/sound/voices/kid_1.ogg", "res://art/sound/voices/kid_2.ogg", "res://art/sound/voices/kid_3.ogg", "res://art/sound/voices/kid_4.ogg"]}
   },
-  "voices": {"cow": "moo", "ox": "moo", "sheep": "baa", "pig": "oink", "horse": "neigh", "donkey": "bray", "camelid": "hum", "goat": "bleat", "chicken": "cluck", "turkey": "gobble", "duck": "quack", "goose": "honk", "rabbit": "squeak", "turtle": "squeak", "bee": "buzz"},
+  "voices": {"cow": "moo", "ox": "moo", "sheep": "baa", "pig": "oink", "horse": "neigh", "donkey": "bray", "camelid": "hum", "goat": "bleat", "chicken": "cluck", "turkey": "gobble", "duck": "quack", "goose": "honk", "rabbit": "squeak", "turtle": "squeak", "bee": "buzz", "dog": "bark"},
   "young_voices": {"cow": "moo_young", "ox": "moo_young", "sheep": "baa_young", "goat": "bleat_young"},
   "voice_pitch": {"ox": 0.82}
 }
