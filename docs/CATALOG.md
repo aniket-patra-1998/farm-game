@@ -13,13 +13,13 @@ Every item in the game, generated from `data/catalog/` by `tools/make_catalog.py
 | Animals | 15 | 147 | 0 |
 | Buildings | 6 | 21 | 6 |
 | Vehicles | 4 | 4 | 0 |
-| Decorations | 10 | 81 | 0 |
+| Decorations | 10 | 96 | 0 |
 | recipes | 4 | 55 | 37 |
 | young | 3 | 5 | 0 |
 | blooms | 6 | 12 | 0 |
 | Ingredients | 3 | 22 | 0 |
 | Collectibles | 22 sets | 110 | 0 |
-| **All** | **117** | **751** | **43** |
+| **All** | **117** | **766** | **43** |
 
 ## Adding an item
 
@@ -207,6 +207,8 @@ Scenery. 1 XP per 100 coins (at least 5).
 |---|---|---|---|---|
 | `animal` | string |  |  | A statue's animal: the catalog animal whose own model stands on the plinth, carved in one stone. |
 | `light` | map |  |  | The light it throws on the ground at night (LightPools): {"fire": true for a fire's warm, wavering light, "pools": [[dx, dz, across, (how high the flame is)], ...] from its footprint's middle, in tiles, turned with it; "ground": false when the model draws its own pools and only what is near is lit}. Anything with a flame or a lamp has one (a test checks). |
+| `pack` | string |  |  | A look from the LowPoly_Farm_02 pack (data/pack_looks.json, docs/ASSETS.md Licensed models): its model's name there. Its file is art/licensed/<id>.scn, never in git. |
+| `fallback` | string |  |  | The decoration a pack look is a variant of: drawn whole in its place where the licensed file is missing. |
 | `like` | string |  |  | The decoration whose model and picture this one is drawn with, in its own colours (a pink hay bale is `like` hay_bale): a new colour is a line here, no code. |
 | `set` | string |  |  | The set it came in (colours, garden_gate, golden; later a season's): what a seasonal drop switches on. |
 | `landmark` | boolean |  |  | A showpiece to save for (a castle, a clock tower): sold at the head of the Market's Limited shelf, not among the decorations. |
@@ -1338,6 +1340,7 @@ Shared: `art_fill` = 1.0
 | ✅ | Bonfire | `bonfire` | 4 | 400 | 1x1 | bonfire |
 | ✅ | Wheelbarrow | `wheelbarrow` | 5 | 600 | 1x1 | wheelbarrow |
 | ✅ | Water Well | `water_well` | 7 | 1,500 | 1x1 | well |
+| ✅ | Stone Well | `stone_well` | 7 | 1,500 | 1x1 | well |
 
 ### Garden
 
@@ -1352,6 +1355,11 @@ Shared: `art_fill` = 1.0
 | ✅ | White Flamingo | `white_flamingo` | 5 | 200 | 1x1 | flamingo |
 | ✅ | Yellow Flamingo | `yellow_flamingo` | 5 | 200 | 1x1 | flamingo |
 | ✅ | Bench | `bench` | 3 | 400 | 1x1 | bench |
+| ✅ | Armchair | `armchair` | 5 | 500 | 1x1 | bench |
+| ✅ | Garden Chair | `garden_chair` | 4 | 400 | 1x1 | bench |
+| ✅ | High Stool | `high_stool` | 4 | 300 | 1x1 | bench |
+| ✅ | Stool | `stool` | 3 | 200 | 1x1 | bench |
+| ✅ | Little Stool | `little_stool` | 3 | 150 | 1x1 | bench |
 | ✅ | White Bench | `white_bench` | 5 | 400 | 1x1 | bench |
 | ✅ | Green Bench | `green_bench` | 5 | 400 | 1x1 | bench |
 | ✅ | Birdhouse | `birdhouse` | 5 | 600 | 1x1 | birdhouse |
@@ -1366,13 +1374,20 @@ Shared: `art_fill` = 1.0
 | ✅ | Yellow Gnome | `yellow_gnome` | 9 | 500 | 1x1 | gnome |
 | ✅ | Purple Gnome | `purple_gnome` | 9 | 500 | 1x1 | gnome |
 | ✅ | Lamp Post | `lamp_post` | 8 | 900 | 1x1 | lamp |
+| ✅ | Hook Lantern | `hook_lantern` | 8 | 900 | 1x1 | lamp |
+| ✅ | Lantern Post | `lantern_post` | 8 | 700 | 1x1 | lamp |
+| ✅ | Tall Lantern Post | `tall_lantern_post` | 9 | 800 | 1x1 | lamp |
+| ✅ | Slim Lantern Post | `slim_lantern_post` | 8 | 600 | 1x1 | lamp |
 | ✅ | Sundial | `sundial` | 9 | 2,500 | 1x1 | sundial |
 | ✅ | Small Pond | `small_pond` | 10 | 2,500 | 2x2 | pond |
 | ✅ | Arbor | `arbor` | 10 | 5,000 | 1x1 | arbor |
 | ✅ | Wooden Bridge | `wooden_bridge` | 11 | 3,000 | 1x1 | bridge |
 | ✅ | Fountain | `fountain` | 14 | 15,000 | 2x2 | fountain |
 | ✅ | Gazebo | `gazebo` | 15 | 25,000 | 2x2 | gazebo |
+| ✅ | Pavilion | `pavilion` | 15 | 25,000 | 2x2 | gazebo |
 | ✅ | Log Cabin | `log_cabin` | 20 | 250,000 | 3x3 | cabin |
+| ✅ | Porch Cottage | `porch_cottage` | 20 | 250,000 | 3x3 | cabin |
+| ✅ | Dormer Farmhouse | `dormer_farmhouse` | 24 | 350,000 | 3x3 | cabin |
 
 ### Arches and Borders
 
@@ -1388,6 +1403,8 @@ An entrance and things to stand along a border (owner, 3 Dec: FarmVille's arches
 | ✅ | Ball Topiary | `ball_topiary` | 7 | 1,800 | 1x1 | topiary |
 | ✅ | Spiral Topiary | `spiral_topiary` | 9 | 2,200 | 1x1 | topiary |
 | ✅ | Rain Barrel | `rain_barrel` | 3 | 400 | 1x1 | barrel |
+| ✅ | Oak Barrel | `oak_barrel` | 3 | 400 | 1x1 | barrel |
+| ✅ | Green Drum | `green_drum` | 4 | 350 | 1x1 | barrel |
 | ✅ | Produce Crates | `produce_crates` | 4 | 600 | 1x1 | crates |
 
 ### Statues

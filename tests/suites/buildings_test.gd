@@ -1,5 +1,6 @@
 extends TestSuite
 ## Placing, moving and rotating things, land expansion, and FarmVille's animal buildings.
+const CLASH := 0.03   # tiles: two yard parts touching this much or less are side by side (test 843)
 
 
 func test_10_place_and_move_objects() -> void:
@@ -824,3 +825,57 @@ func test_812_a_baby_home_says_how_its_babies_come() -> void:
 					"%s without a %s: how to get one" % [home, row[1]])
 			page.free()
 	hud.queue_free()
+
+
+## Nothing a building stands in its yard stands on anything else (owner, 16 Dec: "why are items overlapping? I
+## thought we had a clear logic to look for each item's boundary"): at every size of every building, each loose
+## part of its yard (a hay bale, a lamp, a barrel) is clear of the others, of the fence and of the building's own
+## walls, and inside its plot.
+func test_843_a_buildings_yard_parts_never_stand_on_each_other_or_the_building() -> void:
+	var clashes: Array[String] = []
+	for id: String in Game.item_order:
+		if not Game.is_building_item(id):
+			continue
+		var fp := Game.footprint(id)
+		for level in range(1, Game.look_levels(id) + 1):
+			var spec := BuildingSpec.spec(id, level)
+			var body: Dictionary = spec.get("body", {})
+			var rects := []   # [what, its ground rectangle, loose]
+			if float(body.get("w", 0.0)) > 0.0 and float(body.get("h", 0.0)) > 0.0:
+				var at: Array = body.get("at", [0.5, 0.42])
+				var size := Vector2(float(body["w"]) * fp.x, float(body.get("d", 0.66)) * fp.y)
+				var c := Vector2(float(at[0]) * fp.x, float(at[1]) * fp.y)
+				rects.append(["walls", Rect2(c - size / 2.0, size), false])
+			for part: Dictionary in BuildingSpec.model().yard_parts(Game.item_data(id), fp, level):
+				var model := FarmParts.model_of(part)
+				var r := _ground(model, part["xf"])
+				model.free()
+				var loose: bool = part["kind"] == FarmParts.DECOR
+				rects.append([str(part.get("id", part["kind"])), r, loose])
+				if loose and not Rect2(Vector2.ZERO, Vector2(fp)).grow(0.02).encloses(r):
+					clashes.append("%s size %d: its %s stands off its plot" % [id, level, part.get("id", "")])
+			for i in rects.size():
+				for j in range(i + 1, rects.size()):
+					if not (rects[i][2] or rects[j][2]):
+						continue   # (fences meet each other and the walls by design: only loose parts are checked)
+					var hit := (rects[i][1] as Rect2).intersection(rects[j][1])
+					if hit.size.x > CLASH and hit.size.y > CLASH:
+						clashes.append("%s size %d: %s on %s" % [id, level, rects[i][0], rects[j][0]])
+	_eq(clashes, [] as Array[String], "no part of a yard stands on another")
+
+
+
+## A part's footprint on the ground, where `xf` stands it.
+func _ground(model: Node3D, xf: Transform3D) -> Rect2:
+	var box := AABB()
+	var first := true
+	for m: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		var b: AABB = m.transform * m.mesh.get_aabb()
+		var p := m.get_parent()
+		while p != null and p != model and p is Node3D:
+			b = (p as Node3D).transform * b
+			p = p.get_parent()
+		box = b if first else box.merge(b)
+		first = false
+	box = xf * box
+	return Rect2(box.position.x, box.position.z, box.size.x, box.size.z)

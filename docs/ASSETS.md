@@ -203,6 +203,22 @@ These decide whether the system holds up for years. Each is fixed once and check
 - **Moving over safely**: one family at a time, behind a switch, each with a before-and-after screenshot and
   performance comparison; the stand-in stays until the file version wins on both.
 
+## Licensed models (a pack whose licence forbids re-uploading its files)
+- The LowPoly_Farm_02 pack's looks are decoration variants kept beside ours (owner, 16 Dec): each catalog entry
+  names its model (`pack`) and the decoration it is a variant of (`fallback`); data/pack_looks.json holds how each
+  is coloured and sized. Only names are in git, never a pack file or anything made from one.
+- `tools/pack_import.tscn` makes each into `art/licensed/<id>.scn` (git-ignored) from the original download
+  (`--fbx=`, default tools/_lowpoly/farm02.fbx, also ignored): its pieces coloured by our rules in our paint, its
+  lantern glass the kit's live glass, sized to its original, one draw a material, held to the decoration budget
+  (2,500 triangles a tile, at most a building's; a look over it is simplified with Godot's own levels of detail).
+- `DecorModel.build` draws the file where it exists and otherwise the original, whole (test 842): CI and any build
+  without the files show our own decorations in their place. Market pictures are drawn by tools/make_item_icons.py
+  (our own art) and the in-game pictures are made from the model on the device, so no picture of a pack file is
+  kept either.
+- The files live in the private repository aniket-patra-1998/farm-game-licensed; the phone build (apk.yml) clones
+  it with its read-only deploy key, the secret `LICENSED_ART_KEY`, and refuses a Play bundle without them.
+- The licence's terms (it says "no AI") are the owner's to settle before release.
+
 ## Standing together (borders, entrances, anything that joins)
 
 Players build with these pieces: a ring of hedge with an arch in it, a paddock with a gate, a walled court. A

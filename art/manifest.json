@@ -14165,6 +14165,18 @@
    "subject": "a water well, a farm decoration"
   },
   {
+   "id": "stone_well",
+   "item": "stone_well",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/stone_well.png"
+   ],
+   "subject": "a stone well, a farm decoration"
+  },
+  {
    "id": "flower_bed",
    "item": "flower_bed",
    "class": "Decoration",
@@ -14271,6 +14283,66 @@
     "refs/bench.png"
    ],
    "subject": "a bench, a farm decoration"
+  },
+  {
+   "id": "armchair",
+   "item": "armchair",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/armchair.png"
+   ],
+   "subject": "a armchair, a farm decoration"
+  },
+  {
+   "id": "garden_chair",
+   "item": "garden_chair",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/garden_chair.png"
+   ],
+   "subject": "a garden chair, a farm decoration"
+  },
+  {
+   "id": "high_stool",
+   "item": "high_stool",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/high_stool.png"
+   ],
+   "subject": "a high stool, a farm decoration"
+  },
+  {
+   "id": "stool",
+   "item": "stool",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/stool.png"
+   ],
+   "subject": "a stool, a farm decoration"
+  },
+  {
+   "id": "little_stool",
+   "item": "little_stool",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/little_stool.png"
+   ],
+   "subject": "a little stool, a farm decoration"
   },
   {
    "id": "white_bench",
@@ -14442,6 +14514,54 @@
    "subject": "a lamp post, a farm decoration"
   },
   {
+   "id": "hook_lantern",
+   "item": "hook_lantern",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/hook_lantern.png"
+   ],
+   "subject": "a hook lantern, a farm decoration"
+  },
+  {
+   "id": "lantern_post",
+   "item": "lantern_post",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/lantern_post.png"
+   ],
+   "subject": "a lantern post, a farm decoration"
+  },
+  {
+   "id": "tall_lantern_post",
+   "item": "tall_lantern_post",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/tall_lantern_post.png"
+   ],
+   "subject": "a tall lantern post, a farm decoration"
+  },
+  {
+   "id": "slim_lantern_post",
+   "item": "slim_lantern_post",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/slim_lantern_post.png"
+   ],
+   "subject": "a slim lantern post, a farm decoration"
+  },
+  {
    "id": "sundial",
    "item": "sundial",
    "class": "Decoration",
@@ -14515,6 +14635,18 @@
    "subject": "a gazebo, a farm decoration"
   },
   {
+   "id": "pavilion",
+   "item": "pavilion",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 2,
+   "fill": 0.95,
+   "refs": [
+    "refs/pavilion.png"
+   ],
+   "subject": "a pavilion, a farm decoration"
+  },
+  {
    "id": "log_cabin",
    "item": "log_cabin",
    "class": "Decoration",
@@ -14525,6 +14657,30 @@
     "refs/log_cabin.png"
    ],
    "subject": "a log cabin, a farm decoration"
+  },
+  {
+   "id": "porch_cottage",
+   "item": "porch_cottage",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 3,
+   "fill": 0.95,
+   "refs": [
+    "refs/porch_cottage.png"
+   ],
+   "subject": "a porch cottage, a farm decoration"
+  },
+  {
+   "id": "dormer_farmhouse",
+   "item": "dormer_farmhouse",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 3,
+   "fill": 0.7,
+   "refs": [
+    "refs/dormer_farmhouse.png"
+   ],
+   "subject": "a dormer farmhouse, a farm decoration"
   },
   {
    "id": "farm_arch",
@@ -14621,6 +14777,30 @@
     "refs/rain_barrel.png"
    ],
    "subject": "a rain barrel, a farm decoration"
+  },
+  {
+   "id": "oak_barrel",
+   "item": "oak_barrel",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/oak_barrel.png"
+   ],
+   "subject": "a oak barrel, a farm decoration"
+  },
+  {
+   "id": "green_drum",
+   "item": "green_drum",
+   "class": "Decoration",
+   "stage": "placed",
+   "tiles": 1,
+   "fill": 0.7,
+   "refs": [
+    "refs/green_drum.png"
+   ],
+   "subject": "a green drum, a farm decoration"
   },
   {
    "id": "produce_crates",

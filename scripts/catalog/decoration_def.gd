@@ -6,7 +6,10 @@ extends PlaceableDef
 
 const STARTER_SCENERY := ["farmhouse", "mailbox", "farm_stand"]  ## drawn by id, not shape
 const PATH_SHAPE := "path"   ## dirt, brick and stone paths (data/linking.json's group of the same name)
+const LICENSED := "res://art/licensed/%s.scn"   ## a pack look's file, by its id (docs/ASSETS.md: never in git)
 const OPENS := {"mailbox": "inbox"}   ## a tap on these opens a panel of the interface (FarmHud.show_panel)
+
+static var _have_file := {}   # pack look id -> whether its licensed file is in this build (asked once)
 
 
 ## Buy XP only below economy.decor_xp_until_level (audit 27 Nov: idle coins bought levels).
@@ -29,6 +32,17 @@ func is_landmark() -> bool:
 ## or a finish of another is `like` it.
 func like() -> String:
 	return str(data.get("like", id))
+
+
+## The decoration it is drawn as: its own id, but a pack look whose licensed file is not in this build is drawn as
+## the original it is a variant of, kept and batched with it (a build without the files draws no more than before).
+func drawn_as() -> String:
+	if not data.has("pack"):
+		return id
+	if not _have_file.has(id):
+		_have_file[id] = ResourceLoader.exists(LICENSED % id)
+	return id if _have_file[id] else str(data.get("fallback", id))
+
 
 
 ## The animal a statue is of ("" when it is not a statue): that animal's own model stands on the plinth.
@@ -58,6 +72,8 @@ func validate(catalog) -> Array[String]:
 	var out := super.validate(catalog)
 	if str(data.get("shape", "")) == "" and not STARTER_SCENERY.has(id):
 		out.append(_err("needs a shape to draw until it has final art"))
+	if data.has("pack") and not (catalog.get_def(str(data.get("fallback", ""))) is DecorationDef):
+		out.append(_err("a pack look's `fallback` names a decoration (%s)" % data.get("fallback", "")))
 	if like() != id and not (catalog.get_def(like()) is DecorationDef):
 		out.append(_err("`like` names a decoration (%s)" % like()))
 	if statue_of() != "" and not (catalog.get_def(statue_of()) is AnimalDef):

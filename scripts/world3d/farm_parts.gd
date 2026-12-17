@@ -20,7 +20,9 @@ const YARD := &"yard_parts"                  # the node of a building's model th
 const SPAN := "span"                        # a part: a fence post and its arm to the next
 const DECOR := "decor"                      # a part: a placed decoration, itself
 const DECOR_TILE := Vector3(0.5, 0, 0.5)    # a decoration is built about the middle of its tile
+const FENCE_CLEAR := 0.04                   # a loose part keeps this far from its yard's fence (test 843)
 const BALE_ROOM := 0.56                     # a hay bale and the straw round it need this much room each way
+static var _rooms := {}   # the decorations' footprints (room_of), measured once
 
 
 ## A run of fence from `a` to `b` as parts to stand (`stand`, or the farm's batches): the laid fence's own post
@@ -38,6 +40,34 @@ static func run_parts(a: Vector3, b: Vector3, style: String, col: Color) -> Arra
 		parts.append({"kind": SPAN, "style": style, "col": col,
 			"xf": Transform3D(Basis.looking_at(dir) * stretch, a + dir * (length * k / spans))})
 	return parts
+
+
+## Where a loose part (the decoration `id`) may stand near `at` in a yard `fw` by `fd` fenced `inset` in from its
+## plot's edge: moved in just enough that its own footprint stays clear of the fence (owner, 16 Dec: nothing stands
+## on anything; tests/suites/buildings_test.gd 843).
+static func clear_of_fence(id: String, at: Vector3, fw: float, fd: float, inset: float) -> Vector3:
+	var half := room_of(id) + FENCE_CLEAR
+	return Vector3(clampf(at.x, inset + half, fw - inset - half), at.y, clampf(at.z, inset + half, fd - inset - half))
+
+
+## Half the widest side of the decoration `id`'s footprint, measured once from its model.
+static func room_of(id: String) -> float:
+	if not _rooms.has(id):
+		var model := Objects3D.decor_built(id)
+		var box := AABB()
+		var first := true
+		for m: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):   # not-ui (a node class)
+			var b: AABB = m.transform * m.mesh.get_aabb()
+			var p := m.get_parent()
+			while p != null and p != model and p is Node3D:
+				b = (p as Node3D).transform * b
+				p = p.get_parent()
+			box = b if first else box.merge(b)
+			first = false
+		model.free()
+		_rooms[id] = maxf(maxf(absf(box.position.x - 0.5), absf(box.end.x - 0.5)), maxf(absf(box.position.z - 0.5),
+			absf(box.end.z - 0.5)))   # (a decoration is built round the middle of its one tile)
+	return _rooms[id]
 
 
 ## The decoration `id` itself (a hay bale, a lamp post) as a part standing on `at`: the very thing the Market

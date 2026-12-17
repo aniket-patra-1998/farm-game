@@ -319,6 +319,17 @@
           "shape": "well",
           "color": "#9aa4ad",
           "accent": "#7a5230"
+        },
+        {
+          "id": "stone_well",
+          "name": "Stone Well",
+          "unlock_level": 7,
+          "cost": 1500,
+          "shape": "well",
+          "color": "#9aa4ad",
+          "accent": "#7a5230",
+          "pack": "props_91",
+          "fallback": "water_well"
         }
       ]
     },
@@ -419,6 +430,61 @@
           "shape": "bench",
           "color": "#a8743f",
           "accent": "#5c3a1e"
+        },
+        {
+          "id": "armchair",
+          "name": "Armchair",
+          "unlock_level": 5,
+          "cost": 500,
+          "shape": "bench",
+          "color": "#a8743f",
+          "accent": "#5c3a1e",
+          "pack": "chair_a001",
+          "fallback": "bench"
+        },
+        {
+          "id": "garden_chair",
+          "name": "Garden Chair",
+          "unlock_level": 4,
+          "cost": 400,
+          "shape": "bench",
+          "color": "#a8743f",
+          "accent": "#5c3a1e",
+          "pack": "chair_a002",
+          "fallback": "bench"
+        },
+        {
+          "id": "high_stool",
+          "name": "High Stool",
+          "unlock_level": 4,
+          "cost": 300,
+          "shape": "bench",
+          "color": "#a8743f",
+          "accent": "#5c3a1e",
+          "pack": "chair_b001",
+          "fallback": "bench"
+        },
+        {
+          "id": "stool",
+          "name": "Stool",
+          "unlock_level": 3,
+          "cost": 200,
+          "shape": "bench",
+          "color": "#a8743f",
+          "accent": "#5c3a1e",
+          "pack": "chair_b004",
+          "fallback": "bench"
+        },
+        {
+          "id": "little_stool",
+          "name": "Little Stool",
+          "unlock_level": 3,
+          "cost": 150,
+          "shape": "bench",
+          "color": "#a8743f",
+          "accent": "#5c3a1e",
+          "pack": "chair_b007",
+          "fallback": "bench"
         },
         {
           "id": "white_bench",
@@ -566,6 +632,54 @@
           "accent": "#ffe066"
         },
         {
+          "id": "hook_lantern",
+          "name": "Hook Lantern",
+          "unlock_level": 8,
+          "cost": 900,
+          "shape": "lamp",
+          "color": "#2b2b30",
+          "accent": "#ffe066",
+          "light": {"pools": [[0, 0, 1.7]]},
+          "pack": "streetlight_a001",
+          "fallback": "lamp_post"
+        },
+        {
+          "id": "lantern_post",
+          "name": "Lantern Post",
+          "unlock_level": 8,
+          "cost": 700,
+          "shape": "lamp",
+          "color": "#2b2b30",
+          "accent": "#ffe066",
+          "light": {"pools": [[0, 0, 1.7]]},
+          "pack": "streetlight_a004",
+          "fallback": "lamp_post"
+        },
+        {
+          "id": "tall_lantern_post",
+          "name": "Tall Lantern Post",
+          "unlock_level": 9,
+          "cost": 800,
+          "shape": "lamp",
+          "color": "#2b2b30",
+          "accent": "#ffe066",
+          "light": {"pools": [[0, 0, 1.7]]},
+          "pack": "streetlight_a005",
+          "fallback": "lamp_post"
+        },
+        {
+          "id": "slim_lantern_post",
+          "name": "Slim Lantern Post",
+          "unlock_level": 8,
+          "cost": 600,
+          "shape": "lamp",
+          "color": "#2b2b30",
+          "accent": "#ffe066",
+          "light": {"pools": [[0, 0, 1.7]]},
+          "pack": "streetlight_a006",
+          "fallback": "lamp_post"
+        },
+        {
           "id": "sundial",
           "name": "Sundial",
           "unlock_level": 9,
@@ -630,6 +744,21 @@
           "art_fill": 0.95
         },
         {
+          "id": "pavilion",
+          "name": "Pavilion",
+          "unlock_level": 15,
+          "cost": 25000,
+          "shape": "gazebo",
+          "color": "#f4efe4",
+          "accent": "#b5482f",
+          "w": 2,
+          "h": 2,
+          "light": {"pools": [[0, 0, 1.2]]},
+          "art_fill": 0.95,
+          "pack": "farmstractures_03",
+          "fallback": "gazebo"
+        },
+        {
           "id": "log_cabin",
           "name": "Log Cabin",
           "unlock_level": 20,
@@ -640,6 +769,32 @@
           "w": 3,
           "h": 3,
           "art_fill": 0.95
+        },
+        {
+          "id": "porch_cottage",
+          "name": "Porch Cottage",
+          "unlock_level": 20,
+          "cost": 250000,
+          "shape": "cabin",
+          "color": "#8a5a32",
+          "accent": "#5c3a1e",
+          "w": 3,
+          "h": 3,
+          "art_fill": 0.95,
+          "pack": "house_07",
+          "fallback": "log_cabin"
+        },
+        {
+          "id": "dormer_farmhouse",
+          "name": "Dormer Farmhouse",
+          "unlock_level": 24,
+          "cost": 350000,
+          "shape": "cabin",
+          "color": "#f4e3c3",
+          "w": 3,
+          "h": 3,
+          "pack": "house_06",
+          "fallback": "farmhouse"
         }
       ]
     },
@@ -728,6 +883,28 @@
           "color": "#a8743f",
           "accent": "#5fa8d3",
           "set": "garden_gate"
+        },
+        {
+          "id": "oak_barrel",
+          "name": "Oak Barrel",
+          "unlock_level": 3,
+          "cost": 400,
+          "shape": "barrel",
+          "color": "#a8743f",
+          "accent": "#5fa8d3",
+          "pack": "barrel_b001",
+          "fallback": "rain_barrel"
+        },
+        {
+          "id": "green_drum",
+          "name": "Green Drum",
+          "unlock_level": 4,
+          "cost": 350,
+          "shape": "barrel",
+          "color": "#a8743f",
+          "accent": "#5fa8d3",
+          "pack": "barrel_a001",
+          "fallback": "rain_barrel"
         },
         {
           "id": "produce_crates",
