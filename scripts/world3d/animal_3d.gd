@@ -21,6 +21,7 @@ const SETTLE_RATE := 1.2                        # how fast it eases round to sta
 const SIT_DROP := 0.45                          # sat, its body drops this share of its leg..
 const SIT_TILT := 0.44                          # ..and tips back this much (radians, about 25 degrees)
 const FLAP_TIPTOE := 0.25                       # a bird flapping rises this share of its leg..
+const FLAP_BOUNCE := 0.35                       # ..bobbing this share more with each beat of its wings..
 const FLAP_REAR := 0.3                          # ..its chest up this much (radians)
 const SWIM_RATE := 2.6                          # a swimmer's bob, radians a second..
 const SWIM_BOB := 0.05                          # ..this share of its body's height (twice it under way)..
@@ -475,11 +476,11 @@ func _pose_file(p: AnimalPose) -> void:
 	lift += swim * sin(p.time * paddle) * _r.y * SWIM_BOB * (1.0 + going)
 	var wiggle := swim * going * sin(p.time * paddle * 2.0) * (SWIM_WIGGLE if rig.young else SWIM_WIGGLE * 0.25)
 	var stretch := clampf(p.wing, 0.0, 1.0) * (1.0 - swim) if rig.type == "bird" else 0.0
-	lift += stretch * _leg * FLAP_TIPTOE
+	lift += stretch * _leg * (FLAP_TIPTOE + FLAP_BOUNCE * p.wing)   # (up on her toes, bobbing with each beat)
 	lift -= p.sit * _leg * SIT_DROP   # (sat: rear down, front up, as one tilt of the body)
 	_body.position = Vector3(0, lift, 0)
 	_body.rotation = Vector3(motion.roll * still + (0.0 if _file_shapes.has(CoatTouch.SHAKE_A) else
-		shake_roll(p.shake)), wiggle, motion.pitch + stretch * FLAP_REAR + p.sit * SIT_TILT)
+		shake_roll(p.shake)), wiggle, motion.pitch - stretch * FLAP_REAR - p.sit * SIT_TILT)   # (less: front up)
 	_body.scale = Vector3(1.0 + motion.squash * 0.6, 1.0 - motion.squash, 1.0 + motion.squash * 0.6)
 	if _file_bones != null:
 		_file_bones.pose(_file_mesh)

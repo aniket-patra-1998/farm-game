@@ -30,8 +30,8 @@ const PAD_SIDES := 16        # a pad's wedges round..
 const PAD_NOTCH := 2         # ..this many of them cut out for its notch
 const PAD_INNER := 0.72      # where its flat middle gives way to its rim (of its radius)..
 const PAD_CURL := 0.07       # ..which turns up this much (of its radius)
-const REED_TUFT := 1.9       # the reeds: the lawn's tufts this many times as tall..
-const REED_TUFTS := 6        # ..this many to a clump, with..
+const REED_LEAVES := 13     # the reeds: this many long slim leaves to a clump..
+const REED_WIDE := 0.022     # ..each this wide at its foot, tapering to a point, with..
 const CATTAILS := 3          # ..this many cattails standing out of it
 const LILY_WHITE := Color("#fbf3f6")   # a water lily in flower (the white one only: owner, 17 Dec)..
 const LILY_HEAD := 0.34                                                               # ..and its size
@@ -42,7 +42,6 @@ const PIER_CLEAR := 0.03     # the wall's ends either side of a way through stan
 
 static var _pad := {}   # the pads' one material, once made
 
-static var _earth_material: StandardMaterial3D
 
 
 ## Builds a pond under `root`, centred at `c`, `rx` by `rz` at its shore. `still`: its reeds do not sway (a
@@ -165,7 +164,7 @@ static func _ground(c: Vector3, rx: float, rz: float, shore: PackedFloat32Array,
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
-	mi.material_override = _earth()
+	mi.material_override = _pad_material()   # (one paint with the pads: one draw, not one of its own)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mi
 
@@ -212,10 +211,9 @@ static func _stones(root: Node3D, c: Vector3, rx: float, rz: float, shore: Packe
 ## Cattails and reeds in clumps at the water's edge: thin leaves and stalks with brown heads.
 static func _cattails(root: Node3D, c: Vector3, rx: float, rz: float, shore: PackedFloat32Array,
 		rng: RandomNumberGenerator, still := false, gates: Array[float] = []) -> void:
-	# Reeds are the lawn's own grass grown tall at the water's edge (Tufts: one grass on the farm, owner 13 Dec),
-	# with a few cattails standing out of each clump: a slim stalk and a soft, rounded brown head (owner, 17 Dec:
-	# the pond's plants in the farm's new painted look, not sticks).
-	var feet: Array = []
+	# Reeds: a clump of long slim leaves fanning out of the water's edge, in the farm's painted look, with a few
+	# cattails standing out of it: a slim stalk and a soft, rounded brown head (owner, 17 Dec: the pond's plants in
+	# one look, new not old; all of them painted parts, so the pond stays within a building's draws).
 	for clump in 3:
 		var i := int(SHORE_POINTS * (clump + 0.6 + rng.randf() * 0.3) / 3.0)
 		for g in gates:   # (never in a gate: a clump there moves round the shore, clear of it)
@@ -224,8 +222,14 @@ static func _cattails(root: Node3D, c: Vector3, rx: float, rz: float, shore: Pac
 				var away := 1.0 if angle_difference(g, a) >= 0.0 else -1.0
 				i = int(SHORE_POINTS * fposmod(g + GATE_CLEAR * away, TAU) / TAU)
 		var at := _at(c, rx, rz, shore, i, rng.randf_range(0.95, 1.03), WATER_LEVEL - 0.01)
-		for k in REED_TUFTS:
-			feet.append(at + Vector3(rng.randf_range(-0.07, 0.07), 0.0, rng.randf_range(-0.06, 0.06)))
+		for k in REED_LEAVES:
+			var leaf := Node3D.new()
+			leaf.position = at + Vector3(rng.randf_range(-0.06, 0.06), 0.0, rng.randf_range(-0.05, 0.05))
+			var fan := TAU * k / REED_LEAVES + rng.randf_range(-0.3, 0.3)
+			leaf.rotation = Vector3(sin(fan), 0.0, cos(fan)) * rng.randf_range(0.15, 0.4)
+			root.add_child(leaf)
+			ModelKit.cylinder(leaf, Vector3.ZERO, REED_WIDE, rng.randf_range(0.14, 0.26),
+				ModelKit.paint(REED.lightened(rng.randf_range(0.12, 0.38)), 0.0, 0.0 if still else 0.5), 0.0, 4)
 		for k in CATTAILS:
 			var h := rng.randf_range(0.2, 0.3)
 			var foot := at + Vector3(rng.randf_range(-0.04, 0.04), 0.0, rng.randf_range(-0.04, 0.04))
@@ -238,7 +242,6 @@ static func _cattails(root: Node3D, c: Vector3, rx: float, rz: float, shore: Pac
 				0.004, 5)
 			ModelKit.ball(stalk, Vector3(0, h * 0.8, 0), 0.017, ModelKit.paint(CATTAIL, 0.0, 0.0 if still else 0.5),
 				Vector3(1.0, 3.0, 1.0), true)
-	Tufts.grass(root, feet, REED_TUFT)
 
 
 ## Lily pads floating on the water in little clusters (a big pad with one or two smaller ones overlapping), one
@@ -317,16 +320,6 @@ static func _pad_material() -> ShaderMaterial:
 	return _pad["m"]
 
 
-## The bank's material: its colours from the mesh, matte.
-static func _earth() -> StandardMaterial3D:
-	if _earth_material == null:
-		_earth_material = StandardMaterial3D.new()
-		_earth_material.vertex_color_use_as_albedo = true
-		_earth_material.roughness = 1.0
-		ModelKit.paint_like.append(_earth_material)   # (a file carries it as plain paint: its colours are the mesh's)
-	return _earth_material
-
-
 ## Lets go of the looks kept in statics (Game, on quit), so none is still held when the engine shuts down.
 static func release_statics() -> void:
-	_earth_material = null
+	_pad.clear()
