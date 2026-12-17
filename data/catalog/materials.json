@@ -71,7 +71,7 @@
         {
           "id": "trellises",
           "name": "Trellises"
-        }
+        }, {"id": "cut_stone", "name": "Cut Stone"}, {"id": "oak_beams", "name": "Oak Beams"}, {"id": "royal_banners", "name": "Royal Banners"}
       ]
     }
   ]
