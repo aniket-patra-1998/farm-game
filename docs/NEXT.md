@@ -1,6 +1,12 @@
 # Where work stands (handoff between sessions)
 
-Newest first. Do not read this file whole: `grep -n "^## Simpler animal motion; straighter dog legs; the pig's sit fixed, 17 Dec (branch motion-simple)
+Newest first. Do not read this file whole: `grep -n "^## The Dog House's real dogs, 17 Dec (branch dog-house, on motion-simple)
+- Owner's pick A: the dogs found (Game.finds "dog") stand about the Dog House's yard as its animals
+  (BuildingFill._show_dogs, item_of for dogs not in the catalog), the real dog files, a "dog" rig family, sizes in
+  data/scale_guide.json `ids`. As many as fit (two to three in today's yard). The stand-in (BuildingStock._dog) is
+  gone. Fix: a store without company no longer clears its yard's animals (_show_company). Test 312 updated.
+
+## Simpler animal motion; straighter dog legs; the pig's sit fixed, 17 Dec (branch motion-simple)
 - AnimalMotion keeps only what shows: lean (pitch, roll), head lag and look, tail, landing squash; the ears, a
   rested hind leg, the trot and a steadied head (worked out, never drawn) are gone. AnimalBehaviour: calmer,
   longer doings (idle 2.5-6 s, graze 5-11, look 1.8-3.5, walk up to 3-7) and fewer stops to turn (TURN_FREE 0.7,

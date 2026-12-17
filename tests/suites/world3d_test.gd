@@ -1456,6 +1456,7 @@ func test_311_a_higher_level_never_shows_fewer_animals() -> void:
 
 func test_312_gophers_and_dogs_stand_in_their_yard_clear_of_the_building() -> void:
 	var homes := 0
+	var was: Dictionary = Game.finds.owned.duplicate()
 	for id: String in Game.items:
 		var def := Game.catalog.get_def(id)
 		if not def is BuildingDef:
@@ -1465,17 +1466,33 @@ func test_312_gophers_and_dogs_stand_in_their_yard_clear_of_the_building() -> vo
 			continue
 		homes += 1
 		var fp := Game.footprint(id)
-		var o := {"uid": 5, "id": id, "row": 0, "col": 0, "t": Game.now()}
-		var count := BuildingStock.MAX_MOUNDS if kind == "gophers" else BuildingStock.MAX_DOGS
-		var radius := BuildingStock.MOUND_RADIUS if kind == "gophers" else BuildingStock.DOG_RADIUS
-		var fit := BuildingStock._in_yard(o, fp, count, radius)
 		var yard := SpaceFit.yard_room(fp)
 		var taken := BuildingSpec.taken(BuildingModel.spec(id, 1), fp)
-		_check((fit["spots"] as Array).size() >= 1, "%s: at least one %s fits" % [id, kind])
-		for at: Vector2 in fit["spots"]:
+		var spots: Array = []
+		if kind == "gophers":
+			spots = BuildingStock._in_yard({"uid": 5, "id": id}, fp, BuildingStock.MAX_MOUNDS,
+				BuildingStock.MOUND_RADIUS)["spots"]
+		else:
+			for k: Dictionary in Game.finds.families.get("dog", {}).get("kinds", []):
+				Game.finds.owned[str(k["id"])] = 1
+			var fill := BuildingFill.new()
+			fill._id = id
+			fill._spec = BuildingSpec.spec(id)
+			fill._fp = fp
+			add_child(fill)
+			fill._show_dogs()
+			_check(fill.residents.size() >= 2, "%s: the dogs found stand in its yard, as many as fit" % id)
+			for a in fill.residents:
+				_check(a.behaviour != null and AssetRegistry.has_model(a.item_id()),
+					"%s: %s is the real dog, minded as the yard's animals are" % [id, a.item_id()])
+				spots.append(a.get_meta(BuildingFill.SPOT))
+			fill.free()
+		_check(spots.size() >= 1, "%s: at least one %s fits" % [id, kind])
+		for at: Vector2 in spots:
 			_check(yard.has_point(at), "%s: a spot %s is inside the yard" % [id, at])
 			for r: Rect2 in taken:
 				_check(not r.has_point(at), "%s: a spot %s is not inside the building (%s)" % [id, at, r])
+	Game.finds.owned = was
 	_check(homes >= 2, "a gopher yard and a dog house were checked (%d)" % homes)
 
 

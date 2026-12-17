@@ -381,11 +381,40 @@ func _show_residents(o: Dictionary) -> void:
 	_stand_residents(picks, fit["spots"], float(fit["size"]))
 
 
+## The Dog House's dogs (owner's pick A, 17 Dec: the real dogs, standing about): as many of the dogs found
+## (Game.finds) as it shows, each kind once before any twice, living in its yard as a home's animals do: they
+## wander, look about, sniff the ground, and go in at night.
+func _show_dogs() -> void:
+	var owned := {}
+	for k: Dictionary in Game.finds.families.get("dog", {}).get("kinds", []):
+		owned[str(k["id"])] = Game.finds.count(str(k["id"]))
+	var who := pick_kinds(owned, mini(Game.finds.total("dog"), BuildingStock.MAX_DOGS), 99)
+	var radii: Array[float] = []
+	for id in who:
+		radii.append(radius_of(item_of(id)))
+	var fit := SpaceFit.pack(SpaceFit.yard_room(_fp), kept_clear(_spec, _fp), radii, uid, ANIMAL_SMALLEST)
+	_stand_residents(who, fit["spots"], float(fit["size"]))
+
+
+## The item a yard's animal of `id` is drawn and minded from: its catalog entry, or for a dog found (Game.finds:
+## not in the catalog) its own.
+static func item_of(id: String) -> Dictionary:
+	var it := Game.item_data(id)
+	if not it.is_empty():
+		return it
+	for k: Dictionary in Game.finds.families.get("dog", {}).get("kinds", []):
+		if str(k["id"]) == id:
+			return {"id": id, "name": str(k.get("name", id)), "family": "dog", "kind": "animal"}
+	return {}
+
+
 ## The company a thriving store keeps in its yard (the Barn, data/building_models.json `fill.company`: our own
 ## touch): each of the list stands there from the look it names (`from`: for the Barn its VIP level), so a
 ## grander Barn looks a richer farm. Each stands at its own spot (`at`): an animal lives there as a home's
 ## does. They are for show: they belong to the Barn, are not counted or collected, and a broken Barn has none.
 func _show_company(company: Array, o: Dictionary) -> void:
+	if company.is_empty():
+		return   # (none: its yard's animals are its own, a Dog House's dogs)
 	var look := 0 if company.is_empty() or o.get("broken", false) else Game.look_level(o)
 	if look == _company_look:
 		return
@@ -463,8 +492,8 @@ static func _keep_look(model: Node) -> void:
 func _stand_residents(picks: Array, spots: Array, size: float) -> void:
 	# (Grown ones take the yard's spots first: a young one is never out without its mother, owner 5 Dec, however
 	# few spots a yard has.)
-	var grown := picks.filter(func(id: String) -> bool: return not AnimalRig.of(Game.item_data(id)).young)
-	picks = grown + picks.filter(func(id: String) -> bool: return AnimalRig.of(Game.item_data(id)).young)
+	var grown := picks.filter(func(id: String) -> bool: return not AnimalRig.of(item_of(id)).young)
+	picks = grown + picks.filter(func(id: String) -> bool: return AnimalRig.of(item_of(id)).young)
 	if _events != null:
 		_events.finish(false)   # (a moment's young go with the animals they followed)
 	_spots = spots.duplicate()
@@ -473,7 +502,7 @@ func _stand_residents(picks: Array, spots: Array, size: float) -> void:
 	residents.clear()
 	_lod = -1  # (the new animals are shown or hidden for the zoom next frame)
 	for k in spots.size():
-		var it := Game.item_data(picks[k])
+		var it := item_of(picks[k])
 		if it.is_empty():
 			continue
 		var mind := AnimalBehaviour.new(AnimalRig.of(it), uid * 131 + k * 17,
@@ -961,9 +990,15 @@ func _apply_plant_lod() -> void:
 			n.visible = _plants_far
 
 
-## Whatever a Garage, shed or barn keeps (BuildingStock), rebuilt only when it changes.
+## Whatever a Garage, shed or barn keeps (BuildingStock), rebuilt only when it changes. A Dog House keeps its
+## dogs as animals of its yard (_show_dogs).
 func _show_stock(kind: String, at: Array, o: Dictionary) -> void:
 	var sig := BuildingStock.signature(kind, o)
+	if kind == "dogs":
+		if sig != _stock_sig:
+			_stock_sig = sig
+			_show_dogs()
+		return
 	if sig == _stock_sig and _stock != null:
 		return
 	_stock_sig = sig

@@ -20,12 +20,9 @@ const MOUND_HEAP := 0.19           # a burrow's heap of soil: its radius, in til
 const GARDEN_GOPHER := 0.62       # a gopher's length in its burrow, in tiles (before the yard's own fit)
 const GOPHER_TURN := 0.5          # how far neighbours in the garden look apart, in radians
 const STAND_IN_TALL := 0.22       # how tall the few-balls stand-in gopher is
-const DOG_RADIUS := 0.24          # the room a resting dog takes
 const GOPHER_COATS := {"plain_gopher": "#a58660", "brown_gopher": "#7b5233", "spotted_gopher": "#b8946a",
 	"striped_gopher": "#8a6540", "golden_gopher": "#e8b830"}
-const MAX_DOGS := 6
-const DOG_COATS := {"indie_dog": "#b98a55", "brown_dog": "#6e4a2c", "spotted_dog": "#e8dcc4", "black_lab": "#24211f",
-	"golden_retriever": "#e0a83a"}
+const MAX_DOGS := 6               # dogs a Dog House shows in its yard (BuildingFill._show_dogs)
 const FLOWER_COLOURS := [Color("#d6304a"), Color("#f5c518"), Color("#f7b5c8"), Color("#9b7be0"), Color("#ff8c42")]
 
 
@@ -59,8 +56,6 @@ static func build(kind: String, o: Dictionary, fp: Vector2i, at: Array) -> Node3
 			_goods(root, p)
 		"gophers":
 			_gophers(root, o, fp)
-		"dogs":
-			_dogs(root, o, fp)
 	return ModelKit.bake(root)
 
 
@@ -162,42 +157,6 @@ static func _gophers(root: Node3D, o: Dictionary, fp: Vector2i) -> void:
 			gopher.scale = Vector3.ONE * size
 			DecorMotion.orbit(root, at + Vector3(0, 0.02, 0), gopher,
 				{"speed": 0.0, "bob": 0.03, "bob_rate": 0.9 + 0.17 * (m % 4), "phase": m * 1.3})
-
-
-## Dogs resting in the yard, as many as are owned (the commonest kinds first, up to six), each in its own coat.
-static func _dogs(root: Node3D, o: Dictionary, fp: Vector2i) -> void:
-	var owned := {}
-	for k: Dictionary in Game.finds.families.get("dog", {}).get("kinds", []):
-		owned[str(k["id"])] = Game.finds.count(str(k["id"]))
-	var who := BuildingFill.pick_kinds(owned, mini(Game.finds.total("dog"), MAX_DOGS), 99)
-	var fit := _in_yard(o, fp, who.size(), DOG_RADIUS)
-	var spots: Array = fit["spots"]
-	for m in spots.size():
-		var here: Vector2 = spots[m]
-		var dog := _dog(who[m])
-		dog.scale = Vector3.ONE * float(fit["size"])
-		DecorMotion.orbit(root, Vector3(here.x, 0, here.y), dog, {"speed": 0.0, "bob": 0.012,
-			"bob_rate": 0.7 + 0.13 * (m % 4), "phase": m * 1.7})
-
-
-## One dog lying down: body, head, snout, floppy ears, a tail; a lab and a golden are larger, a spotted one has patches.
-static func _dog(kind_id: String) -> Node3D:
-	var part := Node3D.new()
-	var coat := Color(DOG_COATS.get(kind_id, "#b98a55"))
-	var mat := ModelKit.paint(coat, 0.2)
-	var big := 1.15 if kind_id in ["black_lab", "golden_retriever"] else 1.0
-	ModelKit.ball(part, Vector3(0, 0.07 * big, 0), 0.07 * big, mat, Vector3(1.5, 0.85, 0.9))
-	ModelKit.ball(part, Vector3(0.09 * big, 0.115 * big, 0), 0.05 * big, mat)
-	ModelKit.ball(part, Vector3(0.14 * big, 0.105 * big, 0), 0.026 * big, ModelKit.paint(coat.lightened(0.15), 0.2))
-	ModelKit.ball(part, Vector3(0.162 * big, 0.11 * big, 0), 0.009, ModelKit.paint(Color("#16100a")))
-	for side in [-1.0, 1.0]:
-		var ear := ModelKit.paint(coat.darkened(0.25), 0.2)
-		ModelKit.ball(part, Vector3(0.085 * big, 0.125 * big, side * 0.04 * big), 0.022, ear, Vector3(0.7, 1.2, 0.5))
-	ModelKit.ball(part, Vector3(-0.11 * big, 0.085 * big, 0), 0.02, mat, Vector3(1.8, 0.6, 0.6))
-	if kind_id == "spotted_dog":
-		ModelKit.ball(part, Vector3(0.0, 0.1, 0.03), 0.028, ModelKit.paint(Color("#3b2f28")), Vector3(1.2, 0.5, 1))
-		ModelKit.ball(part, Vector3(0.09, 0.13, -0.03), 0.02, ModelKit.paint(Color("#3b2f28")))
-	return part
 
 
 ## One gopher, head and shoulders up out of its burrow: coat by kind, ears, nose, eyes, buck teeth.
