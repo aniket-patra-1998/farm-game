@@ -30,7 +30,7 @@ file per hair style. It uses the same skin, drawings and painted light, with its
    outline, ground shadow). In the game these belong to one shader and the existing contact shades.
 
 `registry.py` names every animal: the game's 78 (`GAME`: 73 farm animals and the five gophers found while farming) and extras that are built but not in the game (`PARKED`).
-`build.py` ties the steps together; `lightest()` finds the lightest mesh that still holds together.
+`build.py` ties the steps together; `lightest()` finds the lightest grid mesh that still holds together, draws the face on it, then skins the same shapes fine and cuts them to half its triangles where the surface is flattest (`skin.py` `tris`, `qem.c`: quadric edge collapse, built with the system's C compiler on first use) and carries the face over unchanged (`build(face_of=)`; owner, 17 Dec: smooth and round, the eyes as they were). Shapes marked `part="face"` (a bird's face running into its beak) shape the skin but not where the face is drawn.
 
 ## Adding animals
 

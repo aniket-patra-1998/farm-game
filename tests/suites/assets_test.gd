@@ -17,8 +17,9 @@ func test_346_every_listed_asset_loads_fits_its_budget_and_its_footprint() -> vo
 			found[str(kind.get("id", ""))] = true
 	for id: String in listed["assets"]:
 		var e: Dictionary = listed["assets"][id]
-		_check(not Game.item_data(id).is_empty() or Game.crops.has(id) or found.has(id) or id.begins_with(Farmer3D.FILE),
-			"%s is a catalog item or the farmer" % id)
+		_check(not Game.item_data(id).is_empty() or Game.crops.has(id) or found.has(id) or id.begins_with(Farmer3D.FILE)
+			or (bool(e.get("in_app", false)) and (WildBird.KINDS + WildBird.OTHERS).has(id)),
+			"%s is a catalog item, the farmer or a wild bird" % id)
 		_check(budgets.has(str(e.get("budget", ""))), "%s has a budget kind" % id)
 		# (A tree's file holds each of its looks, ripe and not: one of them is drawn at a time. A building's holds
 		# each level and state: it is counted at its top level, crafting and full, the most it ever draws.)

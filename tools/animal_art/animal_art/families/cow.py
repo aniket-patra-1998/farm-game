@@ -94,11 +94,11 @@ def cow(b):
         s.append(E((0, yb + ry * 0.8, rz * 0.48), (rx * 0.68, 0.46 * b["hump"], 0.72), bodyc, k=0.3))
     lx, lz = rx * 0.6, rz * 0.7; hoof = (0.22, 0.17, 0.14)
     top = yb - ry * 0.35; mid = 0.3 + (top - 0.3) * 0.46
-    if NEW:   # joints that show, and a cow's own bones: the hooks of her hips, a dewlap under the neck
+    if NEW:   # joints that show, and a cow's own bones: the hooks of her hips
         s += fore_leg(lx, top, mid, lz, lr, legc, slim=0.86) + hind_leg(lx, top, mid, lz, lr, legc, back=0.2, rise=0.1, slim=0.92, toe=0.03)
         s += muscles(rx, ry, rz, yb, lx, lz, lr, bodyc, coat)
         s += topline(rx, ry, rz, yb, bodyc)
-        s.append(E((0, yb - ry * 0.72, rz * 0.98), (0.22, ry * 0.72, 0.6), bodyc, k=0.1))   # the dewlap
+        # (no dewlap: owner, 17 Dec, the lump under the neck read as a bent leg)
         s += both(E, (skw * 0.62, hy - skh * 0.38, hz + skl * 0.08), (skw * 0.46, skh * 0.56, skl * 0.5), headc, head=True, k=0.1)   # cheeks
         nose = np.array([0.0, hy - skh * 0.68, hz + skl * 0.95 + ml * 0.72])
         s += both(E, tuple(nose + np.array([mw * 0.42, mh * 0.22, ml * 0.36])), (0.1, 0.11, 0.09), tuple(np.array(pink) * 0.55), head=True, k=0.03)

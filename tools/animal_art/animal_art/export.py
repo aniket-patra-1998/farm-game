@@ -96,6 +96,7 @@ def export(name, path):
                 key[k] = len(src); src.append(int(v)); vcol.append(_vivid(c) * bake[v]); raw.append(c)
             idx[ti, j] = key[k]
     src = np.array(src)
+    _blend_coats(a, T, cols, src, raw, bake, vcol)
     # every point needs a normal: a face drawing's points (eyes, blush) have none of their own, so they take the
     # nearest skin point's; then each triangle is wound to face the way its points' normals do, so a drawing on
     # the far side (the other eye) faces out too and is not culled away
@@ -405,6 +406,20 @@ def posed(a, Wn, rest, changes, strengths):
         out += w * (Vh @ M.T)[:, :3]
     return out
 
+
+
+def _blend_coats(a, T, cols, src, raw, bake, vcol):
+    """A coat's soft turn from one colour to the next blended across each point (every body triangle round it of a
+    near colour), not stepped triangle by triangle; hard borders (a patch, a mask) stay cut (owner, 17 Dec: "blocky")."""
+    from .skin import HARD
+    inc = [[] for _ in range(a["V"].shape[0])]
+    for ti, t in enumerate(T[:a["nbody"]]):
+        for v in t:
+            inc[int(v)].append(cols[ti])
+    for i, (v, c) in enumerate(zip(src, raw)):
+        near = [cc for cc in inc[v] if np.abs(cc - c).max() < HARD]
+        if len(near) > 1:
+            vcol[i] = _vivid(np.mean(near, 0)) * bake[v]
 
 def _follows(Wn):
     """Each point's strongest BONES_EACH bones and how much it follows each (summing to 1)."""

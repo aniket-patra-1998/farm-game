@@ -5,6 +5,21 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Smooth animals, cow and hen fixes, round ducks, the wild birds, 17 Dec (branch smooth-animals)
+- Owner's picks (sheets of 17 Dec): every animal smooth and round with half the skin's triangles, "do not change
+  the eyes"; the cow's dewlap gone (it read as a bent leg); hens' short broad beak growing out of the face; ducks
+  with a bigger, rounder head on a shorter neck (eyes kept their size); songbirds a bit smaller.
+- Art tool: build.lightest skins fine and cuts by quadric collapse (qem.c), the face drawn on the grid skin and
+  carried over (face_of); coats blended across points (export._blend_coats). All animals re-exported (about a
+  quarter fewer triangles in all, the skins half). Tool tests: turtle's shell as a share; the four-bone cut
+  allows a handful of points.
+- Wild birds (WildBird): the songbirds as plain meshes posed here (folded, wings up), never boned; birdhouse,
+  birdbath, scarecrow and Perches use them, each with its old bird as the fallback. Files always in the app
+  (assets.json `in_app`, make_level_packs). The 9 Dec songbirds closed the game on the owner's phone (boned birds
+  inside decorations, kept by ModelStore; files in the extras pack): neither holds now. Test 845.
+- Not done: the hummingbird and the circling/flock birds are still drawn as before. Must be seen on the
+  owner's phone (a grown farm with a birdhouse) before merging.
+
 ## Anime water: one water, a mirror of the farm, 17 Dec (branch water-anime)
 - Owner's request: water that is anime-like, with real reflections, lamps' light at night, the ground's rain
   rings plus ripples, one look for every water. Shown as sheets (today vs new: noon, night, rain, night rain);

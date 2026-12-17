@@ -14,6 +14,7 @@ const DARK_MOST := 0.5        # no bird sits when it is darker than this
 const COATS: Array[Color] = [Color("#7a5a3c"), Color("#4d5b78"), Color("#b5523a"), Color("#3f3f44")]
 const BEAK := Color("#e8a23a")
 const SIZE := 0.11            # a bird's body, in tiles (big enough to read as a bird from the farm's view)
+const WILD_LONG := 0.3        # a wild bird (WildBird), beak to tail in tiles (owner, 17 Dec: smaller than before)
 const BREAST := Color("#f2e3c4")
 const EYE := Color("#1c1a1a")
 const WING_DARK := 0.28       # its wings and tail, this much darker than its coat
@@ -88,8 +89,25 @@ func _tick() -> void:
 	_birds.append({"node": _fly_in(at), "uid": int(o["uid"]), "until": until})
 
 
-## A small bird: a round body and head, a beak, a tail, and two wings that beat while it flies. It faces +X.
+## A wild bird (WildBird) facing +X: its folded look ("rest") and its wings-up look ("up"), swapped as it beats.
+## Without the birds' files, the small bird drawn here.
 func _bird() -> Node3D:
+	var kind := WildBird.any_kind(_rng)
+	var rest := WildBird.make(kind, WILD_LONG)
+	var up := WildBird.make(kind, WILD_LONG, true)
+	if rest == null or up == null:
+		return _drawn_bird()
+	var bird := Node3D.new()
+	rest.name = "rest"   # not-ui (a node's name)
+	up.name = "up"   # not-ui (a node's name)
+	up.visible = false
+	bird.add_child(rest)
+	bird.add_child(up)
+	return bird
+
+
+## A small bird: a round body and head, a beak, a tail, and two wings that beat while it flies. It faces +X.
+func _drawn_bird() -> Node3D:
 	var bird := Node3D.new()
 	var colour := COATS[_rng.randi() % COATS.size()]
 	var coat := ModelKit.paint(colour)
@@ -125,6 +143,9 @@ func _bird() -> Node3D:
 
 ## Folds a sitting bird's wings down along its sides.
 func _fold(bird: Node3D) -> void:
+	if bird.has_node("rest"):
+		_beat(bird, false)
+		return
 	for side: float in [-1.0, 1.0]:
 		var wing := bird.get_node_or_null("wing%d" % int(side + 1.0)) as Node3D   # not-ui (a node's name)
 		if wing != null:
@@ -135,6 +156,10 @@ func _fold(bird: Node3D) -> void:
 ## Sets a bird's wings beating (they stop when the returned tween is killed).
 func _flap(bird: Node3D) -> Tween:
 	var beat := bird.create_tween().set_loops()
+	if bird.has_node("rest"):   # (a wild bird: its two looks in turn)
+		beat.tween_callback(_beat.bind(bird, true)).set_delay(FLAP)
+		beat.tween_callback(_beat.bind(bird, false)).set_delay(FLAP)
+		return beat
 	for up: float in [0.9, -0.5]:
 		beat.tween_method(func(a: float) -> void:
 			for side: float in [-1.0, 1.0]:
@@ -142,6 +167,14 @@ func _flap(bird: Node3D) -> Tween:
 				if wing != null:
 					wing.rotation.x = -side * a, -up, up, FLAP)
 	return beat
+
+
+## A wild bird's wings up (`up`) or folded.
+func _beat(bird: Node3D, up: bool) -> void:
+	if not is_instance_valid(bird):
+		return
+	(bird.get_node("rest") as Node3D).visible = not up
+	(bird.get_node("up") as Node3D).visible = up
 
 
 func _from(at: Vector3) -> Vector3:
