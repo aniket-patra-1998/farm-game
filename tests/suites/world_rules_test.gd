@@ -73,7 +73,7 @@ func test_632_a_things_shade_on_the_ground_reads_at_night() -> void:
 func test_633_animals_are_sized_for_the_farm_and_smaller_in_a_yard() -> void:
 	var g := _farm()
 	var cow := ScaleGuide.animal_scale("cow")
-	_check(cow < 1.0 and cow > 0.7, "an animal at large is drawn a little smaller than its file (%.2f)" % cow)
+	_check(cow < 1.1 and cow > 0.7, "a cow at large is drawn about as big as its file (%.2f)" % cow)
 	_check(ScaleGuide.animal_scale("bee") < cow, "a bee much smaller: a speck by its hive, not a rabbit's size")
 	var yard := ScaleGuide.yard_scale("cow")
 	_check(yard < 1.0 and yard > 0.8,   # (owner, 15 Dec: bigger in the yard, clearly seen; 0.68 before)
@@ -591,3 +591,19 @@ func _with_shader(node: Node, kind: String) -> Array[ShaderMaterial]:
 func _number(m: ShaderMaterial, param: String) -> float:
 	var v: Variant = m.get_shader_parameter(param)
 	return float(v) if v != null else 0.0
+
+
+func test_846_animals_stand_in_clear_sizes_big_middle_small_and_young() -> void:
+	# Owner's pick of 17 Dec (sheet "animal sizes", C): the cow and the horse are the farm's big animals, the pig,
+	# sheep and goat a step down, the hens, ducks and rabbit a step below that, and every young one clearly
+	# little beside its mother, at one share of her size (`young`).
+	var s := func(id: String) -> float: return ScaleGuide.animal_scale(id)
+	_check(s.call("cow") > s.call("pig") * 1.25 and s.call("horse") > s.call("goat") * 1.15,
+		"the big ones stand over the middle ones")
+	for middle: String in ["pig", "sheep", "goat"]:
+		for small: String in ["chicken", "duck", "rabbit"]:
+			_check(s.call(middle) > s.call(small) * 1.2, "a %s is a step bigger than a %s" % [middle, small])
+	var young := float(ScaleGuide._animal_sizes().get("young", 1.0))
+	_check(young < 0.8 and young > 0.6, "a young one is about three quarters of its mother's size (%.2f)" % young)
+	for pair: Array in [["calf", "cow"], ["foal", "horse"], ["lamb", "sheep"], ["piglet", "pig"], ["chick", "chicken"]]:
+		_check(is_equal_approx(s.call(pair[0]), s.call(pair[1]) * young), "a %s is that share of a %s" % pair)
