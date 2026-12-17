@@ -145,3 +145,41 @@ func test_811_a_fence_is_one_colour_placed_in_a_yard_or_at_a_gate() -> void:
 		_check(lightest <= DecorPaint.HELD_MOST + 0.01, "%s fence is held off white (%.2f)" % [pair[1], lightest])
 	yard.free()
 	placed.free()
+
+
+func test_845_wild_birds_are_plain_meshes_always_in_the_app() -> void:
+	# The farm's wild birds (owner, 17 Dec) are the animal tool's songbirds drawn as still meshes made here: no
+	# bones, nothing of their file in a decoration (the boned songbirds of 9 Dec closed the game on a phone), and
+	# their files never in a level pack, so a decoration can draw one from the first minute.
+	for kind: String in WildBird.KINDS + ["blackbird"]:
+		for open: bool in [false, true]:
+			var m := WildBird.mesh(kind, open)
+			_check(m != null, "%s is made (%s)" % [kind, open])
+			if m == null:
+				continue
+			for s in m.get_surface_count():
+				_check(m.surface_get_format(s) & Mesh.ARRAY_FORMAT_BONES == 0, "%s holds no bones" % kind)
+			var box := m.get_aabb()
+			if not open:
+				_check(absf(box.size.x - 1.0) < 0.01, "%s is one long" % kind)
+				_check(absf(box.position.y) < 0.01, "%s stands on its feet" % kind)
+		_check(WildBird.mesh(kind, true).get_aabb() != WildBird.mesh(kind, false).get_aabb(),
+			"%s lifts its wings to beat" % kind)
+	for id: String in ["birdhouse", "birdbath", "scarecrow"]:
+		var node := DecorModel.build(Game.item_data(id), Game.footprint(id), {})
+		_check(node.find_children("*", "Skeleton3D", true, false).is_empty(), "%s holds no skeleton" % id)
+		for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+			_check(mi.mesh == null or not mi.mesh.resource_path.contains("animals/"),
+				"%s draws nothing from an animal's file" % id)
+		node.free()
+	_check(WildBird.make("no_such_bird", 0.1) == null, "a missing bird's file gives no bird..")
+	var drawn := DecorModel.bird("no_such_bird", Color.RED, Color.WHITE)
+	_check(drawn.get_child_count() > 0, "..and a decoration draws its own instead")
+	drawn.free()
+	var packs := FileAccess.get_file_as_string("res://data/level_packs.json")
+	var presets := FileAccess.get_file_as_string("res://export_presets.cfg")
+	var assets: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/assets.json"))["assets"]
+	for kind: String in WildBird.KINDS + WildBird.OTHERS:
+		_check(bool(assets.get(kind, {}).get("in_app", false)), "%s is marked as always in the app" % kind)
+		_check(not packs.contains("/%s.glb" % kind) and not presets.contains("/%s.glb" % kind),
+			"%s's file is in the app, not in a pack" % kind)

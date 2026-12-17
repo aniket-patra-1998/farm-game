@@ -19,7 +19,11 @@ WASH = 64          # a wash's colour is kept to this many steps a channel, so it
 CUT_STEPS = 7      # halvings that find where a colour border crosses a side
 
 
-def skin(shapes, res=RES, splits=EDGE_SPLITS, fine=False):
+SMOOTH_RES = 110   # cells along the longest side for a smooth skin: fine, then cut down by quadric collapse (qem)
+SETTLE = 3         # steps that set each point of a smooth skin back onto the shapes' own surface
+
+
+def skin(shapes, res=RES, splits=EDGE_SPLITS, fine=False, tris=0):
     """`fine`: a coat drawn finer than the mesh (a shell's plates and seams) has every triangle its colour turns on
     split once first, so a seam between two points of the mesh is still found."""
     lo = np.min([(s["c"] - s["r"].max()) if s["kind"] == "ell" else np.minimum(s["a"], s["b"]) - max(s["ra"], s["rb"]) for s in shapes], 0) - 0.3
@@ -37,6 +41,11 @@ def skin(shapes, res=RES, splits=EDGE_SPLITS, fine=False):
     for _ in range(3):
         for lam in (0.5, -0.53):
             S[:] = 0; np.add.at(S, ed[:, 0], V[ed[:, 1]]); V = V + lam * (S / cnt[:, None] - V)
+    if tris:
+        from .qem import simplify
+        V = _settle(V, shapes, h)
+        V, T = simplify(V, T, tris)
+        V = _settle(V, shapes, h)
 
     def classify(P):
         D = np.stack([sdf(P, s) for s in shapes], 1); near = D.argmin(1)
@@ -59,6 +68,17 @@ def skin(shapes, res=RES, splits=EDGE_SPLITS, fine=False):
     for _ in range(splits):
         V, T, cols, wh = _refine(V, T, cols, wh, classify)
     return _cut(V, T, cols, wh, classify)
+
+
+def _settle(V, shapes, h):
+    """Each point moved back onto the blended shapes' surface (where the field is 0), along the field's slope."""
+    for _ in range(SETTLE):
+        f = field(V, shapes); g = np.zeros_like(V)
+        for k in range(3):
+            d = np.zeros(3); d[k] = h * 0.25
+            g[:, k] = (field(V + d, shapes) - field(V - d, shapes)) / (h * 0.5)
+        V = V - (f / np.maximum((g * g).sum(1), 1e-9))[:, None] * g
+    return V
 
 
 def _differ(a, b, by=HARD):

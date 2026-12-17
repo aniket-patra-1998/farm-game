@@ -11,7 +11,7 @@ FEATHER = 1.4    # every bird's feathers are drawn this much bigger than its row
 # A bird is a row too: build, legs, neck (length, thickness at each end), head, the kind of tail, beak and feet, and
 # the plumage. Chickens, turkeys, ducks, the swan and the goose all come from this one function.
 _H = dict(body=(0.85, 0.95, 1.15), legs=0.85, neck=(1.0, 0.5, 0.42), neck_lean=0.42, head=(0.5, 0.5, 0.54), tail="hen", tail_k=1.0,
-          comb=1.0, wattle=1.0, beak="beak", feet="toes", feathers=0.3, rel=0.35)
+          comb=1.0, wattle=1.0, beak="beak", beak_short=0.68, feet="toes", feathers=0.3, rel=0.35)
 
 
 _T = dict(body=(1.15, 1.2, 1.3), legs=0.95, neck=(1.05, 0.42, 0.32), neck_lean=0.35, head=(0.42, 0.44, 0.47), tail="fan", fan_r=1.8,
@@ -48,6 +48,23 @@ BIRDS = {
 }
 
 
+# Songbirds (owner, 9 Dec: the farm's wild birds as proper models, on the template every bird here is made from): a
+# plump body on short legs, a big head on next to no neck, a short pointed beak and a straight tail held a little up.
+_S = dict(body=(0.74, 0.76, 0.98), legs=0.42, neck=(0.34, 0.5, 0.46), neck_lean=0.5, head=(0.64, 0.62, 0.66), tail="song", tail_k=1.5, wing_k=0.9,
+          beak="beak", beak_k=1.25, feet="toes", feathers=0.0, eye_k=1.5, lid=0.72, rel=0.12)   # (owner, 17 Dec: a bit smaller)
+BIRDS.update({
+    "sparrow": dict(_S, coat="9a6f48", coat2="eadcc4", pattern="breast", wing="6f4c30", tail_col="5d4029", beak_col="6b5a4a", leg_col="c79a78"),
+    "robin": dict(_S, coat="7d7468", coat2="e2673a", pattern="breast", wing="655d53", tail_col="57504a", beak_col="e8b04a", leg_col="8a6a55"),
+    "bluebird": dict(_S, coat="4f86d9", coat2="f0a068", pattern="breast", wing="3c6cbc", tail_col="3562ad", beak_col="3a3a42", leg_col="4a4a52"),
+    "cardinal": dict(_S, coat="d8322a", wing="b82720", tail_col="a8221c", beak_col="f08a3a", leg_col="a8684a", crest=True, mask="2a2024"),
+    "goldfinch": dict(_S, coat="f4cf3a", wing="2c2a30", tail_col="2c2a30", beak_col="f0a070", leg_col="c79a78", cap="2c2a30"),
+    "blackbird": dict(_S, coat="2e2c33", wing="26242a", tail_col="222026", beak_col="f2b02a", leg_col="5a4a42"),
+    # (the fruit trees' visitor: tiny, green, a red throat, a long thin beak)
+    "hummingbird": dict(_S, body=(0.6, 0.62, 0.88), coat="1f9d6e", coat2="eef2e6", pattern="breast", wing="3a5a52", tail_col="2c4a42",
+                        beak_col="2a2a2e", leg_col="4a4a52", beak_k=0.9, beak_long=2.6, beak_thin=0.45, mask="d43a5c", tail_k=1.0, rel=0.085),
+})
+
+
 def chunky_bird(b, body=0.9, girth=1.08, legs=0.72, head=1.3, neck=(0.8, 1.12), eye=1.25):
     """The approved chicken shape: a bigger head, a rounder body and shorter legs, by one rule for every chicken."""
     y = dict(b); rx, ry, rz = b["body"]; nl, n1, n2 = b["neck"]
@@ -57,9 +74,19 @@ def chunky_bird(b, body=0.9, girth=1.08, legs=0.72, head=1.3, neck=(0.8, 1.12), 
     return y
 
 
+def round_duck(b, head=1.15, neck=0.75):
+    """A duck by the songbirds' rule (owner, 17 Dec): a bigger, rounder head on a shorter neck. Its eyes stay the size
+    they were ("keep the eyes as is"): the eye's share of the head shrinks as the head grows."""
+    y = dict(b); nl, n1, n2 = b["neck"]
+    y.update(head=tuple(v * head for v in b["head"]), neck=(nl * neck, n1, n2), eye_k=b.get("eye_k", 1.15) / head)
+    return y
+
+
 for _n in list(BIRDS):
     if _n.endswith("chicken"):
         BIRDS[_n] = chunky_bird(BIRDS[_n])
+    elif "duck" in _n and BIRDS[_n]["beak"] == "bill":
+        BIRDS[_n] = round_duck(BIRDS[_n])
 
 
 # The chicken breeding line's father and young (owner's pick, 5 Dec: the white rooster and the plain yellow chick):
@@ -90,6 +117,8 @@ def bird_t(b):
         bodyc = breastc = wingf = lambda P: np.where((np.abs(P[:, 2] - rz * 0.02) < rz * 0.3)[:, None], c2[None, :], coat[None, :])
     elif pat == "breast":
         breastc = tuple(c2); bodyc = lambda P: np.where((P[:, 1] < yb - ry * 0.35)[:, None], c2[None, :], coat[None, :])
+        if b.get("tail") == "song":   # a songbird's breast: the whole front, up to the throat
+            neckc = lambda P: np.where((P[:, 2] > rz * 0.7)[:, None], c2[None, :], coat[None, :])
     elif pat == "hackle":
         neckc = tuple(c2)
     elif pat == "chick":
@@ -120,7 +149,27 @@ def bird_t(b):
         headf = tuple(coat * 0.5 + c2 * 0.5)
     else:
         headf = headc
+    if b.get("cap"):   # a dark cap over the crown
+        capc = np.array(hx(b["cap"])); plainc = np.array(headc)
+        headf = lambda P: np.where((P[:, 1] > hy + hh * 0.3)[:, None], capc[None, :], plainc[None, :])
+    if b.get("mask"):   # a dark mask round the beak
+        maskc = np.array(hx(b["mask"])); plainc = np.array(headc)
+        headf = lambda P: np.where(((P[:, 2] > hz + hl * 0.5) & (P[:, 1] < hy + hh * 0.35))[:, None], maskc[None, :], plainc[None, :])
     s.append(E(hc, (hw, hh, hl), headf, head=True))
+    # the face runs forward into the beak (owner, 17 Dec: a beak "glued to a small white ball"): a soft brow-to-beak
+    # mass that tapers the head toward its front, and the beak's own root in the skin, so the beak grows out of it
+    # (part "face": the face is drawn on the skin without them, so the eyes are exactly as before: owner, "keep the
+    # eyes as is"; build's bare_face)
+    if b["beak"] == "bill":
+        s.append(E((0, hy - 0.06 * f, hz + hl * 0.55), (hw * 0.62, hh * 0.55, hl * 0.6), headf, k=0.14, part="face"))
+        s.append(E((0, hy - 0.12 * f, hz + hl * 0.88), (0.2 * f * b.get("beak_k", 1.0), 0.1 * f * b.get("beak_k", 1.0),
+                   0.14 * f * b.get("beak_k", 1.0)), beakc, k=0.07, part="face"))
+    if b["beak"] == "beak":
+        s.append(E((0, hy - 0.05 * f, hz + hl * 0.5), (hw * 0.6, hh * 0.58, hl * 0.62), headf, k=0.14, part="face"))
+        s.append(E((0, hy - 0.1 * f, hz + hl * 0.86), (0.15 * f * b.get("beak_k", 1.0), 0.12 * f * b.get("beak_k", 1.0),
+                   0.16 * f * b.get("beak_k", 1.0)), beakc, k=0.07, part="face"))
+    if b.get("crest"):   # a pointed crest swept back from the crown
+        s.append(E((0, hy + hh * 0.95, hz - hl * 0.3), (0.1, hh * 0.62, 0.17), tuple(coat), rx=-0.55, k=0.08))
     # wings: a folded wing on each side with three long feathers stepping back behind it
     wk = b.get("wing_k", 1.0); wy = yb + ry * (0.12 + b.get("wing_lift", 0.0))
     s += both(E, (rx * 0.9, wy, -rz * 0.05), (0.22, ry * 0.6 * wk, rz * 0.66 * wk), wingf, k=0.08, part="wing")
@@ -181,6 +230,12 @@ def bird_t(b):
             colour = tuple(sheen if j < 3 else tailc * 0.9)
             for a_, b_ in zip(pts[:-1], pts[1:]):
                 s.append(C(a_, b_, 0.1 * tk, 0.075 * tk, colour, k=0.04, part="tail"))
+    elif tail == "song":   # a songbird's: one straight narrow tail, held a little up
+        L = 0.95 * tk
+        base = np.array([0.0, yb + ry * 0.28, -rz * 0.8])
+        for side, shade in ((-1.0, 0.92), (1.0, 0.92), (0.0, 1.0)):   # two outer feathers a little apart under a middle one
+            s.append(E(base + L * 0.5 * np.array([side * rx * 0.2, 0.26 + 0.03 * abs(side), -0.96]), (rx * 0.24, 0.08, L * (0.62 - 0.05 * abs(side))),
+                       tuple(tailc * shade), rx=-0.26, ry=side * 0.16, k=0.05, part="tail"))
     elif tail == "duck":
         s.append(E((0, yb + ry * 0.38, -rz * 0.95), (rx * 0.42, 0.22, 0.52), tuple(tailc), rx=0.45, k=0.12))
     elif tail == "swan":
@@ -217,8 +272,10 @@ def bird_t(b):
     # beak or bill, and what hangs off the head
     bk = b.get("beak_k", 1.0) * f; by, bz = hy - 0.08 * f, hz + hl * 0.84
     if b["beak"] == "beak":
-        hard.append((cone((0, by, bz - 0.06), (0, by - 0.13 * bk, bz + 0.5 * bk), 0.18 * bk, 8), beakc))
-        hard.append((cone((0, by - 0.1 * bk, bz - 0.06), (0, by - 0.17 * bk, bz + 0.3 * bk), 0.12 * bk, 8), tuple(np.array(beakc) * 0.85)))
+        bl, bt = b.get("beak_long", 1.0), b.get("beak_thin", 1.0)   # (a hummingbird's: long and thin)
+        bl *= b.get("beak_short", 1.0); bt *= 1.0 + 0.6 * (1.0 - b.get("beak_short", 1.0))   # (a hen's: short and broad)
+        hard.append((cone((0, by, bz - 0.06), (0, by - 0.13 * bk, bz + 0.5 * bk * bl), 0.18 * bk * bt, 8), beakc))
+        hard.append((cone((0, by - 0.1 * bk, bz - 0.06), (0, by - 0.17 * bk, bz + 0.3 * bk * bl), 0.12 * bk * bt, 8), tuple(np.array(beakc) * 0.85)))
     else:
         hard.append((sphere((0, by - 0.06 * bk, bz + 0.3 * bk), (0.3 * bk, 0.1 * bk, 0.44 * bk), None, 8), beakc))
         hard.append((sphere((0, by - 0.15 * bk, bz + 0.2 * bk), (0.23 * bk, 0.06 * bk, 0.32 * bk), None, 8), tuple(np.array(beakc) * 0.85)))

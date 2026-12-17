@@ -12,6 +12,7 @@ from .skin import skin
 
 LIGHT_STEPS = (30, 36, 42, 50)     # cells along the longest side, tried in turn for the phone-weight mesh
 LIGHT_SPLITS = 0                   # times the phone-weight mesh is refined along colour borders before they are cut
+SMOOTH_SHARE = 0.5                 # the smooth skin has this share of the grid skin's triangles (owner, 17 Dec: "half")
 
 
 NORMAL_STEP = 0.02      # how far apart the shapes are read to find which way the skin faces..
@@ -47,10 +48,14 @@ def build(template, res=None, splits=None, **more):
     points [0, nsoft) are skin, [nsoft, nvb) hard parts, the rest drawings; triangles [0, nbody) are skin and hard parts."""
     shapes, hard, opt = template()
     opt.update(more)
+    if opt.pop("bare_face", False):   # (without the shapes that only shape the face: the face is drawn as it always was)
+        shapes = [s for s in shapes if s.get("part") != "face"]
     res = res or opt.pop("res", None) or RES
     opt.pop("res", None)
     opt.pop("light", None)
-    V, T, cols, wh = skin(shapes, res=res, splits=EDGE_SPLITS if splits is None else splits, fine=opt.pop("fine", False))
+    V, T, cols, wh = skin(shapes, res=res, splits=EDGE_SPLITS if splits is None else splits, fine=opt.pop("fine", False),
+                          tris=opt.pop("tris", 0))
+    face_of = opt.pop("face_of", None)
     Vs, Ts, Cs, n = [V], [T], list(cols), len(V)
     for (hv, ht), col in hard:
         Vs.append(np.array(hv)); Ts.append(np.array(ht) + n); Cs += [tuple(col)] * len(ht); n += len(hv)
@@ -58,11 +63,20 @@ def build(template, res=None, splits=None, **more):
     vn = vnormals(VB, TB); mesh_n = vn[:len(V)].copy()
     vn[:len(V)] = _true_normals(V, vn[:len(V)], shapes)
     m = Mesh(VB, TB, Cs)
-    decal.PROJ = None
-    EYES.clear()
-    face(m, VB, TB, Cs, np.concatenate([wh, np.zeros(len(VB) - len(wh))]), **opt)
+    if face_of is None:
+        decal.PROJ = None
+        EYES.clear()
+        face(m, VB, TB, Cs, np.concatenate([wh, np.zeros(len(VB) - len(wh))]), **opt)
+        eyes = list(EYES)
+    else:
+        # the face exactly as drawn on another skin of the same shapes (its eyes, blush, mouth: owner, 17 Dec, "keep
+        # the eyes as is"): both skins lie on the shapes' one surface, so its drawings sit where they sat
+        a0 = face_of["nvb"]; shift = len(VB) - a0
+        m.add(face_of["V"][a0:], face_of["T"][face_of["nbody"]:] - a0, None)
+        m.C[-1] = list(face_of["C"][face_of["nbody"]:])
+        eyes = [(e0 + shift, e1 + shift, p, up) for e0, e1, p, up in face_of["eyes"]]
     Vf, Tf, C2 = m.done()
-    return dict(V=Vf, T=Tf, C=C2, vn=np.vstack([vn, np.zeros((len(Vf) - len(vn), 3))]), shapes=shapes, wh=wh, eyes=list(EYES),
+    return dict(V=Vf, T=Tf, C=C2, vn=np.vstack([vn, np.zeros((len(Vf) - len(vn), 3))]), shapes=shapes, wh=wh, eyes=eyes,
                 nsoft=len(V), nvb=len(VB), nbody=len(TB), tris=len(TB), res=res, mesh_n=mesh_n)
 
 
@@ -80,7 +94,11 @@ def lightest(template):
     Returned with its light painted in."""
     floor = template()[2].get("light", 0)   # (a family whose detail needs it asks for more cells: anatomy.fine)
     for res in sorted({max(r, floor) for r in LIGHT_STEPS}):
-        model = build(template, res=res, splits=LIGHT_SPLITS)
+        model = build(template, res=res, splits=LIGHT_SPLITS, bare_face=True)
         if pieces(model) == 1:
             break
-    return bake(model)
+    # then the same shapes skinned fine and cut to half its triangles, round where they curve (owner, 17 Dec), with
+    # the face drawn on the grid skin carried over unchanged; kept only if it too holds together
+    skin_tris = int((model["T"][:model["nbody"]] < model["nsoft"]).all(1).sum())
+    smooth = build(template, splits=LIGHT_SPLITS, tris=int(skin_tris * SMOOTH_SHARE), face_of=model)
+    return bake(smooth if pieces(smooth) == 1 else model)
