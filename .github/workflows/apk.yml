@@ -99,11 +99,17 @@ jobs:
           printf '%s\n' "$LICENSED_ART_KEY" > ~/.ssh/licensed_art
           chmod 600 ~/.ssh/licensed_art
           ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
-          GIT_SSH_COMMAND="ssh -i ~/.ssh/licensed_art -o IdentitiesOnly=yes" \
-            git clone --depth 1 "git@github.com:${LICENSED_ART_REPO}.git" licensed-art
+          # (a key that does not open the repository, or a repository with no looks yet, warns the same way: the
+          # phone build goes on with the originals standing in; the Play Store bundle is refused further down)
+          if GIT_SSH_COMMAND="ssh -i ~/.ssh/licensed_art -o IdentitiesOnly=yes" \
+              git clone --depth 1 "git@github.com:${LICENSED_ART_REPO}.git" licensed-art \
+              && ls licensed-art/*.scn > /dev/null 2>&1; then
+            mkdir -p art/licensed
+            cp licensed-art/*.scn art/licensed/
+          else
+            echo "::warning::LICENSED_ART_KEY did not fetch the licensed looks from ${LICENSED_ART_REPO} (check the key and the repository): their originals stand in"
+          fi
           rm -f ~/.ssh/licensed_art
-          mkdir -p art/licensed
-          cp licensed-art/*.scn art/licensed/
           rm -rf licensed-art
           ls -la art/licensed
 
