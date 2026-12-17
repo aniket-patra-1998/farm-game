@@ -82,14 +82,17 @@ static func decor_scale(id: String) -> float:
 
 
 ## How big an animal is drawn against its file, on the open farm (the data's `animals`: its own size if it
-## has one, else `default` times its catalog family's share, `families`; 1.0 with no data).
+## has one, else `default` times its catalog family's share, `families`, and a young one `young` of that; 1.0
+## with no data).
 static func animal_scale(id: String) -> float:
 	var sizes := _animal_sizes()
 	var own: Dictionary = sizes.get("ids", {})
 	if own.has(id):
 		return float(own[id])
-	var family := str(Game.item_data(id).get("family", ""))
-	return float(sizes.get("default", 1.0)) * float((sizes.get("families", {}) as Dictionary).get(family, 1.0))
+	var it := Game.item_data(id)
+	var family := str(it.get("family", ""))
+	var young := float(sizes.get("young", 1.0)) if bool(it.get("young", false)) else 1.0   # (a calf: a share of a cow)
+	return float(sizes.get("default", 1.0)) * float((sizes.get("families", {}) as Dictionary).get(family, 1.0)) * young
 
 
 ## ..and in a building's yard, against that (`yard_ids`, else `yard`).
