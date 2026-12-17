@@ -18,6 +18,7 @@ const FEET_SHARE := 0.06                        # of a file-made animal's height
 const REST_RIGHT := PI / 12.0
 const REST_LEFT := PI * 17.0 / 12.0
 const SETTLE_RATE := 1.2                        # how fast it eases round to stand side-on (radians/s)
+const STAND_IN_SWAY := 0.045                   # a stand-in's hips roll this much with each step (radians)
 const SIT_DROP := 0.45                          # sat, its body drops this share of its leg..
 const SIT_TILT := 0.44                          # ..and tips back this much (radians, about 25 degrees)
 const SWIM_RATE := 2.6                          # a swimmer's bob, radians a second..
@@ -475,7 +476,7 @@ func _pose_file(p: AnimalPose) -> void:
 	lift -= p.sit * _leg * SIT_DROP   # (sat: rear down, front up, as one tilt of the body)
 	_body.position = Vector3(0, lift, 0)
 	_body.rotation = Vector3(motion.roll * still + (0.0 if _file_shapes.has(CoatTouch.SHAKE_A) else
-		shake_roll(p.shake)), wiggle, motion.pitch - p.sit * SIT_TILT)   # (less: front up)
+		shake_roll(p.shake)), wiggle, motion.pitch + p.sit * SIT_TILT)   # (more: front up)
 	_body.scale = Vector3(1.0 + motion.squash * 0.6, 1.0 - motion.squash, 1.0 + motion.squash * 0.6)
 	if _file_bones != null:
 		_file_bones.pose(_file_mesh)
@@ -770,7 +771,7 @@ func _settle_contact(p: AnimalPose) -> void:
 func _pose_stand_in(p: AnimalPose) -> void:
 	var rise := pow(sin(p.gait * TAU * 2.0), 2.0) * _leg * 0.06 * p.stride
 	_body.position = Vector3(0, _leg + _r.y * 0.62 + rise + p.hop * _leg * 0.55, 0)
-	var sway := sin(p.gait * TAU) * AnimalMotion.SWAY * p.stride
+	var sway := sin(p.gait * TAU) * STAND_IN_SWAY * p.stride   # (a file's walk sways by itself)
 	_body.rotation = Vector3(motion.roll + sway, 0, motion.pitch)
 
 

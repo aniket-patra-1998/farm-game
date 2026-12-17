@@ -776,27 +776,11 @@ func test_105_animals_move_with_weight() -> void:
 	for k in 120:
 		h.step(dt, 0.0, 0.0, 0.0, 0.0)
 	_check(absf(h.squash) < 0.005, "and it springs back")
-	# Running, it trots: diagonal legs together.
-	var r := AnimalMotion.new(6)
-	_check(is_equal_approx(r.leg_phase(1), 0.75), "walking, the four legs keep the four-beat walk")
-	for k in 120:
-		r.step(dt, 2.4, 0.0, 0.0, 1.0)
-	_check(r.trot > 0.9, "running, it trots (%.2f)" % r.trot)
-	# (Phases go round a cycle: 0.99 and 0.0 are together.)
-	_check(absf(wrapf(r.leg_phase(0) - r.leg_phase(3), -0.5, 0.5)) < 0.05
-		and absf(wrapf(r.leg_phase(1) - r.leg_phase(2), -0.5, 0.5)) < 0.05,
-		"in a trot the diagonal pairs move together")
-	# Standing a while, it rests a hind leg; told to look at you, it does, then stops resting.
+	# Told to look at you, it does.
 	var s := AnimalMotion.new(7)
-	var rested := 0.0
-	for k in 60 * 30:
-		s.step(dt, 0.0, 0.0, 0.0, 0.0)
-		rested = maxf(rested, s.rest)
-	_check(rested > 0.8, "standing a while, it rests a hind leg")
 	for k in 60:
 		s.step(dt, 0.0, 0.0, 0.0, 0.0, 0.8, 1.0)
 	_check(absf(s.head_yaw - 0.8) < 0.1, "tapped, it turns its head to look at you (%.2f)" % s.head_yaw)
-	_check(s.rest < 0.3, "standing square to do it")
 
 
 func test_112_models_keep_to_a_phone_s_draw_budget() -> void:

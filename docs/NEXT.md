@@ -1,6 +1,15 @@
 # Where work stands (handoff between sessions)
 
-Newest first. Do not read this file whole: `grep -n "^## " docs/NEXT.md`, then read the section for the area you
+Newest first. Do not read this file whole: `grep -n "^## Simpler animal motion; straighter dog legs; the pig's sit fixed, 17 Dec (branch motion-simple)
+- AnimalMotion keeps only what shows: lean (pitch, roll), head lag and look, tail, landing squash; the ears, a
+  rested hind leg, the trot and a steadied head (worked out, never drawn) are gone. AnimalBehaviour: calmer,
+  longer doings (idle 2.5-6 s, graze 5-11, look 1.8-3.5, walk up to 3-7) and fewer stops to turn (TURN_FREE 0.7,
+  TURN_HOLD 2.0). Owner watched a before/after of the sheep pen: "looks great".
+- Dogs: anatomy.dog_hind at a gentle angle (owner: "the dogs' legs are bent"); the five dog files re-exported. Not
+  yet in the Dog House: it still draws its stand-in (BuildingStock._dog); sheet shown, A standing / B lying, no pick.
+- The pig's sit lifts its front again (+SIT_TILT). Not done: the birds' peck pulls the body down (art tool rig).
+
+## " docs/NEXT.md`, then read the section for the area you
 touch. Ending a session, add a section at the top, ten lines at most: what exists now and where, the test
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).

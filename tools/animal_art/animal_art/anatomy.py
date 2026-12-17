@@ -77,7 +77,8 @@ def muscles(rx, ry, rz, yb, lx, lz, lr, bodyc, coat):
 def dog_hind(lx, top, z, lr, col, foot):
     """A dog's hind leg: a thigh that runs forward to the stifle, back to a hock that shows, then straight down."""
     tall = top - foot
-    stifle = (lx, top - tall * 0.42, z + 0.16); hock = (lx, foot + tall * 0.3, z - 0.14)
+    # (a gentle angle, not a crouch: owner, 17 Dec, "the dogs' legs are bent and it looks bad")
+    stifle = (lx, top - tall * 0.42, z + 0.06); hock = (lx, foot + tall * 0.3, z - 0.05)
     return (both(C, (lx, top, z - 0.04), stifle, lr * 1.75, lr * 1.2, col)
             + both(C, stifle, hock, lr * 1.15, lr * 0.82, col, k=0.12)
             + both(E, (lx, hock[1], hock[2] - 0.03), (lr * 0.95, lr * 1.1, lr * 1.05), col, k=0.06)

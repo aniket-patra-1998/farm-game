@@ -38,8 +38,8 @@ const SIT_UP := 0.3               # ..and to get up
 const BEHIND_SLACK := 0.6         # one in a line sets off again once it is this much of its gap out of place..
 const LINE_WALK := 0.6            # ..walking at least this long (seconds) before it looks again
 const CATCH_UP := 1.8             # how much faster than its pace one in a line goes when it has fallen behind
-const TURN_FREE := 0.5           # radians off its way it may be and still walk on (it curves round)
-const TURN_HOLD := 1.6           # this far off it stands and comes round first: it never walks sideways
+const TURN_FREE := 0.7           # radians off its way it may be and still walk on (it curves round)
+const TURN_HOLD := 2.0           # this far off it stands and comes round first (owner, 17 Dec: fewer stops to turn)
 const SHUFFLE := 0.45            # how much of a stride its legs take stepping round on the spot
 const SHUFFLE_FOR := 0.2         # seconds its legs stay ready after the last step of a turn
 const JUMP_TIME := 0.32          # seconds a tapped animal's start takes, up and down
@@ -61,10 +61,10 @@ const DRINK_SHARE := 0.2         # of the choices of an animal with water near t
 const DRINK_REACH := 4.0         # how far past its wander range it may go for a drink (times the range)
 
 const DURATIONS := {
-	State.IDLE: Vector2(1.5, 4.0),
-	State.WALK: Vector2(2.0, 6.0),     # the most a walk may take
-	State.GRAZE: Vector2(3.0, 7.0),
-	State.LOOK: Vector2(1.2, 2.6),
+	State.IDLE: Vector2(2.5, 6.0),     # (fewer, longer, calmer doings: owner, 17 Dec, "more natural")
+	State.WALK: Vector2(3.0, 7.0),     # the most a walk may take
+	State.GRAZE: Vector2(5.0, 11.0),
+	State.LOOK: Vector2(1.8, 3.5),
 	State.FLAP: Vector2(0.6, 0.9),
 	State.DISPLAY: Vector2(2.5, 4.0),
 	State.FROLIC: Vector2(1.0, 2.2),
