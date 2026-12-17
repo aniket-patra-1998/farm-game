@@ -36,7 +36,7 @@ LOOK_CODE = ["scripts/world3d/*.gd", "scripts/world/animals/*.gd", "scripts/ui/u
 # is drawn on the farm at night, never in a picture; nor does the farm's small life: its butterflies, birds and rare
 # sights are on the farm only)
 NOT_LOOKS = {"data/art_versions.json", "data/assets.json", "data/animal_strides.json", "data/animal_sleep.json",
-             "data/farm_life.json"}
+             "data/farm_life.json", "data/home_events.json"}
 STUDIO = ["scripts/ui/item_icons.gd", "scripts/ui/icon_maker.gd", "scripts/ui/icon_develop.gd", "scripts/ui/ui_models.gd",
           "scripts/ui/icon_style.gd", "shaders/icon_flat.gdshader"]
 SOURCES_OUT = "data/art_sources.json"

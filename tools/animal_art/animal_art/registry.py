@@ -203,7 +203,7 @@ GAME = {
     "chicken": ["chicken", "brown chicken", "red chicken", "grey chicken", "black chicken", "golden chicken", "cornish chicken",
                 "rooster", "chick"],
     "turkey": ["turkey", "wild turkey", "baby turkey"],
-    "duck": ["duck", "belted duck", "swan", "ugly duckling"],
+    "duck": ["duck", "belted duck", "swan", "ugly duckling", "duckling"],
     "goose": ["goose"],
     "songbird": ["sparrow", "robin", "bluebird", "cardinal", "goldfinch", "blackbird", "hummingbird"],   # (the farm's wild birds)
     "rabbit": ["rabbit"],

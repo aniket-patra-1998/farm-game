@@ -9,6 +9,7 @@ extends RefCounted
 const SONGBIRD := 0.13          # a wild bird on a decoration, beak to tail (tiles; owner, 17 Dec: a bit smaller)
 const WOOD := DecorPaint.WOOD
 const DARK_WOOD := DecorPaint.DARK_WOOD
+const TROUGH_DECOR := Vector3(0.66, 0.24, 0.3)   # a placed water trough: length, height, width (tiles)
 const STONE := DecorPaint.STONE
 const LAMP_SHADER := "res://shaders/lamp3d.gdshader"
 const WHITE := DecorPaint.WHITE
@@ -192,12 +193,8 @@ static func _build(it: Dictionary, fp: Vector2i, o: Dictionary) -> Node3D:
 		"scarecrow":
 			_scarecrow(root, c, col, id)
 		"water_trough":
-			# A plank trough on two short trestles, bound with iron straps, brimming.
-			for x: float in [-0.24, 0.24]:
-				ModelKit.box(root, c + Vector3(x - 0.03, 0, -0.17), c + Vector3(x + 0.03, 0.06, 0.17),
-					ModelKit.paint(DARK_WOOD))
-			ModelKit.tub(root, c + Vector3(-0.32, 0.06, -0.14), c + Vector3(0.32, 0.24, 0.14), 0.03,
-				ModelKit.surface(col, "boards", 0.2), ModelKit.water())
+			# The farm's one trough (FarmParts.trough: owner, 17 Dec, the yards' bigger ones, option B), brimming.
+			FarmParts.trough(root, c, TROUGH_DECOR, ModelKit.surface(col, "boards", 0.2), ModelKit.water(), true)
 			for x: float in [-0.29, 0.29]:
 				ModelKit.box(root, c + Vector3(x - 0.012, 0.06, -0.145), c + Vector3(x + 0.012, 0.245, 0.145),
 					ModelKit.paint(Color("#5a6066"), 0.4))

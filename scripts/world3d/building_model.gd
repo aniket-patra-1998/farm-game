@@ -72,13 +72,13 @@ const HOUSE_EAVES := 0.07                 # the roof's long eaves
 const PORCH_HIGH := 0.92                  # the porch roof's low edge against the walls' height, falling this much
 const PORCH_FALL := 0.05
 const RAIL_HIGH := 0.12                   # the porch railing's height
-const POND_BRIDGE := 0.22                 # a walled pond's bridge: this wide, its arch rising this share of its run
-const POND_ARCH := 0.14
+const POND_BRIDGE := BuildingSpec.POND_BRIDGE   # a walled pond's bridge (its sizes are BuildingSpec's, for PondPaths)
+const POND_ARCH := BuildingSpec.POND_ARCH
 const BRIDGE_WOOD := Color("#9a6a3e")     # its posts and beams (the lodge's pillars), its planks lighter
 const BRIDGE_DECK := Color("#c99a66")
-const LANDING_OUT := 0.12                 # each end this far out past the wall, on a stone step this high..
-const LANDING_HIGH := 0.035
-const LANDING_DEEP := 0.12                # ..reaching this far on past the end
+const LANDING_OUT := BuildingSpec.LANDING_OUT
+const LANDING_HIGH := BuildingSpec.LANDING_HIGH
+const LANDING_DEEP := BuildingSpec.LANDING_DEEP
 const SMALL_TRIM := 0.4                   # a small house's roof trim against a building's (ModelKit.trim_scale)
 # The second batch of homes (claude/animal-homes-redo-design-2026-12-16), sized against the farm (a bee 0.475 of its
 # file, a dog, the farmer 0.7, a fence 0.33):
@@ -1434,10 +1434,8 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 			var z := spot.y
 			# (a harvesting building's trough holds painted water in the water's own blue, which does not move: the
 			# real water would be a draw more than a building's budget has)
-			ModelKit.tub(root, Vector3(x - size.z / 2.0, 0, z - size.x / 2.0), Vector3(x + size.z / 2.0, size.y,
-				z + size.x / 2.0), 0.025,
-				ModelKit.surface(WOOD, "boards", 0.2), ModelKit.paint(STILL_WATER, 0.9)
-				if ctx.get("harvesting", false) else ModelKit.water())
+			FarmParts.trough(root, Vector3(x, 0, z), size, ModelKit.surface(WOOD, "boards", 0.2),
+				ModelKit.paint(STILL_WATER, 0.9) if ctx.get("harvesting", false) else ModelKit.water())
 		"hay_bales" when f.has("at"):
 			# A couple of bales in the yard: one lying square, one turned and leaning on it, each tied with two
 			# bands of twine.
@@ -1512,7 +1510,8 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 				var a := deg_to_rad(float(f["bridge"]))
 				gaps = [a, a + PI]
 			PondModel.build(root, centre, rx, rz, 7, int(f.get("lilies", 5)), true, bool(f.get("blooms", false)),
-				bool(f.get("wall", false)), gaps, POND_BRIDGE, Color.html(str(f.get("wall_color", "#aaa598"))))
+				bool(f.get("wall", false)), gaps, POND_BRIDGE, Color.html(str(f.get("wall_color", "#aaa598"))),
+				PondPaths.gate_angles(f, Vector2i(roundi(fw), roundi(fd))), PondPaths.GATE_WIDE)
 			if f.has("bridge"):
 				_pond_bridge(ctx, centre, rx, rz, gaps)
 		"duck_house":
@@ -1839,6 +1838,10 @@ static func _signature(ctx: Dictionary, f: Dictionary) -> void:
 				0.9) if bool(f.get("still", false)) else ModelKit.water(), -1.0, 24)
 			if water != null:
 				water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		"wallow" when f.has("len"):
+			# (a trough of mud the pigs sit in: owner, 17 Dec, "replace it with a trough with mud")
+			FarmParts.trough(root, at, BuildingSpec.trough_size(f), ModelKit.surface(WOOD, "boards", 0.2),
+				ModelKit.paint(FarmParts.TROUGH_MUD), true, true, true)
 		"wallow":
 			# (wet brown mud with no shine: owner, 15 Dec, a glossy dark disc read as "black shiny clumps")
 			# (a flat patch, lit evenly: a squashed ball shaded its rim black)

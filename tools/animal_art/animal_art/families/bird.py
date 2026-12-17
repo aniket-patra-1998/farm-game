@@ -43,6 +43,10 @@ BIRDS = {
     "ugly duckling": dict(body=(0.8, 0.76, 0.98), legs=0.42, neck=(0.5, 0.42, 0.38), neck_lean=0.3, head=(0.56, 0.54, 0.58), tail="none",
                           beak="bill", beak_k=0.8, beak_col="606066", leg_col="606066", feet="web", coat="9a9a8a", coat2="cfcfc2",
                           pattern="chick", fluff=True, scruffy=True, wing_k=0.6, eye_k=1.28, rel=0.2),
+    # a duck's young, for show only (the duck pond's ducklings in a line behind their mother: owner, 17 Dec)
+    "duckling": dict(body=(0.8, 0.76, 0.98), legs=0.42, neck=(0.5, 0.42, 0.38), neck_lean=0.3, head=(0.56, 0.54, 0.58),
+                     tail="none", beak="bill", beak_k=0.8, beak_col="f0a040", leg_col="e8963a", feet="web", coat="f8d84a",
+                     coat2="fff0a8", pattern="chick", fluff=True, wing_k=0.6, eye_k=1.28, rel=0.2),
     "goose": dict(_D, body=(0.9, 0.85, 1.45), legs=0.78, neck=(1.8, 0.4, 0.3), neck_lean=0.29, head=(0.44, 0.42, 0.5), coat="f4f4f4",
                   wing="e2e2e2", feathers=0.34, rel=0.56),
 }

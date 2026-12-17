@@ -26,24 +26,41 @@ const STONE := Color("#9a9588")
 const REED := Color("#6f9a3c")
 const CATTAIL := Color("#6b4423")
 const PAD := Color("#4f9a3a")
-const BLOOM := Color("#f4a6c8")
-const BLOOM_HEART := Color("#f2c230")
-const LILY_BLOOMS: Array[Color] = [Color("#f4a6c4"), Color("#fbf3f6"), Color("#f7c9da")]   # a water lily in flower..
-const LILY_HEAD := 0.34                                                               # ..and its size
+const PAD_SIDES := 16        # a pad's wedges round..
+const PAD_NOTCH := 2         # ..this many of them cut out for its notch
+const PAD_INNER := 0.72      # where its flat middle gives way to its rim (of its radius)..
+const PAD_CURL := 0.07       # ..which turns up this much (of its radius)
+const REED_LEAVES := 13     # the reeds: this many long slim leaves to a clump..
+const REED_WIDE := 0.022     # ..each this wide at its foot, tapering to a point, with..
+const CATTAILS := 3          # ..this many cattails standing out of it
+const LILY_WHITE := Color("#ffffff")   # a water lily in flower (the white one only: owner, 17 Dec)..
+const LILY_BASE := Color("#f7ebe4")    # ..its petals a touch warmer at their foot..
+const LILY_GOLD := Color("#f2c230")    # ..round its golden heart..
+const LILY_SIZE := 0.85      # ..across its outer petals, of its pad's radius..
+const LILY_RISE := 0.004     # ..sitting this far over the pad
+# Its petals, the flat ring and the cupped one: [how many, length (of its size), width (of its length), lift
+# (radians), turned (of one's share)].
+const LILY_RINGS := [[8, 1.0, 0.36, 0.38, 0.0], [7, 0.72, 0.42, 0.95, 0.5]]
+const LILY_HEART := 0.2      # its heart: this share of its size across..
+const LILY_HEART_UP := 0.32  # ..and this high
+const LILY_HEART_SIDES := 7
+const GATE_CLEAR := 0.45     # reeds keep this far round (radians) from a gate in the kerb
 const WALL_OUT := 1.04       # a walled pond's thin stone kerb runs round it here (of the shore's radius)..
 const WALL_PIECES := 40      # ..drawn in this many straight pieces round
 const PIER_CLEAR := 0.03     # the wall's ends either side of a way through stand clear of it by this much
 
-static var _earth_material: StandardMaterial3D
+static var _pad := {}   # the pads' one material, once made
+
 
 
 ## Builds a pond under `root`, centred at `c`, `rx` by `rz` at its shore. `still`: its reeds do not sway (a
 ## building made as a file moves only by its named parts).
 ## `wall`: a low stone wall round it (a built pond's shore is smooth), open at each angle of `gaps` for a way
-## through `gap_wide` across (a bridge's end), a pier either side.
+## through `gap_wide` across (a bridge's end), a pier either side, and at each angle of `gates` for a plain gap
+## `gate_wide` across (where animals walk in and out: claude/home-moments-staged-design-2026-12-17).
 static func build(root: Node3D, c: Vector3, rx: float, rz: float, seed_value: int, lilies := 4,
 		still := false, blooms := false, wall := false, gaps: Array[float] = [], gap_wide := 0.0,
-		wall_col := LinkModels.WALL_STONE) -> void:
+		wall_col := LinkModels.WALL_STONE, gates: Array[float] = [], gate_wide := 0.0) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value * 7919 + 13
 	var phase := rng.randf() * TAU
@@ -56,7 +73,14 @@ static func build(root: Node3D, c: Vector3, rx: float, rz: float, seed_value: in
 				r += float(w[1]) * sin(float(w[0]) * a + phase * float(w[0]))
 		shore.append(r)
 	if wall:
-		_wall(root, c, rx, rz, rng, gaps, gap_wide, wall_col)
+		var ways: Array[float] = gaps.duplicate()
+		var wides: Array[float] = []
+		for g in gaps:
+			wides.append(gap_wide)
+		for g in gates:   # (the gates: plain gaps where animals walk in and out: HomeEvents)
+			ways.append(g)
+			wides.append(gate_wide)
+		_wall(root, c, rx, rz, rng, ways, wides, wall_col)
 	root.add_child(_ground(c, rx, rz, shore, wall))
 	var water := MeshInstance3D.new()
 	water.mesh = _surface(c, rx, rz, shore)
@@ -66,20 +90,21 @@ static func build(root: Node3D, c: Vector3, rx: float, rz: float, seed_value: in
 	_shallows(root, c, rx, rz, shore, rng)
 	if not wall:   # (a walled pond's shore is its wall, no loose stones under it)
 		_stones(root, c, rx, rz, shore, rng)
-	_cattails(root, c, rx, rz, shore, rng, still)
+	_cattails(root, c, rx, rz, shore, rng, still, gates)
 	_lilies(root, c, rx, rz, rng, lilies, blooms)
 
 
 ## The thin stone kerb round a built pond (owner, 16 Dec: walls "very thin"): the stone wall's cap stone
 ## (LinkModels.stone_kerb, `col` its colour) piece by piece round the shore, open at each angle of `gaps` for
-## `wide` across, its ends standing clear of what goes through (owner, 16 Dec: no pillars).
+## its `wides` across, its ends standing clear of what goes through (owner, 16 Dec: no pillars).
 static func _wall(root: Node3D, c: Vector3, rx: float, rz: float, rng: RandomNumberGenerator, gaps: Array[float],
-		wide: float, col: Color) -> void:
+		wides: Array[float], col: Color) -> void:
 	var opens: Array[float] = []   # (half of each opening, as an angle round, by the wall's reach there)
 	var cuts_at: Array[float] = []   # (where the wall stops either side of each opening)
-	for g in gaps:
+	for i in gaps.size():
+		var g := gaps[i]
 		var reach := Vector2(cos(g) * rx, sin(g) * rz).length() * WALL_OUT
-		opens.append((wide / 2.0 + PIER_CLEAR) / reach)
+		opens.append((wides[i] / 2.0 + PIER_CLEAR) / reach)
 		cuts_at.append(g - opens[-1])
 		cuts_at.append(g + opens[-1])
 	var spans: Array = []   # [from, to] angles of wall: each stretch between cuts that is not an opening
@@ -148,7 +173,7 @@ static func _ground(c: Vector3, rx: float, rz: float, shore: PackedFloat32Array,
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
-	mi.material_override = _earth()
+	mi.material_override = _pad_material()   # (one paint with the pads: one draw, not one of its own)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mi
 
@@ -194,72 +219,157 @@ static func _stones(root: Node3D, c: Vector3, rx: float, rz: float, shore: Packe
 
 ## Cattails and reeds in clumps at the water's edge: thin leaves and stalks with brown heads.
 static func _cattails(root: Node3D, c: Vector3, rx: float, rz: float, shore: PackedFloat32Array,
-		rng: RandomNumberGenerator, still := false) -> void:
+		rng: RandomNumberGenerator, still := false, gates: Array[float] = []) -> void:
+	# Reeds: a clump of long slim leaves fanning out of the water's edge, in the farm's painted look, with a few
+	# cattails standing out of it: a slim stalk and a soft, rounded brown head (owner, 17 Dec: the pond's plants in
+	# one look, new not old; all of them painted parts, so the pond stays within a building's draws).
 	for clump in 3:
 		var i := int(SHORE_POINTS * (clump + 0.6 + rng.randf() * 0.3) / 3.0)
-		var at := _at(c, rx, rz, shore, i, rng.randf_range(0.93, 1.02), WATER_LEVEL - 0.01)
-		for k in 7:
-			var h := rng.randf_range(0.16, 0.32)
-			var foot := at + Vector3(rng.randf_range(-0.05, 0.05), 0.0, rng.randf_range(-0.05, 0.05))
-			var lean := Vector3(rng.randf_range(-0.25, 0.25), 0.0, rng.randf_range(-0.25, 0.25))
-			var leaf := ModelKit.cylinder(root, foot, 0.008, h, ModelKit.paint(REED.darkened(rng.randf() * 0.2), 0.0,
-				0.0 if still else 0.5),
-				0.002, 4)
-			leaf.rotation = lean
-			if k % 3 == 0:   # a cattail's brown head near the top of its stalk
-				var head := ModelKit.cylinder(root, foot + Vector3(0, h * 0.72, 0), 0.016, h * 0.18,
-					ModelKit.paint(CATTAIL), 0.016, 6)
-				head.rotation = lean
+		for g in gates:   # (never in a gate: a clump there moves round the shore, clear of it)
+			var a := TAU * i / SHORE_POINTS
+			if absf(angle_difference(a, g)) < GATE_CLEAR:
+				var away := 1.0 if angle_difference(g, a) >= 0.0 else -1.0
+				i = int(SHORE_POINTS * fposmod(g + GATE_CLEAR * away, TAU) / TAU)
+		var at := _at(c, rx, rz, shore, i, rng.randf_range(0.95, 1.03), WATER_LEVEL - 0.01)
+		for k in REED_LEAVES:
+			var leaf := Node3D.new()
+			leaf.position = at + Vector3(rng.randf_range(-0.06, 0.06), 0.0, rng.randf_range(-0.05, 0.05))
+			var fan := TAU * k / REED_LEAVES + rng.randf_range(-0.3, 0.3)
+			leaf.rotation = Vector3(sin(fan), 0.0, cos(fan)) * rng.randf_range(0.15, 0.4)
+			root.add_child(leaf)
+			ModelKit.cylinder(leaf, Vector3.ZERO, REED_WIDE, rng.randf_range(0.14, 0.26),
+				ModelKit.paint(REED.lightened(rng.randf_range(0.12, 0.38)), 0.0, 0.0 if still else 0.5), 0.0, 4)
+		for k in CATTAILS:
+			var h := rng.randf_range(0.2, 0.3)
+			var foot := at + Vector3(rng.randf_range(-0.04, 0.04), 0.0, rng.randf_range(-0.04, 0.04))
+			var lean := Vector3(rng.randf_range(-0.16, 0.16), 0.0, rng.randf_range(-0.16, 0.16))
+			var stalk := Node3D.new()
+			stalk.position = foot
+			stalk.rotation = lean
+			root.add_child(stalk)
+			ModelKit.cylinder(stalk, Vector3.ZERO, 0.006, h, ModelKit.paint(REED.darkened(0.1), 0.0, 0.0 if still else 0.5),
+				0.004, 5)
+			ModelKit.ball(stalk, Vector3(0, h * 0.8, 0), 0.017, ModelKit.paint(CATTAIL, 0.0, 0.0 if still else 0.5),
+				Vector3(1.0, 3.0, 1.0), true)
 
 
-## Lily pads floating on the water (a disc with a notch), one or two with a pink bloom.
+## Lily pads floating on the water in little clusters (a big pad with one or two smaller ones overlapping), one
+## or two with a water lily in flower.
 static func _lilies(root: Node3D, c: Vector3, rx: float, rz: float, rng: RandomNumberGenerator, n: int,
 		blooms := false) -> void:
-	var flowers := PaintedBloom.begin()
 	for k in n:
 		var a := TAU * k / maxf(n, 1.0) + rng.randf_range(-0.4, 0.4)
 		var out := rng.randf_range(0.35, 0.7)
 		var p := c + Vector3(cos(a) * rx * out, WATER_LEVEL + 0.004, sin(a) * rz * out)
-		var r := rng.randf_range(0.08, 0.12)
-		var pad := MeshInstance3D.new()
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		st.set_normal(Vector3.UP)
-		for j in 12:
-			if j == 0:
-				continue   # the notch
-			var b0 := TAU * j / 12.0
-			var b1 := TAU * (j + 1) / 12.0
-			for v: Vector3 in [Vector3.ZERO, Vector3(cos(b0) * r, 0, sin(b0) * r), Vector3(cos(b1) * r, 0, sin(b1) * r)]:
-				st.add_vertex(v)
-		pad.mesh = st.commit()
-		pad.material_override = ModelKit.paint(PAD.lightened(rng.randf() * 0.15))
-		pad.position = p
-		pad.rotation.y = rng.randf() * TAU
-		pad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		root.add_child(pad)
-		if k % 2 == 0 and blooms:
-			# A water lily in flower: the painted flowers' own head, sitting on its pad (PaintedBloom.add_head).
-			PaintedBloom.add_head(flowers, p + Vector3(0, 0.006, 0), LILY_BLOOMS[k / 2 % LILY_BLOOMS.size()], LILY_HEAD)
-		elif k % 2 == 0:
-			for j in 6:
-				var b := TAU * j / 6.0
-				ModelKit.ball(root, p + Vector3(cos(b) * 0.02, 0.012, sin(b) * 0.02), 0.024, ModelKit.paint(BLOOM),
-					Vector3(0.7, 1.3, 0.7))
-			ModelKit.ball(root, p + Vector3(0, 0.014, 0), 0.012, ModelKit.paint(BLOOM_HEART))
-	PaintedBloom.end(root, flowers)
+		var r := rng.randf_range(0.08, 0.11)
+		lily_pad(root, p, r, rng)
+		for j in rng.randi_range(1, 2):   # (its little ones, tucked against it)
+			var b := rng.randf() * TAU
+			lily_pad(root, p + Vector3(cos(b) * r * 1.15, 0.002 * (j + 1), sin(b) * r * 1.15), r * rng.randf_range(0.45, 0.62),
+				rng)
+		# Water lilies in flower (owner, 17 Dec: white only, and lying on the pad as the pad lies, not a picture
+		# facing the eye): a real flower of petals opening out of the pad's middle (lily_flower); most big pads
+		# have one, a pond with `blooms` every one.
+		if blooms or k % 3 != 2:
+			lily_flower(root, p + Vector3(0, LILY_RISE, 0), r * LILY_SIZE, rng)
 
 
-## The bank's material: its colours from the mesh, matte.
-static func _earth() -> StandardMaterial3D:
-	if _earth_material == null:
-		_earth_material = StandardMaterial3D.new()
-		_earth_material.vertex_color_use_as_albedo = true
-		_earth_material.roughness = 1.0
-		ModelKit.paint_like.append(_earth_material)   # (a file carries it as plain paint: its colours are the mesh's)
-	return _earth_material
+## One water lily in flower, `r` across its outer petals, sitting at `p` on its pad (owner, 17 Dec: it lies as its
+## pad lies, seen from the same angle): a ring of long pointed white petals opening out flat, a ring of shorter ones
+## cupped up inside them, and a golden heart, in one mesh of its own colours with the pads' paint (one draw for
+## every pad and flower). Petals show both their faces, so the cupped ones read from any side.
+static func lily_flower(root: Node3D, p: Vector3, r: float, rng: RandomNumberGenerator) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3.UP)
+	var turn := rng.randf() * TAU
+	for ring: Array in LILY_RINGS:   # [petals, length (of r), width (of its length), lift (radians), offset]
+		var n := int(ring[0])
+		for j in n:
+			var a := turn + TAU * (j + float(ring[4])) / n
+			var out := Vector3(cos(a), 0, sin(a))
+			var side := Vector3(-out.z, 0, out.x)
+			var len := r * float(ring[1])
+			var up := Vector3(0, sin(float(ring[3])), 0) * len
+			var along := out * cos(float(ring[3])) * len
+			var tip := along + up
+			var half := side * len * float(ring[2]) / 2.0
+			var mid := along * 0.45 + up * 0.45
+			for tri: Array in [[Vector3.ZERO, mid - half, tip], [Vector3.ZERO, tip, mid + half]]:
+				for order: Array in [[0, 1, 2], [0, 2, 1]]:   # (both faces)
+					for k: int in order:
+						var v: Vector3 = tri[k]
+						st.set_color(LILY_BASE.lerp(LILY_WHITE, clampf(v.length() / maxf(len, 0.001) * 1.6, 0.0, 1.0)))
+						st.add_vertex(v)
+	for j in LILY_HEART_SIDES:   # (the golden heart, a little raised)
+		var b0 := TAU * j / LILY_HEART_SIDES
+		var b1 := TAU * (j + 1) / LILY_HEART_SIDES
+		st.set_color(LILY_GOLD.lightened(0.2))
+		st.add_vertex(Vector3(0, r * LILY_HEART_UP, 0))
+		st.set_color(LILY_GOLD)
+		st.add_vertex(Vector3(cos(b0), 0.0, sin(b0)) * r * LILY_HEART + Vector3(0, r * LILY_HEART_UP * 0.5, 0))
+		st.add_vertex(Vector3(cos(b1), 0.0, sin(b1)) * r * LILY_HEART + Vector3(0, r * LILY_HEART_UP * 0.5, 0))
+	var flower := MeshInstance3D.new()
+	flower.mesh = st.commit()
+	flower.material_override = _pad_material()
+	flower.position = p
+	flower.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(flower)
+	return flower
+
+
+## One lily pad of radius `r` floating at `p` (every pad on the farm, the frog's too: PondLife): round with its
+## notch, its rim turned up a little and lighter, its middle a shade deeper, veins running out from the notch's
+## point, all in one mesh of the pad's own colours (owner, 17 Dec: not a flat green disc).
+static func lily_pad(root: Node3D, p: Vector3, r: float, rng: RandomNumberGenerator) -> MeshInstance3D:
+	var base := PAD.lightened(rng.randf() * 0.12)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3.UP)
+	var deep := base.darkened(0.14)
+	var rim := base.lightened(0.2)
+	var vein := base.lightened(0.1)
+	for j in PAD_SIDES:
+		if j < PAD_NOTCH:
+			continue   # the notch
+		var b0 := TAU * j / PAD_SIDES
+		var b1 := TAU * (j + 1) / PAD_SIDES
+		var o0 := Vector3(cos(b0), 0, sin(b0))
+		var o1 := Vector3(cos(b1), 0, sin(b1))
+		var m0 := o0 * r * PAD_INNER
+		var m1 := o1 * r * PAD_INNER
+		var e0 := o0 * r + Vector3(0, r * PAD_CURL, 0)
+		var e1 := o1 * r + Vector3(0, r * PAD_CURL, 0)
+		var heart := deep if j % 3 != 0 else vein   # (every third wedge a vein, lighter, out from the middle)
+		st.set_color(deep)
+		st.add_vertex(Vector3.ZERO)
+		st.set_color(heart)
+		st.add_vertex(m0)
+		st.add_vertex(m1)
+		for v: Array in [[m0, base], [e0, rim], [e1, rim], [m0, base], [e1, rim], [m1, base]]:
+			st.set_color(v[1])
+			st.add_vertex(v[0])
+	var pad := MeshInstance3D.new()
+	pad.mesh = st.commit()
+	pad.material_override = _pad_material()
+	pad.position = p
+	pad.rotation.y = rng.randf() * TAU
+	pad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(pad)
+	return pad
+
+
+
+## The pads' one material: their own painted colours, matte.
+static func _pad_material() -> ShaderMaterial:
+	if not _pad.has("m"):
+		var m := ModelKit.paint(Color.WHITE).duplicate() as ShaderMaterial   # (its colours ride in the mesh: paint3d's tint)
+		m.set_shader_parameter("ground_ao", 0.0)   # (afloat, not standing on the ground: no shade at its foot)
+		m.set_shader_parameter("patches", 0.4)
+		_pad["m"] = m
+	return _pad["m"]
 
 
 ## Lets go of the looks kept in statics (Game, on quit), so none is still held when the engine shuts down.
 static func release_statics() -> void:
-	_earth_material = null
+	_pad.clear()

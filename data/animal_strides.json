@@ -34,8 +34,8 @@
       "stride": 0.323699162371697
     },
     "belted_duck": {
-      "file": "bbe5502a12522ab8",
-      "stride": 0.11213174870898647
+      "file": "b72d7776d269e8f5",
+      "stride": 0.12349651285236882
     },
     "berkshire_pig": {
       "file": "7709085e50d263b4",
@@ -198,8 +198,12 @@
       "stride": 0.31299908314981767
     },
     "duck": {
-      "file": "5eade0c791f1303c",
-      "stride": 0.11213174870898647
+      "file": "74ee964adca7c413",
+      "stride": 0.12349651285236882
+    },
+    "duckling": {
+      "file": "86d718ac7e3317ef",
+      "stride": 0.0927912431859201
     },
     "dutch_rabbit": {
       "file": "2e271575b2caf1c2",
@@ -238,8 +242,8 @@
       "stride": 0.32132219883703417
     },
     "galaxy_duck": {
-      "file": "13338fa71ae3623f",
-      "stride": 0.11142857012248808
+      "file": "0ecf1a9181186a3f",
+      "stride": 0.12254353252149397
     },
     "galaxy_foal": {
       "file": "1f22b34d9e69d3ac",
@@ -278,8 +282,8 @@
       "stride": 0.13156087408142705
     },
     "golden_goose": {
-      "file": "8e5552cea5c91e97",
-      "stride": 0.17689372743329695
+      "file": "f4619d228228f09e",
+      "stride": 0.19411368956488947
     },
     "golden_gopher": {
       "file": "55520c997cb5ad45",
@@ -310,8 +314,8 @@
       "stride": 0.042109596993654005
     },
     "goose": {
-      "file": "7933b2448bc94f14",
-      "stride": 0.1768937514674279
+      "file": "a8eb2ee402e41b2c",
+      "stride": 0.19411308871161553
     },
     "gray_foal": {
       "file": "a9f24bbd90977bfa",
@@ -386,8 +390,8 @@
       "stride": 0.2778556318052353
     },
     "mandarin_duck": {
-      "file": "b5f4b740952dccc4",
-      "stride": 0.11213174870898647
+      "file": "c9980b578d26e8fb",
+      "stride": 0.12349651285236882
     },
     "midnight_turkey": {
       "file": "9f0c0435fa9d713c",
@@ -398,8 +402,8 @@
       "stride": 0.3482890465567189
     },
     "mint_duck": {
-      "file": "f623dfe235779956",
-      "stride": 0.11213174870898647
+      "file": "46e7b65b772ada17",
+      "stride": 0.12349651285236882
     },
     "mouflon_sheep": {
       "file": "0d8de7ad151920cb",
@@ -450,8 +454,8 @@
       "stride": 0.3278380440127465
     },
     "pink_goose": {
-      "file": "2198fe8e6e64e540",
-      "stride": 0.17689372743329695
+      "file": "de0be3a94b4362f5",
+      "stride": 0.19411368956488947
     },
     "plain_gopher": {
       "file": "81924893a5d9887d",
@@ -474,12 +478,12 @@
       "stride": 0.323432479654589
     },
     "rainbow_duck": {
-      "file": "8b0a194bc7cdb91c",
-      "stride": 0.1112315563424941
+      "file": "931e55be6dad1db0",
+      "stride": 0.12352326284012487
     },
     "rainbow_goose": {
-      "file": "93f78f1e6a627640",
-      "stride": 0.1768646341177725
+      "file": "860b6eabade19ada",
+      "stride": 0.19407995766209019
     },
     "rainbow_lamb": {
       "file": "cc9540be6e95bfed",
@@ -530,8 +534,8 @@
       "stride": 0.23839638358162296
     },
     "rubber_duck": {
-      "file": "cf63ce31b0fe79da",
-      "stride": 0.11213328689336777
+      "file": "e4b25d396b234fb8",
+      "stride": 0.12349749224320535
     },
     "saddleback_pig": {
       "file": "3a2cf1121873e6e7",
@@ -574,8 +578,8 @@
       "stride": 0.46210721615822087
     },
     "storm_goose": {
-      "file": "99c111005b0d5cb1",
-      "stride": 0.1768937514674279
+      "file": "e6ecfe3bbef4a680",
+      "stride": 0.19411308871161553
     },
     "strawberry_calf": {
       "file": "972d5138329219ac",
@@ -602,8 +606,8 @@
       "stride": 0.08536785119964231
     },
     "swan": {
-      "file": "c926df51bcf27ca0",
-      "stride": 0.10931280952307486
+      "file": "765667404d613281",
+      "stride": 0.12219079559849155
     },
     "tamworth_pig": {
       "file": "7f90ff6ae9794e4b",
@@ -630,12 +634,12 @@
       "stride": 0.29618097168783986
     },
     "tuxedo_goose": {
-      "file": "6c2c9fb19705b11f",
-      "stride": 0.1768937514674279
+      "file": "91de08a47619ec4c",
+      "stride": 0.19411308871161553
     },
     "ugly_duckling": {
-      "file": "50b1c32b7d8889f0",
-      "stride": 0.07818436790858546
+      "file": "a2cde7843fda8dba",
+      "stride": 0.08876522281958212
     },
     "wild_turkey": {
       "file": "828f217d6b59c3af",

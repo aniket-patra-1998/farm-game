@@ -5,6 +5,20 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Home moments, staged; troughs B; gates; swim glide; painted lilies, 17 Dec (branch pond-plants, on duck-life)
+- Design: claude/home-moments-staged-design-2026-12-17 (project). HomeEvents: staged lines (parade over the Duck
+  Pond's bridge, lesson in and out of the kerb's two gates, a pig through the open-ended mud trough) bring their own
+  animals, appear and disappear with a pop and a twinkle or ring; the Coop's chicks use its own (a hen's flap was
+  tried and scrapped, 17 Dec).
+  data/home_events.json (about one a minute and a half per home in view; at most 2 homes at once).
+- PondPaths (bridge band, deck height, gates); the pond's own ducks keep off the bridge (walk_ok); the pond feature's
+  `lane` makes the gates (PondModel `gates`). FarmParts.trough: every trough (yards, the placed one), `open_ends`.
+- Animal3D: swimmers glide (no waddle on water), young ride high; the sit pose. AnimalBehaviour: tour_rests/
+  tour_acts, pace, keep_facing, a tour's last walk not cut short. PondModel: reeds of painted leaves, the bank in
+  the pads' paint, water lilies as real flowers on their pads (lily_flower): the Duck Pond within 10 draws.
+- Tests 847 (chicks), 848 (each line through its gateways). Not done: the pond's
+  reeds and other items in the new art (docs/OPEN_ITEMS.md, "Ponds in the new art").
+
 ## The pack's looks as decoration variants; yard parts never overlap, 16 Dec (branch pack-decor)
 - Owner: keep all of ours and add the LowPoly_Farm_02 pack's looks beside them as new variants (claude/pack-decorations-
   list-2026-12-16). First 15: Stone Well, Pavilion, Porch Cottage, Dormer Farmhouse, four lanterns, Oak Barrel, Green

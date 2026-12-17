@@ -22,6 +22,9 @@ NOSE_CLEAR = 0.1         # the muzzle stops this far above the grass
 GRAZE_DIP = 0.07         # how far a four-legged animal's body tips forward while its head is down
 
 
+WADDLE_ROLL = 0.27       # a duck's or goose's roll over each foot as it walks (radians; owner, 17 Dec: "goofy, swaying")
+WADDLE_TWIST = 0.09      # ..its body turning a little toward the stepping foot
+WADDLE_WAG = 0.4         # ..and its tail wagging against the roll
 PECK_TIP = 0.42          # how far a bird's whole body tips forward to peck (the game uses 0.12; more suits a short neck)
 
 
@@ -188,7 +191,7 @@ def pose(rig, p):
     hop = p.get("hop", 0.0)
     if bird:
         rise = abs(math.sin(g * math.tau)) * leg * 0.08 * st
-        roll = math.sin(g * math.tau) * 0.13 * st if rig.get("waddle") else 0.0
+        roll = math.sin(g * math.tau) * WADDLE_ROLL * st if rig.get("waddle") else 0.0
         pitch = PECK_TIP * (down if nat else p.get("head", 0.0))
     else:
         rise = math.sin(g * math.tau * 2) ** 2 * leg * 0.06 * st + p.get("breath", 0.0) * ry * 0.01
@@ -197,7 +200,9 @@ def pose(rig, p):
             pitch = GRAZE_DIP * down; rise -= 0.03 * ry * down
     br = 1 + p.get("breath", 0.0) * 0.012
     rise += hop * leg * 0.55
-    B = T4(c + np.array([0, rise, 0])) @ R4(rot((0, 0, 1), roll) @ rot((1, 0, 0), pitch) @ np.diag([br, br, 1.0])) @ T4(-c)
+    twist = math.cos(g * math.tau) * WADDLE_TWIST * st if bird and rig.get("waddle") else 0.0
+    B = T4(c + np.array([0, rise, 0])) @ R4(rot((0, 1, 0), twist) @ rot((0, 0, 1), roll) @ rot((1, 0, 0), pitch)
+                                            @ np.diag([br, br, 1.0])) @ T4(-c)
     Bi = np.linalg.inv(B); M = [B]
     # neck and head: up and looking about, or down to graze / peck with the muzzle just clear of the grass
     chest, piv, nose = (np.array(rig[q], float) for q in ("chest", "head", "nose"))
@@ -220,7 +225,8 @@ def pose(rig, p):
     M.append(B @ seg(chest, piv, chest, head_at))
     M.append(B @ T4(head_at) @ R4(rot((0, 1, 0), yaw) @ Rh) @ T4(-piv))
     root = np.array(rig["tail"][0], float)
-    M.append(B @ T4(root) @ R4(rot((0, 0, 1), p.get("tail", 0.0) * 0.8)) @ T4(-root))
+    wag = -math.sin(g * math.tau) * WADDLE_WAG * st if bird and rig.get("waddle") else 0.0   # (a waddle's tail, side to side)
+    M.append(B @ T4(root) @ R4(rot((0, 1, 0), wag) @ rot((0, 0, 1), p.get("tail", 0.0) * 0.8)) @ T4(-root))
     # legs: the feet stay planted on the ground whatever the body does above them
     reach, lift = (0.9 * leg, 0.45 * leg) if bird else (STRIDE * leg, LIFT * leg)
     for l in rig["legs"]:

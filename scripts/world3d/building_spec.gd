@@ -28,6 +28,11 @@ const WOOD := Color("#8a5a36")
 const HAY := Color("#e2c25a")
 const LODGE := Vector3(0.38, 0.5, 0.3)    # a duck lodge: half its width, its ground floor's height, half its depth..
 const LODGE_STILTS := 0.15                # ..its floor this high on posts, a ramp up to it this many times as long
+const POND_BRIDGE := 0.22                  # a walled pond's bridge: this wide, its arch rising this share of its run
+const POND_ARCH := 0.14
+const LANDING_OUT := 0.12                  # each end of it this far out past the wall, on a stone step this high..
+const LANDING_HIGH := 0.035
+const LANDING_DEEP := 0.12                 # ..reaching this far on past the end
 const LODGE_RAMP_RUN := 3.0               # as it climbs (a gentle 1 in 3 for ducks), this wide, its foot resting
 const LODGE_RAMP := 0.13                  # this high (on the ground, not under the plot's grass)
 const RAMP_FOOT := 0.02
@@ -228,6 +233,11 @@ static func taken(s: Dictionary, fp: Vector2i) -> Array[Rect2]:
 				var spot := yard_spot(f, fw, fd)
 				var r := float(f.get("r", FEATURE_R["patch"]))
 				out.append(Rect2(spot.x - r, spot.y - r * PATCH_DEEP, r * 2.0, r * 2.0 * PATCH_DEEP))
+			"wallow" when f.has("len"):   # (a trough of mud, along the yard's front)
+				var spot := yard_spot(f, fw, fd)
+				var size := trough_size(f)
+				out.append(Rect2(spot.x - size.x / 2.0 - 0.04, spot.y - size.z / 2.0 - 0.04, size.x + 0.08,
+					size.z + 0.08))
 			"rock", "pool", "wallow", "carrots", "fuel_pump", "burrow":
 				var spot := yard_spot(f, fw, fd)
 				var r := float(f.get("r", FEATURE_R.get(str(f["type"]), 0.3)))
@@ -266,6 +276,14 @@ static func lodge_of(s: Dictionary, fp: Vector2i) -> Dictionary:
 	for f: Dictionary in s.get("features", []):
 		if f.get("type") == "duck_lodge":
 			return lodge_from(f, fp.x, fp.y)
+	return {}
+
+
+## The pond feature of spec `s` (its `type` "pond"), or {} without one.
+static func pond_of(s: Dictionary) -> Dictionary:
+	for f: Dictionary in s.get("features", []):
+		if f.get("type") == "pond":
+			return f
 	return {}
 
 

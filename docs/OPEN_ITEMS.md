@@ -103,6 +103,12 @@ Meadow variety and bare earth, stronger lawn edge (mown border, earth lip, conta
 the woods, worn dirt / shaded brick / stepping-stone paths, footprints and wheel tracks (Trails), pond and fountain banks.
 Left as is: buildings already stand on a stone footing with contact shade and worn ground, so no extra berm; farmland keeps the plot soil material.
 
+## Ponds in the new art (owner, 17 Dec)
+- Next after the duck pond moments: bring every pond's own things (the Duck Pond and the small pond: kerb, bank,
+  reeds and cattails, lily pads and flowers, the frog, the bridge, the lodge) in line with the new art (smooth
+  animals, the anime water, the painted plants). A sheet of options first. The owner's motto for these: "do
+  whatever is feasible very well", not hyperrealistic.
+
 ## Art (docs from the procedural art plan; checked against the code, all its findings hold)
 Order: P0 fixed daylight showcase baseline -> P1 tree silhouettes (6-tree pilot: oak, mango, apple, willow, pine,
 one fruit tree) -> P1 flower-bed and shrub compositions -> P1 ground tuft/flower variants and patches ->

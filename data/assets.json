@@ -1,5 +1,5 @@
 {
-  "about": "Assets made as files (docs/ASSETS.md): item id -> its model and budget. An item not listed is drawn by its code-built stand-in. `in_app`: never put in a level pack (the wild birds, WildBird: a decoration may draw one from the first minute).",
+  "about": "Assets made as files (docs/ASSETS.md): item id -> its model and budget. An item not listed is drawn by its code-built stand-in. `in_app`: never put in a level pack, never sold (the wild birds, WildBird: a decoration may draw one from the first minute; the duck pond's ducklings, HomeEvents).",
   "budgets": {
     "animal": {
       "triangles": 11000.0,
@@ -55,6 +55,11 @@
     },
     "hummingbird": {
       "model": "res://art/models/animals/hummingbird.glb",
+      "budget": "animal",
+      "in_app": true
+    },
+    "duckling": {
+      "model": "res://art/models/animals/duckling.glb",
       "budget": "animal",
       "in_app": true
     },
