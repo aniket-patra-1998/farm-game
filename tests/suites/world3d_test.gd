@@ -1354,7 +1354,7 @@ func test_743_winter_snow_builds_up_lies_all_winter_and_thaws() -> void:
 	_check(first < most * 0.05, "a winter's first day has hardly any (%.3f)" % first)
 	_check(mid > first and mid < most, "it builds up through early winter (%.3f)" % mid)
 	_eq(deep, most, "deep winter has the most, and no more: never the whole farm")
-	_eq(SurfaceWeather.ice_for(deep), 1.0, "deep winter's ponds are frozen over")
+	_eq(SurfaceWeather.ice_for(deep), 0.0, "deep winter's ponds stay open water (owner, 17 Dec: flakes land on it)")
 	_eq(SurfaceWeather.ice_for(first), 0.0, "a winter's first days' are not")
 	SurfaceWeather.forget_pack()
 	var thaw := SurfaceWeather.snow_pack(dec_1 + 95 * day)   # early March: spring

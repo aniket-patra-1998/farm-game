@@ -27,6 +27,7 @@ static var _pack := 0.0
 var wet := 0.0
 var snow := 0.0
 var rain := 0.0                   # how hard it rains now, 0..1 (the rings on every water)
+var flakes := 0.0                 # how hard it snows now, 0..1 (flakes landing on every water)
 var ice := 0.0                    # the ponds' ice, 0..1 (deep winter)
 var rainbow := 0.0                # the rainbow after a shower, 0..1 (our own touch; data/weather.json `rainbow`)
 var _showered := false            # a real shower has fallen since the sky was last clear
@@ -36,6 +37,7 @@ var _bow_luck := RandomNumberGenerator.new()   # (its own: the game's shared one
 var _sent_wet := -1.0
 var _sent_snow := -1.0
 var _sent_rain := -1.0
+var _sent_flakes := -1.0
 var _sent_ice := -1.0
 var _started := false
 
@@ -75,6 +77,10 @@ func advance(weather: Dictionary, delta: float) -> void:
 	if absf(snow - _sent_snow) > MIN_CHANGE:
 		_sent_snow = snow
 		ShaderGlobals.set_value(&"snow_cover", snow)
+	flakes = ease_toward(flakes, minf(float(weather.get("snow", 0.0)) / SNOW_FOR_FULL, 1.0), delta, RAIN_EASE, RAIN_EASE)
+	if absf(flakes - _sent_flakes) > MIN_CHANGE:
+		_sent_flakes = flakes
+		ShaderGlobals.set_value(&"snowfall", flakes)
 	rain = ease_toward(rain, minf(float(weather.get("rain", 0.0)) / RAIN_FOR_FULL, 1.0), delta, RAIN_EASE, RAIN_EASE)
 	if absf(rain - _sent_rain) > MIN_CHANGE:
 		_sent_rain = rain
@@ -132,6 +138,8 @@ static func snow_pack(unix_time: int) -> float:
 
 ## The ice on still water (0..1) for the season's snow `pack`: none until it is `snow.ice_from` of the most.
 static func ice_for(pack: float) -> float:
+	if not bool(WeatherEvents.rule("snow", "freeze")):
+		return 0.0   # (owner, 17 Dec: in the snow water stays water, flakes landing on it, not a white sheet)
 	var most := float(WeatherEvents.rule("snow", "most"))
 	var from := float(WeatherEvents.rule("snow", "ice_from"))
 	return 1.0 if most > 0.0 and pack >= most * from else 0.0

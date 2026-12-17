@@ -10,6 +10,7 @@ render_mode blend_mix, depth_draw_opaque, cull_back;
 global uniform float wind;
 global uniform float rain;
 global uniform float water_ice;
+global uniform float snowfall;   // 0..1, how hard it snows (SurfaceWeather)
 global uniform float dark;
 uniform float ripple = 1.0;
 uniform float shore_fade = 0.0;
@@ -75,8 +76,10 @@ void fragment() {
 		sin(p.y * 2.7 - p.x * 1.7 + t * 0.7) + 0.5 * sin(p.y * 6.9 + p.x * 4.3 - t * 1.5));
 	slope *= 0.5 * lively;
 	vec2 rain_rings = vec2(0.0);
-	if (rain > 0.01 && frozen < 0.99) {
-		rain_rings = drop_rings(p * 5.0, TIME) * rain * (1.0 - frozen);
+	// (snow falls on it as rain does, the same rings: owner, 17 Dec, "treat it exactly the same as rain")
+	float fall = max(rain, snowfall);
+	if (fall > 0.01 && frozen < 0.99) {
+		rain_rings = drop_rings(p * 5.0, TIME) * fall * (1.0 - frozen);
 		slope += vec2(rain_rings.y) * 0.6;
 	}
 	vec3 n = normalize(vec3(-slope.x * 0.03, 1.0, -slope.y * 0.03));
@@ -147,7 +150,7 @@ void fragment() {
 	float shine = smoothstep(0.9, 0.99, wave_line) * (0.5 + 0.5 * sin(p.x * 1.3 - p.y * 0.9 + t * 0.4));
 	shown += mix(vec3(1.0), vec3(0.55, 0.65, 0.9), dark) * shine * shine_amount * (1.0 - frozen) * (1.0 - 0.3 * dark);
 	// Rain: the ground's ring look on the water.
-	float ground_rings = rain > 0.01 ? smoothstep(0.25, 0.6, clamp(rings(p * 5.0, TIME), 0.0, 1.0)) * rain * (1.0 - frozen) : 0.0;
+	float ground_rings = fall > 0.01 ? smoothstep(0.25, 0.6, clamp(rings(p * 5.0, TIME), 0.0, 1.0)) * fall * (1.0 - frozen) : 0.0;
 	col = mix(col, vec3(0.95, 0.97, 1.0), ground_rings);
 	shown *= 1.0 - ground_rings;
 	// The bank: the water clears softly as it meets it.

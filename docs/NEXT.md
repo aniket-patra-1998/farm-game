@@ -1,6 +1,13 @@
 # Where work stands (handoff between sessions)
 
-Newest first. Do not read this file whole: `grep -n "^## The Dog House's real dogs, 17 Dec (branch dog-house, on motion-simple)
+Newest first. Do not read this file whole: `grep -n "^## Night and snow fixes, 17 Dec (branch night-fixes)
+- Owner's notes: the Duck Pond's top size had a golden duck fountain (crown_tower) and butterflies he did not ask
+  for: both gone from data/building_models.json. Birds and butterflies (orbit3d `day_only`) are gone at night; the
+  circling bird flies a wide loop and beats its wings with short glides (`glide`). In the snow, water stays water
+  (data/weather.json snow `freeze` false) and snow rings it exactly as rain does (the `snowfall` global, water3d).
+- Not found: a white glow round a birdbath at night in the snow (not seen in a summer-night render).
+
+## The Dog House's real dogs, 17 Dec (branch dog-house, on motion-simple)
 - Owner's pick A: the dogs found (Game.finds "dog") stand about the Dog House's yard as its animals
   (BuildingFill._show_dogs, item_of for dogs not in the catalog), the real dog files, a "dog" rig family, sizes in
   data/scale_guide.json `ids`. As many as fit (two to three in today's yard). The stand-in (BuildingStock._dog) is

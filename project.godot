@@ -147,6 +147,10 @@ water_ice={
 "type": "float",
 "value": 0.0
 }
+snowfall={
+"type": "float",
+"value": 0.0
+}
 night_lights={
 "type": "sampler2D",
 "value": ""

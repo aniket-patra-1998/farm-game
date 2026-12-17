@@ -36,8 +36,10 @@ const FALL_SIDES := 24   # how round a falling sheet and its rings are
 
 ## A bird circling its house, fluttering. A duck paddling round a pond. A bucket bobbing in a well. A
 ## weathervane swinging with the wind.
-const CIRCLING := {"speed": 1.6, "radius": 0.3, "bob": 0.035, "bob_rate": 1.4, "flap": 0.7, "flap_rate": 11.0,
-	"shoulder": 0.028}   # (a bird: its wings beat in bursts, gliding between)
+# (a bird: a wide loop, wings beating with short glides; gone at night. Owner, 17 Dec: they looked fixed, "just
+# rotating" on a tight circle, and flew at night)
+const CIRCLING := {"speed": 0.9, "radius": 0.75, "bob": 0.05, "bob_rate": 0.8, "flap": 1.0, "flap_rate": 13.0,
+	"shoulder": 0.028, "glide": 0.25, "day_only": 1.0}
 const PADDLING := {"speed": 0.35, "radius": 0.22, "bob": 0.006, "bob_rate": 0.6, "dip": 1.1}   # (it dabbles)
 const BOBBING := {"speed": 0.0, "bob": 0.025, "bob_rate": 0.25}
 const VANE := {"speed": 0.45, "swing": 0.7}
@@ -47,7 +49,7 @@ const FLUTTER := {"speed": 2.4, "swing": 0.28}
 const TOLLING := {"speed": 2.6, "toll": 0.42}
 ## A butterfly over a yard: a small slow circle, rising and falling, its wings beating fast.
 const FLUTTERING := {"speed": 1.2, "radius": 0.2, "bob": 0.06, "bob_rate": 0.9, "flap": 1.0, "flap_rate": 15.0,
-	"shoulder": 0.008}
+	"shoulder": 0.008, "day_only": 1.0}   # (gone at night: owner, 17 Dec, "why butterfly at night?")
 const ORBIT := "orbit"   # a named part that goes round or swings by its shader: orbit_<way>_<n>
 # The ways a named part may go (`orbit` names a part for the one it is given; a file carries the name):
 const ORBITS := {"circling": CIRCLING, "paddling": PADDLING, "bobbing": BOBBING, "vane": VANE, "flutter": FLUTTER,
