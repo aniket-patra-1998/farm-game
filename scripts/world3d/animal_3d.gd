@@ -650,6 +650,11 @@ func reach() -> Vector2:
 
 
 
+## Its catalog id (or a young one's for show, HomeEvents).
+func item_id() -> String:
+	return _id
+
+
 ## Dropped onto the farm (just bought): falls in and lands with a little hop.
 func land() -> void:
 	drop = Objects3D.DROP_HEIGHT

@@ -86,6 +86,8 @@ var residents: Array[Animal3D] = []
 var _idle_hidden := 0.0   # seconds since the residents hidden by the zoom last thought
 
 var _id := ""
+var _events: HomeEvents        # its rare moments (a mother leading her young: HomeEvents), or null
+var _spots: Array = []         # where its animals stand at home (the yard's open ground), as last stood
 var _fp := Vector2i.ONE
 var _spec := {}
 var _who := ""                # who's inside, as last shown
@@ -459,6 +461,9 @@ func _stand_residents(picks: Array, spots: Array, size: float) -> void:
 	# few spots a yard has.)
 	var grown := picks.filter(func(id: String) -> bool: return not AnimalRig.of(Game.item_data(id)).young)
 	picks = grown + picks.filter(func(id: String) -> bool: return AnimalRig.of(Game.item_data(id)).young)
+	if _events != null:
+		_events.finish()   # (a moment's young go with the animals they followed)
+	_spots = spots.duplicate()
 	for a in residents:
 		a.queue_free()
 	residents.clear()
@@ -484,6 +489,7 @@ func _stand_residents(picks: Array, spots: Array, size: float) -> void:
 		a.behaviour.indoors = AnimalBehaviour.night and a.behaviour.shelter_at.is_finite() \
 			and not a.behaviour.roost_at.is_finite()
 	_find_mothers()
+	events()
 
 
 ## Each young one in the yard has the nearest grown one of its family there as its mother (owner, 5 Dec): it keeps
@@ -1158,6 +1164,25 @@ func _process(delta: float) -> void:
 		_lod = -1
 	if not _water.is_empty():
 		_swim(delta)
+	if _events != null:
+		_events.step(delta, true)
+
+
+## Where its animals stand at home: the yard's open ground (Vector2 places, x and z).
+func spots() -> Array:
+	return _spots
+
+
+## The pond its animals swim on ({"at", "reach"}; empty without one).
+func pond() -> Dictionary:
+	return _water
+
+
+## Its rare moments (HomeEvents), made for its building once it has animals (null for a home without any).
+func events() -> HomeEvents:
+	if _events == null and not _id.is_empty():
+		_events = HomeEvents.of(self, _id)
+	return _events
 
 
 ## The pond in this yard (Objects3D found it in the model): the middle of its surface and its half sizes, in the

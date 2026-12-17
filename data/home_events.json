@@ -1,0 +1,9 @@
+{
+  "_doc": "Rare moments at an animal's own home (HomeEvents; owner, 17 Dec: 'random occurring events with a probability, not all the time', for now only the Duck Pond and the Chicken Coop). Per building id: `family` the mother's catalog family, `young` the young that come out (an id; one not in the catalog is for show only), `count` how many [least, most], `every` seconds between two asks of its chance [least, most] while the yard is in view, `chance` that an ask starts it, `length` seconds it runs [least, most], `gap` tiles between one in the line and the next, `where` the mother's round (pond: round the pond's water; else from spot to spot of the yard's open ground, a little off each, `roam` times her wander without any), `stops` the spots of her round.",
+  "events": {
+    "duck_pond": {"family": "duck", "young": "duckling", "count": [3, 5], "every": [60, 150], "chance": 0.35,
+      "length": [30, 45], "gap": 0.2, "where": "pond", "stops": 5},
+    "chicken_coop": {"family": "chicken", "young": "chick", "count": [3, 4], "every": [60, 150], "chance": 0.35,
+      "length": [25, 40], "gap": 0.17, "where": "yard", "roam": 1.4, "stops": 5}
+  }
+}

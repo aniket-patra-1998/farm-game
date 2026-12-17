@@ -964,3 +964,58 @@ func test_834_animals_sleep_inside_behind_shut_doors_at_night() -> void:
 		"and its animals know they are housed")
 	marks.queue_free()
 	AnimalBehaviour.night = was
+
+
+func test_847_a_mother_now_and_then_leads_her_young_in_a_line() -> void:
+	# Owner, 17 Dec: rare moments at a home, by chance, not all the time; for now only the Duck Pond (ducklings
+	# round the pond behind their mother) and the Chicken Coop (a hen with her chicks).
+	_eq(HomeEvents.rows().keys().size(), 2, "only two homes have them for now")
+	for id: String in ["duck_pond", "chicken_coop"]:
+		var row: Dictionary = HomeEvents.rows()[id]
+		_check(float(row["chance"]) < 1.0 and float(row["every"][0]) >= 30.0, "%s's comes by chance, now and then" % id)
+	var was_night := AnimalBehaviour.night
+	var was_rain := AnimalBehaviour.rain
+	AnimalBehaviour.night = false
+	AnimalBehaviour.rain = 0.0
+	for id: String in ["duck_pond", "chicken_coop"]:
+		var fill := BuildingFill.new()
+		fill.uid = 77
+		fill._id = id
+		add_child(fill)
+		if id == "duck_pond":
+			fill._water = {"at": Vector3(0.6, 0, 0.6), "reach": Vector2(0.35, 0.3)}
+		var mom_id := "duck" if id == "duck_pond" else "chicken"
+		var mind := AnimalBehaviour.new(AnimalRig.of(Game.item_data(mom_id)), 5, Vector2(14, 7))
+		var mom := Animal3D.create(Game.item_data(mom_id), mind, Vector3(0.3, 0, 0.3), 0.8)
+		mom.set_meta(BuildingFill.SPOT, Vector2(0.3, 0.3))
+		fill.add_child(mom)
+		fill.residents.append(mom)
+		var events := fill.events()
+		_check(events != null and events.start(), "%s: a mother leads a moment" % id)
+		var young := events.young()
+		var row: Dictionary = HomeEvents.rows()[id]
+		_check(young.size() >= int(row["count"][0]) and young.size() <= int(row["count"][1]), "%s: her young come out" % id)
+		_check(fill.residents.size() == young.size() + 1, "%s: they are in the yard with her" % id)
+		_eq(young[0].behaviour.leader, mind, "%s: the first follows her" % id)
+		for k in range(1, young.size()):
+			_eq(young[k].behaviour.leader, young[k - 1].behaviour, "%s: each the one ahead" % id)
+		_check(not mind.tour.is_empty(), "%s: she has a round to walk" % id)
+		for f in 600:   # (ten seconds of the yard)
+			mind.update(1.0 / 60.0)
+			for c in young:
+				c.behaviour.update(1.0 / 60.0)
+		var spread := 0.0
+		for c in young:
+			var lead := c.behaviour.leader
+			var lead_at: Vector2 = c.behaviour.leader_from + lead.offset
+			spread = maxf(spread, (lead_at - c.behaviour.offset).length() / maxf(c.behaviour.gap, 0.001))
+		_check(spread < 3.0, "%s: the line keeps together as she walks (%.1f gaps at most)" % [id, spread])
+		events.finish()
+		_check(events.young().is_empty() and fill.residents.size() == 1 and mind.tour.is_empty(),
+			"%s: at its end the young go and she carries on" % id)
+		AnimalBehaviour.night = true
+		_check(not events.start(), "%s: never at night" % id)
+		AnimalBehaviour.night = false
+		fill.free()
+	AnimalBehaviour.night = was_night
+	AnimalBehaviour.rain = was_rain

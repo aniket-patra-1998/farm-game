@@ -31,6 +31,10 @@ const FROLIC_SPEED := 2.4        # a frolic is a dash: this many times walking s
 const AIR := 0.8                 # of a bounding stride it is off the ground; the rest it lands and gathers
 const AIR_PACE := 1.2            # it covers ground faster in the air than its even pace..
 const LAND_PACE := 0.4           # ..and checks as it lands (its weight comes down before it springs again)
+const TOUR_PECK := 0.6           # a bird leading its young pecks at a stop of its round this share of the time
+const BEHIND_SLACK := 0.6         # one in a line sets off again once it is this much of its gap out of place..
+const LINE_WALK := 0.6            # ..walking at least this long (seconds) before it looks again
+const CATCH_UP := 1.8             # how much faster than its pace one in a line goes when it has fallen behind
 const TURN_FREE := 0.5           # radians off its way it may be and still walk on (it curves round)
 const TURN_HOLD := 1.6           # this far off it stands and comes round first: it never walks sideways
 const SHUFFLE := 0.45            # how much of a stride its legs take stepping round on the spot
@@ -103,6 +107,10 @@ var calling := false             ## it calls now: its body voices it once (Anima
 ## A young one's mother close by (FarmLife, BuildingFill; owner 5 Dec): it keeps to her side and, when she sets
 ## off, goes after her.
 var mother: AnimalBehaviour
+var leader: AnimalBehaviour      ## one it walks or swims close behind, in a line (HomeEvents: ducklings, chicks)
+var leader_from := Vector2.ZERO  ## the leader's home spot from this one's, in px
+var gap := 0.0                   ## how far behind its leader it keeps, in px
+var tour: Array[Vector2] = []    ## spots it goes to in turn, from its home spot, in px, pausing at each (HomeEvents)
 var mother_from := Vector2.ZERO  ## her home spot from this one's, in px
 
 var _rng := RandomNumberGenerator.new()
@@ -162,6 +170,8 @@ func update(delta: float) -> void:
 		_walk(delta)
 	else:
 		going = Vector2.ZERO
+	if leader != null:
+		_keep_behind()
 	_watch_mother()
 	if _left <= 0.0:
 		if _eat_hop:
@@ -285,6 +295,16 @@ func _choose_next() -> void:
 	if night and _rng.randf() < SLEEP_SHARE:
 		_enter(State.SLEEP)
 		return
+	# Leading a line of young (HomeEvents): to the next spot of its round, with a pause at each to peck or look.
+	if not tour.is_empty():
+		if state == State.WALK:
+			_enter(State.GRAZE if is_bird() and _rng.randf() < TOUR_PECK else State.LOOK, _rng.randf_range(0.6, 1.6))
+			return
+		_target = tour.pop_front()
+		if absf(_target.x - offset.x) > 1.0:
+			facing = signf(_target.x - offset.x)
+		_enter(State.WALK)
+		return
 	# Hungry (its home's trough is empty): it leaves off grazing and playing and looks up and about for its feed.
 	if hungry and _rng.randf() < HUNGRY_SHARE:
 		_look_to = _rng.randf_range(0.2, 1.0)
@@ -406,6 +426,24 @@ func _watch_mother() -> void:
 			AnimalRig.life("follow_delay_max", 1.2)))
 
 
+## One in a line (HomeEvents): it keeps `gap` behind its leader, on the way the leader goes, walking (or
+## swimming) whenever it has fallen back, and standing to peck or look about while the leader stands. Each one
+## follows the one ahead, so the line bends round as the leader turns ("queue" steering).
+func _keep_behind() -> void:
+	var ahead := leader_from + leader.offset
+	var way := leader.going if leader.going != Vector2.ZERO else Vector2(leader.facing, 0.0)
+	var behind := ahead - way.normalized() * gap
+	if (behind - offset).length() > gap * BEHIND_SLACK:
+		_target = behind
+		if state != State.WALK:
+			_enter(State.WALK, LINE_WALK)
+			if absf(_target.x - offset.x) > 1.0:
+				facing = signf(_target.x - offset.x)
+		_left = LINE_WALK
+	elif state == State.WALK and (_target - offset).length() <= ARRIVED:
+		_enter(State.GRAZE if _rng.randf() < 0.5 else State.IDLE, _rng.randf_range(0.5, 1.2))
+
+
 ## Distance in units of the wander ellipse (1 = its edge).
 func _norm(v: Vector2) -> float:
 	return Vector2(v.x / maxf(range_px.x, 0.001), v.y / maxf(range_px.y, 0.001)).length()
@@ -440,6 +478,8 @@ func _walk(delta: float) -> void:
 	var speed := stride * rig.num("speed", 10.0) * rig.scale / maxf(rig.cycle_length(), 0.001)
 	speed *= (FROLIC_SPEED if state == State.FROLIC else 1.0) * _flight_pace()
 	speed *= 1.0 - smoothstep(TURN_FREE, TURN_HOLD, _off_course)
+	if leader != null:   # (fallen behind in a line: it hurries, as young ones do, up to CATCH_UP times its pace)
+		speed *= clampf(to.length() / maxf(gap, 0.001), 1.0, CATCH_UP)
 	var ground := minf(to.length() * per_px, speed * delta * maxf(pose.stride, 0.15))
 	offset += going * ground / per_px
 	pose.gait = fposmod(pose.gait + ground / stride, 1.0)
