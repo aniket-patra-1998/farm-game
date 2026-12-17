@@ -96,14 +96,31 @@ jobs:
             exit 0
           fi
           mkdir -p ~/.ssh
-          printf '%s\n' "$LICENSED_ART_KEY" > ~/.ssh/licensed_art
+          # (pasted from Windows a key has CR line ends, which ssh can't read: "error in libcrypto")
+          printf '%s\n' "$LICENSED_ART_KEY" | tr -d '\r' > ~/.ssh/licensed_art
           chmod 600 ~/.ssh/licensed_art
+          # What the secret looks like, never what it holds: its first line is a label, not the key.
+          first="$(head -n 1 ~/.ssh/licensed_art)"
+          case "$first" in
+            "-----BEGIN "*"PRIVATE KEY-----") echo "LICENSED_ART_KEY: a private key ($(wc -l < ~/.ssh/licensed_art) lines)" ;;
+            ssh-ed25519*|ssh-rsa*|ecdsa-*) echo "::warning::LICENSED_ART_KEY holds a PUBLIC key: the secret needs the private one (the file without .pub)" ;;
+            *) echo "::warning::LICENSED_ART_KEY does not start with a -----BEGIN ... PRIVATE KEY----- line: paste the whole private key file" ;;
+          esac
+          if ! ssh-keygen -y -P "" -f ~/.ssh/licensed_art > /dev/null 2>&1; then
+            echo "::warning::LICENSED_ART_KEY can't be read as a key without a passphrase (cut short, lines joined, or a passphrase set)"
+          fi
           ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
-          GIT_SSH_COMMAND="ssh -i ~/.ssh/licensed_art -o IdentitiesOnly=yes" \
-            git clone --depth 1 "git@github.com:${LICENSED_ART_REPO}.git" licensed-art
+          # (a key that does not open the repository, or a repository with no looks yet, warns the same way: the
+          # phone build goes on with the originals standing in; the Play Store bundle is refused further down)
+          if GIT_SSH_COMMAND="ssh -i ~/.ssh/licensed_art -o IdentitiesOnly=yes" \
+              git clone --depth 1 "git@github.com:${LICENSED_ART_REPO}.git" licensed-art \
+              && ls licensed-art/*.scn > /dev/null 2>&1; then
+            mkdir -p art/licensed
+            cp licensed-art/*.scn art/licensed/
+          else
+            echo "::warning::LICENSED_ART_KEY did not fetch the licensed looks from ${LICENSED_ART_REPO} (check the key and the repository): their originals stand in"
+          fi
           rm -f ~/.ssh/licensed_art
-          mkdir -p art/licensed
-          cp licensed-art/*.scn art/licensed/
           rm -rf licensed-art
           ls -la art/licensed
 
