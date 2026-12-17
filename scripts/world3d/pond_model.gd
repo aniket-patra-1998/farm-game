@@ -33,8 +33,17 @@ const PAD_CURL := 0.07       # ..which turns up this much (of its radius)
 const REED_LEAVES := 13     # the reeds: this many long slim leaves to a clump..
 const REED_WIDE := 0.022     # ..each this wide at its foot, tapering to a point, with..
 const CATTAILS := 3          # ..this many cattails standing out of it
-const LILY_WHITE := Color("#fbf3f6")   # a water lily in flower (the white one only: owner, 17 Dec)..
-const LILY_HEAD := 0.34                                                               # ..and its size
+const LILY_WHITE := Color("#ffffff")   # a water lily in flower (the white one only: owner, 17 Dec)..
+const LILY_BASE := Color("#f7ebe4")    # ..its petals a touch warmer at their foot..
+const LILY_GOLD := Color("#f2c230")    # ..round its golden heart..
+const LILY_SIZE := 0.85      # ..across its outer petals, of its pad's radius..
+const LILY_RISE := 0.004     # ..sitting this far over the pad
+# Its petals, the flat ring and the cupped one: [how many, length (of its size), width (of its length), lift
+# (radians), turned (of one's share)].
+const LILY_RINGS := [[8, 1.0, 0.36, 0.38, 0.0], [7, 0.72, 0.42, 0.95, 0.5]]
+const LILY_HEART := 0.2      # its heart: this share of its size across..
+const LILY_HEART_UP := 0.32  # ..and this high
+const LILY_HEART_SIDES := 7
 const GATE_CLEAR := 0.45     # reeds keep this far round (radians) from a gate in the kerb
 const WALL_OUT := 1.04       # a walled pond's thin stone kerb runs round it here (of the shore's radius)..
 const WALL_PIECES := 40      # ..drawn in this many straight pieces round
@@ -248,7 +257,6 @@ static func _cattails(root: Node3D, c: Vector3, rx: float, rz: float, shore: Pac
 ## or two with a water lily in flower.
 static func _lilies(root: Node3D, c: Vector3, rx: float, rz: float, rng: RandomNumberGenerator, n: int,
 		blooms := false) -> void:
-	var flowers := PaintedBloom.begin()
 	for k in n:
 		var a := TAU * k / maxf(n, 1.0) + rng.randf_range(-0.4, 0.4)
 		var out := rng.randf_range(0.35, 0.7)
@@ -259,13 +267,55 @@ static func _lilies(root: Node3D, c: Vector3, rx: float, rz: float, rng: RandomN
 			var b := rng.randf() * TAU
 			lily_pad(root, p + Vector3(cos(b) * r * 1.15, 0.002 * (j + 1), sin(b) * r * 1.15), r * rng.randf_range(0.45, 0.62),
 				rng)
-		# Water lilies in flower (owner, 17 Dec: one flower look, "flowers on the lotus leaves, like on the vine";
-		# only the white one, none overlapping): the painted flowers' own head sitting on a big pad's middle, as the
-		# arbor's climbing flowers sit on its vine (PaintedBloom.add_head); most big pads have one, a pond with
-		# `blooms` every one.
+		# Water lilies in flower (owner, 17 Dec: white only, and lying on the pad as the pad lies, not a picture
+		# facing the eye): a real flower of petals opening out of the pad's middle (lily_flower); most big pads
+		# have one, a pond with `blooms` every one.
 		if blooms or k % 3 != 2:
-			PaintedBloom.add_head(flowers, p + Vector3(0, 0.006, 0), LILY_WHITE, LILY_HEAD)
-	PaintedBloom.end(root, flowers)
+			lily_flower(root, p + Vector3(0, LILY_RISE, 0), r * LILY_SIZE, rng)
+
+
+## One water lily in flower, `r` across its outer petals, sitting at `p` on its pad (owner, 17 Dec: it lies as its
+## pad lies, seen from the same angle): a ring of long pointed white petals opening out flat, a ring of shorter ones
+## cupped up inside them, and a golden heart, in one mesh of its own colours with the pads' paint (one draw for
+## every pad and flower). Petals show both their faces, so the cupped ones read from any side.
+static func lily_flower(root: Node3D, p: Vector3, r: float, rng: RandomNumberGenerator) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3.UP)
+	var turn := rng.randf() * TAU
+	for ring: Array in LILY_RINGS:   # [petals, length (of r), width (of its length), lift (radians), offset]
+		var n := int(ring[0])
+		for j in n:
+			var a := turn + TAU * (j + float(ring[4])) / n
+			var out := Vector3(cos(a), 0, sin(a))
+			var side := Vector3(-out.z, 0, out.x)
+			var len := r * float(ring[1])
+			var up := Vector3(0, sin(float(ring[3])), 0) * len
+			var along := out * cos(float(ring[3])) * len
+			var tip := along + up
+			var half := side * len * float(ring[2]) / 2.0
+			var mid := along * 0.45 + up * 0.45
+			for tri: Array in [[Vector3.ZERO, mid - half, tip], [Vector3.ZERO, tip, mid + half]]:
+				for order: Array in [[0, 1, 2], [0, 2, 1]]:   # (both faces)
+					for k: int in order:
+						var v: Vector3 = tri[k]
+						st.set_color(LILY_BASE.lerp(LILY_WHITE, clampf(v.length() / maxf(len, 0.001) * 1.6, 0.0, 1.0)))
+						st.add_vertex(v)
+	for j in LILY_HEART_SIDES:   # (the golden heart, a little raised)
+		var b0 := TAU * j / LILY_HEART_SIDES
+		var b1 := TAU * (j + 1) / LILY_HEART_SIDES
+		st.set_color(LILY_GOLD.lightened(0.2))
+		st.add_vertex(Vector3(0, r * LILY_HEART_UP, 0))
+		st.set_color(LILY_GOLD)
+		st.add_vertex(Vector3(cos(b0), 0.0, sin(b0)) * r * LILY_HEART + Vector3(0, r * LILY_HEART_UP * 0.5, 0))
+		st.add_vertex(Vector3(cos(b1), 0.0, sin(b1)) * r * LILY_HEART + Vector3(0, r * LILY_HEART_UP * 0.5, 0))
+	var flower := MeshInstance3D.new()
+	flower.mesh = st.commit()
+	flower.material_override = _pad_material()
+	flower.position = p
+	flower.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(flower)
+	return flower
 
 
 ## One lily pad of radius `r` floating at `p` (every pad on the farm, the frog's too: PondLife): round with its

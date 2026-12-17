@@ -33,7 +33,6 @@ const AIR_PACE := 1.2            # it covers ground faster in the air than its e
 const LAND_PACE := 0.4           # ..and checks as it lands (its weight comes down before it springs again)
 const TOUR_PECK := 0.6           # a bird leading its young pecks at a stop of its round this share of the time
 const TOUR_WALK_ON := 1.0         # seconds more a walk of its round goes on when its time is up short of the spot
-const FLAP_BEAT := 19.0           # a flap's wing beats, radians a second (three or four to a flap)
 const SIT_DOWN := 0.4             # seconds it takes to sit down..
 const SIT_UP := 0.3               # ..and to get up
 const BEHIND_SLACK := 0.6         # one in a line sets off again once it is this much of its gap out of place..
@@ -66,7 +65,7 @@ const DURATIONS := {
 	State.WALK: Vector2(2.0, 6.0),     # the most a walk may take
 	State.GRAZE: Vector2(3.0, 7.0),
 	State.LOOK: Vector2(1.2, 2.6),
-	State.FLAP: Vector2(1.0, 1.4),
+	State.FLAP: Vector2(0.6, 0.9),
 	State.DISPLAY: Vector2(2.5, 4.0),
 	State.FROLIC: Vector2(1.0, 2.2),
 	State.SLEEP: Vector2(9.0, 20.0),   # a doze: then it may stir, look about, and doze again
@@ -466,11 +465,6 @@ func _rest_on_round() -> void:
 			_enter(State.GRAZE if is_bird() and _rng.randf() < TOUR_PECK else State.LOOK, rest)
 
 
-## Flaps now where it stands (a hen's moment at her coop: HomeEvents).
-func flap() -> void:
-	_enter(State.FLAP)
-
-
 ## A little hop (coming into or leaving a moment: HomeEvents), a bird's wings lifting with it.
 func hop() -> void:
 	_jump = JUMP_TIME
@@ -627,10 +621,7 @@ func _ease_body(delta: float) -> void:
 	pose.look = lerpf(pose.look, look_to, 1.0 - exp(-delta * look_ease))
 	_shake_coat(delta, walking)
 	pose.jaw = sin(pose.time * 11.0) * pose.head if state == State.GRAZE and not is_bird() else 0.0
-	# (a hen's flap is a stretch: up on her toes, wings beating a few times: owner, 17 Dec)
-	var beat := 0.55 + 0.45 * sin(pose.time * FLAP_BEAT) if state == State.FLAP else 0.0
-	pose.wing = move_toward(pose.wing, beat, delta * 14.0) if state == State.FLAP \
-		else move_toward(pose.wing, 0.0, delta * 9.0)
+	pose.wing = move_toward(pose.wing, 1.0 if state == State.FLAP else 0.0, delta * 9.0)
 	pose.display = move_toward(pose.display, 1.0 if state == State.DISPLAY else 0.0, delta * 2.5)
 	if _jump > 0.0:
 		_jump = maxf(_jump - delta, 0.0)

@@ -8,13 +8,15 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 ## Home moments, staged; troughs B; gates; swim glide; painted lilies, 17 Dec (branch pond-plants, on duck-life)
 - Design: claude/home-moments-staged-design-2026-12-17 (project). HomeEvents: staged lines (parade over the Duck
   Pond's bridge, lesson in and out of the kerb's two gates, a pig through the open-ended mud trough) bring their own
-  animals, appear and disappear with a pop and a twinkle or ring; the Coop's chicks and a hen's flap use its own.
+  animals, appear and disappear with a pop and a twinkle or ring; the Coop's chicks use its own (a hen's flap was
+  tried and scrapped, 17 Dec).
   data/home_events.json (about one a minute and a half per home in view; at most 2 homes at once).
 - PondPaths (bridge band, deck height, gates); the pond's own ducks keep off the bridge (walk_ok); the pond feature's
   `lane` makes the gates (PondModel `gates`). FarmParts.trough: every trough (yards, the placed one), `open_ends`.
-- Animal3D: swimmers glide (no waddle on water), young ride high; the hen's stretch; the sit pose. AnimalBehaviour:
-  tour_rests/tour_acts, pace, keep_facing, a tour's last walk not cut short. Hens' everyday flap is 0.
-- Tests 847 (chicks, flap), 848 (each line through its gateways). Not done: a clip of the hen's flap; the pond's
+- Animal3D: swimmers glide (no waddle on water), young ride high; the sit pose. AnimalBehaviour: tour_rests/
+  tour_acts, pace, keep_facing, a tour's last walk not cut short. PondModel: reeds of painted leaves, the bank in
+  the pads' paint, water lilies as real flowers on their pads (lily_flower): the Duck Pond within 10 draws.
+- Tests 847 (chicks), 848 (each line through its gateways). Not done: the pond's
   reeds and other items in the new art (docs/OPEN_ITEMS.md, "Ponds in the new art").
 
 ## The pack's looks as decoration variants; yard parts never overlap, 16 Dec (branch pack-decor)

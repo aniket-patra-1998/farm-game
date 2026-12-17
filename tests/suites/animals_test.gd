@@ -968,7 +968,7 @@ func test_834_animals_sleep_inside_behind_shut_doors_at_night() -> void:
 
 func test_847_a_hen_now_and_then_leads_her_chicks_in_a_line() -> void:
 	# Owner, 17 Dec: rare moments at a home, by chance, not all the time; at the Chicken Coop a hen walks out with
-	# her chicks (accepted as it is), or flaps where she stands.
+	# her chicks (accepted as it is; a hen's flap was tried and scrapped).
 	HomeEvents._playing = 0
 	for id: String in HomeEvents.rows():
 		var row: Dictionary = HomeEvents.rows()[id]
@@ -1007,11 +1007,6 @@ func test_847_a_hen_now_and_then_leads_her_chicks_in_a_line() -> void:
 	events.finish(false)
 	_check(events.young().is_empty() and fill.residents.size() == 1 and mind.tour.is_empty(),
 		"at its end the chicks go and she carries on")
-	mind._enter(AnimalBehaviour.State.IDLE)   # (standing still: only then)
-	_check(events.start("flap") and mind.state == AnimalBehaviour.State.FLAP, "or she flaps, where she stands")
-	events.finish(false)
-	_check(float(AnimalRig.of(Game.item_data("chicken")).behaviour().get("flap", 0.0)) == 0.0,
-		"a hen's everyday flap is gone: her flap is the moment, and rare")
 	AnimalBehaviour.night = true
 	_check(not events.start(), "never at night")
 	AnimalBehaviour.night = false

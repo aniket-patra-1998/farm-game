@@ -8,8 +8,7 @@ extends RefCounted
 ##   the start of one straight line, walk it (through the home's gateways: the bridge's ends, the kerb's gates, the
 ##   mud trough's open ends), do one thing on the way, and disappear one by one at its end. Nothing turns and
 ##   nothing is owned, saved or counted.
-##   with the yard's own animals: a hen walks out with her chicks trailing her (chicks); a hen flaps where she
-##   stands (flap).
+##   with the yard's own animals: a hen walks out with her chicks trailing her (chicks).
 ## Run by the yard (BuildingFill); a line's followers keep behind the one ahead (AnimalBehaviour.leader), its
 ## leader walks its points (AnimalBehaviour.tour).
 
@@ -34,7 +33,7 @@ var _row := {}
 var _rng := RandomNumberGenerator.new()
 var _ask_in := 0.0          # seconds to the next chance
 var _moment := ""           # the moment playing, or ""
-# The chicks and the flap: one of the yard's own.
+# The chicks: one of the yard's own.
 var _mother: Animal3D
 var _young: Array[Animal3D] = []
 var _left := 0.0            # seconds the chicks' walk still runs
@@ -114,8 +113,6 @@ func start(moment := "") -> bool:
 	var started := false
 	if m in STAGED:
 		started = _start_line(m)
-	elif m == "flap":
-		started = _start_flap()
 	else:
 		started = _start_chicks()
 	if started:
@@ -304,19 +301,6 @@ func _fit(m: String) -> String:
 # ---------------------------------------------------------------- the yard's own
 
 
-## A hen of the yard, standing still, flaps (claude/home-moments-staged-design-2026-12-17, 6).
-func _start_flap() -> bool:
-	var still := _family().filter(func(a: Animal3D) -> bool:
-		return a.behaviour.state in [AnimalBehaviour.State.IDLE, AnimalBehaviour.State.LOOK,
-			AnimalBehaviour.State.GRAZE])
-	if still.is_empty():
-		return false
-	_mother = still[_rng.randi() % still.size()]
-	_mother.behaviour.flap()
-	_left = AnimalBehaviour.DURATIONS[AnimalBehaviour.State.FLAP].y
-	return true
-
-
 ## A hen walks out about the yard with her chicks trailing her (accepted as it is, 17 Dec).
 func _start_chicks() -> bool:
 	var mothers := _family()
@@ -342,15 +326,11 @@ func _start_chicks() -> bool:
 	return true
 
 
-## Each frame of a moment with the yard's own: the flap runs out; the chicks' walk runs its time, then the hen goes
-## back to her spot, her line behind her, and the chicks go.
+## Each frame of the chicks' walk: it runs its time, then the hen goes back to her spot, her line behind her, and
+## the chicks go.
 func _run_own(delta: float) -> void:
 	_left -= delta
 	var quit := _closed() or not is_instance_valid(_mother) or not _yard.residents.has(_mother)
-	if _moment == "flap":
-		if _left <= 0.0 or quit:
-			finish()
-		return
 	if not _ending and (_left <= 0.0 or quit):
 		_ending = true
 		if is_instance_valid(_mother) and _mother.behaviour != null:
