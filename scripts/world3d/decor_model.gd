@@ -296,8 +296,10 @@ static func _build(it: Dictionary, fp: Vector2i, o: Dictionary) -> Node3D:
 		"produce_crates":
 			_crates(root, c, col, id)
 		"hot_air_balloon", "clock_tower", "stone_castle":
-			if Game.landmarks.has(id):   # (a landmark is drawn at its stage; its picture, with no object, finished)
-				PrestigeModel.stage = Game.landmarks.stage(o if not o.is_empty() else {"id": id})
+			# (a landmark is drawn at its stage, its picture with no object finished; anything else finished, never at
+			# the stage the last castle drawn was left at)
+			PrestigeModel.stage = Game.landmarks.stage(o if not o.is_empty() else {"id": id}) \
+				if Game.landmarks.has(id) else PrestigeModel.STAGE_NOW
 			PrestigeModel.build(id, root, c, col, Color.html(str(it.get("accent", "#f4efe4"))))
 			if not o.is_empty() and Game.landmarks.is_landmark(o) and Game.landmarks.finished(o):
 				_crown_star(root)   # (a finished landmark: the star of a building at its biggest, over its top)
