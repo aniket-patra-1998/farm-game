@@ -33,6 +33,7 @@ const WALL_FOOT := 0.06                # its dark foot, tall
 const WALL_CAP := 0.05                 # the slab of its walk
 const MERLON := Vector3(0.08, 0.1, 0.14)   # a merlon: thick, half long, tall
 const TOWER_R := 0.25                  # a wall runs into its tower from this far out
+const SHORT_AO := 0.1                  # the foot shade of the set's stone (the castle's: PrestigeModel.CASTLE_AO)
 const LAMP_TOP := 0.9                  # over the lamp post's lantern roof
 ## Builds piece `id` on `root`, whose origin is the back corner of its tiles `fp` (DecorModel sizes and bakes it).
 static func build(id: String, root: Node3D, fp: Vector2i) -> void:
@@ -75,9 +76,20 @@ static func _gold_ring(root: Node3D, c: Vector3, y: float, inner: float, outer: 
 		sides, _gold())
 
 
-## A wall stone's paint: one of a few tones of the castle's stone, so each stone reads as its own.
-static func _stone(rng: RandomNumberGenerator) -> Material:
-	return ModelKit.paint(MASON.darkened(float(STONE_TONES[rng.randi() % STONE_TONES.size()])))
+## The castle's own stone (its look, owner's pick A, 17 Dec): the set is built in it, so it stands with the castle.
+## (Lighter at the foot than the castle's: these pieces stand no higher than the castle's foot shade reaches.)
+static func _castle_stone() -> Material:
+	return ModelKit.surface_own(PrestigeModel.CASTLE_STONE, "stone", SHORT_AO, PrestigeModel.CASTLE_SIZE)
+
+
+## Its darker course: feet, plinths, the dais's step.
+static func _castle_dark() -> Material:
+	return ModelKit.surface_own(PrestigeModel.CASTLE_DARK, "stone", SHORT_AO, PrestigeModel.CASTLE_SIZE)
+
+
+## A merlon's paint: the light stone of the castle's caps.
+static func _stone(_rng: RandomNumberGenerator) -> Material:
+	return ModelKit.paint(MASON.lightened(0.12))
 
 
 ## A straight wall of real stones between `lo` and `hi` (long in x; owner, 9 Dec: painted-on bricks read flat):
@@ -85,6 +97,9 @@ static func _stone(rng: RandomNumberGenerator) -> Material:
 ## (the castle's by default), `course` how tall a course stands: a brick wall is this with small red blocks.
 static func _masonry(root: Node3D, lo: Vector3, hi: Vector3, rng: RandomNumberGenerator, length := 0.17,
 		tone := MASON, course := COURSE) -> void:
+	if tone == MASON:   # (the castle's stone: one block, its surface draws the stones)
+		ModelKit.box(root, lo, hi, _castle_stone())
+		return
 	var inset := Vector3(JOINT_DEEP, 0, JOINT_DEEP)
 	ModelKit.box(root, lo + inset, hi - inset, ModelKit.paint(tone.darkened(0.55)))
 	var rows := maxi(1, roundi((hi.y - lo.y) / course))
@@ -101,33 +116,15 @@ static func _masonry(root: Node3D, lo: Vector3, hi: Vector3, rng: RandomNumberGe
 			x = to
 
 
-## A round wall of real stones: `n` blocks to a course round `c` at radius `r`, from height `y0` to `y1`.
+## A round wall of the castle's stone round `c` at radius `r`, from height `y0` to `y1` (`n`: how round it is drawn).
 static func _round_masonry(root: Node3D, c: Vector3, r: float, y0: float, y1: float, n: int,
-		rng: RandomNumberGenerator) -> void:
-	ModelKit.cylinder(root, c + Vector3(0, y0, 0), r - JOINT_DEEP, y1 - y0, ModelKit.paint(MASON.darkened(0.55)), -1.0, 18)
-	var rows := maxi(1, roundi((y1 - y0) / COURSE))
-	var h := (y1 - y0) / rows
-	var half := PI * r / n - JOINT
-	for row in rows:
-		for k in n:
-			var a := TAU * (k + 0.5 * (row % 2)) / n
-			var m := ModelKit.box(root, Vector3(-half, 0, -0.04), Vector3(half, h - JOINT * 2.0, 0.04), _stone(rng))
-			m.position = c + Vector3(cos(a) * (r - 0.03), y0 + (row + 0.5) * h, sin(a) * (r - 0.03))
-			m.rotation.y = -a + PI / 2.0
+		_rng: RandomNumberGenerator) -> void:
+	ModelKit.cylinder(root, c + Vector3(0, y0, 0), r, y1 - y0, _castle_stone(), -1.0, maxi(18, n + 8))
 
 
-## A paved floor of real slabs between `lo` and `hi`, each its own tone and a hair higher or lower than the next.
-static func _paving(root: Node3D, lo: Vector3, hi: Vector3, rng: RandomNumberGenerator, slab := 0.2) -> void:
-	var inset := Vector3(JOINT_DEEP, JOINT_DEEP, JOINT_DEEP)
-	ModelKit.box(root, lo + inset, hi - inset, ModelKit.paint(MASON.darkened(0.55)))
-	var nx := maxi(1, roundi((hi.x - lo.x) / slab))
-	var nz := maxi(1, roundi((hi.z - lo.z) / slab))
-	var step := Vector3((hi.x - lo.x) / nx, 0, (hi.z - lo.z) / nz)
-	for i in nx:
-		for k in nz:
-			var at := lo + Vector3(i * step.x, 0, k * step.z)
-			ModelKit.box(root, at + Vector3(JOINT, 0, JOINT),
-				Vector3(at.x + step.x - JOINT, hi.y - rng.randf() * 0.008, at.z + step.z - JOINT), _stone(rng))
+## A paved floor of the castle's stone between `lo` and `hi`.
+static func _paving(root: Node3D, lo: Vector3, hi: Vector3, _rng: RandomNumberGenerator, _slab := 0.2) -> void:
+	ModelKit.box(root, lo, hi, _castle_stone())
 
 
 ## A banner on its post: a short block of the castle's stone with ivy at it, a stout wooden pole with a gold ball,
@@ -135,7 +132,7 @@ static func _paving(root: Node3D, lo: Vector3, hi: Vector3, rng: RandomNumberGen
 static func _banner_post(root: Node3D, c: Vector3, id: String) -> void:
 	var rng := _rng(id)
 	var cloth := ModelKit.paint(CLOTH)
-	ModelKit.box(root, c + Vector3(-0.17, 0, -0.17), c + Vector3(0.17, 0.06, 0.17), ModelKit.paint(STONE.darkened(0.3)))
+	ModelKit.box(root, c + Vector3(-0.17, 0, -0.17), c + Vector3(0.17, 0.06, 0.17), _castle_dark())
 	_masonry(root, c + Vector3(-0.13, 0.06, -0.13), c + Vector3(0.13, 0.2, 0.13), rng, 0.13)
 	ModelKit.box(root, c + Vector3(-0.16, 0.2, -0.16), c + Vector3(0.16, 0.25, 0.16),
 		ModelKit.paint(MASON.lightened(0.12)))
@@ -197,7 +194,7 @@ static func _topiary(root: Node3D, c: Vector3, id: String) -> void:
 static func wall_piece(root: Node3D, kind: int, reach: Array[float], rng: RandomNumberGenerator,
 		tower := false) -> void:
 	var cap := ModelKit.paint(MASON.lightened(0.12))
-	var foot := ModelKit.paint(STONE.darkened(0.4))
+	var foot := _castle_dark()
 	var half := WALL_HALF
 	var walk := half + WALL_WALK
 	if tower:
@@ -240,7 +237,7 @@ static func wall_piece(root: Node3D, kind: int, reach: Array[float], rng: Random
 ## The wall's round tower (a run's corner or end): coursed stone on a dark foot, a ring of merlons, the castle's
 ## red cone roof with a gold ball, and a dark arrow slit.
 static func _tower(root: Node3D, c: Vector3) -> void:
-	ModelKit.cylinder(root, c, 0.34, 0.06, ModelKit.paint(STONE.darkened(0.4)), 0.3, 14)
+	ModelKit.cylinder(root, c, 0.34, 0.06, _castle_dark(), 0.3, 14)
 	var rng := _rng("castle_wall_tower")   # not-ui
 	_round_masonry(root, c, 0.27, 0.06, 0.74, 10, rng)
 	var cap := ModelKit.paint(MASON.lightened(0.12))
