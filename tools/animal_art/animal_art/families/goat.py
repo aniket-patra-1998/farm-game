@@ -4,6 +4,7 @@ import math
 from ..geometry import hx
 from ..anatomy import NEW, fine, topline, fore_leg, hind_leg, lit, muscles, stick_leg, strands
 from ..shapes import C, E, both
+from ..dress import regalia
 
 
 # ---------------------------------------------------------------- one goat template, many breeds
@@ -96,4 +97,10 @@ def goat_t(b):
     opt = fine(res=50, eye_k=1.35 * b.get("eye", 1.0))
     if pat == "head":
         opt["blaze"] = (0.97, 0.96, 0.93)
-    return s, [], opt
+    hard = []
+    if b.get("dress"):   # (the castle's royal set, crimson, owner's pick 9 Dec: dress.py)
+        at = dict(shapes=list(s), yb=yb, rx=rx, ry=ry, rz=rz, hy=hy, hz=hz, hw=skw, hh=skh, hl=skl, ankle=0.3, leg_r=lr,
+                  legs=[(sx * lx, z) for sx in (-1, 1) for z in (lz, -lz - 0.03)],
+                  neck=tuple(nb + (nt - nb) * 0.45), neck_r=b["neck"] * 1.32, neck_dir=tuple(nt - nb))
+        hard = list(hard) + regalia(at, b["dress"].partition(":")[2] or "crimson")
+    return s, hard, opt

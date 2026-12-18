@@ -1,6 +1,22 @@
 # Where work stands (handoff between sessions)
 
-Newest first. Do not read this file whole: `grep -n "^## Night and snow fixes, 17 Dec (branch night-fixes)
+Newest first. Do not read this file whole: `grep -n "^## " docs/NEXT.md`, then read the section for the area you
+touch. Ending a session, add a section at the top, ten lines at most: what exists now and where, the test
+numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
+the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
+
+## The castle comes back, alone, 18 Dec (branch castle-v2)
+- Owner, 17 Dec: the castle only (stages, materials, page, stage pop-up, royal decorations and royal animals); no
+  titles, royal orders or Clock Tower; about two weeks. Merged from origin/landmarks; titles and royal orders
+  removed (code, strings, tests); the Clock Tower is a plain decoration again (Brass Gears gone).
+- Cost: 2, 3, 4, 5, 6, 8 of each of the three materials (84 in all, ~6 a day from the free sources), timers 30 min
+  to a day (data/landmarks.json). The throne is sold once the castle is finished.
+- Looks: the castle in look A (PrestigeModel CASTLE_*, `ModelKit.surface_own` keeps a surface's own pattern size
+  through merging); royal decorations in the same stone (RoyalDecor `_castle_stone`, far fewer triangles); the
+  royal animals wear the crimson outfit (tools/animal_art dress.py, the 9 Dec pick) on today's smooth bodies.
+- Tests 789; landmarks 9 tests. Not done: close PR 129; the lion needs the licensed repo's files in CI builds.
+
+## Night and snow fixes, 17 Dec (branch night-fixes)
 - Owner's notes: the Duck Pond's top size had a golden duck fountain (crown_tower) and butterflies he did not ask
   for: both gone from data/building_models.json. Birds and butterflies (orbit3d `day_only`) are gone at night; the
   circling bird flies a wide loop and beats its wings with short glides (`glide`). In the snow, water stays water
@@ -21,11 +37,6 @@ Newest first. Do not read this file whole: `grep -n "^## Night and snow fixes, 1
 - Dogs: anatomy.dog_hind at a gentle angle (owner: "the dogs' legs are bent"); the five dog files re-exported. Not
   yet in the Dog House: it still draws its stand-in (BuildingStock._dog); sheet shown, A standing / B lying, no pick.
 - The pig's sit lifts its front again (+SIT_TILT). Not done: the birds' peck pulls the body down (art tool rig).
-
-## " docs/NEXT.md`, then read the section for the area you
-touch. Ending a session, add a section at the top, ten lines at most: what exists now and where, the test
-numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
-the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
 ## Home moments, staged; troughs B; gates; swim glide; painted lilies, 17 Dec (branch pond-plants, on duck-life)
 - Design: claude/home-moments-staged-design-2026-12-17 (project). HomeEvents: staged lines (parade over the Duck

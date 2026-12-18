@@ -57,7 +57,8 @@ def build(template, res=None, splits=None, **more):
                           tris=opt.pop("tris", 0))
     face_of = opt.pop("face_of", None)
     Vs, Ts, Cs, n = [V], [T], list(cols), len(V)
-    for (hv, ht), col in hard:
+    for item in hard:   # (a part, its colour, and maybe its role: dress.py tags its gold and pearls)
+        (hv, ht), col = item[0], item[1]
         Vs.append(np.array(hv)); Ts.append(np.array(ht) + n); Cs += [tuple(col)] * len(ht); n += len(hv)
     VB, TB = np.vstack(Vs), np.vstack(Ts)
     vn = vnormals(VB, TB); mesh_n = vn[:len(V)].copy()

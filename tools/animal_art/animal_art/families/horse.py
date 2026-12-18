@@ -4,6 +4,7 @@ import math
 from ..geometry import hx
 from ..anatomy import LIGHT_HORSE, NEW, RES_FINE, fine, fore_leg, hind_leg, lit, muscles, stick_leg, strands
 from ..shapes import C, E, both
+from ..dress import regalia
 
 
 # ---------------------------------------------------------------- one horse template, many breeds
@@ -170,4 +171,10 @@ def horse(b):
     opt = fine(res=RES_FINE, light=None if b.get("young") else LIGHT_HORSE, eye_k=1.55 * b.get("eye", 1.0))
     if b["blaze"]:
         opt["blaze"] = tuple(white)
-    return s, [], opt
+    hard = []
+    if b.get("dress"):   # (the castle's royal set, crimson, owner's pick 9 Dec: dress.py)
+        at = dict(shapes=list(s), yb=yb, rx=rx, ry=ry, rz=rz, hy=hy, hz=hz, hw=skw, hh=skh, hl=skl, ankle=0.34, leg_r=lr * 0.9,
+                  legs=[(sx * lx, z) for sx in (-1, 1) for z in (lz, -lz - 0.04)],
+                  neck=tuple(nb + (nt - nb) * 0.38), neck_r=b["neck"] * 1.38, neck_dir=tuple(nt - nb))
+        hard = list(hard) + regalia(at, b["dress"].partition(":")[2] or "crimson")
+    return s, hard, opt
