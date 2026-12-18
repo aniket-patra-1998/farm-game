@@ -6,8 +6,13 @@ float hash(vec2 p) {
 }
 
 // `col` as pattern `style_k` tones it at `at` (in the model's own space) on a surface that faces `facing`;
-// `size` is the pattern's.
-vec3 surface_pattern(vec3 col, int style_k, vec3 at, vec3 facing, float size) {
+// `size` is the pattern's. Pattern 7 is fine stone: the stone at FINE_STONE its size (the castle's, owner's
+// pick A, 17 Dec), its own pattern so it merges with every other wall and still keeps its size.
+const float FINE_STONE = 0.5;
+
+vec3 surface_pattern(vec3 col, int style_in, vec3 at, vec3 facing, float size_in) {
+	int style_k = style_in == 7 ? 2 : style_in;
+	float size = style_in == 7 ? size_in * FINE_STONE : size_in;
 	float along = abs(facing.x) > 0.5 ? at.z : at.x;
 	float y = at.y / size;
 	if (style_k == 0) {

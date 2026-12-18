@@ -12,12 +12,11 @@ extends RefCounted
 const IDS := ["hot_air_balloon", "clock_tower", "stone_castle"]   # not-ui (catalog ids)
 const STONE := Color("#cfc7b6")
 const STONE_DARK := Color("#9a9283")
-# The castle's look (owner's pick A, 17 Dec): warm sandstone at a fine stone size of its own (ModelKit.surface_own),
-# red roofs, on a grass island.
+# The castle's look (owner's pick A, 17 Dec): warm sandstone in the fine stone pattern (half the stone's size, its
+# own pattern so it still merges with every wall), red roofs, on a grass island.
 const CASTLE_STONE := Color("#e6cb94")
 const CASTLE_DARK := Color("#b49563")
 const CASTLE_AO := 0.3
-const CASTLE_SIZE := 0.5
 const ISLAND_GRASS := Color("#6f9a45")
 const TRIM := Color("#e6dfd0")
 const GOLD := Color("#d6a531")
@@ -169,8 +168,8 @@ static func _flag(root: Node3D, foot: Vector3, tall: float, size: Vector2, strea
 ## red cones, a gatehouse with its doors, iron bands and a ramp, banners on the walls, and a tall keep at the back
 ## with lit windows and a turret flying the castle's banner. Gold lines run along its walls' top and round its towers.
 static func _castle(root: Node3D, c: Vector3) -> void:
-	var stone := ModelKit.surface_own(CASTLE_STONE, "stone", CASTLE_AO, CASTLE_SIZE)
-	var dark := ModelKit.surface_own(CASTLE_DARK, "stone", CASTLE_AO, CASTLE_SIZE)
+	var stone := ModelKit.surface(CASTLE_STONE, "fine_stone", CASTLE_AO)
+	var dark := ModelKit.surface(CASTLE_DARK, "fine_stone", CASTLE_AO)
 	var roof := ModelKit.surface(ROOF_RED, "shingles", 0.1)
 	var hollow := ModelKit.paint(HOLLOW)
 	var wall := 1.38
@@ -366,7 +365,7 @@ static func _gatehouse(root: Node3D, c: Vector3, wall: float, stone: Material, d
 ## The water round the castle's island, a stone kerb outside it, the drawbridge let down across it from the gate
 ## on its chains, and a duck paddling in it.
 static func _moat(root: Node3D, c: Vector3) -> void:
-	var dark := ModelKit.surface_own(CASTLE_DARK, "stone", CASTLE_AO, CASTLE_SIZE)
+	var dark := ModelKit.surface(CASTLE_DARK, "fine_stone", CASTLE_AO)
 	var iron := ModelKit.paint(IRON)
 	for side in 4:
 		var along := MOAT if side % 2 == 0 else ISLAND   # (two sides run the whole way, two fit between them)
@@ -486,7 +485,7 @@ static func _camp(root: Node3D, at: Vector3) -> void:
 	tent.rotation.y = PI / 4.0
 	ModelKit.cylinder(root, at, 0.012, 0.44, ModelKit.paint(WOOD), -1.0, 4)
 	var pile := at + Vector3(-0.55, 0, 0.05)
-	var stone := ModelKit.surface_own(CASTLE_STONE, "stone", CASTLE_AO, CASTLE_SIZE)
+	var stone := ModelKit.surface(CASTLE_STONE, "fine_stone", CASTLE_AO)
 	for k in 3:
 		ModelKit.box(root, pile + Vector3(k * 0.1 - 0.15, 0, -0.06), pile + Vector3(k * 0.1 - 0.06, 0.08, 0.06), stone)
 	ModelKit.box(root, pile + Vector3(-0.16, 0.08, -0.05), pile + Vector3(0.14, 0.12, -0.01), ModelKit.paint(WOOD))

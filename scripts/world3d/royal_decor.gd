@@ -79,12 +79,19 @@ static func _gold_ring(root: Node3D, c: Vector3, y: float, inner: float, outer: 
 ## The castle's own stone (its look, owner's pick A, 17 Dec): the set is built in it, so it stands with the castle.
 ## (Lighter at the foot than the castle's: these pieces stand no higher than the castle's foot shade reaches.)
 static func _castle_stone() -> Material:
-	return ModelKit.surface_own(PrestigeModel.CASTLE_STONE, "stone", SHORT_AO, PrestigeModel.CASTLE_SIZE)
+	return ModelKit.surface(PrestigeModel.CASTLE_STONE, "fine_stone", SHORT_AO)
 
 
-## Its darker course: feet, plinths, the dais's step.
+## Its colour as plain paint, for the small blocks (a post's base, the dais): too small to show the stones, and a
+## patterned surface would be a draw of its own on them.
+static func _castle_plain() -> Material:
+	return ModelKit.paint(PrestigeModel.CASTLE_STONE.darkened(0.12))
+
+
+## Its darker course: feet, plinths, the dais's step (plain paint, merged with the rest: one stone material a piece
+## keeps the phone's draws in budget).
 static func _castle_dark() -> Material:
-	return ModelKit.surface_own(PrestigeModel.CASTLE_DARK, "stone", SHORT_AO, PrestigeModel.CASTLE_SIZE)
+	return ModelKit.paint(PrestigeModel.CASTLE_DARK.darkened(0.25))
 
 
 ## A merlon's paint: the light stone of the castle's caps.
@@ -122,18 +129,13 @@ static func _round_masonry(root: Node3D, c: Vector3, r: float, y0: float, y1: fl
 	ModelKit.cylinder(root, c + Vector3(0, y0, 0), r, y1 - y0, _castle_stone(), -1.0, maxi(18, n + 8))
 
 
-## A paved floor of the castle's stone between `lo` and `hi`.
-static func _paving(root: Node3D, lo: Vector3, hi: Vector3, _rng: RandomNumberGenerator, _slab := 0.2) -> void:
-	ModelKit.box(root, lo, hi, _castle_stone())
-
-
 ## A banner on its post: a short block of the castle's stone with ivy at it, a stout wooden pole with a gold ball,
 ## and a long crimson banner hung from a gold cross-arm: gold bands, a small crown worked on it, a forked tail.
 static func _banner_post(root: Node3D, c: Vector3, id: String) -> void:
 	var rng := _rng(id)
 	var cloth := ModelKit.paint(CLOTH)
 	ModelKit.box(root, c + Vector3(-0.17, 0, -0.17), c + Vector3(0.17, 0.06, 0.17), _castle_dark())
-	_masonry(root, c + Vector3(-0.13, 0.06, -0.13), c + Vector3(0.13, 0.2, 0.13), rng, 0.13)
+	ModelKit.box(root, c + Vector3(-0.13, 0.06, -0.13), c + Vector3(0.13, 0.2, 0.13), _castle_plain())
 	ModelKit.box(root, c + Vector3(-0.16, 0.2, -0.16), c + Vector3(0.16, 0.25, 0.16),
 		ModelKit.paint(MASON.lightened(0.12)))
 	for k in 8:
@@ -257,9 +259,8 @@ static func _tower(root: Node3D, c: Vector3) -> void:
 static func _throne(root: Node3D, c: Vector3, _id: String) -> void:
 	var ivory := ModelKit.paint(THRONE)
 	var cloth := ModelKit.paint(CLOTH)
-	var rng := _rng("royal_throne")   # not-ui
-	_paving(root, c + Vector3(-0.44, 0, -0.44), c + Vector3(0.44, 0.07, 0.44), rng, 0.22)
-	_paving(root, c + Vector3(-0.36, 0.07, -0.34), c + Vector3(0.24, 0.14, 0.34), rng)
+	ModelKit.box(root, c + Vector3(-0.44, 0, -0.44), c + Vector3(0.44, 0.07, 0.44), _castle_plain())
+	ModelKit.box(root, c + Vector3(-0.36, 0.07, -0.34), c + Vector3(0.24, 0.14, 0.34), _castle_plain())
 	ModelKit.box(root, c + Vector3(0.0, 0.14, -0.12), c + Vector3(0.245, 0.15, 0.12), cloth)
 	ModelKit.box(root, c + Vector3(0.24, 0.07, -0.12), c + Vector3(0.445, 0.08, 0.12), cloth)
 	ModelKit.box(root, c + Vector3(0.24, 0.07, -0.12), c + Vector3(0.25, 0.15, 0.12), cloth)
