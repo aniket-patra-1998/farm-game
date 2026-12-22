@@ -11,7 +11,7 @@ const SKIRT_PITCH := 0.3      # the pent roof round a ground floor under an uppe
 const SKIRT_OVER := 0.1        # and how far it overhangs
 const SPILL_REACH := 0.8      # how far a lit building's light reaches over the ground, in tiles
 const SILO_CHECKS := 14   # dark panels in the chequered band of a silo
-const PLINTH := 0.13         # a building's stone footing stands this high..
+const PLINTH := BuildingSpec.PLINTH   # a building's stone footing stands this high..
 const FOOT_OUT := BuildingSpec.FOOT_OUT
 const FRIEZE := 0.075        # the board that runs round the top of the walls, under the eaves
 const PALE_WALL := Vector2(0.25, 0.8)   # a wall under this saturation and over this brightness is pale
@@ -38,8 +38,8 @@ const HARVESTING := "harvesting"   # not-ui (a building type: Game.building_type
 const ROUGH_TUFTS := 8            # wisps of straw lying on a rough yard's grass
 const PATH_STEP := 0.12           # the trodden path from a yard's gate to the door: a worn patch this far apart..
 const PATH_WIDTH := Vector2(0.1, 0.15)   # ..each this wide (a radius, in tiles, at random between)
-const STALL_TALL := 0.56       # a stall door's frame, when its record does not say; its lower leaf's share of
-const STALL_LEAF := 0.54       # that, and the open top's
+const STALL_TALL := BuildingSpec.STALL_TALL
+const STALL_LEAF := BuildingSpec.STALL_LEAF   # (and the open top's share)
 const STALL_OPEN := 0.93
 const WALLOW := Color("#94704a")   # a wallow's wet mud: brown, lighter than the yard's (dark read as black clumps)
 const DUCK_ROOF := Color("#b5492f")
@@ -1374,7 +1374,7 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 				# The open top half: dark inside the stall.
 				ModelKit.box(root, Vector3(x - w / 2, y0 + tall * STALL_LEAF, hi.z + 0.005), Vector3(x + w / 2,
 					y0 + tall * STALL_OPEN,
-					hi.z + 0.02),
+					hi.z + 0.024),   # (just before its frame: level with it, the two flickered)
 					ModelKit.paint(Color("#1f1612")))
 		"porch":
 			var x0 := lo.x + 0.05

@@ -412,6 +412,7 @@ func test_389_harvesting_buildings_follow_their_rules() -> void:
 		_eq(objects._key(dairy), key, "shown in place, not built again")
 	var was_night := AnimalBehaviour.night
 	AnimalBehaviour.night = false
+	AnimalBehaviour.hour = 8.0
 	var node := AssetRegistry.instance("cow_shed", objects.state_of(dairy))
 	Objects3D.mark_parts(node)
 	var fill := BuildingFill.create(dairy, node)
@@ -425,8 +426,8 @@ func test_389_harvesting_buildings_follow_their_rules() -> void:
 	AnimalBehaviour.night = true
 	_eq(objects._key(dairy), key, "night doesn't build it again")
 	fill.refresh(dairy)
-	_check(fill.residents.all(func(a: Animal3D) -> bool: return a.visible),
-		"at night its cows are still out in the yard: they sleep where they stand")
+	_check(fill.residents.all(func(a: Animal3D) -> bool: return a.behaviour._wants_in()),
+		"as night falls they all go in, to sleep behind their doors (owner, 15 Dec)")
 	_check(fill._peekers == null or fill._peekers.visible, "and whoever is at a window stays there")
 	AnimalBehaviour.night = was_night
 	node.queue_free()

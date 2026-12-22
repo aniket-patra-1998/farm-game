@@ -24,6 +24,9 @@ const POP_GROW := 0.45      # ..over these seconds..
 const POP_SETTLE := 0.2     # ..and settling (or swelling, as it goes) over these
 const TWINKLE_SIZE := 2.2   # a twinkle's size against the animal's height (tiles)..
 const TWINKLE_FOR := 1.1    # ..and the seconds it lasts
+const ROUND_TRIES := 8       # ways looked at for each stop of a hen's round
+const ROUND_OFF := 0.3        # tiles off a place she may stop at..
+const ROUND_LEG := 0.35       # ..and the least she walks between two
 
 static var _data := {}
 static var _playing := 0    # homes playing a moment now
@@ -64,6 +67,12 @@ static func rows() -> Dictionary:
 		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
 		_data = parsed if parsed is Dictionary else {"events": {}}
 	return _data.get("events", {})
+
+
+## Which homes have birds that sit on the roof, and how often (RoofPerch).
+static func roofs() -> Dictionary:
+	rows()
+	return _data.get("roofs", {})
 
 
 ## Whether a moment is playing now (tests).
@@ -161,7 +170,7 @@ func _start_line(m: String) -> bool:
 	_kind = {"lead": model.item_id(), "young": young_id, "size": base,
 		"young_size": base * float(ScaleGuide._animal_sizes().get("young", 0.72))
 			* ScaleGuide.animal_scale(model.item_id()) / maxf(ScaleGuide.animal_scale(young_id), 0.001)}
-	_to_come = count if m != "mud" else 0
+	_to_come = count
 	var lead := _appear(str(_kind["lead"]), float(_kind["size"]), null)
 	if lead == null:
 		_line = {}
@@ -273,18 +282,6 @@ func _line_of(m: String) -> Dictionary:
 				way.append([paths.front_water(_rng), _rng.randf_range(0.5, 1.5), ""])
 			way.append([gate_out, 0.0, ""])
 			return {"s": s, "e": e, "way": way}
-		"mud":
-			var f := _yard.feature("wallow")
-			if not f.has("len"):
-				return {}
-			var fp := _yard.footprint()
-			var mid := BuildingSpec.yard_spot(f, fp.x, fp.y)
-			var out := Vector2(BuildingSpec.trough_size(f).x / 2.0 + float(_row.get("off", 0.2)), 0.0)
-			var way: Array = []
-			for act: String in ["graze", "look", "sit", "graze"]:
-				var long: Array = _row.get(act + "_for", [1.5, 3.0])
-				way.append([mid, _rng.randf_range(float(long[0]), float(long[1])), act])
-			return {"s": mid - out, "e": mid + out, "way": way}
 	return {}
 
 
@@ -304,9 +301,24 @@ func _fit(m: String) -> String:
 ## A hen walks out about the yard with her chicks trailing her (accepted as it is, 17 Dec).
 func _start_chicks() -> bool:
 	var mothers := _family()
-	if mothers.is_empty():
+	var best: Animal3D = null
+	# (whoever has the most room to walk: a full yard's ways are few)
+	var round_of: Array[Vector2] = []
+	var longest := 0.0
+	for hen in mothers:
+		_mother = hen
+		var way := _round(hen.get_meta(BuildingFill.SPOT))
+		var far := 0.0
+		for k in way.size():
+			far += way[k].distance_to(way[k - 1] if k > 0 else Vector2.ZERO)
+		if far > longest:
+			longest = far
+			round_of = way
+			best = hen
+	_mother = best
+	if round_of.is_empty():
+		_mother = null
 		return false
-	_mother = mothers[_rng.randi() % mothers.size()]
 	_left = _rng.randf_range(float(_row["length"][0]), float(_row["length"][1]))
 	_ending = false
 	var spot: Vector2 = _mother.get_meta(BuildingFill.SPOT)
@@ -318,11 +330,13 @@ func _start_chicks() -> bool:
 		if chick == null:
 			break
 		chick.behaviour.leader = ahead
+		chick.behaviour.pace = maxf(_mother.behaviour.walk_speed() / maxf(chick.behaviour.walk_speed(), 0.001), 1.0)
 		var step := _spot_of(ahead) - (chick.get_meta(BuildingFill.SPOT) as Vector2)
 		chick.behaviour.leader_from = IsoProjection.grid_of(Vector3(step.x, 0.0, step.y))
 		chick.behaviour.gap = gap * (1.4 if k == 0 else 1.0)
 		ahead = chick.behaviour
-	_mother.behaviour.tour = _round(spot)
+	_mother.behaviour.tour = round_of
+	_mother.behaviour.go_on()   # (up at once, if she was lying down or drinking)
 	return true
 
 
@@ -331,7 +345,7 @@ func _start_chicks() -> bool:
 func _run_own(delta: float) -> void:
 	_left -= delta
 	var quit := _closed() or not is_instance_valid(_mother) or not _yard.residents.has(_mother)
-	if not _ending and (_left <= 0.0 or quit):
+	if not _ending and (_left <= 0.0 or quit) and (quit or _mother.behaviour.tour.is_empty()):   # (her round done)
 		_ending = true
 		if is_instance_valid(_mother) and _mother.behaviour != null:
 			_mother.behaviour.tour = [Vector2.ZERO]
@@ -374,20 +388,31 @@ func _spot_of(b: AnimalBehaviour) -> Vector2:
 	return _mother.get_meta(BuildingFill.SPOT)
 
 
-## The hen's round, from her spot, in px: from spot to spot of the yard's open ground, a little off each.
+## The hen's round, from her spot, in px: from spot to spot of the yard's open ground, a little off each, only by
+## ways clear of the others (YardLife.way_clear), and back again the way she came.
 func _round(spot: Vector2) -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	var stops := int(_row.get("stops", 5))
 	var open: Array = _yard.spots()
 	var wander := _mother.behaviour.range_px * float(_row.get("roam", 1.4))
-	for k in stops:
+	var at := spot
+	for k in stops * ROUND_TRIES:
+		if out.size() >= stops:
+			break
 		if open.is_empty():
 			var a := _rng.randf() * TAU
 			out.append(Vector2(cos(a) * wander.x, sin(a) * wander.y) * sqrt(_rng.randf_range(0.3, 1.0)))
 			continue
 		var p: Vector2 = open[_rng.randi() % open.size()]
-		var jitter := Vector2(_rng.randf_range(-1.0, 1.0) * wander.x, _rng.randf_range(-1.0, 1.0) * wander.y) * 0.4
-		out.append(IsoProjection.grid_of(Vector3(p.x - spot.x, 0.0, p.y - spot.y)) + jitter)
+		p += Vector2(_rng.randf_range(-1.0, 1.0), _rng.randf_range(-1.0, 1.0)) * ROUND_OFF
+		if p.distance_to(at) < ROUND_LEG or not _yard.way_clear(_mother, at, p):
+			continue
+		at = p
+		out.append(IsoProjection.grid_of(Vector3(p.x - spot.x, 0.0, p.y - spot.y)))
+	if not open.is_empty() and not out.is_empty():
+		for k in range(out.size() - 2, -1, -1):
+			out.append(out[k])
+		out.append(Vector2.ZERO)
 	return out
 
 
@@ -454,8 +479,8 @@ func _family() -> Array[Animal3D]:
 	var family := str(_row.get("family", ""))
 	var out: Array[Animal3D] = []
 	for a in _yard.residents:
-		if a.behaviour != null and not a.rig.young and not a.behaviour.indoors and not a.has_meta(&"staged") \
-				and str(Game.item_data(a.item_id()).get("family", "")) == family:
+		if a.behaviour != null and not a.rig.young and not a.behaviour.indoors and not a.behaviour.posted \
+				and not a.has_meta(&"staged") and str(Game.item_data(a.item_id()).get("family", "")) == family:
 			out.append(a)
 	return out
 

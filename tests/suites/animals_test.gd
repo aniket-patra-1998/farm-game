@@ -1068,9 +1068,70 @@ func test_848_staged_moments_walk_one_line_through_their_gateways() -> void:
 	AnimalBehaviour.rain = was_rain
 
 
-func test_852_animals_at_large_lie_down_more_in_the_heat() -> void:
+func test_851_a_pig_bathes_in_its_own_trough_and_walks_back() -> void:
+	# (owner, 22 Dec: "occasionally a pig will go in it and plop and wriggle in it": one of the yard's own)
+	var was := [AnimalBehaviour.night, AnimalBehaviour.rain, AnimalBehaviour.hour]
+	AnimalBehaviour.night = false
+	AnimalBehaviour.rain = 0.0
+	AnimalBehaviour.hour = 8.0
+	var pen := _yard_of("pig_pen")
+	var pig := _resident(pen, "pig", Vector2(1.6, 2.2))
+	var far := _resident(pen, "pig", Vector2(0.5, 0.5))
+	var life := YardLife.new(pen, 3)
+	var w := pen.feature("wallow")
+	var mid := BuildingSpec.yard_spot(w, 3, 3)
+	_check(life.bathe([far, pig]), "a pig goes to bathe")
+	_check(far.behaviour.tour.is_empty() and not pig.behaviour.tour.is_empty(), "the nearest one")
+	_check(not life.bathe([far]), "one at a time")
+	var bathed := false
+	for k in 1500:
+		pig.behaviour.update(0.03)
+		pig.update(0.03)
+		if pig.behaviour.in_trick():
+			bathed = bathed or Vector2(pig.position.x, pig.position.z).distance_to(mid) < 0.12
+	_check(bathed, "it wriggles in the middle of the trough")
+	_check(pig.behaviour.tour.is_empty() and pig.behaviour.offset.length() < 40.0, "and is home again")
+	pen.free()
+	AnimalBehaviour.night = was[0]
+	AnimalBehaviour.rain = was[1]
+	AnimalBehaviour.hour = was[2]
+
+
+func test_852_a_homes_yard_follows_the_hours() -> void:
+	# (owner, 22 Dec: many in the early morning, few at peak noon, more again to the evening, none at night: one rule)
+	_check(AnimalRig.out_at(8.0) >= 0.99 and AnimalRig.out_at(18.0) >= 0.99, "all out in the cool of the day")
+	_check(AnimalRig.out_at(13.0) <= 0.35, "few at noon")
 	_check(AnimalRig.rest_at(13.0) > AnimalRig.rest_at(8.0) and AnimalRig.rest_at(8.0) > 0.0,
-		"one at large lies down more in the heat")
+		"and one at large lies down more in the heat")
+	var was_hour := AnimalBehaviour.hour
+	AnimalBehaviour.hour = 8.0
+	_eq(YardLife.out_now(10), 10, "ten in the morning")
+	AnimalBehaviour.hour = 13.0
+	_eq(YardLife.out_now(10), 3, "three at noon")
+	_eq(YardLife.out_now(2), 2, "a small home's few stay out")
+	var pen := _yard_of("sheep_pen")
+	for k in 6:
+		var a := _resident(pen, "sheep", Vector2(0.6 + k * 0.3, 2.2))
+		a.behaviour.shelter_at = Vector2(0, -20)
+	var life := YardLife.new(pen, 3)
+	life.call_by_hour(true)
+	var inside := pen.residents.filter(func(a: Animal3D) -> bool: return a.behaviour.indoors).size()
+	_eq(inside, 3, "seen at noon, the rest are already in")
+	AnimalBehaviour.hour = 8.0
+	life.call_by_hour(false)
+	inside = pen.residents.filter(func(a: Animal3D) -> bool: return a.behaviour.called_in).size()
+	_eq(inside, 2, "they come out one by one")
+	pen.free()
+	AnimalBehaviour.hour = was_hour
+
+
+func test_862_a_horse_in_its_stall_shows_only_its_head_and_neck() -> void:
+	# (owner, 22 Dec: "only the top part should be out right?")
+	var spec := BuildingSpec.spec("horse_stable")
+	var posts := YardLife.doorways(spec, Game.footprint("horse_stable"), 9)
+	_check(posts.size() >= 3 and posts.all(func(p: Dictionary) -> bool: return p["stall"]), "a place at every stall")
+	var tall := Animal3D.chest_of("horse", 0.4)
+	_check(tall > 0.05 and tall < Animal3D.chest_of("horse", 2.0), "its head reaches further than its chest")
 
 
 func test_854_no_animal_is_heavier_than_it_needs_to_be() -> void:
@@ -1185,11 +1246,24 @@ func test_853_a_change_looks_only_at_the_animals_it_touched() -> void:
 	Game.reset_game()
 
 
-func test_858_animals_at_large_lie_down_awake() -> void:
+func test_858_a_yard_has_fixed_places_to_lie_and_drink_and_animals_at_large_lie_down_too() -> void:
+	# (owner, 22 Dec: "we can fix some places, only there an animal can sit"; "they can even drink also randomly")
 	var was := [AnimalBehaviour.night, AnimalBehaviour.rain, AnimalBehaviour.hour]
 	AnimalBehaviour.night = false
 	AnimalBehaviour.rain = 0.0
 	AnimalBehaviour.hour = 8.0
+	for id in ["cow_shed", "sheep_pen", "chicken_coop", "horse_stable"]:
+		var def := Game.catalog.get_def(id)
+		var lengths: Array[Vector2] = []
+		for k in 6:
+			lengths.append(BuildingFill.size_of(def.holds()[0]))
+		var fixed := []
+		for seed_value in [3, 40]:
+			var stood: Array = YardLife.crowd(BuildingSpec.spec(id, 1), Game.footprint(id), lengths, seed_value, 1)["stood"]
+			_eq(stood[0]["habit"], "rest", "%s: the first lies by the wall" % id)
+			_eq(stood[1]["habit"], "drink", "%s: the next drinks" % id)
+			fixed.append([stood[0]["at"], stood[1]["at"]])
+		_eq(fixed[0], fixed[1], "%s: those places are the same for every such home" % id)
 	var mind := AnimalBehaviour.new(AnimalRig.of(Game.item_data("horse")), 5, Vector2(14, 7))
 	var horse := Animal3D.create(Game.item_data("horse"), mind, Vector3.ZERO)
 	add_child(horse)
@@ -1214,11 +1288,98 @@ func test_858_animals_at_large_lie_down_awake() -> void:
 	AnimalBehaviour.hour = was[2]
 
 
-func test_860_every_bird_beats_its_wings() -> void:
+func test_859_no_two_animals_of_a_yard_share_ground() -> void:
+	# (owner, 22 Dec: "I just hope the placement logic is sound, no weird overlap")
+	var a := BodyBox.of(Vector2.ZERO, 0.0, Vector2(1.0, 0.4))
+	_check(a.crosses(BodyBox.of(Vector2(0.6, 0.0), 0.0, Vector2(1.0, 0.4))), "nose to tail too close they cross")
+	_check(not a.crosses(BodyBox.of(Vector2(0.0, 0.5), 0.0, Vector2(1.0, 0.4))), "side by side they do not")
+	_check(a.crosses(BodyBox.of(Vector2(0.0, 0.5), PI / 2.0, Vector2(1.0, 0.4))), "but one turned across does")
+	var was := [AnimalBehaviour.night, AnimalBehaviour.rain, AnimalBehaviour.hour]
+	AnimalBehaviour.night = false
+	AnimalBehaviour.rain = 0.0
+	AnimalBehaviour.hour = 8.0
+	for id in ["cow_shed", "sheep_pen", "chicken_coop"]:
+		var fill := _home_yard(id, 2)
+		var shared := 0
+		for step in 500:
+			fill._life.step(0.1)
+			for one in fill.residents:
+				one.behaviour.update(0.1)
+				one.update(0.1)
+			if step % 5 == 0:
+				shared += _sharing(fill)
+		_check(shared <= 2, "%s: over a minute of strolls nobody walks or lies in another (%d)" % [id, shared])
+		fill.free()
+	AnimalBehaviour.night = was[0]
+	AnimalBehaviour.rain = was[1]
+	AnimalBehaviour.hour = was[2]
+
+
+func _home_yard(id: String, level: int) -> BuildingFill:
+	var fill := BuildingFill.new()
+	fill.uid = 7
+	fill._id = id
+	fill._fp = Game.footprint(id)
+	fill._spec = BuildingSpec.spec(id, level)
+	fill.set_process(false)
+	add_child(fill)
+	var inside := {}
+	for kind: String in Game.catalog.get_def(id).holds():
+		inside[kind] = 3
+	fill._show_residents({"id": id, "level": level, "inside": inside})
+	return fill
+
+
+func _sharing(fill: BuildingFill) -> int:
+	var boxes: Array[BodyBox] = []
+	for one in fill.residents:
+		if not one.behaviour.indoors and not one.behaviour.posted:
+			var ground := one.ground() * 0.9   # (a brush in passing is no overlap)
+			boxes.append(BodyBox.of(Vector2(one.position.x, one.position.z), one.heading, ground))
+	var out := 0
+	for i in boxes.size():
+		for j in i:
+			out += int(boxes[i].crosses(boxes[j]))
+	return out
+
+
+func test_860_a_rooster_flies_up_to_the_roof_and_every_bird_beats_its_wings() -> void:
 	var was := [AnimalBehaviour.night, AnimalBehaviour.rain, AnimalBehaviour.hour]
 	AnimalBehaviour.night = false
 	AnimalBehaviour.rain = 0.0
 	AnimalBehaviour.hour = 10.0
+	var fill := _home_yard("chicken_coop", 2)
+	fill._show_residents({"id": "chicken_coop", "level": 2, "inside": {"chicken": 5, "rooster": 1}})
+	var roof := RoofPerch.of(fill, "chicken_coop")
+	roof._ridge = Vector3(0.8, 1.2, 0.5)
+	_check(RoofPerch.of(fill, "cow_shed") == null, "no roof but the coop's has its bird")
+	var up := roof.go_up(null)
+	if not up:   # (the rooster may stand in the doorway: then it is asked again when it does not)
+		for one in fill.residents:
+			one.behaviour.posted = false
+		up = roof.go_up(null)
+	_check(up and roof.who.item_id() == "rooster", "the rooster sets off")
+	var widest := 0.0
+	for step in 40:
+		roof.step(0.05, null)
+		roof.who.behaviour.update(0.05)
+		roof.who.update(0.05)
+		widest = maxf(widest, roof.who.behaviour.pose.wing)
+	_check(widest > 0.8, "its wings beating (%.2f)" % widest)
+	_check(roof.way == RoofPerch.Way.SITS and roof.who.position.distance_to(roof._ridge) < 0.05, "and sits on the ridge")
+	AnimalBehaviour.night = true
+	for step in 1600:
+		roof.step(0.1, null)
+		roof.who.behaviour.update(0.1)
+	_check(roof.way == RoofPerch.Way.SITS and not roof.who.behaviour.indoors, "it sleeps the night up there")
+	AnimalBehaviour.night = false
+	AnimalBehaviour.rain = 0.6
+	var bird := roof.who
+	for step in 40:
+		roof.step(0.05, null)
+	_check(roof.way == RoofPerch.Way.HOME and bird.perch == 0.0 and not bird.behaviour.posted, "rain brings it down")
+	fill.free()
+	AnimalBehaviour.rain = 0.0
 	for id in ["chicken", "duck", "turkey", "goose"]:
 		var mind := AnimalBehaviour.new(AnimalRig.of(Game.item_data(id)), 3, Vector2(10, 5))
 		mind.call("_enter", AnimalBehaviour.State.FLAP, 2.6)
