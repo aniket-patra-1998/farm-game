@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back;
 // PROTOTYPE (owner, 16 Dec: water "anime like ... way better light reflections, way better water reflections, and
 // smoother water animations"; claude/water-reflections-design-2026-12-16). Still water that mirrors the farm: the
-// world above it (WaterMirror's camera under the water's plane) seen through slow soft ripples, painted into a few
+// world above it (WaterMirror's kept picture, from under the water's plane) seen through slow soft ripples, painted into a few
 // bands and tinted by the water's depth; more sky across a pond, more depth looking down (Fresnel). At night every
 // lit lamp near it lays a long warm streak on it, broken by the ripples. Rain rings it as rain rings the ground,
 // and their ripples bend the mirror. Calm (owner, 2 Dec: no hard foam line, no blinking sparks, no pool blue).
@@ -19,15 +19,19 @@ uniform vec3 mid : source_color = vec3(0.24, 0.64, 0.80);
 uniform vec3 depths : source_color = vec3(0.10, 0.40, 0.64);
 uniform vec3 ice : source_color = vec3(0.80, 0.90, 0.96);
 uniform float basin_depth = 0.55;
-// The mirror (WaterMirror): the farm above seen from under the water's plane, its x flipped; alpha 0 is open sky.
+// The mirror (WaterMirror): a kept picture of the farm above, seen from under the water's plane by an eye at
+// `eye_at` whose picture runs along `eye_right` and `eye_up` for `eye_span` tiles; alpha 0 is open sky.
 uniform sampler2D mirror : source_color, filter_linear, repeat_disable;
 uniform float mirror_on = 0.0;
-uniform vec2 mirror_from = vec2(0.0);   // the part of the screen (its x flipped) the picture covers: from here..
-uniform vec2 mirror_part = vec2(1.0);   // ..this much of it (WaterMirror draws only where water is)
+uniform vec3 eye_at;
+uniform vec3 eye_right = vec3(1.0, 0.0, 0.0);
+uniform vec3 eye_up = vec3(0.0, 0.0, 1.0);
+uniform vec2 eye_span = vec2(1.0);
+uniform float ripple_bend = 0.05;      // how far a ripple carries what the water shows (tiles)
 uniform float bands = 4.0;             // the reflection painted in this many tones (anime: painted, not a photo)
-uniform float band_share = 0.45;
+uniform float band_share = 0.45;        // ..this much painted, the rest smooth
 uniform float shine_amount = 0.35;      // the painted shine lines
-uniform float soft = 1.2;              // the mirror's blur, in its own pixels       // ..this much painted, the rest smooth
+uniform float soft = 0.7;               // the mirror's blur, in its own pixels
 global uniform sampler2D night_lights;   // the lights near the view at night (LightPools, as finish.gdshaderinc)
 global uniform int night_light_count;
 uniform vec3 warm : source_color = vec3(1.0, 0.78, 0.45);
@@ -95,8 +99,10 @@ void fragment() {
 	// (the mirror holds only for water at the ground's level: a birdbath, a trough or a well shows the painted sky)
 	float level = 1.0 - smoothstep(0.06, 0.12, world.y);
 	if (mirror_on > 0.5 && level > 0.0) {
-		vec2 uv = vec2(1.0 - SCREEN_UV.x, SCREEN_UV.y) + vec2(-slope.x, slope.y) * 0.012;
-		uv = (uv - mirror_from) / mirror_part;
+		vec3 from_eye = world - vec3(slope.x, 0.0, slope.y) * ripple_bend - eye_at;
+		vec2 uv = vec2(0.5 + dot(from_eye, eye_right) / eye_span.x, 0.5 - dot(from_eye, eye_up) / eye_span.y);
+		vec2 out_by = abs(uv - 0.5) - 0.5;   // (a water the picture isn't framed on shows its painted sky)
+		float framed = step(max(out_by.x, out_by.y), 0.0);
 		// five soft taps: a calm, slightly blurred mirror (a sharp one shows its small picture's pixels)
 		vec2 px = soft / vec2(textureSize(mirror, 0));
 		vec4 above = texture(mirror, clamp(uv, vec2(0.001), vec2(0.999))) * 0.4;
@@ -109,9 +115,9 @@ void fragment() {
 		vec3 painted = (floor(q) + smoothstep(0.35, 0.65, fract(q))) / bands;   // soft-edged tones, no hard steps
 		vec3 world_above = mix(above.rgb, painted, band_share);
 		world_above = mix(world_above, world_above * vec3(0.72, 0.9, 1.08) + vec3(0.0, 0.03, 0.08), 0.45);   // (seen through blue water)
-		seen = mix(sky, world_above, above.a * level);
+		seen = mix(sky, world_above, above.a * level * framed);
 		// the soft glint where a reflected roof meets the sky: a bright line on its edge, not a hard foam line
-		float edge = clamp(abs(dFdx(above.a)) + abs(dFdy(above.a)), 0.0, 1.0);
+		float edge = clamp(abs(dFdx(above.a)) + abs(dFdy(above.a)), 0.0, 1.0) * framed;
 		seen += vec3(0.25) * edge * (1.0 - dark);
 	}
 	// Fresnel: more of the mirror across the water, more of its depth looking down into it.

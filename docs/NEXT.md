@@ -5,6 +5,17 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## The pond's reflection is a kept picture, 22 Dec (branch pond-picture)
+- Owner: "optimize the pond so that it looks even better but also is way cheaper"; before/after shown, "yes raise pr".
+- It goes past step 1 below (drawn each frame while water is in view; `window_for` and the shader's `mirror_from` are
+  gone): the camera never turns, so WaterMirror keeps one picture framed on the waters in view
+  (`Objects3D.still_waters`), drawn again only when something changed or every 4 s; the shader finds its place by the
+  world, not the screen. Duck Pond close up, mid, desktop: 897 draws to 464 (581 in a frame that draws it).
+- Only what stands still is mirrored (WaterMirror.LAYER, `show_still`): signs and animals no longer show in it.
+- Fix: a dabbling bird's ground shade tipped up with it, a dark streak over the pond (Animal3D._push_shade).
+- Tests 844, 849, 418. Not done: a phone (the nightly benchmark's flagship will tell); puddles; swimmers have no
+  reflection.
+
 ## Step 1 of the 22 Dec review: testers' builds, the phone test, the pond's mirror (branch step1-builds-bench-mirror)
 - apk.yml: without the pack's looks (.scn) in the licensed repository the Play bundle is thrown away with a warning,
   and the testers' APKs still go out (they had been stuck on 17 Dec).
