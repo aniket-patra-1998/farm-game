@@ -5,6 +5,14 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## A deeper lawn, softer stone, 22 Dec (branch lawn-stone)
+- Owner: "the easiest and biggest visual improvements", picked from a before/after of the showcase ("yes I like them").
+- The lawn's colours in every season are deeper (data/seasons.json `lawn`; Ground3D.LAWN the same as Spring's): it was
+  the brightest large thing on the farm, and white animals, palms and pale roofs faded into it.
+- Fieldstone's joints (surface_patterns `style_k` 2: footings, plinths, walls, the castle, the clock tower) are a soft
+  warm mortar, not near black, and its stones a little lighter.
+- Not done: the lawn is still lighter on mid than on low (lit per pixel or per corner). To be looked at on a phone.
+
 ## A full bushel stall makes room, 22 Dec (branch stall-makes-room)
 - Owner's pick A: full, it gives up the bushel it holds most of for one a recipe needs (`CraftingSystem._spare`,
   `_needs`): never what a recipe needs, never for a crop no recipe uses; the Farmers Market sells by the same rule
