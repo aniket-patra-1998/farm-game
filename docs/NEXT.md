@@ -13,6 +13,8 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - WaterMirror draws only while still water (`Objects3D.still_waters`) is on screen, and only that part of the picture
   (`window_for`; shader `mirror_from`/`mirror_part`): 1,941 -> 901 draws in a showcase view without water, 3,294 ->
   2,950 for the whole farm. Test 844 holds the crop to the full mirror.
+- An hour gone or rain starting (`plot_changed(-1)`): beds, crops and lawn a frame each (Farm3D `_update_whole_field`),
+  the lawn only where its ground changed; the ads' buttons look once after a harvest, not once a tile (HudAds SOON).
 - Next: the economy audit's `projects_open` (goals and builder styles, since the castle), then one wind, one landing.
 
 ## A Market card says why it can't be bought, 22 Dec (branch market-why)

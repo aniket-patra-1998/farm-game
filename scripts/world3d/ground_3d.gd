@@ -634,10 +634,15 @@ func _scatter_tufts(n: int) -> void:
 ## (`_ground_key`: dug, a building placed or taken away) its neighbours are worked out again with it; a change that
 ## leaves that alone (a crop sown, growing, watered or harvested: every frame of a harvest or a rain) works out
 ## nothing. `worn`: their wear changed too (Ground3D's shade, painted again), so each is worked out whatever it meets.
+## No indices: any of them may have changed (an hour gone, rain starting), and the same look finds the few that did
+## (all worked out again, it was 25 ms on a PC for an hour that touched no ground, 22 Dec). A farm of another size
+## is laid anew.
 func update_tiles(indices: Array, worn := false) -> void:
-	if indices.is_empty() or _farm_tufts.is_empty():
+	if _farm_tufts.size() != Game.farm_size * Game.farm_size:
 		_scatter_tufts(Game.farm_size)
 		return
+	if indices.is_empty():
+		indices = _farm_tufts.keys()
 	var pt := PerfReadout.start()
 	var flowers_moved := false
 	var near := {}
@@ -660,7 +665,7 @@ func update_tiles(indices: Array, worn := false) -> void:
 		if tufts != _farm_tufts[i]:
 			_farm_tufts[i] = tufts
 			tufts_moved = true
-	for i: int in indices:
+	for i: int in near:   # (a tile's flowers hang on what its tufts do: its ground, what stands on it, its wear)
 		if not _farm_tufts.has(i):
 			continue
 		var flowers := _tile_flowers(GameState.row_of(i), GameState.col_of(i))

@@ -554,6 +554,15 @@ func test_667_the_ads_ladder_rescue_and_coins_and_where_they_are_offered() -> vo
 	hud.ads.refresh()
 	_check(hud.ads.gift.is_visible_in_tree(), "the Free gift button is on the farm's screen")
 	_check(not hud.ads.rescue.visible, "Revive waits for withered crops")
+	var look: Timer = hud.ads.gift.get_node("Look")
+	look.start(HudAds.CHECK)
+	hud.ads.gift.visible = false
+	for tile in 20:   # (a field harvested)
+		Game.plot_changed.emit(tile)
+	_check(not hud.ads.gift.visible, "a tile harvested does not walk the farm for the ads")
+	_check(look.time_left > 0.0 and look.time_left <= HudAds.SOON, "one look soon after is enough for them all")
+	look.timeout.emit()
+	_check(hud.ads.gift.visible, "and it shows what is offered")
 	AdOffers.ads_ready = func() -> bool: return false
 	hud.ads.refresh()
 	_check(not hud.ads.gift.visible, "and goes when no ad is ready")
