@@ -5,6 +5,17 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Lively animals 2 of 3: homes full of life, 23 Dec (branch lively-homes)
+- `YardLife`: who stands where, in the doorway, at the stalls (only those tall enough, head and neck out), who strolls,
+  the pig's bath. How many are out goes by the hour, one rule for all (`rhythm.out`), at most 10 (`yard_most` in
+  data/quality.json: 4 on low). A yard's animals think only when their turn to be posed comes. A Duck Pond keeps its own.
+- Fixed places (`YardLife.places`): the first lies by the wall, the next drinks at the trough (`DOINGS`); at noon those
+  stay. A place has a `habit` and a `face`; `AnimalBehaviour` keeps to it. The goods shelf moved off the trough.
+- Room is judged by the body's own box (`BodyBox`): places, strolls (`way_clear`), small steps (`step_ok`). 72 yards
+  simulated: no overlaps but 0.04 % in the Cow Shed, where only 4 or 5 cows fit.
+- `RoofPerch`: a rooster flies up to the coop's ridge, sits, sleeps there if it is evening (data/home_events.json
+  `roofs`). The hen's walk with chicks goes round the others and back the way she came. Owner: no moments for the rest.
+
 ## Lively animals 1 of 3: movement, fur and wings, 23 Dec (branch lively-animals)
 - **One set of moves** for an animal at large and at home: a walk for each kind (`GAITS`, tools/animal_art motion.py),
   its trick (data/animal_tricks.json, AnimalTrick), simpler sleepers (docs/ANIMAL_SLEEP.md), and lying down awake

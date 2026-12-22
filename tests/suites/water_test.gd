@@ -49,6 +49,8 @@ func test_417_a_pond_is_found_and_comes_to_life_and_a_tap_on_water_splashes() ->
 
 
 func test_418_birds_on_a_pond_swim_low_and_dabble_and_stand_on_its_ice() -> void:
+	AnimalBehaviour.night = false
+	AnimalBehaviour.rain = 0.0
 	var home := {"uid": 9611, "id": "duck_pond", "row": 2, "col": 2, "t": Game.now(), "level": 1, "inside": {"duck": 6}}
 	var objects: Objects3D = await _world([home])
 	var fill := objects.fill_of(9611)
@@ -106,7 +108,9 @@ func test_418_birds_on_a_pond_swim_low_and_dabble_and_stand_on_its_ice() -> void
 	objects.queue_free()
 
 
-func test_419_yards_have_a_water_trough_each_its_size() -> void:
+func test_419_animals_drink_at_their_yards_trough() -> void:
+	AnimalBehaviour.night = false
+	AnimalBehaviour.rain = 0.0
 	var spec := BuildingModel.spec("cow_shed", 1)
 	var fp := Game.footprint("cow_shed")
 	_eq(BuildingSpec.troughs(spec, fp).size(), 1, "a Cow Shed's yard has its water trough")
@@ -116,6 +120,28 @@ func test_419_yards_have_a_water_trough_each_its_size() -> void:
 	var trough := (spec["features"] as Array).filter(func(f: Dictionary) -> bool: return f["type"] == "water_trough")
 	_check(waterer.size() == 1 and BuildingSpec.trough_size(waterer[0]).x < BuildingSpec.trough_size(trough[0]).x,
 		"a Chicken Coop's is a small waterer")
+	# At its place by the trough it stands turned to it, its head down to the water, lifting it now and then.
+	var spots := YardLife.at_the("drink", spec, fp, BuildingFill.size_of("cow"))
+	_check(spots.size() >= 2, "a cow has places to drink at (%d)" % spots.size())
+	var cow := Animal3D.create(Game.item_data("cow"), AnimalBehaviour.new(AnimalRig.of(Game.item_data("cow")), 7,
+		Vector2(14, 7)), Vector3(spots[0]["at"].x, 0, spots[0]["at"].y))
+	add_child(cow)
+	YardLife.give(cow, spots[0])
+	cow.behaviour.settle()
+	var drank := 0
+	var looked := 0
+	for step in 600:
+		cow.behaviour.update(0.1)
+		cow.update(0.1)
+		drank += 1 if cow.behaviour.state == AnimalBehaviour.State.GRAZE else 0
+		looked += 1 if cow.behaviour.state == AnimalBehaviour.State.LOOK else 0
+	_check(drank > looked and looked > 0, "it drinks, looking up between (%d, %d)" % [drank, looked])
+	_check(cow.behaviour.sip < 0.9 and cow.behaviour.offset == Vector2.ZERO, "to the water, not the ground, and stays")
+	_check(absf(angle_difference(cow.heading, YardLife.TO_TROUGH)) < 0.01, "turned to the trough")
+	var muzzle: Vector2 = spots[0]["at"] + Vector2(cos(cow.heading), -sin(cow.heading)) * cow.length() * YardLife.NOSE
+	var pool := Rect2(BuildingSpec.troughs(spec, fp)[0], Vector2.ZERO).grow(BuildingSpec.trough_size(trough[0]).x / 2.0)
+	_check(pool.has_point(muzzle), "its muzzle over the water")
+	cow.free()
 
 
 func test_420_the_weather_shows_on_the_water() -> void:

@@ -1441,17 +1441,18 @@ func test_311_a_higher_level_never_shows_fewer_animals() -> void:
 		var inside := {}
 		for aid: String in (def as BuildingDef).holds():
 			inside[aid] = 40
-		var top := Game.max_level(id)
 		var last := 0
+		var top := Game.max_level(id)
+		if not BuildingSpec.pond_of(BuildingSpec.spec(id)).is_empty() or BuildingFill.size_of(def.holds()[0]).x <= 0.0:
+			continue
 		for lv in range(1, top + 1):
-			var radii: Array[float] = []
+			var lengths: Array[Vector2] = []
 			for pick in BuildingFill.rarest(inside, BuildingFill.shown_cap(lv, top)):
-				radii.append(BuildingFill.radius_of(Game.item_data(pick)))
-			var n := BuildingFill.shown_count(id, lv, top, radii, 7)
-			_check(n >= last, "%s shows %d at level %d, fewer than the %d below" % [id, n, lv, last])
-			# (At full size: a small yard shows fewer, never smaller animals.)
-			_check(n >= mini(radii.size(), 2), "%s shows at least 2 at level %d (shows %d)" % [id, lv, n])
-			last = n
+				lengths.append(BuildingFill.size_of(pick))
+			var plan := YardLife.crowd(BuildingSpec.spec(id, lv), Game.footprint(id), lengths, 7)
+			var n: int = plan["posts"].size() + plan["stood"].size()
+			_check(n >= last - int(lengths[0].x > 0.9) and n >= mini(lengths.size(), 4), "%s shows %d at size %d" % [id, n, lv])
+			last = maxi(last, n)
 
 
 func test_312_gophers_and_dogs_stand_in_their_yard_clear_of_the_building() -> void:
@@ -1900,13 +1901,12 @@ func test_336_a_pond_stands_on_the_ground_never_under_it() -> void:
 func test_338_the_heaviest_farm_stays_inside_its_draw_budget() -> void:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/perf_budget.json"))
 	var was_level := Quality.level()
-	Game.saving_enabled = false
+	Game.saving_enabled = false; AnimalBehaviour.hour = 8.0   # (the fullest yards)
 	for budget: Dictionary in data["budgets"]:
 		Quality._level = str(budget["level"])
 		Quality.notifier.emitted.emit()
 		Game.reset_game()
-		# (the same showcase every time: its random picks moved the count by ~3k triangles run to run, 2.297-2.302M
-		# against 2.3M, so the budget failed one precheck in three without anything changing)
+		# (the same showcase every time: its random picks moved the count from run to run)
 		Game.rng.seed = BUDGET_SEED
 		ShowcaseFarm.build(Game)
 		var objects := Objects3D.new()

@@ -21,16 +21,16 @@ const WAKE := Vector3(0.16, 0.5, 2.2)   # a swimmer's ring: tiles across at firs
 const OFFSCREEN_STRIDE := 6      # a yard out of sight thinks one frame in this many
 const LOD_MID_PPU := 64.0     # screen pixels per world unit below which only half the yard's animals are drawn
 const LOD_FAR_PPU := 40.0     # ...and below which only a few are (a cow is then a speck)
+const LOD_MID_SHOWN := 0.6    # (the share of them drawn in between)
 const LOD_FAR_SHOWN := 3
 const LOD_MARGIN := 1.12      # hysteresis: zooming back in must pass the line by this much
-const SHOWN_FIRST := 3        # the most animals out in the yard of a building's first size...
-const SHOWN_BIGGEST := 8      # ...and of its biggest, in between by size (fewer if they do not fit the yard)
+const SHOWN_FIRST := 5        # the most animals out in the yard of a building's first size...
+const SHOWN_BIGGEST := 10     # ...and of its biggest, in between by size (fewer if they do not fit the yard)
 const BODY_REACH := 0.65      # an animal's ground space: radius against its body length (heads and tails overhang)
 const MAX_KINDS := 5          # the most different kinds a home shows (FarmVille showed up to five)
 const CROWD_FULL_DETAIL := 6.0   # members in one orchard or garden built at full detail; more share that budget
 const FILE_REACH := 0.3      # an animal made as a file: radius against its whole length (nose to tail)
 const WANDER := 0.1           # tiles a resident strays from its place
-const COAT_FORMAT := Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 const LODGE_INSET := 0.1      # a duck asleep in a lodge sits this far in from its walls, its rows this far apart..
 const LODGE_ROW := 0.1   # (both rows on the duck house's porch, in front of the house)
 const LODGE_RAMP_SLACK := 0.04   # ..and one this far off its ramp's edge is still on it
@@ -53,6 +53,7 @@ const ANIMAL_SMALLEST := 0.85 # animals in a yard are drawn hardly smaller to fi
 const PEEK_FILL := 1.1        # the most of a window a file-made animal's head may fill (bigger: none looks out)..
 const PEEK_LEAST := 0.6       # ..and the least of its own size it is drawn at to fit (smaller: none looks out)
 const PEEK_SNOUT := 0.1       # ..its nose this share of the window past PEEK_OUT
+const COAT_FORMAT := Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 const HEAD_SHARE := 0.3       # an animal's head: the front share of its length..
 const HEAD_ABOVE := 0.45      # ..above this share of its height
 const BIRD_HEAD_SHARE := 0.45  # a bird's head: the front share of its length..
@@ -82,6 +83,8 @@ static var _head_meshes := {}  # animal id -> its head cut from its file (_head_
 
 var uid := -1
 var residents: Array[Animal3D] = []
+var _life: YardLife              # who strolls where
+var _roof: RoofPerch             # who sits on the roof
 var _idle_hidden := 0.0   # seconds since the residents hidden by the zoom last thought
 
 var _id := ""
@@ -146,6 +149,7 @@ static func create(o: Dictionary, model: Node3D) -> BuildingFill:
 		if c.has_meta(BuildingSpec.DOOR):
 			f._doors.append(c)
 			c.set_meta("rest_y", (c as Node3D).position.y)
+	f._roof = RoofPerch.of(f, f._id)
 	f.refresh(o)
 	return f
 
@@ -238,26 +242,6 @@ static func ready_share(o: Dictionary) -> float:
 static func shown_cap(level: int, max_level: int) -> int:
 	var along := float(level - 1) / maxf(max_level - 1, 1.0)
 	return int(round(lerpf(SHOWN_FIRST, SHOWN_BIGGEST, clampf(along, 0.0, 1.0))))
-
-
-## How many of `radii` (animals in the order they are shown) a home shows at `level`: as many as fit at full size
-## (FarmVille's way: fewer animals, never shrunk ones) up to the level's cap, and never fewer than the level below.
-static func shown_count(id: String, level: int, max_level: int, radii: Array[float], seed_value: int) -> int:
-	var yard := SpaceFit.yard_room(Game.footprint(id))
-	var most := 0
-	for lv in range(1, level + 1):
-		var taken := kept_clear(BuildingSpec.spec(id, lv), Game.footprint(id))
-		var lo := 0
-		var hi := mini(shown_cap(lv, max_level), radii.size())
-		while lo < hi:   # the most that fit readably: fitting only gets harder with more
-			var mid := (lo + hi + 1) / 2
-			var fit := SpaceFit.pack(yard, taken, radii.slice(0, mid), seed_value, ANIMAL_SMALLEST)
-			if (fit["spots"] as Array).size() == mid:
-				lo = mid
-			else:
-				hi = mid - 1
-		most = maxi(most, lo)
-	return clampi(most, mini(1, radii.size()), radii.size())
 
 
 ## `n` of what's inside, the rarest first (a higher unlock level, then a dearer price, is a rarer animal). Kinds
@@ -371,13 +355,99 @@ static func grouped(ids: Array[String], sorted := false) -> Array[String]:
 
 
 func _show_residents(o: Dictionary) -> void:
-	var picks := rarest(o.get("inside", {}), shown_cap(Game.level_of(o), Game.max_level(_id)))
-	var radii: Array[float] = []
+	var cap := mini(shown_cap(Game.level_of(o), Game.max_level(_id)), int(Quality.value("yard_most")))
+	var picks := rarest(o.get("inside", {}), cap)
+	picks.sort_custom(func(a: String, b: String) -> bool:   # (grown ones first: the door and the best places)
+		return int(AnimalRig.of(item_of(a)).young) < int(AnimalRig.of(item_of(b)).young))
+	var over := picks.size()   # how many of the first can look out of a home's doorway or over a stall's lower leaf
+	if not feature("stall_doors").is_empty():
+		var tall := picks.filter(func(id: String) -> bool: return height_of(id) >= _leaf() + YardLife.LOOKS_OVER)
+		over = tall.size()
+		picks = tall + picks.filter(func(id: String) -> bool: return not tall.has(id))
+	if not BuildingSpec.pond_of(_spec).is_empty():   # (a pond's birds: spread over its water and bank, their own ways)
+		var radii: Array[float] = []
+		for id in picks:
+			radii.append(radius_of(item_of(id)))
+		var fit := SpaceFit.pack(SpaceFit.yard_room(_fp), blocked(), radii, uid, ANIMAL_SMALLEST)
+		_stand_residents(picks, fit["spots"], float(fit["size"]))
+		_life = YardLife.new(self, uid)
+		_life.call_by_hour(true)
+		return
+	var sizes: Array[Vector2] = []
 	for id in picks:
-		radii.append(radius_of(Game.item_data(id)))
-	radii = radii.slice(0, shown_count(_id, Game.level_of(o), Game.max_level(_id), radii, uid))
-	var fit := SpaceFit.pack(SpaceFit.yard_room(_fp), kept_clear(_spec, _fp), radii, uid, ANIMAL_SMALLEST)
-	_stand_residents(picks, fit["spots"], float(fit["size"]))
+		sizes.append(size_of(id))
+	var plan := YardLife.crowd(_spec, _fp, sizes, uid, over)
+	var posts: Array[Dictionary] = plan["posts"]
+	_life = YardLife.new(self, uid)
+	_life.set_places(plan["places"])
+	var stood: Array[Dictionary] = plan["stood"]
+	_stand_residents(picks.slice(posts.size()), stood.map(func(spot: Dictionary) -> Vector2: return spot["at"]), 1.0)
+	for k in residents.size():
+		YardLife.give(residents[k], stood[k])
+		residents[k].behaviour.walk_ok = _life.step_ok.bind(residents[k])
+		residents[k].heading = stood[k]["face"]
+		residents[k].behaviour.settle()
+	for k in mini(posts.size(), picks.size()):
+		_post(picks[k], posts[k], k)
+	_life.call_by_hour(true)
+	_find_mothers()
+
+
+## How long an animal is on the farm, nose to tail, and how wide, in tiles.
+static func size_of(id: String) -> Vector2:
+	var body := Animal3D.file_ground(id)
+	return body * ScaleGuide.animal_scale(id) if body.x > 0.0 else Vector2(2.0, 1.0) * radius_of(item_of(id))
+
+
+## ..and how tall.
+static func height_of(id: String) -> float:
+	return Animal3D.file_height(id) * ScaleGuide.animal_scale(id)
+
+
+## How high the lower leaf of its stalls stands above their floor.
+func _leaf() -> float:
+	return float(feature("stall_doors").get("h", BuildingSpec.STALL_TALL)) * BuildingSpec.STALL_LEAF
+
+
+## What its animals keep off: the building, its troughs and what stands in the yard.
+func blocked() -> Array[Rect2]:
+	return kept_clear(_spec, _fp)
+
+
+## One standing in the home's own doorway, or looking out over a stall's lower leaf.
+func _post(id: String, post: Dictionary, k: int) -> void:
+	var mind := AnimalBehaviour.new(AnimalRig.of(item_of(id)), uid * 57 + k * 31, Vector2.ZERO)
+	var at: Vector3 = post["at"]
+	var a := Animal3D.create(item_of(id), mind, at, 1.0)
+	if post["stall"]:
+		at.z -= Animal3D.chest_of(id, _leaf() / a._size) * a._size + YardLife.STALL_BACK
+	else:
+		at.z += a.length() * YardLife.OUT_OF_DOOR
+	mind.shelter_at = IsoProjection.grid_of(Vector3(0, 0, -a.length() * YardLife.BACK_IN))
+	mind.indoors = AnimalBehaviour.night
+	a.home = at
+	a.heading = YardLife.TOWARD
+	mind.face = YardLife.TOWARD
+	mind.posted = true
+	add_child(a)
+	a.set_meta(SPOT, Vector2(at.x, at.z))
+	a.update(0.0)
+	a.housed = true
+	residents.push_front(a)   # (the last to go when only some are drawn, from far off)
+
+
+## `a` has the place `spot` of the yard (YardLife.places) from now on, and walks there.
+func rehome(a: Animal3D, spot: Dictionary) -> void:
+	var to: Vector2 = spot["at"]
+	var from := Vector3(a.home.x, 0, a.home.z)
+	a.home = Vector3(to.x, 0, to.y)
+	a.set_meta(SPOT, to)
+	var mind := a.behaviour
+	mind.offset += IsoProjection.grid_of(from - a.home)
+	YardLife.give(a, spot)
+	mind.shelter_at = _shelter_from(to)
+	mind.tour = [Vector2.ZERO] as Array[Vector2]
+	mind.go_on()
 
 
 ## The Dog House's dogs (owner's pick A, 17 Dec: the real dogs, standing about): as many of the dogs found
@@ -462,10 +532,18 @@ func _shelter_from(at: Vector2) -> Vector2:
 	return IsoProjection.grid_of(Vector3(way.x, 0, way.y))
 
 
-## How long an animal is on the farm, nose to tail, and how wide, in tiles.
-static func size_of(id: String) -> Vector2:
-	var body := Animal3D.file_ground(id)
-	return body * ScaleGuide.animal_scale(id) if body.x > 0.0 else Vector2(2.0, 1.0) * radius_of(item_of(id))
+## The way in for one whose place is at `at` (its AnimalBehaviour.shelter_at).
+func way_in(at: Vector2) -> Vector2:
+	return _shelter_from(at)
+
+
+## YardLife's answers for what else moves its animals (RoofPerch, HomeEvents).
+func free_place(who: Animal3D, spot: Dictionary) -> Dictionary:
+	return _life.free_place(who, spot) if _life != null else {}
+
+
+func way_clear(who: Animal3D, from: Vector2, to: Vector2) -> bool:
+	return _life == null or _life.way_clear(who, from, to)
 
 
 ## Makes the look a model from a file shows now the only one it has: its other looks go, and the one shown is
@@ -504,7 +582,7 @@ func _stand_residents(picks: Array, spots: Array, size: float) -> void:
 		var at := spots[k] as Vector2
 		mind.shelter_at = _shelter_from(at)
 		# (In a yard an animal is drawn smaller than at large, ScaleGuide.yard_scale: the building is its home.)
-		var a := Animal3D.create(it, mind, Vector3(at.x, 0.0, at.y), size * ScaleGuide.yard_scale(str(picks[k])))
+		var a := Animal3D.create(it, mind, Vector3(at.x, 0.0, at.y), size)
 		add_child(a)
 		a.set_meta(SPOT, at)
 		a.update(0.0)
@@ -1135,7 +1213,7 @@ func _show_flag(full: bool) -> void:
 		_flag = null
 		return
 	var root := Node3D.new()
-	var at := Vector3(_fp.x - 0.14, 0, _fp.y - 0.14)
+	var at := Vector3(_fp.x - 0.14, 0, 0.3)   # (by the right corner: never in front of its animals)
 	ModelKit.box(root, at - Vector3(0.012, 0, 0.012), at + Vector3(0.012, 0.62, 0.012), ModelKit.paint(Color("#4a4a4a")))
 	# The pennant streams out from the pole and flutters in the wind (swung by the GPU, like a weathervane).
 	var pennant := Node3D.new()
@@ -1171,6 +1249,10 @@ func _process(delta: float) -> void:
 		_set_lod(cam)
 	if _events != null:   # (its moments: only while it is seen near enough to tell; else one ends at once)
 		_events.step(delta, seen and _lod < 2)
+	if seen and _life != null and _lod < 2:
+		_life.step(delta)
+		if _roof != null:
+			_roof.step(delta, get_parent() as Node3D)
 	_idle += delta
 	if not seen:
 		if (Engine.get_process_frames() + get_instance_id()) % OFFSCREEN_STRIDE != 0:
@@ -1184,8 +1266,7 @@ func _process(delta: float) -> void:
 	var think_hidden := (Engine.get_process_frames() + get_instance_id()) % OFFSCREEN_STRIDE == 0
 	for a in residents:
 		if a.visible:
-			a.behaviour.update(_idle)
-			a.animate(_idle, cam)
+			a.animate(_idle, cam, true)
 		elif think_hidden:
 			a.behaviour.update(_idle_hidden)
 	if think_hidden:
@@ -1243,6 +1324,11 @@ func feature(type: String) -> Dictionary:
 		if f.get("type") == type:
 			return f
 	return {}
+
+
+## Its building's record, as its level has it (BuildingSpec.spec).
+func spec() -> Dictionary:
+	return _spec
 
 
 ## Its footprint, in tiles.
@@ -1401,10 +1487,11 @@ func _set_lod(cam: Camera3D) -> void:
 		_trough.visible = tier <= 0
 	var shown := residents.size()
 	if tier == 1:
-		shown = int(ceil(residents.size() / 2.0))
+		shown = int(ceil(residents.size() * LOD_MID_SHOWN))
 	elif tier == 2:
 		shown = mini(residents.size(), LOD_FAR_SHOWN)
 	for k in residents.size():
+		residents[k].small = tier > 0
 		residents[k].visible = k < shown and not residents[k].behaviour.indoors   # (gone in from the rain)
 
 
