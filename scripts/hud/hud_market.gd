@@ -271,7 +271,6 @@ func card_face(id: String) -> Dictionary:
 	var verdict := Game.buildings.can_buy(id)
 	var blocked := locked or verdict.why in [BuildingSystem.Why.LIMIT, BuildingSystem.Why.GROUP_LIMIT,
 		BuildingSystem.Why.REQUIRES, BuildingSystem.Why.DOWNLOAD]
-	var affordable := Game.can_afford_item(id)
 	var unmet := 0
 	for need in Requirements.list(Game, id):
 		if not need["ok"]:
@@ -286,20 +285,27 @@ func card_face(id: String) -> Dictionary:
 		why = verdict.text
 	else:
 		var price := price_of(id, it)
-		badge = [price[0], price[1], not affordable]
-		why = "" if affordable else tr("NOT_ENOUGH_TO_BUY") % it["name"]
+		badge = [price[0], price[1], _short_of(id)]
+		why = verdict.text   # (the rule's own words: a busy builder once read as too few coins, a tester, 22 Dec)
 	# Picture, name and price; what it earns and how fast on a long press (a card says only what's needed to pick).
 	var detail := short_detail(id, it)
 	return {
 		"name": str(it["name"]),
-		"line": tr("NEEDS_N_FIRST") % unmet if unmet > 0 and not locked else grows_in(it),
+		"line": tr("NEEDS_N_FIRST") % unmet if unmet > 0 and not locked \
+			else (verdict.short if verdict.why == BuildingSystem.Why.BUILDER_BUSY else grows_in(it)),
 		"badge": badge,
 		"locked": blocked,
 		"stars": MasteryStars.values(id),
 		"long": "%s: %s" % [it["name"], detail] if detail != "" else "",
-		"buyable": not blocked and affordable and unmet == 0,
+		"buyable": not blocked and verdict.ok() and unmet == 0,
 		"why": why,
 	}
+
+
+## Whether the player has too little for `id`'s price (its price is drawn red: only then).
+static func _short_of(id: String) -> bool:
+	var price: Dictionary = Game.buildings.price_of(id)
+	return Game.gems < int(price.get("gems", 0)) or Game.coins < int(price.get("coins", 0))
 
 
 ## What grows says how long it takes, on its card (a tester, 8 Dec: the Market's crops did not; the seed picker

@@ -47,6 +47,14 @@ func busy() -> bool:
 	return false
 
 
+## Why nothing else can be built now, in words: what the builder is on, and how long it still takes.
+func busy_words() -> String:
+	for o in game.objects:
+		if building(o) or upgrading(o):
+			return tr("BUILDER_BUSY") % [game.name_of(str(o["id"])), FarmGrid.format_duration(left(o))]
+	return ""
+
+
 ## Whether `o` is being built now (its time running; not one waiting for the builder).
 func building(o: Dictionary) -> bool:
 	return (o.get("construction", {}) as Dictionary).has("until")

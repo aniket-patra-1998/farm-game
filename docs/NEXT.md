@@ -5,6 +5,12 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## A Market card says why it can't be bought, 22 Dec (branch market-why)
+- A tester: "after buying one thing from the Market, why can't I buy anything else?" While one building was being
+  built (one build at a time, owner 4 Dec) every other card read "Not enough to buy" with a red price.
+- `HudMarket.card_face` now gives the rule's own words (`Verdict.text`), "Builder busy" on the card, a red price only
+  when short of it; `BuildTimers.busy_words` names the build and its time left. Test 848.
+
 ## The castle comes back, alone, 18 Dec (branch castle-v2)
 - Owner, 17 Dec: the castle only (stages, materials, page, stage pop-up, royal decorations and royal animals); no
   titles, royal orders or Clock Tower; about two weeks. Merged from origin/landmarks; titles and royal orders
