@@ -358,3 +358,22 @@ func test_527_accept_all_says_what_still_waits_and_why() -> void:
 	Balance.reload()
 	g.message.disconnect(hear)
 	_done(g)
+
+
+## Owner, 22 Dec: a mailbox left full of others' asks kept out the materials you had asked for (most of a castle's).
+func test_852_what_you_asked_for_always_comes_in() -> void:
+	var g := _farm()
+	var limit := Balance.i("social.inbox_limit")
+	while g.social.inbox.size() < limit:
+		g.social.call("_add_to_inbox", InboxItem.make(0, InboxItem.REQUEST, 1, g.now(),
+			{"what": InboxItem.PART, "id": "nails", "n": 1}))
+	_check(g.social.post_request({"what": InboxItem.PART, "id": "bricks", "n": 3}), "bricks asked for")
+	var promised := (g.social.outbox.back()["answers"] as Array).size()
+	_later(g, 2 * 86400)
+	g.social.settle()
+	var answers := g.social.inbox.filter(func(i: Dictionary) -> bool: return str(i["kind"]) == InboxItem.ANSWER)
+	_eq(answers.size(), promised, "every answer came, the mailbox full or not")
+	_check(promised > 0, "someone answered")
+	_eq(g.social.inbox.size(), limit + promised, "and no other mail came past the limit")
+	_check(g.social.outbox.is_empty(), "the ask is closed")
+	_done(g)

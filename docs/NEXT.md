@@ -5,6 +5,16 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Mailbox, the farmer's queue, and one tap's cost, 22 Dec (branch ease-fixes)
+- Owner's picks 5, 6 and 8 of the ease-of-play list (22 Dec). Answers to your own asks come in past the inbox's limit
+  (test 852). The farmer's queue is saved and taken up when the farm opens, each job asked again (`_take_up`, test 851).
+- Measured on a filled farm (536 things, a PC), the act alone: a harvest 5.8 to 3.0 ms, an animal collected 7.0 to 3.7;
+  after one placed or sold, the animals' look 3.6 to 0.7 and the signs 3.2 to 1.0. What went: every goal's progress
+  counted at every harvest (`take_sure_find`), every animal's mind, every rust sign and star at every change.
+- The phone benchmark's `harvest` scene harvests a whole day at once: its 117 to 130 ms is not a tap's.
+- Still open from the list: 1 harvest and replant in one swipe, 3 orders start and send all, 4 repair all (looks first);
+  2 the farmer hurrying and 7 a second building waiting its turn (the owner's call); 9 the first showcase opening.
+
 ## A deeper lawn, softer stone, 22 Dec (branch lawn-stone)
 - Owner: "the easiest and biggest visual improvements", picked from a before/after of the showcase ("yes I like them").
 - The lawn's colours in every season are deeper (data/seasons.json `lawn`; Ground3D.LAWN the same as Spring's): it was

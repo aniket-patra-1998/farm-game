@@ -7,7 +7,8 @@ extends GameSystem
 ## pass), and the farmer walks to each in turn, round whatever stands in the way, works at it for a moment,
 ## and only then does it happen (coins, XP and finds arrive as each job completes). Boxed in with nowhere to
 ## walk, the farmer does the work from where they stand, as FarmVille's did (players fenced theirs in on
-## purpose). A queued job can be cancelled before the farmer gets to it; the queue is not saved.
+## purpose). A queued job can be cancelled before the farmer gets to it. The queue is saved with the farm: what was
+## not done when the game closed is taken up when it opens, each job asked again (`_take_up`).
 ##
 ## Also the farmer themselves: their name, the farm's name, and how they look (`look`: read by Farmer3D).
 
@@ -40,6 +41,7 @@ var pos := Vector2.ZERO          # where the farmer stands, in tiles (x: col, y:
 var facing := Vector2(1, 1)      # the way they face (tiles)
 var queue: Array[Dictionary] = []
 var progress := 0.0              # seconds worked at the job in hand
+var _left_over: Array = []       # a loaded farm's jobs still to take up (_take_up)
 
 var _path: Array[Vector2] = []   # the way to the job in hand (points still to walk to)
 var _planned := false            # the job in hand has its path
@@ -70,6 +72,7 @@ func reset() -> void:
 	look = DEFAULT_LOOK.duplicate()
 	pos = Vector2(game.farm_size / 2.0, game.farm_size / 2.0)
 	facing = Vector2(1, 1)
+	_left_over = []
 	clear_queue()
 	_grid_stale = true
 
@@ -104,6 +107,7 @@ func save_to(data: Dictionary) -> void:
 	data["frame"] = frame
 	data["farmer_look"] = look
 	data["farmer_pos"] = [pos.x, pos.y]
+	data["farmer_jobs"] = (_left_over + queue).duplicate(true)
 
 
 func load_from(data: Dictionary) -> void:
@@ -122,7 +126,40 @@ func load_from(data: Dictionary) -> void:
 		pos = Vector2(clampf(float(at[0]), 0.0, game.farm_size), clampf(float(at[1]), 0.0, game.farm_size))
 
 
+	var jobs: Variant = data.get("farmer_jobs", [])
+	_left_over = jobs if typeof(jobs) == TYPE_ARRAY else []
+
+
 # ---------------------------------------------------------------- the queue
+
+## The jobs a loaded farm had left, queued again in their order once the whole farm stands (the first moment the
+## farmer moves). Each is asked as a new one: what can no longer be done (the crop withered, the cow sold, the coins
+## spent) is let go without a word.
+func _take_up() -> void:
+	var jobs := _left_over
+	_left_over = []
+	for saved: Variant in jobs:
+		if typeof(saved) != TYPE_DICTIONARY or not JOB_KINDS.has(str(saved.get("kind", ""))):
+			continue
+		var job := {"kind": str(saved["kind"])}
+		for key: String in ["plot", "uid", "row", "col"]:   # (a save keeps every number as a decimal)
+			if saved.has(key):
+				job[key] = int(saved[key])
+		for key: String in ["crop", "item", "feed"]:
+			if saved.has(key):
+				job[key] = str(saved[key])
+		if saved.has("rich"):
+			job["rich"] = bool(saved["rich"])
+		if job["kind"] in OBJECT_JOBS:
+			if not job.has("uid"):
+				continue   # (a hand-edited save)
+		elif job["kind"] == "vehicle":
+			if not job.has_all(["item", "row", "col"]):
+				continue
+		elif not job.has("plot") or not game.on_farm(int(job["plot"])):
+			continue
+		enqueue(job)
+
 
 ## Queues a job: {"kind": "plow"|"plant"|"harvest"|"fertilize", "plot": index, ("crop": id)},
 ## {"kind": "collect"|"nurture", "uid": uid} or {"kind": "vehicle", "item", "row", "col", "crop"}.
@@ -240,6 +277,8 @@ func can_do(job: Dictionary) -> bool:
 
 ## Moves time on: the farmer walks to the job in hand, works at it, does it, and goes on to the next.
 func advance(delta: float) -> void:
+	if not _left_over.is_empty():
+		_take_up()
 	if _stale():
 		_stand_clear()
 	while delta > 0.0 and not queue.is_empty():

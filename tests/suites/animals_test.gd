@@ -1117,3 +1117,34 @@ func _walk(fill: BuildingFill, events: HomeEvents, most: float) -> bool:
 ## The yard's staged animals still on their way out (their going plays out over the next moment).
 func _leaving(fill: BuildingFill) -> int:
 	return fill.residents.filter(func(a: Animal3D) -> bool: return a.has_meta(&"staged")).size()
+
+
+## A change that says what it touched is looked at alone (22 Dec: one cow placed on a full farm looked at every mind).
+func test_853_a_change_looks_only_at_the_animals_it_touched() -> void:
+	Game.saving_enabled = false
+	Game.reset_game()
+	Game.set_objects([])
+	var life := FarmLife.new()
+	add_child(life)
+	for k in 3:
+		Game.add_object({"uid": 700 + k, "id": ["lamb", "cow", "cow"][k], "row": 4, "col": 4 + k * 3, "t": Game.now()})
+	Game.objects_updated()
+	await get_tree().process_frame
+	var minds: Dictionary = life.get("_minds")
+	_eq(minds.size(), 3, "a mind each")
+	var kept: AnimalBehaviour = minds[701]["mind"]
+	Game.add_object({"uid": 703, "id": "sheep", "row": 4, "col": 5, "t": Game.now()})
+	Game.objects_updated(703)
+	await get_tree().process_frame
+	_check(minds.has(703) and minds[701]["mind"] == kept, "the new one has one, the others keep theirs")
+	_check((minds[700]["mind"] as AnimalBehaviour).mother == minds[703]["mind"], "and the lamb beside it a mother")
+	Game.remove_object(Game.object_by_uid(703))
+	Game.objects_updated(703)
+	await get_tree().process_frame
+	_check(not minds.has(703), "sold: its mind goes")
+	_check((minds[700]["mind"] as AnimalBehaviour).mother == null, "and the lamb is on its own again")
+	Game.move_object(702, 9, 9)
+	await get_tree().process_frame
+	_eq(minds[702]["home"], life.call("_home", Game.object_by_uid(702)), "moved: it lives where it stands now")
+	life.free()
+	Game.reset_game()

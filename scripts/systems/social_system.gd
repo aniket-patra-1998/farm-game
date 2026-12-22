@@ -336,21 +336,22 @@ func settle() -> String:
 	return ""
 
 
-## Moves answers that have come due from the outbox into the inbox; lapsed posts go. Returns how many arrived.
+## Moves answers that have come due from the outbox into the inbox; lapsed posts go. Returns how many arrived. The
+## inbox's limit is for mail nobody asked for: what you asked for always comes in (a mailbox left full of others' asks
+## kept a castle's materials out, 22 Dec; your open posts are limited too, `social.outbox_limit`).
 func _deliver_answers(now: int) -> int:
 	var arrived := 0
 	var lapse := Balance.i("social.post_hours") * 3600
 	for post in outbox.duplicate():
 		for a: Dictionary in (post["answers"] as Array).duplicate():
-			if int(a["due"]) > now or inbox.size() >= Balance.i("social.inbox_limit"):
+			if int(a["due"]) > now:
 				continue
 			(post["answers"] as Array).erase(a)
 			if _usable({"give": a["give"]}):
 				_add_to_inbox(InboxItem.make(0, InboxItem.ANSWER, int(a["by"]), int(a["due"]), a["give"]))
 				arrived += 1
-		var waiting := (post["answers"] as Array).any(func(a: Dictionary) -> bool: return int(a["due"]) <= now)
-		if (post["answers"] as Array).is_empty() or (now - int(post["t"]) > lapse and not waiting):
-			outbox.erase(post)   # (answers that came due but found the inbox full are kept until there is room)
+		if (post["answers"] as Array).is_empty() or now - int(post["t"]) > lapse:
+			outbox.erase(post)
 	return arrived
 
 
