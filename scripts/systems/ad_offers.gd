@@ -33,7 +33,9 @@ const BUILD := "build"     # not-ui (time off a build or an upgrade: BuildTimers
 const BREED := "breed"     # not-ui (time off a breeding stall's wait: BreedingSystem.hurry)
 const POTION := "potion"   # not-ui (a Love Potion for breeding)
 const ORDER := "order"     # not-ui (the next order now, not after its wait: OrderSystem)
-const KINDS := [SPEED, DOUBLE, FUEL, SWAP, BUILD, BREED, POTION, ORDER]   # the placements with a cap of their own
+const MATERIAL := "material"   # not-ui (one material for a landmark being built: LandmarkSystem)
+# the placements with a cap of their own
+const KINDS := [SPEED, DOUBLE, FUEL, SWAP, BUILD, BREED, POTION, ORDER, MATERIAL]
 const FUEL_ASK_EVERY := 600   # seconds: out of fuel again soon after, it is said in a line, not asked again
 
 static var ads_ready := Callable()   # tests: stands in for the player's loaded()
@@ -289,6 +291,26 @@ func give_potion() -> void:
 	_done(POTION, "")
 
 
+## Whether an ad may give a material for a landmark now (ads.material_per_day; a landmark is still to build).
+func material_shown() -> bool:
+	return _can_watch() and _kind_left(MATERIAL) and game.landmarks.wanted() != ""
+
+
+func watch_material() -> void:
+	_watch(MATERIAL, give_material)
+
+
+func give_material() -> void:
+	_roll_day()
+	var m := game.landmarks.wanted()
+	if m == "" or watched >= Balance.i("ads.per_day") or not _kind_left(MATERIAL):
+		return
+	watched += 1
+	kinds[MATERIAL] = int(kinds.get(MATERIAL, 0)) + 1
+	game.landmarks.add_material(m, 1)
+	_done(MATERIAL, game.name_of(m))
+
+
 ## Whether an ad may bring the next order now (a slot waits for one; one left today).
 func order_shown() -> bool:
 	return _can_watch() and _kind_left(ORDER) and game.orders.next_in() > 0
@@ -432,6 +454,8 @@ func _cap(kind: String) -> int:
 			return Balance.i("ads.breed_per_day")
 		POTION:
 			return Balance.i("ads.potion_per_day")
+		MATERIAL:
+			return Balance.i("ads.material_per_day")
 		ORDER:
 			return Balance.i("ads.order_per_day")
 	return Balance.i("ads.fuel_per_day")

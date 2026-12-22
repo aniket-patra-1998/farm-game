@@ -415,9 +415,32 @@ def trellis(p):
     p.part(leaf(300, 300, 240, 200, 20), "#58a63a", line=0.8)
 
 
+def cut_stone(p):
+    for x, y, c in ((120, 300, "#d9c08f"), (270, 300, "#e8cf9c"), (196, 180, "#e2c894")):
+        p.part(rrect(x, y, x + 140, y + 116, 10), c, dark=[rrect(x + 96, y - 6, x + 150, y + 126)],
+               light=[rrect(x + 14, y + 12, x + 80, y + 22, 5)])
+
+
+def oak_beams(p):
+    for k, y in enumerate((330, 240, 150)):
+        x = 80 + 22 * (k % 2)
+        p.part(rrect(x, y, x + 330, y + 76, 8), shade(WOOD, 1.0 - 0.07 * k),
+               inside=[("M%d %d l300 0" % (x + 14, y + 26), shade(WOOD, 0.75), 1, 5), (circ(x + 330, y + 38, 26), tint(WOOD, 0.35))],
+               dark=[rrect(x, y + 52, x + 330, y + 84)])
+
+
+def royal_banners(p):
+    p.line("M150 70 L150 460", "#8a5a34", 20)
+    p.ball(150, 70, 22, GOLD, line=0.9)
+    p.part("M160 100 L410 100 L410 400 L285 340 L160 400 Z", "#c9443a", dark=["M330 100 L410 100 L410 400 L330 362 Z"],
+           inside=[(rrect(160, 120, 410, 144), GOLD), (circ(285, 230, 44), GOLD), (circ(285, 230, 24), "#c9443a")],
+           light=[rrect(180, 160, 196, 320, 6)])
+
+
 MATERIALS = {"bricks": bricks, "nails": nails, "boards": boards, "harnesses": harness, "horseshoes": horseshoe,
              "bottles": bottles, "smokers": smoker, "beeswax": beeswax, "vehicle_parts": gear, "flower_ties": spool,
-             "garden_edging": edging, "trellises": trellis, "blankets": lambda p: cloth(p, "#d9483b")}
+             "garden_edging": edging, "trellises": trellis, "cut_stone": cut_stone, "oak_beams": oak_beams,
+             "royal_banners": royal_banners, "blankets": lambda p: cloth(p, "#d9483b")}
 
 
 # ------------------------------------------------------------------ the young (what they grow into is a surprise)

@@ -1,6 +1,22 @@
 # Where work stands (handoff between sessions)
 
-Newest first. Do not read this file whole: `grep -n "^## Night and snow fixes, 17 Dec (branch night-fixes)
+Newest first. Do not read this file whole: `grep -n "^## " docs/NEXT.md`, then read the section for the area you
+touch. Ending a session, add a section at the top, ten lines at most: what exists now and where, the test
+numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
+the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
+
+## The castle comes back, alone, 18 Dec (branch castle-v2)
+- Owner, 17 Dec: the castle only (stages, materials, page, stage pop-up, royal decorations and royal animals); no
+  titles, royal orders or Clock Tower; about two weeks. Merged from origin/landmarks; titles and royal orders
+  removed (code, strings, tests); the Clock Tower is a plain decoration again (Brass Gears gone).
+- Cost: 2, 3, 4, 5, 6, 8 of each of the three materials (84 in all, ~6 a day from the free sources), timers 30 min
+  to a day (data/landmarks.json). The throne is sold once the castle is finished.
+- Looks: the castle in look A (PrestigeModel CASTLE_*, `ModelKit.surface_own` keeps a surface's own pattern size
+  through merging); royal decorations in the same stone (RoyalDecor `_castle_stone`, far fewer triangles); the
+  royal animals wear the crimson outfit (tools/animal_art dress.py, the 9 Dec pick) on today's smooth bodies.
+- Tests 789; landmarks 9 tests. Not done: close PR 129; the lion needs the licensed repo's files in CI builds.
+
+## Night and snow fixes, 17 Dec (branch night-fixes)
 - Owner's notes: the Duck Pond's top size had a golden duck fountain (crown_tower) and butterflies he did not ask
   for: both gone from data/building_models.json. Birds and butterflies (orbit3d `day_only`) are gone at night; the
   circling bird flies a wide loop and beats its wings with short glides (`glide`). In the snow, water stays water
@@ -21,11 +37,6 @@ Newest first. Do not read this file whole: `grep -n "^## Night and snow fixes, 1
 - Dogs: anatomy.dog_hind at a gentle angle (owner: "the dogs' legs are bent"); the five dog files re-exported. Not
   yet in the Dog House: it still draws its stand-in (BuildingStock._dog); sheet shown, A standing / B lying, no pick.
 - The pig's sit lifts its front again (+SIT_TILT). Not done: the birds' peck pulls the body down (art tool rig).
-
-## " docs/NEXT.md`, then read the section for the area you
-touch. Ending a session, add a section at the top, ten lines at most: what exists now and where, the test
-numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
-the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
 ## Home moments, staged; troughs B; gates; swim glide; painted lilies, 17 Dec (branch pond-plants, on duck-life)
 - Design: claude/home-moments-staged-design-2026-12-17 (project). HomeEvents: staged lines (parade over the Duck
@@ -230,6 +241,72 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Landmarks: the Clock Tower is the second, castle walls join, 12 Dec (branch landmarks; replaces PR 113)
+- This branch is `castle-complete` (PR 113) with main and the buildings' shared parts (PR 127) merged in, and
+  the trees, buildings and animals exported again.
+- **Clock Tower** (the owner's picks, 12 Dec): a landmark in data/landmarks.json with its own material, Brass
+  Gears (catalog, picture, model), seven stages (`LANDMARK_CLOCK_0`..`6`) drawn by `PrestigeModel._clock_tower`
+  from `stage`: footing and scaffold, base and door, the shaft, the clock's room and belfry, the faces, the roof
+  and spire, and a grander last stage (parapet, stone lantern, taller spire, gold edges, pennants). Its shaft is
+  real bricks (`RoyalDecor._masonry` with a tone and a course), its dressings sandstone, its roof slate: the
+  owner found the painted bricks flat, the white parts bad and the blue roof odd. Its site costs 30,000 coins
+  (it was a 150,000 decoration); one from before landmarks is a finished one. Test 803.
+- **Not done for the Clock Tower:** its stages give nothing yet (`unlocks` are empty): its own set, a town
+  square's pieces, has to be drawn and picked first. No title, royal-order equivalent or sale gates of its own.
+- **Castle walls join** (`castle_wall`, `castle_wall_tower`: shape `wall`, style `royal` / `royal_tower`, drawn by
+  `RoyalDecor.wall_piece` through `LinkModels`): a run is one wall, the round tower stands where it turns or ends
+  with the walls running into it. The Royal Topiary wears the farm's leaf clumps.
+- **Balance, unsolved:** the castle needs 390 materials and the Clock Tower 306, against 5 to 7 a day from the
+  free sources on paper: months each. `tools/balance_sim.gd` still does not know landmarks. The numbers are first
+  figures for the owner to set.
+- Still open from PR 113: the title is not shown to neighbours; the lion's licensed file in phone builds is
+  unconfirmed. The castle's stone, windows and moat wait for the shared palette and parts.
+
+## The castle finished end to end; the animals' new look (10 Dec, branch castle-complete on animal-looks)
+- Royal decorations (owner's pick): catalog family `royal`, drawn by scripts/world3d/royal_decor.gd through DecorModel,
+  stickers in tools/icon_art/royal.py. data/landmarks.json `sale` (stage each is sold from), `earned` (never sold).
+- Material sources (LandmarkSystem `wanted`, `order_part`, `ask`; AdOffers MATERIAL): orders 2 a day, neighbours'
+  ask 3, an ad 2 (ads.material_per_day), goal project `castle` 30 in all, Farm Pass patterns. Tests 791-793.
+- Finished castle: crown star (DecorModel._crown_star), titles (hub card, tap changes), a royal order a day
+  (orders.json legendary + `royal`; gift roll `royal_order_gift`: the throne).
+- Animals (tools/animal_art/animal_art/anatomy.py): joints, muscles, locks, faces; only adult horses' phone mesh finer.
+- Not done: a simulator run of landmark numbers (tools/balance_sim.gd knows no landmarks; paper pace 8-11 weeks);
+  the title is not shown to neighbours; the wall does not join in runs as one piece; the lion's licensed file in builds.
+
+## Landmarks: the system, step 1 (9 Dec, branch castle-looks; design: claude/landmarks-system-design.md)
+- `Game.landmarks` (LandmarkSystem, data/landmarks.json): the Stone Castle is bought as its site (50,000 coins) and
+  built through stages 1-6. On its object: `stage`, `given`, `build_end`, `harvested`; none of them: a finished
+  castle from before landmarks. Give materials (`give`, `give_all`, `fill_with_gems`), `build` (its own masons, not
+  the farm's builder), `finish_now`; each stage built pays its reward, gives its unlocks that exist (RewardRules
+  source `landmark`) and tells one box. `harvest` once a day, a material by chance. One a farm, never sold.
+- Materials: Cut Stone, Oak Beams (shared), Royal Banners (the castle's): catalog, icons, models; held in Game.parts.
+- Looks: DecorModel draws the castle at its object's stage (PrestigeModel.stage); Objects3D's key carries it; a
+  landmark with a harvest or a stage to begin wears the ready sign. Tests: landmarks 784-786.
+- Its page: a tap on a landmark opens LandmarkPage (stage rail, the next stage and what it gives, three material
+  rows with Give, the daily harvest, then Give all / Build with its time / Finish now). A stage's reward is a thing
+  of its theme set only (owner: animals and decorations, never coins; premium pieces are never given); the Lion
+  Statue is stage 6's. A stage has its own timer: nothing on the farm works on it or waits for it.
+- Royal animals are in (limited.py rows with dress="royal", crimson; babies wear it: royal foal, royal piglet):
+  chicken, pig, goat are stage 2, 4, 5's gifts and never sold; the Royal Horse is 90 gems, on sale from stage 3
+  (`sale` in data/landmarks.json, `LandmarkSystem.sale_gate`, asked by BuildingSystem.can_buy). The Lion Statue is
+  a catalog decoration, stage 6's gift. Their Market stickers are their plain kind's (no crown drawn).
+- Not done: the royal decorations (redo in the game's style, show first); the other sources of materials (orders,
+  neighbours, ads, goals, Farm Pass); the crown star, title and royal orders; the balance run; the castle's Market
+  picture is still the old sticker.
+
+## Castle looks and the royal set (9 Dec, branch castle-looks; owner's decisions: claude/landmarks-decisions.md)
+- Castle stages 0-6 approved (PrestigeModel.stage; the game still draws STAGE_NOW 5). Royal outfit: crimson picked;
+  parked in tools/animal_art (limited.ROYAL), not exported yet.
+- Lion Statue: a bought model (CGTrader, royalty free, no re-uploading), so its file is NOT in git: art/licensed/
+  (ignored), made by tools/make_statue.py; `DecorModel._carved_statue` ("lion_statue") draws it on the animal
+  statues' plinth, an empty plinth where the file is missing. docs/ASSETS.md, "Licensed models". Not in the catalog.
+- Not done: the other royal decorations (a first concept was rejected: thin, brown, too much gold; redo each from
+  the game's nearest existing decoration and judge beside the existing set); the Royal Guard Statue is dropped;
+  how builds get licensed files; the Landmarks system (claude/landmarks-system-design.md), its page, the theme set.
+- A lion made in the animal tool (dog.LIONS, parked) was rejected by the owner; it stays unused.
+- A trap found: a change to any code-built look changes ArtVersion's "built", so every item picture is stale and
+  is drawn again while the tests and the session probe run (test world3d 315 and perf targets then miss, a different
+  scene each run). Bake them first: `xvfb-run godot --rendering-method gl_compatibility --path . res://tools/bake_icons.tscn`.
 
 
 ## The next land on the farm's edge, 12 Dec (branch expand-border)

@@ -219,6 +219,24 @@ These decide whether the system holds up for years. Each is fixed once and check
   it with its read-only deploy key, the secret `LICENSED_ART_KEY`, and refuses a Play bundle without them.
 - The licence's terms (it says "no AI") are the owner's to settle before release.
 
+## Licensed models (bought, or free under a licence that forbids re-uploading the file)
+The owner's decision, 9 Dec 2026: this repository is public, so a model whose licence forbids redistribution is
+NEVER committed, not even reduced or restyled (a changed copy is still the artist's work, and a public repository is
+a download page; git history cannot be undone). Shipping it inside the game is the permitted use.
+- Its file lives in `art/licensed/` (ignored by git), made from the original download by `tools/make_statue.py`
+  (ours, in the repository). `DecorModel._carved_statue` draws it; where the file is missing (CI, a tester build)
+  the plinth stands empty.
+- How builds get the file (owner, 10 Dec: the bought lion stays, from a private store): the private repository
+  `aniket-patra-1998/farm-game-licensed` holds the game-ready files (`lion_statue.obj`) at its top. The APK build
+  (.github/workflows/apk.yml) clones it with the secret `LICENSED_ART_KEY` (the private half of that repository's
+  read-only deploy key "farm-game build") before the import, and refuses to sign a Play bundle without the lion. With no secret, a
+  build goes on with an empty plinth. A new licensed file: make it with `tools/make_statue.py`, push it there.
+- Keep with each: where it came from, its licence as shown on the day, and who may use it.
+
+| File | From | Licence (as shown 9 Dec 2026) |
+|---|---|---|
+| `art/licensed/lion_statue.obj` | CGTrader, "Stone Lion Statue" (free), downloaded by the owner as `Lion_statue_printready.stl` | Royalty Free License (no AI): own projects, remixing and commercial use allowed; no selling or re-uploading the file; no training of AI models |
+
 ## Standing together (borders, entrances, anything that joins)
 
 Players build with these pieces: a ring of hedge with an arch in it, a paddock with a gate, a walled court. A

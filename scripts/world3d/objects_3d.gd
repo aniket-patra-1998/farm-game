@@ -308,8 +308,8 @@ func _rebuild(o: Dictionary) -> void:
 	var fresh := not v.has("node")
 	var step := _step(o)
 	_views[uid] = {"node": node, "key": _key(o), "box": _bounds(node, o), "parts": _parts(node, o), "step": step,
-		"file": uses_file(o), "states": Game.is_building_item(str(o["id"]))}
-	_views[uid]["never_ready"] = GameState.NEVER_READY.has(Game.kind_of(o))
+		"file": uses_file(o), "states": Game.is_building_item(str(o["id"])), "landmark": Game.landmarks.is_landmark(o)}
+	_views[uid]["never_ready"] = GameState.NEVER_READY.has(Game.kind_of(o)) and not Game.landmarks.is_landmark(o)
 	_views[uid]["kind"] = Game.kind_of(o)
 	_views[uid]["garage"] = Game.special_of(o) == "garage"
 	_views[uid]["wears"] = Game.wear.wears(o)
@@ -564,8 +564,8 @@ func _mark_stars() -> void:
 	var radii: Array[float] = []
 	for uid: int in _views:
 		var v: Dictionary = _views[uid]
-		if not v.get("states", false) or not (v["node"] as Node3D).is_visible_in_tree():
-			continue   # (only buildings have sizes)
+		if not (v.get("states", false) or v.get("landmark", false)) or not (v["node"] as Node3D).is_visible_in_tree():
+			continue   # (only buildings have sizes, and landmarks their stages)
 		if not v.has("star"):
 			v["star"] = CrownStars.mark_of(v["node"])   # (looked for once a view)
 		var star: Array = v["star"]
@@ -768,8 +768,9 @@ func _key(o: Dictionary) -> String:
 	if not _plain.has(id):
 		_plain[id] = Game.kind_of(o) == "decor" and Game.links.group_of(id) == "" and not AssetRegistry.has_model(id)
 	if _plain[id] and not o.get("stray", false):
-		return "decor|%s|%d|%d|%s|%s" % [id, int(o["row"]), int(o["col"]), GameState.turn_of(o),
-			STAGE + str(Game.farmhouse_stage()) if id == FARMHOUSE else o.get("crop", o.get("flower", ""))]
+		return "decor|%s|%d|%d|%s|%s%s" % [id, int(o["row"]), int(o["col"]), GameState.turn_of(o),
+			STAGE + str(Game.farmhouse_stage()) if id == FARMHOUSE else o.get("crop", o.get("flower", "")),
+			Game.landmarks.look(o)]
 	if Game.links.group_of(str(o["id"])) != "":
 		return "link|%s|%d|%d" % [o["id"], int(o["row"]), int(o["col"])]   # how it joins is the LinkLayer's business
 	if uses_file(o):

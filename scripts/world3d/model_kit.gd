@@ -101,7 +101,7 @@ const LOD_MIN_TRIANGLES := 600     # a baked mesh this big or bigger gets simple
 const LOD_NORMAL_MERGE := 25.0     # degrees: faces this close in angle may merge when a level is made simpler
 const LOD_NORMAL_SPLIT := 60.0     # and faces this far apart keep a hard edge
 const WALL_SHADER := "res://shaders/wall3d.gdshader"
-const WALL_STYLES := 7             # boards, logs, stone, plaster, shingles, metal, planks
+const WALL_STYLES := 8             # boards, logs, stone, plaster, shingles, metal, planks, fine stone
 const WALL_AO_STEP := 0.02         # the ground shade packed for a wall is a whole number of these
 
 
@@ -416,7 +416,7 @@ static func surface(col: Color, style: String, ao := 0.45, scale := 1.0) -> Shad
 		m.shader = load("res://shaders/wall3d.gdshader")
 		m.set_shader_parameter("base_color", col)
 		m.set_shader_parameter("style", ["boards", "logs", "stone", "plaster", "shingles", "metal",
-			"planks"].find(style))
+			"planks", "fine_stone"].find(style))
 		m.set_shader_parameter("ground_ao", ao)
 		m.set_shader_parameter("scale", scale)
 		_materials[key] = m

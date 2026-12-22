@@ -185,8 +185,9 @@ func make() -> Dictionary:
 		worth += int(unit[id]) * int(goods[id])
 	var neighbours: Array = game.social.roster()
 	var who := str(neighbours[_any(neighbours)]) if not neighbours.is_empty() else ""
-	return {"who": who, "rarity": rarity, "goods": goods, "crate": {}, "on": false, "worth": worth, "unit": unit,
+	var made := {"who": who, "rarity": rarity, "goods": goods, "crate": {}, "on": false, "worth": worth, "unit": unit,
 		"pay": _pay(rarity, worth)}
+	return made
 
 
 ## A rarity for a new order: by the level's chances (data `chances`, in a line between rows), raised by the
@@ -361,7 +362,8 @@ func _pay(rarity: String, worth: int) -> Dictionary:
 		pay["coins"] = roundi(float(worth) * _coins_share())
 	if bool(row.get("part", false)):
 		var parts: Array = data["parts"]
-		pay["part"] = parts[_any(parts)]
+		var landmark := game.landmarks.order_part()   # (a landmark being built: some orders pay its material)
+		pay["part"] = landmark if landmark != "" else parts[_any(parts)]
 	if bool(row.get("young", false)):
 		pay["give"] = _young()
 	if bool(row.get("prize", false)):

@@ -32,6 +32,8 @@
     "master": [{"stat": "mastery_stars"}],
     "raise": [{"stat": "babies_raised"}],
     "breed": [],
+    "landmark_stage": [],
+    "landmark_harvest": [],
     "deliver": [],
     "grow_up": [{"stat": "young_raised"}],
     "adopt": [{"stat": "strays_adopted"}],

@@ -57,6 +57,7 @@ func buy_and_place(item_id: String, row: int, col: int, turn := 0) -> bool:
 	var timed := game.builds.timed(obj) and not obj.has("construction")   # (no materials: straight to its build time)
 	if timed:
 		obj["construction"] = {}
+	game.landmarks.on_bought(obj)   # (a landmark starts as its site)
 	game.next_uid += 1
 	game.grass_over(item_id, row, col)
 	game.add_object(obj)
