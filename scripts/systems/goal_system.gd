@@ -492,6 +492,8 @@ func take_sure_find() -> bool:
 		if sure_spent.has(key):
 			continue
 		var tasks := tasks_of(key)
+		if not tasks.any(func(t: Dictionary) -> bool: return bool(t.get("sure", false))):
+			continue   # (asked at every harvest: how far each goal is, which walks the farm, only for one that has one)
 		var have := progress_of(key)
 		for i in tasks.size():
 			var t: Dictionary = tasks[i]

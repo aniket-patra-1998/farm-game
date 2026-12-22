@@ -176,3 +176,34 @@ func test_678_the_farmer_walks_over_a_path() -> void:
 	_check(walked < 6.0 / PlayerSystem.WALK_SPEED + PlayerSystem.ACTION_SECONDS, "the short way (%.1f s)" % walked)
 	_done(g)
 
+
+
+## Owner, 22 Dec: sixty plots tapped and the game closed lost all that was not done. The queue is saved, and taken up
+## when the farm opens: what can still be done, in its order, paid for as any job is.
+func test_851_the_farmer_takes_up_what_was_left_when_the_game_closed() -> void:
+	var g := _farm()
+	g.coins = 1000
+	var plots: Array[int] = [g.index_of(8, 8), g.index_of(8, 9), g.index_of(8, 10)]
+	for i in plots:
+		g.player.enqueue({"kind": "plow", "plot": i})
+	var data := {}
+	g.player.save_to(data)
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(data))   # (as a save holds it: every number a decimal)
+	(saved["farmer_jobs"] as Array).append_array([{"kind": "plow"}, {"kind": "collect"}, {"kind": "dance", "plot": 3},
+		{"kind": "vehicle", "item": "tractor"}, {"kind": "plow", "plot": 999999}, 7])   # (a hand-edited save)
+	g.player.clear_queue()
+	g.field.plow(plots[1])   # (done meanwhile: let go)
+	g.player.load_from(saved)
+	var again := {}
+	g.player.save_to(again)
+	_eq((again["farmer_jobs"] as Array).size(), (saved["farmer_jobs"] as Array).size(), "saved before it starts: kept")
+	g.player.advance(0.01)
+	_eq(g.player.queue.map(func(j: Dictionary) -> int: return int(j["plot"])), [plots[0], plots[2]],
+		"the jobs that can still be done, in their order")
+	g.player.advance(60.0)
+	_eq(g.field.phase(plots[2]), GameState.Phase.PLOWED, "and they are done")
+	g.player.enqueue({"kind": "plow", "plot": g.index_of(8, 11)})
+	g.player.reset()
+	g.player.advance(0.01)
+	_check(g.player.queue.is_empty(), "a farm begun anew has none")
+	_done(g)

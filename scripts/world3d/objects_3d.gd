@@ -249,15 +249,18 @@ func _sync_some() -> void:
 	if _queued and _full:
 		return   # (the whole farm is being looked at this frame anyway)
 	var built := false
+	var signs := false
 	for uid: int in uids:
 		var o := Game.object_by_uid(uid)
 		if o.is_empty() or not handles(o):
 			continue
+		signs = signs or _wears_signs(uid)
 		_ready_of.erase(uid)
 		if not _shown_in_place(o):
 			_rebuild(o)
 			built = true
-	_mark_ready(_ready_of)
+			signs = signs or _wears_signs(uid)
+	_mark_ready(_ready_of, signs)
 	if built:
 		_animals.clear()
 		for v in _views.values():
@@ -429,7 +432,9 @@ func _sync_changed() -> void:
 			_add_neighbours(look, _views[uid]["rect"])   # (where it stood: those beside it lost a neighbour)
 	_changed.clear()
 	var built := false
+	var signs := false
 	for uid: int in look:
+		signs = signs or _wears_signs(uid)
 		_ready_of.erase(uid)
 		var o := Game.object_by_uid(uid)
 		if o.is_empty() or not handles(o):
@@ -445,7 +450,8 @@ func _sync_changed() -> void:
 		if not _shown_in_place(o):
 			_rebuild(o)
 			built = true
-	_mark_ready(_ready_of)
+			signs = signs or _wears_signs(uid)
+	_mark_ready(_ready_of, signs)
 	if built:
 		_animals.clear()
 		for v in _views.values():
@@ -519,13 +525,20 @@ func _build_todo() -> void:
 
 ## FarmVille's one ready sign over everything that has something to collect: a building or its finished
 ## crafts, a tree, a bloom, an animal (whose sign walks with it). Over the top of what is drawn.
-func _mark_ready(known := {}) -> void:
+## `others`: the rust signs and the gold stars are looked at too (a change to things that wear none leaves them be).
+func _mark_ready(known := {}, others := true) -> void:
 	var pt := PerfReadout.start()
-	_mark_ready_timed(known)
+	_mark_ready_timed(known, others)
 	PerfReadout.stop("ready_marks", pt)
 
 
-func _mark_ready_timed(known: Dictionary) -> void:
+## Whether a change to `uid` may move a rust sign or a gold star: it wears, or has sizes or stages.
+func _wears_signs(uid: int) -> bool:
+	var v: Dictionary = _views.get(uid, {})
+	return _rust_watch.has(uid) or v.get("states", false) or v.get("landmark", false)
+
+
+func _mark_ready_timed(known: Dictionary, others: bool) -> void:
 	var tops: Array[Vector3] = []
 	var minor: Array[bool] = []
 	var animals: Array[Animal3D] = []
@@ -553,6 +566,8 @@ func _mark_ready_timed(known: Dictionary) -> void:
 				minor.append(not v.get("states", false))   # (trees and blooms: small, fade far out)
 	ready_shown = tops.size() + animals.size()
 	_ready_marks.show_at(tops, animals, minor)
+	if not others:
+		return
 	var pt := PerfReadout.start()
 	_mark_rust()
 	PerfReadout.stop("rust_marks", pt)
