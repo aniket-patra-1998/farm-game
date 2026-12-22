@@ -129,6 +129,7 @@ func _ready() -> void:
 	add_child(LightPools.new())   # (the light fires and lamps throw on the ground at night)
 	water_mirror = WaterMirror.new()
 	water_mirror.source = camera
+	water_mirror.objects = objects
 	add_child(water_mirror)
 	outline = Outline3D.new()
 	add_child(outline)

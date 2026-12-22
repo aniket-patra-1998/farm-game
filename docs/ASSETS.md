@@ -216,7 +216,8 @@ These decide whether the system holds up for years. Each is fixed once and check
   (our own art) and the in-game pictures are made from the model on the device, so no picture of a pack file is
   kept either.
 - The files live in the private repository aniket-patra-1998/farm-game-licensed; the phone build (apk.yml) clones
-  it with its read-only deploy key, the secret `LICENSED_ART_KEY`, and refuses a Play bundle without them.
+  it with its read-only deploy key, the secret `LICENSED_ART_KEY`, and keeps no Play bundle without them (the
+  testers' APKs are still made, with the originals).
 - The licence's terms (it says "no AI") are the owner's to settle before release.
 
 ## Licensed models (bought, or free under a licence that forbids re-uploading the file)

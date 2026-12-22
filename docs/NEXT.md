@@ -5,6 +5,16 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Step 1 of the 22 Dec review: testers' builds, the phone test, the pond's mirror (branch step1-builds-bench-mirror)
+- apk.yml: without the pack's looks (.scn) in the licensed repository the Play bundle is thrown away with a warning,
+  and the testers' APKs still go out (they had been stuck on 17 Dec).
+- The benchmark build skips OnlineGate (paused under it, two of three phones never built a farm); phone_bench.yml fails
+  when a farm was never built (tools/bench_check.py). The gate tries again by itself every 6 s.
+- WaterMirror draws only while still water (`Objects3D.still_waters`) is on screen, and only that part of the picture
+  (`window_for`; shader `mirror_from`/`mirror_part`): 1,941 -> 901 draws in a showcase view without water, 3,294 ->
+  2,950 for the whole farm. Test 844 holds the crop to the full mirror.
+- Next: the economy audit's `projects_open` (goals and builder styles, since the castle), then one wind, one landing.
+
 ## A Market card says why it can't be bought, 22 Dec (branch market-why)
 - A tester: "after buying one thing from the Market, why can't I buy anything else?" While one building was being
   built (one build at a time, owner 4 Dec) every other card read "Not enough to buy" with a red price.

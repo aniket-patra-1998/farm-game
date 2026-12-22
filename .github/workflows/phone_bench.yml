@@ -33,6 +33,8 @@ jobs:
       PROJECT: ${{ vars.FIREBASE_PROJECT }}
       DEVICES: ${{ github.event.inputs.devices || vars.FTL_DEVICES || 'model=a05s,version=35;model=SC-53C,version=36;model=SC-51E,version=36' }}
     steps:
+      - uses: actions/checkout@v4   # (tools/bench_check.py)
+
       - name: Set up?
         id: ready
         env:
@@ -171,9 +173,13 @@ jobs:
             --filter="form=PHYSICAL" --format="value(id,name,supportedVersionIds.list())" | head -40
           # A run that got no report from any phone is a failure, never a quiet green.
           if [ "$found" != 1 ]; then echo "::error::No phone sent a BENCH report"; exit 1; fi
+          # Nor is one whose farm was never built: its numbers are of an empty farm (two of three phones for over a
+          # week, green every night, 22 Dec).
+          python3 tools/bench_check.py reports | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "${PIPESTATUS[0]}"
 
       - uses: actions/upload-artifact@v4
-        if: steps.ready.outputs.go == 'true'
+        if: ${{ !cancelled() && steps.ready.outputs.go == 'true' }}
         with:
           name: phone-bench-reports
           path: reports/

@@ -177,11 +177,50 @@ func test_844_still_water_mirrors_the_farm() -> void:
 		_check(eye.cull_mask & ModelKit.GROUND_LAYER == 0 and eye.cull_mask & ModelKit.NIGHT_LAYER == 0,
 			"the mirror sees past the ground and the light pools on it")
 		_check(eye.cull_mask & 1 != 0, "and sees everything standing on the farm")
-		var cam := world.camera.global_position
-		_check(absf(eye.global_position.y - (2.0 * WaterMirror.PLANE - cam.y)) < 0.01,
-			"its eye is the farm camera's, mirrored in the water's plane")
 		_check((eye.global_transform.basis.z.y > 0.0) == (world.camera.global_transform.basis.z.y < 0.0),
 			"looking up where the farm's camera looks down")
+		_check(not mirror.drawing(), "no water on the farm: its picture is not drawn")
+		_eq(float(DecorMotion.water().get_shader_parameter("mirror_on")), 0.0, "nor asked for")
+		Game.add_object({"uid": Game.next_uid, "id": "small_pond", "row": 6, "col": 6, "t": Game.now()})
+		for frame in 200:   # (until it is built)
+			if world.objects.still_waters().is_empty():
+				await get_tree().process_frame
+		_eq(world.objects.still_waters().size(), 1, "a pond is still water")
+		var mid := world.objects.still_waters()[0]
+		var over := (mid[0] + mid[2]) / 2.0
+		var cam := Camera3D.new()   # (the test's own, so the farm's 2D view does not move it back)
+		cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+		cam.size = 12.0
+		cam.basis = world.camera.global_transform.basis
+		main.add_child(cam)
+		cam.global_position = over + cam.basis * Vector3(3.0, 1.5, 60.0)   # (the pond off the middle of the screen)
+		cam.current = true
+		mirror.source = cam
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_check(mirror.drawing(), "with the pond on the screen it is drawn")
+		_check(mirror.seen().get_area() < 0.5, "only the part of the screen the pond is in (%s)" % mirror.seen())
+		# A thing above the water is in the picture exactly where the water shows it: its mirror image under the
+		# plane, as the farm's camera sees it, left and right swapped, inside the window.
+		var part: Vector2 = DecorMotion.pond_water().get_shader_parameter("mirror_part")
+		var from: Vector2 = DecorMotion.pond_water().get_shader_parameter("mirror_from")
+		var screen := cam.get_viewport().get_visible_rect().size
+		var picture := Vector2((eye.get_viewport() as SubViewport).size)
+		for thing: Vector3 in [over + Vector3(0, 0.3, 0), over + Vector3(-0.6, 0.9, -0.4), over + Vector3(0.5, 0.1, 0.2)]:
+			var below := Vector3(thing.x, 2.0 * WaterMirror.PLANE - thing.y, thing.z)
+			var shown := cam.unproject_position(below) / screen
+			var want := (Vector2(1.0 - shown.x, shown.y) - from) / part
+			var got := eye.unproject_position(thing) / picture
+			_check(want.distance_to(got) < 0.02, "the picture lines up with the water (%s, wanted %s)" % [got, want])
+		cam.global_position += cam.basis * Vector3(200.0, 0, 0)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_check(not mirror.drawing(), "looking away from it, it is not")
+		cam.global_position -= cam.basis * Vector3(200.0, 0, 0)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_eq(WaterMirror.window_for(Rect2(0.9, 0.4, 0.1, 0.3)), Rect2(0.75, 0.4, 0.25, 0.5),
+			"its window grows in steps and stays on the screen")
 		var lv := Quality.level()
 		Quality.choose("low")
 		await get_tree().process_frame
