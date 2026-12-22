@@ -1,6 +1,6 @@
 extends TestSuite
 ## How the animals sleep (docs/ANIMAL_SLEEP.md; owner, 20 Nov): each family in its own way, from its file's
-## `sleep` move, never with a water bird's head down in the water, and a little "z z z" at each sleeper's nose.
+## `sleep` move, settled straight down and facing the way it stood, and a little "z z z" at each sleeper's nose.
 
 const FAMILIES := ["cow", "ox", "horse", "donkey", "pig", "sheep", "goat", "llama", "alpaca", "chicken", "turkey",
 	"duck", "swan", "goose", "rabbit", "turtle", "calf", "galaxy_cow", "rainbow_duck"]
@@ -58,11 +58,10 @@ func test_611_every_family_has_its_sleeping_pose_and_its_nose() -> void:
 		var nose := a.nose_asleep()
 		_check(nose.is_finite() and nose.y > 0.0 and nose.length() < 2.0, "%s's nose asleep is by it: %s" % [id, nose])
 		a.free()
-	# A water bird's bill is on its back, well clear of the water it floats on.
-	for id: String in ["duck", "swan", "goose"]:
+	# (owner, 22 Dec: heads twisted back read as headless.) Every sleeper faces the way it stood.
+	for id: String in FAMILIES:
 		var at: Array = noses[id]
-		_check(float(at[1]) > 0.18 and float(at[0]) < 0.12,
-			"%s sleeps with its bill tucked back, high and dry: %s" % [id, at])
+		_check(float(at[0]) > 0.0 and absf(float(at[2])) < 0.03, "%s sleeps facing forward: %s" % [id, at])
 	var bee := Animal3D.create(Game.item_data("bee"), AnimalBehaviour.new(AnimalRig.of(Game.item_data("bee")), 7,
 		Vector2(14, 7)), Vector3.ZERO)
 	_check(not bee.sleeps_its_own_way() and not bee.nose_asleep().is_finite(), "a bee has no sleeping pose")
@@ -107,4 +106,47 @@ func test_612_a_sleeper_has_a_small_zzz_at_its_nose() -> void:
 	animals[0].free()
 	animals[2].free()
 	marks.free()
+	AnimalBehaviour.night = was
+
+
+func test_850_a_sleeper_only_breathes_and_a_bird_asleep_on_the_water_stays_up() -> void:
+	# (owner, 22 Dec: "better and lighter and faster"): fast asleep, its bones are left as they lie.
+	var was := AnimalBehaviour.night
+	AnimalBehaviour.night = true
+	var minds: Array[AnimalBehaviour] = []
+	var animals: Array[Animal3D] = []
+	for id: String in ["cow", "duck"]:
+		var mind := AnimalBehaviour.new(AnimalRig.of(Game.item_data(id)), 7, Vector2(14, 7))
+		var a := Animal3D.create(Game.item_data(id), mind, Vector3(animals.size() * 2.0, 0, 0))
+		add_child(a)
+		mind.call("_enter", AnimalBehaviour.State.SLEEP)
+		minds.append(mind)
+		animals.append(a)
+	animals[1].afloat = true
+	var pass_time := func(steps: int) -> void:
+		for step in steps:
+			for k in animals.size():
+				minds[k].pose.time += 0.1
+				minds[k].call("_ease_body", 0.1)
+				minds[k].call("_idle_motions", 0.1)
+				animals[k].update(0.1)
+	pass_time.call(40)
+	var cow := animals[0]
+	_check(cow._settled and animals[1]._settled, "both lie still")
+	cow._file_bones._stale = false
+	var low := INF
+	var high := -INF
+	for step in 60:
+		pass_time.call(1)
+		low = minf(low, cow._body.scale.y)
+		high = maxf(high, cow._body.scale.y)
+	_check(not cow._file_bones._stale, "not a bone of it is asked for")
+	_check(high - low > 0.01, "but it breathes (%.3f)" % (high - low))
+	_check(animals[1]._body.position.y > 0.02, "a duck asleep on the water floats on, not under (%.3f)" %
+		animals[1]._body.position.y)
+	minds[0].call("_enter", AnimalBehaviour.State.IDLE)
+	pass_time.call(10)
+	_check(not cow._settled and cow._body.scale.is_equal_approx(Vector3.ONE), "woken, it is up and itself again")
+	for a in animals:
+		a.free()
 	AnimalBehaviour.night = was

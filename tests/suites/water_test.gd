@@ -99,14 +99,14 @@ func test_418_birds_on_a_pond_swim_low_and_dabble_and_stand_on_its_ice() -> void
 	var sat := 0
 	for k in 40:
 		bird.behaviour._choose_next()
-		sat += 1 if bird.behaviour.state == AnimalBehaviour.State.SLEEP else 0
+		sat += 1 if bird.behaviour.state == AnimalBehaviour.State.REST else 0
 	_check(sat > 10 and bird.behaviour.offset == bird.behaviour.roost_at, "and sits there, not on the ice (%d)" % sat)
 	AnimalBehaviour.frozen = false
 	ShaderGlobals.reset()
 	objects.queue_free()
 
 
-func test_419_animals_with_a_trough_near_go_to_it_and_drink() -> void:
+func test_419_yards_have_a_water_trough_each_its_size() -> void:
 	var spec := BuildingModel.spec("cow_shed", 1)
 	var fp := Game.footprint("cow_shed")
 	_eq(BuildingSpec.troughs(spec, fp).size(), 1, "a Cow Shed's yard has its water trough")
@@ -116,23 +116,6 @@ func test_419_animals_with_a_trough_near_go_to_it_and_drink() -> void:
 	var trough := (spec["features"] as Array).filter(func(f: Dictionary) -> bool: return f["type"] == "water_trough")
 	_check(waterer.size() == 1 and BuildingSpec.trough_size(waterer[0]).x < BuildingSpec.trough_size(trough[0]).x,
 		"a Chicken Coop's is a small waterer")
-	var mind := AnimalBehaviour.new(AnimalRig.of(Game.item_data("cow")), 7, Vector2(14, 7))
-	mind.offset = Vector2.ZERO
-	var drank := false
-	for step in 4000:
-		mind.update(0.1)
-		drank = drank or mind.drinking
-	_check(not drank, "with no water near, a cow never goes to drink")
-	mind.drink_at = Vector2(30, 6)
-	var nearest := INF
-	for step in 4000:
-		mind.update(0.1)
-		if mind.drinking:
-			drank = true
-			nearest = minf(nearest, mind.offset.distance_to(mind.drink_at))
-			_check(mind.state == AnimalBehaviour.State.GRAZE, "while it drinks its head is down")
-			break
-	_check(drank and nearest < 1.0, "with a trough near, it walks to it and drinks (within %.1f px)" % nearest)
 
 
 func test_420_the_weather_shows_on_the_water() -> void:

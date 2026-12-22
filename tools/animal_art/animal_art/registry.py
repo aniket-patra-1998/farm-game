@@ -224,6 +224,15 @@ SLEEP = {"cow": "lie", "ox": "lie", "sheep": "lie", "goat": "lie", "dog": "lie",
          "goose": "tuck", "songbird": "roost", "turtle": "shell"}
 
 
+GAIT = {"cow": "cow", "ox": "cow", "horse": "horse", "donkey": "donkey", "sheep": "sheep", "goat": "goat", "pig": "pig",
+        "camelid": "camelid", "dog": "dog", "chicken": "chicken", "turkey": "turkey"}   # motion.GAITS; the rest walk plainly
+
+
+def gait_of(name):
+    """The walk `name` has of its own (a row of motion.GAITS), or None."""
+    return next((GAIT.get(family) for family, names in GAME.items() if name in names), None)
+
+
 def sleep_of(name, rig):
     """The way `name` sleeps: its family's, or (a parked extra in no family) the way its build sleeps."""
     for family, names in GAME.items():

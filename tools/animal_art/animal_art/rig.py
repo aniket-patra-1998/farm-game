@@ -129,16 +129,32 @@ def _ears(a, rig):
     return out
 
 
+def _set_knees(rig):
+    """Each knee on the side its leg bends to (motion.pose: a foreleg's before it, a hock behind). Measured on a short
+    thick leg it could land on the other side, and the leg was then folded across to its own as the animal merely
+    stood: a rabbit's feet came out as spikes and a pig's legs crooked (owner, 22 Dec: "some animals look a bit bad")."""
+    from .motion import joint
+    for l in rig["legs"]:
+        H, K, F = (np.array(l[q], float) for q in ("hip", "knee", "foot"))
+        way = 1.0 if rig["kind"] == "bird" or not l["fore"] else -1.0
+        j = joint(H[[2, 1]], F[[2, 1]], np.linalg.norm(K - H), np.linalg.norm(F - K), way)
+        l["knee"] = (H[0], j[1], j[0])
+
+
 def rig_of(a, name=""):
     """The whole binding for one animal: joints measured, weights worked out, hard parts stiffened, nose found."""
     rig = measure_joints(a); rig["shell"] = any(s.get("part") == "stub" for s in a["shapes"])
+    _set_knees(rig)
     W = stiffen(weights(a["V"], rig, a), a)
     hd = np.where(W[:, 2] > 0.6)[0]
     if len(hd) > 20:
         z = a["V"][hd, 2]; rig["nose"] = a["V"][hd[z >= np.percentile(z, 99.3)]].mean(0) * np.array([0.0, 1.0, 1.0])
     rig["waddle"] = any(k in name for k in ("duck", "goose", "swan"))
-    from .registry import sleep_of
+    from .registry import gait_of, sleep_of
+    rig["gait"] = gait_of(name)
     rig["sleep"] = sleep_of(name, rig)
+    tail = a["V"][W[:, 3] > 0.9, 1]
+    rig["tail_low"] = float(tail.min()) if len(tail) else None
     rig["ears"] = _ears(a, rig) if rig["sleep"] == "loaf" else []
     rig["hop"] = "rabbit" in name
     if rig["kind"] == "bug":            # a bee: its wings are the hard plates above its back

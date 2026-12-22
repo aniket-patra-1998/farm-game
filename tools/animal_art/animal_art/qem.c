@@ -84,7 +84,9 @@ static int flips(int a, int b, const double *p) {
 }
 
 // V: nv*3, T: nt*3 (changed in place); returns the triangles left. Dead points are marked in vkeep (0/1).
-int simplify(double *V, int nv, int *T, int nt, int target, int *vkeep) {
+// hold (or NULL): for each triangle's three sides (first to second corner and so on), how strongly the line is held
+// where it is (a border between two colours). src: which triangle each one left was.
+int simplify(double *V, int nv, int *T, int nt, int target, int *vkeep, const double *hold, int *src) {
     P = V; F = T; Q = calloc(nv, sizeof(Quad)); vf = calloc(nv, sizeof(List));
     dead_f = calloc(nt, sizeof(int)); dead_v = calloc(nv, sizeof(int)); ver = calloc(nv, sizeof(int)); hn = 0;
     for (int f = 0; f < nt; f++) {
@@ -96,6 +98,15 @@ int simplify(double *V, int nv, int *T, int nt, int target, int *vkeep) {
         double pl[4] = {n[0], n[1], n[2], d}; Quad q; int i = 0;
         for (int r = 0; r < 4; r++) for (int c = r; c < 4; c++) q.q[i++] = pl[r] * pl[c] * area;
         for (int k = 0; k < 3; k++) qadd(&Q[F[3*f+k]], &q);
+        if (hold) for (int k = 0; k < 3; k++) if (hold[3*f+k] > 0) {   // a wall standing on the side, square to the skin
+            const double *a = P + 3*F[3*f+k], *b = P + 3*F[3*f+(k+1)%3]; double e[3] = {b[0]-a[0], b[1]-a[1], b[2]-a[2]}, m[3];
+            m[0] = e[1]*n[2]-e[2]*n[1]; m[1] = e[2]*n[0]-e[0]*n[2]; m[2] = e[0]*n[1]-e[1]*n[0];
+            double ml = sqrt(m[0]*m[0]+m[1]*m[1]+m[2]*m[2]); if (ml < 1e-14) continue;
+            for (int j = 0; j < 3; j++) m[j] /= ml;
+            double w[4] = {m[0], m[1], m[2], -(m[0]*a[0]+m[1]*a[1]+m[2]*a[2])}; Quad h; int c0 = 0;
+            for (int r = 0; r < 4; r++) for (int c = r; c < 4; c++) h.q[c0++] = w[r] * w[c] * ml * ml * hold[3*f+k];
+            qadd(&Q[F[3*f+k]], &h); qadd(&Q[F[3*f+(k+1)%3]], &h);
+        }
     }
     for (int f = 0; f < nt; f++) for (int k = 0; k < 3; k++) { int a = F[3*f+k], b = F[3*f+(k+1)%3]; if (a < b) plan(a, b); }
     int alive = nt;
@@ -113,7 +124,7 @@ int simplify(double *V, int nv, int *T, int nt, int target, int *vkeep) {
             for (int k = 0; k < 3; k++) { int v = F[3*f+k]; if (v != a) plan(a < v ? a : v, a < v ? v : a); } }
     }
     int w = 0;
-    for (int f = 0; f < nt; f++) if (!dead_f[f]) { memmove(T + 3*w, T + 3*f, 12); w++; }
+    for (int f = 0; f < nt; f++) if (!dead_f[f]) { memmove(T + 3*w, T + 3*f, 12); if (src) src[w] = f; w++; }
     for (int v = 0; v < nv; v++) vkeep[v] = !dead_v[v];
     for (int v = 0; v < nv; v++) free(vf[v].f);
     free(vf); free(Q); free(dead_f); free(dead_v); free(ver); free(heap); heap = NULL; hcap = 0;

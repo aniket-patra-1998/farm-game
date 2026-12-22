@@ -98,6 +98,7 @@ static func _posed(kind: String, open: bool) -> Array:
 		arrays[Mesh.ARRAY_VERTEX] = points
 		arrays[Mesh.ARRAY_NORMAL] = normals
 		arrays[Mesh.ARRAY_BONES] = null
+		arrays[Mesh.ARRAY_CUSTOM0] = null   # (nor where its coat lies: AssetRegistry.NAMED)
 		arrays[Mesh.ARRAY_WEIGHTS] = null
 		arrays[Mesh.ARRAY_TANGENT] = null
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)

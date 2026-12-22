@@ -18,8 +18,6 @@ const WAKE_EVERY := 0.35     # seconds between the looks at who leaves a ring on
 const WAKE_TURNS := 6        # ..one swimmer in this many at each look (a ring every two seconds: at one a second
 							# each swimmer sat in a ring that never left)
 const WAKE := Vector3(0.16, 0.5, 2.2)   # a swimmer's ring: tiles across at first and at last, and the seconds it lasts
-const DRINK_NEAR := 0.7      # an animal standing this near a water trough (tiles) goes to it to drink
-const DRINK_SHORT := 0.2     # ..and stops this far short of its middle
 const OFFSCREEN_STRIDE := 6      # a yard out of sight thinks one frame in this many
 const LOD_MID_PPU := 64.0     # screen pixels per world unit below which only half the yard's animals are drawn
 const LOD_FAR_PPU := 40.0     # ...and below which only a few are (a cow is then a speck)
@@ -32,6 +30,7 @@ const MAX_KINDS := 5          # the most different kinds a home shows (FarmVille
 const CROWD_FULL_DETAIL := 6.0   # members in one orchard or garden built at full detail; more share that budget
 const FILE_REACH := 0.3      # an animal made as a file: radius against its whole length (nose to tail)
 const WANDER := 0.1           # tiles a resident strays from its place
+const COAT_FORMAT := Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 const LODGE_INSET := 0.1      # a duck asleep in a lodge sits this far in from its walls, its rows this far apart..
 const LODGE_ROW := 0.1   # (both rows on the duck house's porch, in front of the house)
 const LODGE_RAMP_SLACK := 0.04   # ..and one this far off its ramp's edge is still on it
@@ -299,7 +298,7 @@ static func rarest(inside: Dictionary, n: int) -> Array[String]:
 ## How far an animal of this kind reaches from where it stands, in tiles, at full size, as far as the fence
 ## and walls are concerned.
 static func radius_of(it: Dictionary) -> float:
-	var length := Animal3D.file_length(str(it.get("id", "")))
+	var length := Animal3D.file_ground(str(it.get("id", ""))).x
 	if length > 0.0:
 		return length * FILE_REACH + WANDER
 	var rig := AnimalRig.of(it)
@@ -463,15 +462,10 @@ func _shelter_from(at: Vector2) -> Vector2:
 	return IsoProjection.grid_of(Vector3(way.x, 0, way.y))
 
 
-## Where an animal standing at `at` goes to drink, from there, in the farm grid's px (AnimalBehaviour.drink_at):
-## just short of the nearest water trough of its yard, when one is near; Vector2.INF when none is.
-func _drink_from(at: Vector2) -> Vector2:
-	var best := Vector2.INF
-	for trough: Vector2 in BuildingSpec.troughs(_spec, _fp):
-		var way := trough - at
-		if way.length() <= DRINK_NEAR and (not best.is_finite() or way.length() < best.length()):
-			best = way.limit_length(maxf(way.length() - DRINK_SHORT, 0.0))
-	return IsoProjection.grid_of(Vector3(best.x, 0, best.y)) if best.is_finite() else Vector2.INF
+## How long an animal is on the farm, nose to tail, and how wide, in tiles.
+static func size_of(id: String) -> Vector2:
+	var body := Animal3D.file_ground(id)
+	return body * ScaleGuide.animal_scale(id) if body.x > 0.0 else Vector2(2.0, 1.0) * radius_of(item_of(id))
 
 
 ## Makes the look a model from a file shows now the only one it has: its other looks go, and the one shown is
@@ -508,7 +502,6 @@ func _stand_residents(picks: Array, spots: Array, size: float) -> void:
 		var mind := AnimalBehaviour.new(AnimalRig.of(it), uid * 131 + k * 17,
 			Vector2(WANDER * FarmGrid.TILE_W / 2.0, WANDER * FarmGrid.TILE_H / 2.0))
 		var at := spots[k] as Vector2
-		mind.drink_at = _drink_from(at)
 		mind.shelter_at = _shelter_from(at)
 		# (In a yard an animal is drawn smaller than at large, ScaleGuide.yard_scale: the building is its home.)
 		var a := Animal3D.create(it, mind, Vector3(at.x, 0.0, at.y), size * ScaleGuide.yard_scale(str(picks[k])))
@@ -686,7 +679,8 @@ static func _head_mesh(id: String) -> ArrayMesh:
 			arrays[Mesh.ARRAY_INDEX] = kept
 			arrays[Mesh.ARRAY_BONES] = null     # (a head at a window is still: it follows no bones)
 			arrays[Mesh.ARRAY_WEIGHTS] = null
-			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+			var coat: int = mi.mesh.surface_get_format(k) & COAT_FORMAT   # (its fine coat's places: kept as they are)
+			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, coat)
 			out.surface_set_material(out.get_surface_count() - 1, mi.get_active_material(k))
 		if out.get_surface_count() == 0:
 			out = null

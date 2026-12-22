@@ -15,15 +15,20 @@ extends RefCounted
 
 const DATA := "res://data/assets.json"
 const MASTER := preload("res://shaders/master_solid.gdshader")
+const COAT_GRAIN := preload("res://art/textures/coat_grain.png")   # hair, wool, feathers (tools/make_coat_grain.py)
 const STATE := "when_"
 const LEVEL := "{level}"   # not-ui (in a model path: the level's number goes here, a file for each level)
 const STAGE := "{stage}"   # not-ui (in a site's path: the construction stage's number)
 ## The master's parameters for the materials a builder's file names (ModelKit.FILE_PAINT, FILE_WALL): painted
 ## parts carry their shine in their vertex alpha and are lit as the builders' paint is; patterned surfaces carry
 ## their pattern there.
+## An animal's file names the fine coat it wears (tools/animal_art, weave_of).
 const NAMED := {
 	"paint": {"alpha_holds": 1, "ground_ao": 0.32, "edge": 0.4},
 	"wall": {"alpha_holds": 2},
+	"coat_hair": {"weave": Vector4(1, 0, 0, 1.1), "weave_deep": 0.7, "coat_grain": COAT_GRAIN},
+	"coat_wool": {"weave": Vector4(0, 1, 0, 0.85), "weave_deep": 0.5, "coat_grain": COAT_GRAIN},
+	"coat_feathers": {"weave": Vector4(0, 0, 1, 0.95), "weave_deep": 0.75, "coat_grain": COAT_GRAIN},
 }
 
 ## Whether files load on worker threads (preload_files). Not without a screen (tests, tools): the stand-in renderer

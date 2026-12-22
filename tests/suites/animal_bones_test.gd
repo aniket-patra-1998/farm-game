@@ -120,3 +120,43 @@ func test_644_no_build_carries_art_the_game_never_draws() -> void:
 		for left_out: String in ["art/pilot/*", "art/style/*", "tests/*", "tools/*"]:
 			_check(line.contains(left_out), "build %d leaves out %s" % [builds, left_out])
 	_check(builds >= 3, "every build says what it leaves out (%d)" % builds)
+
+
+func test_856_loose_hair_trails_swings_past_and_settles() -> void:
+	# (owner, 22 Dec: will the fur "sway/bounce with the animal special moments?": a spring, so every moment moves it)
+	var hair := HairSwing.new()
+	var root := PackedVector3Array([Vector3.ZERO])
+	hair.step(root, 0.02)
+	_check(hair.at_rest(), "it hangs still at first")
+	var behind := 0.0
+	var past := 0.0
+	for k in 40:   # (a run of 0.8 tiles a second, then a stop)
+		if k < 20:
+			root[0].x += 0.016
+		var off := hair.step(root, 0.02)[0].x
+		behind = minf(behind, off)
+		past = maxf(past, off if k > 20 else 0.0)
+	_check(behind < -0.01, "it trails behind (%.3f)" % behind)
+	_check(past > 0.002, "it swings past as the animal stops (%.3f)" % past)
+	for k in 150:
+		hair.step(root, 0.02)
+	_check(hair.at_rest(), "and hangs still again, at no cost")
+	root[0].y += 0.5
+	_check(hair.step(root, 0.02)[0].length() <= HairSwing.MOST + 0.001, "never further than its length")
+	root[0].x += 9.0
+	_eq(hair.step(root, 0.02)[0], Vector3.ZERO, "an animal put somewhere else brings its hair")
+
+
+func test_857_every_coat_has_its_hair_bones() -> void:
+	for id: String in ["horse", "sheep", "chicken", "highland_cow", "rabbit"]:
+		var model := AssetRegistry.instance(id)
+		var kind := AnimalBones.moves_of(Animal3D._first_mesh(model))
+		_check(kind.hair.size() >= 2, "%s: its body's hair and more" % id)
+		for k in kind.hair.size():
+			for j in AnimalBones.AXES:
+				_check(kind.rest[kind.hair[k] + j].is_equal_approx(kind.rest[kind.hair_of[k] + j]),
+					"%s: hair %d hangs from its bone" % [id, k])
+		model.free()
+	var bare := AssetRegistry.instance("pig")
+	_check(AnimalBones.moves_of(Animal3D._first_mesh(bare)).hair.is_empty(), "and has none")
+	bare.free()

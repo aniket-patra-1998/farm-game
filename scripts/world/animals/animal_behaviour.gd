@@ -10,7 +10,7 @@ extends RefCounted
 ## walked (so feet stay planted), and each animal has its own random stream, seeded by its uid, so a farm
 ## looks the same every time it loads but no two animals move in step.
 
-enum State { IDLE, WALK, GRAZE, LOOK, FLAP, DISPLAY, FROLIC, SLEEP }
+enum State { IDLE, WALK, GRAZE, LOOK, FLAP, DISPLAY, FROLIC, SLEEP, REST }
 
 const TURN_SPEED := 7.0          # facing changes through 0: the body narrows, then widens the other way
 const STRIDE_EASE := 7.0         # how fast the legs blend between standing and walking
@@ -33,6 +33,7 @@ const AIR_PACE := 1.2            # it covers ground faster in the air than its e
 const LAND_PACE := 0.4           # ..and checks as it lands (its weight comes down before it springs again)
 const TOUR_PECK := 0.6           # a bird leading its young pecks at a stop of its round this share of the time
 const TOUR_WALK_ON := 1.0         # seconds more a walk of its round goes on when its time is up short of the spot
+const TRICK_REST := 0.8           # seconds it stands after its trick
 const SIT_DOWN := 0.4             # seconds it takes to sit down..
 const SIT_UP := 0.3               # ..and to get up
 const BEHIND_SLACK := 0.6         # one in a line sets off again once it is this much of its gap out of place..
@@ -57,18 +58,29 @@ const SLEEP_BREATH := 1.1        # a sleeper's breathing, slower than awake (2.1
 const SLEEP_DOWN := 2.4          # how fast it settles into its sleeping pose (a second: 1 / this)..
 const SLEEP_UP := 3.2            # ..and is up again when it wakes
 const POKE_HOP := 0.45           # how high it starts when tapped (of a frolic's bounce)
-const DRINK_SHARE := 0.2         # of the choices of an animal with water near that are to go and drink
-const DRINK_REACH := 4.0         # how far past its wander range it may go for a drink (times the range)
+const LIE_DOWN := 0.9            # how fast it lies down to rest (a second: 1 / this)..
+const LIE_UP := 1.8              # ..and is on its feet again
+const LYING := 0.25              # this far down it is not on its feet yet: it does not walk
+const BEAT_LIFTS := 0.12         # how far a stroke of its wings lifts it off its feet (of a hop)
+const FLAP_LOOK := 0.55          # how far it lifts its head as it beats them (of a full look)
+const STARTLED := 0.7            # how far a bird throws its wings open as it starts or hops
+const WING_STARTS := 0.72        # where in a beat they are as they open: on the way up
+const RUNS_BEATING := 0.6        # how wide a bird beats them as it dashes about
+const REST_LOOKS := 0.3          # how fast one lying down turns its look about (radians a second)..
+const REST_LOOK := 0.7           # ..and how far (of a full look)
+const TRICK_SHARE := 0.02        # how often what one does next is its trick
+const POSTED_LOOKS := 0.6        # how much of its time one in a doorway looks about
 
 const DURATIONS := {
 	State.IDLE: Vector2(2.5, 6.0),     # (fewer, longer, calmer doings: owner, 17 Dec, "more natural")
 	State.WALK: Vector2(3.0, 7.0),     # the most a walk may take
 	State.GRAZE: Vector2(5.0, 11.0),
 	State.LOOK: Vector2(1.8, 3.5),
-	State.FLAP: Vector2(0.6, 0.9),
+	State.FLAP: Vector2(2.2, 3.1),     # (three or four beats, unfolding and folding away: WingBeat)
 	State.DISPLAY: Vector2(2.5, 4.0),
 	State.FROLIC: Vector2(1.0, 2.2),
 	State.SLEEP: Vector2(9.0, 20.0),   # a doze: then it may stir, look about, and doze again
+	State.REST: Vector2(16.0, 40.0),   # lying down awake
 }
 
 ## Night on the farm (Main sets it from the day's light; never with "always daytime"): the animals sleep.
@@ -90,14 +102,21 @@ var noticed := 0.0               ## seconds left looking at whoever tapped it
 ## Whether its model has a sleeping pose of its own (Animal3D says: a file with the `sleep` move): then it sleeps
 ## as its family does (docs/ANIMAL_SLEEP.md), not with its head hung low.
 var lies := false
-var drink_at := Vector2.INF      ## water near enough to drink from, from its home spot, in px (BuildingFill)
-var drinking := false            ## it has gone to the water and has its head down to it
+var wing_rate := WingBeat.RATE   ## its wing beats a second (its body says, by its size: Animal3D)
+var flying := false               ## it is in the air (RoofPerch): its wings beat till it is down
+var can_rest := false            ## its model can lie down awake, and it is on dry ground (its body says: Animal3D)
+## What its place in its home's yard is for (YardLife: a fixed place each): "rest" (it lies down there), "drink" (it
+## stands at the water trough), "eat" (at the feeder), or "" (it does as it likes). It keeps to it till it is moved.
+var habit := ""
+var face := INF                  ## the heading it stands with there, radians (INF: either way side-on to the view)
+var sip := 1.0                   ## how low its head goes to what it drinks or eats there (1: the ground)
 var shelter_at := Vector2.INF    ## its home's door, from its home spot, in px (BuildingFill): its way in from rain
 ## Where it sleeps at night, from its home spot, in px (BuildingFill: a pond's birds on its bank by their house,
 ## not asleep on the water; owner, 3 Dec).
 var roost_at := Vector2.INF
 var roost_via := Vector2.INF     ## a point it goes by into its roost and out again (a duck lodge's ramp foot)
 var roost_in_rain := false        ## its roost is under a roof (a duck lodge): it goes there in the rain too
+var called_in := false            ## its home has it in for now (YardLife: the time of day)
 var indoors := false             ## it has gone in out of the rain: its body is not shown until it comes out
 var stride_tiles := 0.0          ## the ground one cycle of its legs covers, in tiles (its body says: Animal3D)
 var going := Vector2.ZERO        ## the way it is walking, in px (a direction; zero while it stays where it is)
@@ -118,6 +137,7 @@ var tour_rests: Array[float] = []  ## seconds it stands at each spot of its roun
 var tour_acts: Array[String] = []  ## what it does at each rest of its tour: "graze", "look", "sit" (HomeEvents)
 var keep_facing := false         ## standing, it keeps the way it faces (a staged animal never turns: HomeEvents)
 var pace := 1.0                  ## its walks this many times its usual pace (a staged family, brisk: HomeEvents)
+var posted := false               ## it keeps to a doorway or a stall: it looks about there, no walks or tricks
 var walk_ok: Callable            ## (from, to) in px -> whether a walk of its own may go there (PondPaths)
 var mother_from := Vector2.ZERO  ## her home spot from this one's, in px
 
@@ -126,7 +146,6 @@ var _via_passed := false          # it has come by roost_via on its way in
 var _roosted := false             # it has been at a roost it leaves by roost_via
 var _left := 0.0                 # seconds left in this state
 var _target := Vector2.ZERO
-var _to_drink := false           # the walk it is on ends at the water
 var _to_shelter := false         # the walk it is on ends at its home's door
 var _to_roost := false           # the walk it is on ends where it sleeps the night
 var _look_to := 0.0
@@ -145,6 +164,8 @@ var _show := 0.0                 # seconds left of its showing off
 var _shake := 0.0                # seconds left of its coat's shake
 var _eat_hop := false            # its eating (eat) ends in a little hop
 var _touring := false             # it is walking to a spot of its tour
+var _trick := {}                 # the trick it is doing (AnimalTrick; {}: none)
+var _trick_at := 0.0             # ..and how far through it, 0..1
 var _sitting := false             # sat down at a rest of its tour (tour_acts "sit")
 var _follow_soon := false        # its mother has set off: its next choice is to go after her
 
@@ -173,6 +194,9 @@ func update(delta: float) -> void:
 	delta = minf(delta, 0.1)  # a long frame (a hitch, the app resuming) doesn't fling animals across the farm
 	pose.time += delta
 	_left -= delta
+	if flying:
+		state = State.FLAP
+		_left = 1.0
 	noticed = maxf(noticed - delta, 0.0)
 	_farmer_again = maxf(_farmer_again - delta, 0.0)
 	_shuffle = maxf(_shuffle - delta, 0.0)
@@ -190,6 +214,7 @@ func update(delta: float) -> void:
 		_choose_next()
 	_ease_body(delta)
 	_idle_motions(delta)
+	_play_trick(delta)
 	shown_facing = move_toward(shown_facing, facing, delta * TURN_SPEED)
 
 
@@ -203,7 +228,7 @@ func see_farmer(side: float) -> bool:
 ## already looking turns to it (`side`: 1 screen right, -1 left) for `seconds`, then carries on; not again for
 ## AnimalRig.farmer `again`. Returns whether it did.
 func notice(side: float, seconds: float) -> bool:
-	if _farmer_again > 0.0 or noticed > 0.0 or state in [State.SLEEP, State.WALK, State.FROLIC, State.LOOK]:
+	if _farmer_again > 0.0 or noticed > 0.0 or state in [State.SLEEP, State.WALK, State.FROLIC, State.LOOK, State.REST]:
 		return false
 	_farmer_again = AnimalRig.farmer("again", 9.0)
 	_enter(State.LOOK, seconds)
@@ -222,7 +247,7 @@ func poke() -> void:
 	_target = offset
 	_jump = JUMP_TIME
 	if is_bird():
-		pose.wing = 1.0
+		pose.wing = maxf(pose.wing, STARTLED)
 	if showy:
 		_show = SHOW_TIME
 		_swish_left = SWISH_TIME
@@ -247,7 +272,6 @@ func time_left() -> float:
 
 func _choose_next() -> void:
 	calling = false
-	drinking = false
 	_to_shelter = false
 	_to_roost = false
 	# Rain hard enough to go in from, and a home with a door: it walks to the door and goes in, and waits the rain
@@ -262,11 +286,13 @@ func _choose_next() -> void:
 		else:
 			_enter(State.IDLE)
 		return
-	indoors = false
+	if indoors:   # (out again: from the door to its place)
+		indoors = false
+		tour = [Vector2.ZERO] as Array[Vector2]
 	# At night one with a roost goes there first, and sleeps the night through there (it does not wander back
 	# onto the water to stir). One whose roost is under a roof (a duck lodge) goes there out of the rain too, and
 	# in and out by its way in (the lodge's ramp: owner, 16 Dec).
-	var wet := roost_in_rain and rain >= AnimalRig.weather("shelter_from", 0.5)
+	var wet := roost_in_rain and (called_in or rain >= AnimalRig.weather("shelter_from", 0.5))
 	if (night or wet) and roost_at.is_finite():
 		_via_passed = _via_passed or not roost_via.is_finite() or (roost_via - offset).length() <= ARRIVED
 		if (roost_at - offset).length() > ARRIVED:
@@ -298,7 +324,7 @@ func _choose_next() -> void:
 			_to_roost = true
 			_enter(State.WALK)
 		else:
-			_enter(State.SLEEP if _rng.randf() < FROZEN_SIT_SHARE else State.IDLE)
+			_enter(State.REST if _rng.randf() < FROZEN_SIT_SHARE else State.IDLE)
 		return
 	# At night most of what an animal does is sleep where it stands: head low, eyes shut, breathing slow. Now and
 	# then one stirs (the rest of the time's choices), so a sleeping farm is still alive.
@@ -317,6 +343,9 @@ func _choose_next() -> void:
 			facing = signf(_target.x - offset.x)
 		_enter(State.WALK)
 		return
+	if habit != "":
+		_keep_habit()
+		return
 	# Hungry (its home's trough is empty): it leaves off grazing and playing and looks up and about for its feed.
 	if hungry and _rng.randf() < HUNGRY_SHARE:
 		_look_to = _rng.randf_range(0.2, 1.0)
@@ -334,13 +363,16 @@ func _choose_next() -> void:
 		_follow_soon = false
 		_follow()
 		return
-	# Water near (a trough in its yard): now and then it walks up to it and drinks, its head down to the water.
-	if drink_at.is_finite() and _rng.randf() < DRINK_SHARE:
-		_target = drink_at / maxf(_norm(drink_at) / DRINK_REACH, 1.0)   # (as near as it may stray)
-		if absf(_target.x - offset.x) > 1.0:
-			facing = signf(_target.x - offset.x)
-		_to_drink = true
-		_enter(State.WALK)
+	# Now and then it lies down a while and looks about, more in the heat of the day; not on wet ground.
+	if can_rest and not posted and rain <= 0.0 and _rng.randf() < AnimalRig.rest_at(hour):
+		_enter(State.REST)
+		return
+	if posted:
+		_look_to = _rng.randf_range(-1.0, 1.0)
+		_enter(State.LOOK if _rng.randf() < POSTED_LOOKS else State.IDLE)
+		return
+	# By day and in the dry, now and then, its own trick: the same for one at large and one at home (owner, 22 Dec).
+	if rain <= 0.0 and _rng.randf() < TRICK_SHARE and do_trick():
 		return
 	# Its day: lively in the cool of the morning, resting in the afternoon heat (AnimalRig.busy_at).
 	var weights := rig.behaviour()
@@ -386,12 +418,47 @@ func _enter(s: State, seconds := -1.0) -> void:
 		facing = signf(AnimalRig.weather("away", -1.0))
 
 
+## At its place in the yard it does what the place is for: lies down, or drinks (eats), lifting its head between.
+func _keep_habit() -> void:
+	if offset.length() > ARRIVED:
+		_target = Vector2.ZERO
+		if absf(_target.x - offset.x) > 1.0:
+			facing = signf(_target.x - offset.x)
+		_enter(State.WALK)
+	elif habit == "rest":
+		_look_to = _rng.randf_range(-1.0, 1.0)
+		_enter(State.REST if can_rest and rain <= 0.0 else State.LOOK)
+	elif state == State.GRAZE:
+		_look_to = _rng.randf_range(0.0, 1.0)
+		_enter(State.LOOK)
+	else:
+		_enter(State.GRAZE)
+
+
+## Whether it is at its place in the yard, doing what the place is for.
+func at_its_place() -> bool:
+	return habit != "" and offset.length() <= ARRIVED and going == Vector2.ZERO
+
+
+## Where it is walking to, from its home spot, in px (INF: it stays where it is).
+func goes_to() -> Vector2:
+	return _target if state in [State.WALK, State.FROLIC] else Vector2.INF
+
+
+## It is at its place already, and settled there (a yard just seen).
+func settle() -> void:
+	offset = Vector2.ZERO
+	if habit != "":
+		_keep_habit()
+	pose.lie = 1.0 if state == State.REST else 0.0
+
+
 ## It rains hard enough to go indoors from (AnimalRig.weather `shelter_from`), and it has a door to go in by.
 func _wants_in() -> bool:
 	# (out of the rain; and at night, one with a home's door goes in to sleep (owner, 15 Dec: no animal out at night,
 	# the doors shut); one with a roost of its own, a pond's bird, sleeps there instead)
 	return shelter_at.is_finite() and (rain >= AnimalRig.weather("shelter_from", 0.5)
-		or (night and not roost_at.is_finite()))
+		or called_in or (night and not roost_at.is_finite()))
 
 
 ## It rains hard enough for animals to mind (AnimalRig.weather `turn_from`).
@@ -427,6 +494,9 @@ func _follow() -> void:
 	var reach := AnimalRig.life("follow_reach", 1.5)
 	if _norm(to) > reach:
 		to *= reach / _norm(to)
+	if walk_ok.is_valid() and not walk_ok.call(offset, to):
+		_enter(State.LOOK)
+		return
 	_target = to
 	if absf(_target.x - offset.x) > 1.0:
 		facing = signf(_target.x - offset.x)
@@ -457,6 +527,9 @@ func _rest_on_round() -> void:
 		"sit":
 			_enter(State.IDLE, rest)
 			_sitting = true
+		"trick":
+			_enter(State.IDLE, rest)
+			do_trick()
 		"graze":
 			_enter(State.GRAZE, rest)
 		"look":
@@ -465,11 +538,49 @@ func _rest_on_round() -> void:
 			_enter(State.GRAZE if is_bird() and _rng.randf() < TOUR_PECK else State.LOOK, rest)
 
 
+## Off to the next spot of its tour at once.
+func go_on() -> void:
+	_left = 0.0
+
+
+## Does its family's trick (AnimalTrick) now, where it stands: whether it has one and is free to (awake, standing
+## about, nothing else on its mind).
+func do_trick() -> bool:
+	var trick := AnimalTrick.of(rig.family)
+	if trick.is_empty() or not _trick.is_empty() or noticed > 0.0 or not state in [State.IDLE, State.LOOK, State.GRAZE]:
+		return false
+	_trick = trick
+	_trick_at = 0.0
+	_enter(State.IDLE, float(trick["seconds"]) + TRICK_REST)
+	return true
+
+
+## Whether it only stands or lies about: no walk, no trick, nobody tapping it.
+func at_rest() -> bool:
+	return _trick.is_empty() and noticed <= 0.0 and state in [State.IDLE, State.LOOK, State.GRAZE, State.SLEEP, State.REST]
+
+
+## Whether it is in the middle of its trick.
+func in_trick() -> bool:
+	return not _trick.is_empty()
+
+
+func _play_trick(delta: float) -> void:
+	if _trick.is_empty():
+		return
+	_trick_at += delta / float(_trick["seconds"])
+	if _trick_at >= 1.0 or state != State.IDLE:   # (done; or tapped, or called away, in the middle of it)
+		_trick = {}
+		AnimalTrick.clear(pose)
+		return
+	AnimalTrick.pose_at(_trick, _trick_at, pose)
+
+
 ## A little hop (coming into or leaving a moment: HomeEvents), a bird's wings lifting with it.
 func hop() -> void:
 	_jump = JUMP_TIME
 	if is_bird():
-		pose.wing = 1.0
+		pose.wing = maxf(pose.wing, STARTLED)
 
 
 ## One in a line (HomeEvents): it keeps `gap` behind its leader, on the way the leader goes, walking (or
@@ -501,10 +612,6 @@ func _walk(delta: float) -> void:
 		going = Vector2.ZERO
 		if state == State.FROLIC and _rng.randf() < FROLIC_AGAIN:
 			_start_walk(true)  # and off again
-		elif _to_drink:
-			_to_drink = false
-			drinking = true
-			_enter(State.GRAZE)
 		elif _to_shelter:
 			_to_shelter = false
 			indoors = _wants_in()
@@ -515,7 +622,10 @@ func _walk(delta: float) -> void:
 		elif not tour.is_empty() or not tour_rests.is_empty():
 			_rest_on_round()
 		else:
-			_enter(State.IDLE)
+			_enter(State.IDLE, 0.0 if habit != "" else -1.0)
+		return
+	if pose.lie > LYING:   # (up on its feet first)
+		_left += delta
 		return
 	# It goes at the pace of its legs: one cycle of them carries it one stride over the ground, whichever way
 	# that is on the screen (a pixel up the screen is twice the ground of a pixel across), so its feet grip.
@@ -523,7 +633,7 @@ func _walk(delta: float) -> void:
 	going = to.normalized()
 	var per_px := IsoProjection.ground_of(going).length()
 	var stride := stride_on_ground()
-	var speed := stride * rig.num("speed", 10.0) * rig.scale / maxf(rig.cycle_length(), 0.001)
+	var speed := walk_speed()
 	speed *= (FROLIC_SPEED if state == State.FROLIC else 1.0) * _flight_pace() * pace
 	speed *= 1.0 - smoothstep(TURN_FREE, TURN_HOLD, _off_course)
 	if leader != null:   # (fallen behind in a line: it hurries, as young ones do, up to CATCH_UP times its pace)
@@ -531,6 +641,11 @@ func _walk(delta: float) -> void:
 	var ground := minf(to.length() * per_px, speed * delta * maxf(pose.stride, 0.15))
 	offset += going * ground / per_px
 	pose.gait = fposmod(pose.gait + ground / stride, 1.0)
+
+
+## Tiles a second it covers at an even walk.
+func walk_speed() -> float:
+	return stride_on_ground() * rig.num("speed", 10.0) * rig.scale / maxf(rig.cycle_length(), 0.001)
 
 
 ## A shake of its coat, once started (`shake()`), runs its course (`pose.shake` runs 0..1 through it). Nothing
@@ -594,6 +709,10 @@ func _ease_body(delta: float) -> void:
 				head_to = 1.0 if p > 0.35 else 0.15
 			else:
 				head_to = 1.0
+			if at_its_place():
+				head_to *= sip
+		State.REST:
+			look_to = sin(pose.time * REST_LOOKS * TAU * 0.5 + _phase) * REST_LOOK
 		State.LOOK:
 			look_to = _look_to
 		State.WALK:
@@ -606,6 +725,9 @@ func _ease_body(delta: float) -> void:
 				_left = minf(_left, 0.5)   # (dawn: it wakes)
 	var asleep := state == State.SLEEP and lies
 	pose.sleep = move_toward(pose.sleep, 1.0 if asleep else 0.0, delta * (SLEEP_DOWN if asleep else SLEEP_UP))
+	# (it comes round to stand as it means to lie, and then lies down)
+	var down := state == State.REST and _shuffle <= 0.0
+	pose.lie = move_toward(pose.lie, 1.0 if down else 0.0, delta * (LIE_DOWN if down else LIE_UP))
 	var sat := _sitting and state == State.IDLE
 	pose.sit = move_toward(pose.sit, 1.0 if sat else 0.0, delta / (SIT_DOWN if sat else SIT_UP))
 	var rate := HEAD_DOWN_EASE if head_to > pose.head else HEAD_UP_EASE
@@ -618,10 +740,12 @@ func _ease_body(delta: float) -> void:
 		_show = maxf(_show - delta, 0.0)
 		look_to = sin((1.0 - _show / SHOW_TIME) * TAU) * TOSS
 		look_ease = TOSS_EASE
+	if state == State.FLAP:
+		look_to = FLAP_LOOK
 	pose.look = lerpf(pose.look, look_to, 1.0 - exp(-delta * look_ease))
 	_shake_coat(delta, walking)
 	pose.jaw = sin(pose.time * 11.0) * pose.head if state == State.GRAZE and not is_bird() else 0.0
-	pose.wing = move_toward(pose.wing, 1.0 if state == State.FLAP else 0.0, delta * 9.0)
+	_beat_wings(delta)
 	pose.display = move_toward(pose.display, 1.0 if state == State.DISPLAY else 0.0, delta * 2.5)
 	if _jump > 0.0:
 		_jump = maxf(_jump - delta, 0.0)
@@ -629,8 +753,25 @@ func _ease_body(delta: float) -> void:
 		pose.hop = POKE_HOP * 4.0 * t * (1.0 - t)
 	elif walking and _bounds():
 		pose.hop = bound(pose.gait) * pose.stride
+	elif state == State.FLAP and not flying:
+		pose.hop = maxf(WingBeat.push(pose.beat), 0.0) * pose.wing * BEAT_LIFTS
 	else:
 		pose.hop = move_toward(pose.hop, 0.0, delta * 6.0)
+
+
+## Every winged animal beats its wings one way (WingBeat): drawn up tall it unfolds them, goes round a few slow beats
+## and folds them away again; dashing about it only half opens them; in the air it beats faster.
+func _beat_wings(delta: float) -> void:
+	var open := 1.0 if state == State.FLAP else (RUNS_BEATING if state == State.FROLIC and is_bird() else 0.0)
+	if state == State.FLAP and not flying and _left < WingBeat.SHUTS:
+		open = 0.0   # (the last of its time: folding them)
+	if pose.wing <= 0.0 and open > 0.0:
+		pose.beat = WING_STARTS
+	var over := WingBeat.OPENS if open > pose.wing else WingBeat.SHUTS
+	pose.wing = move_toward(pose.wing, open, delta / over)
+	pose.tall = move_toward(pose.tall, 1.0 if state == State.FLAP and open > 0.0 else 0.0, delta / over * 0.8)
+	if pose.wing > 0.0:
+		pose.beat = fposmod(pose.beat + delta * wing_rate * (WingBeat.FLIGHT if flying else 1.0), 1.0)
 
 
 func _idle_motions(delta: float) -> void:
