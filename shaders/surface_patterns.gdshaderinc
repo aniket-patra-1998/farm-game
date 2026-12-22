@@ -31,14 +31,15 @@ vec3 surface_pattern(vec3 col, int style_in, vec3 at, vec3 facing, float size_in
 		col *= 0.62 + 0.38 * sin(log_y * 3.14159);
 		col *= 0.92 + 0.14 * hash(vec2(floor(y * 6.0), 1.0));
 	} else if (style_k == 2) {
-		// Fieldstone: big rounded stones of their own tones (some warmer, some cooler) in dark mortar.
+		// Fieldstone: big rounded stones of their own tones (some warmer, some cooler) in soft warm mortar (owner,
+		// 22 Dec: dark joints made a footing or a plinth read as black).
 		vec2 cell = vec2(along * 4.2 / size + floor(y * 5.5) * 0.5, y * 5.5);
 		vec2 f = fract(cell);
 		vec2 q = abs(f - 0.5) * 2.0;
 		float stone = 1.0 - smoothstep(0.62, 0.95, max(q.x, q.y) * 0.75 + length(q) * 0.3);
 		float tone = hash(floor(cell));
 		vec3 own = col * (0.82 + 0.34 * tone) * mix(vec3(1.06, 1.0, 0.92), vec3(0.94, 0.99, 1.07), hash(floor(cell) + 7.0));
-		col = mix(col * 0.52, own * (0.9 + 0.14 * (1.0 - length(q))), stone);
+		col = mix(col * vec3(0.80, 0.77, 0.72), own * (1.06 + 0.14 * (1.0 - length(q))), stone);
 	} else if (style_k == 3) {
 		// Plaster: soft blotches, a little grime gathering low on the wall.
 		col *= 0.94 + 0.08 * hash(floor(at.xz * 9.0) + floor(y * 9.0));
