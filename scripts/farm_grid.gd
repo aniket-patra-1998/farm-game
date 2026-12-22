@@ -1122,10 +1122,13 @@ func _on_action_done_timed(job: Dictionary, result: Dictionary) -> void:
 			float_words(center_of(i), "-%d" % Balance.i("economy.plow_cost"), "cost")
 			_sweep_end("plow", i)
 		"plant":
-			Feedback.moment("plant", _run("plant", i))
+			# (A replant is part of its harvest's streak, not one of its own: PlayerSystem._replant.)
+			var again := bool(job.get("replant", false))
+			Feedback.moment("plant", 0 if again else _run("plant", i))
 			world_fx.burst("dirt", center_of(i) + Vector2(0, -SLAB))
 			float_words(center_of(i), "-%d" % int(Game.crops[job["crop"]]["seed_cost"]), "cost")
-			_sweep_end("plant", i)
+			if not again:
+				_sweep_end("plant", i)
 		"fertilize":
 			Feedback.moment("fertilize", _run("fertilize", i))
 			float_words(center_of(i), "-%d" % Balance.i("economy.fertilizer_cost"), "cost")
@@ -1469,10 +1472,12 @@ func tray_end(plot: int) -> void:
 
 ## The job the tool in hand would give the farmer on open plot `i`, or {} for none: the one table of what each
 ## tool does to each kind of plot, which a tap (`_act`) and a swipe (`would_act`) both follow. A ripe crop is
-## harvested by any tool (tapping ripe crops should always just work).
+## harvested by any tool (tapping ripe crops should always just work); with a seed in hand it is planted again too.
 func job_for(i: int) -> Dictionary:
 	var ph := Game.field.phase(i)
 	if ph == GameState.Phase.RIPE:
+		if tool == "plant" and selected_crop != "" and Game.can_plant(selected_crop):
+			return {"kind": "harvest", "plot": i, "then": selected_crop}   # (and planted again in the same visit)
 		return {"kind": "harvest", "plot": i}
 	match tool:
 		"plow":

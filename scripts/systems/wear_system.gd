@@ -288,11 +288,82 @@ func _repair_left(key: String) -> int:
 
 
 ## Starts `key`'s repair at `cost` (coins paid by the caller): it comes out like new when the time is up.
-func _start_repair(key: String, cost: Dictionary, name: String) -> void:
+func _start_repair(key: String, cost: Dictionary) -> void:
 	_bank(key)
 	worn[key]["fix"] = game.now() + int(cost["seconds"])
 	worn[key]["span"] = int(cost["seconds"])
-	game.message.emit(tr("WEAR_REPAIR_STARTED") % name)
+
+
+# ---------------------------------------------------------------- everything at once
+
+
+## Everything a repair could start on now (not in for one, not a vehicle at work), the most worn first and the
+## cheaper first of those worn alike: keys as in `worn`.
+func to_repair() -> Array[String]:
+	var out: Array[String] = []
+	if not is_on():
+		return out
+	var coins := {}
+	for key: String in worn:
+		if key.begins_with(VEHICLE):
+			var id := key.trim_prefix(VEHICLE)
+			if not vehicle_needs_repair(id) or game.vehicles.is_running(id):
+				continue
+		elif not needs_repair(game.object_by_uid(int(key))):
+			continue
+		out.append(key)
+		coins[key] = int(_cost_of(key).get("coins", 0))
+	out.sort_custom(func(a: String, b: String) -> bool:
+		var la := _level(a)
+		var lb := _level(b)
+		return la > lb or (la == lb and (coins[a] < coins[b] or (coins[a] == coins[b] and a < b))))
+	return out
+
+
+func _cost_of(key: String) -> Dictionary:
+	return vehicle_repair_cost(key.trim_prefix(VEHICLE)) if key.begins_with(VEHICLE) else repair_cost(int(key))
+
+
+## Repairing everything (owner's pick B, 22 Dec: one button and its price card): {"keys": what is worn (`to_repair`),
+## "coins", "materials", "seconds" (the longest; they are done side by side), "can": those the farm can pay for,
+## taken in that order}.
+func repair_plan() -> Dictionary:
+	var keys := to_repair()
+	var out := {"keys": keys, "coins": 0, "materials": {}, "seconds": 0, "can": [] as Array[String]}
+	var coins := game.coins
+	var parts := game.parts.duplicate()
+	for key in keys:
+		var cost := _cost_of(key)
+		var needs: Dictionary = cost["materials"]
+		out["coins"] = int(out["coins"]) + int(cost["coins"])
+		out["seconds"] = maxi(int(out["seconds"]), int(cost["seconds"]))
+		var enough := coins >= int(cost["coins"])
+		for part: String in needs:
+			out["materials"][part] = int(out["materials"].get(part, 0)) + int(needs[part])
+			enough = enough and int(parts.get(part, 0)) >= int(needs[part])
+		if enough:
+			coins -= int(cost["coins"])
+			for part: String in needs:
+				parts[part] = int(parts[part]) - int(needs[part])
+			(out["can"] as Array[String]).append(key)
+	return out
+
+
+## Starts every repair the farm can pay for (`repair_plan`), and says how many, and how many are left. Returns how
+## many started.
+func repair_all() -> int:
+	var plan := repair_plan()
+	var n := 0
+	game.hold_updates()
+	for key: String in plan["can"]:
+		n += int(_mend_vehicle(key.trim_prefix(VEHICLE)) if key.begins_with(VEHICLE) else _mend(int(key)))
+	game.release_updates()
+	if n == 0:
+		return 0
+	var left: int = (plan["keys"] as Array).size() - n
+	game.message.emit(tr("REPAIRS_STARTED") % n if left == 0 else tr("REPAIRS_LEFT") % [n, left])
+	game.inventory_changed.emit()
+	return n
 
 
 ## Repairs that have finished since they were last looked at are closed (the thing is like new, and wears on from
@@ -469,6 +540,14 @@ func can_repair(uid: int) -> bool:
 ## Starts the repair: coins and materials are paid now; it comes out like new when the time is up (until then
 ## it works as worn as it is).
 func repair(uid: int) -> bool:
+	if not _mend(uid):
+		return false
+	game.message.emit(tr("WEAR_REPAIR_STARTED") % game.name_of(str(game.object_by_uid(uid)["id"])))
+	game.inventory_changed.emit()
+	return true
+
+
+func _mend(uid: int) -> bool:
 	if not can_repair(uid):
 		return false
 	var cost := repair_cost(uid)
@@ -477,9 +556,8 @@ func repair(uid: int) -> bool:
 	for part: String in cost["materials"]:
 		game.parts[part] = int(game.parts[part]) - int(cost["materials"][part])
 	var id := str(game.object_by_uid(uid)["id"])
-	_start_repair(str(uid), cost, game.name_of(id))
+	_start_repair(str(uid), cost)
 	game.record("repair", id)
-	game.inventory_changed.emit()
 	game.objects_updated(uid)
 	game.queue_save()
 	return true
@@ -589,12 +667,19 @@ func can_repair_vehicle(id: String) -> bool:
 
 ## Starts a vehicle's repair: the coins are paid now, and it is out of use until it is done.
 func repair_vehicle(id: String) -> bool:
+	if not _mend_vehicle(id):
+		return false
+	game.message.emit(tr("WEAR_REPAIR_STARTED") % game.name_of(id))
+	return true
+
+
+func _mend_vehicle(id: String) -> bool:
 	if not can_repair_vehicle(id):
 		return false
 	var cost := vehicle_repair_cost(id)
 	if not game.spend(int(cost["coins"])):
 		return false
-	_start_repair(VEHICLE + id, cost, game.name_of(id))
+	_start_repair(VEHICLE + id, cost)
 	game.record("repair", id)
 	game.objects_updated()
 	game.queue_save()

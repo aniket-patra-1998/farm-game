@@ -271,3 +271,31 @@ func test_770_orders_earn_pass_points_three_daily_jobs_one_bonus_line() -> void:
 		"a home's bonus is one line (%s)" % line)
 	hud.queue_free()
 	_done(g)
+
+
+## Owner's pick A, 22 Dec: one button for the board. Send all sends every full crate, each paid as alone; Start all
+## starts the rest and leaves a started one alone.
+func test_856_the_whole_board_is_started_and_sent_at_once() -> void:
+	var g := _board(20)
+	g.orders.slots.clear()
+	for k in 3:
+		var kept := g.orders.slots.duplicate()
+		g.orders.slots.clear()
+		_order(g, "common", {"wheat": 2 + k})
+		g.orders.slots = kept + g.orders.slots
+	_eq(g.orders.to_start(), [0, 1, 2] as Array[int], "three to start")
+	g.orders.start(1)
+	_eq(g.orders.to_start(), [0, 2] as Array[int], "one started: two left")
+	_eq(g.orders.start_all(), 2, "started together")
+	_check(g.orders.slots.all(func(o: Dictionary) -> bool: return bool(o["on"])), "all of them on")
+	_eq(g.orders.send_all(), 0, "nothing full: nothing sent")
+	var due := 0
+	for k: int in [0, 2]:
+		g.orders.slots[k]["crate"] = (g.orders.slots[k]["goods"] as Dictionary).duplicate()
+		due += int(g.orders.slots[k]["pay"].get("coins", 0))
+	var before := g.coins
+	_eq(g.orders.send_all(), 2, "both full ones sent")
+	_eq(g.coins - before, due, "each paid as if sent alone")
+	_check(g.orders.slots[0].has(OrderSystem.NEXT) and g.orders.slots[2].has(OrderSystem.NEXT), "their slots wait")
+	_check(not g.orders.slots[1].has(OrderSystem.NEXT), "the unfinished one stays")
+	_done(g)

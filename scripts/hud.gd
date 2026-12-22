@@ -46,6 +46,7 @@ const LEVEL_SCRIPT := "res://scripts/level_up_popup.gd"   # the level-up celebra
 var top: HudTop
 var goals: HudGoals   # the goal faces under the coin meter and the goal sheet
 var doors: HudDoors   # the player's card and the feature doors at the left (owner's pick A, 2 Dec)
+var repairs: HudRepairs   # Repair all's price card (made when first opened, then kept)
 var quests: HudQuests   # the compact quests pop-up beside the doors
 var hub: HudHub   # the farm hub the player's card opens
 var tips: HudTips   # one short tip the first time a feature is met
@@ -403,6 +404,7 @@ func choose_seed(crop_id: String) -> void:
 		return
 	tool_selected.emit("plant", crop_id)
 	tools.show_tool("plant")
+	tools.show_does_both()
 	var at := _plant_at
 	_plant_at = -1
 	if at >= 0 and grid != null:
@@ -771,6 +773,14 @@ func _light_in_sheet(id: String) -> void:
 		Spotlight.show(sheet, id)
 
 
+## The price card of repairing everything worn (the Repair all button).
+func show_repairs() -> void:
+	if repairs == null:
+		repairs = HudRepairs.new(self)
+		quests.get_parent().add_child(repairs)
+	repairs.open()
+
+
 ## The quests' door: the goal sheet on the tab with something to collect, else today's.
 func show_quests(key := "") -> void:
 	if key == "":
@@ -870,6 +880,9 @@ func go_back() -> bool:
 	if quests.is_open():
 		quests.close()
 		return true
+	if repairs != null and repairs.is_open():
+		repairs.close()
+		return true
 	if _stall != null and _stall.back():
 		return true
 	if book.is_open():
@@ -889,6 +902,8 @@ func go_back() -> bool:
 
 
 func close_panels() -> void:
+	if repairs != null and repairs.visible:
+		repairs.close()
 	if quests != null and quests.visible:
 		quests.close()
 	if hub != null and hub.visible:

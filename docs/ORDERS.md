@@ -23,7 +23,9 @@ rank; the crate from level 6. The design and its research: the project doc `clau
   order pays XP and delivery points (1, 2, 4, 8). Gifts pass RewardRules (source `orders`).
 - **Rank**: points to 20 ranks; slots 2 to 5 (ranks 1, 3, 6, 10); a Love Potion every fifth rank. A sent order's
   slot waits (5 to 20 minutes by level), a thrown one longer (6 to 30); an ad brings the next now (3 a day).
-- **Interface** (`HudOrders`, the Orders button on the side menu with its count of full crates): the rank, then a
+- **Interface** (`HudOrders`, the Orders button on the side menu with its count of full crates): the rank,
+  with one button for the whole board beside it (owner's pick A, 22 Dec: "Send all" when two or more crates are full,
+  else "Start all" when two or more wait; `send_all`, `start_all`), then a
   card a slot: the crate and its bar, who asks with the rarity's pill and edge, each good have/need, what it pays,
   Start / Filling (tap to stop) and Fill for gems / Send, Throw away; a waiting slot's time and Now (ad).
 

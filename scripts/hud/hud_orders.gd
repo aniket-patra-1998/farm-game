@@ -16,6 +16,7 @@ const COLUMNS := 3        # the board's tiles: at most this many to a row
 const THROW := 0.7        # the throw-away x, of the panel's close button
 const WAIT_FACE := 0.35     # a waiting slot's face: the track's quiet beige, this much toward the paper
 const CLOCK := 0.55         # its clock, of a count tile
+const ALL_FROM := 2           # the whole board's one button (Send all, Start all) is for this many or more
 const EDGE_DARKER := 0.25   # a card's edge and its rarity pill's rim: this much darker than the rarity's colour
 
 var hud: FarmHud
@@ -52,7 +53,34 @@ func _rank() -> Control:
 		col.add_child(UiKit.thin_bar(float(p[0]), float(p[1])))
 		col.add_child(BookPanel.text(tr("ORDERS_POINTS") % [int(p[0]), int(p[1])], UiTheme.CAPTION))
 	row.add_child(col)
+	var all := _all_button()
+	if all != null:
+		row.add_child(all)
 	return row
+
+
+## The one button for the whole board, beside the rank (owner's pick A, 22 Dec): "Send all" while crates are full, else
+## "Start all" while orders wait to be started. For ALL_FROM or more only: a single one has its own button (null).
+func _all_button() -> Button:
+	var full := Game.orders.ready_count()
+	var waiting := Game.orders.to_start().size()
+	var b: Button
+	if full >= ALL_FROM:
+		b = hud.panel_button(tr("ORDERS_SEND_ALL") % full)
+		b.pressed.connect(func() -> void:
+			if Game.orders.send_all() > 0:
+				Feedback.moment("order_sent")
+			hud.refresh_panels())
+	elif waiting >= ALL_FROM:
+		b = hud.panel_button(tr("ORDERS_START_ALL") % waiting)
+		b.pressed.connect(func() -> void:
+			Game.orders.start_all()
+			hud.refresh_panels())
+	else:
+		return null
+	b.name = "All"   # not-ui (a node's name)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return UiKit.primary(b)
 
 
 ## One order's tile: who asks (its edge in the order's rarity colour), the goods with their counts, what it pays,

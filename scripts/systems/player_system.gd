@@ -20,6 +20,7 @@ enum Refused { NONE, FULL, QUEUED, NOTHING_TO_DO, COINS, SUPPLY }
 
 const WALK_SPEED := 4.5          # tiles a second
 const ACTION_SECONDS := 0.75     # the farmer works this long at each job
+const REPLANT_SECONDS := 0.25    # and this long to put the next seed in a plot they have just harvested (job `then`)
 const STAND_OFF := 0.45          # how far short of a plot's centre the farmer stops (they work at its edge)
 ## Every kind of job. data/actions.json says, for each, who else can do it (a test keeps the two in step).
 const JOB_KINDS := ["plow", "plant", "harvest", "fertilize", "collect", "nurture", "vehicle", "feed"]
@@ -145,7 +146,7 @@ func _take_up() -> void:
 		for key: String in ["plot", "uid", "row", "col"]:   # (a save keeps every number as a decimal)
 			if saved.has(key):
 				job[key] = int(saved[key])
-		for key: String in ["crop", "item", "feed"]:
+		for key: String in ["crop", "item", "feed", "then"]:
 			if saved.has(key):
 				job[key] = str(saved[key])
 		if saved.has("rich"):
@@ -162,6 +163,7 @@ func _take_up() -> void:
 
 
 ## Queues a job: {"kind": "plow"|"plant"|"harvest"|"fertilize", "plot": index, ("crop": id)},
+## a harvest with {"then": crop} (the seed in hand: planted there in the same visit, `_replant`),
 ## {"kind": "collect"|"nurture", "uid": uid} or {"kind": "vehicle", "item", "row", "col", "crop"}.
 ## Returns why not, or Refused.NONE.
 func enqueue(job: Dictionary) -> Refused:
@@ -299,7 +301,25 @@ func advance(delta: float) -> void:
 		# What it had to do may have gone while it waited (the crop withered, the animal was sold).
 		var result := _perform(job) if can_do(job) else {}
 		action_done.emit(job, result)
+		if not result.is_empty() and job.has("then"):
+			_replant(job)
 		queue_changed.emit()
+
+
+## The seed in hand goes into the plot just harvested, before the farmer moves on (owner's pick A, 22 Dec: harvest and
+## replant in one swipe). The coins the rest of the queue needs are not spent on it: short of them the plot is left
+## plowed, and that is said.
+func _replant(harvested: Dictionary) -> void:
+	var job := {"kind": "plant", "plot": int(harvested["plot"]), "crop": str(harvested["then"]), "replant": true}
+	if not can_do(job) or not game.can_plant(str(job["crop"])):
+		return
+	if game.coins < committed() + cost(job):
+		game.message.emit(tr("NOT_ENOUGH_COINS_FOR_SEEDS") % game.crops[str(job["crop"])]["name"])
+		return
+	queue.push_front(job)
+	_path.clear()
+	_planned = true   # (they stand there already)
+	progress = ACTION_SECONDS - REPLANT_SECONDS
 
 
 # ---------------------------------------------------------------- doing a job

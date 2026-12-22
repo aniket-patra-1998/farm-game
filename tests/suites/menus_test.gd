@@ -617,3 +617,74 @@ func test_841_a_buildings_next_size_shows_only_while_its_upgrade_is_open() -> vo
 	_check(not plan.call(home), "the sheet closed, it is gone again")
 	states.free()
 	main.queue_free()
+
+
+## The three time-savers on screen (owner's picks A, A, B of 22 Dec): the seed's tag only while something is ripe and
+## clear of the buttons; the board's one button for two or more; the repair button only while something is worn, its
+## card on the screen over it, closed by Back.
+func test_858_the_time_savers_show_only_when_there_is_something_to_do() -> void:
+	Game.saving_enabled = false
+	Game.reset_game()
+	Game.coins = 1000000
+	var main := MAIN_SCENE.instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var hud: FarmHud = main.get("hud")
+	for i in Game.plots.size():   # (a new farm starts with a ripe row)
+		if Game.field.phase(i) == GameState.Phase.RIPE:
+			Game.plots[i] = {"state": "plowed"}
+	hud.choose_seed("strawberries")
+	_check(hud.find_child("DoesBoth", true, false) == null, "nothing ripe: no tag")
+	var ripe := range(Game.plots.size()).filter(func(i: int) -> bool:
+		return Game.on_farm(i) and not Game.is_occupied(i))[0] as int
+	Game.plots[ripe] = {"state": "planted", "crop": "wheat",
+		"planted_at": Game.now() - int(Game.crops["wheat"]["grow_seconds"])}
+	Game.plot_updated(ripe)
+	hud.choose_seed("strawberries")
+	await get_tree().process_frame
+	var tag := hud.tools.get("_both") as Control
+	_check(tag != null, "something ripe: the seed says it does both")
+	if tag != null:
+		_check(hud.get_viewport().get_visible_rect().encloses(tag.get_global_rect()), "on the screen")
+		for b: Control in [hud.tools.panel, hud.side.zoom]:
+			_check(not tag.get_global_rect().intersects(b.get_global_rect()), "clear of %s" % b.name)
+	Game.wear.worn.clear()
+	hud.side.show_repair_count()
+	_check(not hud.side.repair.visible, "nothing worn: no repair button")
+	Game.open_showcase()
+	await get_tree().process_frame
+	hud.side.show_repair_count()
+	var n := Game.wear.to_repair().size()
+	_check(n > 0 and hud.side.repair.visible, "the showcase has worn things (%d)" % n)
+	hud.show_repairs()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var box: Control = hud.repairs.get("_box")
+	_check(hud.repairs.is_open(), "its card opens")
+	var view := hud.get_viewport().get_visible_rect()
+	_check(view.encloses(box.get_global_rect()), "on the screen (%s)" % box.get_global_rect())
+	_check(not box.get_global_rect().intersects(hud.side.zoom.get_global_rect()), "over its button, not on it")
+	Game.daily.gift_waiting = false   # (today's gift would be claimed first, which takes its own time)
+	for k in 300:   # (the showcase's own cards may stand over it: Back takes those first, one after another)
+		if not hud.repairs.is_open():
+			break
+		hud.go_back()
+		await get_tree().process_frame
+	_check(not hud.repairs.is_open(), "Back closes it")
+	hud.show_repairs()
+	(hud.repairs.find_child("Go", true, false) as Button).pressed.emit()
+	_check(Game.wear.to_repair().size() < n, "its button starts them")
+	_check(not hud.repairs.is_open(), "and it closes")
+	for k in Game.orders.slots.size():
+		if not Game.orders.slots[k].has(OrderSystem.NEXT):
+			Game.orders.slots[k]["on"] = false
+			Game.orders.slots[k]["crate"] = {}
+	hud.show_orders()
+	await get_tree().process_frame
+	var all := hud.book.find_child("All", true, false) as Button
+	var waiting := Game.orders.to_start().size()
+	_check(waiting < HudOrders.ALL_FROM or (all != null and all.text == tr("ORDERS_START_ALL") % waiting), "Start all")
+	main.queue_free()
+	await get_tree().process_frame
+	Game.reset_game()
