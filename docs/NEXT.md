@@ -5,6 +5,10 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Lively animals 3 of 3: the new Chicken Coop, 23 Dec (branch new-coop)
+- Owner's pick A of four: one building on the ground with a wide door, a second storey at level 3, a third from 4, cream
+  with red trim, in place of the raised hut. Its parts: `CoopDress` (straw nests, the loft's front, a gable window).
+
 ## Lively animals 2 of 3: homes full of life, 23 Dec (branch lively-homes)
 - `YardLife`: who stands where, in the doorway, at the stalls (only those tall enough, head and neck out), who strolls,
   the pig's bath. How many are out goes by the hour, one rule for all (`rhythm.out`), at most 10 (`yard_most` in

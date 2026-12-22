@@ -140,6 +140,9 @@ static func shade_pool(parent: Node3D, at: Vector3, size: Vector2) -> MeshInstan
 
 ## Builds feature `f` if it is one of the dressing's own, and says whether it was.
 static func feature(ctx: Dictionary, f: Dictionary) -> bool:
+	if CoopDress.PARTS.has(f.get("type")):
+		CoopDress.feature(ctx, f)
+		return true
 	var root: Node3D = ctx["root"]
 	var fw: float = ctx["fw"]
 	var fd: float = ctx["fd"]

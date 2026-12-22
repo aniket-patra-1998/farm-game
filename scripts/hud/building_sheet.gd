@@ -54,9 +54,10 @@ const SPECIAL_TABS := {                # a building's own extras (catalog `speci
 	"garage": "SHEET_TAB_VEHICLES", "garden_shed": "SHEET_TAB_BLOOMS", "saplings": "SHEET_TAB_SAPLINGS",
 	"finds_home": "SHEET_TAB_FINDS",
 }
-const ADDS := [["gold_vane", "ADDS_VANE"], ["crown_tower", "ADDS_VANE"], ["upper", "ADDS_FLOOR"], ["hut", "ADDS_HUT"],
+const ADDS := [["gold_vane", "ADDS_VANE"], ["crown_tower", "ADDS_VANE"], ["third", "ADDS_THIRD"],
+	["upper", "ADDS_FLOOR"], ["hut", "ADDS_HUT"],
 	["skep", "ADDS_HIVES"], ["silo", "ADDS_SILO"], ["egg_chutes", "ADDS_CHUTE"], ["stall_doors", "ADDS_STALL"],
-	["duck_house", "ADDS_DUCK_HOUSE"], ["wing", "ADDS_WING"], ["nest_boxes", "ADDS_NESTS"], ["lean_to", "ADDS_LEAN_TO"],
+	["duck_house", "ADDS_DUCK_HOUSE"], ["wing", "ADDS_WING"], ["nests", "ADDS_NESTS"], ["lean_to", "ADDS_LEAN_TO"],
 	["cupola", "ADDS_CUPOLA"]]   # what a next size adds, most telling first
 
 var hud: FarmHud
@@ -743,10 +744,12 @@ func _next_size(o: Dictionary, cap: int) -> String:
 	return line
 
 
-## How many of `what` a building's numbers hold: a second floor, or a feature (its `count`, else one each).
+## How many of `what` a building's numbers hold: a second floor, a third, or a feature (its `count`, else one each).
 static func _count(spec: Dictionary, what: String) -> int:
 	if what == "upper":
 		return 0 if (spec.get("upper", {}) as Dictionary).is_empty() else 1
+	if what == "third":
+		return int((spec.get("upper", {}) as Dictionary).has("upper"))
 	var n := 0
 	for f: Dictionary in spec.get("features", []):
 		if f.get("type") == what:
