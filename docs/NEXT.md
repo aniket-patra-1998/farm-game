@@ -5,6 +5,17 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## The pond's reflection is a kept picture, 22 Dec (branch pond-picture)
+- Owner: "optimize the pond so that it looks even better but also is way cheaper"; before/after shown, "yes raise pr".
+- WaterMirror drew the whole farm a second time every frame, water in view or not. The camera never turns, so it now
+  keeps one picture framed on the waters in view (`Objects3D.still_waters`), drawn again only when something changed
+  or every 4 s; the shader finds its place by the world, not the screen. Duck Pond close up, mid: 897 draws to 464
+  (581 in a frame that draws the picture); the farm's buildings view 2,255 to about 1,015 (showcase, desktop).
+- Only what stands still is mirrored (WaterMirror.LAYER, `show_still`): signs and animals no longer show in it.
+- Fix: a dabbling bird's ground shade tipped up with it, a dark streak over the pond (Animal3D._push_shade).
+- Tests 844, 849, 418. Not done: a phone (the nightly benchmark's flagship will tell); puddles; swimmers have no
+  reflection.
+
 ## A Market card says why it can't be bought, 22 Dec (branch market-why)
 - A tester: "after buying one thing from the Market, why can't I buy anything else?" While one building was being
   built (one build at a time, owner 4 Dec) every other card read "Not enough to buy" with a red price.

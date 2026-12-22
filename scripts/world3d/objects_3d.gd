@@ -1752,6 +1752,41 @@ func splash(uid: int, at: Vector3) -> void:
 	_rings.splash(node.to_global(where) + Vector3(0, 0.004, 0), clampf(minf(reach.x, reach.y) / 0.6, 0.3, 1.0))
 
 
+## Every still water at the ground's level (a pond, a moat; not a basin, which stands above it), as the ground it
+## lies in on the farm (x, z): what WaterMirror frames its picture on. A water in several sheets (a moat's four
+## sides) counts as all the ground its thing stands on.
+func still_waters() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for uid: int in _views:
+		var v: Dictionary = _views[uid]
+		var water: Dictionary = v.get("water", {})
+		if water.is_empty():
+			continue
+		var node: Node3D = v["node"]
+		var at := node.transform * (water["at"] as Vector3)
+		if at.y > WaterMirror.LEVEL_MOST:
+			continue
+		var reach: Vector2 = water["reach"]
+		var sheet := node.transform * AABB((water["at"] as Vector3) - Vector3(reach.x, 0.0, reach.y),
+			Vector3(reach.x * 2.0, 0.0, reach.y * 2.0))
+		var lies := Rect2(sheet.position.x, sheet.position.z, sheet.size.x, sheet.size.z)
+		out.append(lies if water["pond"] else lies.merge(Rect2(v.get("rect", Rect2i()))))
+	return out
+
+
+## The things standing in `room` (on the ground: x, z), and the layers that draw many at once: what a water there
+## may mirror (WaterMirror).
+func near(room: Rect2) -> Array[Node3D]:
+	var out: Array[Node3D] = [_scenery, _links, decor]
+	for uid: int in _views:
+		var v: Dictionary = _views[uid]
+		if v["node"] is Animal3D or v.get("kind", "") == "vehicle" or not v.has("rect"):
+			continue
+		if room.intersects(Rect2(v["rect"] as Rect2i)):
+			out.append(v["node"])
+	return out
+
+
 ## The rings on water (for tests and tools).
 func rings_node() -> WaterRings:
 	return _rings

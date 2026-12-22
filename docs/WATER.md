@@ -37,9 +37,13 @@ Every water is one material (shaders/water3d.gdshader; DecorMotion.water, pond_w
 fountain, the birdbath, troughs and wells. It is painted, not real: a clear sky-blue by day, a moonlit blue at
 night, the farm above mirrored softly in a few painted tones, slow drifting shine lines, a warm streak and a small
 pool of light from each lamp near it at night, and the ground's own rain rings (rain_rings.gdshaderinc) with
-ripples that bend the mirror. The mirror (WaterMirror, on Farm3D) is the farm's camera mirrored in the water's
-plane (PondModel.WATER_LEVEL), drawing a small picture (a third of the screen) that every water reads by its
-place on the screen. The flat ground is on ModelKit.GROUND_LAYER, which the mirror leaves out; a yard under the
-water's plane hides itself from an eye below the ground (yard3d). Raised water (a birdbath, a trough, a well)
-shows the painted sky, not the mirror, which holds only at the ground's level. Quality `water_mirror`: off on
-low (the picture is not drawn; the water keeps its painted sky). Puddles are still the ground's own (next).
+ripples that bend the mirror. The mirror (WaterMirror, on Farm3D) is a kept picture (owner, 22 Dec: "looks even
+better but also is way cheaper"): the farm's camera never turns, so what a water shows does not change as the view
+slides and zooms. One camera under the water's plane (PondModel.WATER_LEVEL), framed on the waters in view
+(`Objects3D.still_waters`), draws one picture, and every water finds its place in it by where it is in the world. It
+is drawn again when other waters come into view, a second after the farm changes, when the light has moved on, and
+every four seconds; with no water in view, nothing is drawn. It shows only what stands still near the water
+(`WaterMirror.show_still` puts it on the mirror's layer): never an animal, a sign or the ground. Raised water (a
+birdbath, a trough, a well) shows the painted sky, not the mirror, which holds only at the ground's level. Quality
+`water_mirror`: off on low (the picture is not drawn; the water keeps its painted
+sky). Puddles are still the ground's own (next).
