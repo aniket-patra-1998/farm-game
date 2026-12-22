@@ -42,6 +42,7 @@ const BUILDER_BUYS := 3          # purchases a builder makes at a visit's end (a
 const FEED_LOSS_MAX := 0.3        # Part 4: a never-feeder loses at most this share of animal income
 ## Units of a feed this player keeps for the animals: a gopher is caught only with this much left after its treat.
 const GOPHER_SPARE := 3
+const MOVE_COST := 3.0   # what moving a small thing off a landmark's ground counts beside a plot left unsown (1)
 const CRAFTER_BUILDING := "bakery"   # Part 4: "the crafter builds the Bakery early and crafts"
 const CRAFT_PAYBACK_DAYS := 7.0   # Part 4: a crafting building pays back in about a week of normal crafting
 const STALL_BUY_MOST := 4         # bushels a crafter buys at the stall to finish one recipe (more: wait for harvests)
@@ -65,8 +66,12 @@ var craft_made := 0         # goods finished
 var craft_coins := 0        # coins from selling them
 var craft_worth := 0        # what their ingredients would have sold for at the Market
 var craft_stall_spent := 0  # coins spent on bushels at the stall
+var landmark_day := -1      # the day the bot placed its landmark (the castle); -1: not yet
+var landmark_stages := {}   # stage -> the day it was seen standing
+var landmark_materials := {}   # source -> materials it gave (the goal chain's own come on top)
+var _landmark_ground := {}  # tile -> true: a field left unsown for the landmark an open project asks for
+var _orders_sent := 0       # orders sent while it is built
 var _day := 0               # the day being played (0 = the first)
-var _craft_crops := {}      # once the crafter's building stands: the crops its unlocked recipes use (all it plants)
 var _days := 14
 var _visits := 3
 var _seed := 1
@@ -324,6 +329,8 @@ func _play() -> void:
 			game.goals.chains_done)), ", ".join(PackedStringArray(at)), _cleared])
 		print("projects done: %s; open: %s" % [", ".join(PackedStringArray(game.goals.projects_done)),
 			game.goals.project_stage])
+		if landmark_line() != "":
+			print(landmark_line())
 
 
 ## What lasts on a farm: animals, trees and buildings (a week away must not lose one).
@@ -639,6 +646,7 @@ func _visit(next_visits: Array) -> void:
 	_feed_hungry()
 	_claim_goals()
 	_want_crops()
+	_landmark()
 	for r in game.farm_size:
 		for c in game.farm_size:
 			var i := game.index_of(r, c)
@@ -653,6 +661,7 @@ func _visit(next_visits: Array) -> void:
 					if _act():
 						game.field.plow(i)
 	if follows_goals():
+		_buy_landmark()   # (a castle's ground: a whole field cleared, not a plot)
 		_goal_buy()   # before replanting: an empty plot can still be cleared to make room for it
 		_goal_chores()
 		_goal_vehicles()
@@ -667,7 +676,7 @@ func _visit(next_visits: Array) -> void:
 	for r in game.farm_size:
 		for c in game.farm_size:
 			var i := game.index_of(r, c)
-			if game.is_occupied(i) or _kept_for_building(r):
+			if game.is_occupied(i) or _kept_for_building(r) or _landmark_ground.has(i):
 				continue
 			var ph := game.field.phase(i)
 			# On grass the plowing is paid too: the best crop is the best one the coins cover with it (a goal's
@@ -890,9 +899,10 @@ func _want_crops() -> void:
 
 
 ## The crafter plants for its next recipe: enough plots of each crop it is short of to find those bushels (a
-## harvest finds one at crafting.bushel_chance), and grows only the crops its building's recipes use.
+## harvest finds one at crafting.bushel_chance); the rest of its fields grow what pays best, as anyone's. (It once
+## sowed the whole farm with what the recipe lacked, 18,000 wheat for 36 goods, a third of the others' income, 22 Dec;
+## that kept the stall clear of other bushels before each kind had its own cap, crafting.bushel_kind_cap.)
 func _want_craft_crops(growing: Dictionary) -> void:
-	_craft_crops = {}
 	var home := _crafting_home()
 	if home.is_empty():
 		# A level before it unlocks the crafter already grows its crops: what ripens after it is built must not
@@ -921,13 +931,6 @@ func _want_craft_crops(growing: Dictionary) -> void:
 	if best == null:
 		return
 	var missing := cr.missing_bushels(best.id)
-	for c: String in missing:
-		if game.crops.has(c):
-			_craft_crops[c] = true   # only the crops this recipe still lacks: any other's bushels fill the stall
-	if _craft_crops.is_empty():
-		for c: String in best.inputs():
-			if game.crops.has(c):
-				_craft_crops[c] = true
 	for c: String in missing:
 		if game.crops.has(c):
 			var plots := ceili(float(missing[c]) / Balance.f("crafting.bushel_chance")) - int(growing.get(c, 0))
@@ -1000,6 +1003,142 @@ func _goal_buy() -> void:
 		if not _buy_somewhere(id) and (_clear_a_plot() or _sell_scenery()):
 			_buy_somewhere(id)
 		return
+
+
+## The landmark an open project asks to own (the castle), bought once its price and the seed money are there: its
+## ground is bigger than a plot, so a field that grows nothing is cleared for it.
+func _buy_landmark() -> void:
+	for task: Dictionary in _open_tasks():
+		var id := str(task.get("what", ""))
+		if str(task["do"]) != "own" or not game.landmarks.has(id) or not game.buildings.can_buy(id).ok() \
+				or game.coins - int(game.buildings.price_of(id).get("coins", 0)) < _seed_money():
+			continue
+		if _buy_somewhere(id) or (_clear_area(id) and _buy_somewhere(id)):
+			_landmark_ground = {}
+		elif _landmark_ground.is_empty():
+			_landmark_ground = _field_for(id)   # (left unsown from now on, until it is all clear)
+			_move_off(_landmark_ground)
+		return
+
+
+## The field for `id`: the spot with the least on it, counting a plot growing as one and a small thing to move (a
+## tree, an animal, a decoration of one tile) as MOVE_COST (tile -> true; {} when bigger things stand everywhere).
+func _field_for(id: String) -> Dictionary:
+	var fp := game.footprint(id)
+	var best := {}
+	var least := INF
+	for r in range(game.farm_size - fp.y, -1, -1):
+		for c in range(game.farm_size - fp.x, -1, -1):
+			var tiles := {}
+			var cost := 0.0
+			for dr in fp.y:
+				for dc in fp.x:
+					var i := game.index_of(r + dr, c + dc)
+					tiles[i] = true
+					if game.is_occupied(i):
+						cost += MOVE_COST if _small(game.object_at(i)) else INF
+					elif game.plots[i].get("state") == "planted":
+						cost += 1.0
+			if cost < least:
+				least = cost
+				best = tiles
+	return best
+
+
+func _small(o: Dictionary) -> bool:
+	return not o.is_empty() and game.footprint(str(o["id"])) == Vector2i.ONE and game.buildings.can_move(o).ok()
+
+
+## Moves the small things standing on `ground` to free tiles off it, as a player clears a site with Move.
+func _move_off(ground: Dictionary) -> void:
+	for i: int in ground:
+		var o := game.object_at(i)
+		if not _small(o):
+			continue
+		for to in game.plots.size():
+			if game.on_farm(to) and not ground.has(to) and not game.is_occupied(to) \
+					and game.plots[to].get("state") != "planted":
+				if game.field.phase(to) != GameState.Phase.GRASS:
+					game.field.clear_plot(to)
+				if game.move_object(int(o["uid"]), GameState.row_of(to), GameState.col_of(to)):
+					break
+
+
+## A landmark standing, tended at each visit as its page asks: its daily harvest taken, the neighbours asked once a
+## day and their answers claimed, orders filled for the materials some pay, everything held given, and the next stage
+## begun once its materials are in. No gems and no ads: its pace here is a free player's (data/landmarks.json
+## `_pace`: about two weeks).
+func _landmark() -> void:
+	var o := {}
+	for x: Dictionary in game.objects:
+		if game.landmarks.is_landmark(x):
+			o = x
+	if o.is_empty() or not follows_goals():
+		return
+	var uid := int(o["uid"])
+	game.landmarks.finish_due()
+	var stage := game.landmarks.stage(o)
+	if stage > 0 and not landmark_stages.has(stage):
+		landmark_stages[stage] = _day + 1
+	if landmark_day < 0:
+		landmark_day = _day + 1
+	if game.landmarks.harvest_left(o) == 0 and _act():
+		var before := _materials_held(o)
+		game.landmarks.harvest(uid)
+		_note_materials("harvest", o, before)
+	if game.landmarks.finished(o):
+		return
+	game.social.settle()   # (the game opened: the neighbours' answers come in)
+	var held := _materials_held(o)
+	if not game.social.inbox.is_empty() and _act():
+		game.social.help_all()   # (one tap: a mailbox left full of asks keeps the answers out)
+	_note_materials("neighbours", o, held)
+	if game.landmarks.can_ask(o) and _act():
+		game.landmarks.ask(uid)
+	held = _materials_held(o)
+	_fill_orders()
+	_note_materials("orders", o, held)
+	game.landmarks.give_all(uid)
+	if game.landmarks.can_build(o) and _act():
+		game.landmarks.build(uid)
+
+
+func _materials_held(o: Dictionary) -> int:
+	var n := 0
+	for m: String in game.landmarks.materials(str(o["id"])):
+		n += int(game.parts.get(m, 0))
+	return n
+
+
+func _note_materials(source: String, o: Dictionary, before: int) -> void:
+	landmark_materials[source] = int(landmark_materials.get(source, 0)) + _materials_held(o) - before
+
+
+## Every order on the board started, what the farm holds put in, the full ones sent, and the crops the rest still
+## miss sown (a player building a landmark plays the orders: some pay its materials).
+func _fill_orders() -> void:
+	game.orders.refresh()
+	for k in game.orders.slots.size():
+		game.orders.start(k)
+		game.orders.put_held(k)
+		if not game.orders.send(k).is_empty():
+			_orders_sent += 1
+	for order: Dictionary in game.orders.orders():
+		for id: String in order["goods"]:
+			if game.crops.has(id):
+				var short := int(order["goods"][id]) - int((order["crate"] as Dictionary).get(id, 0))
+				_want[id] = maxi(int(_want.get(id, 0)), short)
+
+
+## How the landmark went: the day it was placed and the day each stage stood ("" for none).
+func landmark_line() -> String:
+	if landmark_day < 0:
+		return ""
+	var at := []
+	for stage: int in landmark_stages:
+		at.append("stage %d on day %d" % [stage, int(landmark_stages[stage])])
+	return "landmark: placed on day %d; %s; %d orders sent; materials by source %s" % [landmark_day,
+		", ".join(PackedStringArray(at)), _orders_sent, landmark_materials]
 
 
 ## Room made as a player makes it on a full farm: one piece of the scenery a new farm starts with (StarterFarm)
@@ -1355,8 +1494,6 @@ func _best_crop(next_visits: Array, also_pay := 0) -> String:
 		var crop: Dictionary = game.crops[id]
 		if not game.can_plant(id) or int(crop["seed_cost"]) + also_pay > game.coins - _kept():
 			continue
-		if not _craft_crops.is_empty() and not _craft_crops.has(id):
-			continue   # the crafter grows what it crafts with: other crops' bushels would fill the stall
 		var grow := float(crop["grow_seconds"])
 		var window := float(game.field.ripe_window(crop))
 		# The first visit that finds it ripe and not yet withered.
