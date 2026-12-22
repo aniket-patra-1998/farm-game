@@ -4,11 +4,14 @@ extends CanvasLayer
 ## while the farm opens (AssetPacks.reach), so an online player waits for nothing. Without an answer, this covers
 ## the game, paused, with the loading screens' night farm behind one of the interface's boxes: "You're offline",
 ## why, and Retry, until the list comes. A
-## connection lost later lets play go on (packs wait and are tried again). Off without a phone (tests, CI,
-## desktop) or when data/packs.json says the game may play offline.
+## connection lost later lets play go on (packs wait and are tried again). It also tries again by itself every few
+## seconds, so a phone that was slow to find its network opens without a tap. Off without a phone (tests, CI,
+## desktop), when data/packs.json says the game may play offline, and in the benchmark build, which has every file
+## and measured nothing under it (two of three phones of the nightly run, seen 22 Dec).
 
 const LAYER := 110   # over the loading cover
 const SCENE := "night"   # not-ui (the loading picture behind the box: a farm with its lights on, waiting)
+const AGAIN_SECONDS := 6.0   # between its own tries
 const VEIL := 0.35       # how far that picture is dimmed, so the box reads first
 
 var _word: Label
@@ -18,7 +21,8 @@ var _retry: Button
 ## Asks the source at the start, and covers the game under `parent` if it does not answer.
 static func check(parent: Node) -> void:
 	var packs := AssetPacks.shared
-	if packs == null or not packs.online_only or not OS.has_feature("android"):   # not-ui
+	if packs == null or not packs.online_only or not OS.has_feature("android") \
+			or StartMarks.benchmark_wanted():   # not-ui
 		return
 	packs.reach(func(ok: bool) -> void:
 		if not ok and is_instance_valid(parent):
@@ -75,9 +79,16 @@ func _build() -> void:
 	_retry.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_retry.pressed.connect(_try)
 	col.add_child(_retry)
+	var again := Timer.new()
+	again.wait_time = AGAIN_SECONDS
+	again.autostart = true
+	again.timeout.connect(_try)
+	add_child(again)
 
 
 func _try() -> void:
+	if _retry.disabled:   # (a try is under way)
+		return
 	_retry.disabled = true
 	_word.text = UiTheme.tidy(tr("OFFLINE_TRYING"))
 	AssetPacks.shared.reach(func(ok: bool) -> void:

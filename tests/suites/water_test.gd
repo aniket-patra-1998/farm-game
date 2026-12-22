@@ -212,11 +212,11 @@ func test_849_the_mirror_is_a_kept_picture_of_the_waters_in_view() -> void:
 	mirror.objects = objects
 	add_child(mirror)
 	mirror.set_process(false)   # (its frames are played here, by hand)
-	var views := objects._views
-	objects._views = {}   # (a farm goes up over many frames: its pond is not there at the first look)
+	var known := objects._waters
+	objects._waters = {}   # (a farm goes up over many frames: its pond is not there at the first look)
 	mirror._process(0.1)
 	_eq(mirror.drawn, 0, "no pond standing yet: nothing is drawn")
-	objects._views = views
+	objects._waters = known
 	mirror._process(WaterMirror.LOOK)
 	_eq(mirror.drawn, 1, "a pond in view: its picture is drawn")
 	_check(mirror.framed().is_equal_approx(waters[0]), "framed on the pond alone")
@@ -225,6 +225,20 @@ func test_849_the_mirror_is_a_kept_picture_of_the_waters_in_view() -> void:
 	var hits: Variant = Plane(Vector3.UP, WaterMirror.PLANE).intersects_ray(eye.global_position,
 		-eye.global_transform.basis.z)
 	_check(hits != null and Vector2(hits.x, hits.z).distance_to(waters[0].get_center()) < 0.01, "at the pond's middle")
+	# A thing above the water is in the picture exactly where the water shows it: its mirror image under the plane
+	# is the ground point the shader looks up, by the eye's own axes (shaders/water3d).
+	var water: ShaderMaterial = DecorMotion.pond_water()
+	var from: Vector3 = water.get_shader_parameter("eye_at")
+	var right: Vector3 = water.get_shader_parameter("eye_right")
+	var up: Vector3 = water.get_shader_parameter("eye_up")
+	var span: Vector2 = water.get_shader_parameter("eye_span")
+	var over := waters[0].get_center()
+	for thing: Vector3 in [Vector3(over.x, 0.3, over.y), Vector3(over.x - 0.4, 0.5, over.y - 0.3)]:
+		var below := Vector3(thing.x, 2.0 * WaterMirror.PLANE - thing.y, thing.z)
+		var on_water: Vector3 = Plane(Vector3.UP, WaterMirror.PLANE).intersects_ray(below, -IsoProjection.forward())
+		var want := Vector2(0.5 + (on_water - from).dot(right) / span.x, 0.5 - (on_water - from).dot(up) / span.y)
+		var got := eye.unproject_position(thing) / Vector2((eye.get_viewport() as SubViewport).size)
+		_check(want.distance_to(got) < 0.02, "the picture lines up with the water (%s, wanted %s)" % [got, want])
 	camera.global_position += camera.global_transform.basis.x * 1.5
 	camera.size = 8.0
 	for k in 10:

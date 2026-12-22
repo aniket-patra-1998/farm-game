@@ -290,18 +290,23 @@ jobs:
             java -jar bundletool.jar get-size total --apks=build/farm-game.apks --dimensions=ABI; } \
             | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: Refuse a Play Store bundle without its licensed looks
-        env:
-          UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+      - name: Are the licensed looks here? (without them no Play Store bundle is kept)
+        id: looks
         run: |
-          # (only where the bundle is signed for Play: a build players get shows the licensed looks, not stand-ins)
-          if [ -n "$UPLOAD_KEYSTORE_BASE64" ] && ! ls art/licensed/*.scn >/dev/null 2>&1; then
-            echo "::error::art/licensed/ is empty: set the secret LICENSED_ART_KEY (docs/ASSETS.md, Licensed models)"
-            exit 1
+          # Players on Play get the licensed looks, never their stand-ins: without the files the signed bundle is made
+          # only for the testers' APKs and then thrown away. It once stopped the whole job here, and testers stayed on
+          # the 17 Dec build for five days (22 Dec).
+          if ls art/licensed/*.scn >/dev/null 2>&1; then
+            echo "here=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "here=no" >> "$GITHUB_OUTPUT"
+            echo "::warning::No Play Store bundle from this run: the pack's looks (.scn) are not in the licensed repository (docs/ASSETS.md, Licensed models). The testers' APKs show the original decorations."
+            echo "**No Play Store bundle:** the licensed looks are missing (docs/ASSETS.md, Licensed models)." >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Sign the Play Store bundle with the upload key (the file to upload to Play)
         env:
+          LOOKS: ${{ steps.looks.outputs.here }}
           UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
           GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ github.workspace }}/upload.keystore
           GODOT_ANDROID_KEYSTORE_RELEASE_USER: ${{ secrets.UPLOAD_KEY_ALIAS }}
@@ -363,6 +368,10 @@ jobs:
           fi
           rm -f upload.keystore
           keytool -printcert -jarfile build/barnlight.aab | grep -m1 "Owner:"
+          if [ "$LOOKS" != yes ]; then
+            rm -f build/barnlight.aab   # (never one to upload to Play without its licensed looks)
+            exit 0
+          fi
           echo "Signed Play bundle: version code ${{ github.run_number }} (artifact barnlight-aab)" \
             >> "$GITHUB_STEP_SUMMARY"
 

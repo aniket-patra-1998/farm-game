@@ -37,6 +37,7 @@ const FULL_EVERY := 10        # a full look at everything every this many second
 # things appears over a few frames instead of freezing (a phone says "not responding" after 5 s of that).
 # Decorations built a little differently by where they stand (the rest have one look).
 const VARIED_DECOR := ["wooden_bridge", "pine_tree", "oak_tree", "maple_tree", "willow_tree"]
+const MIRROR_HIGHEST := 0.12   # the height from which water no longer mirrors the farm (shaders/water3d `level`)
 const BUILD_BUDGET_MS := 12
 const OPENING_BUDGET_MS := 40   # ..and while a farm opens (nothing stands yet, the player waits for it): more a frame
 # ..and under the loading cover: the cover's own picture is alive (its sky, its lights, its bar), and at 150 ms a
@@ -96,6 +97,7 @@ var grid: FarmGrid  # for what's being placed: its ghost follows the finger, and
 
 
 var _views := {}   # uid -> {"node": Node3D, "key": String}
+var _waters := {}   # uid -> true: what has still water (still_waters)
 var _yards := {}        # a building's uid -> its yard's parts in the DecorLayer (`_stand_yard`)
 var _animals: Array[Animal3D] = []
 var _synced_once := false   # the farm's first sync places everything quietly; later ones drop new things in
@@ -1727,6 +1729,8 @@ func _dress_water(uid: int, o: Dictionary) -> void:
 	var node: Node3D = v["node"]
 	var water := water_in(node)
 	v["water"] = water
+	if not water.is_empty():
+		_waters[uid] = true
 	if water.is_empty() or not water["pond"]:
 		return
 	node.add_child(PondLife.create(water["at"], water["reach"], uid, _rings))
@@ -1757,14 +1761,14 @@ func splash(uid: int, at: Vector3) -> void:
 ## sides) counts as all the ground its thing stands on.
 func still_waters() -> Array[Rect2]:
 	var out: Array[Rect2] = []
-	for uid: int in _views:
-		var v: Dictionary = _views[uid]
+	for uid: int in _waters.keys():
+		var v: Dictionary = _views.get(uid, {})
 		var water: Dictionary = v.get("water", {})
 		if water.is_empty():
+			_waters.erase(uid)
 			continue
 		var node: Node3D = v["node"]
-		var at := node.transform * (water["at"] as Vector3)
-		if at.y > WaterMirror.LEVEL_MOST:
+		if not node.visible or (node.transform * (water["at"] as Vector3)).y >= MIRROR_HIGHEST:
 			continue
 		var reach: Vector2 = water["reach"]
 		var sheet := node.transform * AABB((water["at"] as Vector3) - Vector3(reach.x, 0.0, reach.y),

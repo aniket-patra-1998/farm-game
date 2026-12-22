@@ -606,6 +606,18 @@ func test_799_grass_grows_thick_along_edges_and_few_on_the_open_lawn() -> void:
 	_check(tufts.multimesh != before, "a plot dug lays them again")
 	var sides := ground.tile_tuft_count(10, 11)
 	_check(sides >= edge_least, "with the tile beside it grown thick along the new edge (%d)" % sides)
+	# Told of the whole farm (an hour gone, rain starting): only what changed is laid, and it is what laying it all is.
+	before = tufts.multimesh
+	ground.update_tiles([])
+	_check(tufts.multimesh == before, "an hour that touched no ground lays no tufts again")
+	Game.plots[Game.index_of(14, 14)]["state"] = "plowed"
+	Game.plots[Game.index_of(18, 18)]["state"] = "grass"
+	ground.update_tiles([])
+	var kept: Dictionary = (ground.get("_farm_tufts") as Dictionary).duplicate()
+	var flowers: Dictionary = (ground.get("_farm_flowers") as Dictionary).duplicate()
+	ground.call("_scatter_tufts", Game.farm_size)
+	_check(kept == ground.get("_farm_tufts") and flowers == ground.get("_farm_flowers"),
+		"a plot dug and one grown over among them: the same grass as laid anew")
 	# A building placed: its wear and its edge reach the grass beside it (Ground3D's shade, painted again).
 	var foot := Vector2i(12 + fp.y, 4)   # (row, column) just below where it will stand
 	var open_before := ground.tile_tuft_count(foot.x, foot.y)

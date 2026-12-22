@@ -12,7 +12,6 @@ extends Node
 
 const LAYER := 1 << 13        # the render layer of what the water mirrors: buildings, trees, decorations, fences
 const PLANE := 0.03           # the water's height (PondModel.WATER_LEVEL): the mirror's plane
-const LEVEL_MOST := 0.12      # a water higher than this is a basin's: it shows the painted sky (water3d `level`)
 const MARGIN := 0.15          # tiles round the waters the picture takes in: the ripples look a little past them
 const PX_TILE := 120.0        # the picture's pixels a tile, as long as it stays under..
 const PX_MOST := 1024         # ..this many along its longer side
