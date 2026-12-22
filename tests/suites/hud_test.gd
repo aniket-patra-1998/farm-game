@@ -2604,3 +2604,41 @@ func test_824_every_market_detail_is_the_one_layout() -> void:
 	g.farm_size = was[0]
 	g.xp = was[1]
 	g.farm_expanded.emit(g.farm_size)
+
+
+## A tester, 22 Dec: "after buying one thing from the Market, why can't I buy anything else?" While one home was being
+## built every other said there were too few coins. A card gives the rule's own reason, and its price is red only
+## when the player is short of it.
+func test_848_a_market_card_gives_the_real_reason_it_cannot_be_bought() -> void:
+	Game.saving_enabled = false
+	Game.reset_game()
+	Game.coins = 1000000
+	Game.add_xp(Game.xp_for_level(6))
+	BuildTimers.take_time = true
+	var main := MAIN_SCENE.instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	var hud: FarmHud = main.get("hud")
+	var home := {}
+	for i in Game.farm_size * Game.farm_size:
+		if home.is_empty() and Game.buy_and_place("chicken_coop", GameState.row_of(i), GameState.col_of(i)):
+			home = Game.objects.back()
+	_check(Game.builds.busy(), "a Chicken Coop is being built")
+	var other := ""
+	for id: String in ["cow_shed", "beehive", "bakery"]:
+		if other == "" and Game.buildings.can_buy(id).why == BuildingSystem.Why.BUILDER_BUSY:
+			other = id
+	_check(other != "", "another building waits for the builder")
+	var face: Dictionary = hud.market.card_face(other)
+	_check(not face["buyable"] and not (face["badge"] as Array)[2], "it can't be bought, and not for want of coins")
+	_check(str(face["why"]).contains(Game.name_of("chicken_coop")), "it says what the builder is on (%s)" % face["why"])
+	_eq(str(face["line"]), tr("BUILDER_BUSY_SHORT"), "and its card says so before it is opened")
+	var decor: Array = hud.market.shelf_items("decor").filter(func(id: String) -> bool:
+		return bool(hud.market.card_face(id)["buyable"]))
+	_check(not decor.is_empty(), "what needs no builder is still sold")
+	Game.coins = 0
+	face = hud.market.card_face(other)
+	_check((face["badge"] as Array)[2], "with no coins its price is red")
+	BuildTimers.take_time = false
+	main.queue_free()
+	await get_tree().process_frame

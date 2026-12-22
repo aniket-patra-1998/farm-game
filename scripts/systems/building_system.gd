@@ -151,7 +151,7 @@ func can_buy(id: String) -> Verdict:
 			return Verdict.new(Why.GROUP_LIMIT, tr("GROUP_LIMIT_REACHED") % def.group_limit(),
 				tr("LIMIT_SHORT") % def.group_limit())
 	if BuildTimers.KINDS.has(str(it.get("kind", ""))) and game.builds.busy():   # (one build at a time, owner 4 Dec)
-		return Verdict.new(Why.BUILDER_BUSY, tr("BUILDER_BUSY"), tr("BUILDER_BUSY_SHORT"))
+		return Verdict.new(Why.BUILDER_BUSY, game.builds.busy_words(), tr("BUILDER_BUSY_SHORT"))
 	var price := price_of(id)
 	if price.has("gems") and game.gems < int(price["gems"]):
 		return Verdict.new(Why.GEMS, tr("NOT_ENOUGH_GEMS_FOR_A") % it["name"])
@@ -217,7 +217,7 @@ func can_expand(b: Dictionary) -> Verdict:
 	if game.coins < game.land.expansion_coins(b):
 		return Verdict.new(Why.COINS, tr("NOT_ENOUGH_COINS_TO_EXPAND"))
 	if game.builds.busy():
-		return Verdict.new(Why.BUILDER_BUSY, tr("BUILDER_BUSY"), tr("BUILDER_BUSY_SHORT"))
+		return Verdict.new(Why.BUILDER_BUSY, game.builds.busy_words(), tr("BUILDER_BUSY_SHORT"))
 	return yes()
 
 
