@@ -580,7 +580,10 @@ func _push_shade() -> void:
 	if _shades == null:
 		_shades = ContactShades.of(self)
 		_shade_slot = _shades.take()
-	var size := _contact.global_transform.basis.scaled(Vector3(_contact_size.x, 1.0, _contact_size.y))
+	# (flat whatever the animal does: a dabbling swan's shade tipped up with it, a dark streak over its pond)
+	var way := _contact.global_transform.basis.x
+	var flat := Basis(Vector3.UP, atan2(-way.z, way.x)).scaled_local(_contact.global_transform.basis.get_scale())
+	var size := flat.scaled(Vector3(_contact_size.x, 1.0, _contact_size.y))
 	var shown := is_visible_in_tree()
 	_shades.put(_shade_slot, Transform3D(size, _contact.global_position), _contact_strength if shown else 0.0)
 	_push_sun_shade(shown)
