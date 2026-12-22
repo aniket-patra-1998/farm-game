@@ -1,34 +1,50 @@
 class_name WaterMirror
 extends Node
-## One mirror for every still water on the farm (docs/WATER.md, "Mirror"; owner's pick, 17 Dec). Every
-## water lies at about the same height (a pond's surface), so one camera under that plane, mirrored from the
-## farm's, sees the world as the water would show it; it renders a small picture the water shader samples (its x
-## flipped: a mirror's camera turned to be a real one). Its background is clear: where nothing stands above the
-## water the shader paints the sky. The flat ground is on its own layer the mirror leaves out (ModelKit.GROUND_LAYER),
-## and a yard under the water's plane hides itself from an eye below the ground (shaders/yard3d). On a quality
-## level without it (Quality `water_mirror`) the picture is not drawn and the water shows its painted sky.
-## It costs a second look at the farm, so it is drawn only while some still water is on the screen, and only the part
-## of the screen that water is in (22 Dec: drawn whole and always, it doubled the draws with no water in sight).
+## What the farm's still waters mirror (docs/WATER.md, "Mirror"; owner's picks, 17 and 22 Dec). Every water lies at
+## about the same height and the farm's camera never turns, it only slides and zooms: so what a pond shows of the
+## farm above it is the same wherever the camera is, and is drawn once and kept, not every frame. One small camera
+## under the water's plane, mirrored from the farm's, is framed on the waters in view and draws one picture of
+## them; the water shader finds its place in it by where it is in the world. The picture is drawn again when other
+## waters come into view, when the farm or the light has changed, and every KEEP seconds; with no water in view
+## nothing is drawn. Only what stands still is in it (`show_still`: LAYER): an animal or a sign would leave its
+## reflection behind as it moved. On a quality level without it (Quality `water_mirror`) the water shows its
+## painted sky.
 
+const LAYER := 1 << 13        # the render layer of what the water mirrors: buildings, trees, decorations, fences
 const PLANE := 0.03           # the water's height (PondModel.WATER_LEVEL): the mirror's plane
-const SHARE := 0.35           # of the screen's size, the mirror's picture (a soft, painted reflection needs little)
-
-const PAD := 0.03             # of the screen, kept round the water in the picture: its ripples and blur reach out
-const STEP := 0.25            # the picture's sides grow in these steps of the screen's (a new size is a new picture)
+const MARGIN := 0.15          # tiles round the waters the picture takes in: the ripples look a little past them
+const PX_TILE := 120.0        # the picture's pixels a tile, as long as it stays under..
+const PX_MOST := 1024         # ..this many along its longer side
+const NEAR := 6.0             # what stands this near a water (tiles) can be seen in it
+const DEEP := 8.0             # how far under the plane the eye stands..
+const FAR := 26.0             # ..and how far it sees
+const KEEP := 4.0             # seconds a picture is kept at most
+const SETTLE := 1.0           # a change to the farm is drawn this long after it (what was placed has landed)
+const LOOK := 1.0             # the farm's waters are looked up this often (a farm goes up over many frames)
+const LIGHT_STEP := 0.05      # the night this much deeper or lighter: drawn again at once
+const LOOKS_DOWN := 0.1       # the farm's camera looks down at least this much once it is aimed
+const ROOMY := 4.0            # a picture framed on this many times the waters in view is framed again
 
 var source: Camera3D          # the farm's camera, followed
-var objects: Objects3D        # the farm's things: where its still water is
+var objects: Objects3D        # what stands on the farm: its waters, and what is near them
+var drawn := 0                # how many pictures were drawn (tests, tools)
+
 var _view: SubViewport
 var _eye: Camera3D
-var _allowed := false         # the quality level has the mirror
-var _on := false              # its picture is being drawn
+var _on := false
+var _waters: Array[Rect2] = []   # the farm's still waters, on the ground (x, z)
+var _look_in := 0.0              # seconds until they are looked up again
+var _frame := Rect2()            # what the kept picture is framed on (none: not drawn yet)
+var _age := 0.0
+var _dark := 0.0
 
 
 func _ready() -> void:
 	_view = SubViewport.new()
 	_view.transparent_bg = true
-	_view.msaa_3d = Viewport.MSAA_DISABLED
+	_view.msaa_3d = Viewport.MSAA_4X   # (drawn now and then, not each frame: a clean edge costs little)
 	_view.positional_shadow_atlas_size = 0
+	_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	add_child(_view)
 	_eye = Camera3D.new()
 	var plain := Environment.new()   # (the farm's own light and air, without its fog and grade: a calm reflection)
@@ -36,11 +52,15 @@ func _ready() -> void:
 	plain.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	plain.ambient_light_color = Color(0.6, 0.65, 0.7)
 	_eye.environment = plain
-	_eye.cull_mask = 0xFFFFF & ~ModelKit.GROUND_LAYER & ~ModelKit.NIGHT_LAYER & ~Outline3D.LAYER
+	_eye.cull_mask = LAYER
+	_eye.projection = Camera3D.PROJECTION_ORTHOGONAL
+	_eye.keep_aspect = Camera3D.KEEP_HEIGHT
+	_eye.near = 0.05
+	_eye.far = FAR
 	_view.add_child(_eye)
 	Quality.notifier.emitted.connect(_apply_quality)
-	_on = true
-	_show(false)   # (until water is seen)
+	Game.objects_changed.connect(_on_farm_changed)
+	Game.object_changed.connect(_on_thing_changed)
 	_apply_quality()
 
 
@@ -54,73 +74,79 @@ func eye() -> Camera3D:
 	return _eye
 
 
-## On a level with the mirror and with water on the screen, its picture is drawn and every water shows it; without,
-## neither.
+## What the kept picture is framed on, on the ground (tests).
+func framed() -> Rect2:
+	return _frame
+
+
+## On a level with the mirror, its picture is drawn and every water shows it; without, neither.
 func _apply_quality() -> void:
-	_allowed = bool(Quality.value("water_mirror"))
-	_show(_allowed and seen().has_area())
+	_on = bool(Quality.value("water_mirror"))
+	_frame = Rect2()
+	for m: ShaderMaterial in _materials():
+		m.set_shader_parameter("mirror", _view.get_texture())
+		m.set_shader_parameter("mirror_on", 1.0 if _on else 0.0)
 
 
-## Whether its picture is being drawn (tests, tools).
-func drawing() -> bool:
-	return _on
+static func _materials() -> Array[ShaderMaterial]:
+	return [DecorMotion.water(), DecorMotion.pond_water()]
 
 
-## The part of the screen (0..1 each way) the still water on the farm takes, padded; no area: none is in view.
-func seen() -> Rect2:
-	if source == null or objects == null or not source.is_inside_tree():
-		return Rect2()
+func _on_farm_changed() -> void:
+	_age = maxf(_age, KEEP - SETTLE)
+
+
+func _on_thing_changed(_uid: int) -> void:
+	_on_farm_changed()
+
+
+func _process(delta: float) -> void:
+	if not _on or source == null or objects == null:
+		return
+	_age += delta
+	_look_in -= delta
+	if _look_in <= 0.0:
+		_look_in = LOOK
+		_waters = objects.still_waters()
+	if _waters.is_empty():
+		return
+	var seen := in_view()
+	if not seen.has_area():
+		return
+	var dark := float(ShaderGlobals.value(&"dark"))
+	var fits := _frame.encloses(seen) and _frame.get_area() <= seen.get_area() * ROOMY
+	if fits and _age < KEEP and absf(dark - _dark) < LIGHT_STEP:
+		return
+	_dark = dark
+	_draw(seen)
+
+
+## The ground all the waters now on screen lie in (no area: none is).
+func in_view() -> Rect2:
+	var b := source.global_transform.basis.orthonormalized()
+	if b.z.y < LOOKS_DOWN:
+		return Rect2()   # (the farm's first frame: its camera is not aimed yet)
+	var o := source.global_transform.origin
 	var screen := source.get_viewport().get_visible_rect().size
+	var half := Vector2(source.size * screen.x / maxf(screen.y, 1.0), source.size) / 2.0
 	var out := Rect2()
-	for water: PackedVector3Array in objects.still_waters():
-		var on_screen := Rect2(source.unproject_position(water[0]) / screen, Vector2.ZERO)
-		for corner in water:
-			on_screen = on_screen.expand(source.unproject_position(corner) / screen)
-		on_screen = on_screen.grow(PAD).intersection(Rect2(0, 0, 1, 1))
-		if on_screen.has_area():
-			out = out.merge(on_screen) if out.has_area() else on_screen
+	for w in _waters:
+		var mid := w.get_center()
+		var off := Vector3(mid.x, PLANE, mid.y) - o
+		var reach := w.size.length() / 2.0
+		if absf(off.dot(b.x)) > half.x + reach or absf(off.dot(b.y)) > half.y + reach:
+			continue
+		out = w if not out.has_area() else out.merge(w)
 	return out
 
 
-## The part of the screen the picture covers for water in `water`: its sides rounded up to a STEP, inside the screen.
-static func window_for(water: Rect2) -> Rect2:
-	var size := (water.size / STEP).ceil() * STEP
-	size = size.min(Vector2.ONE)
-	return Rect2(water.position.clamp(Vector2.ZERO, Vector2.ONE - size), size)
-
-
-func _show(on: bool) -> void:
-	if on == _on:
-		return
-	_on = on
-	_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
-	for m: ShaderMaterial in [DecorMotion.water(), DecorMotion.pond_water()]:
-		m.set_shader_parameter("mirror", _view.get_texture())
-		m.set_shader_parameter("mirror_on", 1.0 if on else 0.0)
-
-
-func _process(_delta: float) -> void:
-	if source == null or not _allowed:
-		return
-	var water := seen()
-	_show(water.has_area())
-	if not _on:
-		return
-	var window := window_for(water)
-	var screen := get_viewport().get_visible_rect().size
-	var size := screen * SHARE * window.size
-	_view.size = Vector2i(maxi(int(size.x), 16), maxi(int(size.y), 16))
-	# The window as the mirror has it: left and right swapped (the water shader reads it the same way).
-	var from := Vector2(1.0 - window.end.x, window.position.y)
-	for m: ShaderMaterial in [DecorMotion.water(), DecorMotion.pond_water()]:
-		m.set_shader_parameter("mirror_from", from)
-		m.set_shader_parameter("mirror_part", window.size)
-	_eye.projection = source.projection   # (flat, as the farm is seen: IsoProjection)
-	_eye.size = source.size * window.size.y
-	_eye.fov = source.fov
-	_eye.near = source.near
-	_eye.far = source.far
-	_eye.keep_aspect = source.keep_aspect
+## Draws the picture framed on `waters`, once, and tells the water shader where it lies.
+func _draw(waters: Rect2) -> void:
+	_frame = waters
+	_age = 0.0
+	drawn += 1
+	for thing in objects.near(waters.grow(NEAR)):
+		show_still(thing)
 	# The farm's own ambient light, as the hour has it (a fixed one would light the reflection at night as by day).
 	var farm_air := source.environment if source.environment != null else source.get_world_3d().environment
 	if farm_air != null:
@@ -130,14 +156,37 @@ func _process(_delta: float) -> void:
 		air.ambient_light_energy = farm_air.ambient_light_energy
 		air.tonemap_mode = farm_air.tonemap_mode
 		air.tonemap_exposure = farm_air.tonemap_exposure
-	# The mirror of the farm's camera in the water's plane, its x turned back so it is a camera that can render
-	# (a mirrored basis is left-handed): its picture is the reflection with left and right swapped.
-	var b := source.global_transform.basis
-	var flip := Basis(Vector3(1, 0, 0), Vector3(0, -1, 0), Vector3(0, 0, 1))
-	var mirrored := flip * b
-	mirrored.x = -mirrored.x
-	var o := source.global_transform.origin
-	var middle := from + window.size / 2.0 - Vector2(0.5, 0.5)   # (the window's middle from the picture's)
-	var aside := mirrored.x.normalized() * middle.x * source.size * screen.aspect() \
-		- mirrored.y.normalized() * middle.y * source.size
-	_eye.global_transform = Transform3D(mirrored, Vector3(o.x, 2.0 * PLANE - o.y, o.z) + aside)
+	# The farm's camera mirrored in the water's plane, its x turned back so it is a camera that can render (a
+	# mirrored basis is left-handed); the shader goes by these same axes, so nothing has to be swapped there.
+	var b := source.global_transform.basis.orthonormalized()
+	var turned := Basis(Vector3(1, 0, 0), Vector3(0, -1, 0), Vector3(0, 0, 1)) * b
+	turned.x = -turned.x
+	var room := waters.grow(MARGIN)
+	var mid := Vector3(room.get_center().x, PLANE, room.get_center().y)
+	var half := Vector3(room.size.x / 2.0, 0.0, room.size.y / 2.0)
+	var span := Vector2(absf(turned.x.x) * half.x + absf(turned.x.z) * half.z,
+		absf(turned.y.x) * half.x + absf(turned.y.z) * half.z) * 2.0
+	var px := minf(PX_TILE, PX_MOST / maxf(span.x, span.y))
+	_view.size = Vector2i(maxi(roundi(span.x * px), 16), maxi(roundi(span.y * px), 16))
+	_eye.size = span.y
+	span.x = span.y * _view.size.x / _view.size.y   # (whole pixels: what the eye really takes in)
+	var at := mid + turned.z * DEEP
+	_eye.global_transform = Transform3D(turned, at)
+	for m: ShaderMaterial in _materials():
+		m.set_shader_parameter("eye_at", at)
+		m.set_shader_parameter("eye_right", turned.x)
+		m.set_shader_parameter("eye_up", turned.y)
+		m.set_shader_parameter("eye_span", span)
+	_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+## Puts everything that stands still under `n` on the mirror's layer: not an animal, a pond's own life or a shade on
+## the grass, and not what is on another layer than the farm's own (the night's pools of light).
+static func show_still(n: Node) -> void:
+	if n is Animal3D or n is PondLife or n is GroundShade:
+		return
+	var g := n as GeometryInstance3D
+	if g != null and g.layers & 1 != 0:
+		g.layers |= LAYER
+	for c in n.get_children():
+		show_still(c)

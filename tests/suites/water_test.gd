@@ -66,6 +66,8 @@ func test_418_birds_on_a_pond_swim_low_and_dabble_and_stand_on_its_ice() -> void
 	for step in 20:
 		duck.update(0.1)
 	_check(duck.rotation.z < -1.0, "feeding, it tips forward: head under, tail up")
+	var shade: Transform3D = duck._shades._where[duck._shade_slot]
+	_check(absf(shade.basis.x.y) < 0.001 and absf(shade.basis.z.y) < 0.001, "its shade lies flat all the same")
 	duck.behaviour.state = AnimalBehaviour.State.SLEEP
 	for step in 20:
 		duck.update(0.1)
@@ -151,7 +153,7 @@ func test_420_the_weather_shows_on_the_water() -> void:
 
 func test_844_still_water_mirrors_the_farm() -> void:
 	# The anime water (owner, 17 Dec: "I like the water"): every still water mirrors the farm above it through
-	# one camera under the water's plane (WaterMirror), the ground left out of what it sees, on a quality level.
+	# one camera under the water's plane (WaterMirror), on a quality level.
 	var water := FileAccess.get_file_as_string("res://shaders/water3d.gdshader")
 	_check(water.contains("uniform sampler2D mirror") and water.contains("night_lights"),
 		"the water shows the mirror's picture and the lamps' light at night")
@@ -171,56 +173,10 @@ func test_844_still_water_mirrors_the_farm() -> void:
 		_check(false, "the farm is drawn in 3D")
 		return
 	var mirror: WaterMirror = world.water_mirror
-	_check(mirror != null and mirror.source == world.camera, "the farm has one mirror following its camera")
+	_check(mirror != null and mirror.source == world.camera and mirror.objects == world.objects,
+		"the farm has one mirror, knowing its camera and what stands on it")
 	if mirror != null:
-		var eye := mirror.eye()
-		_check(eye.cull_mask & ModelKit.GROUND_LAYER == 0 and eye.cull_mask & ModelKit.NIGHT_LAYER == 0,
-			"the mirror sees past the ground and the light pools on it")
-		_check(eye.cull_mask & 1 != 0, "and sees everything standing on the farm")
-		_check((eye.global_transform.basis.z.y > 0.0) == (world.camera.global_transform.basis.z.y < 0.0),
-			"looking up where the farm's camera looks down")
-		_check(not mirror.drawing(), "no water on the farm: its picture is not drawn")
-		_eq(float(DecorMotion.water().get_shader_parameter("mirror_on")), 0.0, "nor asked for")
-		Game.add_object({"uid": Game.next_uid, "id": "small_pond", "row": 6, "col": 6, "t": Game.now()})
-		for frame in 200:   # (until it is built)
-			if world.objects.still_waters().is_empty():
-				await get_tree().process_frame
-		_eq(world.objects.still_waters().size(), 1, "a pond is still water")
-		var mid := world.objects.still_waters()[0]
-		var over := (mid[0] + mid[2]) / 2.0
-		var cam := Camera3D.new()   # (the test's own, so the farm's 2D view does not move it back)
-		cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-		cam.size = 12.0
-		cam.basis = world.camera.global_transform.basis
-		main.add_child(cam)
-		cam.global_position = over + cam.basis * Vector3(3.0, 1.5, 60.0)   # (the pond off the middle of the screen)
-		cam.current = true
-		mirror.source = cam
-		await get_tree().process_frame
-		await get_tree().process_frame
-		_check(mirror.drawing(), "with the pond on the screen it is drawn")
-		_check(mirror.seen().get_area() < 0.5, "only the part of the screen the pond is in (%s)" % mirror.seen())
-		# A thing above the water is in the picture exactly where the water shows it: its mirror image under the
-		# plane, as the farm's camera sees it, left and right swapped, inside the window.
-		var part: Vector2 = DecorMotion.pond_water().get_shader_parameter("mirror_part")
-		var from: Vector2 = DecorMotion.pond_water().get_shader_parameter("mirror_from")
-		var screen := cam.get_viewport().get_visible_rect().size
-		var picture := Vector2((eye.get_viewport() as SubViewport).size)
-		for thing: Vector3 in [over + Vector3(0, 0.3, 0), over + Vector3(-0.6, 0.9, -0.4), over + Vector3(0.5, 0.1, 0.2)]:
-			var below := Vector3(thing.x, 2.0 * WaterMirror.PLANE - thing.y, thing.z)
-			var shown := cam.unproject_position(below) / screen
-			var want := (Vector2(1.0 - shown.x, shown.y) - from) / part
-			var got := eye.unproject_position(thing) / picture
-			_check(want.distance_to(got) < 0.02, "the picture lines up with the water (%s, wanted %s)" % [got, want])
-		cam.global_position += cam.basis * Vector3(200.0, 0, 0)
-		await get_tree().process_frame
-		await get_tree().process_frame
-		_check(not mirror.drawing(), "looking away from it, it is not")
-		cam.global_position -= cam.basis * Vector3(200.0, 0, 0)
-		await get_tree().process_frame
-		await get_tree().process_frame
-		_eq(WaterMirror.window_for(Rect2(0.9, 0.4, 0.1, 0.3)), Rect2(0.75, 0.4, 0.25, 0.5),
-			"its window grows in steps and stays on the screen")
+		_eq(mirror.eye().cull_mask, WaterMirror.LAYER, "it sees only what is put on its layer")
 		var lv := Quality.level()
 		Quality.choose("low")
 		await get_tree().process_frame
@@ -229,4 +185,93 @@ func test_844_still_water_mirrors_the_farm() -> void:
 		await get_tree().process_frame
 		_eq(float(DecorMotion.water().get_shader_parameter("mirror_on")), 1.0, "and has it back on mid")
 	main.free()
+	Game.reset_game()
+
+
+func test_849_the_mirror_is_a_kept_picture_of_the_waters_in_view() -> void:
+	# (owner, 22 Dec: the pond "looks even better but also is way cheaper"): the farm's camera never turns, so what
+	# a water shows is drawn once and kept, framed on the waters in view, and nothing is drawn with none in view.
+	var level := Quality.level()
+	Quality.choose("mid")
+	var pond := {"uid": 9851, "id": "small_pond", "row": 4, "col": 4, "t": Game.now()}
+	var basin := {"uid": 9852, "id": "fountain", "row": 4, "col": 8, "t": Game.now()}
+	var bench := {"uid": 9853, "id": "bench", "row": 7, "col": 4, "t": Game.now()}
+	var cow := {"uid": 9854, "id": "cow", "row": 3, "col": 4, "t": Game.now()}
+	var objects: Objects3D = await _world([pond, basin, bench, cow])
+	var waters := objects.still_waters()
+	_eq(waters.size(), 1, "the pond is a water at the ground's level, the fountain's basin is not")
+	_check(waters.size() == 1 and Rect2(4, 4, 2, 2).grow(0.1).encloses(waters[0]), "lying in the pond's own plot")
+	var camera := Camera3D.new()
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	add_child(camera)
+	camera.size = 10.0
+	camera.global_transform = Transform3D(Basis.looking_at(IsoProjection.forward()),
+		Vector3(5, 0, 5) - IsoProjection.forward() * 40.0)
+	var mirror := WaterMirror.new()
+	mirror.source = camera
+	mirror.objects = objects
+	add_child(mirror)
+	mirror.set_process(false)   # (its frames are played here, by hand)
+	var known := objects._waters
+	objects._waters = {}   # (a farm goes up over many frames: its pond is not there at the first look)
+	mirror._process(0.1)
+	_eq(mirror.drawn, 0, "no pond standing yet: nothing is drawn")
+	objects._waters = known
+	mirror._process(WaterMirror.LOOK)
+	_eq(mirror.drawn, 1, "a pond in view: its picture is drawn")
+	_check(mirror.framed().is_equal_approx(waters[0]), "framed on the pond alone")
+	var eye := mirror.eye()
+	_check(eye.global_position.y < 0.0 and eye.global_transform.basis.z.y < 0.0, "by an eye under the water, looking up")
+	var hits: Variant = Plane(Vector3.UP, WaterMirror.PLANE).intersects_ray(eye.global_position,
+		-eye.global_transform.basis.z)
+	_check(hits != null and Vector2(hits.x, hits.z).distance_to(waters[0].get_center()) < 0.01, "at the pond's middle")
+	# A thing above the water is in the picture exactly where the water shows it: its mirror image under the plane
+	# is the ground point the shader looks up, by the eye's own axes (shaders/water3d).
+	var water: ShaderMaterial = DecorMotion.pond_water()
+	var from: Vector3 = water.get_shader_parameter("eye_at")
+	var right: Vector3 = water.get_shader_parameter("eye_right")
+	var up: Vector3 = water.get_shader_parameter("eye_up")
+	var span: Vector2 = water.get_shader_parameter("eye_span")
+	var over := waters[0].get_center()
+	for thing: Vector3 in [Vector3(over.x, 0.3, over.y), Vector3(over.x - 0.4, 0.5, over.y - 0.3)]:
+		var below := Vector3(thing.x, 2.0 * WaterMirror.PLANE - thing.y, thing.z)
+		var on_water: Vector3 = Plane(Vector3.UP, WaterMirror.PLANE).intersects_ray(below, -IsoProjection.forward())
+		var want := Vector2(0.5 + (on_water - from).dot(right) / span.x, 0.5 - (on_water - from).dot(up) / span.y)
+		var got := eye.unproject_position(thing) / Vector2((eye.get_viewport() as SubViewport).size)
+		_check(want.distance_to(got) < 0.02, "the picture lines up with the water (%s, wanted %s)" % [got, want])
+	camera.global_position += camera.global_transform.basis.x * 1.5
+	camera.size = 8.0
+	for k in 10:
+		mirror._process(0.1)
+	_eq(mirror.drawn, 1, "sliding and zooming with the pond in view draws nothing again")
+	mirror._process(WaterMirror.KEEP)
+	_eq(mirror.drawn, 2, "a picture grown old is drawn again")
+	ShaderGlobals.set_value(&"dark", 0.5)
+	mirror._process(0.1)
+	_eq(mirror.drawn, 3, "and so is one the light has left behind")
+	Game.objects_updated()
+	mirror._process(0.1)
+	_eq(mirror.drawn, 3, "a change to the farm waits till what was placed has landed")
+	mirror._process(WaterMirror.SETTLE)
+	_eq(mirror.drawn, 4, "then it is drawn")
+	var aimed := camera.global_transform
+	camera.global_transform = Transform3D(Basis.IDENTITY, aimed.origin)
+	_check(not mirror.in_view().has_area(), "nor by a camera not aimed at the farm yet (its first frame)")
+	camera.global_transform = aimed
+	camera.global_position += camera.global_transform.basis.x * 60.0
+	mirror._process(WaterMirror.KEEP)
+	_eq(mirror.drawn, 4, "with no water in view nothing is drawn")
+	# What stands still by the water is in it; an animal, a sign or a pond's own life is not.
+	var on := func(n: Node) -> bool:
+		return n.find_children("*", "GeometryInstance3D", true, false).any(func(g: GeometryInstance3D) -> bool:
+			return g.layers & WaterMirror.LAYER != 0)
+	_check(on.call(objects.decor), "the bench by it is mirrored")
+	_check(not on.call(objects._views[9854]["node"]), "the cow, who walks on, is not")
+	_check(not on.call(objects.ready_marks_node()) and objects.ready_marks_node().layers & WaterMirror.LAYER == 0,
+		"nor a ready sign")
+	mirror.free()
+	camera.free()
+	objects.free()
+	ShaderGlobals.reset()
+	Quality.choose(level)
 	Game.reset_game()

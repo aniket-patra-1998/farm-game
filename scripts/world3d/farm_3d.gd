@@ -48,7 +48,7 @@ var plots: Plots3D
 var crops: PaintedCrops
 var glints: Glints3D
 var objects: Objects3D
-var water_mirror: WaterMirror   # the farm above as every still water shows it (WaterMirror)
+var water_mirror: WaterMirror   # the farm above as its still waters show it (WaterMirror)
 var outline: Outline3D   # the line of light round the homes that can take what is carried
 var trees: TreeLife
 var farmer: Farmer3D

@@ -13,6 +13,30 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   warm mortar, not near black, and its stones a little lighter.
 - Not done: the lawn is still lighter on mid than on low (lit per pixel or per corner). To be looked at on a phone.
 
+## A full bushel stall makes room, 22 Dec (branch stall-makes-room)
+- Owner's pick A: full, it gives up the bushel it holds most of for one a recipe needs (`CraftingSystem._spare`,
+  `_needs`): never what a recipe needs, never for a crop no recipe uses; the Farmers Market sells by the same rule
+  (`has_room_for`). Test 850. The numbers from the audit's crafter are in the pull request.
+
+## The economy audit after the castle, 22 Dec (branch audit-castle)
+- The bot (tools/balance_sim.gd) builds a landmark: clears its ground, harvests it, asks the neighbours, answers its
+  mail, fills orders, gives and builds; `landmark:` line says the days and the sources. Goals and builder pass again.
+- Measured on four farms, no gems or ads: the castle stands 15 to 17 days after it is placed (level 30, day 46); 45 to
+  51 of its materials come from asking the neighbours, 1 to 5 from orders, 7 from its harvest.
+- The crafter bot grows what pays beside its recipe's crops. That showed a gap in the game: the 100-bushel stall filled
+  with bushels no recipe wants and a player could not clear it (3 goods in 60 days). Fixed next, below.
+
+## The pond's reflection is a kept picture, 22 Dec (branch pond-picture)
+- Owner: "optimize the pond so that it looks even better but also is way cheaper"; before/after shown, "yes raise pr".
+- It goes past step 1 below (drawn each frame while water is in view; `window_for` and the shader's `mirror_from` are
+  gone): the camera never turns, so WaterMirror keeps one picture framed on the waters in view
+  (`Objects3D.still_waters`), drawn again only when something changed or every 4 s; the shader finds its place by the
+  world, not the screen. Duck Pond close up, mid, desktop: 897 draws to 464 (581 in a frame that draws it).
+- Only what stands still is mirrored (WaterMirror.LAYER, `show_still`): signs and animals no longer show in it.
+- Fix: a dabbling bird's ground shade tipped up with it, a dark streak over the pond (Animal3D._push_shade).
+- Tests 844, 849, 418. Not done: a phone (the nightly benchmark's flagship will tell); puddles; swimmers have no
+  reflection.
+
 ## Step 1 of the 22 Dec review: testers' builds, the phone test, the pond's mirror (branch step1-builds-bench-mirror)
 - apk.yml: without the pack's looks (.scn) in the licensed repository the Play bundle is thrown away with a warning,
   and the testers' APKs still go out (they had been stuck on 17 Dec).

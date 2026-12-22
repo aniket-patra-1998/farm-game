@@ -457,7 +457,7 @@ func build_pantry(content: VBoxContainer) -> void:
 func stall_face(id: String) -> Dictionary:
 	var left := int(Game.crafting.market_stall().get(id, 0))
 	var price := Game.crafting.bushel_price(id)
-	var full := Game.crafting.total_bushels() >= Balance.i("crafting.bushel_cap")
+	var full := not Game.crafting.has_room_for(id)
 	return {"name": Game.name_of(id), "line": tr("MARKET_LEFT") % left, "locked": left <= 0 or full,
 		"badge": ["coin", UiTheme.number(price), Game.coins < price],
 		"buyable": left > 0 and not full and Game.coins >= price}
