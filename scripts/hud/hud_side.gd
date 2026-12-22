@@ -12,8 +12,10 @@ var hud: FarmHud
 var menu: VFlowContainer
 var zoom: HBoxContainer
 var buttons := {}    # menu entry ("MARKET", "INBOX") -> its button (HudReveal shows them as goals need them)
+var repair: Button   # Repair all: its price card (HudRepairs; hidden when nothing is worn)
 var _ready: Button   # Next ready: goes to the nearest thing with something to take (hidden when nothing has)
 var _ready_badge: Label   # how many there are
+var _repair_badge: Label   # how many things are worn
 var _badge: Label   # the inbox's count on the Neighbours button
 var _orders_badge: Label   # the order board's crates ready to send
 var _news := {}      # menu entry ("MARKET", "COLLECTIONS") -> its dot: something new inside
@@ -91,6 +93,14 @@ func build(root: Control) -> void:
 	zoom.offset_bottom = -(UiTheme.size("bottom_height") + margin + gap)
 	zoom.add_theme_constant_override("separation", int(gap))
 	root.add_child(zoom)
+	# Repair all (our own touch; owner's pick B, 22 Dec): there only while something is worn, with how many.
+	repair = UiKit.icon_button("repair", UiTheme.size("zoom_size"))
+	repair.name = "RepairAll"   # not-ui (a node's name)
+	repair.visible = false
+	UiKit.long_press_name(repair, tr("REPAIR_ALL"))
+	repair.pressed.connect(func() -> void: hud.show_repairs())
+	zoom.add_child(repair)
+	_repair_badge = UiKit.count_badge(repair)
 	# Next ready (our own touch): one press goes to the nearest thing to collect or harvest, the next press to the
 	# one after. It counts what is ready every couple of seconds, and is away when nothing is.
 	_ready = UiKit.icon_button("ready", UiTheme.size("zoom_size"))
@@ -104,8 +114,10 @@ func build(root: Control) -> void:
 	count.wait_time = Balance.f("feel.ready_check_seconds")
 	count.autostart = true
 	count.timeout.connect(show_ready_count)
+	count.timeout.connect(show_repair_count)
 	_ready.add_child(count)
 	show_ready_count.call_deferred()
+	show_repair_count.call_deferred()
 	# The whole farm in one press (pinching zooms in and out; on a computer, the wheel).
 	var fit := UiKit.icon_button("fit", UiTheme.size("zoom_size"))
 	fit.pressed.connect(func() -> void: hud.zoom_view(0.0))
@@ -145,7 +157,15 @@ func show_ready_count() -> void:
 	_ready_badge.text = str(mini(n, READY_MOST)) + ("+" if n > READY_MOST else "")   # not-ui
 
 
-## The inbox's count on the Neighbours button (hidden when nothing waits).
+## How many things are worn, on the Repair all button (the button is away when none is).
+func show_repair_count() -> void:
+	if not is_instance_valid(repair) or not zoom.is_visible_in_tree():
+		return
+	var n := Game.wear.to_repair().size()
+	repair.visible = n > 0
+	_repair_badge.text = str(n)
+
+
 ## The order board's button: shown once orders open (OrderSystem.open), with the crates full and ready to send.
 func show_orders_count() -> void:
 	if not is_instance_valid(_orders_badge):   # (a HUD that has gone: the game's signals outlive it)
@@ -158,6 +178,7 @@ func show_orders_count() -> void:
 	_glow(b, n > 0)
 
 
+## The inbox's count on the Neighbours button (hidden when nothing waits).
 func show_inbox_count() -> void:
 	if not is_instance_valid(_badge):   # (a HUD that has gone: the game's signals outlive it)
 		return

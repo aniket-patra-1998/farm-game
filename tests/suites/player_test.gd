@@ -207,3 +207,72 @@ func test_851_the_farmer_takes_up_what_was_left_when_the_game_closed() -> void:
 	g.player.advance(0.01)
 	_check(g.player.queue.is_empty(), "a farm begun anew has none")
 	_done(g)
+
+
+## Owner's pick A, 22 Dec (harvest and replant in one swipe): a harvest that carries the seed in hand (`then`) plants it
+## in the same visit, once, before the next job; the coins the rest of the queue needs are not spent on it.
+func test_854_a_harvest_with_a_seed_in_hand_plants_it_in_the_same_visit() -> void:
+	var g := _farm()
+	g.coins = 5000
+	var p := g.player
+	var plots: Array[int] = [g.index_of(8, 8), g.index_of(8, 9)]
+	var ripen := func() -> void:
+		for i in plots:
+			g.plots[i] = {"state": "planted", "crop": "wheat",
+				"planted_at": g.now() - int(g.crops["wheat"]["grow_seconds"])}
+	ripen.call()
+	var done: Array[String] = []
+	p.action_done.connect(func(job: Dictionary, result: Dictionary) -> void:
+		done.append("%s %d%s" % [job["kind"], plots.find(int(job["plot"])), "" if not result.is_empty() else " nothing"]))
+	for i in plots:
+		_eq(p.enqueue({"kind": "harvest", "plot": i, "then": "strawberries"}), PlayerSystem.Refused.NONE, "queued")
+	var took := 0.0
+	while not p.queue.is_empty() and took < 60.0:
+		p.advance(0.05)
+		took += 0.05
+	_eq(done, ["harvest 0", "plant 0", "harvest 1", "plant 1"] as Array[String], "each plot done before the next")
+	for i in plots:
+		_eq(str(g.field.crop_at(i)), "strawberries", "the seed in hand stands there, not what was harvested")
+		_eq(g.field.phase(i), GameState.Phase.GROWING, "and grows")
+	# Short of coins: harvested, left plowed, and what is queued behind it still paid for.
+	ripen.call()
+	var cost := int(g.crops["strawberries"]["seed_cost"])
+	p.enqueue({"kind": "harvest", "plot": plots[0], "then": "strawberries"})
+	p.enqueue({"kind": "plow", "plot": g.index_of(8, 10)})
+	done.clear()
+	p.action_done.connect(func(job: Dictionary, _r: Dictionary) -> void:
+		if job["kind"] == "harvest":
+			g.coins = Balance.i("economy.plow_cost") + cost - 1)
+	p.advance(60.0)
+	_eq(done, ["harvest 0", "plow -1"] as Array[String], "no seed bought with the plow's coins")
+	_eq(g.field.phase(plots[0]), GameState.Phase.PLOWED, "the plot is left plowed")
+	# A closed game keeps the seed with its harvest.
+	g.coins = 5000
+	p.enqueue({"kind": "harvest", "plot": plots[1], "then": "strawberries"})
+	var data := {}
+	p.save_to(data)
+	p.load_from(JSON.parse_string(JSON.stringify(data)))
+	p.advance(60.0)
+	_eq(str(g.field.crop_at(plots[1])), "strawberries", "saved and taken up with its seed")
+	_done(g)
+
+
+## The farm's side of it: with a seed in hand a ripe plot's job carries the seed; with any other tool it is a harvest.
+func test_855_only_a_seed_in_hand_replants() -> void:
+	Game.saving_enabled = false
+	Game.reset_game()
+	var grid := FarmGrid.new()
+	var i := Game.index_of(8, 8)
+	Game.plots[i] = {"state": "planted", "crop": "wheat",
+		"planted_at": Game.now() - int(Game.crops["wheat"]["grow_seconds"])}
+	grid.tool = "plant"
+	grid.selected_crop = "strawberries"
+	_eq(grid.job_for(i), {"kind": "harvest", "plot": i, "then": "strawberries"}, "a seed in hand does both")
+	for tool: String in ["hand", "plow", "harvest", "fertilize"]:
+		grid.tool = tool
+		_eq(grid.job_for(i), {"kind": "harvest", "plot": i}, "%s only harvests" % tool)
+	grid.tool = "plant"
+	grid.selected_crop = ""
+	_eq(grid.job_for(i), {"kind": "harvest", "plot": i}, "and so does the tool with no seed picked")
+	grid.free()
+	Game.reset_game()

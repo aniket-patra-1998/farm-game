@@ -322,3 +322,44 @@ func test_794_a_building_finished_or_placed_starts_wearing() -> void:
 	_check(g.wear.level_of(st) >= 2, "the stable wears (%d)" % g.wear.level_of(st))
 	_check(g.wear.level_of(coop) >= 2, "the coop wears (%d)" % g.wear.level_of(coop))
 	_done(g)
+
+
+## Owner's pick B, 22 Dec: Repair all. One price for everything worn; short of it, the most worn it can pay for first.
+func test_857_everything_worn_is_repaired_at_once_the_most_worn_first() -> void:
+	var g := _grown_farm()
+	var coop := _place(g, "chicken_coop", 4, 4)
+	var pen := _place(g, "pig_pen", 4, 12)
+	var stable := _place(g, "horse_stable", 12, 4)
+	_check(g.buy_and_place("tractor", 11, 0), "a tractor outside")
+	_wear(g, coop, 1)
+	_wear(g, pen, 3)
+	_wear(g, stable, 0)
+	g.wear.worn[WearSystem.VEHICLE + "tractor"] = {"w": 60.0 * DAY, "t": g.now(), "p": 1.0, "out": false, "fix": 0,
+		"span": 0}
+	var keys := g.wear.to_repair()
+	_check(not keys.has(str(stable["uid"])), "one like new is not in it")
+	_check(keys.find(str(pen["uid"])) < keys.find(str(coop["uid"])), "the most worn first (%s)" % [keys])
+	var plan := g.wear.repair_plan()
+	var pen_cost := g.wear.repair_cost(int(pen["uid"]))
+	var sum := int(pen_cost["coins"]) + int(g.wear.repair_cost(int(coop["uid"]))["coins"])
+	_check(keys.has(WearSystem.VEHICLE + "tractor"), "vehicles too")
+	sum += int(g.wear.vehicle_repair_cost("tractor")["coins"])
+	_eq(int(plan["coins"]), sum, "one price for them all")
+	_eq((plan["can"] as Array).size(), keys.size(), "all of them can be paid")
+	# Coins for the first in the list and nothing more.
+	var first := keys[0]
+	var first_cost := int(g.wear._cost_of(first)["coins"])
+	g.coins = int(g.wear._cost_of(first)["coins"])
+	_eq(g.wear.repair_plan()["can"], [first] as Array[String], "short: the most worn it can pay for")
+	_eq(g.wear.repair_all(), 1, "one started")
+	_eq(g.coins, 0, "and paid")
+	_check(not g.wear.to_repair().has(first), "it is in for repair")
+	_eq(g.wear.repair_all(), 0, "nothing more without coins")
+	g.coins = 1000000
+	_eq(g.wear.repair_all(), keys.size() - 1, "the rest")
+	_eq(1000000 - g.coins, sum - first_cost, "each paid once")
+	_check(g.wear.to_repair().is_empty(), "nothing left to repair")
+	_skip(g, int(plan["seconds"]) + 1)
+	g.wear.finish_repairs()
+	_eq(g.wear.level_of(pen), 0, "and they come out like new")
+	_done(g)

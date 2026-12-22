@@ -467,6 +467,33 @@ func start(k: int, on := true) -> bool:
 	return true
 
 
+## The slots whose order has not been started (`start_all`).
+func to_start() -> Array[int]:
+	var out: Array[int] = []
+	for k in slots.size():
+		var o := _order(k)
+		if not o.is_empty() and not bool(o.get("on", false)) and not is_full(o):
+			out.append(k)
+	return out
+
+
+## Starts every order on the board not started yet. Returns how many.
+func start_all() -> int:
+	var waiting := to_start()
+	for k in waiting:
+		start(k)
+	return waiting.size()
+
+
+## Sends every order whose crate is full, each paid as if sent alone (`send`). Returns how many.
+func send_all() -> int:
+	var sent := 0
+	for k in slots.size():
+		if not send(k).is_empty():
+			sent += 1
+	return sent
+
+
 func _order(k: int) -> Dictionary:
 	return slots[k] if k >= 0 and k < slots.size() and not (slots[k] as Dictionary).has(NEXT) else {}
 

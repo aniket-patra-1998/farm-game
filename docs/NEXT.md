@@ -5,6 +5,15 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Three time-savers: replant, all orders, all repairs, 22 Dec (branch ease-buttons)
+- Owner's picks from a sheet, "A, A, B". Harvest and replant in one swipe: with a seed in hand a ripe plot's job carries
+  it (`then`, FarmGrid.job_for) and the farmer plants it in the same visit, REPLANT_SECONDS more (`_replant`; tests 854,
+  855); never with coins the rest of the queue needs. A tag over the Plant tool says so while something is ripe.
+- Orders: one button by the rank, Send all or Start all, for two or more (test 856; docs/ORDERS.md).
+- Repair all: a button by the zoom row and its price card, HudRepairs (test 857; docs/WEAR.md). On screen: test 858.
+- Not checked: a phone. Still the owner's call: 2 the farmer hurrying, 7 a second building waiting its turn; 9 the
+  first showcase opening.
+
 ## Mailbox, the farmer's queue, and one tap's cost, 22 Dec (branch ease-fixes)
 - Owner's picks 5, 6 and 8 of the ease-of-play list (22 Dec). Answers to your own asks come in past the inbox's limit
   (test 852). The farmer's queue is saved and taken up when the farm opens, each job asked again (`_take_up`, test 851).

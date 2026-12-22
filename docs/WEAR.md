@@ -25,6 +25,9 @@ review (Claude Doc "Farm game: a harder late game", section 6 holds the owner's 
   as worn as it is until the repair is done, then it is like new. Worn out (level 5) it does not work, and the
   repair does not start it again until it is done (owner, 20 Nov). A finished repair is said once
   (`finish_repairs`, on the farm's half-minute timer, as the vehicles' are).
+- **Repair all** (owner's pick B, 22 Dec): a button by the zoom row, there only while something is worn, with how many;
+  its card (HudRepairs) is one price for every building and vehicle: coins, each material, the longest time. Short of
+  it, the most worn the farm can pay for go first, and the card says how many (`WearSystem.repair_plan`, `repair_all`).
 - **Sign**: the one sign (RustMarks), one draw for vehicles and buildings; a tap on it offers the repair. A
   building worn out offers its repair on any tap by hand. (Its own picture is a new look: options first.)
   While it is repaired the building keeps the sign, blue, its gear whole and turning and its pips filling as the
