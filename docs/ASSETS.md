@@ -141,6 +141,10 @@ fails a change that breaks a budget.
 - **One of each part** (11 Dec): a part that turns up in more than one place is made once, in `FarmParts`
   (the fence's post and arm) or as the placed decoration itself (`FarmParts.decor`: hay bale, lamp post), and
   used everywhere at that one size. A new building or decoration takes its fence, bale, lamp from there.
+- **The animals' fine coats** (`art/textures/coat_grain.png`, 22 Dec): our own drawing, by
+  `tools/make_coat_grain.py`: hair, wool and feathers, a coat to a channel. An animal's file says which it wears
+  (`weave_of` in `tools/animal_art/animal_art/export.py`, by its material's name) and where each point lies on it;
+  `master_solid.gdshader` draws it over the painted colour.
 - **The ground's grass** (`art/textures/grass_tuft.png`, `grass_grain.png`, 11 Dec): our own drawings, by
   `tools/make_grass_art.py`: a soft tuft the lawn's tufts are cut from, and a tiling grain laid over the painted lawn.
 - **Sound**: recordings (`.ogg`) or recipes baked by CI; the registry maps sound ids the same way.

@@ -295,6 +295,7 @@ func set_night(dark: float) -> void:
 func _apply_quality() -> void:
 	Quality.apply(sun, environment, get_viewport())
 	Animal3D.min_stride = int(Quality.value("pose_every"))
+	HairSwing.on = bool(Quality.value("hair_swing"))
 	apply_quality_finish()
 
 

@@ -2,688 +2,688 @@
   "_doc": "Written by tools/animal_strides (do not edit): each file-made animal's stride, the ground one cycle of its walk covers in tiles at full size (Animal3D.file_stride), and the fingerprint of the file it was measured from. A kind whose file has changed since is measured as the farm opens instead.",
   "strides": {
     "alpaca": {
-      "file": "7b83ecfe7740196f",
-      "stride": 0.3595594436891617
+      "file": "a6adab653f5c4940",
+      "stride": 0.42560903295393915
     },
     "angora_goat": {
-      "file": "ad69f2a05711072b",
-      "stride": 0.2947948212104459
+      "file": "1dd0035988814b84",
+      "stride": 0.3289962247494728
     },
     "arapawa_goat": {
-      "file": "d56674df284e08a5",
-      "stride": 0.27351045320110934
+      "file": "ff7c0e2e630f6658",
+      "stride": 0.29629357159137726
     },
     "autumn_turkey": {
-      "file": "ba56b0be52b0424e",
-      "stride": 0.23839638358162296
+      "file": "edc3be150955c71a",
+      "stride": 0.28494931757450104
     },
     "baby_turkey": {
-      "file": "145a3e822d948d46",
-      "stride": 0.1072667088479765
+      "file": "6e1072d1b45dcf57",
+      "stride": 0.11008222317022662
     },
     "bee": {
-      "file": "5ce1ff6afc0c902c",
+      "file": "f6d969b0181f3967",
       "stride": 0.0
     },
     "belted_calf": {
-      "file": "94a5858ebc8b4220",
-      "stride": 0.2593510333568819
+      "file": "dbfd62a09273d9e0",
+      "stride": 0.2527315289743485
     },
     "belted_cow": {
-      "file": "1554c750d5d73a76",
-      "stride": 0.323699162371697
+      "file": "baf5b1340dd06c9f",
+      "stride": 0.29825789313162526
     },
     "belted_duck": {
-      "file": "b72d7776d269e8f5",
-      "stride": 0.12349651285236882
+      "file": "1311b74dbf7a4634",
+      "stride": 0.11784905687935891
     },
     "berkshire_pig": {
-      "file": "7709085e50d263b4",
-      "stride": 0.225745742359469
+      "file": "a2751f6fa670a0a7",
+      "stride": 0.18954185708876578
     },
     "black_chicken": {
-      "file": "44c909a28b567ab7",
-      "stride": 0.11380953533995536
+      "file": "c8228d9ff788c900",
+      "stride": 0.15605144322879852
     },
     "black_lab": {
-      "file": "915948774923a10a",
-      "stride": 0.21470248579017578
+      "file": "a0d8492c76d898e6",
+      "stride": 0.27509895303556997
     },
     "black_pony": {
-      "file": "7a334c82625ab87e",
-      "stride": 0.34053878438088203
+      "file": "51127be975e56bb3",
+      "stride": 0.4715972610058323
     },
     "black_sheep": {
-      "file": "a9df70bd52d282b2",
-      "stride": 0.26069716700623113
+      "file": "81966528d41274ea",
+      "stride": 0.20392498662394862
     },
     "blackbird": {
-      "file": "002649981c9567aa",
-      "stride": 0.041138281625124715
+      "file": "629ee11768929658",
+      "stride": 0.0333524264034725
     },
     "blueberry_pig": {
-      "file": "f52fc58527312762",
-      "stride": 0.21502304702035843
+      "file": "30e88e74dd1da02f",
+      "stride": 0.18209327132471145
     },
     "blueberry_piglet": {
-      "file": "50d8252b2f248ed8",
-      "stride": 0.14281203189203817
+      "file": "8c65528dea0e01ea",
+      "stride": 0.12123334792352491
     },
     "bluebird": {
-      "file": "ef3c5a3b3f43a036",
-      "stride": 0.04210796567701525
+      "file": "852e3f57c4d6e718",
+      "stride": 0.03318830483382748
     },
     "boar": {
-      "file": "47bd9f36c0262c9e",
-      "stride": 0.23199406362348987
+      "file": "353cfa9a968b5433",
+      "stride": 0.20215102741795202
     },
     "boer_goat": {
-      "file": "8d2cd238784e915e",
-      "stride": 0.284800918832902
+      "file": "9d5764ee133ee178",
+      "stride": 0.29575749630889586
     },
     "brown_calf": {
-      "file": "6ecc96865444d4b8",
-      "stride": 0.26264647322316326
+      "file": "9ee05793343fce67",
+      "stride": 0.24709994754483622
     },
     "brown_chicken": {
-      "file": "a06495f703bb1c16",
-      "stride": 0.13167771300481212
+      "file": "caa996984f9c1fd8",
+      "stride": 0.1670739643516079
     },
     "brown_cow": {
-      "file": "5a3878ec4ab1f032",
-      "stride": 0.32209556910299486
+      "file": "d35d6f5e0da3d12d",
+      "stride": 0.2950050417454012
     },
     "brown_dog": {
-      "file": "9a9a9ec12015d458",
-      "stride": 0.21432633061082132
+      "file": "1e4b5c4efe7b41ce",
+      "stride": 0.2729394476890804
     },
     "brown_gopher": {
-      "file": "ea8fb6c50689360a",
-      "stride": 0.11677754622313284
+      "file": "8981913c01f7d971",
+      "stride": 0.09338051801727665
     },
     "bubblegum_chicken": {
-      "file": "e849db2781174259",
-      "stride": 0.12896865185710693
+      "file": "8478f542edbbe08e",
+      "stride": 0.16422604000376118
     },
     "bubblegum_turkey": {
-      "file": "10230fefeaa5a2a1",
-      "stride": 0.23839638358162296
+      "file": "e0222b12210ea55f",
+      "stride": 0.2912635945024029
     },
     "bull": {
-      "file": "a03b5f57d60a0c1c",
-      "stride": 0.3650198780721234
+      "file": "1cb9ca13fe80b6be",
+      "stride": 0.3475379078618942
     },
     "bumblebee_pig": {
-      "file": "a7b931c951ffda44",
-      "stride": 0.21387970735949854
+      "file": "2683e160a1a5212f",
+      "stride": 0.18873469483467842
     },
     "bumblebee_piglet": {
-      "file": "ce4ef431c4e7514b",
-      "stride": 0.14178225950848672
+      "file": "99ba3b55d10639fc",
+      "stride": 0.12403904430327876
     },
     "calf": {
-      "file": "4f9329c5a4916f88",
-      "stride": 0.2793573083416108
+      "file": "84e3b34d39faec33",
+      "stride": 0.2575990653807117
     },
     "candy_foal": {
-      "file": "f6e1418a9e46dd7d",
-      "stride": 0.3980251810243053
+      "file": "ba3184317b93a2d4",
+      "stride": 0.5634279981736214
     },
     "candy_horse": {
-      "file": "9b5fcb89f787837d",
-      "stride": 0.46210721615822087
+      "file": "074d633d8895e301",
+      "stride": 0.6373814036769252
     },
     "cardinal": {
-      "file": "9505817f16a0fc38",
-      "stride": 0.041157647126143976
+      "file": "670a00fb87877b44",
+      "stride": 0.033188711911920576
     },
     "chick": {
-      "file": "7db83a39d1dd5c82",
-      "stride": 0.0947464167350723
+      "file": "22899b403a6c7534",
+      "stride": 0.11271461544017639
     },
     "chicken": {
-      "file": "c23725ff1f5df159",
-      "stride": 0.13013325271106535
+      "file": "819b5779a0409b39",
+      "stride": 0.16679548087619966
     },
     "cloud_lamb": {
-      "file": "ebfd4250e134d6d7",
-      "stride": 0.21234185945603157
+      "file": "080bfdb361642019",
+      "stride": 0.16939817897735104
     },
     "cloud_sheep": {
-      "file": "f3c65eea133a2bfc",
-      "stride": 0.28184789323037673
+      "file": "98e350daaa75b241",
+      "stride": 0.22318554561465018
     },
     "cocoa_llama": {
-      "file": "05fdb6bc0e400ee9",
-      "stride": 0.47462580184782704
+      "file": "0fabb64631eb8b04",
+      "stride": 0.4943092023172686
     },
     "cocoa_rabbit": {
-      "file": "47e1e6e8e211ac98",
-      "stride": 0.0734155096354023
+      "file": "bd7b524ed88893cb",
+      "stride": 0.06727079650567425
     },
     "cornish_chicken": {
-      "file": "bfef2f640afada5c",
-      "stride": 0.12765034672714048
+      "file": "c9976d8a2d98149f",
+      "stride": 0.16251841499920813
     },
     "cotton_candy_alpaca": {
-      "file": "ba423f141a60083e",
-      "stride": 0.3595594436891617
+      "file": "29594b5044c9cf3b",
+      "stride": 0.42560903295393915
     },
     "cotton_candy_lamb": {
-      "file": "98992985361af001",
-      "stride": 0.2125644695854956
+      "file": "ba7398e38c346ad5",
+      "stride": 0.16812391338809843
     },
     "cotton_candy_sheep": {
-      "file": "1300f06014b59b93",
-      "stride": 0.2814801469925911
+      "file": "527365e0d6963ba6",
+      "stride": 0.22900368898145615
     },
     "cow": {
-      "file": "4c22208e786d24eb",
-      "stride": 0.3237904319840093
+      "file": "cf4eab0c21512dac",
+      "stride": 0.3110238501141148
     },
     "dalmatian_goat": {
-      "file": "90cacb145d580cb8",
-      "stride": 0.2840409836461467
+      "file": "8b18a66697034451",
+      "stride": 0.3015118020196115
     },
     "dapple_foal": {
-      "file": "57e6fb005d896001",
-      "stride": 0.4009783508316163
+      "file": "78c3096ff60038ad",
+      "stride": 0.5559732596720419
     },
     "dapple_horse": {
-      "file": "8431fc4d932be61b",
-      "stride": 0.45889481421439876
+      "file": "b7a5e8a65d98edc3",
+      "stride": 0.632554869497976
     },
     "donkey": {
-      "file": "e6685be888e86f0c",
-      "stride": 0.31299908314981767
+      "file": "d42cd2cddfdeb3a1",
+      "stride": 0.2402530562493109
     },
     "duck": {
-      "file": "74ee964adca7c413",
-      "stride": 0.12349651285236882
+      "file": "d6051e0101ec81cb",
+      "stride": 0.11534972657119075
     },
     "duckling": {
-      "file": "86d718ac7e3317ef",
-      "stride": 0.0927912431859201
+      "file": "a25593b68d9ad594",
+      "stride": 0.07892383803283015
     },
     "dutch_rabbit": {
-      "file": "2e271575b2caf1c2",
-      "stride": 0.09458816099551416
+      "file": "51b3db7d25b35fba",
+      "stride": 0.07101234889799549
     },
     "feather_foal": {
-      "file": "3ba7e1a90e1b9a41",
-      "stride": 0.3819516589564662
+      "file": "91300b56d4c935bf",
+      "stride": 0.5274703305575156
     },
     "feather_horse": {
-      "file": "885dab4e8930c306",
-      "stride": 0.4570789635181427
+      "file": "9de1cb885d9cf628",
+      "stride": 0.6357231447773595
     },
     "flame_chicken": {
-      "file": "1a3843ce32dec1bc",
-      "stride": 0.13167771300481212
+      "file": "afdcd13f396f30a7",
+      "stride": 0.1669948800436912
     },
     "foal": {
-      "file": "95a9ed8fb542f1c7",
-      "stride": 0.3867377196588824
+      "file": "da06440a9f97888d",
+      "stride": 0.5273819210067872
     },
     "galaxy_alpaca": {
-      "file": "6f596969de0ef89a",
-      "stride": 0.36511201291315015
+      "file": "00125c597147014a",
+      "stride": 0.4186191385792148
     },
     "galaxy_calf": {
-      "file": "706d6cf2605ae1a4",
-      "stride": 0.2793826162815094
+      "file": "fe4912568803c103",
+      "stride": 0.2599474162824692
     },
     "galaxy_chicken": {
-      "file": "5876b1c28f418bea",
-      "stride": 0.13192919713835563
+      "file": "b0a39b7c90e75af5",
+      "stride": 0.1678091684176076
     },
     "galaxy_cow": {
-      "file": "5492bf35416e77e5",
-      "stride": 0.32132219883703417
+      "file": "da9b9300d00bb1ed",
+      "stride": 0.31412390451277455
     },
     "galaxy_duck": {
-      "file": "0ecf1a9181186a3f",
-      "stride": 0.12254353252149397
+      "file": "61f374b1f86381ef",
+      "stride": 0.11521618693105636
     },
     "galaxy_foal": {
-      "file": "1f22b34d9e69d3ac",
-      "stride": 0.40079207429962777
+      "file": "e31ec14282656103",
+      "stride": 0.552801162965836
     },
     "galaxy_horse": {
-      "file": "b1d1aa54493953d9",
-      "stride": 0.46037028153096476
+      "file": "dbd6d9e3118af4ec",
+      "stride": 0.6378343388918908
     },
     "galaxy_rabbit": {
-      "file": "0b3bfe27fdf82a4e",
-      "stride": 0.08977751337712811
+      "file": "6509618e437c3387",
+      "stride": 0.09274851650960984
     },
     "galician_blond_calf": {
-      "file": "32b67656fe0c1122",
-      "stride": 0.26701363104005016
+      "file": "7b81b06b4ef91e7f",
+      "stride": 0.2578111906205454
     },
     "galician_blond_cow": {
-      "file": "f4392301b188531b",
-      "stride": 0.32913660810839745
+      "file": "c5146ff22f3fed8d",
+      "stride": 0.3026942572286052
     },
     "gelbvieh_calf": {
-      "file": "93e83526ffcb1497",
-      "stride": 0.26701363104005016
+      "file": "f641f3780ac62bea",
+      "stride": 0.2578111906205454
     },
     "gelbvieh_cow": {
-      "file": "995e43edcd83bb78",
-      "stride": 0.32913660810839745
+      "file": "95e3efc98e4186a3",
+      "stride": 0.2997806235667198
     },
     "goat": {
-      "file": "1f8c6c5b4592f2e5",
-      "stride": 0.29521862105015784
+      "file": "2d9f4f4ac6929a1e",
+      "stride": 0.3055834962475684
     },
     "golden_chicken": {
-      "file": "131da0781409c4b9",
-      "stride": 0.13156087408142705
+      "file": "72b756a95e67d8f8",
+      "stride": 0.16651161375545687
     },
     "golden_goose": {
-      "file": "f4619d228228f09e",
-      "stride": 0.19411368956488947
+      "file": "781a48793a91c335",
+      "stride": 0.18321380259529238
     },
     "golden_gopher": {
-      "file": "55520c997cb5ad45",
-      "stride": 0.11806333617817971
+      "file": "5fc7c648c8044a95",
+      "stride": 0.09259088866172298
     },
     "golden_lamb": {
-      "file": "b0b66bd40c28221d",
-      "stride": 0.21797646918604452
+      "file": "cee4c5b69794342a",
+      "stride": 0.17407597793686774
     },
     "golden_pig": {
-      "file": "98cf84935a72c116",
-      "stride": 0.21290166243430106
+      "file": "b92a161e4a7f4bb8",
+      "stride": 0.21943332206818367
     },
     "golden_piglet": {
-      "file": "36df2cf6b98fe53d",
-      "stride": 0.142667118099428
+      "file": "963ecc715173142d",
+      "stride": 0.12156179835719447
     },
     "golden_ram": {
-      "file": "460c7a5a097ccb17",
-      "stride": 0.2949959328097682
+      "file": "338473a79d236193",
+      "stride": 0.22622075893225208
     },
     "golden_retriever": {
-      "file": "e5444ea13e437f7b",
-      "stride": 0.2031116731344692
+      "file": "b2bf0659407c7897",
+      "stride": 0.2565245955221115
     },
     "goldfinch": {
-      "file": "4ddc39fe5ddb8a0e",
-      "stride": 0.042109596993654005
+      "file": "46a641cecb9bc542",
+      "stride": 0.033188711911920576
     },
     "goose": {
-      "file": "a8eb2ee402e41b2c",
-      "stride": 0.19411308871161553
+      "file": "3afcecb87bf5a99a",
+      "stride": 0.18195402958700735
     },
     "gray_foal": {
-      "file": "a9f24bbd90977bfa",
-      "stride": 0.3867377196588824
+      "file": "52440d16226eec62",
+      "stride": 0.5288977296121659
     },
     "gray_horse": {
-      "file": "0b2cac0277d8cdcd",
-      "stride": 0.4508930829263503
+      "file": "0176cf477c959782",
+      "stride": 0.6223267364886499
     },
     "grey_chicken": {
-      "file": "011e34daba823d82",
-      "stride": 0.12896865185710693
+      "file": "38c508e12fdaf4f9",
+      "stride": 0.16422604000376118
     },
     "hereford_calf": {
-      "file": "2e40a26af12eb6ea",
-      "stride": 0.27809490359598593
+      "file": "9340efb9afa1fcb5",
+      "stride": 0.2582994079397571
     },
     "hereford_cow": {
-      "file": "bb8eda7eb41ff902",
-      "stride": 0.32171263329444394
+      "file": "1aae411cae7f1699",
+      "stride": 0.3078258806659329
     },
     "highland_calf": {
-      "file": "a9a31241d47e6e42",
-      "stride": 0.2550660121825434
+      "file": "e271454a28b68a96",
+      "stride": 0.2565712337532351
     },
     "highland_cow": {
-      "file": "1661dfa39bdcf2d5",
-      "stride": 0.3235332187144987
+      "file": "180a7e9ee015e9c5",
+      "stride": 0.3475002944469452
     },
     "horse": {
-      "file": "c8a9832c64a7a834",
-      "stride": 0.4508930829263503
+      "file": "f291366d46de1afb",
+      "stride": 0.607132286794724
     },
     "hummingbird": {
-      "file": "d82301b8f4503760",
-      "stride": 0.031123226208071553
+      "file": "a558e4bc1576a3c6",
+      "stride": 0.026791113158387524
     },
     "indie_dog": {
-      "file": "d2c329d80923399d",
-      "stride": 0.2856472687375161
+      "file": "6be74f8f34fa9636",
+      "stride": 0.35212496595997966
     },
     "jersey_calf": {
-      "file": "00e8c705dca3f5bc",
-      "stride": 0.2551666671229947
+      "file": "78dcfa4ce8d6faa4",
+      "stride": 0.25306687720360294
     },
     "jersey_cow": {
-      "file": "884bff7c9abf3ba0",
-      "stride": 0.31518168867595736
+      "file": "4bb6e938f1a46e7d",
+      "stride": 0.30618269116647784
     },
     "kunekune_pig": {
-      "file": "4917f39e874d0aa8",
-      "stride": 0.188907572338658
+      "file": "098cbadaefb28030",
+      "stride": 0.20359383235054632
     },
     "lamb": {
-      "file": "8b53055a66504e00",
-      "stride": 0.20167334906516537
+      "file": "6cd240fad73d75a2",
+      "stride": 0.15584872134270206
     },
     "lavender_goat": {
-      "file": "cc22657d22225650",
-      "stride": 0.29521862105015784
+      "file": "b1d72b6e526b097c",
+      "stride": 0.3055834962475684
     },
     "llama": {
-      "file": "c03af8d5fe67f0cd",
-      "stride": 0.4480317835846255
+      "file": "9a14070d140ac8dd",
+      "stride": 0.5141166910048454
     },
     "longhorn": {
-      "file": "89e4a06a44368abc",
-      "stride": 0.3218279130035831
+      "file": "2b2c34e9c6b2dad2",
+      "stride": 0.315277771122994
     },
     "longhorn_calf": {
-      "file": "d811aab99e707b90",
-      "stride": 0.2778556318052353
+      "file": "ed26521e4965ba7f",
+      "stride": 0.26066119392072
     },
     "mandarin_duck": {
-      "file": "c9980b578d26e8fb",
-      "stride": 0.12349651285236882
+      "file": "ebfd326a46f5b4b9",
+      "stride": 0.11674950440083781
     },
     "midnight_turkey": {
-      "file": "9f0c0435fa9d713c",
-      "stride": 0.23839638358162296
+      "file": "a84c5ef1f166c9c5",
+      "stride": 0.29004655417896086
     },
     "mint_alpaca": {
-      "file": "3c79e583d01a340d",
-      "stride": 0.3482890465567189
+      "file": "a2e32f6f7af59437",
+      "stride": 0.4174277667076357
     },
     "mint_duck": {
-      "file": "46e7b65b772ada17",
-      "stride": 0.12349651285236882
+      "file": "a828c9be5d121a61",
+      "stride": 0.11534972657119075
     },
     "mouflon_sheep": {
-      "file": "0d8de7ad151920cb",
-      "stride": 0.30147102811644155
+      "file": "8f1d9c237c19a078",
+      "stride": 0.24394255972677661
     },
     "mustang": {
-      "file": "7c0fc73b9bdfa701",
-      "stride": 0.4397100498599391
+      "file": "49965b1b7e061fd6",
+      "stride": 0.6142907805981175
     },
     "mustang_foal": {
-      "file": "9c72280d3ed2c9f6",
-      "stride": 0.3774746771781675
+      "file": "a7b7a00426f75141",
+      "stride": 0.5204373790371802
     },
     "ox": {
-      "file": "eeb40329e31a5d8f",
-      "stride": 0.3614758051210834
+      "file": "e6b34af16444f559",
+      "stride": 0.35976113811615973
     },
     "panda_calf": {
-      "file": "5d36349ed09fcb38",
-      "stride": 0.27616136977749484
+      "file": "d6790ead6731e6bf",
+      "stride": 0.25388040850239413
     },
     "panda_cow": {
-      "file": "eae8db93cb727bd1",
-      "stride": 0.3237647875662773
+      "file": "f39e6c70066114c0",
+      "stride": 0.30436489370561415
     },
     "peacock_chicken": {
-      "file": "da1349ca36e56719",
-      "stride": 0.11812684937350211
+      "file": "1afec0bc20dd2104",
+      "stride": 0.1538600622405929
     },
     "peacock_turkey": {
-      "file": "6f2e6ba5ca71bc7c",
-      "stride": 0.23839638358162296
+      "file": "52ed5bd19f2838ab",
+      "stride": 0.2908600614436211
     },
     "pig": {
-      "file": "b35b4a2014320a79",
-      "stride": 0.20772883247944618
+      "file": "38ead42b456b1535",
+      "stride": 0.2152136496959194
     },
     "piglet": {
-      "file": "de67762df4e1b669",
-      "stride": 0.1398649186857285
+      "file": "dd416d45fc8d7af3",
+      "stride": 0.12162209999176764
     },
     "pink_calf": {
-      "file": "e7a8ef403e01b961",
-      "stride": 0.26701363104005016
+      "file": "66d3114bbe893e3d",
+      "stride": 0.2596580813969335
     },
     "pink_cow": {
-      "file": "a499f458a4ef682a",
-      "stride": 0.3278380440127465
+      "file": "df62997a9000a073",
+      "stride": 0.30652562216404944
     },
     "pink_goose": {
-      "file": "de0be3a94b4362f5",
-      "stride": 0.19411368956488947
+      "file": "c1449ce3d2968800",
+      "stride": 0.18321380259529238
     },
     "plain_gopher": {
-      "file": "81924893a5d9887d",
-      "stride": 0.11806333617817971
+      "file": "3b2ed5dfff5a6794",
+      "stride": 0.09259088866172298
     },
     "pony": {
-      "file": "dace9bc859534209",
-      "stride": 0.3463512707141138
+      "file": "5c16c1848ed0759b",
+      "stride": 0.4892295647052027
     },
     "rabbit": {
-      "file": "1fdc7904429c7bfb",
-      "stride": 0.0734155096354023
+      "file": "6f63d6acd1212bc9",
+      "stride": 0.07958024206961836
     },
     "rainbow_calf": {
-      "file": "48837e9ad16eabb2",
-      "stride": 0.2730932927900745
+      "file": "43f6a0543194de7e",
+      "stride": 0.2590825000116902
     },
     "rainbow_cow": {
-      "file": "40f7953b39af5303",
-      "stride": 0.323432479654589
+      "file": "50ae6dd180d4cd48",
+      "stride": 0.3097047007852985
     },
     "rainbow_duck": {
-      "file": "931e55be6dad1db0",
-      "stride": 0.12352326284012487
+      "file": "b58f5a1aa6edc79e",
+      "stride": 0.11780729156828695
     },
     "rainbow_goose": {
-      "file": "860b6eabade19ada",
-      "stride": 0.19407995766209019
+      "file": "9499d5cb32b87fb7",
+      "stride": 0.1793795235214695
     },
     "rainbow_lamb": {
-      "file": "cc9540be6e95bfed",
-      "stride": 0.1987591866523989
+      "file": "97225c07c64be0bb",
+      "stride": 0.1629564550615126
     },
     "rainbow_llama": {
-      "file": "d2556bdcab4dbb3d",
-      "stride": 0.4419687774873549
+      "file": "3adb5b1d4492ed1f",
+      "stride": 0.499022223295704
     },
     "rainbow_pig": {
-      "file": "d5b4ad69912260c1",
-      "stride": 0.2131271626680128
+      "file": "8a6d23d112f29a5f",
+      "stride": 0.17960708468191086
     },
     "rainbow_piglet": {
-      "file": "48f23e43414be513",
-      "stride": 0.14442525083018887
+      "file": "6e5c4d5956cabd08",
+      "stride": 0.12557263816556624
     },
     "rainbow_sheep": {
-      "file": "ecf6030ad5248339",
-      "stride": 0.26260066416955763
+      "file": "71bef3af5e0db494",
+      "stride": 0.2194901627878989
     },
     "ram": {
-      "file": "c12ca64777245cca",
-      "stride": 0.30364990234375
+      "file": "0bda29624cd984dd",
+      "stride": 0.23259006200298185
     },
     "red_calf": {
-      "file": "eff4b4e86c61f1c0",
-      "stride": 0.26764670206654456
+      "file": "31c04c90099888c5",
+      "stride": 0.2554618783535496
     },
     "red_chicken": {
-      "file": "8cadf4346683c800",
-      "stride": 0.11838003993034363
+      "file": "ecf28a6f567d192e",
+      "stride": 0.16111967664572502
     },
     "red_cow": {
-      "file": "0be1bcd5aa262d46",
-      "stride": 0.3278364577601033
+      "file": "e2101b317e9b01e2",
+      "stride": 0.30228187960963093
     },
     "robin": {
-      "file": "51f27aa9f387073a",
-      "stride": 0.042109596993654005
+      "file": "4f9a10dd5b482faf",
+      "stride": 0.033188711911920576
     },
     "rooster": {
-      "file": "7c1b7c3c7a92bd6c",
-      "stride": 0.11259264522983183
+      "file": "d88cd5e60184a0d7",
+      "stride": 0.15753332465406386
     },
     "royal_chicken": {
-      "file": "081aa0815961c372",
-      "stride": 0.1301303686153504
+      "file": "457e3b7aa7add7ee",
+      "stride": 0.1536018485503812
     },
     "royal_foal": {
-      "file": "194c6338dd1217bd",
-      "stride": 0.3836073221698884
+      "file": "2a106017c469b15f",
+      "stride": 0.5063797677716901
     },
     "royal_goat": {
-      "file": "9ca9b7497224ce1f",
-      "stride": 0.27920555683874315
+      "file": "438e2249ed304fd8",
+      "stride": 0.293027717740305
     },
     "royal_horse": {
-      "file": "42e70a9a242fe8f5",
-      "stride": 0.4431021309668018
+      "file": "ce4d280172514c32",
+      "stride": 0.6126605454952486
     },
     "royal_pig": {
-      "file": "367db95ff86e787e",
-      "stride": 0.19851372607292667
+      "file": "63f46cb46bca7205",
+      "stride": 0.2115718780025359
     },
     "royal_piglet": {
-      "file": "62fdeba242b3f6e1",
-      "stride": 0.14302067218288297
+      "file": "b3c4c7c9daa42655",
+      "stride": 0.11789058485338764
     },
     "royal_turkey": {
-      "file": "7ccf9b1b072df324",
-      "stride": 0.23839638358162296
+      "file": "6ae0f5de2c08490b",
+      "stride": 0.2903074927387699
     },
     "rubber_duck": {
-      "file": "e4b25d396b234fb8",
-      "stride": 0.12349749224320535
+      "file": "caa250e5c1db1e3a",
+      "stride": 0.1193755516602147
     },
     "saddleback_pig": {
-      "file": "3a2cf1121873e6e7",
-      "stride": 0.22220890368184737
+      "file": "680542e2154cfbe2",
+      "stride": 0.18143086664138303
     },
     "sheep": {
-      "file": "bb3a78e3d27564ed",
-      "stride": 0.2618288801562402
+      "file": "9d75896fedfa8f94",
+      "stride": 0.2104961343349949
     },
     "shorn_lamb": {
-      "file": "33fad5501201932f",
-      "stride": 0.2002311570029105
+      "file": "150c1e75d7748528",
+      "stride": 0.15667001566579264
     },
     "shorn_sheep": {
-      "file": "bcde5c3212c0361d",
-      "stride": 0.26227432873941237
+      "file": "1bdcb9d5afbdf21f",
+      "stride": 0.20292864872082586
     },
     "silkie_chicken": {
-      "file": "d8929f710f052b76",
-      "stride": 0.12029414215395527
+      "file": "61d636e68dc30434",
+      "stride": 0.1639899347097643
     },
     "sparrow": {
-      "file": "aa3432c6a10e04e0",
-      "stride": 0.04210796567701525
+      "file": "df34c080567d0df9",
+      "stride": 0.03318830483382748
     },
     "spotted_dog": {
-      "file": "0bf32899e4c2cfc9",
-      "stride": 0.23562915382846708
+      "file": "f0dcbe0500d27934",
+      "stride": 0.30667999338719154
     },
     "spotted_gopher": {
-      "file": "090c2ef0045c7339",
-      "stride": 0.11308740584119674
+      "file": "f9de916a080fd9ed",
+      "stride": 0.09004730851419511
     },
     "spotted_pig": {
-      "file": "0e1482286a17477b",
-      "stride": 0.21354404668654164
+      "file": "f58c3bffeebbe288",
+      "stride": 0.21210120570275093
     },
     "stallion": {
-      "file": "7861d7e1c8811371",
-      "stride": 0.46210721615822087
+      "file": "5f73908286944655",
+      "stride": 0.6373814036769252
     },
     "storm_goose": {
-      "file": "e6ecfe3bbef4a680",
-      "stride": 0.19411308871161553
+      "file": "08879ef6d4938c8c",
+      "stride": 0.17989790968356595
     },
     "strawberry_calf": {
-      "file": "972d5138329219ac",
-      "stride": 0.27551051349409167
+      "file": "20b5a4a0af093637",
+      "stride": 0.26000848700923307
     },
     "strawberry_cow": {
-      "file": "c7468110640f5246",
-      "stride": 0.32340872191613723
+      "file": "f712347c059e3519",
+      "stride": 0.3144081561796127
     },
     "strawberry_rabbit": {
-      "file": "a1711a5527fc89d5",
-      "stride": 0.13667227279755378
+      "file": "6d3c40db3b12e7f6",
+      "stride": 0.0806647067468974
     },
     "striped_gopher": {
-      "file": "5b6be3c020785228",
-      "stride": 0.09654320536121246
+      "file": "e6c9969d5ad55e31",
+      "stride": 0.090937941305099
     },
     "sunset_goat": {
-      "file": "fa0eeb97bf8269be",
-      "stride": 0.29618086353425055
+      "file": "10901cbd44a382ad",
+      "stride": 0.30816368037654507
     },
     "sunset_rabbit": {
-      "file": "cd1c6696cd0259b1",
-      "stride": 0.08536785119964231
+      "file": "18ec3e071d7f3eaa",
+      "stride": 0.08330890728581336
     },
     "swan": {
-      "file": "765667404d613281",
-      "stride": 0.12219079559849155
+      "file": "e962c70f007961de",
+      "stride": 0.10668988369645611
     },
     "tamworth_pig": {
-      "file": "7f90ff6ae9794e4b",
-      "stride": 0.22054463624954224
+      "file": "1bf740f78924513e",
+      "stride": 0.20586235388632743
     },
     "tiger_calf": {
-      "file": "bbd4493aa35e4b7c",
-      "stride": 0.26895989093088335
+      "file": "b4dd67af18cb2bd1",
+      "stride": 0.2492480460674532
     },
     "tiger_cow": {
-      "file": "a2b602fdd31ba984",
-      "stride": 0.31930893178909053
+      "file": "5505118488ea3694",
+      "stride": 0.3067490915136953
     },
     "turkey": {
-      "file": "1b1768f9d2def44e",
-      "stride": 0.23839638358162296
+      "file": "198cc05a3a78ec95",
+      "stride": 0.28970111161470413
     },
     "turtle": {
-      "file": "6fd6e5091fbda74b",
-      "stride": 0.08436128977806337
+      "file": "7c474b987560db94",
+      "stride": 0.08453548915924565
     },
     "tuxedo_goat": {
-      "file": "8f397abd006728a8",
-      "stride": 0.29618097168783986
+      "file": "80d9cccfd5a471e0",
+      "stride": 0.31169121784548603
     },
     "tuxedo_goose": {
-      "file": "91de08a47619ec4c",
-      "stride": 0.19411308871161553
+      "file": "e40e338e27cb405a",
+      "stride": 0.18526492339949455
     },
     "ugly_duckling": {
-      "file": "a2cde7843fda8dba",
-      "stride": 0.08876522281958212
+      "file": "65c033458347e518",
+      "stride": 0.07598309687549068
     },
     "wild_turkey": {
-      "file": "828f217d6b59c3af",
-      "stride": 0.2823876577519601
+      "file": "346cec1dee567aa7",
+      "stride": 0.31571469960674164
     },
     "woolly_pig": {
-      "file": "c53070564f2381c7",
-      "stride": 0.21064976650861003
+      "file": "ca2077764df1efe7",
+      "stride": 0.21423588116322795
     },
     "woolly_piglet": {
-      "file": "a025dcbcec7cab35",
-      "stride": 0.14046048445086326
+      "file": "cec2bc9432ba7f83",
+      "stride": 0.11905953888931582
     },
     "zebra_foal": {
-      "file": "4aad194ab7db799a",
-      "stride": 0.3950605229023964
+      "file": "df8f851c8b9225fb",
+      "stride": 0.5334528463502084
     },
     "zebra_horse": {
-      "file": "875c2b13658de524",
-      "stride": 0.4506519484904505
+      "file": "030260cedc5774d8",
+      "stride": 0.5967226239942736
     }
   }
 }

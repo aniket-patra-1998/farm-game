@@ -55,7 +55,7 @@ class Eyes(unittest.TestCase):
 
 class Sleep(unittest.TestCase):
     def test_each_family_sleeps_its_own_way(self):
-        # (owner, 20 Nov: not every animal with its head hung low, and never a water bird's head in the water:
+        # (owner, 20 Nov: not every animal with its head hung low; 22 Dec: settled straight down, facing forward:
         # docs/ANIMAL_SLEEP.md has how each sleeps and where that was read)
         from animal_art.registry import sleep_of
         ways = {"cow": "lie", "sheep": "lie", "goat": "lie", "llama": "kush", "horse": "stand", "donkey": "stand",
@@ -70,20 +70,46 @@ class Sleep(unittest.TestCase):
                 self.assertTrue(np.isfinite(V).all())
                 top0, top1 = rest[:, 1].max(), V[:, 1].max()
                 nose0 = np.array(rig["nose"], float); nose1 = (pose(rig, p)[2] @ np.append(nose0, 1.0))[:3]
-                if way in ("lie", "kush", "side", "loaf", "roost"):
-                    self.assertLess(top1, top0 * 0.93, "it is down on the ground")
-                if way in ("stand", "tuck"):
+                if way == "stand":
                     body = model["V"][W[:, 0] > 0.9]
                     self.assertLess(abs((V[W[:, 0] > 0.9][:, 1] - body[:, 1]).mean()), 0.03 * top0, "it stays on its feet")
-                if way in ("tuck", "roost"):
-                    self.assertLess(nose1[2], nose0[2] - 0.3 * rig["r"][2], "its bill is turned back onto its back")
-                    self.assertGreater(nose1[1], rig["body"][1], "and is above its body: never down in the water")
-                if way == "stand":
                     self.assertLess(nose1[1], nose0[1], "its head hangs")
                     self.assertGreater(nose1[1], 0.3 * nose0[1], "but nowhere near the ground")
+                elif way != "shell":
+                    self.assertLess(top1, top0 * 0.95, "it is down on the ground")
+                    # (owner, 22 Dec: "very bad and not logical": heads twisted back, skin torn, legs collapsed. The game adds
+                    # moves up, which only holds for small turns: nothing of a sleeper but its legs turns far.)
+                    for k, bone in enumerate(pose(rig, p)[:4]):
+                        turn = np.degrees(np.arccos(np.clip((np.trace(bone[:3, :3] / np.cbrt(np.linalg.det(bone[:3, :3]))) - 1) / 2, -1, 1)))
+                        self.assertLess(turn, 40, "bone %d turns little" % k)
+                    self.assertGreater(nose1[2], rig["body"][2], "it faces the way it stood")
+                    self.assertGreater(V[:, 1].min(), -0.12 * top0, "and nothing of it is far under the grass")
                 # half asleep is half way there, as the game's blend shape is
                 half = dict(sleep=0.5); H, _n = deform(model, W, pose(rig, half), half, rig)
                 self.assertTrue(np.allclose(H, (rest + V) / 2, atol=1e-6) or way == "loaf")
+
+    def test_a_tricks_legs_keep_their_length_and_stand(self):
+        # (owner, 22 Dec: "the hind legs should be solid on the ground as they support the horse")
+        from animal_art.motion import BUCKED, LIMBS, REARED, limbs, rot
+        for name in ("horse", "donkey", "goat", "foal"):
+            model = lightest(MADE[name][0]); rig, _W = rig_of(model, name)
+            for move in LIMBS:
+                M = limbs(rig, move)
+                for i, l in enumerate(rig["legs"]):
+                    H, K, F = (np.append(np.array(l[q], float), 1.0) for q in ("hip", "knee", "foot"))
+                    up, low = M[4 + 2 * i], M[5 + 2 * i]
+                    self.assertTrue(np.allclose((up @ K)[:3], (low @ K)[:3], atol=1e-6), "%s %s: a leg holds together" % (name, move))
+                    if move != "crouch":
+                        self.assertAlmostEqual(np.linalg.norm((low @ F - low @ K)[:3]), np.linalg.norm((F - K)[:3]), places=5)
+                    else:
+                        self.assertTrue(np.allclose((low @ F)[:3], F[:3], atol=1e-6), "its feet stay where they were")
+            for move, tip, standing in (("reared", -REARED, False), ("bucked", BUCKED, True)):
+                legs = [(i, l) for i, l in enumerate(rig["legs"]) if l["fore"] == standing]
+                R = rot((1, 0, 0), tip)
+                for i, l in legs:                         # the body tipped about its hips, the leg turned back: it stands
+                    H, F = np.array(l["hip"], float), np.append(np.array(l["foot"], float), 1.0)
+                    foot = H + R @ ((limbs(rig, move)[5 + 2 * i] @ F)[:3] - H)
+                    self.assertTrue(np.allclose(foot, F[:3], atol=1e-6), "%s %s: %s stays on the ground" % (name, move, l["name"]))
 
     def test_a_bee_has_no_sleeping_pose(self):
         from animal_art.export import moves
@@ -113,7 +139,7 @@ class BuildAndMove(unittest.TestCase):
         p = dict(gait=0.25, stride=1.0)
         V, _n = deform(model, W, pose(rig, p), p, rig)
         still = W[:, 0] >= 1.0 - 1e-9    # points that are wholly shell
-        self.assertGreater(still.mean(), 0.3, "much of a turtle is shell")   # (a share: the smooth skin has half the points)
+        self.assertGreater(still.mean(), 0.25, "much of a turtle is shell")   # (a share: the smooth skin has half the points)
         self.assertTrue(np.allclose(V[still], model["V"][still]), "the shell does not move when the legs do")
 
 

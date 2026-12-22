@@ -5,7 +5,9 @@ colours), the bones it hangs on, and its moves, each as where every bone goes:
     head                 head down: grazing, pecking
     jaw                  chewing (four-legged grazers)
     hop                  the top of a hop (hoppers: the rabbit)
-    sleep                asleep, its family's own way (motion.asleep): lying, tucked, dozing on its feet
+    sleep                asleep, its family's own way (motion.asleep): lying, a round ball, dozing on its feet
+    crouch, fore, hind, kick, reared, bucked   what the legs do in a trick (motion.limbs)
+    sit                  a pig's legs as it sits (motion.sat; the game tips its body)
     ear_flick            ears turned out (each about its root)
     wing_flap            wings lifted open (birds), or a bee's wings at the top of a beat
     display              a turkey's tail fan tipped up and spread
@@ -31,11 +33,12 @@ import struct
 import numpy as np
 
 from .build import lightest
-from .motion import deform, pose
+from .motion import LIMBS, deform, pose
 from .geometry import hx
 from .paint import coat_colours
 from .registry import COATED, LIMITED, MADE, row_of
 from .rig import rig_of
+from .wings import BEAT, spread
 
 WALK_FRAMES = 8          # (the game blends between neighbours; more frames add size, not smoothness)
 
@@ -45,7 +48,8 @@ def _rest():
 
 
 EAR_FLICK = 0.55         # radians an ear turns at the top of a flick
-WING_OPEN = 1.0          # radians a wing lifts open, about its root along the body
+FLATTENS = 0.3          # how much of its thickness a folded wing keeps as the spread one comes out
+WING_COAT = 0.12         # how much of the feather grain the long feathers wear (they are shaped one by one)
 FAN_LIFT = 0.45          # radians a turkey's tail fan tips up on display, and it spreads by FAN_SPREAD
 FAN_SPREAD = 1.2
 BEE_BEAT = (math.pi / 2) / 60.0   # the bee's wing beat's top (motion.deform's wing angle peaks at this time)
@@ -58,7 +62,8 @@ def moves():
         p = _rest(); p.update(gait=k / WALK_FRAMES, stride=1.0); out.append(("walk_%02d" % k, p))
     for name, change in (("head", dict(head=1.0)), ("jaw", dict(head=0.0, jaw=1.0)), ("look_left", dict(look=1.0)), ("look_right", dict(look=-1.0)),
                          ("blink", dict(blink=1.0)), ("tail", dict(tail=1.0)), ("breath", dict(breath=1.0)),
-                         ("hop", dict(hop=1.0)), ("sleep", dict(sleep=1.0))):
+                         ("hop", dict(hop=1.0)), ("sleep", dict(sleep=1.0)), ("sit", dict(sit=1.0)), ("rest", dict(rest=1.0)),
+                         *((m, {m: 1.0}) for m in LIMBS)):
         p = _rest(); p.update(change); out.append((name, p))
     return out
 
@@ -84,6 +89,9 @@ def export(name, path):
     fn, rel = MADE[name]
     a = lightest(fn)
     rig, W = rig_of(a, name)
+    if weave_of(name):
+        a, W = _with_locks(a, W, rig, name)
+    a, W = spread(a, W, rig, _owner(a))
     V0, N0 = deform(a, W, pose(rig, _rest()), _rest(), rig)
     T = a["T"]; cols = np.array(a["C"], np.float32); bake = a["bake"]
     # one vertex per (point, colour): neighbouring triangles of different colours keep their own edge
@@ -120,7 +128,9 @@ def export(name, path):
     scale = shown(name, rel) / max(hi[2] - lo[2], 1e-6)
     turn = lambda P: np.stack([P[:, 2], P[:, 1], -P[:, 0]], 1)
     place = lambda P: turn((P - centre) * scale).astype(np.float32)
-    Wn, rest, changes = _rigged(a, rig, W, V0)
+    Wn, rest, changes = _rigged(a, rig, W, V0); hair = {}
+    if "locks" in a:
+        Wn, rest, changes, hair = _hair_bones(a, Wn, rest, changes, place)
     bones, follow = _follows(Wn)
     built = a["vn"] / np.maximum(np.linalg.norm(a["vn"], axis=1, keepdims=True), 1e-9)
     pos = place(a["V"][src]); nor = turn(fix(built)[src]).astype(np.float32)
@@ -139,11 +149,12 @@ def export(name, path):
     elif name in COATED:
         uv, uv2 = _coat_points(a, row_of(name), src, np.array(raw))
         coat = coat_record(name, uv, uv2)
-    colours = np.c_[np.clip(np.array(vcol, np.float32), 0, 1), np.ones(len(vcol), np.float32)]
-    rigging = dict(bones=bones[src], follow=follow[src], rest=[_flat(there(R)) for R in rest],
+    weave = weave_of(name)
+    colours = np.c_[np.clip(np.array(vcol, np.float32), 0, 1), _alpha(a, src, np.array(raw), name)]
+    rigging = dict(hair=hair, bones=bones[src], follow=follow[src], rest=[_flat(there(R)) for R in rest],
                    moves={m: {str(k): _flat(G @ D @ Gi) for k, D in c.items()} for m, c in changes},
                    box=[[round(float(v), 6) for v in stands.min(0)], [round(float(v), 6) for v in stands.max(0)]])
-    _write(path, name, pos, nor, colours, idx.reshape(-1), targets, uv=uv, uv2=uv2, rigging=rigging)
+    _write(path, name, pos, nor, colours, idx.reshape(-1), targets, uv=uv, uv2=uv2, rigging=rigging, lies=_weave_points(a, src, built), weave=weave)
     return dict(name=name, vertices=len(pos), triangles=len(T), targets=[m for m, _c in changes] + [t[0] for t in targets],
                 bones=len(rest), scale=scale, nose=_sleeping_nose(rig, place), coat=coat)
 
@@ -186,6 +197,84 @@ def _touch_points(a, row, src, raw):
         own = P[:, 1] / max(top, 1e-6)
     return (np.stack([along, mark.astype(float)], 1).astype(np.float32),
             np.stack([_head_of(a)[src], own], 1).astype(np.float32))
+
+
+WEAVES = {"sheep": "wool", "camelid": "wool", "chicken": "feathers", "turkey": "feathers", "duck": "feathers", "goose": "feathers",
+          "swan": "feathers", "pig": "", "turtle": "", "bee": "", "gopher": "hair",
+          "songbird": ""}   # (the rest: hair)
+WEAVE_ROWS = {"woolly pig": "wool", "woolly piglet": "wool", "angora goat": "wool", "boar": "hair", "mouflon sheep": "hair", "llama": "hair",
+              "rubber duck": "", "chick": "hair", "duckling": "hair", "baby turkey": "hair", "ugly duckling": "hair", "silkie chicken": "hair"}
+WEAVE_HEAD = 0.55        # how much of its coat shows on the head, round the face
+
+
+def weave_of(name):
+    """Which fine coat an animal wears (owner, 22 Dec: "fine hairs" in place of lumps): hair, wool, feathers or none."""
+    if name in WEAVE_ROWS:
+        return WEAVE_ROWS[name]
+    from .registry import GAME
+    kinds = [f for f, names in GAME.items() if name in names]
+    for f in kinds + [w for w in WEAVES if w in name]:
+        if f in WEAVES:
+            return WEAVES[f]
+    return "wool" if any(w in name for w in ("lamb", "ram", "alpaca")) else "hair"
+
+
+LOCKS = {"shorn sheep": "sleek", "shorn lamb": "sleek", "highland cow": "shaggy", "highland calf": "shaggy", "pony": "shaggy", "black pony": "shaggy", "boar": "shaggy", "mouflon sheep": "soft",
+         "indie dog": "sleek", "chick": "down", "duckling": "down", "baby turkey": "down", "ugly duckling": "down", "silkie chicken": "down"}
+
+
+def locks_of(name):
+    """Which locks its coat grows in (locks.KINDS): its weave's, or for hair sleek, or soft on young ones and rabbits."""
+    if name in LOCKS:
+        return LOCKS[name]
+    return weave_of(name) if weave_of(name) != "hair" else "soft" if any(w in name for w in ("rabbit", "foal", "calf", "gopher")) else "sleek"
+
+
+def _with_locks(a, W, rig, name):
+    """The animal with its coat's locks grown on it (locks.py): none where the skin moves on its own (a wing, a fan, an
+    ear), which they would not follow."""
+    from .locks import grow
+    V0, _n = deform(a, W, pose(rig, _rest()), _rest(), rig); own = np.zeros(len(a["V"]), bool)
+    for idx in [m[0] for m in _own_moves(a, rig)] + [m[1] for m in _part_moves(a, rig, V0)]:
+        own[idx] = True
+    T = a["T"]; share = np.min([_weave_share(a, T[:, k], np.array(a["C"], float), name) for k in range(3)], axis=0)
+    share[own[T].any(1)] = 0.0
+    row = row_of(name); points = hx(row["points"]) if isinstance(row, dict) and row.get("points") else None
+    mane = None if points is None else _shade_of(np.array(a["C"], float), np.array(points, float)) & (a["V"][T].mean(1)[:, 1] > 0.5 * a["V"][:, 1].max())
+    return grow(a, W, locks_of(name), share, shown(name, MADE[name][1]) / max(np.ptp(V0[:, 2]), 1e-6), mane)
+
+
+def _alpha(a, src, raw, name):
+    """What each point's alpha tells the coat's shader (coat_hair.gdshaderinc): on the skin, half of how much coat it
+    wears; on a lock, a half and half of how loose it is in the wind."""
+    out = 0.5 * _weave_share(a, src, raw, name)
+    if "wings" in a:
+        out[src >= a["wings"]] = WING_COAT
+    if "locks" in a:
+        on = (src >= a["locks"]) & (src < a.get("wings", len(a["V"]))); out[on] = 0.5 + 0.5 * a["loose"][src[on] - a["locks"]]
+    return out.astype(np.float32)
+
+
+def _weave_share(a, src, raw, name):
+    """How much of the coat each point wears: none on the drawn face and hard parts, hooves, bare pink skin and horn;
+    less on the head."""
+    P = a["V"][src]; tall = max(float(P[:, 1].max()), 1e-6); row = row_of(name)
+    coat = np.array(hx(row["coat"])) if isinstance(row, dict) and row.get("coat") else raw[src < a["nsoft"]].mean(0)
+    pink = lambda c: (c[..., 0] - c[..., 1] > 0.12) & (c[..., 0] > 0.7) & (c[..., 2] > 0.5)
+    on = ((src < a["nsoft"]) | (src >= a.get("locks", len(a["V"])))) & ~((raw.mean(1) < 0.2) & (P[:, 1] < 0.12 * tall) & (coat.mean() > 0.25))
+    if not pink(coat):   # (a muzzle, an udder: but not a mane or a mark that is that colour)
+        worn = [hx(row[k]) for k in ("points", "coat2", "wing", "tail_col") if isinstance(row, dict) and row.get(k)]
+        worn += list(coat_colours(row)) if isinstance(row, dict) and row.get("paint") and row.get("coat") else []
+        on &= ~pink(raw) | (np.any([_shade_of(raw, np.array(c, float)) for c in worn], axis=0) if worn else False)
+    return (on * (1.0 - (1.0 - WEAVE_HEAD) * (_head_of(a)[src] > 0.5))).astype(np.float32)
+
+
+def _weave_points(a, src, normals):
+    """Where each point lies on the animal as it was built, in its heights: how far back, how high, how far to the
+    side; and how much it faces sideways (the shader lays the coat on from the side there, else from above and before)."""
+    P = a["V"][src]; tall = max(float(P[:, 1].max()), 1e-6)
+    n = normals[src]; side = np.abs(n[:, 0]) / np.maximum(np.linalg.norm(n, axis=1), 1e-9)
+    return np.stack([(P[:, 2].max() - P[:, 2]) / tall, P[:, 1] / tall, P[:, 0] / tall, np.clip((side - 0.45) / 0.3, 0, 1)], 1).astype(np.float32)
 
 
 COAT_PARTS = dict(none=0, second=1, patterned=2, plain=3)   # (the shader's parts: coat_pattern.gdshaderinc;
@@ -286,7 +375,7 @@ def _about(pivot, axis, ang, grow=1.0):
 
 def _part_moves(a, rig, V0):
     """[(move, its points, the 4x4 that moves them)] for the parts that move on their own, as the animal stands:
-    each ear turns out about its root, each wing lifts open about its root along the body, a turkey's fan tips up
+    each ear turns out about its root, each wing opens and goes round its beat (wings.py), a turkey's fan tips up
     and spreads."""
     out = []
     own = _owner(a); parts = np.array([s.get("part") or "" for s in a["shapes"]])[own]
@@ -302,9 +391,10 @@ def _part_moves(a, rig, V0):
             if part == "ear":       # its root: its point nearest the head's middle; it turns out and back about the body's length
                 root = V0[one][np.argmin(np.linalg.norm(V0[one] - head, axis=1))]
                 out.append((name, one, _about(root, (0, 0, 1), side * EAR_FLICK)))
-            else:                   # its root: along its top edge nearest the body's middle line
-                q = V0[one]; root = np.array([q[np.argmin(np.abs(q[:, 0])), 0], q[:, 1].max(), q[:, 2].mean()])
-                out.append((name, one, _about(root, (0, 0, 1), side * WING_OPEN)))
+            else:                   # (the folded wing sinks into the side as the spread one comes out of it: wings.py)
+                flat = np.eye(4); inner = np.abs(V0[one, 0]).min() * side; flat[0, 0] = FLATTENS; flat[0, 3] = inner * (1 - FLATTENS)
+                out += [(move, one, flat) for move in BEAT]
+    out += a.get("wing_moves", [])
     fan = np.where(parts == "fan")[0]
     if len(fan) >= 10:
         q = V0[fan]; base = q[np.argmin(np.linalg.norm(q - body, axis=1))]
@@ -374,8 +464,14 @@ def _rigged(a, rig, W, V0):
     for mname, p in moves():
         if mname == "hop" and not rig.get("hop"):
             continue   # (only a hopper hops)
+        if mname == "rest" and (not rig["legs"] or rig.get("shell")):   # (no legs to fold; a turtle is always lying)
+            continue
         if mname == "sleep" and not (rig["legs"] or rig.get("shell")):
             continue   # (a bee has no pose of its own to sleep in)
+        if mname == "sit" and rig.get("sleep") != "side":
+            continue   # (only pigs sit: in the mud trough, HomeEvents)
+        if mname in LIMBS and (not rig["legs"] or rig.get("shell") or (rig["kind"] == "bird" and mname != "crouch")):
+            continue   # (a bird's trick only bends its knees; a turtle and a bee have none)
         made.append((mname, p))
     if rig.get("wings"):          # a bee: its wings at the top of a beat (the builder's motion beats them by time)
         p = _rest(); p["time"] = BEE_BEAT; made.append(("wing_flap", p))
@@ -421,6 +517,32 @@ def _blend_coats(a, T, cols, src, raw, bake, vcol):
         if len(near) > 1:
             vcol[i] = _vivid(np.mean(near, 0)) * bake[v]
 
+HAIR_ON = (0, 1, 2, 3)     # the rig's bones whose hair swings: the body, the neck, the head, the tail
+
+
+def _hair_bones(a, Wn, rest, changes, place):
+    """The loose hair's own bones (the game's HairSwing hangs each a little behind the bone it copies): one for each of
+    HAIR_ON that has any. A lock's point follows the copy as far as it is loose, and its root not at all. Returns the
+    weights, bones and moves with them added, and what the game reads: each one's bone, the bone it copies, and the
+    middle of its hair."""
+    on = np.arange(a["locks"], len(a["V"])); loose = np.minimum(a["loose"], 0.96); W = Wn.copy()
+    two = np.argsort(-W[on], axis=1)[:, :2]; w = np.take_along_axis(W[on], two, 1); w /= np.maximum(w.sum(1, keepdims=True), 1e-9)
+    mine = np.zeros_like(W[on]); np.put_along_axis(mine, two, w, 1)     # (two bones at most: with their copies, four)
+    more, rest, moves, hair = [], list(rest), [(m, dict(c)) for m, c in changes], dict(bone=[], of=[], at=[])
+    for b in HAIR_ON:
+        share = mine[:, b] * loose
+        if share.max() < 0.02:
+            continue
+        copy = len(rest); rest.append(rest[b]); hair["bone"].append(copy); hair["of"].append(b)
+        hair["at"].append([round(float(v), 4) for v in place(((a["V"][on] * share[:, None]).sum(0) / share.sum())[None, :])[0]])
+        for _m, c in moves:
+            if b in c:
+                c[copy] = c[b]
+        col = np.zeros(len(W)); col[on] = share; more.append(col); mine[:, b] -= share
+    W[on] = mine
+    return (np.column_stack([W] + more) if more else W), rest, moves, hair
+
+
 def _follows(Wn):
     """Each point's strongest BONES_EACH bones and how much it follows each (summing to 1)."""
     top = np.argsort(-Wn, axis=1)[:, :BONES_EACH]; w = np.take_along_axis(Wn, top, 1)
@@ -428,10 +550,23 @@ def _follows(Wn):
     return top.astype(np.uint16), w.astype(np.float32)
 
 
-def _write(path, name, pos, nor, col, ind, targets, uv=None, uv2=None, rigging=None):
+def _whole(follow):
+    """Each point's four shares as 16-bit whole numbers that still add up to one."""
+    w = np.round(follow / np.maximum(follow.sum(1, keepdims=True), 1e-9) * 65535).astype(np.int64)
+    w[np.arange(len(w)), w.argmax(1)] += 65535 - w.sum(1)
+    return w.astype(np.uint16)
+
+
+FLOAT, UINT, USHORT, UBYTE = 5126, 5125, 5123, 5121
+FINE = 4096        # steps to a tile a model's points are kept to
+
+
+def _write(path, name, pos, nor, col, ind, targets, uv=None, uv2=None, rigging=None, lies=None, weave=""):
     blob = bytearray(); views = []; accs = []
 
-    def add(arr, comps, ctype, target=None, minmax=False):
+    def add(arr, comps, ctype, target=None, minmax=False, even=False):
+        if ctype == FLOAT:   # (no finer than anyone can see: the same model, and a much smaller download)
+            arr = (np.round(np.asarray(arr, np.float64) * FINE) / FINE).astype(np.float32)
         data = np.ascontiguousarray(arr).tobytes()
         while len(blob) % 4:
             blob.append(0)
@@ -441,29 +576,34 @@ def _write(path, name, pos, nor, col, ind, targets, uv=None, uv2=None, rigging=N
         blob.extend(data); views.append(view)
         acc = dict(bufferView=len(views) - 1, componentType=ctype, count=int(len(arr) if comps != "SCALAR" else arr.size),
                    type=comps)
+        if even:   # (whole numbers that stand for 0 to 1)
+            acc["normalized"] = True
         if minmax:
             acc["min"] = [float(x) for x in arr.min(0)]; acc["max"] = [float(x) for x in arr.max(0)]
         accs.append(acc)
         return len(accs) - 1
 
-    FLOAT, UINT, USHORT = 5126, 5125, 5123
     attrs = dict(POSITION=add(pos, "VEC3", FLOAT, 34962, True), NORMAL=add(nor, "VEC3", FLOAT, 34962),
-                 COLOR_0=add(col, "VEC4", FLOAT, 34962),
+                 COLOR_0=add(np.round(np.clip(col, 0, 1) * 255).astype(np.uint8), "VEC4", UBYTE, 34962, even=True),
                  TEXCOORD_0=add(np.zeros((len(pos), 2), np.float32) if uv is None else uv, "VEC2", FLOAT,
                                 34962))   # (importers want UVs; the farmer's say whose colour a point wears)
     if uv2 is not None:
         attrs["TEXCOORD_1"] = add(uv2, "VEC2", FLOAT, 34962)   # (a limited coat's touch: _touch_points)
+    if lies is not None and weave:   # (Godot reads a third and fourth set as CUSTOM0)
+        if uv2 is None:
+            attrs["TEXCOORD_1"] = add(np.zeros((len(pos), 2), np.float32), "VEC2", FLOAT, 34962)
+        attrs["TEXCOORD_2"] = add(lies[:, :2], "VEC2", FLOAT, 34962); attrs["TEXCOORD_3"] = add(lies[:, 2:], "VEC2", FLOAT, 34962)
     node = dict(name=name.replace(" ", "_"), mesh=0)
     nodes = [node]; skins = []
     if rigging is not None:   # (the bones: nodes with nothing of their own; the game places them, move by move)
-        attrs["JOINTS_0"] = add(rigging["bones"].astype(np.uint16), "VEC4", USHORT, 34962)
-        attrs["WEIGHTS_0"] = add(rigging["follow"].astype(np.float32), "VEC4", FLOAT, 34962)
+        attrs["JOINTS_0"] = add(rigging["bones"].astype(np.uint8), "VEC4", UBYTE, 34962)
+        attrs["WEIGHTS_0"] = add(_whole(rigging["follow"]), "VEC4", USHORT, 34962, even=True)
         count = len(rigging["rest"])
         nodes += [dict(name="rig", children=list(range(2, 2 + count)))]
         nodes += [dict(name="bone_%02d" % k) for k in range(count)]
         skins = [dict(joints=list(range(2, 2 + count)), skeleton=1)]
         node["skin"] = 0
-        node["extras"] = dict(rest=rigging["rest"], moves=rigging["moves"], box=rigging["box"])
+        node["extras"] = dict(rest=rigging["rest"], moves=rigging["moves"], box=rigging["box"], **({"hair": rigging["hair"]} if rigging.get("hair") else {}))
     indices = add(ind.astype(np.uint32), "SCALAR", UINT, 34963)
     # (positions only: a move's change of shading is too small to see, and normals would double the file)
     tgts = [dict(POSITION=add(dp, "VEC3", FLOAT, 34962, True)) for _n, dp, _dn in targets]
@@ -473,7 +613,7 @@ def _write(path, name, pos, nor, col, ind, targets, uv=None, uv2=None, rigging=N
         meshes=[dict(name=name.replace(" ", "_"), primitives=[dict(attributes=attrs, indices=indices, material=0, mode=4,
                                                                   targets=tgts)],
                      weights=[0.0] * len(tgts), extras=dict(targetNames=[t[0] for t in targets]))],
-        materials=[dict(name="coat", pbrMetallicRoughness=dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=0.0,
+        materials=[dict(name="coat_" + weave if weave else "coat", pbrMetallicRoughness=dict(baseColorFactor=[1, 1, 1, 1], metallicFactor=0.0,
                                                                roughnessFactor=0.9))],
         buffers=[dict(byteLength=0)], bufferViews=views, accessors=accs)
     if skins:

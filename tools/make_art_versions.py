@@ -25,7 +25,8 @@ OUT = "data/art_versions.json"
 # What code-built looks are made from (a change to any of them redraws the pictures of every code-built item).
 BUILT = ["scripts/world3d/*.gd", "scripts/world/animals/*.gd", "scripts/world/space_fit.gd", "scripts/season.gd",
          "shaders/*.gdshader*", "data/building_models.json", "data/tree_shapes.json",
-         "data/animal_rigs.json", "data/linking.json", "data/quality.json", "data/crowding.json", "data/dressing.json",
+         "data/animal_rigs.json", "data/animal_tricks.json",
+         "data/linking.json", "data/quality.json", "data/crowding.json", "data/dressing.json",
          "data/scale_guide.json", "data/seasons.json", "data/coats.json", "data/animal_coats.json"]
 # Where look code lives: every data file it reads must be in BUILT (--check finds them itself), so a new one can
 # never shape a look without redrawing its pictures.

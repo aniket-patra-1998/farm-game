@@ -1018,7 +1018,7 @@ func test_847_a_hen_now_and_then_leads_her_chicks_in_a_line() -> void:
 func test_848_staged_moments_walk_one_line_through_their_gateways() -> void:
 	# claude/home-moments-staged-design-2026-12-17: a staged moment brings its own animals; they appear at the start
 	# of one straight line through the home's gateways, and go at its end. The parade over the bridge's deck, the
-	# lesson in and out of the kerb's two gates, the pig in and out of the mud trough's open ends.
+	# lesson in and out of the kerb's two gates.
 	HomeEvents._playing = 0
 	var was_night := AnimalBehaviour.night
 	var was_rain := AnimalBehaviour.rain
@@ -1054,28 +1054,63 @@ func test_848_staged_moments_walk_one_line_through_their_gateways() -> void:
 	_check(_walk(pond, events, 60.0), "the family swims in, about and out, and is gone")
 	_eq(pond.residents.size(), 1 + _leaving(pond), "the pond keeps its own duck")
 	pond.free()
-	var pen := _yard_of("pig_pen")
-	_resident(pen, "pig", Vector2(0.8, 0.8))
-	events = pen.events()
-	_check(events.start("mud"), "a pig comes to the mud trough")
-	line = events._line
-	var w := pen.feature("wallow")
-	var trough := BuildingSpec.trough_size(w)
-	var at := BuildingSpec.yard_spot(w, 3, 3)
-	_check((line["s"] as Vector2).x < at.x - trough.x / 2.0 and (line["e"] as Vector2).x > at.x + trough.x / 2.0
-		and absf((line["s"] as Vector2).y - at.y) < 0.001, "in at one open end, out of the other, along its middle")
-	_check(inside.has_point(line["s"]) and inside.has_point(line["e"]), "both in the yard")
-	_check((line["way"] as Array).any(func(s: Array) -> bool: return s[2] == "sit"), "it sits in the middle")
-	_check(_walk(pen, events, 40.0), "and goes")
-	# (never more than a couple of homes at once, the farm over)
+	# (never more than a couple of homes at once, the farm over; and never at night)
+	pond = _yard_of("chicken_coop")
+	_resident(pond, "chicken", Vector2(0.8, 0.8))
+	events = pond.events()
 	HomeEvents._playing = HomeEvents.MOST_AT_ONCE
-	_check(not events.start("mud"), "the farm's cap holds")
+	_check(not events.start("chicks"), "the farm's cap holds")
 	HomeEvents._playing = 0
 	AnimalBehaviour.night = true
-	_check(not events.start("mud"), "never at night")
-	pen.free()
+	_check(not events.start("chicks"), "never at night")
+	pond.free()
 	AnimalBehaviour.night = was_night
 	AnimalBehaviour.rain = was_rain
+
+
+func test_852_animals_at_large_lie_down_more_in_the_heat() -> void:
+	_check(AnimalRig.rest_at(13.0) > AnimalRig.rest_at(8.0) and AnimalRig.rest_at(8.0) > 0.0,
+		"one at large lies down more in the heat")
+
+
+func test_854_no_animal_is_heavier_than_it_needs_to_be() -> void:
+	# (owner, 22 Dec: lighter, the looks kept: a striped hen had 9456 triangles)
+	for id: String in Game.item_order:
+		if str(Game.items[id].get("kind", "")) != "animal" or not AssetRegistry.has_model(id):
+			continue
+		var model := AssetRegistry.instance(id)
+		var mesh := Animal3D._first_mesh(model).mesh
+		var n := 0
+		for k in mesh.get_surface_count():
+			n += mesh.surface_get_arrays(k)[Mesh.ARRAY_INDEX].size() / 3
+		_check(n <= (5800 if id.begins_with("royal_") else 3300), "%s has %d triangles" % [id, n])
+		model.free()
+
+
+func test_855_a_coat_sways_in_the_farms_wind_from_its_roots() -> void:
+	# (owner, 22 Dec: hair that sways "slowly with wind", long hair most; a pig has none)
+	var loose := {}
+	for id: String in ["horse", "highland_cow", "sheep", "chicken", "pig"]:
+		var model := AssetRegistry.instance(id)
+		var mi := Animal3D._first_mesh(model)
+		var most := 0.0
+		var skin := 0
+		var ends := 0
+		for c: Color in mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]:
+			skin += int(c.a <= 0.505)
+			ends += int(c.a > 0.52)
+			most = maxf(most, c.a * 2.0 - 1.0)
+		loose[id] = most
+		var weave: Variant = (mi.get_active_material(0) as ShaderMaterial).get_shader_parameter("weave")
+		if id == "pig":
+			_check(weave == null, "a pig's skin is bare")
+		else:
+			_check(weave != null and skin > 300 and ends > 300, "%s: a skin that stays, locks that sway" % id)
+			_check(mi.mesh.surface_get_format(0) & BuildingFill.COAT_FORMAT != 0, "%s knows where its coat lies" % id)
+		model.free()
+	_check(loose["horse"] > loose["chicken"] * 1.5 and loose["horse"] > loose["sheep"], "a mane swings furthest")
+	var code := FileAccess.get_file_as_string("res://shaders/master_solid.gdshader")
+	_check(code.contains("global uniform float wind;") and code.contains("hair_lean("), "by the farm's one wind")
 
 
 ## A yard of building `id` on its own (3 by 3), for the moments' tests.
@@ -1148,3 +1183,89 @@ func test_853_a_change_looks_only_at_the_animals_it_touched() -> void:
 	_eq(minds[702]["home"], life.call("_home", Game.object_by_uid(702)), "moved: it lives where it stands now")
 	life.free()
 	Game.reset_game()
+
+
+func test_858_animals_at_large_lie_down_awake() -> void:
+	var was := [AnimalBehaviour.night, AnimalBehaviour.rain, AnimalBehaviour.hour]
+	AnimalBehaviour.night = false
+	AnimalBehaviour.rain = 0.0
+	AnimalBehaviour.hour = 8.0
+	var mind := AnimalBehaviour.new(AnimalRig.of(Game.item_data("horse")), 5, Vector2(14, 7))
+	var horse := Animal3D.create(Game.item_data("horse"), mind, Vector3.ZERO)
+	add_child(horse)
+	AnimalBehaviour.hour = 13.0
+	var lay := 0
+	var slid := 0
+	for k in 6000:
+		var before := mind.offset
+		mind.update(0.1)
+		horse.update(0.1)
+		if mind.pose.lie > AnimalBehaviour.LYING:
+			lay += 1
+			slid += 1 if mind.offset != before else 0
+	_check(lay > 300 and lay < 5000, "a horse at large lies down some of a hot noon (%d of 6000)" % lay)
+	_eq(slid, 0, "and never slides along lying down")
+	horse.afloat = true
+	horse.update(0.1)
+	_check(not mind.can_rest, "nobody lies down on the water")
+	horse.free()
+	AnimalBehaviour.night = was[0]
+	AnimalBehaviour.rain = was[1]
+	AnimalBehaviour.hour = was[2]
+
+
+func test_860_every_bird_beats_its_wings() -> void:
+	var was := [AnimalBehaviour.night, AnimalBehaviour.rain, AnimalBehaviour.hour]
+	AnimalBehaviour.night = false
+	AnimalBehaviour.rain = 0.0
+	AnimalBehaviour.hour = 10.0
+	for id in ["chicken", "duck", "turkey", "goose"]:
+		var mind := AnimalBehaviour.new(AnimalRig.of(Game.item_data(id)), 3, Vector2(10, 5))
+		mind.call("_enter", AnimalBehaviour.State.FLAP, 2.6)
+		var beats := 0
+		var last := 0.0
+		for step in 124:
+			mind.update(0.02)
+			beats += int(mind.pose.beat < last and mind.pose.wing > 0.0)
+			last = mind.pose.beat
+			if step == 60:
+				_eq(mind.pose.wing, 1.0, "%s has its wings wide open" % id)
+		_check(beats >= 3 and beats <= 6, "%s beats them slowly round a few times (%d)" % [id, beats])
+		_check(mind.pose.wing < 1.0, "and folds them away again")
+	AnimalBehaviour.night = was[0]
+	AnimalBehaviour.rain = was[1]
+	AnimalBehaviour.hour = was[2]
+
+
+func test_861_animals_placed_side_by_side_at_large_keep_out_of_each_other() -> void:
+	# (owner, 23 Dec: a grazing horse had its nose in the next one's tail)
+	var was := [AnimalBehaviour.night, AnimalBehaviour.rain, AnimalBehaviour.hour]
+	AnimalBehaviour.night = false
+	AnimalBehaviour.rain = 0.0
+	AnimalBehaviour.hour = 9.0
+	Game.reset_game()
+	var herd: Array[Dictionary] = []
+	for k in 6:
+		herd.append({"uid": 900 + k, "id": "horse", "row": 2 + k / 3, "col": 2 + k % 3, "t": 0})
+	herd.append({"uid": 950, "id": "horse", "row": 9, "col": 9, "t": 0})
+	Game.set_objects(herd)
+	var life := FarmLife.new()
+	add_child(life)
+	life.set_process(false)
+	_check(is_inf(life.mind(950).face), "one with nobody near stands either way round")
+	var shared := 0
+	for step in 900:
+		for k in 6:
+			life.mind(900 + k).update(0.1)
+		var boxes: Array[BodyBox] = []
+		for k in 6:
+			var mind := life.mind(900 + k)
+			boxes.append(BodyBox.of(FarmLife._place(life._minds[900 + k], mind.offset), mind.face, life._size_of(900 + k)))
+			for j in k:
+				shared += int(boxes[k].crosses(boxes[j]))
+	_eq(shared, 0, "six horses a tile apart never stand in one another")
+	life.free()
+	Game.reset_game()
+	AnimalBehaviour.night = was[0]
+	AnimalBehaviour.rain = was[1]
+	AnimalBehaviour.hour = was[2]

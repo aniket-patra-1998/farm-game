@@ -5,6 +5,23 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Lively animals 1 of 3: movement, fur and wings, 23 Dec (branch lively-animals)
+- **One set of moves** for an animal at large and at home: a walk for each kind (`GAITS`, tools/animal_art motion.py),
+  its trick (data/animal_tricks.json, AnimalTrick), simpler sleepers (docs/ANIMAL_SLEEP.md), and lying down awake
+  (the move `rest`, State.REST; more often in the heat: `rhythm` in data/animal_rigs.json).
+- **Hairy, matte and lighter animals**: about 2,700 triangles in place of 4,100. The skin is thinned (`build._thin`),
+  short round-ended locks grow out of it (`locks.py`: straight pointed ones were "too sharp"), and fine strands are
+  drawn over both (docs/ASSETS.md). Locks sway in the farm's one wind and lie flat in the rain
+  (shaders/coat_hair.gdshaderinc); loose hair has weight (`HairSwing`, off on low). Eyes untouched. Test 854 is the
+  weight's ceiling; the files' numbers are rounded (`export.FINE`), or the download grows.
+- **Wings** of real feathers, folded away inside the body (`wings.py`), go round four points of a beat (`WingBeat`),
+  bending at the wrist, slower the bigger the bird: a plain lift was "stiff and too fast" (owner). Wild birds too.
+- **Knees** were measured on the wrong side on short legs (`rig._set_knees`).
+- Animals placed close together keep to the way round with most room and step only where it is clear
+  (`FarmLife._make_room`, `BodyBox`).
+- The homes' yards change in the next branch: until then their animals do not go to the trough to drink.
+- Not checked: any of it on a phone. The limited animals' packs want making again after the merge.
+
 ## Three time-savers: replant, all orders, all repairs, 22 Dec (branch ease-buttons)
 - Owner's picks from a sheet, "A, A, B". Harvest and replant in one swipe: with a seed in hand a ripe plot's job carries
   it (`then`, FarmGrid.job_for) and the farmer plants it in the same visit, REPLANT_SECONDS more (`_replant`; tests 854,

@@ -126,15 +126,15 @@ def cow(b):
         s.append(E(te + np.array([0, -0.22, 0]), (0.27, 0.46, 0.27), tuftc, k=0.07))
     if b.get("fur") == "shaggy":
         # a long coat: a fringe over the brow, locks down the cheeks, a ruff on the chest and a skirt of locks along the flanks
-        dk = tuple(coat * 0.8); lt = tuple(np.minimum(1, coat * 1.22))
+        dk = tuple(coat * 0.78); lt = tuple(np.minimum(1, coat * 1.16))
         for x in (-0.5, 0.0, 0.5):
             s.append(E((x * skw, hy + skh * 0.5 - abs(x) * 0.1, hz + skl * 0.72), (skw * 0.34, skh * 0.62, skl * 0.34), lt if x == 0 else dk, head=True, rx=0.35, k=0.07))
         s += both(E, (skw * 0.82, hy - skh * 0.35, hz + skl * 0.15), (0.24, 0.5, 0.32), dk, head=True, k=0.08)
         s.append(E((0, yb - ry * 0.3, rz * 0.98), (rx * 0.72, ry * 0.85, 0.46), dk, k=0.12))
-        for i, z in enumerate(np.linspace(-rz * 0.8, rz * 0.8, 7)):
-            s += both(E, (rx * 0.9, yb - ry * 0.66, z), (0.3, 0.7, 0.26), dk if i % 2 else lt, rz=0.22, k=0.06)
-        for z in (lz, -lz - 0.03):
-            s += both(E, (lx, 0.5, z), (lr * 1.5, 0.34, lr * 1.5), lt, k=0.07)
+        for i, z in enumerate(np.linspace(-rz * 0.86, rz * 0.84, 9)):   # (two rows of locks, each whole, legs clear below)
+            s += both(E, (rx * 0.95, yb - ry * 0.5, z), (0.27, 0.56, 0.22), dk if i % 2 else lt, rz=0.12, k=0.04)
+        for i, z in enumerate(np.linspace(-rz * 0.74, rz * 0.72, 7)):
+            s += both(E, (rx * 0.86, yb + ry * 0.24, z), (0.24, 0.44, 0.26), lt if i % 2 else tuple(coat), rz=0.42, k=0.05)
     hard = []
     hl = {"none": 0.0, "nubs": 0.34, "short": 0.62, "up": 0.95, "long": 1.55}[b["horns"]]
     if hl > 0:

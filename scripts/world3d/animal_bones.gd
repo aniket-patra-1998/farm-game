@@ -19,6 +19,8 @@ const WALK := "walk_"           # a walk frame's move: walk_00, walk_01..
 var moves: Moves
 var _skeleton := RID()
 var _want := PackedFloat32Array()   # how much of each move is wanted now
+var _place := Transform3D.IDENTITY  # where the mesh was when its hair last moved
+var _swing: HairSwing               # its loose hair's weight (null: it has none)
 var _stale := true                  # the bones are not yet where `_want` puts them
 
 
@@ -29,6 +31,10 @@ class Moves:
 	var names: Array[String] = []               # the moves, in the file's order
 	var where: Array[PackedInt32Array] = []     # for each move: the bones it carries (each as its place in `rest`)
 	var change: Array[PackedVector3Array] = []  # ..and how far it carries each (AXES vectors a bone)
+	var hips := {}                              # move -> the point its body tips about in it (Animal3D._hips)
+	var hair := PackedInt32Array()              # its loose hair's bones (each as its place in `rest`): HairSwing..
+	var hair_of := PackedInt32Array()           # ..the bone each hangs from..
+	var hair_at := PackedVector3Array()         # ..and the middle of its hair
 	var box := AABB()                           # the animal as it stands (what its sizes are measured by)
 
 	func bones() -> int:
@@ -69,6 +75,7 @@ static func of(mi: MeshInstance3D) -> AnimalBones:
 	var out := AnimalBones.new()
 	out.moves = kind
 	out._want.resize(kind.names.size())
+	out._swing = HairSwing.new() if not kind.hair.is_empty() else null
 	return out
 
 
@@ -77,6 +84,7 @@ func another() -> AnimalBones:
 	var out := AnimalBones.new()
 	out.moves = moves
 	out._want.resize(moves.names.size())
+	out._swing = HairSwing.new() if not moves.hair.is_empty() else null
 	return out
 
 
@@ -103,6 +111,12 @@ static func moves_of(mi: MeshInstance3D) -> Moves:
 		kind.names.append(move)
 		kind.where.append(bones)
 		kind.change.append(far)
+	var hair: Dictionary = wrote.get("hair", {})
+	for k in (hair.get("bone", []) as Array).size():
+		kind.hair.append(int(hair["bone"][k]) * AXES)
+		kind.hair_of.append(int(hair["of"][k]) * AXES)
+		var mid: Array = hair["at"][k]
+		kind.hair_at.append(Vector3(float(mid[0]), float(mid[1]), float(mid[2])))
 	var box: Array = wrote["box"]
 	var low := Vector3(float(box[0][0]), float(box[0][1]), float(box[0][2]))
 	kind.box = AABB(low, Vector3(float(box[1][0]), float(box[1][1]), float(box[1][2])) - low)
@@ -129,20 +143,45 @@ func want(k: int, weight: float) -> void:
 		_stale = true
 
 
-## Puts `mi`'s bones where the wanted moves add up to. Nothing to work out when nothing was asked since the last.
-func pose(mi: MeshInstance3D) -> void:
+## Whether its hair hangs still (or it has none).
+func hair_at_rest() -> bool:
+	return _swing == null or _swing.at_rest()
+
+
+## Puts `mi`'s bones where the wanted moves add up to, its loose hair a little behind them: `place` is where the mesh
+## is on the farm, `delta` the seconds since the last. Nothing to work out when nothing was asked since and it is still.
+func pose(mi: MeshInstance3D, place := Transform3D.IDENTITY, delta := 0.0) -> void:
 	if not _skeleton.is_valid():
 		_skeleton = RenderingServer.skeleton_create()
 		RenderingServer.skeleton_allocate_data(_skeleton, moves.bones())
 	# (A MeshInstance3D lets go of what it draws on each time it enters the tree: asked again, at no cost.)
 	RenderingServer.instance_attach_skeleton(mi.get_instance(), _skeleton)
-	if not _stale:
+	var swings := _swing != null and HairSwing.on and delta > 0.0 and (_stale or place != _place or not _swing.at_rest())
+	if not _stale and not swings:
 		return
 	_stale = false
 	var at := places()
+	if swings:
+		_place = place
+		_let_hang(at, place, delta)
 	for b in moves.bones():
 		var o := b * AXES
 		RenderingServer.skeleton_bone_set_transform(_skeleton, b, Transform3D(at[o], at[o + 1], at[o + 2], at[o + 3]))
+
+
+## Moves the hair's bones in `at` to where the hair is.
+func _let_hang(at: PackedVector3Array, place: Transform3D, delta: float) -> void:
+	var roots := PackedVector3Array()
+	for k in moves.hair.size():
+		var o := moves.hair_of[k]
+		var p := moves.hair_at[k]
+		roots.append(place * (at[o] * p.x + at[o + 1] * p.y + at[o + 2] * p.z + at[o + 3]))
+	var off := _swing.step(roots, delta)
+	if _swing.at_rest():
+		return
+	var back := place.basis.inverse()
+	for k in moves.hair.size():
+		at[moves.hair[k] + 3] += back * off[k]
 
 
 ## Every bone's place for the moves wanted now (AXES vectors a bone): where it rests, and each wanted move's

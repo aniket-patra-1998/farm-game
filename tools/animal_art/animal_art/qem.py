@@ -23,14 +23,16 @@ def _lib():
     return _LIB
 
 
-def simplify(V, T, target):
-    """(V, T) cut to about `target` triangles: the points that are left, renumbered, and their triangles."""
+def simplify(V, T, target, hold=None):
+    """(V, T) cut to about `target` triangles: the points that are left, renumbered, and their triangles. With `hold`
+    (a strength for each triangle's three sides, 0 for a side free to move) also the old number of each point and
+    triangle left: (V, T, points, triangles)."""
     V = np.ascontiguousarray(V, dtype=np.float64).copy()
     T = np.ascontiguousarray(T, dtype=np.int32).copy()
-    keep = np.zeros(len(V), dtype=np.int32)
-    n = _lib().simplify(V.ctypes.data_as(ctypes.c_void_p), len(V), T.ctypes.data_as(ctypes.c_void_p), len(T),
-                        int(target), keep.ctypes.data_as(ctypes.c_void_p))
+    keep = np.zeros(len(V), dtype=np.int32); src = np.zeros(len(T), dtype=np.int32); at = lambda a: a.ctypes.data_as(ctypes.c_void_p)
+    held = None if hold is None else np.ascontiguousarray(hold, dtype=np.float64)
+    n = _lib().simplify(at(V), len(V), at(T), len(T), int(target), at(keep), None if held is None else at(held), at(src))
     T = T[:n]
     used = np.zeros(len(V), bool); used[T.ravel()] = True
     remap = -np.ones(len(V), np.int64); remap[used] = np.arange(used.sum())
-    return V[used], remap[T]
+    return (V[used], remap[T]) if hold is None else (V[used], remap[T], np.nonzero(used)[0], src[:n])

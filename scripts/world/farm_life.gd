@@ -8,9 +8,13 @@ extends Node
 const THINK_EVERY := 2   # each mind thinks every this many frames (staggered), with the time that passed
 const WANDER := 0.22   # how far an animal strays from its tile centre, in tiles
 const MOTHER_NEAR := 2.5   # tiles a young one at large looks for its mother within (_find_mothers)
+const ROOM := 0.12          # tiles between two bodies that count as room enough
+const NEIGHBOURS := 2       # tiles round an animal at large in which others can be in its way
 const READY_EVERY := 2.0   # seconds between asking which animals at large are ready (tell_ready)
 
 var _minds := {}       # uid -> {"mind": AnimalBehaviour, "key": String}
+var _in_tile := {}     # tile (col, row) -> the uid of the animal that lives there
+var _crowded := {}     # uid -> true: one that came, went or moved, and those near it: how they stand is asked again
 var _queued := false
 var _whole := true     # the look queued is at every animal, not only at `_due`
 var _due := {}         # uid -> true: what a change said came, went or moved (Game.changed_uids)
@@ -63,8 +67,9 @@ func sync_timed() -> void:
 		_mind_kept(uid, o)
 	for uid in _minds.keys():
 		if not seen.has(uid):
-			_minds.erase(uid)
+			_forget(uid)
 	_find_mothers()
+	_make_room()
 
 
 ## Only what a change said it touched (a full farm has hundreds of minds, and one cow placed looked at them all).
@@ -73,11 +78,12 @@ func _sync_due(uids: Dictionary) -> void:
 	for uid: int in uids:
 		var o := Game.object_by_uid(uid)
 		if o.is_empty() or not lives(o):
-			moved = _minds.erase(uid) or moved
+			moved = _forget(uid) or moved
 		else:
 			moved = _mind_kept(uid, o) or moved
 	if moved:
 		_find_mothers()
+		_make_room()
 
 
 ## Gives `o` a mind of its own there unless it has it already. Whether it is a new one.
@@ -85,9 +91,107 @@ func _mind_kept(uid: int, o: Dictionary) -> bool:
 	var key := "%s|%d|%d" % [o["id"], int(o["row"]), int(o["col"])]
 	if str(_minds.get(uid, {}).get("key", "")) == key:
 		return false
+	_forget(uid)
 	_minds[uid] = {"key": key, "home": _home(o), "mind": AnimalBehaviour.new(AnimalRig.of(Game.item_data(o["id"])),
 		uid * 7919, Vector2(WANDER * FarmGrid.TILE_W / 2.0, WANDER * FarmGrid.TILE_H / 2.0))}
+	_in_tile[Vector2i(_home(o))] = uid
+	_near(uid, _crowded)
 	return true
+
+
+## `uid`'s mind goes (sold, stored, moved). Whether it had one.
+func _forget(uid: int) -> bool:
+	if not _minds.has(uid):
+		return false
+	_near(uid, _crowded)
+	_crowded.erase(uid)
+	var tile := Vector2i(_minds[uid]["home"] as Vector2)
+	if int(_in_tile.get(tile, -1)) == uid:
+		_in_tile.erase(tile)
+	return _minds.erase(uid)
+
+
+## Adds to `out` the animals that live within NEIGHBOURS tiles of `uid`, and itself.
+func _near(uid: int, out: Dictionary) -> void:
+	var tile := Vector2i(_minds[uid]["home"] as Vector2)
+	for x in range(-NEIGHBOURS, NEIGHBOURS + 1):
+		for y in range(-NEIGHBOURS, NEIGHBOURS + 1):
+			if _in_tile.has(tile + Vector2i(x, y)):
+				out[_in_tile[tile + Vector2i(x, y)]] = true
+
+
+## How animals placed close together stand (owner, 23 Dec: a grazing horse had its nose in the next one's tail): each
+## with others near it keeps to the one of its two ways round that has the most room, so a row stands side by side.
+func _make_room() -> void:
+	var due := _crowded.keys()
+	_crowded = {}
+	due.sort()
+	for uid: int in due:
+		if not _minds.has(uid):
+			continue
+		var m: Dictionary = _minds[uid]
+		var mind := m["mind"] as AnimalBehaviour
+		var others := {}
+		_near(uid, others)
+		others.erase(uid)
+		mind.face = INF
+		mind.walk_ok = Callable()
+		if others.is_empty():
+			continue
+		var size := _size_of(uid)
+		var best := INF
+		for face: float in [Animal3D.REST_RIGHT, Animal3D.REST_LEFT]:
+			var box := BodyBox.of(m["home"], face, size)
+			var tight := 0.0
+			for other: int in others:
+				var there := _minds[other]["mind"] as AnimalBehaviour
+				var way := there.face if is_finite(there.face) else face
+				tight += maxf(0.0, ROOM - box.gap(BodyBox.of(_minds[other]["home"], way, _size_of(other))))
+			if tight < best:
+				best = tight
+				mind.face = face
+		mind.walk_ok = _step_ok.bind(uid)
+
+
+func _size_of(uid: int) -> Vector2:
+	var m: Dictionary = _minds[uid]
+	if not m.has("size"):
+		m["size"] = BuildingFill.size_of(str(m["key"]).get_slice("|", 0))
+	return m["size"]
+
+
+## Whether `uid` may walk about its tile from `from` to `to` (px, from its home): the ground it passes over, and
+## what it needs to come round there, clear of the others near it, where they are and where they are going.
+func _step_ok(from: Vector2, to: Vector2, uid: int) -> bool:
+	var m: Dictionary = _minds.get(uid, {})
+	if m.is_empty():
+		return false
+	var size := _size_of(uid)
+	var a := _place(m, from)
+	var b := _place(m, to)
+	var way := BodyBox.path(a, b, size)
+	var there := BodyBox.of(b, (m["mind"] as AnimalBehaviour).face, size)
+	there.half.y = there.half.x
+	var others := {}
+	_near(uid, others)
+	others.erase(uid)
+	for other: int in others:
+		var o: Dictionary = _minds[other]
+		var mind := o["mind"] as AnimalBehaviour
+		var is_at := _place(o, mind.offset)
+		var body := BodyBox.of(is_at, mind.face, _size_of(other))
+		if way.crosses(body) or there.crosses(body):
+			return false
+		var goes := mind.goes_to()
+		if goes.is_finite() and way.crosses(BodyBox.path(is_at, _place(o, goes), _size_of(other))):
+			return false
+	return true
+
+
+## Where on the farm (tiles) an animal's `offset` puts it.
+static func _place(m: Dictionary, offset: Vector2) -> Vector2:
+	var step := IsoProjection.ground_of(offset)
+	return (m["home"] as Vector2) + Vector2(step.x, step.z)
 
 
 ## One thing changed where it stands (a calf grown up into a cow): its mind only.
@@ -97,6 +201,7 @@ func sync_one(uid: int) -> void:
 		return
 	if _mind_kept(uid, o):
 		_find_mothers()   # (a calf grown up is a mother now, and no longer anyone's young)
+		_make_room()
 
 
 ## Each young one at large has the nearest grown one of its family within MOTHER_NEAR tiles as its mother (owner,

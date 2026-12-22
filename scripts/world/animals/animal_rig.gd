@@ -51,11 +51,29 @@ static func _load() -> void:
 	_data = parsed
 
 
-## How lively animals are at `hour` (0-24) as a share of their usual: the data's `rhythm.busy` points, read in a
-## straight line between them and flat beyond the first and last (1 with no rhythm).
+## How lively animals are at `hour` (0-24) as a share of their usual (the data's `rhythm.busy`).
 static func busy_at(hour: float) -> float:
+	return _rhythm("busy", hour)
+
+
+## The share of a home's animals out in its yard at `hour` by day (the data's `rhythm.out`): the one rule for every
+## home, and for how many at large lie down in the heat (`rest_at`).
+static func out_at(hour: float) -> float:
+	return _rhythm("out", hour)
+
+
+## How often what one does next at `hour` is to lie down a while: a little at any time, and more in the heat.
+static func rest_at(hour: float) -> float:
 	_load()
-	var points: Array = (_data.get("rhythm", {}) as Dictionary).get("busy", [])
+	var share: Array = (_data.get("rhythm", {}) as Dictionary).get("rest", [0.0, 0.0])
+	return lerpf(float(share[1]), float(share[0]), out_at(hour))
+
+
+## The `rhythm`'s points called `what`, read in a straight line between them and flat beyond the first and last (1
+## with none).
+static func _rhythm(what: String, hour: float) -> float:
+	_load()
+	var points: Array = (_data.get("rhythm", {}) as Dictionary).get(what, [])
 	if points.is_empty():
 		return 1.0
 	if hour <= float(points[0][0]):

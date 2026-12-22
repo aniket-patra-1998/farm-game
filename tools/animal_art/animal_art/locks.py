@@ -1,0 +1,99 @@
+"""Locks of coat that stand out of the skin (owner, 22 Dec: "that hairy 3d look", not "polished and plastiky"): many
+small soft pieces, each growing from a point of the skin along the way the coat lies, dark at its root and light at
+its tip, and lit as the skin under it is, so together they read as one soft coat (as the trees' leaves do). Hair is
+long and combed back and down, wool short and broad and every way, feathers broad and lying close."""
+import numpy as np
+from scipy.spatial import cKDTree
+
+# how many of each the whole skin would carry; length and half width in the animal's heights; how far it stands off the
+# skin (0 lying, 1 straight up); how much each strays from the way the coat lies; its root's and its tip's light
+KINDS = {
+    "sleek": dict(n=620, long=0.062, wide=0.021, up=0.2, stray=0.22, root=0.93, tip=1.03),       # horses, cattle, goats, dogs
+    "shaggy": dict(n=640, long=0.115, wide=0.028, up=0.3, stray=0.26, root=0.86, tip=1.06),      # highland cattle, ponies
+    "soft": dict(n=660, long=0.075, wide=0.025, up=0.32, stray=0.35, root=0.92, tip=1.04),       # rabbits, foals
+    "down": dict(n=640, long=0.062, wide=0.027, up=0.42, stray=0.6, root=0.93, tip=1.03),        # chicks, a silkie hen
+    "wool": dict(n=640, long=0.085, wide=0.042, up=0.5, stray=2.5, root=0.86, tip=1.04),
+    "feathers": dict(n=460, long=0.13, wide=0.045, up=0.16, stray=0.1, root=0.86, tip=1.04),
+}
+WIDEST = 0.62                     # how far along it a lock is widest: past that a short round end, never a point
+FALL = 0.3                        # how much of its lift its end keeps: it curves over and lies back down (owner, 22 Dec: straight
+# ones were "too sharp and pointed")
+WAVY = dict(long=2.6, up=0.6, wide=0.62)    # a sleek animal's mane and tail: this much longer, lying closer and finer
+ON_HEAD, ON_LEG = 0.5, 0.55       # how long they are there, against the body's
+EYE_CLEAR = 1.75                  # none this near an eye (its own sizes), nor over the muzzle's front
+CROWN = 1.05                      # the head's hair ends this many eye sizes above its eyes (horns and ears are bare)
+UNDER = 0.07                      # ..and none this near a hard part, in the animal's heights
+BORDER = 0.12                     # colours further apart than this are two coats, not two tones of one
+DRESSED, DRESSED_FROM = 0.6, 1500  # an animal in cloth and gold (this many triangles of it) grows this share: the rest is covered
+LONGEST = 0.25                    # tiles: a lock's length that counts as wholly loose in the wind (coat_hair.gdshaderinc)
+HANGS = (0.0, 0.4, 0.4, 1.0)      # a lock's points: how much of its length each swings with
+SEED = 11
+
+
+def _spread(P, n, rng):
+    """About `n` of the points `P`, evenly apart: each taken in turn unless one is already too near."""
+    span = np.linalg.norm(np.ptp(P, axis=0)); lo, hi = 0.0, span; best = np.arange(min(n, len(P)))
+    order = rng.permutation(len(P)); Q = P[order]; tree = cKDTree(Q)
+    for _ in range(11):
+        r = (lo + hi) / 2; free = np.ones(len(Q), bool); got = []
+        for i in range(len(Q)):
+            if free[i]:
+                got.append(i); free[tree.query_ball_point(Q[i], r)] = False
+        if len(got) > n:
+            lo = r
+        else:
+            hi = r; best = np.array(got)
+    return order[best]
+
+
+def grow(a, W, kind, share, tile, long_hair=None):
+    """The model `a` and its weights `W` with its locks added after everything else (from point a["locks"] on).
+    `share`: how much coat each skin triangle wears (0: none grows there); `long_hair`: which are mane or tail;
+    `tile`: the model's own measure to a tile. a["loose"]: how far each new point is from its lock's root, of LONGEST."""
+    k = KINDS[kind]; rng = np.random.RandomState(SEED)
+    T = a["T"]; n0 = a["nsoft"]; skin = np.nonzero((T[:a["nbody"]] < n0).all(1))[0]
+    V, N = a["V"], a["vn"]; tall = float(V[:n0, 1].max())
+    A, B, C = (V[T[skin][:, i]] for i in range(3)); area = 0.5 * np.linalg.norm(np.cross(B - A, C - A), axis=1)
+    want = area * (share[skin] > 0); m = k["n"] * 9
+    f = rng.choice(len(skin), m, p=want / want.sum()); u, v = rng.rand(m), rng.rand(m); out = u + v > 1; u[out], v[out] = 1 - u[out], 1 - v[out]
+    bary = np.stack([1 - u - v, u, v], 1); P = (V[T[skin[f]]] * bary[:, :, None]).sum(1)
+    nrm = (N[T[skin[f]]] * bary[:, :, None]).sum(1); nrm /= np.maximum(np.linalg.norm(nrm, axis=1, keepdims=True), 1e-9)
+    w = (W[T[skin[f]]] * bary[:, :, None]).sum(1)
+    head = w[:, 1:3].sum(1) > 0.5; legs = w[:, 4:].sum(1) > 0.5
+    ok = (P[:, 1] > 0.07 * tall) & ~((w[:, 3] > 0.3) & (kind == "feathers"))   # (a bird's tail feathers are shaped whole)
+    for e0, e1, at, _up in a["eyes"]:
+        r = np.linalg.norm(V[e0:e1] - at, axis=1).max()
+        ok &= (np.linalg.norm(P - at, axis=1) > EYE_CLEAR * r * 0.72) & ~(head & (P[:, 1] > at[1] + CROWN * r))   # (nor on horns)
+    if head.any():
+        front = P[head][:, 2].max(); back = P[head][:, 2].min()
+        ok &= ~(head & (P[:, 2] > front - 0.34 * (front - back)))
+    if a["nvb"] > n0:             # (none under what it wears: a cape, a cuff, a collar)
+        ok &= cKDTree(V[n0:a["nvb"]]).query(P)[0] > UNDER * tall
+    pick = np.nonzero(ok)[0]; most = int(k["n"] * (DRESSED if a["nbody"] - len(skin) > DRESSED_FROM else 1)); pick = pick[_spread(P[pick], most, rng)]
+    P, nrm, w, f = P[pick], nrm[pick], w[pick], f[pick]; size = np.where(head[pick], ON_HEAD, np.where(legs[pick], ON_LEG, 1.0))
+    mane = (long_hair[skin[f]] if long_hair is not None else np.zeros(len(f), bool)) | (w[:, 3] > 0.5)
+    mane &= kind in ("sleek", "soft", "shaggy"); size = np.where(mane, WAVY["long"] if kind == "sleek" else 1.25, size); up = np.where(mane, k["up"] * WAVY["up"], k["up"])[:, None]
+    if kind == "wool":
+        size = np.where(w[:, 3] > 0.5, 0.5, size)   # (a little tail keeps its shape)
+    lies = np.where(mane[:, None], [0.0, -0.93, -0.37], [0.0, -0.6, -0.8]) + rng.normal(0, k["stray"] * 0.5, (len(P), 3))
+    lies -= (lies * nrm).sum(1, keepdims=True) * nrm; lies /= np.maximum(np.linalg.norm(lies, axis=1, keepdims=True), 1e-9)
+    across = np.cross(nrm, lies)
+    long = (k["long"] * tall * size * rng.uniform(0.8, 1.2, len(P)))[:, None]; wide = (k["wide"] * tall * np.sqrt(size) * np.where(mane, WAVY["wide"], 1.0))[:, None]
+    root = P - nrm * 0.006 * tall
+    # (one whose end would lie over another colour is left out: a patch, a dark face keeps its clean edge)
+    mids = V[T[skin]].mean(1); cols = np.array([a["C"][t] for t in skin], float)
+    _d, over = cKDTree(mids).query(P + lies * long * 0.8)
+    clean = np.where(mane, lies[:, 1] < -0.5, np.abs(cols[over] - cols[f]).max(1) < BORDER)   # (and no strand of a mane straight out)
+    P, nrm, w, f, root, lies, across, long, wide, up = (x[clean] for x in (P, nrm, w, f, root, lies, across, long, wide, up))
+    # a petal: out of the skin at one point, widest well along it, its round end curved back down
+    lift = nrm * up * long; along = lies * np.sqrt(1 - up ** 2) * long
+    mid = root + along * WIDEST + lift * WIDEST * 1.25
+    pts = np.stack([root, mid - across * wide, mid + across * wide, root + along + lift * FALL], 1)
+    tris = [[0, 1, 2], [1, 3, 2]]; light = [k["root"], 1.0, 1.0, k["tip"]]
+    per = pts.shape[1]; base = len(V); tone = rng.uniform(0.94, 1.06, len(P))
+    more = (np.array(tris)[None, :, :] + (base + np.arange(len(P)) * per)[:, None, None]).reshape(-1, 3)
+    out = dict(a, V=np.vstack([V, pts.reshape(-1, 3)]), vn=np.vstack([N, np.repeat(nrm, per, 0)]), T=np.vstack([T, more]),
+               C=list(a["C"]) + [a["C"][skin[f[i]]] for i in range(len(P)) for _ in tris],
+               bake=np.vstack([a["bake"], (np.array(light)[None, :] * tone[:, None]).reshape(-1, 1) * np.repeat(a["bake"][T[skin[f]]].mean(1), per, 0)]),
+               locks=base, loose=np.clip(np.array(HANGS)[None, :] * long * tile / LONGEST, 0, 1).reshape(-1))
+    return out, np.vstack([W, np.repeat(w, per, 0)])

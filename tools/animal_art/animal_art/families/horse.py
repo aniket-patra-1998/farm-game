@@ -120,7 +120,7 @@ def horse(b):
             s += both(C, (lx, 0.5, z), (lx, 0.28, z + 0.05), lr * 0.72, lr * 0.82, legc, k=0.08)
         s += both(E, (lx, 0.18, z + (0.07 if T else 0.03)), (lr * 1.2, 0.19, lr * 1.35), hoof, k=0.04 if T else 0.07)
         if feather > 0:
-            s += both(E, (lx, 0.52, z - 0.06), (lr * 1.5 * feather, 0.5, lr * 1.7 * feather), tuple(white if b["socks"] else coat * 1.05), k=0.14)
+            s += both(E, (lx, 0.4, z - 0.08), ((lr * (0.95 + 0.25 * feather), 0.46, lr * (1.0 + 0.4 * feather)) if feather > 0.6 else (lr * 1.5 * feather, 0.4, lr * 1.7 * feather)), tuple(white if b["socks"] else coat * 1.05), k=0.14)
     if T:
         s += both(E, (lx * 1.08, yb - ry * 0.1, -lz + 0.1), (lr * 2.1, ry * 0.86, 0.62), lit(bodyc, coat), k=0.08)   # the haunch
     else:

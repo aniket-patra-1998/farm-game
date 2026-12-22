@@ -113,13 +113,6 @@ def repaint(shapes, b):
                 s["col"] = mixed
             elif np.abs(np.array(col, float) - coat).max() < 1e-4:
                 s["col"] = fn
-    if b.get("tufts"):
-        # curls: small lumps over the back and sides, light and dark by turns
-        c, r = body["c"], body["r"]; n = 26
-        for i in range(n):
-            y = 0.95 - 1.35 * i / (n - 1); rad = math.sqrt(max(0.0, 1 - y * y)); ang = i * 2.39996
-            at = c + np.array([r[0] * rad * math.cos(ang), r[1] * y, r[2] * rad * math.sin(ang)]) * 0.98
-            shapes.append(E(at, np.array([0.24, 0.24, 0.24]) * min(r[0], r[1]), tuple(np.minimum(1, coat * (1.1 if i % 2 else 0.86))), k=0.05))
     return shapes
 
 

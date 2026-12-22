@@ -8,11 +8,61 @@ from .face import EYES, face
 from .geometry import vnormals
 from .look import bake
 from .shapes import EDGE_SPLITS, RES, field
-from .skin import skin
+from .skin import HARD, skin
 
 LIGHT_STEPS = (30, 36, 42, 50)     # cells along the longest side, tried in turn for the phone-weight mesh
 LIGHT_SPLITS = 0                   # times the phone-weight mesh is refined along colour borders before they are cut
 SMOOTH_SHARE = 0.5                 # the smooth skin has this share of the grid skin's triangles (owner, 17 Dec: "half")
+
+
+SKIN_MOST = 1100        # the most triangles a phone's skin has, whatever is painted on it (a striped hen had 8250)..
+SKIN_LEAST = 900        # ..and what a simple one is never cut below
+SKIN_SHARE = 0.45       # ..in between, this share of what the pattern's cutting left
+BORDER_HOLD = 6.0       # how firmly the line between two colours is held where it is while the skin is thinned
+HARD_SHARE = 0.45       # a hard part (a crown, a hoof) keeps this share of its triangles..
+SHEET_SHARE = 0.6       # ..a sheet with an open edge this much
+CLOTH_FROM = 160        # ..and one of more triangles than this is cloth: left as it is
+CLOTH_NEAR, CLOTH_TUCK = 0.3, 0.09   # skin this near cloth is drawn in this much, in the animal's own measure
+EDGE_HOLD = 200.0       # how firmly that edge is held
+HARD_LEAST = 24         # ..and never fewer than these
+
+
+def _thin(V, T, cols, wh):
+    """The skin with its flat places in fewer, larger triangles: its outline and the lines between its colours stay
+    (owner, 22 Dec: lighter, "keeping the looks and feels")."""
+    from .qem import simplify
+    C = np.array(cols, float); ed = {}
+    hold = np.zeros((len(T), 3))
+    for f, t in enumerate(T):
+        for k in range(3):
+            i, j = int(t[k]), int(t[(k + 1) % 3])
+            ed.setdefault((i, j) if i < j else (j, i), []).append((f, k))
+    for sides in ed.values():
+        if len(sides) == 2 and np.abs(C[sides[0][0]] - C[sides[1][0]]).max() > HARD:
+            for f, k in sides:
+                hold[f, k] = BORDER_HOLD
+    most = int(np.clip(len(T) * SKIN_SHARE, SKIN_LEAST, SKIN_MOST))
+    if len(T) <= most:
+        return V, T, cols, wh
+    V, T, pts, tri = simplify(V, T, most, hold)
+    return V, T, [cols[k] for k in tri], wh[pts]
+
+
+def _thin_part(part):
+    """A hard part in fewer triangles: a sheet's open edge (a cape's hem, a bill's rim) stays where it is."""
+    from .qem import simplify
+    V, T = np.array(part[0], float), np.array(part[1])
+    _u, first, same = np.unique(np.round(V, 6), axis=0, return_index=True, return_inverse=True)
+    V, T = V[first], same.reshape(-1)[T]      # (points on top of each other are one, or a seam would open)
+    T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 2] != T[:, 0])]
+    sides = np.sort(np.vstack([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]), 1)
+    _s, back, count = np.unique(sides, axis=0, return_inverse=True, return_counts=True)
+    open_ = (count[back.reshape(-1)] == 1).reshape(3, -1).T
+    most = max(int(len(T) * (SHEET_SHARE if open_.any() else HARD_SHARE)), HARD_LEAST)
+    if len(T) <= most or open_.any() and len(T) > CLOTH_FROM:   # (cloth lies close on the skin: cut, it shows through)
+        return part
+    V, T, _p, _t = simplify(V, T, most, open_ * EDGE_HOLD)
+    return V, T
 
 
 NORMAL_STEP = 0.02      # how far apart the shapes are read to find which way the skin faces..
@@ -53,8 +103,17 @@ def build(template, res=None, splits=None, **more):
     res = res or opt.pop("res", None) or RES
     opt.pop("res", None)
     opt.pop("light", None)
+    tris = opt.pop("tris", 0)
     V, T, cols, wh = skin(shapes, res=res, splits=EDGE_SPLITS if splits is None else splits, fine=opt.pop("fine", False),
-                          tris=opt.pop("tris", 0))
+                          tris=tris)
+    if tris:   # (the phone's: thinned)
+        V, T, cols, wh = _thin(V, T, cols, wh)
+        hard = [(_thin_part(item[0]),) + tuple(item[1:]) for item in hard]
+    cloth = [np.array(h[0][0], float) for h in hard if len(h[0][1]) > CLOTH_FROM]
+    if cloth:   # (the skin drawn in a little under cloth, so none of it comes through)
+        from scipy.spatial import cKDTree
+        n, _ok = _facing(V, shapes, NORMAL_STEP); under = cKDTree(np.vstack(cloth)).query(V)[0] < CLOTH_NEAR
+        V = V - n * (under * CLOTH_TUCK)[:, None]
     face_of = opt.pop("face_of", None)
     Vs, Ts, Cs, n = [V], [T], list(cols), len(V)
     for item in hard:   # (a part, its colour, and maybe its role: dress.py tags its gold and pearls)

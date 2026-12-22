@@ -5,6 +5,7 @@ from ..geometry import cone, hx, sphere, tube
 from ..shapes import C, E, both, plumage, shingle
 from ..dress import regalia
 
+LUMPS = False    # feathers shaped one by one over the body and neck: now drawn on (export.weave_of; owner, 22 Dec)
 FEATHER = 1.4    # every bird's feathers are drawn this much bigger than its row gives: fewer, each one whole on the mesh
 
 
@@ -189,9 +190,10 @@ def bird_t(b):
         under_wing = lambda P: abs(P[0]) > rx * 0.55 and np.linalg.norm((P[1:] - wyz) / wr) < 1
         size = (fs * 0.36, fs * 0.9, fs * 1.3)
         nr_ = max(4, int(round(rz * 1.5 / (size[2] * 0.95))))
-        s += plumage(parts, np.linspace(-rz * 0.74, rz * 0.74, nr_), size, bodyc, skip=under_wing, tilt=0.36)
+        if LUMPS:
+            s += plumage(parts, np.linspace(-rz * 0.74, rz * 0.74, nr_), size, bodyc, skip=under_wing, tilt=0.36)
         ax = pts[1] - pts[0]; ax = ax / np.linalg.norm(ax)
-        for ri, (fr, sc) in enumerate(((0.12, 1.0), (0.5, 0.8))):
+        for ri, (fr, sc) in enumerate(((0.12, 1.0), (0.5, 0.8)) if LUMPS else ()):
             cen = pts[0] + (pts[1] - pts[0]) * fr; rr = (nr1 + (nr2 - nr1) * fr / max(1, len(pts) - 1)) * 0.96
             e1 = np.cross(ax, [1.0, 0, 0]); e1 /= np.linalg.norm(e1); e2 = np.cross(ax, e1)
             for j in range(8):
@@ -227,14 +229,15 @@ def bird_t(b):
         for i, a in enumerate((0.15, 0.45, 0.75)):   # coverts
             L = tk * (1.0 - 0.1 * i)
             s.append(E(base + L * 0.5 * np.array([0.0, math.cos(a), -math.sin(a)]), (0.18 * tk, L * 0.5, 0.24 * tk), tuple(tailc * (1 - 0.06 * i)), rx=-a, k=0.06))
-        for j, (side, reach, lift) in enumerate(((0.0, 1.0, 1.0), (0.16, 0.9, 0.92), (-0.16, 0.9, 0.92), (0.1, 0.72, 0.78), (-0.1, 0.72, 0.78))):
-            pts = [base + np.array([side, 0.1, 0.0])]
-            for t in np.linspace(1.0 / 6, 1.0, 6):   # up and back, then over and down: a long arch
-                ang = math.pi * 0.92 * t
-                pts.append(base + np.array([side * (1 + 1.5 * t), lift * sk * 1.7 * math.sin(ang) + 0.1 + 0.3 * t, -reach * sk * (0.25 + 1.45 * t)]))
-            colour = tuple(sheen if j < 3 else tailc * 0.9)
-            for a_, b_ in zip(pts[:-1], pts[1:]):
-                s.append(C(a_, b_, 0.1 * tk, 0.075 * tk, colour, k=0.04, part="tail"))
+        # the plumes: broad at the root, up and over in one full curve, tapering to a tip that still points back
+        for j, (side, reach, lift) in enumerate(((0.0, 1.0, 1.0), (0.2, 0.86, 0.84), (-0.2, 0.86, 0.84), (0.1, 0.62, 0.62), (-0.1, 0.62, 0.62))):
+            pts = [base + np.array([side * 0.6, 0.0, 0.0])]
+            for t in np.linspace(1.0 / 5, 1.0, 5):
+                ang = math.pi * 0.74 * t
+                pts.append(base + np.array([side * (1 + 0.7 * t), lift * sk * 1.65 * math.sin(ang) + 0.1, -reach * sk * (0.15 + 1.25 * t * t + 0.2 * t)]))
+            colour = tuple(sheen if j < 3 else tailc * 0.9); wide = np.array([0.2, 0.23, 0.22, 0.19, 0.14, 0.07]) * tk
+            for i, (a_, b_) in enumerate(zip(pts[:-1], pts[1:])):
+                s.append(C(a_, b_, wide[i], wide[i + 1], colour, k=0.07, part="tail"))
     elif tail == "song":   # a songbird's: one straight narrow tail, held a little up
         L = 0.95 * tk
         base = np.array([0.0, yb + ry * 0.28, -rz * 0.8])
@@ -246,13 +249,16 @@ def bird_t(b):
     elif tail == "swan":
         s.append(E((0, yb + ry * 0.3, -rz * 0.98), (rx * 0.4, 0.24, 0.62), tuple(coat), rx=0.35, k=0.14))
     elif tail == "fan":
-        base = np.array([0.0, yb + ry * 0.05, -rz * 0.62]); R = b["fan_r"]; tip = np.array(hx(b["fan_tip"])); dk = coat * 0.62
+        # a fan of broad flat feathers, each whole from its root to its rounded tip and banded: pale edge, dark bar, coat
+        base = np.array([0.0, yb + ry * 0.1, -rz * 0.66]); R = b["fan_r"] * 1.16; tip = np.array(hx(b["fan_tip"])); dk = coat * 0.5
 
         def fanc(P):
             d = np.linalg.norm(P - base, axis=1) / R
-            return np.where((d > 0.9)[:, None], tip[None, :], np.where((d > 0.74)[:, None], (dk * 0.7)[None, :], np.where((d > 0.5)[:, None], coat[None, :], dk[None, :])))
-        for a in np.linspace(-1.35, 1.35, 11):
-            s.append(C(base + np.array([0, 0, -0.12]), base + R * np.array([math.sin(a), math.cos(a), -0.2]), 0.2, 0.27, fanc, k=0.05, part="fan"))
+            return np.where((d > 0.87)[:, None], tip[None, :], np.where((d > 0.74)[:, None], dk[None, :], np.where((d > 0.62)[:, None], (coat * 1.12)[None, :], (coat * 0.8)[None, :])))
+        for a in np.linspace(-1.45, 1.45, 9):   # (a stem that widens into a round end)
+            way = np.array([math.sin(a), math.cos(a), -0.22]); lean = dict(rz=-a, rx=-0.2 * math.cos(a), k=0.05, part="fan")
+            s.append(E(base + way * R * 0.44, (R * 0.17, R * 0.44, 0.14), fanc, **lean))
+            s.append(E(base + way * R * 0.76, (R * 0.2, R * 0.24, 0.17), fanc, **lean))
     # down on a chick: a tuft on the crown; a scruffy one has tufts sticking out all over
     if b.get("fluff"):
         for dx, dz in ((0, 0), (-0.1, -0.12), (0.1, -0.12)):
