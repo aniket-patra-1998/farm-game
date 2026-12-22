@@ -261,7 +261,8 @@ func test_82_stars_mastery_and_the_farmers_market() -> void:
 	)
 	# Bushels are capped.
 	g.crafting.bushels = {"rice": Balance.i("crafting.bushel_cap")}
-	_eq(g.crafting.add_bushels("wheat", 1), 0, "no room past %d bushels" % Balance.i("crafting.bushel_cap"))
+	g.crafting.add_bushels("wheat", 1)   # (one a recipe needs takes another's place: test 850)
+	_eq(g.crafting.total_bushels(), Balance.i("crafting.bushel_cap"), "never past %d" % Balance.i("crafting.bushel_cap"))
 	_done(g)
 
 
@@ -308,8 +309,8 @@ func test_371_collecting_gives_produce_and_recipes_use_it() -> void:
 	_eq(g.crafting.value_of("milk"), (g.catalog.get_def("milk") as IngredientDef).value(), "produce has its own worth")
 	_eq(g.crafting.value_of("wheat"), int(g.crops["wheat"]["sell_price"]), "a bushel is worth what its crop sells for")
 	g.crafting.bushels = {"rice": Balance.i("crafting.bushel_cap")}
-	_check(g.crafting.roll_produce({"id": "cow_shed", "uid": -5, "inside": {"cow": 40}}).is_empty(),
-		"no room for produce past the bushels' cap")
+	g.crafting.roll_produce({"id": "cow_shed", "uid": -5, "inside": {"cow": 40}})
+	_eq(g.crafting.total_bushels(), Balance.i("crafting.bushel_cap"), "produce never goes past the bushels' cap")
 	_done(g)
 
 
@@ -346,7 +347,7 @@ func test_372_every_good_and_every_produce_has_its_own_picture() -> void:
 
 
 
-## A harvest says the bushels the stall really took: with one place left and a star on the crop (two found),
+## A harvest says the bushels the stall really took: with one place left of its kind and a star on the crop (two found),
 ## it reports one, and a harvest that reaches a star still reports what the stars before it gave.
 func test_485_a_harvest_reports_the_bushels_it_added() -> void:
 	var g := _farm(true)
@@ -355,16 +356,16 @@ func test_485_a_harvest_reports_the_bushels_it_added() -> void:
 	_crafting_building(g)
 	g.mastery.add("wheat", 1000)
 	_check(g.mastery.stars("wheat") >= 1, "wheat has a star")
-	var cap := Balance.i("crafting.bushel_cap")
+	var cap := Balance.i("crafting.bushel_kind_cap")
 	var seen := 0
 	for k in 300:
-		g.crafting.bushels = {"pumpkins": cap - 1}
+		g.crafting.bushels = {"wheat": cap - 1}
 		var r := _grow_and_harvest(g, _open_plot(g), "wheat")
 		if r.get("bushel", "") == "":
 			continue
 		seen += 1
 		_eq(int(r["bushels"]), 1, "one place left: one bushel said")
-		_eq(int(g.crafting.bushels.get("wheat", 0)), 1, "and one kept")
+		_eq(int(g.crafting.bushels.get("wheat", 0)), cap, "and one kept")
 		if seen >= 2:
 			break
 	_check(seen > 0, "a bushel was found in 300 harvests")
@@ -425,4 +426,43 @@ func test_690_taking_goods_out_starts_the_same_again() -> void:
 	_skip(g, 3700)
 	_eq(g.crafting.finish_crafts(uid), 1, "the second out")
 	_eq((g.object_by_uid(uid).get("slots", []) as Array).size(), 0, "none again: the pantry is short")
+	_done(g)
+
+
+## Owner's pick, 22 Dec: a stall full of bushels no recipe wants stopped the crafting for good (the audit's crafter
+## sold 3 goods in 60 days). Full, it gives up what it holds most of for one a recipe needs, and nothing else.
+func test_850_a_full_stall_makes_room_for_what_a_recipe_needs() -> void:
+	var g := _farm(true)
+	var uid := _crafting_building(g)
+	var home := g.object_by_uid(uid)
+	var recipe: RecipeDef = null
+	for r in g.crafting.recipes_of(str(home["id"])):
+		if recipe == null and g.crafting.recipe_unlocked(home, r.id):
+			recipe = r
+	var ins := recipe.inputs()
+	var need: String = ins.keys()[0]
+	var other := ""
+	for id: String in g.crops:
+		if other == "" and not (g.crafting.call("_needs") as Dictionary).has(id):
+			other = id
+	var cap := Balance.i("crafting.bushel_cap")
+	g.crafting.bushels = {other: cap}
+	_eq(g.crafting.add_bushels(need, 2), 2, "a full stall takes what a recipe needs")
+	_eq(int(g.crafting.bushels[other]), cap - 2, "in the place of what it held most of")
+	_eq(g.crafting.total_bushels(), cap, "and stays at its cap")
+	_eq(g.crafting.add_bushels(other, 1), 0, "a bushel no recipe needs still finds no room")
+	# What a recipe needs is never given up, and nothing is swapped for a kind held as much already.
+	var kept := {}
+	for id: String in g.crafting.call("_needs"):
+		kept[id] = int(g.crafting.call("_needs")[id])
+	g.crafting.bushels = kept.duplicate()
+	g.crafting.bushels[other] = cap - g.crafting.total_bushels()
+	for k in 30:
+		g.crafting.add_bushels(need, 1)
+	for id: String in kept:
+		_check(int(g.crafting.bushels.get(id, 0)) >= int(kept[id]), "%s: what a recipe needs is kept" % id)
+	_check(int(g.crafting.bushels[need]) <= Balance.i("crafting.bushel_kind_cap"), "and one kind never past its own cap")
+	# The Farmers Market sells into a full stall too, on the same rule.
+	g.crafting.bushels = {other: cap}
+	_check(g.crafting.has_room_for(need) and not g.crafting.has_room_for(other), "bought: only what a recipe needs")
 	_done(g)

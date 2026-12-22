@@ -17,6 +17,8 @@ var stall := {}                    # crop id -> bushels for sale at the Farmers 
 var stall_day := 0
 var restarts := {}                 # recipe id -> crafts stopped whose next start is not counted again (docs/QOL.md)
 var _produce := {}                 # item id -> the ingredient it gives, or "" (found once per item)
+var _needs_key := []               # what `_needs` was worked out for: the level, the buildings and their stars
+var _needs_kept := {}
 var _in_release := {}   # [ingredient id, Release.whole] -> whether it can be had (in_release)
 
 
@@ -193,15 +195,68 @@ func total_bushels() -> int:
 
 ## Adds up to `n` bushels of `crop_id`: as many as the stall has room for, and no more of one kind than
 ## crafting.bushel_kind_cap (the audit's crafter held 50 eggs and 41 carrots, its stall full, and waited 370 days
-## for the wheat its Bakery needed). Returns how many were added.
+## for the wheat its Bakery needed). A full stall gives up bushels to take one a recipe needs (`_spare`). Returns how
+## many were added.
 func add_bushels(crop_id: String, n: int) -> int:
+	var got := mini(n, maxi(0, Balance.i("crafting.bushel_kind_cap") - int(bushels.get(crop_id, 0))))
 	var room := maxi(0, Balance.i("crafting.bushel_cap") - total_bushels())
-	room = mini(room, maxi(0, Balance.i("crafting.bushel_kind_cap") - int(bushels.get(crop_id, 0))))
-	var got := mini(n, room)
+	while room < got:
+		var spare := _spare(crop_id)
+		if spare == "":
+			break
+		bushels[spare] = int(bushels[spare]) - 1
+		if int(bushels[spare]) <= 0:
+			bushels.erase(spare)
+		room += 1
+	got = mini(got, room)
 	if got > 0:
 		bushels[crop_id] = int(bushels.get(crop_id, 0)) + got
 		game.inventory_changed.emit()
 	return got
+
+
+## Whether the stall can take one more of `id`: it has room, or gives something up for it.
+func has_room_for(id: String) -> bool:
+	return int(bushels.get(id, 0)) < Balance.i("crafting.bushel_kind_cap") \
+		and (total_bushels() < Balance.i("crafting.bushel_cap") or _spare(id) != "")
+
+
+## What a full stall gives up for one more of `id` (owner's pick, 22 Dec: with nothing to clear it, a stall of a hundred
+## bushels no recipe wants stopped the crafting for good): the kind it holds most of, never what a recipe needs of it,
+## and never for something no recipe needs or that it holds as much of already. "" for nothing.
+func _spare(id: String) -> String:
+	var needs := _needs()
+	if not needs.has(id):
+		return ""
+	var most := ""
+	for c: String in bushels:
+		var held := int(bushels[c])
+		if c != id and held > int(needs.get(c, 0)) and held > int(bushels.get(most, 0)):
+			most = c
+	return most if int(bushels.get(most, 0)) > int(bushels.get(id, 0)) else ""
+
+
+## What the crafting buildings' recipes need now: ingredient -> the most any one of them uses (recipes open at the
+## building's stars and the level). Kept until a building, its stars or the level change.
+func _needs() -> Dictionary:
+	var key := [game.level(), Release.whole]
+	for o in game.objects:
+		if is_crafting(o):
+			key.append([str(o["id"]), game.level_of(o)])
+	if key == _needs_key:
+		return _needs_kept
+	_needs_key = key
+	_needs_kept = {}
+	for o in game.objects:
+		if not is_crafting(o):
+			continue
+		for r in recipes_of(str(o["id"])):
+			if not recipe_unlocked(o, r.id):
+				continue
+			var ins := r.inputs()
+			for c: String in ins:
+				_needs_kept[c] = maxi(int(_needs_kept.get(c, 0)), int(ins[c]))
+	return _needs_kept
 
 
 ## How many bushels of `crop_id` a harvest found and the stall took (0: none found, or no room).
@@ -544,7 +599,7 @@ func bushel_price(crop_id: String) -> int:
 
 func buy_bushel(crop_id: String) -> bool:
 	_refresh_stall()
-	if int(stall.get(crop_id, 0)) <= 0 or total_bushels() >= Balance.i("crafting.bushel_cap"):
+	if int(stall.get(crop_id, 0)) <= 0 or not has_room_for(crop_id):
 		return false
 	if not game.spend(bushel_price(crop_id)):
 		return false
