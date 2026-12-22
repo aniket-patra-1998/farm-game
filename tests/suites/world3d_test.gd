@@ -51,8 +51,8 @@ func test_95_every_thing_on_the_farm_has_a_3d_model() -> void:
 	_eq(missing.size(), 0, "every decoration has a 3D model %s" % [missing])
 	# Building features are all ones BuildingModel knows how to build.
 	var known := ["yard", "silo", "stilts", "ramp", "egg_chutes", "chimney", "cupola", "loft_door",
-		"stall_doors", "porch", "terrace",
-		"nest_boxes", "water_trough", "hay_bales", "beehives", "trees", "pond", "sign", "flowers", "barrels",
+		"stall_doors", "porch", "terrace", "nests", "loft_front", "gable_window",
+		"water_trough", "hay_bales", "beehives", "trees", "pond", "sign", "flowers", "barrels",
 		"duck_house", "wing", "lean_to", "weathervane", "arch", "balcony", "hoist", "dormers", "awning", "flag",
 		"skep", "hut", "vip_badge", "gate_sign", "whirligig", "birds", "crown_tower", "lanterns", "court",
 		"feathers", "butterflies", "deck", "gold_vane", "bell", "duck_lodge", "bee_shelter", "hive_boxes", "bowls", "lookout"]

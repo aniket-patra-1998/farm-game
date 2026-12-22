@@ -1149,13 +1149,6 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 			var top := Vector3((lo.x + hi.x) / 2.0, float(ctx["lift"]), hi.z + _deck_depth(ctx))
 			_lodge_ramp(root, top, top + Vector3(0, YARD_RAMP_FOOT - float(ctx["lift"]), RAMP_RUN), ModelKit.paint(
 				WOOD.lightened(0.12)), ModelKit.paint(WOOD.darkened(0.2)))
-		"nest_boxes":
-			for k in 3:
-				var z := lerpf(lo.z + 0.08, hi.z - 0.08, k / 2.0)
-				ModelKit.box(root, Vector3(hi.x, lo.y + 0.05, z - 0.06), Vector3(hi.x + 0.1, lo.y + 0.17, z + 0.06),
-					ModelKit.surface(WOOD, "boards"))
-				ModelKit.ball(root, Vector3(hi.x + 0.07, lo.y + 0.19, z), 0.035, ModelKit.paint(Color("#f6ecd2")),
-					Vector3(1, 1.25, 1))
 		"egg_chutes":
 			# Chutes down the side wall to a basket of eggs, one more with every size: the coop's own sign of how
 			# big it is (FarmVille's Big Coop had two, its Huge Coop three).

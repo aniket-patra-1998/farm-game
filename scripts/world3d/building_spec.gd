@@ -230,7 +230,7 @@ static func taken(s: Dictionary, fp: Vector2i) -> Array[Rect2]:
 					out.append(Rect2(x - 0.18, fd * (0.4 + 0.2 * (k % 2)) - 0.16, 0.36, 0.32))
 			"ramp":
 				out.append(Rect2((lo.x + hi.x) / 2.0 - 0.1, hi.y, 0.2, 0.45))
-			"nest_boxes":
+			"nests":
 				out.append(Rect2(hi.x, lo.y, 0.14, bd))
 			"patch":   # (a bed wider than it is deep)
 				var spot := yard_spot(f, fw, fd)

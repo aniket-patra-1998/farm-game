@@ -178,12 +178,12 @@ func test_636_an_animal_with_a_home_goes_in_from_hard_rain_and_comes_out_after()
 func test_637_the_coop_and_the_hutch_are_known_by_their_outlines_and_grow_by_a_lead() -> void:
 	# (docs/WORLD.md: a home is a small unit with its own outline; a bigger size is its body grown and a little
 	# one of its kind beside it, never the same cabin stacked higher.)
-	# (The owner, 15 Dec, from the LowPoly_Farm_02 blueprints G and H: a coop is a wooden hut high on braced legs,
-	# a covered deck and a ramp up to its hatch; the hutch stays a long low box under a lid.)
+	# (The owner, 22 Dec: "one building itself with a wide door", "with level the building will get more grander and
+	# more storeys", in place of the hut on legs; the hutch stays a long low box under a lid.)
 	var coop := BuildingSpec.spec("chicken_coop", 1)
 	var hutch := BuildingSpec.spec("rabbit_hutch", 1)
-	_check(not _of_type(coop, "stilts").is_empty() and not _of_type(coop, "deck").is_empty()
-		and not _of_type(coop, "ramp").is_empty(), "the Chicken Coop is a hut on legs, a deck and a ramp up to it")
+	_check(_of_type(coop, "stilts").is_empty() and str(coop["door"]["style"]) == "barn"
+		and not _of_type(coop, "nests").is_empty(), "the Chicken Coop stands on the ground, with a wide door and nests")
 	_eq(str(hutch["roof"]["type"]), "shed", "the Rabbit Hutch a long low box under a lid")
 	_check(float(hutch["body"]["w"]) > float(hutch["body"]["d"]) * 1.5, "longer than it is deep")
 	_check(str(coop["roof"]["color"]) != str(hutch["roof"]["color"]), "and each has a roof colour of its own")
@@ -192,20 +192,16 @@ func test_637_the_coop_and_the_hutch_are_known_by_their_outlines_and_grow_by_a_l
 		var top := BuildingSpec.spec(id, Game.max_level(id))
 		# (Its walls stand to its class's eave at every size, owner 15 Dec; it grows wider and goes up a storey.)
 		_check(float(top["body"]["w"]) > float(first["body"]["w"]), "%s: its body has grown at its biggest" % id)
-		_check(id != "chicken_coop" or (BuildingSpec.spec(id, 3).get("upper", {}) as Dictionary).is_empty(),
-			"%s: up to its third size it has no storey stacked on it" % id)
 		_check(not (top.get("upper", {}) as Dictionary).is_empty(), "%s: its biggest has an upper storey" % id)
 		_check(_of_type(top, "crown_tower").is_empty() and not _of_type(top, "crown").is_empty(),
 			"%s: its biggest wears its crown, and no tower (owner, 15 Dec)" % id)
 		_check(_of_type(first, "hut").is_empty(), "%s: a new one stands alone" % id)
-	# The coop's little brooder hut joins it at a middle size.
-	var joined := BuildingSpec.spec("chicken_coop", 3)
-	var huts: Array = (joined["features"] as Array).filter(func(f: Dictionary) -> bool: return f.get("type") == "hut")
-	_eq(huts.size(), 1, "chicken_coop: one little house of its kind has joined it")
-	if huts.size() == 1:
-		var fp := Game.footprint("chicken_coop")
-		_check(float(huts[0]["w"]) < float(joined["body"]["w"]) * fp.x
-			and float(huts[0]["h"]) < float(joined["body"]["h"]), "chicken_coop: smaller than the lead")
+	# The coop gains a storey at its third size and another at its fourth.
+	var storeys := []
+	for level in range(1, 6):
+		var up: Dictionary = BuildingSpec.spec("chicken_coop", level).get("upper", {})
+		storeys.append(1 + int(not up.is_empty()) + int(up.has("upper")))
+	_eq(storeys, [1, 1, 2, 3, 3], "chicken_coop: a storey more as it grows")
 
 
 func test_638_a_building_at_its_biggest_marks_where_the_farm_s_star_floats() -> void:
@@ -307,10 +303,11 @@ func test_647_every_animal_home_is_known_by_its_own_outline_and_colour() -> void
 		var roof: Dictionary = BuildingSpec.spec(id, 1)["roof"]
 		var stilted := not _of_type(BuildingSpec.spec(id, 1), "stilts").is_empty()
 		var stalls := not _of_type(BuildingSpec.spec(id, 1), "stall_doors").is_empty()
+		var nests := not _of_type(BuildingSpec.spec(id, 1), "nests").is_empty()
 		var body: Dictionary = BuildingSpec.spec(id, 1)["body"]
 		var long := float(body.get("w", 0.0)) > float(body.get("d", 1.0)) * 1.6
 		var outline := "%s%s%s%s" % [roof.get("type", "gable"), " on stilts" if stilted else "",
-			" of stalls" if stalls else "", ", long" if long else ""]
+			" of stalls" if stalls else (" with nests" if nests else ""), ", long" if long else ""]
 		_check(not roofs.has(outline), "%s has an outline of its own (%s, as %s)" % [id, outline, roofs.get(outline, "")])
 		roofs[outline] = id
 		var colour := Color.html(str(roof.get("color", "#000000")))
