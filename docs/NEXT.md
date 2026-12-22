@@ -5,6 +5,17 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## The economy audit after the castle, 22 Dec (branch audit-castle)
+- The bot (tools/balance_sim.gd) builds a landmark: clears its ground, harvests it, asks the neighbours, answers its
+  mail, fills orders, gives and builds; `landmark:` line says the days and the sources. Goals and builder pass again.
+- Measured on four farms, no gems or ads: the castle stands 15 to 17 days after it is placed (level 30, day 46); 45 to
+  51 of its materials come from asking the neighbours, 1 to 5 from orders, 7 from its harvest.
+- The crafter bot grows what pays beside its recipe's crops. That shows a gap in the game: the 100-bushel stall fills
+  with bushels no recipe wants and a player cannot clear it (3 goods in 60 days). Tried, not kept, the owner's pick:
+  A a full stall gives up the bushel it has most of for one a recipe needs (110 to 117 goods, all targets met);
+  B only bushels an owned building uses are found (12 to 19). Until then the crafter audit misses craft_payback_days.
+- PR 187 (pond-picture, another session) replaces WaterMirror's window from PR 186: take its water_mirror.gd.
+
 ## Step 1 of the 22 Dec review: testers' builds, the phone test, the pond's mirror (branch step1-builds-bench-mirror)
 - apk.yml: without the pack's looks (.scn) in the licensed repository the Play bundle is thrown away with a warning,
   and the testers' APKs still go out (they had been stuck on 17 Dec).
