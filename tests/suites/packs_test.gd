@@ -285,6 +285,32 @@ func test_626_the_start_asks_the_source_and_only_a_phone_is_kept_offline() -> vo
 	OnlineGate.check(self)
 	_eq(get_children().filter(func(c: Node) -> bool: return c is OnlineGate).size(), 0,
 		"not on a desktop or in tests: the gate is a phone's")
+	# The gate tries again by itself (a phone slow to find its network), and goes when an answer comes.
+	var was := AssetPacks.shared
+	var asks: String = Game.clock.url
+	Game.clock.url = ""   # (the gate asks for the time as it goes: not a real server's, in a test)
+	var late := AssetPacks.new()
+	add_child(late)
+	late.kept = KEPT_624
+	late.app_code = 1
+	late.source = Unreachable.new()
+	AssetPacks.shared = late
+	var gate := OnlineGate.new()
+	add_child(gate)
+	gate._build()
+	var again: Timer = gate.find_children("*", "Timer", false, false).front()
+	_check(again != null and again.wait_time <= 10.0, "the gate has a timer of its own")
+	again.timeout.emit()
+	_check(get_tree().paused and not gate.is_queued_for_deletion(), "still no answer: it stays")
+	late.source = FolderPackSource.new(MADE)
+	again.timeout.emit()
+	_check(not get_tree().paused and gate.is_queued_for_deletion(), "an answer: the farm goes on without a tap")
+	get_tree().paused = false
+	AssetPacks.shared = was
+	Game.clock.url = asks
+	late.free()
+	_check(FileAccess.get_file_as_string("res://scripts/ui/online_gate.gd").contains("StartMarks.benchmark_wanted()"),
+		"the benchmark build, which has every file, measures without it")
 	_wipe(MADE)
 
 
@@ -528,6 +554,15 @@ func test_667_the_ads_ladder_rescue_and_coins_and_where_they_are_offered() -> vo
 	hud.ads.refresh()
 	_check(hud.ads.gift.is_visible_in_tree(), "the Free gift button is on the farm's screen")
 	_check(not hud.ads.rescue.visible, "Revive waits for withered crops")
+	var look: Timer = hud.ads.gift.get_node("Look")
+	look.start(HudAds.CHECK)
+	hud.ads.gift.visible = false
+	for tile in 20:   # (a field harvested)
+		Game.plot_changed.emit(tile)
+	_check(not hud.ads.gift.visible, "a tile harvested does not walk the farm for the ads")
+	_check(look.time_left > 0.0 and look.time_left <= HudAds.SOON, "one look soon after is enough for them all")
+	look.timeout.emit()
+	_check(hud.ads.gift.visible, "and it shows what is offered")
 	AdOffers.ads_ready = func() -> bool: return false
 	hud.ads.refresh()
 	_check(not hud.ads.gift.visible, "and goes when no ad is ready")

@@ -22,6 +22,8 @@ uniform float basin_depth = 0.55;
 // The mirror (WaterMirror): the farm above seen from under the water's plane, its x flipped; alpha 0 is open sky.
 uniform sampler2D mirror : source_color, filter_linear, repeat_disable;
 uniform float mirror_on = 0.0;
+uniform vec2 mirror_from = vec2(0.0);   // the part of the screen (its x flipped) the picture covers: from here..
+uniform vec2 mirror_part = vec2(1.0);   // ..this much of it (WaterMirror draws only where water is)
 uniform float bands = 4.0;             // the reflection painted in this many tones (anime: painted, not a photo)
 uniform float band_share = 0.45;
 uniform float shine_amount = 0.35;      // the painted shine lines
@@ -94,6 +96,7 @@ void fragment() {
 	float level = 1.0 - smoothstep(0.06, 0.12, world.y);
 	if (mirror_on > 0.5 && level > 0.0) {
 		vec2 uv = vec2(1.0 - SCREEN_UV.x, SCREEN_UV.y) + vec2(-slope.x, slope.y) * 0.012;
+		uv = (uv - mirror_from) / mirror_part;
 		// five soft taps: a calm, slightly blurred mirror (a sharp one shows its small picture's pixels)
 		vec2 px = soft / vec2(textureSize(mirror, 0));
 		vec4 above = texture(mirror, clamp(uv, vec2(0.001), vec2(0.999))) * 0.4;

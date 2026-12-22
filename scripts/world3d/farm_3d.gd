@@ -59,6 +59,7 @@ var _grade_sat := 1.0             # and its saturation and contrast, folded into
 var _grade_contrast := 1.0
 var _changed := {}            # plots changed since the last update (index -> true)
 var _changed_all := false     # or the whole field
+var _whole_step := 0         # which part of the whole field comes next (_update_whole_field)
 var _plots_queued := false
 var _ambient := 0.0          # the ambient light's own energy this moment (a flash adds to it)
 
@@ -129,6 +130,7 @@ func _ready() -> void:
 	add_child(LightPools.new())   # (the light fires and lamps throw on the ground at night)
 	water_mirror = WaterMirror.new()
 	water_mirror.source = camera
+	water_mirror.objects = objects
 	add_child(water_mirror)
 	outline = Outline3D.new()
 	add_child(outline)
@@ -245,19 +247,40 @@ func _plots_changed(i: int) -> void:
 
 func _update_changed_plots() -> void:
 	_plots_queued = false
-	var indices: Array = [] if _changed_all else _changed.keys()
+	var whole := _changed_all
+	var indices: Array = [] if whole else _changed.keys()
 	_changed.clear()
 	_changed_all = false
 	var pt := PerfReadout.start()   # (each timed apart: a harvest or an hour gone redraws much of the field at once)
 	plots.update(indices)
 	PerfReadout.stop("plots_update", pt)
-	pt = PerfReadout.start()
+	if whole and is_inside_tree():   # (the whole field told: beds, crops, lawn a frame each, not one long frame)
+		_whole_step = 0
+		if not get_tree().process_frame.is_connected(_update_whole_field):
+			get_tree().process_frame.connect(_update_whole_field, CONNECT_ONE_SHOT)
+		return
+	_update_crops(indices)
+	ground.update_tiles(indices)
+
+
+## The rest of a whole field told, a part a frame (1 its crops, 2 its lawn); told again meanwhile, from the first.
+func _update_whole_field() -> void:
+	_whole_step += 1
+	if _whole_step > 1:
+		ground.update_tiles([])
+		return
+	_update_crops([])
+	if is_inside_tree():
+		get_tree().process_frame.connect(_update_whole_field, CONNECT_ONE_SHOT)
+
+
+func _update_crops(indices: Array) -> void:
+	var pt := PerfReadout.start()
 	crops.update(indices)
 	PerfReadout.stop("crops_update", pt)
 	pt = PerfReadout.start()
 	glints.update(indices)
 	PerfReadout.stop("glints_update", pt)
-	ground.update_tiles(indices)
 
 
 ## How dark it is (0 day, 1 night): the camera looks at the pools of light windows and lamps throw only when

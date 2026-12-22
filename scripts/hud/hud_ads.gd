@@ -3,15 +3,18 @@ extends RefCounted
 ## Where the rewarded ads are offered on the farm itself (owner's picks 1 and 2, 28 Nov: the Barn's Boosts tab
 ## hid them): a Free gift button at the top of the side menu, with how far up the ladder it is (3/4, or a star
 ## when the next is rare), and a Revive button over the toolbar while crops are withered. Both show only while
-## an ad is ready to play (AdOffers: the day's cap, a loaded ad); asked again every CHECK seconds and whenever the
-## farm changes. Watch-for-coins sits in the Market (HudMarket.show_about). The rules are AdOffers'.
+## an ad is ready to play (AdOffers: the day's cap, a loaded ad); asked again every CHECK seconds, and SOON after the
+## farm changes: once for a whole field harvested, not once a tile (each look walks the farm: 5 ms on a PC, 22 Dec).
+## Watch-for-coins sits in the Market (HudMarket.show_about). The rules are AdOffers'.
 
 const CHECK := 2.0   # seconds between looks (an ad loads in the background)
+const SOON := 0.5    # ..and after a change on the farm
 
 var hud: FarmHud
 var gift: Button     # the Free gift button (side menu)
 var rescue: Button   # Revive the withered crops (over the toolbar)
 var _gift_badge: Label
+var _look: Timer
 
 
 func _init(owner: FarmHud) -> void:
@@ -38,18 +41,27 @@ func build(root: Control, menu: Container) -> void:
 		Feedback.moment("tap")
 		Game.offers.watch_rescue())
 	root.add_child(rescue)
-	var look := Timer.new()
-	look.wait_time = CHECK
-	look.autostart = true
-	look.timeout.connect(refresh)
-	gift.add_child(look)
+	_look = Timer.new()
+	_look.name = "Look"   # not-ui (a node's name)
+	_look.wait_time = CHECK
+	_look.autostart = true
+	_look.timeout.connect(func() -> void:
+		_look.start(CHECK)
+		refresh())
+	gift.add_child(_look)
 	Game.plot_changed.connect(_on_plot)   # (methods, not lambdas: gone with the HUD, never called on a freed one)
-	Game.inventory_changed.connect(refresh)
+	Game.inventory_changed.connect(_look_soon)
 	refresh.call_deferred()
 
 
 func _on_plot(_i: int) -> void:
-	refresh()
+	_look_soon()
+
+
+## The next look comes SOON (never put off by the changes after it).
+func _look_soon() -> void:
+	if is_instance_valid(_look) and _look.is_inside_tree() and _look.time_left > SOON:
+		_look.start(SOON)
 
 
 ## Shows each offer while it can be watched, with its words now.
