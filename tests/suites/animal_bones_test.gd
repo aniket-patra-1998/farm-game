@@ -160,3 +160,36 @@ func test_857_every_coat_has_its_hair_bones() -> void:
 	var bare := AssetRegistry.instance("pig")
 	_check(AnimalBones.moves_of(Animal3D._first_mesh(bare)).hair.is_empty(), "and has none")
 	bare.free()
+
+
+func test_867_bones_moved_a_little_at_a_time_end_where_a_fresh_sum_puts_them() -> void:
+	# (22 Dec: only the moves that changed are added to where the bones were)
+	var cow := Animal3D.create(Game.item_data("cow"), null, Vector3.ZERO)
+	add_child(cow)
+	var bones := cow._file_bones
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var worst := 0.0
+	for step in AnimalBones.AFRESH * 2 + 20:
+		for ask in 3:
+			bones.want(rng.randi() % bones.moves.names.size(), rng.randf())
+		bones.pose(cow._file_mesh)
+		var fresh := bones.places()
+		for o in fresh.size():
+			worst = maxf(worst, fresh[o].distance_to(bones._at[o]))
+	_check(worst < 0.0005, "no further than a hair from it (%.6f)" % worst)
+	cow.free()
+
+
+func test_868_hair_swings_only_where_it_can_be_seen() -> void:
+	var id := "highland_cow"
+	var cow := Animal3D.create(Game.item_data(id), null, Vector3.ZERO)
+	add_child(cow)
+	var bones := cow._file_bones
+	_check(bones._swing != null, "its long coat is loose")
+	for step in 6:
+		bones.pose(cow._file_mesh, Transform3D(Basis(), Vector3(step * 0.05, 0, 0)), 0.03)
+	_check(not bones.hair_at_rest(), "near, it trails behind")
+	bones.pose(cow._file_mesh, Transform3D(Basis(), Vector3(0.35, 0, 0)), 0.03, false)
+	_check(bones.hair_at_rest(), "from far off it hangs still, at no cost")
+	cow.free()
