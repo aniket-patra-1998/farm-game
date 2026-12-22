@@ -18,6 +18,9 @@ on:
         description: "Which benchmark APK of the release: farm-game-benchmark.apk (shaders baked) or farm-game-benchmark-plain.apk"
         required: false
         default: farm-game-benchmark.apk
+      run_id:
+        description: "A Debug APK run to take the benchmark APK from (a branch's build, tried before it is merged); empty: the release's"
+        required: false
   schedule:
     - cron: "10 9 * * *"   # 14:40 IST: after Test Lab's daily quota resets (midnight Pacific, 08:00 UTC)
 
@@ -53,8 +56,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           APK: ${{ github.event.inputs.apk }}
+          RUN_ID: ${{ github.event.inputs.run_id }}
         run: |
           apk="${APK:-farm-game-benchmark.apk}"
+          if [ -n "$RUN_ID" ]; then
+            gh run download "$RUN_ID" -R "$GITHUB_REPOSITORY" -n farm-game-benchmark-apk
+            ls -l farm-game-benchmark.apk
+            echo "APK: the benchmark of run $RUN_ID" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           gh release download apk-latest -R "$GITHUB_REPOSITORY" -p "$apk" -O farm-game-benchmark.apk
           ls -l farm-game-benchmark.apk
           echo "APK: $apk ($(gh release view apk-latest -R "$GITHUB_REPOSITORY" --json body -q .body))" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -102,7 +112,7 @@ jobs:
           best = None
           parts = {}
           for raw in open(sys.argv[1], errors="replace"):
-              p = re.search(r" (\d+) +\d+ [VDIWEF] godot *: BENCH_PART ([a-z_.]+) (.*)$", raw)
+              p = re.search(r" (\d+) +\d+ [VDIWEF] godot *: BENCH_PART (\S+) (.*)$", raw)
               if p:
                   try:
                       key, _, sub = p.group(2).partition(".")   # ("scenes.place": one scene of the scenes)
