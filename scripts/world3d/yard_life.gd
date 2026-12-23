@@ -387,7 +387,10 @@ func perform() -> bool:
 			and a.behaviour.at_rest() and a.behaviour.pose.lie <= 0.0)
 	while not up.is_empty():
 		var who: Animal3D = up.pop_at(_rng.randi() % up.size())
-		if (not AnimalTrick.sweeps(AnimalTrick.of(who.rig.family)) or _room_about(who)) and who.behaviour.do_trick():
+		var trick := AnimalTrick.any_of(who.rig.family, _rng.randf())
+		if trick.is_empty() or AnimalTrick.sweeps(trick) and not _room_about(who):
+			continue
+		if who.behaviour.do_trick(trick):
 			return true
 	return false
 

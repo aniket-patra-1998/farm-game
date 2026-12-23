@@ -973,3 +973,17 @@ func test_890_a_gust_passes_over_a_farm_without_trees() -> void:
 	life.free()
 	_eq(ShaderGlobals.value(&"gust_front").y, 0.0, "nor does it stay when the farm goes")
 	Game.reset_game()
+
+
+func test_894_a_gust_can_be_put_anywhere_on_its_way() -> void:
+	# (the speed tests' own: a slow phone's frames must not decide how much of a gust is timed)
+	var life := TreeLife.new()
+	add_child(life)
+	life.set_process(false)
+	life.cross(0.0)
+	_check(life.gust == TreeLife.GUST_WIND.y and life.front <= TreeLife.along(Vector3(0, 0, Game.farm_size)),
+		"at its hardest, before the farm")
+	life.cross(1.0)
+	_check(life.front >= TreeLife.along(Vector3(Game.farm_size, 0, 0)), "and past it")
+	_check(ScenePlayer.SCENES.has("gust") and LoadBenchmark.FILLED_SCENES.has("gust"), "timed on both farms")
+	life.free()

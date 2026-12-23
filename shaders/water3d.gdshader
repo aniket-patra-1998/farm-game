@@ -10,7 +10,7 @@ render_mode unshaded, blend_mix, depth_draw_opaque, cull_back;
 // more and came out grey on phones, bright in the tools (their renderers mix light differently; 23 Dec).
 // Without the mirror (Quality `water_mirror`, low) it is the same water by one look-up of the picture, not three.
 
-global uniform float wind;
+#include "res://shaders/gust.gdshaderinc"
 global uniform float rain;
 global uniform float water_ice;
 global uniform float snowfall;   // 0..1, how hard it snows (SurfaceWeather)
@@ -41,8 +41,15 @@ const float PHONE_DEEP = 0.82;
 const float PHONE_NIGHT = 0.6;    // (at night)
 const float PHONE_SKY = 1.12;     // what it shows of the sky and the farm: a sunset is strong enough already
 
+// A gust's own ripples: how steep, how close together (radians a tile) and how fast they run before it.
+const float RUFFLE = 0.3;
+const float RUFFLE_FINE = 44.0;
+const float RUFFLE_PACE = 11.0;
+const float RUFFLE_LIGHT = 0.12;   // ..and how much light their crests catch
+
 varying vec3 world;
 varying flat vec3 to_eye;
+varying float blown;   // how hard a gust blows over it here: it ruffles as the trees beside it lean
 
 vec3 vivid(vec3 c, float by) {
 	return max(mix(vec3(dot(c, vec3(0.299, 0.587, 0.114))), c, by), 0.0);
@@ -73,6 +80,7 @@ float lamps(vec2 p, vec2 slope) {
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	to_eye = INV_VIEW_MATRIX[2].xyz;   // (the farm's camera looks the same way at every point)
+	blown = gust_here(world.xz).x;
 }
 
 void fragment() {
@@ -92,6 +100,14 @@ void fragment() {
 		web = one.b * two.b * 1.6;
 		glint = smoothstep(0.45, 0.8,
 			texture(ripples, vec2(p.x + p.y, p.y - p.x) * 2.1 + vec2(0.05, -0.03) * t).r * 2.0 - 1.0);
+	}
+	float crests = 0.0;
+	if (blown > 0.01) {   // (never through `t`: a pace that changes with the hour's TIME behind it makes them jump)
+		float along = dot(p, GUST_WAY);
+		float runs = sin(along * RUFFLE_FINE - TIME * RUFFLE_PACE + one.r * 5.0);
+		runs *= 0.5 + 0.5 * sin((p.x + p.y) * 9.0 + one.g * 14.0 + along * 5.0);   // (in short pieces, not lines right across)
+		tips = tips * (1.0 + 0.2 * blown) + GUST_WAY * runs * blown * RUFFLE;
+		crests = smoothstep(0.35, 0.95, runs) * blown * open;
 	}
 	float faces = dot(tips, sun_way);
 	vec2 slope = tips * (0.8 + 0.4 * wind) * (1.0 - 0.45 * dark) * open;
@@ -122,6 +138,7 @@ void fragment() {
 	vec3 shown = seen * shows * (1.0 - 0.25 * dark);   // (the mirror is already lit: shown as it is, not lit twice)
 	glint *= smoothstep(0.35, 1.1, faces) * smoothstep(0.05, 0.3, d) * (1.0 - 0.7 * max(rain, snowfall));
 	shown += mix(vec3(1.0, 0.98, 0.9), vec3(0.36, 0.43, 0.6), dark) * glint;
+	shown += daylight * crests * RUFFLE_LIGHT * (1.0 - 0.7 * dark) * smoothstep(0.02, 0.2, d);
 	if (dark > 0.05) {
 		shown += warm * lamps(p, slope) * dark;
 	}

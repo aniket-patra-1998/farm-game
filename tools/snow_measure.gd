@@ -6,6 +6,9 @@ extends Node
 ##    the ground, only on the trees and buildings (14 Dec: about 30%); and before that the picked look drifted unseen;
 ##  - static: the camera moved a third of a pixel, zoomed out, changes the snowy ground no more than STATIC_MOST
 ##    times what it changes the same ground bare (the powder flickered as grey static on phones, 14 Dec).
+## The farm stands still while it is pictured: a gust, a cloud's shadow or the woods swaying between the bare picture
+## and the snowy one read as snow (main failed twice on 23 Dec with the snow as it was), and so did the last hour's
+## light.
 ## `-- --update` writes the refs from what it sees: only after the owner approves a new look.
 ## Prints "SNOW OK" or "SNOW FAIL <why>" and quits 0 or 1.
 
@@ -18,6 +21,7 @@ const STEP_PX := 6           # pixels between the points measured
 const HOURS := {"night": 22.0, "day": 13.0}
 const ZOOM := 0.8
 const FAR_ZOOM := 0.42
+const SETTLES := 3.0         # seconds the light takes to come round to a new hour, and more
 
 var _cam: FarmCamera
 var _grid: FarmGrid
@@ -42,6 +46,9 @@ func _ready() -> void:
 		var local_now := int(Time.get_unix_time_from_system()) + DayCycle.device_bias_minutes() * 60
 		Game.debug_time_offset = posmod(int(float(HOURS[hour]) * 3600) - local_now, 86400)
 		_aim(ZOOM)
+		Engine.time_scale = 1.0
+		await get_tree().create_timer(SETTLES).timeout
+		Engine.time_scale = 0.0   # (the shaders' clock too)
 		var bare := await _shot(0.0)
 		var snowy := await _shot(COVER)
 		var added := _added(bare, snowy)
@@ -75,6 +82,7 @@ func _ready() -> void:
 				fails.append("%s: %.1f, approved %.1f" % [k, seen[k], want])
 	print("SNOW seen ", seen)
 	print("SNOW OK" if fails.is_empty() else "SNOW FAIL " + "; ".join(fails))
+	Engine.time_scale = 1.0
 	get_tree().quit(0 if fails.is_empty() else 1)
 
 

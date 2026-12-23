@@ -1,6 +1,16 @@
 # Where work stands (handoff between sessions)
 
-Newest first. Do not read this file whole: `grep -n "^## " docs/NEXT.md`, then read the section for the area you
+Newest first. Do not read this file whole: `grep -n "^## Four small things from the review of PR 203, 23 Dec (branch gust-tidy)
+- One ramp for every animal's feet: `FarmParts.ramp` (the duck lodge, the hutch, the goats' stand), as wide as its animal needs.
+- A yard picks the trick, looks whether there is room for that one, and has it done (`do_trick(trick)`, test 893).
+- A gust ruffles the water it passes over (`blown` in water3d.gdshader: crests running before it, never through the ripples'
+  own pace, which made them jump) and swings what hangs (orbit3d).
+- The speed tests play a gust (`gust`, beside `still`: ScenePlayer, both farms on a phone; `TreeLife.cross`, 894).
+- tools/snow_measure.gd holds the farm still and lets the hour's light settle: main's Screenshots failed twice on what moved,
+  not on the snow (refs measured again; the look is as approved).
+- Not done: a gust on a phone is not measured yet; the sign over a thing being repaired still shows the Settings gear.
+
+## " docs/NEXT.md`, then read the section for the area you
 touch. Ending a session, add a section at the top, ten lines at most: what exists now and where, the test
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
@@ -20,11 +30,11 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 
 ## 23 Dec: goods that look their part, the new Bakery (branch goods-and-shops)
 - Goods on racks, tables, counters, gate piles and in the coop's nests are `GoodsKit` (scripts/world3d/goods_kit.gd):
-  each its own outline, few and large, light (test_893). The shelves stayed; a rack has two taller ones, not three.
+  each its own outline, few and large, light (test_897). The shelves stayed; a rack has two taller ones, not three.
 - The Bakery is the owner's approved redesign: `ShopKit` (timbers, shopfront, hanging sign, provisions, seating,
   flags) and `BuildingGreens` (beds, pots, roses, a tree) by its record in data/building_models.json. Two loaves
   always stand on its back shelf; finished baking fills the rest.
-- A building's file carries leaves now (`ModelKit.LIVE_LEAVES`, test_894).
+- A building's file carries leaves now (`ModelKit.LIVE_LEAVES`, test_898).
 
 ## The full farm on low, 23 Dec (branch full-farm-low)
 - What a full farm draws at the playing view on low: 293,000 triangles before, 171,000 now (545 draws both). Mid: about 15%
