@@ -33,40 +33,51 @@ var source: Camera3D          # the farm's camera, followed
 var objects: Objects3D        # what stands on the farm: its waters, and what is near them
 var drawn := 0                # how many pictures were drawn (tests, tools)
 
-var _view: SubViewport
-var _eye: Camera3D
+# Two pictures take turns: the waters show the one that is ready while the other is drawn. The waters stand in what is
+# drawn, and a picture may not be shown in the drawing of itself (23 Dec: the phones' renderer refuses it, the tools'
+# one said nothing).
+var _views: Array[SubViewport] = [null, null]
+var _last := 0                   # the picture drawn last..
+var _ready_next := {}            # ..and where it lies, till the frame it is drawn in is over ({}: the waters have it)
 var _on := false
 var _waters: Array[Rect2] = []   # the farm's still waters, on the ground (x, z)
 var _look_in := 0.0              # seconds until they are looked up again
 var _frame := Rect2()            # what the kept picture is framed on (none: not drawn yet)
 var _age := 0.0
 var _dark := 0.0
-var _sky := [Color.BLACK, Color.BLACK, Vector2.ZERO]   # the sky the waters were last told of (set_sky)
+var _sky := [Color.BLACK, Color.BLACK, Vector2.ZERO, Vector3.ZERO]   # the sky the waters were last told of (set_sky)
 
 
 func _ready() -> void:
-	_view = SubViewport.new()
-	_view.transparent_bg = true
-	_view.msaa_3d = Viewport.MSAA_4X   # (drawn now and then, not each frame: a clean edge costs little)
-	_view.positional_shadow_atlas_size = 0
-	_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	add_child(_view)
-	_eye = Camera3D.new()
-	var plain := Environment.new()   # (the farm's own light and air, without its fog and grade: a calm reflection)
-	plain.background_mode = Environment.BG_CLEAR_COLOR
-	plain.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	plain.ambient_light_color = Color(0.6, 0.65, 0.7)
-	_eye.environment = plain
-	_eye.cull_mask = LAYER
-	_eye.projection = Camera3D.PROJECTION_ORTHOGONAL
-	_eye.keep_aspect = Camera3D.KEEP_HEIGHT
-	_eye.near = 0.05
-	_eye.far = FAR
-	_view.add_child(_eye)
+	for k in _views.size():
+		_views[k] = _picture()
+		add_child(_views[k])
 	Quality.notifier.emitted.connect(_apply_quality)
 	Game.objects_changed.connect(_on_farm_changed)
 	Game.object_changed.connect(_on_thing_changed)
 	_apply_quality()
+
+
+## One of the two pictures: its view, with the mirrored camera in it.
+static func _picture() -> SubViewport:
+	var view := SubViewport.new()
+	view.transparent_bg = true
+	view.msaa_3d = Viewport.MSAA_4X   # (drawn now and then, not each frame: a clean edge costs little)
+	view.positional_shadow_atlas_size = 0
+	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	var eye_in := Camera3D.new()
+	var plain := Environment.new()   # (the farm's own light and air, without its fog and grade: a calm reflection)
+	plain.background_mode = Environment.BG_CLEAR_COLOR
+	plain.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	plain.ambient_light_color = Color(0.6, 0.65, 0.7)
+	eye_in.environment = plain
+	eye_in.cull_mask = LAYER
+	eye_in.projection = Camera3D.PROJECTION_ORTHOGONAL
+	eye_in.keep_aspect = Camera3D.KEEP_HEIGHT
+	eye_in.near = 0.05
+	eye_in.far = FAR
+	view.add_child(eye_in)
+	return view
 
 
 func _exit_tree() -> void:
@@ -76,7 +87,12 @@ func _exit_tree() -> void:
 
 ## The mirror's camera (tests).
 func eye() -> Camera3D:
-	return _eye
+	return _views[_last].get_child(0)
+
+
+## The picture the waters show (tests).
+func shown() -> Texture2D:
+	return _views[_last if _ready_next.is_empty() else 1 - _last].get_texture()
 
 
 ## What the kept picture is framed on, on the ground (tests).
@@ -89,22 +105,25 @@ func _apply_quality() -> void:
 	_on = bool(Quality.value("water_mirror"))
 	_frame = Rect2()
 	for m: ShaderMaterial in _materials():
-		m.set_shader_parameter("mirror", _view.get_texture())
+		m.set_shader_parameter("mirror", shown())
 		m.set_shader_parameter("mirror_on", 1.0 if _on else 0.0)
 
 
 ## The sky every water shows (Farm3D.set_daylight, each frame): blue overhead, `low` toward the horizon, both greyer the
-## more `cover` of cloud there is, and which way `to_sun` is. Told only when it has moved on by what can be seen.
-func set_sky(high: Color, low: Color, cover: float, to_sun: Vector3) -> void:
+## more `cover` of cloud there is, which way `to_sun` is, and the `light` that falls
+## on level ground. Told only when it has moved on by what can be seen.
+func set_sky(high: Color, low: Color, cover: float, to_sun: Vector3, light := Vector3.ONE) -> void:
 	var sky := [high.lerp(OVERCAST, cover * OVERCAST_MOST), low.lerp(OVERCAST, cover * OVERCAST_MOST),
-		Vector2(to_sun.x, to_sun.z).normalized()]
-	if _far(sky[0], _sky[0]) < SKY_STEP and _far(sky[1], _sky[1]) < SKY_STEP and (sky[2] - _sky[2]).length() < SKY_STEP:
+		Vector2(to_sun.x, to_sun.z).normalized(), light]
+	if _far(sky[0], _sky[0]) < SKY_STEP and _far(sky[1], _sky[1]) < SKY_STEP \
+			and (sky[2] - _sky[2]).length() < SKY_STEP and (light - _sky[3]).length() < SKY_STEP:
 		return
 	_sky = sky
 	for m: ShaderMaterial in _materials():
 		m.set_shader_parameter("sky_high", sky[0])
 		m.set_shader_parameter("sky_low", sky[1])
 		m.set_shader_parameter("sun_way", sky[2])
+		m.set_shader_parameter("daylight", light)
 
 
 static func _far(a: Color, b: Color) -> float:
@@ -126,6 +145,7 @@ func _on_thing_changed(_uid: int) -> void:
 func _process(delta: float) -> void:
 	if not _on or source == null or objects == null:
 		return
+	_hand_over()
 	_age += delta
 	_look_in -= delta
 	if _look_in <= 0.0:
@@ -165,6 +185,9 @@ func in_view() -> Rect2:
 
 ## Draws the picture framed on `waters`, once, and tells the water shader where it lies.
 func _draw(waters: Rect2) -> void:
+	_last = 1 - _last
+	var view := _views[_last]
+	var lens := eye()
 	_frame = waters
 	_age = 0.0
 	drawn += 1
@@ -173,7 +196,7 @@ func _draw(waters: Rect2) -> void:
 	# The farm's own ambient light, as the hour has it (a fixed one would light the reflection at night as by day).
 	var farm_air := source.environment if source.environment != null else source.get_world_3d().environment
 	if farm_air != null:
-		var air := _eye.environment
+		var air := lens.environment
 		air.ambient_light_source = farm_air.ambient_light_source
 		air.ambient_light_color = farm_air.ambient_light_color
 		air.ambient_light_energy = farm_air.ambient_light_energy
@@ -190,17 +213,25 @@ func _draw(waters: Rect2) -> void:
 	var span := Vector2(absf(turned.x.x) * half.x + absf(turned.x.z) * half.z,
 		absf(turned.y.x) * half.x + absf(turned.y.z) * half.z) * 2.0
 	var px := minf(PX_TILE, PX_MOST / maxf(span.x, span.y))
-	_view.size = Vector2i(maxi(roundi(span.x * px), 16), maxi(roundi(span.y * px), 16))
-	_eye.size = span.y
-	span.x = span.y * _view.size.x / _view.size.y   # (whole pixels: what the eye really takes in)
+	view.size = Vector2i(maxi(roundi(span.x * px), 16), maxi(roundi(span.y * px), 16))
+	lens.size = span.y
+	span.x = span.y * view.size.x / view.size.y   # (whole pixels: what the eye really takes in)
 	var at := mid + turned.z * DEEP
-	_eye.global_transform = Transform3D(turned, at)
+	lens.global_transform = Transform3D(turned, at)
+	_ready_next = {"eye_at": at, "eye_right": turned.x, "eye_up": turned.y, "eye_span": span}
+	view.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+## The picture drawn last is ready (its frame is over): the waters show it, and where it lies.
+func _hand_over() -> void:
+	if _ready_next.is_empty():
+		return
+	var lies := _ready_next
+	_ready_next = {}
 	for m: ShaderMaterial in _materials():
-		m.set_shader_parameter("eye_at", at)
-		m.set_shader_parameter("eye_right", turned.x)
-		m.set_shader_parameter("eye_up", turned.y)
-		m.set_shader_parameter("eye_span", span)
-	_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+		m.set_shader_parameter("mirror", shown())
+		for key: String in lies:
+			m.set_shader_parameter(key, lies[key])
 
 
 ## Puts everything that stands still under `n` on the mirror's layer: not an animal, a pond's own life or a shade on

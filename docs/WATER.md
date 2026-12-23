@@ -41,7 +41,11 @@ Every water shows the sky as the hour and the clouds have it (`WaterMirror.set_s
 moonlit blue at night), the farm above it, a warm streak and a small pool of light from each lamp near it at night,
 and the ground's own rain rings (rain_rings.gdshaderinc), which bend what it shows. The rings on it (ring3d) carry the
 same picture out of place, light toward the sun and deep away from it: shaders/water_look.gdshaderinc is what both
-share. The mirror (WaterMirror, on Farm3D) is a kept picture (owner, 22 Dec: "looks even
+share. The water is unshaded and lights itself by `daylight` (`Farm3D._on_level_ground`), cheaper than the engine's light and
+the same in both renderers; the phones' one brings bright colours out paler, which `PHONE_VIVID` and `PHONE_DEEP` make
+up for. **Judge its look with the phones' renderer**: `apt-get install mesa-vulkan-drivers`, then godot with
+`--rendering-driver vulkan --rendering-method mobile` (the tools' pictures are the Compatibility one's).
+The mirror (WaterMirror, on Farm3D) is a kept picture (owner, 22 Dec: "looks even
 better but also is way cheaper"): the farm's camera never turns, so what a water shows does not change as the view
 slides and zooms. One camera under the water's plane (PondModel.WATER_LEVEL), framed on the waters in view
 (`Objects3D.still_waters`), draws one picture, and every water finds its place in it by where it is in the world. It

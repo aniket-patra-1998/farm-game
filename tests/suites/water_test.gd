@@ -233,6 +233,12 @@ func test_849_the_mirror_is_a_kept_picture_of_the_waters_in_view() -> void:
 	_eq(mirror.drawn, 1, "a pond in view: its picture is drawn")
 	_check(mirror.framed().is_equal_approx(waters[0]), "framed on the pond alone")
 	var eye := mirror.eye()
+	# (23 Dec: the phones' renderer refuses a picture that is shown in the drawing of itself; the waters are in it.)
+	var drawing := eye.get_viewport().get_texture()
+	_check(mirror.shown() != drawing, "the waters show the other picture while this one is drawn")
+	mirror._process(0.0)
+	for m: ShaderMaterial in [DecorMotion.pond_water(), DecorMotion.water(), WaterRings.material()]:
+		_eq(m.get_shader_parameter("mirror"), drawing, "and this one once it is ready")
 	_check(eye.global_position.y < 0.0 and eye.global_transform.basis.z.y < 0.0, "by an eye under the water, looking up")
 	var hits: Variant = Plane(Vector3.UP, WaterMirror.PLANE).intersects_ray(eye.global_position,
 		-eye.global_transform.basis.z)
@@ -300,6 +306,9 @@ func test_869_the_water_shows_the_hours_sky() -> void:
 		_check((m.get_shader_parameter("sun_way") as Vector2).is_equal_approx(Vector2.RIGHT), "and where the sun is")
 	mirror.set_sky(Color.BLUE, Color.ORANGE.lerp(Color.RED, WaterMirror.SKY_STEP), 0.0, Vector3(1.0, 1.0, 0.0))
 	_eq(told.call(DecorMotion.water()), Color.ORANGE, "a change nobody could see is not told")
+	mirror.set_sky(Color.BLUE, Color.ORANGE, 0.0, Vector3(1.0, 1.0, 0.0), Vector3(0.2, 0.2, 0.3))
+	_eq(DecorMotion.water().get_shader_parameter("daylight"), Vector3(0.2, 0.2, 0.3),
+		"it lights itself by the hour's light")
 	mirror.set_sky(Color.BLUE, Color.ORANGE, 1.0, Vector3(1.0, 1.0, 0.0))
 	_check(told.call(DecorMotion.water()).s < Color.ORANGE.s * 0.7, "under cloud it is grey")
 	var day := DayCycle.sample(12.0)

@@ -11,7 +11,10 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   Pen, the small pond's and the moat's ducks and the hummingbird are now the animal tool's own birds, made simpler
   (`WildBird.light`; `DecorMotion.flier`, `paddler`), one draw each.
 - A small pond by day: 6 parts and 2,442 triangles before, 2 and 1,476 now; the hummingbird 8 draws before, 1 now.
-- Test 872. Not checked: a real phone.
+- The water on phones: its picture was shown in the drawing of itself, which the phones' renderer refuses (the tools'
+  says nothing): two pictures take turns now. It came out dark and grey there, too; docs/WATER.md says how to see it.
+  **All our pictures are the tools' renderer's: wood, grass and more are paler on phones as well. Not looked into.**
+- Test 872, and 849 for the two pictures. Not checked: a real phone.
 
 ## Clear water, 23 Dec (branch clear-water)
 - Owner: the water was "too pale and it looks too thick"; he picked the bright blue of three. docs/WATER.md "Look" and
