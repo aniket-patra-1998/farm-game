@@ -11,6 +11,8 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - New with it: the hour's sky in every water, rings that bend the reflections, swimmers' own images in the water,
   birds that rise and beat their wings on it, swans that float (they lay under it to the neck).
 - The small pond's two ducks and the moat's (shaders/orbit3d) have no image in the water yet.
+- Test 338 (the draw budget) now always measures the day: by night 32 animals fewer are out, so main passed at night
+  and failed by day, one draw over. A pond on low has one dragonfly (a draw each): inside the budget by day too.
 - Tests 869 to 871. Not checked: a real phone.
 
 ## Lighter animals, the same looks, 23 Dec (branch animal-speed)

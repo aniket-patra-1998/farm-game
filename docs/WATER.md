@@ -21,7 +21,7 @@ all looks and behaves alike and costs nothing to script.
   for a building or a decoration (files, built models and batched decorations alike), once, when its view is
   built. Nothing lists waters by name: a new thing with water just works.
 - **A pond's life** (`PondLife`, one for each pond standing on the farm, never for a picture of one): a frog on
-  a lily pad that bobs, two dragonflies by day, fireflies by night (shaders/firefly3d.gdshader), a fish that
+  a lily pad that bobs, two dragonflies by day (one on low), fireflies by night (shaders/firefly3d.gdshader), a fish that
   leaps now and then. Only the fish's leap runs in script, and only while it is in the air. On ice there are
   no dragonflies and no fish.
 - **Birds that swim**: (each floats by its back's height, `Animal3D._draught`, whatever its neck) the animals of a home with a pond (the Duck Pond) float while they are over its water
