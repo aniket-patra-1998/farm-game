@@ -136,6 +136,7 @@ var _most_left := 0   # the most there was left to build since the farm last sto
 var _todo: Array[int] = []   # their uids: the next frame builds only these, without looking the farm over again
 var _resuming := false   # this sync carries on from one that ran out of time, with no change since
 var _ready_marks: ReadyMarks   # the one ready sign, over everything with something to collect
+var _crowns: CrownPictures       # trees' crowns shown as pictures, on a weak phone
 var _crown_stars: CrownStars   # the gold star over every building at its biggest size
 var _rust_marks: RustMarks     # the rust sign, over every rusty vehicle (or the Garage it stands in)
 var _fireworks: Fireworks3D    # the fireworks over a building that has just grown
@@ -162,6 +163,9 @@ func _ready() -> void:
 	add_child(_rust_marks)
 	_crown_stars = CrownStars.new()
 	add_child(_crown_stars)
+	_crowns = CrownPictures.new()
+	add_child(_crowns)
+	Quality.notifier.emitted.connect(_show_crowns)
 	_fireworks = Fireworks3D.new()
 	add_child(_fireworks)
 	_rings = WaterRings.new()
@@ -268,6 +272,20 @@ func _sync_some() -> void:
 				_animals.append(v["node"])
 
 
+## The graphics level changed: every tree's crown as that level draws it (CrownPictures).
+func _show_crowns() -> void:
+	var pictures := CrownPictures.wanted()
+	if not pictures:
+		_crowns.stop()
+	for uid: int in _views:
+		if not _views[uid].has("crown"):
+			continue
+		if pictures:
+			_crowns.dress(_views[uid]["node"])
+		else:
+			_crowns.undress(_views[uid]["node"])
+
+
 ## When `o` still looks as it is drawn (its key), shows what changed in place (ready, at work, who's in) and says
 ## so; false when it must be built again.
 func _shown_in_place(o: Dictionary) -> bool:
@@ -331,6 +349,8 @@ func _rebuild(o: Dictionary) -> void:
 	if Game.catalog.get_def(str(o["id"])) is TreeDef:
 		_views[uid]["crown"] = _crown_of(_views[uid]["box"])
 		_ripen_view(_views[uid], o)
+		if CrownPictures.wanted():
+			_crowns.dress(node)
 	elif Game.catalog.get_def(str(o["id"])) is BloomDef:
 		_views[uid]["blooms"] = true
 		_ripen_view(_views[uid], o)
@@ -702,7 +722,7 @@ static func progress_in(tree: SceneTree) -> float:
 
 
 func settled() -> bool:
-	return _left == 0 and _woods.is_empty() and BuildingFill.planting == 0
+	return _left == 0 and _woods.is_empty() and BuildingFill.planting == 0 and _crowns.pending() == 0
 
 
 ## Waits until every farm on the screen is fully built (or `most` frames have passed): for screenshots and
@@ -1413,6 +1433,11 @@ func _drop_woods() -> void:
 	for group: Array in _woods:
 		(group[0] as Node3D).free()
 	_woods.clear()
+
+
+func _exit_tree() -> void:
+	if Quality.notifier.emitted.is_connected(_show_crowns):
+		Quality.notifier.emitted.disconnect(_show_crowns)
 
 
 func _notification(what: int) -> void:

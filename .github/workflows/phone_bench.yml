@@ -6,7 +6,10 @@ name: Phone benchmark
 # in this run's summary and an artifact.
 # Needs once (docs/PERF_RUN.md "Phone measurements"): the secret FIREBASE_SA_KEY (a service account's JSON key with
 # the Firebase Test Lab Admin and Storage Object Viewer roles) and the variable FIREBASE_PROJECT (the project id).
-# The free Spark plan allows 5 physical-device runs a day: this runs nightly and by hand, two phones each time.
+# The free Spark plan allows 5 physical-device runs a day, one a phone: the nightly run uses four, so one is left to
+# run by hand. The four (owner, 23 Dec): Galaxy A05s (the weakest we support), OnePlus Nord CE 3 Lite 5G (OP5958L1,
+# budget), Nothing Phone (4a) (Frogger, mid-range), Galaxy S24 (SC-51E, high end). The Galaxy A53 (SC-53C) was the
+# mid-range one until then.
 
 on:
   workflow_dispatch:
@@ -18,6 +21,12 @@ on:
         description: "Which benchmark APK of the release: farm-game-benchmark.apk (shaders baked) or farm-game-benchmark-plain.apk"
         required: false
         default: farm-game-benchmark.apk
+      run_id:
+        description: "A Debug APK run to take the benchmark APK from (a branch's build, tried before it is merged); empty: the release's"
+        required: false
+      results:
+        description: "Read an earlier run's logs again instead of running phones (its folder in Test Lab's bucket: test-lab-.../2026-...); costs no phone run"
+        required: false
   schedule:
     - cron: "10 9 * * *"   # 14:40 IST: after Test Lab's daily quota resets (midnight Pacific, 08:00 UTC)
 
@@ -31,7 +40,7 @@ jobs:
     timeout-minutes: 75   # a second phone can wait half an hour in Test Lab's queue (28 Nov)
     env:
       PROJECT: ${{ vars.FIREBASE_PROJECT }}
-      DEVICES: ${{ github.event.inputs.devices || vars.FTL_DEVICES || 'model=a05s,version=35;model=SC-53C,version=36;model=SC-51E,version=36' }}
+      DEVICES: ${{ github.event.inputs.devices || vars.FTL_DEVICES || 'model=a05s,version=35;model=OP5958L1,version=34;model=Frogger,version=36;model=SC-51E,version=36' }}
     steps:
       - uses: actions/checkout@v4   # (tools/bench_check.py)
 
@@ -49,12 +58,19 @@ jobs:
           fi
 
       - name: The latest benchmark APK
-        if: steps.ready.outputs.go == 'true'
+        if: steps.ready.outputs.go == 'true' && github.event.inputs.results == ''
         env:
           GH_TOKEN: ${{ github.token }}
           APK: ${{ github.event.inputs.apk }}
+          RUN_ID: ${{ github.event.inputs.run_id }}
         run: |
           apk="${APK:-farm-game-benchmark.apk}"
+          if [ -n "$RUN_ID" ]; then
+            gh run download "$RUN_ID" -R "$GITHUB_REPOSITORY" -n farm-game-benchmark-apk
+            ls -l farm-game-benchmark.apk
+            echo "APK: the benchmark of run $RUN_ID" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           gh release download apk-latest -R "$GITHUB_REPOSITORY" -p "$apk" -O farm-game-benchmark.apk
           ls -l farm-game-benchmark.apk
           echo "APK: $apk ($(gh release view apk-latest -R "$GITHUB_REPOSITORY" --json body -q .body))" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -69,6 +85,8 @@ jobs:
 
       - name: Run on real phones
         if: steps.ready.outputs.go == 'true'
+        env:
+          RESULTS: ${{ github.event.inputs.results }}
         run: |
           args=()
           IFS=';' read -ra devs <<< "$DEVICES"
@@ -82,8 +100,10 @@ jobs:
           # and the full farm (22 Nov) took the run past seven minutes, and it was cut off in the GPU sweep.)
           python3 -c 'import json; print(json.dumps([{"eventType": "DELAYED_MESSAGE_POSTED", "delayTime": 60000}] * 13))' \
             > robo_wait.json
+          if [ -n "$RESULTS" ]; then echo "$RESULTS" > run.log; else
           gcloud firebase test android run --project "$PROJECT" --type robo --app farm-game-benchmark.apk \
             --robo-script robo_wait.json "${args[@]}" --timeout 15m --no-record-video --no-performance-metrics 2>&1 | tee run.log || true
+          fi
           where=$(grep -oE 'test-lab-[a-z0-9-]+/[^]/ ]+' run.log | head -1)
           bucket="gs://${where%%/*}"
           dir="${where#*/}"
@@ -102,7 +122,7 @@ jobs:
           best = None
           parts = {}
           for raw in open(sys.argv[1], errors="replace"):
-              p = re.search(r" (\d+) +\d+ [VDIWEF] godot *: BENCH_PART ([a-z_.]+) (.*)$", raw)
+              p = re.search(r" (\d+) +\d+ [VDIWEF] godot *: BENCH_PART (\S+) (.*)$", raw)
               if p:
                   try:
                       key, _, sub = p.group(2).partition(".")   # ("scenes.place": one scene of the scenes)
@@ -137,6 +157,9 @@ jobs:
               echo "process $pid:"; grep -E "^[0-9-]+ [0-9:.]+ +$pid " logcat.txt | tail -15 || true
               grep -E "\($pid\)|pid $pid|pid=$pid" logcat.txt | grep -iE "died|kill|signal|crash|lowmem|ANR" | tail -5 || true
             done
+            # (where in the engine it crashed: read the addresses with Godot's native debug symbols of this version)
+            echo "--- $name: the crash's own trace"
+            grep -E " [EF] (DEBUG|libc|crash_dump(32|64)?) *:" logcat.txt | grep -vE "memory near|^.{0,60}: +[0-9a-f]{16} [0-9a-f]{16}" | head -90 || true
             echo "--- $name: the game's log lines (the last 40)"
             gcloud storage cat "$log" | grep -iE "godot|BENCH|FATAL|AndroidRuntime" | tail -40 || true
             # (why the app closed early: the A05s run of 18 Nov was closed ~4 s after the start, the Robo script's
@@ -170,7 +193,7 @@ jobs:
               | grep -iE '"(id|name|manufacturer|supportedAbis|perVersionInfo|form)"|vulkan|opengl|gles' | head -20 || true
           done
           echo "Physical devices available:" && gcloud firebase test android models list --project "$PROJECT" \
-            --filter="form=PHYSICAL" --format="value(id,name,supportedVersionIds.list())" | head -40
+            --filter="form=PHYSICAL" --format="value(id,name,supportedVersionIds.list())"
           # A run that got no report from any phone is a failure, never a quiet green.
           if [ "$found" != 1 ]; then echo "::error::No phone sent a BENCH report"; exit 1; fi
           # Nor is one whose farm was never built: its numbers are of an empty farm (two of three phones for over a

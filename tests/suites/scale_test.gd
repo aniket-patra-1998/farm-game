@@ -343,3 +343,12 @@ func test_623_a_tree_placed_among_others_waits_for_its_crowded_look() -> void:
 	_eq(Instancer._templates.size(), made, "no crowded look was built for it in play")
 	Game.objects_changed.disconnect(objects.queue_sync)
 	objects.queue_free()
+
+
+## The phone test's trials of cheaper drawing (LookTries, 23 Dec: "making low even lighter"): every lit shader of ours
+## can be lit another way by its render modes alone, one with none written included, and nothing else of it changes.
+func test_863_a_shader_is_lit_another_way_by_its_render_modes_alone() -> void:
+	_eq(EasyLight.lit_as("shader_type spatial;\nrender_mode cull_back;\nvoid vertex() {}", LookTries.BY_CORNER),
+		"shader_type spatial;\nrender_mode cull_back, vertex_lighting;\nvoid vertex() {}", "added to its modes")
+	_eq(EasyLight.lit_as("shader_type spatial;\nvoid vertex() {}", LookTries.UNLIT),
+		"shader_type spatial;\nrender_mode unshaded;\nvoid vertex() {}", "or given some")

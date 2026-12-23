@@ -44,16 +44,15 @@ uniform float snow_rise = 1.6;    // how quickly snow thickens on a clump as it 
 // are its cycle on the farm's clock (Objects3D.ripen, as its fruit's); a tree that says nothing is ripe.
 uniform float ripe_from = -1000000.0;
 uniform float ripe_len = 1.0;
-global uniform float crop_clock;
-const float GROWING_COLOUR = 0.72;   // a growing tree's colour, of today's (the rest grey)
-const float RIPE_COLOUR = 1.26;      // ..and a ripe one's
-const float GROWING_LIGHT = 0.92;    // how bright a growing tree is..
-const float RIPE_LIGHT = 1.06;       // ..and a ripe one
-const vec3 GROWING_TINT = vec3(0.93, 0.96, 1.0);   // a growing tree's leaves a touch cool..
-const vec3 RIPE_SUN = vec3(1.05, 1.02, 0.94);      // ..a ripe one's warm where the sun is on them
+#include "res://shaders/crown_ripe.gdshaderinc"
 const float LEAST_CARDS = 0.1;    // the smallest share drawn (Farm3D.LEAST_LEAF_CARDS)
 const float CARD_PICK = 7.31;     // scatters the clumps' own numbers before a share of them is picked
 global uniform float leaf_cards;  // the share of clumps drawn (Quality `leaf_cards`): fewer, a little bigger, on a weak phone
+#ifdef CROWN_PICTURE
+#define CARDS_DRAWN 1.0
+#else
+#define CARDS_DRAWN leaf_cards
+#endif
 uniform float curve = 2.2;        // the painted tones are screen colours: this brings them to the light's own scale
 uniform float depth = 0.56;       // ..and this much of that is the leaf's colour in full sun
 uniform float flat_light = 0.75;  // how far every leaf's facing is turned towards the sky: painted, not modelled
@@ -68,6 +67,11 @@ varying float faces_up;
 #include "res://shaders/leaf_touch.gdshaderinc"
 #include "res://shaders/finish.gdshaderinc"
 #include "res://shaders/snow.gdshaderinc"
+#ifdef CROWN_PICTURE
+#define CROWN_OWN(col) (col)
+#else
+#define CROWN_OWN(col) finish_lean(col, its_own)
+#endif
 varying float its_own;       // a number of this thing's own (finish_own): two of a kind differ a little
 uniform int touch = 0;   // a limited tree's touch on its leaves (leaf_touch.gdshaderinc); 0: none
 
@@ -95,7 +99,7 @@ void vertex() {
 		// A weak phone draws a share of the clumps (picked by each one's own number, scattered so the share is
 		// even over a crown), each kept one a little wider (by the fourth root of the share), so the crown keeps
 		// its look in fewer cards with less leaf to fill; the rest fold to a point and draw nothing.
-		float kept = step(fract(UV2.y * CARD_PICK + 0.17), leaf_cards) / sqrt(sqrt(max(leaf_cards, LEAST_CARDS)));
+		float kept = step(fract(UV2.y * CARD_PICK + 0.17), CARDS_DRAWN) / sqrt(sqrt(max(CARDS_DRAWN, LEAST_CARDS)));
 		vec2 corner = (UV - vec2(0.5)) * -UV2.x * kept * mix(vec2(1.0), hang_shape, hangs);
 		if (sway > 0.0 && kept > 0.0) {   // (a clump folded away has no wind to work out)
 			// The leaves rustle: each clump trembles about its middle on its own beat, more as a breath of wind
@@ -127,13 +131,12 @@ void fragment() {
 	vec3 leaf_col = mix(pow(max(tint, vec3(0.0)), vec3(curve)), vec3(1.0), pale);
 	vec3 tone = mix(leaf_col * shade_tint, leaf_col, smoothstep(shade_edge.x, shade_edge.y, lit));
 	tone = mix(tone, mix(leaf_col, vec3(1.0), sun_mix) * sun_tint, smoothstep(sun_edge.x, sun_edge.y, lit)) * depth * fresh;
-	ALBEDO = finish_lean(albedo * tone, its_own) * ao * mix(1.0, mix(leaf_dark, 1.0, leaf.r), card);
+	ALBEDO = CROWN_OWN(albedo * tone) * ao * mix(1.0, mix(leaf_dark, 1.0, leaf.r), card);
 	ALBEDO = mix(vec3(dot(ALBEDO, vec3(0.299, 0.587, 0.114))), ALBEDO, vivid);   // (owner, 15 Dec: bold)
-	float ripe = clamp((crop_clock - ripe_from) / max(ripe_len, 0.001), 0.0, 1.0);
-	ripe *= ripe;   // (the change shows most as the fruit comes in)
-	ALBEDO = mix(vec3(dot(ALBEDO, vec3(0.299, 0.587, 0.114))), ALBEDO, mix(GROWING_COLOUR, RIPE_COLOUR, ripe));
-	ALBEDO *= mix(GROWING_TINT, mix(vec3(1.0), RIPE_SUN, smoothstep(0.4, 0.9, lit)), ripe);
-	ALBEDO *= mix(GROWING_LIGHT, RIPE_LIGHT, ripe);
+#ifdef CROWN_PICTURE
+	// (taken once for a weak phone's picture of this crown: its own leaves alone, what changes comes on the card)
+#else
+	ALBEDO = crown_ripened(ALBEDO, lit, ripe_from, ripe_len);
 	ROUGHNESS = roughness;
 	SPECULAR = specular;
 	// (a clump's own facing, as built: its card may show either face. Only a crown's top holds snow, and there
@@ -146,4 +149,5 @@ void fragment() {
 	ROUGHNESS = mix(ROUGHNESS * (1.0 - 0.45 * wetness), 0.9, snow_amt);
 	AO = FINISH_AMBIENT;
 	EMISSION += ALBEDO * finish_night(INV_VIEW_MATRIX, VERTEX, NORMAL);   // (the night's lights near it)
+#endif
 }

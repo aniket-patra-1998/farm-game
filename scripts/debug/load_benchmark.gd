@@ -25,7 +25,8 @@ const SPLIT_OWNERS := ["Ground3D"]   # not-ui (owners whose GPU time is told par
 const SCENE_FRAMES := 30         # frames each scene plays on a phone (about 3 seconds on the A05s)
 const PANEL_FRAMES := 5          # frames each panel stays open
 const PART_MARK := "BENCH_PART "   # not-ui (a part of the report on a line of its own: _tell)
-const PARTS := ["gpu", "scenes", "filled", "filled_play", "filled_scenes", "start", "pipelines"]
+const PARTS := ["gpu", "tries", "scenes", "filled", "filled_play", "filled_tries", "filled_scenes", "start",
+	"pipelines"]
 const LINE_MOST := 900           # a part longer than this goes a line for each of its own parts (a phone's log cut
                                   # lines at about 1000 characters: the GPU split of 12 Dec came back unreadable)
 ## The ground's shader changed one part at a time (_ground_tries): [the name, the code, what it becomes].
@@ -91,12 +92,16 @@ func _run() -> void:
 	_tell(report)
 	report["gpu"] = await _gpu_by_owner()
 	_tell(report)
+	report["tries"] = await _tries()
+	_tell(report)
 	report["scenes"] = await _scenes()
 	_tell(report)
 	report["filled"] = await _phase(func() -> void:
 		Game.open_showcase()
 		ShowcaseFarm.fill(Game))
 	report["filled_play"] = await _play()
+	report["filled_tries"] = await _tries()
+	_tell(report)
 	report["filled_scenes"] = await _scenes(FILLED_SCENES)
 	report["pipelines"]["filled"] = pipelines()
 	_tell(report)
@@ -454,6 +459,15 @@ static func _set_face_material(n: MeshInstance3D, m: Material) -> void:
 		n.material_override = m
 	else:
 		n.set_surface_override_material(0, m)
+
+
+## What each cheaper way of drawing this view saves (LookTries).
+func _tries() -> Dictionary:
+	var rid := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(rid, true)
+	var out := await LookTries.new(self, _gpu_median.bind(rid)).run()
+	RenderingServer.viewport_set_measure_render_time(rid, false)
+	return out
 
 
 ## The farm view's median GPU time over GPU_FRAMES frames, after GPU_SETTLE frames (its timestamps lag a few).
