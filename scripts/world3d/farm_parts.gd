@@ -30,6 +30,11 @@ const PICKET_POINT := 0.045
 const YARD := &"yard_parts"                  # the node of a building's model that holds its yard's parts
 const SPAN := "span"                        # a part: a fence post and its arm to the next
 const DECOR := "decor"                      # a part: a placed decoration, itself
+const POT := "pot"                          # a part: a clay pot with one of the farm's own painted flowers in it
+const POT_CLAY := Color("#c8693f")
+const POT_TALL := 0.13
+const POT_BLOOM := 0.6                      # its flowers, of the size they grow to on their plot..
+const POT_CUT := 0.83                       # ..and the share of their picture shown: not the soil they are painted in
 const DECOR_TILE := Vector3(0.5, 0, 0.5)    # a decoration is built about the middle of its tile
 const FENCE_CLEAR := 0.04                   # a loose part keeps this far from its yard's fence (test 843)
 const BALE_ROOM := 0.56                     # a hay bale and the straw round it need this much room each way
@@ -87,6 +92,25 @@ static func decor_part(id: String, at: Vector3) -> Dictionary:
 	return {"kind": DECOR, "id": id, "xf": Transform3D(Basis.IDENTITY, at - DECOR_TILE)}
 
 
+## A clay pot of flowers standing on `at`: `family` is one of the farm's painted flowers (sunflower, tulip,
+## rose...). Every pot of a family on the farm is one batch: a pot more costs no draw more.
+static func pot_part(family: String, at: Vector3) -> Dictionary:
+	return {"kind": POT, "style": family, "col": POT_CLAY, "xf": Transform3D(Basis.IDENTITY, at)}
+
+
+static func _pot(family: String) -> Node3D:
+	var root := Node3D.new()
+	ModelKit.lathe(root, [Vector2(0.055, 0.0), Vector2(0.08, POT_TALL * 0.78), Vector2(0.094, POT_TALL * 0.78),
+		Vector2(0.094, POT_TALL),
+		Vector2(0.075, POT_TALL)], ModelKit.paint(POT_CLAY), 9)
+	ModelKit.lathe(root, [Vector2(0.08, POT_TALL - 0.012), Vector2(0.0, POT_TALL - 0.006)],
+		ModelKit.paint(Color("#5b4030")), 9, false)
+	var flowers := PaintedBloom.begin()
+	PaintedBloom.add_part(flowers, Vector3(0, POT_TALL - 0.015, 0), family, POT_BLOOM, POT_CUT)
+	PaintedBloom.end(root, flowers)
+	return ModelKit.bake(root)
+
+
 ## What every part alike is drawn from, by name: a placed decoration's own (so a yard's hay bales are drawn in
 ## the same batch as the ones you placed).
 static func key_of(part: Dictionary) -> String:
@@ -99,6 +123,8 @@ static func key_of(part: Dictionary) -> String:
 static func model_of(part: Dictionary) -> Node3D:
 	if part["kind"] == DECOR:
 		return Objects3D.decor_built(str(part["id"]))
+	if part["kind"] == POT:
+		return _pot(str(part["style"]))
 	var root := Node3D.new()
 	var col := paint_of(part["col"])
 	var style := str(part["style"])

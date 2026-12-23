@@ -491,6 +491,8 @@ static func file_name_of(mat: Material) -> String:
 		return LIVE_FRAME
 	if mat == yard_material():
 		return LIVE_YARD
+	if mat != null and mat.resource_name.begins_with(LIVE_BLOOM):
+		return mat.resource_name
 	if mat != null and mat.resource_name == LIVE_LEAVES:   # (or its white twin, which a merged part wears)
 		return LIVE_LEAVES
 	if mat in paint_like:

@@ -911,6 +911,8 @@ func _queue_changed(uid: int) -> void:
 func _at_work(o: Dictionary) -> bool:
 	if not Game.crafting.is_crafting(o):
 		return true
+	if str(BuildingSpec.spec(str(o["id"]), Game.look_level(o)).get("runs", "")) == "until_full":
+		return store_fill(o) < FILL_FROM.size()   # (a mill turns and its feed runs while it has room: owner, 23 Dec)
 	return Game.crafting.crafts_done(o) < (o.get("slots", []) as Array).size()
 
 

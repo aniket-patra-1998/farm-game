@@ -58,8 +58,6 @@ static func plant(ctx: Dictionary, f: Dictionary) -> void:
 				_door_roses(ctx, kit)
 			"arbour":
 				_arbour(ctx, kit)
-			"sunflowers":
-				_sunflowers(ctx, kit, f.get("suns", []))
 			"tree":
 				_tree(ctx, kit, str(f.get("tree", "round")))
 	LeafClumps.end(kit["root"], kit["leaves"])
@@ -306,29 +304,10 @@ static func _arbour(ctx: Dictionary, kit: Dictionary) -> void:
 			foot.y += CLIMB_STEP * 1.1
 	for k in 7:
 		var at := Vector3(out + 0.03 - 0.12 * (k % 2), y - 0.06, lerpf(z0 + 0.05, z1 + 0.02, k / 6.0))
-		var bunch := ModelKit.lathe(root, [Vector2(0.0, -0.13), Vector2(0.035, -0.08), Vector2(0.055, -0.015), Vector2(0.03, 0.03),
+		var bunch := ModelKit.lathe(root, [Vector2(0.0, -0.13), Vector2(0.035, -0.08), Vector2(0.055, -0.015),
+			Vector2(0.03, 0.03),
 			Vector2(0.0, 0.04)], (kit["blooms"] as Array)[k % (kit["blooms"] as Array).size()], 7, false)
 		bunch.position = at
-
-
-## Sunflowers at `spots` (shares of the plot), as tall as a child, their faces to the light and to you.
-static func _sunflowers(ctx: Dictionary, kit: Dictionary, spots: Array) -> void:
-	var root: Node3D = kit["root"]
-	var rng: RandomNumberGenerator = kit["rng"]
-	var stem := ModelKit.paint(Color("#5d8a34"))
-	for spot: Array in spots:
-		var foot := Vector3(float(spot[0]) * float(ctx["fw"]), 0, float(spot[1]) * float(ctx["fd"]))
-		var tall := rng.randf_range(0.46, 0.64)
-		ModelKit.cylinder(root, foot, 0.013, tall, stem, 0.01, 5)
-		for k in 2:
-			LeafClumps.add(kit["leaves"], foot + Vector3(0.045 * (1 - 2 * k), tall * (0.22 + 0.24 * k), 0.045 * (2 * k - 1)),
-				Vector3(0.5, 0.5, 0.5), CLUMP * 0.75, 0.5, kit["leaf"], rng)
-		var face := Node3D.new()
-		root.add_child(face)
-		face.transform = Transform3D(Basis(Quaternion(Vector3.UP, Vector3(0.62, 0.5, 0.62).normalized())), foot + Vector3(0.01, tall, 0.01))
-		ModelKit.lathe(face, [Vector2(0.03, 0.0), Vector2(0.105, 0.012), Vector2(0.06, 0.026), Vector2(0.0, 0.026)], ModelKit.paint(
-			Color("#ffc21f").lightened(rng.randf_range(0.0, 0.12))), 9, false)
-		ModelKit.lathe(face, [Vector2(0.055, 0.02), Vector2(0.045, 0.042), Vector2(0.0, 0.048)], ModelKit.paint(Color("#6b3d1c")), 8, false)
 
 
 ## A small tree where the plot has room for one: `kind` "round" (a fruit tree's crown) or "cypress".

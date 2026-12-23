@@ -5,6 +5,17 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## 23 Dec: seven buildings rebuilt (branch shops-rest)
+- Winery, Spa, Feed Mill, Farmhouse, Log Cabin, Garage, Garden Shed: each its own shape by its record
+  (data/building_models.json) from `ShopKit` and `HomesteadKit` (scripts/world3d/homestead_kit.gd: veranda, gable porch,
+  ell, stone chimney, crossed logs, mill gallery and frame, colonnade, glasshouse, workshop, grain pipe).
+- The Feed Mill's grain has a way: silos, a pipe into the mill, a chute from a hatch in its wall, the bin. `"runs":
+  "until_full"` in its record: sails and feed go while it has room (`Objects3D._at_work`, test_895).
+- Pots of flowers are `FarmParts.pot_part` (clay pot, the farm's own painted bloom), batched over the farm (test_896).
+- A building's look is judged in the game's own light, on the farm: a plain test scene greys warm walls.
+- The phone's draw ratchet is 1,750 (why: data/perf_budget.json). Next, if the owner says so: buildings and other still
+  things merged into a few big meshes per part of the farm, and phone time as the measure.
+
 ## 23 Dec: goods that look their part, the new Bakery (branch goods-and-shops)
 - Goods on racks, tables, counters, gate piles and in the coop's nests are `GoodsKit` (scripts/world3d/goods_kit.gd):
   each its own outline, few and large, light (test_893). The shelves stayed; a rack has two taller ones, not three.
@@ -12,7 +23,6 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   flags) and `BuildingGreens` (beds, pots, roses, a tree) by its record in data/building_models.json. Two loaves
   always stand on its back shelf; finished baking fills the rest.
 - A building's file carries leaves now (`ModelKit.LIVE_LEAVES`, test_894).
-- Next: Winery, Spa, Feed Mill, Farmhouse, Log Cabin, Garden Shed, Garage the same way, each shown to the owner first.
 
 ## The full farm on low, 23 Dec (branch full-farm-low)
 - What a full farm draws at the playing view on low: 293,000 triangles before, 171,000 now (545 draws both). Mid: about 15%

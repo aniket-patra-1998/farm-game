@@ -163,6 +163,14 @@ static func add_head(batch: Dictionary, at: Vector3, col: Color, size := 1.0, fu
 	_add(batch, at, col, size, full, HEAD_SHARE)
 
 
+## A full bloom of `family` by name with only the top `share` of its picture (a pot's, which has soil of its own).
+static func add_part(batch: Dictionary, at: Vector3, family: String, size: float, share: float) -> void:
+	var picture := "%s_3_%s" % [family, OPEN]
+	if not batch.has(picture):
+		batch[picture] = []
+	(batch[picture] as Array).append([at, size, share])
+
+
 static func _add(batch: Dictionary, at: Vector3, col: Color, size: float, full: bool, head: float) -> void:
 	var picture := "%s_%d_%s" % [family_like(col), 3 if full else 1, OPEN]
 	if not batch.has(picture):

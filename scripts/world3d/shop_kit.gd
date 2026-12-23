@@ -264,8 +264,10 @@ static func _cellar(ctx: Dictionary, f: Dictionary) -> void:
 	for z: float in [-0.1, 0.1]:
 		ModelKit.box(root, mid + Vector3(-r * 2.15, 0, z - 0.025), mid + Vector3(r * 2.15, 0.055, z + 0.025), dark)
 		for x: float in [-r * 2.1, 0.0, r * 2.1]:
-			ModelKit.plain_box(root, mid + Vector3(x - 0.03, 0.05, z - 0.02), mid + Vector3(x + 0.03, 0.12, z + 0.02), dark, false)
-	var spots: Array[Vector3] = [Vector3(-r * 1.03, r + 0.05, 0), Vector3(r * 1.03, r + 0.05, 0), Vector3(0, r * 2.75 + 0.05, 0)]
+			ModelKit.plain_box(root, mid + Vector3(x - 0.03, 0.05, z - 0.02), mid + Vector3(x + 0.03, 0.12,
+				z + 0.02), dark, false)
+	var spots: Array[Vector3] = [Vector3(-r * 1.03, r + 0.05, 0), Vector3(r * 1.03, r + 0.05, 0), Vector3(0,
+		r * 2.75 + 0.05, 0)]
 	for k in 3:
 		for fill in range(k + 1, BuildingDress.FILLS):
 			_cask(BuildingDress.when(ctx, "fill", fill), mid + spots[k])
@@ -280,7 +282,8 @@ static func _cask(root: Node3D, at: Vector3) -> void:
 	root.add_child(cask)
 	ModelKit.lathe(cask, [Vector2(r * 0.82, -half), Vector2(r * 0.98, -half * 0.35), Vector2(r * 0.98, half * 0.35),
 		Vector2(r * 0.82, half)], ModelKit.paint(Color("#a4683a")), 12)
-	ModelKit.lathe(cask, [Vector2(r * 0.8, half - 0.015), Vector2(0.0, half - 0.014)], ModelKit.paint(Color("#cf9a5f")), 12)
+	ModelKit.lathe(cask, [Vector2(r * 0.8, half - 0.015), Vector2(0.0, half - 0.014)],
+		ModelKit.paint(Color("#cf9a5f")), 12)
 	for y: float in [-0.62, 0.62]:
 		ModelKit.lathe(cask, [Vector2(r * 0.93, half * (y - 0.1)), Vector2(r * 0.95 + 0.006, half * y), Vector2(r * 0.93, half
 			* (y + 0.1))], ModelKit.paint(IRON, 0.4), 12)

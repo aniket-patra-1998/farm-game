@@ -14,13 +14,17 @@ const EMBERS_DIE := 2.0             # none in rain
 const STEAM_IN_RAIN := 3.0          # there only while it rains
 const DROP_RADIUS := 0.02           # a drop at full size (the shader scales it)
 ## Grain running off the end of a chute into the bin under it.
-const GRAIN_FALL := {"streams": 4, "per_stream": 6, "life": 0.42, "rise": 0.0, "gravity": 2.8, "reach": 0.03,
+const GRAIN_FALL := {"streams": 4, "per_stream": 6, "life": 0.8, "rise": 0.0, "gravity": 0.77, "reach": 0.03,
 	"size": 1.0, "colour": Color("#e8b93c")}
 ## Wine running from a keg's tap into the pail under it.
 const POUR := {"streams": 3, "per_stream": 6, "life": 0.36, "rise": 0.0, "gravity": 2.8, "reach": 0.012,
 	"size": 0.9, "colour": Color("#8e2f5a")}
 ## The effects a model's named part can ask for (a part named `smoke_2` smokes): docs/ASSETS.md §1.
-const EFFECTS := {"smoke": SMOKE, "steam": STEAM, "jet": JET, "pour": POUR, "grain": GRAIN_FALL,
+## Feed sliding down a chute: the same grain thrown along the part's own way down (its -y, laid along the trough).
+## (owner, 23 Dec: slow, half the pace of the blades' tips, 0.17 tiles a second)
+const FEED_SLIDE := {"streams": 7, "per_stream": 7, "life": 4.5, "rise": -0.171, "gravity": 0.0, "reach": 0.055,
+	"size": 1.15, "end_size": 1.0, "colour": Color("#e8b93c")}
+const EFFECTS := {"feed": FEED_SLIDE, "smoke": SMOKE, "steam": STEAM, "jet": JET, "pour": POUR, "grain": GRAIN_FALL,
 	"sparkle": SPARKLE, "feathers": FEATHERS}
 const SPIN := "spin"     # a part that turns about its own upright (its name carries the speed)
 const CLOCK := "clock"   # a clock face's two hands, turned to the farm's hour (ClockHands)

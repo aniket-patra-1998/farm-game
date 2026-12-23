@@ -47,9 +47,8 @@ const ANIMATED := "animated"  # a feature's `part`: it moves while the building 
 const STORAGE := "storage"    # a feature's `part`: it shows how full the building is, in FILLS looks
 const FILLS := 4              # empty, a quarter, half and full
 const FULL := 3
-const CHUTE_LONG := 0.7       # a grain chute: how long its spout is..
-const CHUTE_TILT := 0.55       # ..how steeply it runs down (radians)..
-const CHUTE_HIGH := 0.42       # ..and how high its mouth is over the ground
+const CHUTE_FROM := 0.76      # a grain chute: how high its hatch is in the mill's wall..
+const CHUTE_HIGH := 0.34      # ..and how high its mouth is over the bin
 const TABLE := Vector3(0.22, 0.2, 0.11)   # a table of goods: half its length, its height and half its width
 const RACK_WIDE := 0.4
 const RACK_TALL := 0.52
@@ -68,7 +67,8 @@ const TOWER_SIDES := 14       # a round tower's sides
 const TOWER_TAPER := 0.7      # how wide its top is, as a share of its foot
 const CAP_SIDES := 18         # a tower cap's dome: how round it is
 const CAP_EAVE := 0.05        # and the dark eave under it
-const SAIL_SPEED := 0.55      # how fast a windmill's sails turn (radians a second)
+const FEED_RUN := 0.77        # how far DecorMotion.FEED_SLIDE carries its grain, tiles
+const SAIL_SPEED := 0.3       # how fast a windmill's sails turn (radians a second)
 const SAIL_WIDE := 0.27       # a windmill sail's width, as a share of its length
 
 
@@ -327,15 +327,29 @@ static func feature(ctx: Dictionary, f: Dictionary) -> bool:
 			var boards := ModelKit.surface(WOOD, "boards", 0.2)
 			ModelKit.tub(root, at + Vector3(-0.17, 0, -0.17), at + Vector3(0.17, 0.2, 0.17), 0.02, boards,
 				ModelKit.paint(GRAIN))
+			# (a trough: a floor and two sides, from a hatch in the mill's own wall down to over the bin, on a prop)
 			var toward := Vector3(c.x - at.x, 0, c.z - at.z).normalized()
-			# (a trough: a floor and two sides, running down from the mill's wall to over the bin)
-			var run := Vector3(0, sin(CHUTE_TILT), 0) + toward * cos(CHUTE_TILT)
-			for part: Array in [[-0.08, 0.08, -0.02, 0.02], [-0.1, -0.07, -0.02, 0.07], [0.07, 0.1, -0.02, 0.07]]:
-				var board := ModelKit.box(root, Vector3(part[0], part[2], -CHUTE_LONG / 2.0), Vector3(part[1], part[3],
-					CHUTE_LONG / 2.0), boards)
-				board.rotation = Vector3(-CHUTE_TILT, atan2(toward.x, toward.z), 0)
-				board.position = at + Vector3(0, CHUTE_HIGH, 0) + run * CHUTE_LONG / 2.0 + board.basis * Vector3(
-					(float(part[0]) + float(part[1])) / 2.0, (float(part[2]) + float(part[3])) / 2.0, 0)
+			var mouth := at + Vector3(0, CHUTE_HIGH, 0)
+			var hatch := c - toward * (HomesteadKit._tower_r(ctx, CHUTE_FROM) - 0.02) + Vector3(0, CHUTE_FROM, 0)
+			var long := mouth.distance_to(hatch)
+			var lie := Transform3D(Basis.looking_at(mouth - hatch, Vector3.UP), hatch)
+			for part: Array in [[-0.08, 0.08, -0.02, 0.012], [-0.1, -0.075, -0.02, 0.07], [0.075, 0.1, -0.02, 0.07]]:
+				var board := ModelKit.box(root, Vector3(part[0], part[2], -long), Vector3(part[1], part[3], 0.0), boards)
+				board.transform = lie * board.transform
+			var house := Transform3D(Basis.looking_at(toward, Vector3.UP), hatch)
+			for piece: Array in [[Vector3(-0.13, -0.07, -0.05), Vector3(0.13, 0.2, 0.05), ModelKit.paint(DARK_WOOD)],
+					[Vector3(-0.09, -0.02, 0.05), Vector3(0.09, 0.15, 0.054), ModelKit.paint(Color("#2a1c14"))],
+					[Vector3(-0.17, 0.2, -0.05), Vector3(0.17, 0.225, 0.12), ModelKit.paint(WOOD)]]:
+				var bit := ModelKit.box(root, piece[0], piece[1], piece[2])
+				bit.transform = house * bit.transform
+			var knee := hatch.lerp(mouth, 0.62)
+			for side: float in [-0.07, 0.07]:
+				var foot := knee + toward.cross(Vector3.UP) * side
+				TimberKit.beam(root, Vector3(foot.x, 0, foot.z), foot - Vector3(0, 0.02, 0), 0.03, ModelKit.paint(DARK_WOOD))
+			# (feed slides down it all its length, then drops into the bin)
+			var slide := DecorMotion.effect(when(ctx, "working", true), "feed", hatch + Vector3(0, 0.035, 0))
+			slide.basis = Basis(Quaternion(Vector3.DOWN,
+				(mouth - hatch).normalized())) * Basis.from_scale(Vector3(1, long / FEED_RUN, 1))
 			DecorMotion.effect(when(ctx, "working", true), "grain", at + Vector3(0, CHUTE_HIGH, 0))
 		"press":
 			# A wine press: a slatted tub on a stone bed, a screw up its middle, and the bar that turns it while
