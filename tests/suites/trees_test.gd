@@ -751,7 +751,7 @@ func test_872_a_crown_can_be_one_card_in_the_same_mesh() -> void:
 		else:
 			_eq(card.surface_get_array_len(k), full.surface_get_array_len(k), "surface %d whole" % k)
 			_eq(card.surface_get_material(k), full.surface_get_material(k), "..in its own material")
-	pictures._cards[full] = card
+	pictures._keep(full, card)
 	pictures.dress(tree)
 	_eq(mi.mesh, card, "shown as its picture")
 	var shown := mi.get_surface_override_material(crown[0]) as ShaderMaterial
@@ -817,3 +817,19 @@ func test_875_the_easy_light_waits_for_the_pipelines_being_made() -> void:
 	_check(EasyLight.on and EasyLight.settled(), "then it changes over")
 	EasyLight.use(false, 0)
 	_check(not EasyLight.on, "at once where nothing was asked for")
+
+
+## A tree's picture is kept only while some tree has its mesh (review, 23 Dec: they piled up over a long session).
+func test_880_a_trees_picture_goes_with_the_last_tree_that_has_it() -> void:
+	var pictures := CrownPictures.new()
+	var full := ArrayMesh.new()
+	var card := ArrayMesh.new()
+	var held: WeakRef = weakref(card)
+	pictures._keep(full, card)
+	card = null
+	pictures._keep(ArrayMesh.new(), null)
+	_check(pictures._has_card(full) and held.get_ref() != null, "kept while a tree has it")
+	full = null
+	pictures._keep(ArrayMesh.new(), null)
+	_check(held.get_ref() == null, "then let go")
+	pictures.free()

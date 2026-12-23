@@ -15,6 +15,8 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - Review of PR 198: a wing stroke is one splash (`Animal3D.take_stroke`), one water height, the ripples uncompressed.
 - The phone test closes the cards over the farm before it measures (6 ms of the A05s's 59 were a visitor's card), so
   numbers from here on are a little lower for that alone; each scene says how many pipelines it had made.
+- Review of PR 197: a tree's picture is let go with the last tree that has it (test 880). Still open from it: a phone
+  stepped down to low in play makes all its shaders anew in one go; no picture of the low look in tests/shots.gd.
 - Not measured on a phone yet. Next: animals and decorations on the A05s, and the first opening of the showcase (65 s).
 
 ## The small extras, 23 Dec (branch small-extras, on top of clear-water)
