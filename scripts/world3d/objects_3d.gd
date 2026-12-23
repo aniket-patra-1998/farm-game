@@ -17,6 +17,9 @@ const TIMES: Array[StringName] = [&"ripe_from", &"ripe_len"]   # what `timed_mat
 const CLOCKED_SHADERS: Array[String] = [ModelKit.FRUIT_SHADER, ModelKit.CROWN_SHADER]   # ..on parts drawn with these
 
 const TIMED_KEPT := 256      # timed materials kept before the ones nothing is drawn with are dropped
+const GROW_LOW := Vector3(1.08, 0.72, 1.08)    # a building that has just grown: crouched..
+const GROW_HIGH := Vector3(0.97, 1.16, 0.97)   # ..at the top of its spring..
+const GROW_RISE := 0.2                         # ..which takes this many seconds
 const HATCH_SHAKES := 3      # a mystery shakes this many times before it opens, each harder..
 const HATCH_REACH := 0.035   # ..by this much more, in tiles, to either side
 const HATCH_REST := 0.1      # seconds between shakes
@@ -781,6 +784,8 @@ func _mind_of(a: Animal3D) -> AnimalBehaviour:
 ## finished building 100, plus 10 a level. (When it goes up, the building has been finished, repaired or
 ## upgraded: see grow_in.) A vehicle in for repair counts for nothing too, so it swells back in mended.
 func _step(o: Dictionary) -> int:
+	if Game.landmarks.is_landmark(o):
+		return STEP_LEVEL + 10 * Game.landmarks.stage(o)
 	if Game.kind_of(o) == "vehicle":
 		return 0 if Game.wear.vehicle_repairing(str(o["id"])) else STEP_LEVEL
 	if not Game.kind_of(o) in ["building", "barn", "crafting"]:
@@ -1111,8 +1116,11 @@ static func decor_look(id: String, look: int, shows: String) -> Node3D:
 
 
 ## What a thing shows of the farm's own story, as part of its look: the mastered crop on a sign, a bunch's flower,
-## and the farmhouse's stage (it grows as the farmer's level does: Game.farmhouse_stage).
+## the farmhouse's stage (it grows as the farmer's level does: Game.farmhouse_stage) and a landmark's (it is built
+## stage by stage: LandmarkSystem).
 static func shows_of(o: Dictionary) -> String:
+	if Game.landmarks.is_landmark(o):
+		return STAGE + str(Game.landmarks.stage(o))
 	if str(o["id"]) == FARMHOUSE:
 		return STAGE + str(Game.farmhouse_stage())
 	if Game.kind_of(o) == "vehicle":
@@ -1142,7 +1150,10 @@ static func decor_model() -> GDScript:
 
 static func _decor_built(id: String, look: int, shows: String) -> Node3D:
 	var fp := Game.footprint(id)
-	var built: Node3D = decor_model().build(Game.item_data(drawn_as(id)), fp, {"uid": look, "crop": shows})
+	var o := {"id": id, "uid": look, "crop": shows}
+	if shows.begins_with(STAGE):   # (23 Dec: neither the id nor the stage came through, and every castle was a ruin)
+		o["stage"] = int(shows.trim_prefix(STAGE))
+	var built: Node3D = decor_model().build(Game.item_data(drawn_as(id)), fp, o)
 	# (A tree's crown overhangs by design; an arch stands out to its tile's edges, where a fence or hedge meets it.)
 	if not id.ends_with("_tree") and not Linking.is_met(str(Game.item_data(id).get("shape", ""))):
 		built = SpaceFit.fit_model(built, fp)
@@ -1836,14 +1847,24 @@ func rings_node() -> WaterRings:
 	return _rings
 
 
-## Fireworks over building `uid`, which has just grown (Fireworks3D): a small burst, or a show for the Barn.
+## The show over `uid`, a building or a landmark that has just been built or grown (Fireworks3D): the bigger the
+## occasion the more rockets, and those living in it join in. Once the new look stands (it is taller).
 func fireworks_over(uid: int) -> void:
-	var o := Game.object_by_uid(uid)
-	if o.is_empty() or not _views.has(uid):
-		return
-	var box: AABB = _views[uid]["box"]
-	_fireworks.launch(Vector3(box.get_center().x, box.end.y, box.get_center().z),
-		Game.building_def(str(o["id"])).grand())
+	(func() -> void:
+		var o := Game.object_by_uid(uid)
+		if o.is_empty() or not _views.has(uid):
+			return
+		var id := str(o["id"])
+		var def := Game.building_def(id)
+		var occasion := Fireworks3D.Occasion.GREW
+		if (def != null and def.grand()) or (Game.landmarks.is_landmark(o) and Game.landmarks.finished(o)):
+			occasion = Fireworks3D.Occasion.GRAND
+		elif def != null and Game.level_of(o) >= Game.max_level(id) and Game.level_of(o) > 1:
+			occasion = Fireworks3D.Occasion.TOPPED
+		_fireworks.launch(_views[uid]["box"], occasion)
+		var fill := fill_of(uid)
+		if fill != null:
+			fill.cheer()).call_deferred()
 
 
 ## The rusty vehicle whose sign is under a screen point ("" if none).
@@ -1996,10 +2017,9 @@ func grow_in(uid: int, grand: bool) -> void:
 	var node := _node(uid)
 	if node == null:
 		return
-	node.scale = Vector3.ONE * 0.82
+	node.scale = GROW_LOW   # (it crouches, springs up tall and thin, and settles: weight, then a leap)
 	var tw := _tween(node)
-	tw.tween_property(node, "scale", Vector3.ONE * Vector3(1.1, 1.14, 1.1), 0.16).set_trans(Tween.TRANS_QUAD) \
-		.set_ease(Tween.EASE_OUT)
+	tw.tween_property(node, "scale", GROW_HIGH, GROW_RISE).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	UiFx.settle(tw, node, "scale", Vector3.ONE, UiFx.SETTLE_TIME * 1.25)   # (a grown building, a touch slower)
 	transformed.emit(node.position, grand)
 

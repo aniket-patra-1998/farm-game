@@ -205,6 +205,7 @@ func _ready() -> void:
 	moments = HudMoments.new(self)
 	root.add_child(moments)
 	Game.moment.connect(moments.tell)
+	Game.building_upgraded.connect(_make_way)
 	sell_check = SellCheck.new(self)
 	root.add_child(sell_check)
 	login = HudLogin.new(self)
@@ -899,6 +900,12 @@ func go_back() -> bool:
 		tools.show_tool("hand")
 		return true
 	return false
+
+
+## Building `uid` has just been built or grown: its own sheet or page gets out of the way of the show over it.
+func _make_way(uid: int, _level: int) -> void:
+	if (sheet != null and sheet.is_open() and sheet.uid() == uid) or Game.landmarks.is_landmark(Game.object_by_uid(uid)):
+		close_panels()
 
 
 func close_panels() -> void:

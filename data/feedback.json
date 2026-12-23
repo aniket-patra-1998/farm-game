@@ -22,6 +22,7 @@
     "fertilize": {"sound": "fertilize", "buzz": 8},
     "collect": {"sound": "collect", "buzz": 16},
     "collect_soft": {"sound": "collect", "buzz": 24},
+    "building_grew": {"sound": "find_rare", "buzz": 40},
     "harvest": {"sound": "harvest", "buzz": 16},
     "level_up": {"sound": "level_up", "buzz": 60},
     "level_up_soft": {"sound": "level_up", "buzz": 24},

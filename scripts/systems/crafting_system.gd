@@ -557,14 +557,14 @@ func finish_star(uid: int, to: int) -> void:
 	if obj.is_empty():
 		return
 	obj["level"] = to
-	game.add_xp(LandSystem.size_xp(game.level_of(obj)))
-	game.message.emit(
-		tr("YOUR_NOW_HAS_STARS_A_NEW") % [
-			game.item_data(obj["id"])["name"],
-			game.level_of(obj)
-		]
-	)
+	var xp := LandSystem.size_xp(game.level_of(obj))
+	game.add_xp(xp)
+	var called := str(game.item_data(str(obj["id"]))["name"])
+	game.tell({"big": true, "grew": true, "picture": "%s%s%d" % [obj["id"], ItemIcons.SIZED, game.level_of(obj)],
+		"title": tr("MOMENT_GREW") % called,
+		"words": tr("YOUR_NOW_HAS_STARS_A_NEW") % [called, game.level_of(obj)], "gains": {"xp": xp}})
 	game.objects_updated(uid)
+	game.building_upgraded.emit(uid, game.level_of(obj))
 
 
 ## The Farmers Market: a few crops' bushels for coins, new each day (standing in for neighbours' stalls).

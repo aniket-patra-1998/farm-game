@@ -89,7 +89,7 @@ func finish_frame(uid: int) -> void:
 	var xp := int(done_it.get("build_xp", 0)) if done_it.has("build_materials") else 0   # (a frame's XP, as before)
 	if xp > 0:
 		game.add_xp(xp)
-	game.tell({"big": true, "picture": str(b["id"]), "title": tr("MOMENT_BUILT") % str(done_it["name"]),
+	game.tell({"big": true, "grew": true, "picture": str(b["id"]), "title": tr("MOMENT_BUILT") % str(done_it["name"]),
 		"words": how, "gains": {"xp": xp} if xp > 0 else {}})   # (a frame finished: its card, owner 2 Dec)
 	if done_it.has("build_materials"):   # (a frame built with materials counts as built, as before; one bought is a buy)
 		game.record("build", str(b["id"]))
@@ -167,7 +167,7 @@ func finish_upgrade(uid: int, to: int) -> void:
 	b["level"] = to
 	var xp := upgrade_xp(b)
 	game.add_xp(xp)
-	game.tell({"big": true, "picture": "%s%s%d" % [b["id"], ItemIcons.SIZED, game.level_of(b)],
+	game.tell({"big": true, "grew": true, "picture": "%s%s%d" % [b["id"], ItemIcons.SIZED, game.level_of(b)],
 		"title": tr("MOMENT_GREW") % game.size_name(b),
 		"words": tr("NOW_HOLDS") % [game.size_name(b), game.capacity(b)], "gains": {"xp": xp}})
 	game.record("upgrade", str(b["id"]))

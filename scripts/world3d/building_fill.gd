@@ -1554,6 +1554,14 @@ func _exit_tree() -> void:
 	SleepMarks.at_door(self, Vector3.INF)
 
 
+## Its building has just grown: everyone out in the yard does what it does best (a goat's leap, a horse's rear).
+func cheer() -> void:
+	for a in residents:
+		if not a.behaviour.indoors:
+			if not a.behaviour.do_trick():
+				a.behaviour.poke()   # (a bird, which has none on land: a start and a flap)
+
+
 ## Collected: the doors swing open (or the shutter rolls up) and close again, the produce springs off,
 ## and everyone out in the yard looks up.
 func celebrate() -> void:

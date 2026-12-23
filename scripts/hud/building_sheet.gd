@@ -241,6 +241,11 @@ func close() -> void:
 		_uid = -1)
 
 
+## The building it is about.
+func uid() -> int:
+	return _uid
+
+
 ## Whether it is up (not hidden, not on its way out).
 func is_open() -> bool:
 	return UiFx.is_open(self)

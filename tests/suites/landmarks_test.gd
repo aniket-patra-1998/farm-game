@@ -269,6 +269,36 @@ func test_803_the_castle_is_the_one_landmark_for_now() -> void:
 	_done(g)
 
 
+func test_876_a_castle_on_the_farm_is_drawn_at_the_stage_it_has_reached() -> void:
+	# (owner, 23 Dec: built to its last stage, it went on being drawn as its ruined site: the farm's own way of
+	# making a decoration never passed the stage on, which building the model straight, as the tests did, hid)
+	var o := {"uid": 1, "id": CASTLE, "row": 0, "col": 0}
+	var was := 0
+	var keys := {}
+	for stage in Game.landmarks.top(CASTLE) + 1:
+		o["stage"] = stage
+		var shows := Objects3D.shows_of(o)
+		keys[Objects3D.decor_key(CASTLE, 0, shows)] = true
+		var node := Objects3D._decor_built(CASTLE, 0, shows)
+		var tall := _mesh_count(node)
+		_check(tall != was, "stage %d is a look of its own (%d corners)" % [stage, tall])
+		was = tall
+		node.free()
+	_eq(keys.size(), Game.landmarks.top(CASTLE) + 1, "each stage is kept as its own look")
+	var g := _farm()
+	var c := _castle(g)
+	var grew: Array[int] = []
+	var cards: Array[Dictionary] = []
+	g.building_upgraded.connect(func(at: int, _level: int) -> void: grew.append(at))
+	g.moment.connect(func(card: Dictionary) -> void: cards.append(card))
+	_check(g.landmarks.fill_with_gems(int(c["uid"])) and g.landmarks.build(int(c["uid"])), "its first stage is begun")
+	_skip(g, 30 * 86400)
+	g.landmarks.finish_due()
+	_eq(grew, [int(c["uid"])] as Array[int], "a stage done is celebrated as a building grown is")
+	_check(cards.any(func(card: Dictionary) -> bool: return card.get("grew", false)), "and its card waits for the show")
+	_done(g)
+
+
 func _mesh_count(node: Node3D) -> int:
 	var n := 0
 	for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
