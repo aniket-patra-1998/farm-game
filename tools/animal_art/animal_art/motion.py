@@ -140,6 +140,7 @@ DRAWN_IN = 0.8           # how far a turtle's head comes in, of the shell's half
 TAIL_TRAILS = 0.25                   # how far a sleeper's hanging tail swings back (radians)
 
 
+PAWS_SINK = 0.2    # how far a lying hunter's belly gives into the ground, of its depth
 PAW_FLAT = 0.5     # a lying hunter's shins and paws are this thick, of their length before to back standing
 
 
@@ -192,6 +193,8 @@ def asleep(rig, awake=False):
     # (owner, 22 Dec: "very bad and not logical") everyone else settles straight down on its belly, facing the way it stood, nothing twisted: the
     # moves are added up in the game, which only holds for small turns.
     bird = rig["kind"] == "bird"
+    if style == "paws":                                   # (a hunter sinks right into the grass: held at its belly it hung in the air)
+        belly = (belly + PAWS_SINK * ry) / 0.96
     B = T4([0, -belly * (0.9 if bird else 0.96), 0]); neck = piv - chest
     if bird:                                              # a round ball of feathers: head sunk in, bill on the breast
         at = piv + np.array([0.0, -0.5 * neck[1] - 0.12 * ry, -0.35 * max(neck[2], 0.0) - 0.05 * rz]); tip = 0.3
@@ -219,9 +222,9 @@ def asleep(rig, awake=False):
             if bird or style == "loaf":                      # drawn up out of sight
                 k1 = H + np.array([0, -0.12 * L, 0.05 * L]); f1 = k1 + np.array([0, -0.08 * L, 0.1 * L])
             elif style == "paws" and l["fore"]:              # a hunter: forearms flat on the grass, paws out in front
-                k1 = np.array([H[0], floor + 0.12 * L, H[2] + 0.10 * L]); f1 = np.array([H[0], floor + 0.02 * L, H[2] + 0.62 * L])
-            elif style == "paws":                            # ..its haunches up beside it, the hind paws forward under them
-                k1 = np.array([H[0] + side * 0.10 * L, floor + 0.34 * L, H[2] + 0.34 * L]); f1 = np.array([H[0] + side * 0.12 * L, floor + 0.02 * L, H[2] + 0.16 * L])
+                k1 = np.array([H[0], floor + 0.12 * L, H[2] - 0.02 * L]); f1 = np.array([H[0], floor + 0.05 * L, H[2] + 0.46 * L])
+            elif style == "paws":                            # ..its hock down beside its rump, the hind paw forward along it
+                k1 = np.array([H[0] + side * 0.10 * L, floor + 0.18 * L, H[2] - 0.04 * L]); f1 = np.array([H[0] + side * 0.14 * L, floor + 0.05 * L, H[2] + 0.42 * L])
             elif l["fore"] and awake:                        # its knee on the grass, the hoof tucked back under it
                 k1 = np.array([H[0], floor + 0.09 * L, H[2] + 0.36 * L]); f1 = np.array([H[0] * 0.8, floor + 0.08 * L, H[2] + 0.02 * L])
             elif l["fore"]:                                  # out in front, side by side
@@ -242,8 +245,9 @@ def asleep(rig, awake=False):
     if rig.get("tail_low") is not None and rig["tail_low"] < belly:      # a hanging tail trails out behind on the grass, not into it
         # (gathered up so its tip just touches, and a little back: swung out far enough to clear, it stood in the air)
         high = max(root[1] - belly * 0.96, 0.0) / max(root[1] - rig["tail_low"], 1e-6)
-        short = np.diag([1.0, min(high / np.cos(TAIL_TRAILS), 1.0), 1.0, 1.0])
-        out[3] = B @ T4(root) @ R4(rot((1, 0, 0), TAIL_TRAILS)) @ short @ T4(-root)
+        trails = 0.0 if style == "paws" else TAIL_TRAILS      # (a hunter's already reaches back: it only comes down with it)
+        short = np.diag([1.0, min(high / np.cos(trails), 1.0), 1.0, 1.0])
+        out[3] = B @ T4(root) @ R4(rot((1, 0, 0), trails)) @ short @ T4(-root)
     return out
 
 

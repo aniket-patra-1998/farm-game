@@ -129,7 +129,7 @@ def cat(b):
     s += both(E, at(0.375 + ex, 0.4 + ey, 0.0 + ez), (0.11 * h, 0.125 * h, 0.075 * h), tuple(pale), rz=-0.45, k=0.02, part="ear")
     lx, zf, zh = rx * 0.66, rz * 0.7, -rz * 0.76
     s += _fore(lx, yb - ry * 0.1, zf, lr, legc, 0.26) + _hind(lx, yb - ry * 0.02, zh, lr, legc, 0.26)
-    s += _paws(lx, (zf, zh - 0.12), lr * 1.06, _by(lambda P: P[:, 1] < lr * 0.5, coat * 0.35 + pale * 0.65, coat) if not black else tuple(coat))
+    s += _paws(lx, (zf, zh - 0.12), lr * 1.06, tuple(coat))
     # the tail: down from the rump, then out and up at its end
     tl, tr = b["tail"]; t0 = np.array([0.0, yb + ry * 0.56, -rz * 0.98])
     pts = [t0, t0 + [0, -0.34 * tl, -0.34], t0 + [0, -0.92 * tl, -0.56 * tl], t0 + [0, -1.24 * tl, -0.98 * tl], t0 + [0, -1.12 * tl, -1.42 * tl]]
@@ -372,7 +372,7 @@ def bear(b):
     """Massive, a hump over the shoulders, low on thick legs, small eyes and ears on a broad head carried low."""
     coat, pale, dark = (np.array(hx(b[k])) for k in ("coat", "pale", "dark")); rx, ry, rz, ll, lr, h = 0.79, 0.82, 1.54, 0.86, 0.265, 1.36
     yb = ll + ry * 0.84; hy, hz = yb + ry * 0.7, rz + 0.5; at = lambda x, y, z: (x * h, hy + y * h, hz + z * h); body = tuple(coat)
-    legc = _by(lambda P: P[:, 1] < ll * 0.62, dark, coat); headc = _by(lambda P: (P[:, 2] > hz + 0.42 * h) & (P[:, 1] < hy + 0.02 * h), pale, coat)
+    legc = _by(lambda P: P[:, 1] < ll * 0.62, coat * 0.5 + dark * 0.5, coat); headc = _by(lambda P: (P[:, 2] > hz + 0.42 * h) & (P[:, 1] < hy + 0.02 * h), pale, coat)
     s = [E((0, yb, 0), (rx * 0.98, ry * 0.98, rz), body), E((0, yb + ry * 0.08, rz * 0.54), (rx * 1.0, ry * 1.08, rz * 0.46), body), E((0, yb + ry * 0.02, -rz * 0.58), (rx * 1.06, ry * 1.0, rz * 0.46), body),
          E((0, yb + ry * 0.98, rz * 0.5), (rx * 0.56, 0.3, rz * 0.34), body, k=0.24), C((0, yb + ry * 0.2, rz * 0.76), at(0, -0.02, -0.24), ry * 0.92, 0.5 * h, body, k=0.24)]
     s += [E(at(0, 0, 0), (0.52 * h, 0.46 * h, 0.48 * h), headc, head=True), E(at(0, 0.14, 0.2), (0.38 * h, 0.27 * h, 0.3 * h), headc, head=True, k=0.12),
@@ -380,7 +380,7 @@ def bear(b):
     s += both(E, at(0.33, -0.1, 0.0), (0.24 * h, 0.3 * h, 0.32 * h), body, head=True, k=0.1)
     s += both(E, at(0.38, 0.4, -0.16), (0.15 * h, 0.15 * h, 0.08 * h), body, rz=-0.45, k=0.05, part="ear") + both(E, at(0.375, 0.385, -0.1), (0.085 * h, 0.085 * h, 0.06 * h), tuple(dark), rz=-0.45, k=0.02, part="ear")
     lx, zf, zh = rx * 0.64, rz * 0.66, -rz * 0.7
-    s += _fore(lx, yb - ry * 0.1, zf, lr, legc, 0.24) + _hind(lx, yb, zh, lr, legc, 0.24, back=0.1) + _paws(lx, (zf, zh - 0.06), lr * 1.1, tuple(dark), long=1.7)
+    s += _fore(lx, yb - ry * 0.1, zf, lr, legc, 0.24) + _hind(lx, yb, zh, lr, legc, 0.24, back=0.1) + _paws(lx, (zf, zh - 0.06), lr * 1.1, tuple(coat * 0.5 + dark * 0.5), long=1.7)
     s.append(E((0, yb + ry * 0.42, -rz * 1.02), (0.13, 0.13, 0.12), body, k=0.06))
     mouth = [([at(sx * x, y, z) for x, y, z in ((0.02, -0.24, 0.96), (0.1, -0.27, 0.8), (0.18, -0.25, 0.6))], (sx, -0.1, 0.6), 0.013 * h, (0.1, 0.05, 0.03)) for sx in (-1, 1)]
     eye = dict(kind="bear", at=at(0.2, 0.08, 0.4), dir=(0.52, 0.14, 1.0), size=h * 0.96, iris=hx("6a3c16"), ring=tuple(coat * 0.62))
