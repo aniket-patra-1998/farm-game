@@ -5,7 +5,7 @@ render_mode cull_back;
 // its vertices (ModelKit.tint_arrays), built facing -z at the origin; it travels round a circle `radius`
 // wide (facing along it), or with `swing` > 0 turns back and forth that far instead of round.
 
-global uniform float wind;
+#include "res://shaders/gust.gdshaderinc"
 global uniform float dark;     // 0..1, night (ShaderGlobals)
 uniform float speed = 1.0;      // radians a second round the circle (or the swing's pace)
 uniform float radius = 0.0;
@@ -24,7 +24,7 @@ uniform float dip = 0.0;        // > 0: a swimmer that dabbles: now and then it 
 void vertex() {
 	vec3 root = NODE_POSITION_WORLD;
 	float t = TIME + phase + root.x * 0.37 + root.z * 0.23;
-	float a = swing > 0.0 ? sin(t * speed) * swing * (0.5 + wind * 0.5) : t * speed;
+	float a = swing > 0.0 ? sin(t * speed) * swing * (0.5 + (wind + gust_here(root.xz).x) * 0.5) : t * speed;
 	vec3 v = VERTEX;
 	vec3 n = NORMAL;
 	if (toll > 0.0) {

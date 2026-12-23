@@ -53,7 +53,6 @@ const LODGE_STILTS := BuildingSpec.LODGE_STILTS   # ..its floor this high on pos
 const LODGE_FLOOR := 0.03
 const LODGE_PILLAR := 0.02                # ..half a pillar's width; its ramps this wide, with a cleat this often
 const LODGE_RAMP := BuildingSpec.LODGE_RAMP
-const LODGE_CLEAT := 0.07
 const RAMP_RUN := 0.4                     # a home's ramp runs this far out from its deck, its foot this high (on its
 const YARD_RAMP_FOOT := 0.045             # yard's floor, not under it)
 const RAMP_FOOT := BuildingSpec.RAMP_FOOT   # a ramp's foot rests this high (on the ground, not under the grass)
@@ -175,8 +174,7 @@ const SKEP_DECK := 1.15        # the stand's half-width against the hive's radiu
 const SKEP_HAT := 0.13         # the lead hive's shingled hat, in tiles high
 const CLIMB_THICK := 0.035   # a goats' climbing table: its top's thickness..
 const CLIMB_LEG := 0.026     # ..a leg's half width..
-const CLIMB_PLANK := 0.085   # ..and the planks up to it: half as wide as this..
-const CLIMB_CLEAT := 0.09    # ..with a cleat every this far
+const CLIMB_RAMP := 0.17     # ..and the ramps up to it: this wide, a goat's (FarmParts.ramp)
 const SIGNATURES: Array[String] = ["rock", "pool", "wallow", "carrots", "fuel_pump", "mobile", "burrow", "patch"]
 ## The Gopher Garden's vegetable patch: what grows in its rows, in turn (a round head, its colour, the leaves over it
 ## as a height), and how often a plant is missing (a gopher had it).
@@ -1150,7 +1148,7 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 			# The farm's one plank ramp with its cleats (owner, 16 Dec: a slab read as Lego), from the deck's
 			# front down to the ground.
 			var top := Vector3((lo.x + hi.x) / 2.0, float(ctx["lift"]), hi.z + _deck_depth(ctx))
-			_lodge_ramp(root, top, top + Vector3(0, YARD_RAMP_FOOT - float(ctx["lift"]), RAMP_RUN), ModelKit.paint(
+			FarmParts.ramp(root, top, top + Vector3(0, YARD_RAMP_FOOT - float(ctx["lift"]), RAMP_RUN), ModelKit.paint(
 				WOOD.lightened(0.12)), ModelKit.paint(WOOD.darkened(0.2)))
 		"egg_chutes":
 			# Chutes down the side wall to a basket of eggs, one more with every size: the coop's own sign of how
@@ -2213,7 +2211,7 @@ static func _lookout(ctx: Dictionary, f: Dictionary) -> void:
 		Vector3(hi.x, hi.y + LOOKOUT_RAIL, hi.z), Vector3(lo.x, hi.y + LOOKOUT_RAIL, hi.z)]
 	for k in 3:   # (railed round but for the front, where the ramp comes up)
 		TimberKit.beam(root, corners[(k + 3) % 4], corners[k], 0.018, wood)
-	_lodge_ramp(root, Vector3(spot.x, hi.y, hi.z), Vector3(spot.x, RAMP_FOOT, hi.z + hi.y * 2.2), deck, wood)
+	FarmParts.ramp(root, Vector3(spot.x, hi.y, hi.z), Vector3(spot.x, RAMP_FOOT, hi.z + hi.y * 2.2), deck, wood)
 	ctx["top"] = maxf(float(ctx.get("top", 0.0)), hi.y + LOOKOUT_RAIL)
 
 
@@ -2293,7 +2291,7 @@ static func _duck_lodge(ctx: Dictionary, f: Dictionary) -> void:
 	TimberKit.balustrade(root, Vector3(lo.x, floor_y, house_hi.z), Vector3(lo.x, floor_y, hi.z), RAIL_HIGH, wood)
 	# The way in: the ramp from the porch's gap down toward the pond.
 	var foot := Vector3((lodge["foot"] as Vector2).x, RAMP_FOOT, (lodge["foot"] as Vector2).y)
-	_lodge_ramp(root, Vector3(door.x, floor_y, door.y), foot, deck, wood)
+	FarmParts.ramp(root, Vector3(door.x, floor_y, door.y), foot, deck, wood)
 	# Stepping stones from the bridge's step to the ramp's foot.
 	var landing: Variant = ctx.get("bridge_end")
 	if landing is Vector3:
@@ -2334,25 +2332,8 @@ static func _house_box(root: Node3D, lo: Vector3, hi: Vector3, walls: Material, 
 		ModelKit.bar(root, Vector3(hi.x, y, lo.z), Vector3(hi.x + HOUSE_POST, y + HOUSE_PLATE, hi.z), wood)
 
 
-## A plank ramp from `top` (its upper end, at a floor's edge) down to `foot` on the ground, cleats across it.
-static func _lodge_ramp(root: Node3D, top: Vector3, foot: Vector3, deck: Material, cleat: Material) -> void:
-	var length := top.distance_to(foot)
-	var dir := (foot - top) / length
-	var across := Vector3.UP.cross(dir).normalized()
-	# (a box is built round its own middle: the plank's middle goes halfway down the ramp, under its face)
-	var basis := Basis(across, dir.cross(across), dir)
-	var mi := ModelKit.box(root, Vector3(-LODGE_RAMP / 2.0, -0.006, -length / 2.0), Vector3(LODGE_RAMP / 2.0, 0.006,
-		length / 2.0), deck)
-	if mi != null:
-		mi.transform = Transform3D(basis, top + dir * (length / 2.0) - basis.y * 0.006)
-	for k in range(1, roundi(length / LODGE_CLEAT)):
-		var at := top + dir * (k * LODGE_CLEAT)
-		TimberKit.beam(root, at - across * LODGE_RAMP * 0.45 + Vector3(0, 0.012, 0), at + across * LODGE_RAMP * 0.45
-			+ Vector3(0, 0.012, 0), 0.012, cleat)
-
-
-## A goats' climbing stand: `steps` round of plank tables on four splayed log legs, each higher than the last and
-## a plank with cleats leading up to the first and from each to the next.
+## A goats' climbing stand: `steps` round of plank tables on four log legs, each higher than the last and a
+## ramp leading up to the first and from each to the next.
 static func _climb(ctx: Dictionary, f: Dictionary) -> void:
 	var root: Node3D = ctx["root"]
 	var log := ModelKit.surface(WOOD.darkened(0.12), "boards", 0.0)
@@ -2371,15 +2352,7 @@ static func _climb(ctx: Dictionary, f: Dictionary) -> void:
 		var way := (at - from) * Vector3(1, 0, 1)
 		var a := from + way.normalized() * (half * 0.96 if was.is_finite() else 0.0)
 		var b := at - way.normalized() * half * 0.96
-		var plank := Node3D.new()
-		root.add_child(plank)
-		plank.transform = Transform3D(Basis.looking_at(b - a, Vector3.UP), a)
-		var long := a.distance_to(b)
-		ModelKit.plain_box(plank, Vector3(-CLIMB_PLANK, -0.012, -long), Vector3(CLIMB_PLANK, 0.006, 0), top)
-		for k in int(long / CLIMB_CLEAT):
-			var z := -(k + 0.6) * CLIMB_CLEAT
-			ModelKit.plain_box(plank, Vector3(-CLIMB_PLANK, 0.006, z - 0.008), Vector3(CLIMB_PLANK, 0.016, z + 0.008),
-				cleat, false)
+		FarmParts.ramp(root, b, a, top, cleat, CLIMB_RAMP)
 		was = at
 
 

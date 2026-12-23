@@ -23,7 +23,8 @@ vec2 gust_here(vec2 at) {
 }
 
 // How far a point `high` over the foot of `stands` is bent, in the model's own space: rocking about upright (`rocks`: how
-// much of that, a crown barely does), and leaning before the gust. `bendy`: how much it gives.
+// much of that, a crown barely does), and leaning before the gust. `bendy`: how much it gives. (The way is turned into the
+// model's space as for one size all ways: near enough for a thing squashed a little.)
 vec3 wind_bend(float high, float bendy, mat4 stands, float rocks, float now) {
 	vec3 root = stands[3].xyz;   // (this instance's own foot: a MultiMesh's pieces each sway on their own beat)
 	vec2 here = gust_here(root.xz);

@@ -39,7 +39,7 @@ const CARDS_MOST := 20       # cards over the farm closed before it is measured.
 const CARDS_CLOSE := 1.0     # ..and seconds they take to go
 const FILLED_OWNERS: Array[String] = ["Objects3D", "DecorLayer", "LinkLayer", "Animal3D",   # not-ui
 	"ReadyMarks", "ContactShades"]   # not-ui (whose things are timed there: owner_of)
-const FILLED_SCENES: Array[String] = ["still", "pan", "place", "harvest", "night"]   # on the full farm
+const FILLED_SCENES: Array[String] = ["still", "gust", "pan", "place", "harvest", "night"]   # on the full farm
 
 var _main: Node
 

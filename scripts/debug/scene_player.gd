@@ -2,12 +2,12 @@ class_name ScenePlayer
 extends RefCounted
 ## Plays the farm as a player does, one scene at a time, and times every frame: sitting still at the playing
 ## zoom, panning, zooming, every panel opened and closed, things bought and placed, limited animals placed for the
-## first time, a field harvested and replanted, rain, storm, snow, fog, night falling, an hour skipped. Each scene's
-## frames come back as `stats` (the 50th, 95th and 99th percentile, the slowest 1% averaged, the longest, hitches)
-## with its long frames named by the game's timed parts (PerfReadout). The same scenes on a PC (tools/session_probe)
-## and on the phones (LoadBenchmark), so a stall a player would feel is measured where it happens.
+## first time, a gust crossing, a field harvested and replanted, rain, storm, snow, fog, night falling, an hour
+## skipped. Each scene's frames come back as `stats` (the 50th, 95th and 99th percentile, the slowest 1% averaged, the
+## longest, hitches) with its long frames named by the game's timed parts (PerfReadout). The same scenes on a PC
+## (tools/session_probe) and on the phones (LoadBenchmark), so a stall a player would feel is measured where it happens.
 
-const SCENES: Array[String] = ["still", "pan", "zoom", "panels", "place", "limited", "harvest", "rain", "storm",
+const SCENES: Array[String] = ["still", "gust", "pan", "zoom", "panels", "place", "limited", "harvest", "rain", "storm",
 	"snow", "fog", "night", "skip_hour"]
 const HITCH_TIMES := 2.0       # a frame this many times the scene's median is a hitch
 const HITCH_MS := 50.0         # and one over this is a hitch whatever the median
@@ -61,6 +61,10 @@ func play(scene: String) -> Dictionary:
 	match scene:
 		"still":
 			times = await frames_of(frames, Callable())
+		"gust":   # (beside "still": what everything leaning at once costs)
+			var life: TreeLife = (main.get("world_3d") as Farm3D).trees
+			life.blow()
+			times = await frames_of(frames, func(k: int) -> void: life.cross(float(k) / frames))
 		"pan":
 			var step := Vector2(18, 7)
 			var leg := maxi(frames / 4, 1)

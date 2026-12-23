@@ -1637,3 +1637,44 @@ func test_888_a_yard_is_never_still_its_rabbits_least_of_all() -> void:
 	AnimalBehaviour.hour = was[2]
 	_check(AnimalTrick.any_of("rabbit", 0.1) != AnimalTrick.any_of("rabbit", 0.9), "a rabbit knows two")
 	_check(AnimalTrick.any_of("cow", 0.9) == AnimalTrick.of("cow"), "a cow its one")
+
+
+func test_893_the_trick_there_is_room_for_is_the_one_done() -> void:
+	# (a yard asked whether there was room for a family's first trick, and then any of its tricks was done)
+	var spin := {"name": "spins", "seconds": 1.0, "moves": {"spin": [[0, 0], [1, 1]]}}
+	var nod := {"name": "nods", "seconds": 1.0, "moves": {"head": [[0, 0], [0.5, 1], [1, 0]]}}
+	_check(AnimalTrick.sweeps(spin) and not AnimalTrick.sweeps(nod), "one of the two needs room")
+	var was := [AnimalBehaviour.night, AnimalBehaviour.rain]
+	AnimalBehaviour.night = false
+	AnimalBehaviour.rain = 0.0
+	Game.reset_game()
+	var o := {"uid": 960, "id": "rabbit_hutch", "row": 0, "col": 0, "level": 1, "inside": {"rabbit": 9}, "t": Game.now()}
+	Game.objects.append(o)
+	var root := Node3D.new()
+	add_child(root)
+	var fill := BuildingFill.create(o, root)
+	root.add_child(fill)
+	fill.set_process(false)
+	var rabbit := AnimalTrick.of("rabbit")
+	var knew: Array = rabbit.get("more", [])
+	rabbit["more"] = [spin, spin, spin, nod]
+	var at: Vector3 = fill.residents[0].position
+	var done := {}
+	for a in fill.residents:   # (all in one spot: no room to turn for any)
+		a.position = at
+	for go in 200:
+		for a in fill.residents:
+			a.behaviour._trick = {}
+			a.behaviour.noticed = 0.0
+			a.behaviour.state = AnimalBehaviour.State.IDLE
+		if fill._life.perform():
+			for a in fill.residents:
+				if not a.behaviour._trick.is_empty():
+					done[a.behaviour._trick["name"]] = true
+	_check(done.has("nods"), "crowded, they do what takes no room (%s)" % [done.keys()])
+	_check(not done.has("spins"), "and never the one that would sweep through the next")
+	rabbit["more"] = knew
+	root.free()
+	Game.reset_game()
+	AnimalBehaviour.night = was[0]
+	AnimalBehaviour.rain = was[1]

@@ -13,7 +13,7 @@ all looks and behaves alike and costs nothing to script.
 - **Low** (Quality `water_mirror` off): the same water by one look-up of the picture instead of three, with no mirror
   and no swimmers' images.
 - **Weather** (global shader values, set only through `ShaderGlobals`): `rain` (how hard it rains this moment:
-  `SurfaceWeather`) fills every water with small rings; `wind` hurries its light and ripples; `snow_cover` over
+  `SurfaceWeather`) fills every water with small rings; `wind` hurries its light and ripples; a gust passing over ruffles it (`blown`); `snow_cover` over
   about a half freezes it to pale ice; `dark` turns its glints into the moon's glitter.
 - **Rings** (`WaterRings`, one draw for all of them, asleep while the water is still): a swimmer's wake, a
   splash where water is tapped (`Objects3D.splash`, from the tap that pokes the thing).
