@@ -127,8 +127,9 @@ func _look() -> void:
 	var night := float(ShaderGlobals.value(&"dark", 0.0)) > 0.35
 	if _frog != null:
 		_frog.visible = not frozen()
-	for fly in _by_day:
-		fly.visible = not night and not frozen()
+	var most := int(Quality.value("dragonflies"))   # (each is a draw: one over a pond on low)
+	for k in _by_day.size():
+		_by_day[k].visible = k < most and not night and not frozen()
 	_by_night.visible = night
 
 

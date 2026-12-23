@@ -17,6 +17,7 @@ const ROOST_IN_YARD := 0.2   # ..and at least this far in from the edge of their
 const WAKE_EVERY := 0.35     # seconds between the looks at who leaves a ring on the water (each in its turn)..
 const WAKE_TURNS := 6        # ..one swimmer in this many at each look (a ring every two seconds: at one a second
 							# each swimmer sat in a ring that never left)
+const FLAP_SPLASH := 1.2     # the rings where a swimmer's wings strike the water, of a tap's splash
 const WAKE := Vector3(0.16, 0.5, 2.2)   # a swimmer's ring: tiles across at first and at last, and the seconds it lasts
 const OFFSCREEN_STRIDE := 6      # a yard out of sight thinks one frame in this many
 const LOD_MID_PPU := 64.0     # screen pixels per world unit below which only half the yard's animals are drawn
@@ -1452,6 +1453,8 @@ func _swim(delta: float) -> void:
 		if was != a.afloat and open and a.visible:   # (into the water or out of it: a ring, owner 17 Dec)
 			if _rings != null:
 				_rings.ring(to_global(Vector3(p.x, at.y, p.y)) + Vector3(0, 0.004, 0), WAKE.x, WAKE.y * 1.6, WAKE.z)
+		if a.afloat and a.behaviour.struck and a.visible and _rings != null:   # (its wings strike the water)
+			_rings.splash(to_global(Vector3(p.x, at.y, p.y)) + Vector3(0, 0.004, 0), FLAP_SPLASH)
 	_wake_in -= delta
 	if _wake_in > 0.0 or _rings == null:
 		return

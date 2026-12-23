@@ -164,8 +164,11 @@ func test_844_still_water_mirrors_the_farm() -> void:
 	# The anime water (owner, 17 Dec: "I like the water"): every still water mirrors the farm above it through
 	# one camera under the water's plane (WaterMirror), on a quality level.
 	var water := FileAccess.get_file_as_string("res://shaders/water3d.gdshader")
-	_check(water.contains("uniform sampler2D mirror") and water.contains("night_lights"),
-		"the water shows the mirror's picture and the lamps' light at night")
+	var look := FileAccess.get_file_as_string("res://shaders/water_look.gdshaderinc")
+	var ring := FileAccess.get_file_as_string("res://shaders/ring3d.gdshader")
+	_check(look.contains("uniform sampler2D mirror") and water.contains("water_look") and ring.contains("water_look"),
+		"the water and the rings on it show the one mirror's picture")
+	_check(water.contains("night_lights"), "and the water the lamps' light at night")
 	_check(not bool(Quality.value("water_mirror", "low")) and bool(Quality.value("water_mirror", "mid")),
 		"low goes without the mirror, a phone's mid has it")
 	_check(ModelKit.GROUND_LAYER & 1 == 0, "the ground is on its own layer, not the first")
@@ -284,3 +287,82 @@ func test_849_the_mirror_is_a_kept_picture_of_the_waters_in_view() -> void:
 	ShaderGlobals.reset()
 	Quality.choose(level)
 	Game.reset_game()
+
+
+func test_869_the_water_shows_the_hours_sky() -> void:
+	# (owner, 23 Dec: "too pale .. not elegant and lively": a low sun's colours and a grey day now lie in it)
+	var mirror := WaterMirror.new()
+	add_child(mirror)
+	var told := func(m: ShaderMaterial) -> Color: return m.get_shader_parameter("sky_low")
+	mirror.set_sky(Color.BLUE, Color.ORANGE, 0.0, Vector3(1.0, 1.0, 0.0))
+	for m: ShaderMaterial in [DecorMotion.water(), DecorMotion.pond_water(), WaterRings.material()]:
+		_eq(told.call(m), Color.ORANGE, "every water and its rings know the hour's sky")
+		_check((m.get_shader_parameter("sun_way") as Vector2).is_equal_approx(Vector2.RIGHT), "and where the sun is")
+	mirror.set_sky(Color.BLUE, Color.ORANGE.lerp(Color.RED, WaterMirror.SKY_STEP), 0.0, Vector3(1.0, 1.0, 0.0))
+	_eq(told.call(DecorMotion.water()), Color.ORANGE, "a change nobody could see is not told")
+	mirror.set_sky(Color.BLUE, Color.ORANGE, 1.0, Vector3(1.0, 1.0, 0.0))
+	_check(told.call(DecorMotion.water()).s < Color.ORANGE.s * 0.7, "under cloud it is grey")
+	var day := DayCycle.sample(12.0)
+	mirror.set_sky(day["top"], day["horizon"], 0.0, Vector3(0.6, 1.0, -0.8))
+	mirror.free()
+
+
+func test_870_a_swimmer_floats_by_its_back_and_shows_in_the_water() -> void:
+	# (23 Dec: sunk by its whole height, a swan lay under the water with only its neck out)
+	var was := Animal3D.in_water
+	Animal3D.in_water = true
+	for id in ["duck", "goose", "swan"]:
+		var bird := Animal3D.create(Game.item_data(id), null, Vector3.ZERO)
+		add_child(bird)
+		var back := Animal3D._back_of(id) * bird._size
+		var above := back - bird._draught() - WaterMirror.PLANE
+		_check(absf(above - back * (1.0 - Animal3D.WATERLINE)) < 0.01,
+			"%s: a good part of its body is out (%.3f)" % [id, above])
+		var tall := Animal3D.file_height(id) * bird._size
+		_check(back > 0.0 and back < tall * 0.75, "%s: its back is not its head" % id)
+		_eq(bird._file_mesh.material_overlay, null, "%s: ashore nothing of it shows in the water" % id)
+		bird.afloat = true
+		for k in 60:
+			bird.update(0.05)
+		_eq(bird._file_mesh.material_overlay, DecorMotion.swimmer(), "%s: afloat its image does" % id)
+		bird.small = true
+		bird.update(0.05)
+		_eq(bird._file_mesh.material_overlay, null, "%s: not from far off" % id)
+		bird.small = false
+		Animal3D.in_water = false
+		bird.update(0.05)
+		_eq(bird._file_mesh.material_overlay, null, "%s: nor on low" % id)
+		Animal3D.in_water = true
+		bird.free()
+	Animal3D.in_water = was
+
+
+func test_871_a_swimmer_rises_and_beats_its_wings_now_and_then() -> void:
+	# (owner, 23 Dec: "occasionally they flap wings in the water")
+	var beats := func(on_water: bool) -> Vector2i:   # (how often it began, how many strokes)
+		var mind := AnimalBehaviour.new(AnimalRig.of(Game.item_data("duck")), 5, Vector2(14, 7))
+		mind.on_water = on_water
+		mind.habit = "stand"
+		var out := Vector2i.ZERO
+		var was := false
+		for k in 12000:   # (ten minutes)
+			mind.update(0.05)
+			var now := mind.state == AnimalBehaviour.State.FLAP
+			out.x += int(now and not was)
+			out.y += int(mind.struck)
+			was = now
+		return out
+	var swims: Vector2i = beats.call(true)
+	_check(swims.x >= 3 and swims.x <= 30, "on the water, now and then (%d in ten minutes)" % swims.x)
+	_check(swims.y >= swims.x * 2, "each time a few strokes, each with its splash (%d)" % swims.y)
+	_eq((beats.call(false) as Vector2i).x, 0, "one that keeps its place ashore does not")
+	var bird := Animal3D.create(Game.item_data("duck"), null, Vector3.ZERO)
+	add_child(bird)
+	bird.float_share = 1.0
+	var pose := AnimalPose.rest()
+	bird._pose_file(pose)
+	var low := bird._body.position.y
+	pose.tall = 1.0
+	bird._pose_file(pose)
+	_check(bird._body.position.y > low + 0.01, "it rises out of the water as it does")
+	bird.free()

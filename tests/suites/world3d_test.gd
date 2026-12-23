@@ -1901,7 +1901,7 @@ func test_336_a_pond_stands_on_the_ground_never_under_it() -> void:
 func test_338_the_heaviest_farm_stays_inside_its_draw_budget() -> void:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/perf_budget.json"))
 	var was_level := Quality.level()
-	Game.saving_enabled = false; AnimalBehaviour.hour = 8.0   # (the fullest yards)
+	Game.saving_enabled = false; AnimalBehaviour.hour = 8.0; AnimalBehaviour.night = false   # (the fullest yards)
 	for budget: Dictionary in data["budgets"]:
 		Quality._level = str(budget["level"])
 		Quality.notifier.emitted.emit()

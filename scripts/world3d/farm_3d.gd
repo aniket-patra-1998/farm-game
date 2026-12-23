@@ -296,6 +296,7 @@ func _apply_quality() -> void:
 	Quality.apply(sun, environment, get_viewport())
 	Animal3D.min_stride = int(Quality.value("pose_every"))
 	HairSwing.on = bool(Quality.value("hair_swing"))
+	Animal3D.in_water = bool(Quality.value("water_mirror"))
 	apply_quality_finish()
 
 
@@ -432,6 +433,7 @@ func set_daylight(hour: float, weather: Dictionary) -> void:
 	fill.light_color = Color(0.78, 0.86, 1.0).lerp(top, 0.3)
 	fill.light_energy = sun.light_energy * FILL_ENERGY + 0.05 * (1.0 - dark)
 	environment.background_color = horizon
+	water_mirror.set_sky(top, horizon, cover, sun.global_transform.basis.z)
 	# Shade is lit by the sky, but mostly warm-neutral bounce light off the grass and earth.
 	environment.ambient_light_color = Color(0.86, 0.88, 0.84).lerp(top, 0.25).lerp(Color(0.75, 0.78, 0.82), cover * 0.5)
 	environment.ambient_light_color = environment.ambient_light_color.lerp(MOONLIT, dark * NIGHT_BLUE)
