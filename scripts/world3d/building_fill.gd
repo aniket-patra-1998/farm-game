@@ -149,7 +149,7 @@ static func create(o: Dictionary, model: Node3D) -> BuildingFill:
 		if c.has_meta(BuildingSpec.DOOR):
 			f._doors.append(c)
 			c.set_meta("rest_y", (c as Node3D).position.y)
-	f._roof = RoofPerch.of(f, f._id)
+	f._roof = RoofPerch.of(f, f._id, Game.look_level(o))
 	f.refresh(o)
 	return f
 
@@ -539,7 +539,7 @@ func way_in(at: Vector2) -> Vector2:
 
 ## YardLife's answers for what else moves its animals (RoofPerch, HomeEvents).
 func free_place(who: Animal3D, spot: Dictionary) -> Dictionary:
-	return _life.free_place(who, spot) if _life != null else {}
+	return _life.free_place(who, spot) if _life != null else spot
 
 
 func way_clear(who: Animal3D, from: Vector2, to: Vector2) -> bool:
