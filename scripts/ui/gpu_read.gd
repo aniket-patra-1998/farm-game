@@ -5,6 +5,10 @@ extends RefCounted
 ## `done` gets the Image a frame or two later; on the Compatibility renderer (no RenderingDevice) it is read at
 ## once (`get_image`, which waits for the chip), as before. A plain `get_image` there stalls the whole frame.
 
+## `done` never runs inside the renderer's own frame (`_answer`): the chip's copy arrives in the middle of it, and there
+## a `done` that asks the renderer for anything (a mesh's arrays, a new texture) sends it round again before it has a
+## frame to draw into. Two phones' drivers crashed on it (an A05s and an A53, 23 Dec: CrownPictures reads meshes).
+
 const MAX_WAIT := 30   # frames a background read may take before the picture is read the plain way
 
 
@@ -26,12 +30,17 @@ static func take(vp: SubViewport, done: Callable) -> void:
 		if state["done"]:
 			return
 		state["done"] = true
-		done.call(Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, data) if data.size() == w * h * 4 else null))
+		_answer(done, Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, data) if data.size() == w * h * 4 else null))
 	if err != OK:
 		state["done"] = true
 		done.call(vp.get_texture().get_image())
 		return
 	_fall_back(vp, done, state)
+
+
+## Tells `done` once the renderer is out of its frame.
+static func _answer(done: Callable, image: Image) -> void:
+	done.call_deferred(image)
 
 
 ## A read that hasn't come after MAX_WAIT frames is taken the plain way, so a picture is never left blank.

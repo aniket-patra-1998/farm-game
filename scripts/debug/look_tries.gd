@@ -1,0 +1,121 @@
+class_name LookTries
+extends RefCounted
+## What each way of drawing the farm more cheaply saves on the phone it runs on (LoadBenchmark's "tries": owner,
+## 23 Dec: "making low even lighter"): the same view timed as it is, then with one thing changed at a time, then with
+## the likely ones together, everything put back after. GPU milliseconds a frame, so a cut is kept for what a phone
+## saves by it and not for what it should save.
+
+const UNLIT := "unshaded"                  # not-ui (shader render modes)
+const BY_CORNER := "vertex_lighting"       # not-ui
+const SCALES: Array[float] = [0.6, 0.5]    # shares of the screen's resolution the 3D is drawn at
+const LOWEST := "low"
+const LIGHT_WAIT := 600                    # frames a level's light may take to change over (EasyLight.tick)
+const COARSER := 24.0                      # Quality `lod_pixels`
+
+var _bench: Node
+var _measure: Callable    # -> the view's median GPU time (awaited)
+
+
+func _init(bench: Node, measure: Callable) -> void:
+	_bench = bench
+	_measure = measure
+
+
+func run() -> Dictionary:
+	var vp := _bench.get_viewport()
+	var out := {"now": await _measure.call(), "scale_now": snappedf(vp.scaling_3d_scale, 0.01)}
+	for mode: String in [BY_CORNER, UNLIT]:
+		var was := _light_all(mode)
+		out[mode] = await _measure.call()
+		_put_back(was)
+	var scale := vp.scaling_3d_scale
+	for s in SCALES:
+		vp.scaling_3d_scale = s
+		out["scale_%d" % roundi(s * 100.0)] = await _measure.call()
+	vp.scaling_3d_scale = scale
+	var lod := vp.mesh_lod_threshold
+	vp.mesh_lod_threshold = COARSER
+	out["lod_%d" % roundi(COARSER)] = await _measure.call()
+	vp.mesh_lod_threshold = lod
+	for name: StringName in [&"leaf_cards", &"grass_tufts"]:
+		var kept: Variant = ShaderGlobals.value(name)
+		ShaderGlobals.set_value(name, 0.0)
+		out["no_" + name] = await _measure.call()
+		ShaderGlobals.set_value(name, kept)
+	var lit := _light_all(BY_CORNER)
+	vp.scaling_3d_scale = SCALES[-1]
+	vp.mesh_lod_threshold = COARSER
+	out["together"] = await _measure.call()
+	vp.scaling_3d_scale = scale
+	vp.mesh_lod_threshold = lod
+	_put_back(lit)
+	if Quality.level() != LOWEST:   # (what a better phone would gain by the low level as it is)
+		var level := Quality.level()
+		await _at(LOWEST)
+		out["as_low"] = await _measure.call()
+		await _at(level)
+	out["now_again"] = await _measure.call()   # (a phone warms up over the sweep: how far to trust it)
+	return out
+
+
+## The farm at graphics level `name`, once everything on it is drawn so.
+func _at(name: String) -> void:
+	Quality.use(name)
+	Quality.notifier.emitted.emit()
+	await _bench.get_tree().process_frame
+	await Objects3D.until_settled(_bench.get_tree())
+	for i in LIGHT_WAIT:
+		if EasyLight.settled():
+			break
+		await _bench.get_tree().process_frame
+
+
+## Every lit material on screen lit the way `mode` says. What it was, for `_put_back`.
+func _light_all(mode: String) -> Dictionary:
+	var was := {}
+	var made := {}   # shader -> its copy lit that way
+	for m in _materials():
+		if m is StandardMaterial3D:
+			var plain := m as StandardMaterial3D
+			if plain.shading_mode == BaseMaterial3D.SHADING_MODE_PER_PIXEL:
+				was[m] = plain.shading_mode
+				plain.shading_mode = (BaseMaterial3D.SHADING_MODE_PER_VERTEX if mode == BY_CORNER
+					else BaseMaterial3D.SHADING_MODE_UNSHADED)
+			continue
+		var shader := (m as ShaderMaterial).shader
+		if shader == null or shader.code.contains(UNLIT) or shader.code.contains(BY_CORNER):
+			continue
+		if not made.has(shader):
+			made[shader] = Shader.new()
+			(made[shader] as Shader).code = EasyLight.lit_as(shader.code, mode)
+		was[m] = shader
+		(m as ShaderMaterial).shader = made[shader]
+	return was
+
+
+static func _put_back(was: Dictionary) -> void:
+	for m: Material in was:
+		if m is ShaderMaterial:
+			(m as ShaderMaterial).shader = was[m]
+		else:
+			(m as StandardMaterial3D).shading_mode = was[m]
+
+
+## Every material the farm is drawn with.
+func _materials() -> Array:
+	var out := {}
+	for n: Node in _bench.get_tree().root.find_children("*", "GeometryInstance3D", true, false):   # not-ui
+		var g := n as GeometryInstance3D
+		out[g.material_override] = true
+		out[g.material_overlay] = true
+		var mesh: Mesh = null
+		if g is MeshInstance3D:
+			mesh = (g as MeshInstance3D).mesh
+			for k in (g as MeshInstance3D).get_surface_override_material_count():
+				out[(g as MeshInstance3D).get_surface_override_material(k)] = true
+		elif g is MultiMeshInstance3D and (g as MultiMeshInstance3D).multimesh != null:
+			mesh = (g as MultiMeshInstance3D).multimesh.mesh
+		if mesh != null:
+			for k in mesh.get_surface_count():
+				out[mesh.surface_get_material(k)] = true
+	return out.keys().filter(func(m: Variant) -> bool: return m is ShaderMaterial or m is StandardMaterial3D)

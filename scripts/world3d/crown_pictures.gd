@@ -1,0 +1,260 @@
+class_name CrownPictures
+extends Node
+## Trees' crowns as pictures (Quality `crown_pictures`: the low level; owner, 23 Dec, from a before and after sheet).
+## A crown is some three hundred leaf cards one over another, and on a weak phone those were the dearest thing on the
+## farm (an A05s: 60 of a frame's 163 ms, 122 of 268 on a full farm). The farm's camera never turns, so a crown is
+## drawn once, whole and at its best, into a picture (crown3d with CROWN_PICTURE), and from then on one card
+## shows it (crown_card3d), as the crops' pictures do. Its trunk, fruit and stars stay as they are, in the same mesh.
+##
+## `dress` shows a tree so as soon as its picture is taken (its own leaves until then), `undress` gives it its leaves
+## back (the player picked a higher level). Pictures are taken together, one for each crown the farm has: trees of a
+## look share a mesh (Instancer), and so a picture.
+
+const CELL := 192         # a picture's side in pixels: more than a tree is across on a weak phone's screen
+const MOST := 36          # crowns taken together
+const ROOM := 1.06        # a picture is this much wider than its crown
+const REACH := 0.5        # how far a clump's leaves reach from its middle, of its card's width..
+const HANG_REACH := 0.9   # ..and a hanging one's (crown3d `hang_shape`)
+const APART := 12.0       # crowns stand this far in front of the picture's camera, which sees twice as far
+const FULL := &"crown_full"   # on a part shown as a picture: its own mesh
+const CARD_SHADER := "res://shaders/crown_card3d.gdshader"
+
+var _cards := {}      # a tree's mesh -> the same with a card for its crown, or null (it has no crown)
+var _waiting := {}    # a tree's mesh whose picture is to come -> the parts to show it on (WeakRef)
+var _view: SubViewport
+var _taking: Array = []   # what the picture being taken shows: [{mesh, surfaces, middle, half}], cell by cell
+var _across := 1          # its cells to a side
+var _drawn := false       # it was drawn at the end of the last frame
+
+
+static func wanted() -> bool:
+	return bool(Quality.value("crown_pictures")) and DisplayServer.get_name() != "headless"
+
+
+## How many crowns are still without their picture (Objects3D.settled).
+func pending() -> int:
+	return _waiting.size()
+
+
+## Shows every crown under `tree` as its picture, now or when it is taken.
+func dress(tree: Node) -> void:
+	for mi in _parts(tree):
+		if mi.has_meta(FULL):
+			continue
+		if _cards.has(mi.mesh):
+			_show(mi, mi.mesh)
+		elif not _crown_of(mi.mesh).is_empty():
+			if not _waiting.has(mi.mesh):
+				_waiting[mi.mesh] = []
+			(_waiting[mi.mesh] as Array).append(weakref(mi))
+		else:
+			_cards[mi.mesh] = null
+
+
+## Gives every crown under `tree` its own leaves back.
+func undress(tree: Node) -> void:
+	for mi in _parts(tree):
+		if not mi.has_meta(FULL):
+			continue
+		var full: Mesh = mi.get_meta(FULL)
+		mi.remove_meta(FULL)
+		_swap(mi, full, full)
+
+
+## Forgets the crowns still to be taken (the level went up before they were).
+func stop() -> void:
+	_waiting.clear()
+
+
+static func _parts(tree: Node) -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	for n: Node in tree.find_children("*", "MeshInstance3D", true, false) + [tree]:   # not-ui
+		if n is MeshInstance3D and (n as MeshInstance3D).mesh is ArrayMesh:
+			out.append(n)
+	return out
+
+
+## Which surfaces of `mesh` are a crown's leaves.
+static func _crown_of(mesh: Mesh) -> Array[int]:
+	var out: Array[int] = []
+	for k in mesh.get_surface_count():
+		var m := mesh.surface_get_material(k) as ShaderMaterial
+		if m != null and m.shader != null and m.shader.resource_path == ModelKit.CROWN_SHADER:
+			out.append(k)
+	return out
+
+
+func _show(mi: MeshInstance3D, full: Mesh) -> void:
+	var card: Mesh = _cards[full]
+	if card == null:
+		return
+	mi.set_meta(FULL, full)
+	_swap(mi, full, card)
+
+
+## `mi`, one of the two looks of `full`, shows `to`: its crown's own material there, ripening as it was.
+static func _swap(mi: MeshInstance3D, full: Mesh, to: Mesh) -> void:
+	var kept: Dictionary = mi.get_meta(Objects3D.CLOCKED, {})
+	var was := {}
+	for k in _crown_of(full):
+		was[k] = mi.get_surface_override_material(k)
+	mi.mesh = to
+	for k: int in was:
+		var m := to.surface_get_material(k) as ShaderMaterial
+		var timed := was[k] as ShaderMaterial
+		if kept.has(k):
+			kept[k] = m
+		if timed != null and timed.get_shader_parameter(Objects3D.TIMES[0]) != null:
+			mi.set_surface_override_material(k, Objects3D.timed_material(m,
+				Objects3D.TIMES.map(func(time: StringName) -> float: return float(timed.get_shader_parameter(time)))))
+		else:
+			mi.set_surface_override_material(k, null)
+
+
+func _process(_delta: float) -> void:
+	if _drawn:
+		_drawn = false
+		GpuRead.take(_view, _taken)
+	elif _taking.is_empty() and not _waiting.is_empty():
+		_begin()
+
+
+## Sets up the next crowns side by side before the picture's camera, to be drawn at the end of this frame.
+func _begin() -> void:
+	var facing := PaintedCrops.facing()
+	for mesh: Mesh in _waiting.keys():
+		if (_waiting[mesh] as Array).all(func(part: WeakRef) -> bool: return part.get_ref() == null):
+			_waiting.erase(mesh)   # (sold, or built again, before its turn)
+		elif _taking.size() < MOST:
+			_taking.append(_measured(mesh as ArrayMesh, facing))
+	if _taking.is_empty():
+		return
+	if _view == null:
+		_view = _studio(facing)
+	_across = ceili(sqrt(_taking.size()))
+	_view.size = Vector2i.ONE * CELL * _across
+	(_view.get_child(0) as Camera3D).size = _across
+	var stage := _view.get_child(1)
+	for old in stage.get_children():
+		old.queue_free()
+	for i in _taking.size():
+		stage.add_child(_posed(_taking[i], i, facing))
+	_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_drawn = true
+
+
+## A world of its own with the farm's camera and nothing else in it.
+func _studio(facing: Basis) -> SubViewport:
+	var vp := SubViewport.new()
+	vp.transparent_bg = true
+	vp.own_world_3d = true
+	vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	var camera := Camera3D.new()
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.transform = Transform3D(facing, facing.z * APART)
+	camera.far = APART * 2.0
+	vp.add_child(camera)
+	vp.add_child(Node3D.new())
+	add_child(vp)
+	return vp
+
+
+## A crown and how much of the view it fills: where its middle is, and half its picture's side.
+static func _measured(mesh: ArrayMesh, facing: Basis) -> Dictionary:
+	var lo := Vector3.INF
+	var hi := -Vector3.INF
+	var surfaces := _crown_of(mesh)
+	for k in surfaces:
+		var arrays := mesh.surface_get_arrays(k)
+		var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var card: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+		for i in at.size():
+			if card[i].x >= 0.0:
+				continue   # (the plain shape, inside the clumps)
+			var out := Vector3(1, 1, 0) * -card[i].x * (HANG_REACH if card[i].y >= TreeModel.HANGS else REACH)
+			var seen := at[i] * facing   # (across, up, towards the eye)
+			lo = lo.min(seen - out)
+			hi = hi.max(seen + out)
+	var span := hi - lo
+	return {"mesh": mesh, "surfaces": surfaces, "middle": facing * ((lo + hi) * 0.5),
+		"half": maxf(span.x, span.y) * 0.5 * ROOM}
+
+
+## The crown alone, in cell `i`, as big as the cell.
+func _posed(crown: Dictionary, i: int, facing: Basis) -> MeshInstance3D:
+	var mesh: ArrayMesh = crown["mesh"]
+	var own := ArrayMesh.new()
+	for k: int in crown["surfaces"]:
+		own.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, mesh.surface_get_arrays(k))
+		own.surface_set_material(own.get_surface_count() - 1, _for_picture(mesh.surface_get_material(k)))
+	var out := MeshInstance3D.new()
+	out.mesh = own
+	out.extra_cull_margin = APART
+	var size := 0.5 / float(crown["half"])
+	var place := Vector3(i % _across + 0.5 - _across * 0.5, _across * 0.5 - i / _across - 0.5, 0.0)
+	out.transform = Transform3D(Basis.from_scale(Vector3.ONE * size),
+		facing * place - (crown["middle"] as Vector3) * size)
+	return out
+
+
+## A crown's material as its picture is taken with it: still, unlit, and as bright at its foot as anywhere.
+static func _for_picture(of: ShaderMaterial) -> ShaderMaterial:
+	var m := of.duplicate() as ShaderMaterial
+	m.shader = load(EasyLight.TWIN % EasyLight.PICTURE)
+	m.set_shader_parameter("sway", 0.0)
+	m.set_shader_parameter("ground_ao", 0.0)
+	return m
+
+
+## The picture is taken: each crown in it gets its card, and every tree that waited for one shows it.
+func _taken(image: Image) -> void:
+	var taken := _taking
+	_taking = []
+	for c in _view.get_child(1).get_children():
+		c.queue_free()
+	if image == null or image.is_empty():
+		return   # (asked for again next frame)
+	image.convert(Image.FORMAT_RGBA8)
+	image.generate_mipmaps()
+	var m := ShaderMaterial.new()
+	m.shader = load(CARD_SHADER)
+	m.set_shader_parameter("picture", ImageTexture.create_from_image(image))
+	for i in taken.size():
+		var mesh: ArrayMesh = taken[i]["mesh"]
+		_cards[mesh] = _with_card(taken[i], Rect2(Vector2(i % _across, i / _across) / _across, Vector2.ONE / _across), m)
+		for part: WeakRef in _waiting.get(mesh, []):
+			var mi := part.get_ref() as MeshInstance3D
+			if mi != null and mi.mesh == mesh:
+				_show(mi, mesh)
+		_waiting.erase(mesh)
+
+
+## The tree's mesh with one card in place of its crown, showing the `cell` (0..1) of the picture `m` holds. The other
+## surfaces are kept whole, their coarser steps too, each in its place, so a part's own materials still fit.
+static func _with_card(crown: Dictionary, cell: Rect2, m: ShaderMaterial) -> ArrayMesh:
+	var full: ArrayMesh = crown["mesh"]
+	var half: float = crown["half"]
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	var corners: Array[Vector2] = [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]   # (across, up)
+	var middle: Vector3 = crown["middle"]
+	arrays[Mesh.ARRAY_VERTEX] = PackedVector3Array([middle, middle, middle, middle])
+	arrays[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
+	arrays[Mesh.ARRAY_COLOR] = PackedColorArray(corners.map(func(c: Vector2) -> Color: return Color(c.x, c.y, 0)))
+	arrays[Mesh.ARRAY_TEX_UV] = PackedVector2Array(corners.map(func(c: Vector2) -> Vector2:
+		return cell.position + Vector2(c.x, 1.0 - c.y) * cell.size))
+	arrays[Mesh.ARRAY_TEX_UV2] = PackedVector2Array(corners.map(func(c: Vector2) -> Vector2:
+		return (c * 2.0 - Vector2.ONE) * half))
+	arrays[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3])
+	var card := ArrayMesh.new()
+	card.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	card.surface_set_material(0, m)
+	var kept: Array = full.get("_surfaces")   # not-ui
+	var one: Array = card.get("_surfaces")   # not-ui
+	for k: int in crown["surfaces"]:
+		var box: AABB = kept[k]["aabb"]
+		kept[k] = one[0].duplicate()
+		kept[k]["aabb"] = box   # (as big as its leaves were, to the camera and to whatever measures a tree)
+	var out := ArrayMesh.new()
+	out.set("_surfaces", kept)   # not-ui
+	return out

@@ -167,4 +167,7 @@ void fragment() {
 	ALBEDO = col;
 	ROUGHNESS = mix(0.95 - 0.35 * wetness - 0.5 * puddle, 0.85, snowy);
 	SPECULAR = 0.15 + 0.3 * puddle;
+#ifdef EASY_LIGHT
+	ALBEDO *= easy_plain(INV_VIEW_MATRIX, NORMAL);   // (EasyLight: the low level)
+#endif
 }

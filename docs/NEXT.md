@@ -16,6 +16,20 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   **All our pictures are the tools' renderer's: wood, grass and more are paler on phones as well. Not looked into.**
 - Test 872, and 849 for the two pictures. Not checked: a real phone.
 
+
+## The low level made light: tree pictures, its own light, half the pixels, 23 Dec (branch lighter-low)
+- Owner: "making low even lighter and easier", then "Yes" to the before and after sheet. Timed on an A05s first
+  (LookTries, the phone test's `tries`): leaf cards 60 of 163 ms (122 of 268 on a full farm), the engine's light 65.
+- `crown_pictures` (CrownPictures, crown_card3d): each tree's crown is drawn once into a picture and shown on one card.
+  `easy_light` (EasyLight, shaders/easy): each lit shader works out the sun, fill and sky itself. After changing a lit
+  shader: `tools/dev.sh regen` (test 873 holds the twins to it). `scale` 0.5 on low. Mid and up are untouched.
+- The tools' renderer (Compatibility) wants colours as the screen shows them: `easy_scaled` in easy_light.gdshaderinc.
+- phone_bench.yml `run_id` tries a branch's build; its report now has every part by name. A limited tree's moving touch
+  stands still in its picture. Hedges, bushes and the woods still have leaf cards. Next: the ground and the animals.
+- Phones crashed on its first build where no test here could (Compatibility only): GpuRead's `done` ran inside the
+  renderer's frame, and EasyLight changed shaders whose pipelines were being made. Both fixed at the root (tests 874, 875).
+  The phones' renderer runs here too: `apt-get install mesa-vulkan-drivers`, then godot with `--rendering-method mobile`.
+- The nightly phones are now A05s, Nord CE 3 Lite, Nothing Phone (4a) and S24 (4 of the 5 free runs a day).
 ## Clear water, 23 Dec (branch clear-water)
 - Owner: the water was "too pale and it looks too thick"; he picked the bright blue of three. docs/WATER.md "Look" and
   "Mirror" say how it is made. Same cost by day, about a third less in rain, a little less at night; low no dearer.
