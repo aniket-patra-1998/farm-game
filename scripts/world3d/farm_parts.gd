@@ -10,6 +10,10 @@ const TROUGH_LIP := 0.012    # ..its end boards this much proud of its sides and
 const TROUGH_FILL := 0.82    # ..filled this far up..
 const TROUGH_OPEN_FILL := 0.025   # ..an open-ended one's fill a low slab this high (walked through)..
 const TROUGH_MUD := Color("#6e4b2c")   # ..its mud: wet, darker than the yard's dirt, no shine..
+const FEED_TONES := {"hay": Color("#cdb04a"), "grain": Color("#dcb548"), "roots": Color("#c79a4e")}
+const FEED_ROOTS: Array[Color] = [Color("#e07a2c"), Color("#efe3ee"), Color("#b8527a")]   # carrot, turnip, beet
+const FEED_LEVEL := 0.86     # ..feed fills it this far up under its heap
+const STALK := 0.0045        # ..a hay stalk's half thickness
 const TROUGH_LUMPS := 2      # ..a mud one with this many lumps in it
 const POST_TALL := LinkModels.HEIGHT        # a fence post, as the fence you lay
 const POST_HALF := LinkModels.POST
@@ -176,6 +180,41 @@ static func trough(root: Node3D, c: Vector3, size: Vector3, wood: Material, fill
 			var blot := ModelKit.cylinder(root, c + run * t * len * 1.1 + side * wide * (0.25 if k % 2 == 0 else -0.2)
 				+ Vector3(0, top, 0), wide * 0.45, 0.003, ModelKit.paint(lump), -1.0, 10)
 			blot.scale = Vector3(1.4, 1.0, 1.0) if along_x else Vector3(1.0, 1.0, 1.4)
+
+
+## The feed heaped in a trough standing at `c`, `size` its length, height and width (`trough`, along z): `kind` "hay"
+## (a long tousled heap with stalks sticking out over the rim), "grain" (a low golden heap) or "roots" (grain with
+## turnips and carrots on it, for the pigs). A few drawn-together pieces, one material each.
+static func feed_heap(c: Vector3, size: Vector3, kind: String) -> Node3D:
+	var root := Node3D.new()
+	var tone: Color = FEED_TONES.get(kind, FEED_TONES["hay"])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var half := Vector2(size.z / 2.0 - TROUGH_WALL, size.x / 2.0 - TROUGH_WALL * 1.5)
+	var top := size.y * FEED_LEVEL
+	ModelKit.box(root, c + Vector3(-half.x, size.y * 0.5, -half.y), c + Vector3(half.x, top, half.y), ModelKit.paint(tone),
+		false)
+	var humps := 4 if kind == "hay" else 3
+	for k in humps:
+		var z := ((k + 0.5) / humps * 2.0 - 1.0) * half.y
+		var high := size.y * (0.42 if kind == "hay" else 0.24) * rng.randf_range(0.8, 1.15)
+		var hump := ModelKit.ball(root, c + Vector3(rng.randf_range(-0.1, 0.1) * half.x, top, z), 1.0,
+			ModelKit.paint(tone.lightened(0.05 * (k % 2))), Vector3(half.x * 0.92, high, half.y / humps * 1.35))
+		hump.rotation.y = rng.randf_range(-0.2, 0.2)
+	if kind == "hay":
+		var straw := ModelKit.paint(tone.lightened(0.18))
+		for k in 14:   # (stalks lying this way and that over the heap, some out over the rim)
+			var at := c + Vector3(rng.randf_range(-0.8, 0.8) * half.x, top + size.y * rng.randf_range(0.18, 0.36),
+				rng.randf_range(-0.9, 0.9) * half.y)
+			var long := size.z * rng.randf_range(0.2, 0.42)
+			var stalk := ModelKit.bar(root, Vector3(-long, -STALK, -STALK), Vector3(long, STALK, STALK), straw, 0.0, false)
+			var way := Basis.from_euler(Vector3(0, rng.randf() * TAU, rng.randf_range(-0.25, 0.25)))
+			stalk.transform = Transform3D(way, at) * stalk.transform
+	elif kind == "roots":
+		for k in 5:
+			var at := c + Vector3(rng.randf_range(-0.6, 0.6) * half.x, top + size.y * 0.2, ((k + 0.5) / 2.5 - 1.0) * half.y)
+			ModelKit.ball(root, at, size.y * 0.24, ModelKit.paint(FEED_ROOTS[k % FEED_ROOTS.size()]))
+	return root
 
 
 ## A fence post standing on `at`: `half` its half width, `h` tall, under a cap that sheds the rain.

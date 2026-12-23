@@ -24,9 +24,12 @@ GAITS = {
     # short stubborn steps, the big head pumping up and down
     "donkey": dict(phase=WALK4, reach=0.55, lift=0.40, rise=0.08, roll=0.06, twist=0.10, nod=0.09, bob=0.42, sway=0.0, wag=0.4),
     # bouncy, woolly, on short quick legs
-    "sheep": dict(phase=TROT, reach=0.55, lift=0.45, rise=0.34, roll=0.05, twist=0.07, nod=0.14, bob=0.12, sway=0.0, wag=0.6),
-    # springs along on its toes, tail up
-    "goat": dict(phase=TROT, reach=0.75, lift=0.80, rise=0.38, roll=0.04, twist=0.05, nod=0.17, bob=0.16, sway=0.10, wag=0.6, up=0.6, hold=0.15),
+    "sheep": dict(phase=TROT, reach=0.62, lift=0.45, rise=0.17, roll=0.05, twist=0.06, nod=0.05, bob=0.10, sway=0.0, wag=0.6),
+    # neat and light on its feet, a foot at a time, its back level and its head carried steady (it sprang along with
+    # its whole body thrown up at every step: owner, 23 Dec, "very cartoonish"; its leaps are its dash and its trick)
+    "goat": dict(phase=WALK4, reach=0.86, lift=0.44, rise=0.05, roll=0.035, twist=0.045, nod=0.022, bob=0.10, sway=0.0, wag=0.45, up=0.45, hold=0.08),
+    # a calf, lamb, piglet or foal: a quick light trot on springy legs, head and tail up, nothing swinging about
+    "young": dict(phase=TROT, reach=0.88, lift=0.58, rise=0.15, roll=0.025, twist=0.05, nod=0.03, bob=0.07, sway=0.0, wag=0.8, up=0.5, hold=0.10),
     # trots with its rump swinging one way and its snout the other
     "pig": dict(phase=TROT, reach=0.66, lift=0.42, rise=0.14, roll=0.13, twist=0.15, nod=0.03, bob=0.0, sway=0.10, wag=1.0),
     # both legs of a side together, as camels go: it rocks like a boat, the long neck swaying over it

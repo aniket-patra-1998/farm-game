@@ -113,7 +113,7 @@ func test_419_animals_drink_at_their_yards_trough() -> void:
 	AnimalBehaviour.rain = 0.0
 	var spec := BuildingModel.spec("cow_shed", 1)
 	var fp := Game.footprint("cow_shed")
-	_eq(BuildingSpec.troughs(spec, fp).size(), 1, "a Cow Shed's yard has its water trough")
+	_eq(BuildingSpec.troughs(spec, fp).size(), 2, "a Cow Shed's yard has its water trough, and its food trough")
 	# (A coop's hens drink too, owner 15 Dec, "logical" yards: a small waterer, shorter than a cow's trough.)
 	var coop := BuildingModel.spec("chicken_coop", 1)
 	var waterer := (coop["features"] as Array).filter(func(f: Dictionary) -> bool: return f["type"] == "water_trough")
@@ -137,7 +137,7 @@ func test_419_animals_drink_at_their_yards_trough() -> void:
 		looked += 1 if cow.behaviour.state == AnimalBehaviour.State.LOOK else 0
 	_check(drank > looked and looked > 0, "it drinks, looking up between (%d, %d)" % [drank, looked])
 	_check(cow.behaviour.sip < 0.9 and cow.behaviour.offset == Vector2.ZERO, "to the water, not the ground, and stays")
-	_check(absf(angle_difference(cow.heading, YardLife.TO_TROUGH)) < 0.01, "turned to the trough")
+	_check(absf(angle_difference(cow.heading, YardLife.TO_WATER)) < 0.01, "turned to the trough")
 	var muzzle: Vector2 = spots[0]["at"] + Vector2(cos(cow.heading), -sin(cow.heading)) * cow.length() * YardLife.NOSE
 	var pool := Rect2(BuildingSpec.troughs(spec, fp)[0], Vector2.ZERO).grow(BuildingSpec.trough_size(trough[0]).x / 2.0)
 	_check(pool.has_point(muzzle), "its muzzle over the water")
@@ -348,6 +348,10 @@ func test_870_a_swimmer_floats_by_its_back_and_shows_in_the_water() -> void:
 
 func test_871_a_swimmer_rises_and_beats_its_wings_now_and_then() -> void:
 	# (owner, 23 Dec: "occasionally they flap wings in the water")
+	var was_night := AnimalBehaviour.night
+	var was_rain := AnimalBehaviour.rain
+	AnimalBehaviour.night = false   # (whatever the hour here: after dark it slept, and the test failed every evening)
+	AnimalBehaviour.rain = 0.0
 	var beats := func(on_water: bool) -> Vector2i:   # (how often it began, how many strokes)
 		var mind := AnimalBehaviour.new(AnimalRig.of(Game.item_data("duck")), 5, Vector2(14, 7))
 		mind.on_water = on_water
@@ -375,6 +379,8 @@ func test_871_a_swimmer_rises_and_beats_its_wings_now_and_then() -> void:
 	bird._pose_file(pose)
 	_check(bird._body.position.y > low + 0.01, "it rises out of the water as it does")
 	bird.free()
+	AnimalBehaviour.night = was_night
+	AnimalBehaviour.rain = was_rain
 
 
 ## A stroke of its wings on the water is one splash, however many frames pass before it thinks again (review, 23 Dec:

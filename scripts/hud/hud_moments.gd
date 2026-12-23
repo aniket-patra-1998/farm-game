@@ -11,7 +11,9 @@ extends Control
 ## A card: {big, title, name, count, words, picture (an item id, or "ui:<icon kind>"), look (a drawn thing's look,
 ## ThingIcon: a collection's item), gains: {coins, xp, gems, parts: {..}, item}, merge}. `name` and `count` sit
 ## under the picture ("Ladybug Pin  x2"); cards with the same `merge` waiting their turn are one card with their
-## counts added (a swipe that finds three of a thing shows one card). Sounds go through Feedback.
+## counts added (a swipe that finds three of a thing shows one card). One that says `grew` (a building built or
+## grown) waits for the show over the building itself (Fireworks3D.TIME): it used to open at once and hide it.
+## Sounds go through Feedback.
 
 const DIM := 0.45              # how dark the farm goes behind a big card
 const PICTURE := 132.0         # a big card's picture (px at the game's scale)..
@@ -88,6 +90,8 @@ func tell(card: Dictionary) -> void:
 			_small_left = SMALL_STAY
 			return
 	_queue.append(card)
+	if card.get("grew", false):
+		_hold(Fireworks3D.TIME)
 	_next()
 
 
@@ -123,14 +127,21 @@ func big_up() -> bool:
 	return bool(_showing.get("big", false))
 
 
+## No card for `seconds`, then the next one.
+func _hold(seconds: float) -> void:
+	if _waiting:
+		return
+	_waiting = true
+	get_tree().create_timer(seconds).timeout.connect(func() -> void:
+		_waiting = false
+		_next())
+
+
 func _next() -> void:
 	if busy() or _queue.is_empty() or _waiting:
 		return
 	if Game.modal_open or hud.reading():
-		_waiting = true
-		get_tree().create_timer(WAIT).timeout.connect(func() -> void:
-			_waiting = false
-			_next())
+		_hold(WAIT)
 		return
 	_showing = _queue.pop_front()
 	if bool(_showing.get("big", false)):

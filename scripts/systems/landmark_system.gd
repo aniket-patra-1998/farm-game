@@ -254,8 +254,9 @@ func _finish(o: Dictionary) -> void:
 	game.objects_updated(int(o["uid"]))
 	game.save_game(true)
 	# One simple box (owner, 9 Dec): well done, the stage's name, what was received.
-	game.tell({"big": true, "picture": id, "title": tr("LANDMARK_BUILT") % tr(str(built.get("name", ""))),
+	game.tell({"big": true, "grew": true, "picture": id, "title": tr("LANDMARK_BUILT") % tr(str(built.get("name", ""))),
 		"words": tr("LANDMARK_BUILT_WORDS") % game.name_of(id), "gains": gains})
+	game.building_upgraded.emit(int(o["uid"]), int(o["stage"]) + 1)   # (its site was the first size)
 
 
 # ---------------------------------------------------------------- its daily harvest

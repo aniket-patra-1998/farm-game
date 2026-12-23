@@ -839,7 +839,7 @@ func test_880_a_trees_picture_goes_with_the_last_tree_that_has_it() -> void:
 
 ## On the low level a round fruit is a disc turned to the camera (fruit_card3d): each where its ball was, as big, in its
 ## colour and on its turn, for a tenth of the triangles; a fruit that is no ball stays as it is.
-func test_881_a_round_fruit_can_be_a_disc_turned_to_the_camera() -> void:
+func test_887_a_round_fruit_can_be_a_disc_turned_to_the_camera() -> void:
 	var tree := Objects3D.tree_look("apple_tree", 0, 1)
 	var mi := CrownPictures._parts(tree)[0]
 	var full := mi.mesh as ArrayMesh
@@ -870,7 +870,7 @@ func test_881_a_round_fruit_can_be_a_disc_turned_to_the_camera() -> void:
 
 
 ## With nothing falling, nothing of what falls is drawn (23 Dec: 96 empty balls of each kind, every frame).
-func test_882_nothing_is_drawn_while_nothing_falls() -> void:
+func test_888_nothing_is_drawn_while_nothing_falls() -> void:
 	var bits := FallingBits.new(true)
 	add_child(bits)
 	_eq(bits.multimesh.visible_instance_count, 0, "none at first")
