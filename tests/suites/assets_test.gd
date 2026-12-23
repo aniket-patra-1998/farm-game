@@ -317,8 +317,7 @@ func test_389_harvesting_buildings_follow_their_rules() -> void:
 		ModelKit.yard_material(),
 		ModelKit.frame_material(),
 		ModelKit.pond_water(),
-		ModelKit.sprays(),
-		DecorModel.lamp_glass(Color("#ffe066"))]
+		ModelKit.sprays()]
 	for id: String in harvesting:
 		var fp := Game.footprint(id)
 		_check(AssetRegistry.has_model(id), "%s is made as a file" % id)
@@ -894,14 +893,11 @@ func _goods_in(record: Variant) -> Array[String]:
 	return out
 
 
-func test_887_a_buildings_leaves_and_lamps_come_back_from_its_file() -> void:
+func test_887_a_buildings_leaves_come_back_from_its_file() -> void:
 	# (the first Bakery with plants stood on the farm with bare balls for bushes: its file could not carry leaves)
-	for mat: Material in [ModelKit.sprays(), DecorModel.lamp_glass(Color("#ffd36a"))]:
-		var named := ModelKit.file_name_of(mat)
-		_check(named != "", "a file can carry it")
-		var plain := StandardMaterial3D.new()
-		plain.resource_name = named
-		_check(ModelKit.live(plain) == mat, "and the game finds the kit's own again (%s)" % named)
+	var plain := StandardMaterial3D.new()
+	plain.resource_name = ModelKit.file_name_of(ModelKit.sprays())
+	_check(ModelKit.live(plain) == ModelKit.sprays(), "leaves by the name a file gives them are the kit's own")
 	for level in range(1, 5):
 		var model := AssetRegistry.instance("bakery", {"level": level})
 		_check(model != null, "the Bakery at %d has its file" % level)

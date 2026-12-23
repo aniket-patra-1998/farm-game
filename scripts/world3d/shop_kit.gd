@@ -8,6 +8,7 @@ extends RefCounted
 ## table and stools for whoever waits; "flags": worn flagstones before the front. Only the faces the camera sees
 ## (front +z, right +x) are dressed.
 
+const FEATURES: Array[String] = ["timbers", "shopfront", "hanging_sign", "provisions", "seating", "flags"]
 const BEAM := 0.034            # an oak beam's half width..
 const BEAM_OUT := 0.016        # ..and how proud of the plaster it stands
 const BEAM_TONE := 0.06        # one beam is this much lighter or darker than the next at most
@@ -18,6 +19,8 @@ const BAR := 0.011
 const AWNING := {"reach": 0.42, "fall": 0.2, "stripe": 0.115, "valance": 0.075, "thick": 0.014}
 const COUNTER := {"deep": 0.13, "high": 0.3, "step": 0.11, "gap": 0.23}   # its steps: how deep, the first's height..
 const COUNTER_ROOM := Vector2(0.2, 0.15)   # the room each of its goods has: how wide, how tall
+const TABLE_ROOM := Vector2(0.14, 0.15)
+const TABLE_SPOTS: Array[Vector3] = [Vector3(-0.05, 0, 0.05), Vector3(0.06, 0, -0.05), Vector3(0.07, 0, 0.07)]
 const SIGN := {"out": 0.3, "wide": 0.19, "tall": 0.15, "thick": 0.022}
 const IRON := Color("#34363b")
 const CLOTH := Color("#f6eedd")
@@ -201,11 +204,11 @@ static func _counter(ctx: Dictionary, f: Dictionary, span: Vector2, z: float) ->
 		var many := maxi(3, int((span.y - span.x) / float(COUNTER["gap"])))
 		for n in many:
 			var at := Vector3(lerpf(span.x, span.y, (n + 0.5) / many), top + 0.02, from + deep * 0.52)
-			var held := 1 + tier + int(n % 2 == 1) * (1 - tier)   # (the front fills first, every other one, then the back)
+			var held := BuildingDress.FULL if tier == 1 else 1 + n % 2   # (the front fills first, every other one)
 			if tier == 1 and n % 2 == 0:   # (always something on the back shelf: a bare counter reads as a shop shut)
 				GoodsKit.put(root, at, goods, n + tier, COUNTER_ROOM)
 				continue
-			for fill in range(mini(held, BuildingDress.FULL), BuildingDress.FILLS):
+			for fill in range(held, BuildingDress.FILLS):
 				GoodsKit.put(BuildingDress.when(ctx, "fill", fill), at, goods, n + tier, COUNTER_ROOM)
 
 
@@ -325,7 +328,11 @@ static func _seating(ctx: Dictionary, f: Dictionary) -> void:
 		for leg in 3:
 			var out := Vector3(cos(leg * TAU / 3.0), 0, sin(leg * TAU / 3.0))
 			TimberKit.beam(root, stool + out * 0.03 + Vector3(0, 0.165, 0), stool + out * 0.06, 0.009, oak)
-	GoodsKit.put(root, at + Vector3(0.02, 0.304, 0.01), str(f.get("goods", "loaves")), 0, COUNTER_ROOM)
+	# (as a storage part it is laid as the building fills: one, two, three of its goods)
+	for k in 3:
+		for fill in range(k + 1, BuildingDress.FILLS):
+			GoodsKit.put(BuildingDress.when(ctx, "fill", fill), at + Vector3(0, 0.304, 0) + TABLE_SPOTS[k],
+				str(f.get("goods", "loaves")), k, TABLE_ROOM)
 
 
 ## Flagstones before the front, from the door across under the awning: flat stones of a few sizes with grass between.

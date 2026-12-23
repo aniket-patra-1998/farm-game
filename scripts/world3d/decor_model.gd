@@ -1460,8 +1460,6 @@ static func _glow(col: Color, fire := false) -> ShaderMaterial:
 		m.shader = load(LAMP_SHADER)
 		m.set_shader_parameter("colour", col)
 		m.set_shader_parameter("fire", 1.0 if fire else 0.0)
-		if not fire:
-			m.resource_name = ModelKit.LIVE_LAMP + col.to_html()   # (a building's file names it, and so finds it again)
 		_glows[key] = m
 	return _glows[key]
 

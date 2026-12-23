@@ -33,7 +33,6 @@ const LIVE_FIRE_GLOW := "kit_fire_glow"
 const LIVE_FRAME := "kit_frame"
 const LIVE_YARD := "kit_yard"
 const LIVE_LEAVES := "kit_leaves"   # a building's beds and bushes (BuildingGreens): the trees' own leaves
-const LIVE_LAMP := "kit_lamp_"       # ..and a lamp's glass, its colour after this
 const LEAF_REACH := 0.2             # how far such a leaf may reach past its mesh's box, tiles
 const LIVE_TUFTS := "kit_tufts"     # (Tufts: a thing's grass)
 const LIVE_BLOOM := "kit_bloom:"    # ..and a painted flower's card, by its picture (PaintedBloom.card_material)
@@ -492,8 +491,6 @@ static func file_name_of(mat: Material) -> String:
 		return LIVE_YARD
 	if mat != null and mat.resource_name == LIVE_LEAVES:   # (or its white twin, which a merged part wears)
 		return LIVE_LEAVES
-	if mat != null and mat.resource_name.begins_with(LIVE_LAMP):
-		return mat.resource_name
 	if mat in paint_like:
 		return FILE_PAINT
 	return ""
@@ -1380,8 +1377,6 @@ static func _live(m: Material) -> Material:
 			return sprays()
 		LIVE_TUFTS:
 			return Tufts.grass_material()
-	if m.resource_name.begins_with(LIVE_LAMP):
-		return DecorModel.lamp_glass(Color.html(m.resource_name.trim_prefix(LIVE_LAMP)))
 	if m.resource_name.begins_with(LIVE_BLOOM):
 		return PaintedBloom.material_named(m.resource_name)
 	return m

@@ -11,8 +11,7 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - The Bakery is the owner's approved redesign: `ShopKit` (timbers, shopfront, hanging sign, provisions, seating,
   flags) and `BuildingGreens` (beds, pots, roses, a tree) by its record in data/building_models.json. Two loaves
   always stand on its back shelf; finished baking fills the rest.
-- A building's file carries leaves and lamp glass now (`ModelKit.LIVE_LEAVES`, `LIVE_LAMP`, test_887): the gate
-  lantern of a top-size home had lost its light.
+- A building's file carries leaves now (`ModelKit.LIVE_LEAVES`, test_887).
 - Next: Winery, Spa, Feed Mill, Farmhouse, Log Cabin, Garden Shed, Garage the same way, each shown to the owner first.
 
 ## 23 Dec: the picked looks (goat house, icons) and the wind

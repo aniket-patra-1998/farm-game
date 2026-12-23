@@ -35,7 +35,7 @@ const GOLDEN := 2.39996
 ## Every feature this dressing builds (`feature`); BuildingModel builds the rest.
 const FEATURES: Array[String] = ["sacks", "crates", "cask", "oven", "emblem", "crown", "sails", "chute",
 	"press", "pour", "boiler", "jet", "rack", "hay_rack",
-	"milk_cans", "perch", "feeder", "bench", "woodpile"]
+	"milk_cans", "perch", "feeder", "bench", "woodpile", "greens"]
 const GOLD := Color("#f2c14e")
 const SHOE_IRON := Color("#7d8388")   # a horseshoe's worn iron
 const SHOE_R := 0.032                 # its toe's half width, and how far back its heels run
