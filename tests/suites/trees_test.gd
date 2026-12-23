@@ -833,3 +833,22 @@ func test_880_a_trees_picture_goes_with_the_last_tree_that_has_it() -> void:
 	pictures._keep(ArrayMesh.new(), null)
 	_check(held.get_ref() == null, "then let go")
 	pictures.free()
+
+
+## The light of the level the game starts on is set as it begins, before anything is drawn (EasyLight.begin): by the
+## time there is a farm some pipelines are on their way, and it would wait for a quiet moment in play (23 Dec).
+func test_884_the_light_is_chosen_as_the_game_begins() -> void:
+	var was := Quality.level()
+	Quality._level = "low"
+	EasyLight.begin()
+	_check(EasyLight.on, "low: its own from the start")
+	EasyLight.use(true, 9)
+	_check(EasyLight.on and EasyLight.settled(), "and the farm asking for it again changes nothing")
+	Quality._level = "mid"
+	EasyLight.begin()
+	_check(not EasyLight.on, "mid: the engine's")
+	Quality._level = was
+	EasyLight.begin()
+	var source := FileAccess.get_file_as_string("res://autoload/game.gd")
+	_check(source.find("EasyLight.begin()") > 0 and source.find("EasyLight.begin()") < source.find("_load_items()"),
+		"the game does so before it loads a thing")

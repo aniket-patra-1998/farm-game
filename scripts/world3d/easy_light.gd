@@ -27,11 +27,16 @@ static var _quiet := 0.0       # seconds since its turn came
 static var _engine_lit := {}   # shader name -> its own code, kept while its twin's is in its place
 
 
-## Farm3D's light by the level: `easy` or the engine's. A shader is changed in place, and Godot locks up if it is
-## changed while pipelines of it are still being made in the background (23 Dec, on Vulkan): so at the start, before any
-## is asked for, it is done at once, and later when all that were asked for are made (`tick`). `made`: pipelines asked
-## for so far.
-static func use(easy: bool, made := _shown()) -> void:
+## The game begins (Game, before anything is drawn): the light of the level it starts on is set at once.
+static func begin() -> void:
+	use(bool(Quality.value("easy_light")))
+
+
+## The farm's light by the level: `easy` or the engine's. A shader is changed in place, and Godot locks up if it is
+## changed while pipelines of it are still being made in the background (23 Dec, on Vulkan): so it is done at once only
+## while none of any kind was asked for (`begin`), and in play when all that were asked for are made (`tick`). `made`:
+## pipelines asked for so far. (Farm3D's own start is too late: a few are on their way by then, some perhaps ours.)
+static func use(easy: bool, made := pipelines()) -> void:
 	_wanted = easy
 	if made == 0:
 		_swap(easy)
@@ -44,7 +49,7 @@ static func settled() -> bool:
 
 ## Changes the light over once it is safe (Farm3D, each frame): a task of our own has had its turn in the queue the
 ## pipelines are made in, so all before it have been begun, and none was asked for in the QUIET seconds since.
-static func tick(delta: float, made := _pipelines()) -> void:
+static func tick(delta: float, made := pipelines()) -> void:
 	if settled():
 		return
 	if made != _made:
@@ -70,14 +75,9 @@ static func _leave_queue() -> void:
 
 
 ## Pipelines the renderer was asked for so far, for things in the 3D world.
-static func _pipelines() -> int:
-	return int(Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_MESH)) + _shown()
-
-
-## ..and those for things put in the world: the renderer makes three for meshes of its own before there is a farm, which
-## made the light wait for a quiet moment in play (seen 23 Dec: it came on late, or not at all, and not from the start).
-static func _shown() -> int:
-	return int(Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SURFACE)
+static func pipelines() -> int:
+	return int(Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_MESH)
+		+ Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SURFACE)
 		+ Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW)
 		+ Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SPECIALIZATION))
 
@@ -116,9 +116,19 @@ static func tell_sky(sky: Color, energy: float) -> void:
 ## the engine's fog stays off.
 static func tell_haze(sky: Environment) -> void:
 	var c := _light(sky.fog_light_color, sky.fog_light_energy)
-	ShaderGlobals.set_value(&"easy_fog", Vector4(c.x, c.y, c.z, sky.fog_density))
-	ShaderGlobals.set_value(&"easy_fog_reach", Vector4(sky.fog_depth_begin, sky.fog_depth_end, sky.fog_height,
-		sky.fog_height_density))
+	_say(&"easy_fog", Vector4(c.x, c.y, c.z, sky.fog_density))
+	_say(&"easy_fog_reach", Vector4(sky.fog_depth_begin, sky.fog_depth_end, sky.fog_height, sky.fog_height_density))
+
+
+## The easy shaders draw no haze (the engine's fog does: another level is in use).
+static func clear_haze() -> void:
+	_say(&"easy_fog", Vector4.ZERO)
+
+
+## Sets a shader global if it is another than it was: the haze is told each frame it hangs there.
+static func _say(name: StringName, v: Vector4) -> void:
+	if ShaderGlobals.value(name, null) != v:
+		ShaderGlobals.set_value(name, v)
 
 
 static func _light(colour: Color, energy: float) -> Vector3:
