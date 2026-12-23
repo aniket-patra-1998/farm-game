@@ -1101,9 +1101,10 @@ func _open_shutter(open: bool) -> void:
 # ---------------------------------------------------------------- produce
 
 
-## The home's feed trough, across the gate from where its produce piles up (`at`): brimming with feed while the
-## animals are fed, bare boards when they are hungry, and none for a home that eats nothing. Hungry animals look
-## up from the grass and about (AnimalBehaviour.hungry), so hunger is seen in the yard, not only in a bubble.
+## The feed in the home's food trough: heaped up while the animals are fed, bare boards when they are hungry. A home
+## that eats but has no such trough in its yard (a pond) has a small tub across the gate from its produce (`at`).
+## Hungry animals look up from the grass and about (AnimalBehaviour.hungry), so hunger is seen in the yard, not only
+## in a bubble.
 func _show_trough(at: Array) -> void:
 	_trough_feed = _feed
 	if _trough != null:
@@ -1113,6 +1114,15 @@ func _show_trough(at: Array) -> void:
 		if a.behaviour != null:
 			a.behaviour.hungry = _feed == 0
 	if _feed < 0 or Game.inside_total(Game.object_by_uid(uid)) == 0:
+		return
+	var trough := feature("food_trough")
+	if not trough.is_empty():
+		if _feed == 1:
+			var spot := BuildingSpec.trough_at(trough, _fp.x, _fp.y)
+			_trough = ModelKit.bake(FarmParts.feed_heap(Vector3(spot.x, 0, spot.y), BuildingSpec.trough_size(trough),
+				str(trough.get("feed", "hay"))))
+			_trough.visible = _lod <= 0
+			add_child(_trough)
 		return
 	var root := Node3D.new()
 	var p := Vector3((1.0 - float(at[0])) * _fp.x, 0, float(at[1]) * _fp.y)
@@ -1552,6 +1562,14 @@ func _door_front() -> Vector3:
 
 func _exit_tree() -> void:
 	SleepMarks.at_door(self, Vector3.INF)
+
+
+## Its building has just grown: everyone out in the yard does what it does best (a goat's leap, a horse's rear).
+func cheer() -> void:
+	for a in residents:
+		if not a.behaviour.indoors:
+			if not a.behaviour.do_trick():
+				a.behaviour.poke()   # (a bird, which has none on land: a start and a flap)
 
 
 ## Collected: the doors swing open (or the shutter rolls up) and close again, the produce springs off,

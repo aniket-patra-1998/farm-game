@@ -55,6 +55,7 @@ const FIND_BEAT := 0.28        # seconds between them (each chimes on its own be
 const FIND_RISE := 40.0        # pixels between them
 const RAIN_BLUE := Color("#8fd0ff")   # the words of a rain-watered harvest
 const WORDS_PX := 30           # world px of the words that float off a plot (coins, XP, costs: FloatText's look)
+const WORDS_STAY := 2.0   # seconds a grown building's words float over it
 const COMBO_PX := 34           # world px of a swipe's count, a little bigger than the words beside it
 const SWEEP_PX := 44           # world px of a sweep's count at its end ("x8"), the run's one big word
 const COUNT_TAG := "x%d"     # not-ui: a count (a swipe's plots, a streak), the same in every language
@@ -1750,8 +1751,9 @@ func _on_building_upgraded(uid: int, level: int) -> void:
 	var fp := Game.footprint(o["id"])
 	var g := corners_of(int(o["row"]), int(o["col"]), fp.x, fp.y)
 	var at := (g[0] + g[2]) / 2.0 + Vector2(0, -60)
-	float_words(at, (tr("BUILT") if level == 1 else "%s!" % Game.size_name(o)), "golden", 2.0)
-	float_words(at + Vector2(0, 34), tr("HOLDS") % Game.capacity(o), "xp", 2.0)
+	float_words(at, (tr("BUILT") if level == 1 else "%s!" % Game.size_name(o)), "golden", WORDS_STAY)
+	if Game.building_def(str(o["id"])) != null and not Game.crafting.is_crafting(o):   # (what holds things)
+		float_words(at + Vector2(0, 34), tr("HOLDS") % Game.capacity(o), "xp", WORDS_STAY)
 	if fireworks.is_valid():
 		fireworks.call(uid)
 		return

@@ -5,6 +5,17 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## 23 Dec: castle stages, celebrations, livelier animals, food troughs
+- The castle on the farm is drawn at its stage: `Objects3D.shows_of` carries it (`_decor_built` had passed neither
+  id nor stage, so every castle was the ruined site). Test 881.
+- A building built or grown, a crafting star and a castle stage: a show first (`Fireworks3D`: fountains, rockets,
+  paper; SHOWS by occasion), its animals cheer (`BuildingFill.cheer`), its sheet closes, then its card (`grew`).
+- Animals: turning gathers and eases, head first (`Animal3D._come_round`, `AnimalMotion` `to_turn`); lying down is on
+  the knees first, then a settle and cud; `nimble` per family and the young's `nimble_scale`/`waits`/`speed_scale` in
+  data/animal_rigs.json; the goat walks (WALK4), the four-legged young share the "young" gait. Tests 882, 883.
+- Every home with a water trough has a `food_trough` across from it (`BuildingSpec.trough_at`); fed, it is heaped
+  (`FarmParts.feed_heap`). Waiting on the owner's pick (branch `look-options`, not pushed): goat house, two icons, greenery.
+
 ## Low lighter still: the ground, rain and haze, 23 Dec (branch low-lighter-still)
 - On phones after PR 197 (run 51305131272): A05s showcase 163 -> 59 ms of GPU a frame, full farm 269 -> 83. Then:
 - `value_noise.gdshaderinc` (every level): ground, snow, soil and finish read their noise from one small table

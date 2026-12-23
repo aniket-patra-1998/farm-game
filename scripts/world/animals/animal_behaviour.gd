@@ -38,6 +38,7 @@ const SIT_DOWN := 0.4             # seconds it takes to sit down..
 const SIT_UP := 0.3               # ..and to get up
 const BEHIND_SLACK := 0.6         # one in a line sets off again once it is this much of its gap out of place..
 const LINE_WALK := 0.6            # ..walking at least this long (seconds) before it looks again
+const CUD := Vector3(6.5, 0.35, 0.55)   # one lying down chews its cud: how fast, in spells how often, how far
 const CATCH_UP := 1.8             # how much faster than its pace one in a line goes when it has fallen behind
 const TURN_FREE := 0.7           # radians off its way it may be and still walk on (it curves round)
 const TURN_HOLD := 2.0           # this far off it stands and comes round first (owner, 17 Dec: fewer stops to turn)
@@ -84,6 +85,9 @@ const DURATIONS := {
 	State.REST: Vector2(16.0, 40.0),   # lying down awake
 }
 
+## What a young one is less patient at (`_waits`, the rigs' `waits`: a share of a grown one's time).
+const WAITS: Array[State] = [State.IDLE, State.GRAZE, State.LOOK, State.REST]
+
 ## Night on the farm (Main sets it from the day's light; never with "always daytime"): the animals sleep.
 static var night := false
 static var rain := 0.0             ## how hard it rains, 0..1 (main.gd, the weather): see AnimalRig.weather
@@ -95,6 +99,9 @@ var rig: AnimalRig
 var pose := AnimalPose.new()
 var state: State = State.IDLE
 var offset := Vector2.ZERO       ## from the animal's home spot (its tile centre), in px
+## How quick it is on its feet beside a cow (the rigs' `nimble`: small animals more, the young most of all): how fast
+## it turns, gets into its stride, lies down and gets up.
+var nimble := 1.0
 var facing := 1.0                ## the way it's heading: 1 right, -1 left
 var shown_facing := 1.0          ## eases toward facing (the turn)
 var range_px := Vector2(14, 7)   ## how far it may wander: an ellipse, flattened like the ground
@@ -109,7 +116,7 @@ var struck := false               ## its wings came down this frame (BuildingFil
 var flying := false               ## it is in the air (RoofPerch): its wings beat till it is down
 var can_rest := false            ## its model can lie down awake, and it is on dry ground (its body says: Animal3D)
 ## What its place in its home's yard is for (YardLife: a fixed place each): "rest" (it lies down there), "drink" (it
-## stands at the water trough), "eat" (at the feeder), or "" (it does as it likes). It keeps to it till it is moved.
+## stands at the water trough), "eat" (at the food trough), or "" (as it likes). It keeps to it till it is moved.
 var habit := ""
 var face := INF                  ## the heading it stands with there, radians (INF: either way side-on to the view)
 var sip := 1.0                   ## how low its head goes to what it drinks or eats there (1: the ground)
@@ -159,6 +166,7 @@ var _ear_left := 0.0
 var _swish_in := 0.0
 var _swish_left := 0.0
 var _phase := 0.0                # a per-animal offset for the slow idle motions
+var _waits := 1.0                # how long it stays at one thing, of its kind's time (a young one soon tires of it)
 var _off_course := 0.0           # radians its body still has to come round to face its way (turned)
 var _shuffle := 0.0              # seconds its legs stay stepping after a turn on the spot
 var _farmer_again := 0.0        # seconds before it may turn to watch the farmer again
@@ -175,6 +183,8 @@ var _follow_soon := false        # its mother has set off: its next choice is to
 
 func _init(animal_rig: AnimalRig, seed_value: int, wander: Vector2) -> void:
 	rig = animal_rig
+	nimble = rig.num("nimble", 1.0)
+	_waits = rig.num("waits", 1.0)
 	range_px = wander
 	_rng.seed = seed_value
 	_phase = _rng.randf() * TAU
@@ -419,7 +429,7 @@ func _enter(s: State, seconds := -1.0) -> void:
 	state = s
 	_sitting = false
 	var d: Vector2 = DURATIONS[s]
-	_left = seconds if seconds >= 0.0 else _rng.randf_range(d.x, d.y)
+	_left = seconds if seconds >= 0.0 else _rng.randf_range(d.x, d.y) * (_waits if s in WAITS else 1.0)
 	# In the rain an animal standing about turns its tail to it (not one looking round at whoever tapped it).
 	if _sheltering() and s != State.WALK and s != State.FROLIC and noticed <= 0.0:
 		facing = signf(AnimalRig.weather("away", -1.0))
@@ -705,7 +715,7 @@ func _ease_body(delta: float) -> void:
 	# (standing to come round, or stepping round on the spot, its legs take part of a stride)
 	var stride_to := lerpf(1.0, SHUFFLE, smoothstep(TURN_FREE, TURN_HOLD, _off_course)) if walking else (
 		SHUFFLE if _shuffle > 0.0 else 0.0)
-	pose.stride = move_toward(pose.stride, stride_to, delta * STRIDE_EASE)
+	pose.stride = move_toward(pose.stride, stride_to, delta * STRIDE_EASE * nimble)
 	var head_to := 0.0
 	var look_to := 0.0
 	match state:
@@ -734,9 +744,9 @@ func _ease_body(delta: float) -> void:
 	pose.sleep = move_toward(pose.sleep, 1.0 if asleep else 0.0, delta * (SLEEP_DOWN if asleep else SLEEP_UP))
 	# (it comes round to stand as it means to lie, and then lies down)
 	var down := state == State.REST and _shuffle <= 0.0
-	pose.lie = move_toward(pose.lie, 1.0 if down else 0.0, delta * (LIE_DOWN if down else LIE_UP))
+	pose.lie = move_toward(pose.lie, 1.0 if down else 0.0, delta * nimble * (LIE_DOWN if down else LIE_UP))
 	var sat := _sitting and state == State.IDLE
-	pose.sit = move_toward(pose.sit, 1.0 if sat else 0.0, delta / (SIT_DOWN if sat else SIT_UP))
+	pose.sit = move_toward(pose.sit, 1.0 if sat else 0.0, delta * nimble / (SIT_DOWN if sat else SIT_UP))
 	var rate := HEAD_DOWN_EASE if head_to > pose.head else HEAD_UP_EASE
 	if is_bird():
 		rate *= BIRD_HEAD  # a bird's head moves quicker than a cow's, though not in a blur
@@ -751,7 +761,11 @@ func _ease_body(delta: float) -> void:
 		look_to = FLAP_LOOK
 	pose.look = lerpf(pose.look, look_to, 1.0 - exp(-delta * look_ease))
 	_shake_coat(delta, walking)
-	pose.jaw = sin(pose.time * 11.0) * pose.head if state == State.GRAZE and not is_bird() else 0.0
+	pose.jaw = 0.0
+	if state == State.GRAZE and not is_bird():
+		pose.jaw = sin(pose.time * 11.0) * pose.head
+	elif state == State.REST and rig.values.get("cud", false):   # (lying down it chews, with a stop now and then)
+		pose.jaw = sin(pose.time * CUD.x) * CUD.z * smoothstep(-0.3, 0.1, sin(pose.time * CUD.y + _phase))
 	_beat_wings(delta)
 	pose.display = move_toward(pose.display, 1.0 if state == State.DISPLAY else 0.0, delta * 2.5)
 	if _jump > 0.0:

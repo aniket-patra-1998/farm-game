@@ -152,12 +152,12 @@ static func _make_young(r: AnimalRig, v: Dictionary) -> void:
 	r.head_scale = float(y.get("head_scale", 1.0))
 	_scale_pair(v, "body", y.get("body_scale", [1.0, 1.0]))
 	_scale_pair(v, "neck", [float(y.get("neck_scale", 1.0)), 1.0])
-	for k in [["leg", "leg_scale"], ["tail_len", "tail_scale"], ["speed", "speed_scale"]]:
+	for k in [["leg", "leg_scale"], ["tail_len", "tail_scale"], ["speed", "speed_scale"], ["nimble", "nimble_scale"]]:
 		if v.has(k[0]):
 			v[k[0]] = float(v[k[0]]) * float(y.get(k[1], 1.0))
 	for k in y:
 		if not (k in ["scale", "head_scale", "body_scale", "neck_scale", "leg_scale", "tail_scale", "speed_scale",
-				"by_type"]):
+				"nimble_scale", "by_type"]):
 			v[k] = y[k]
 
 

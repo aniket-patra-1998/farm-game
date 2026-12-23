@@ -1419,14 +1419,18 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 					mid.x + half + 0.03, top + 0.2, mid.z + half + 0.03), ModelKit.paint(STONE.lightened(0.1)))
 			# Smoke curling up from it (GPU-animated, one draw), while the building works.
 			DecorMotion.effect(BuildingDress.when(ctx, "working", true), "smoke", Vector3(mid.x, top + 0.22, mid.z))
-		"water_trough":
+		"water_trough", "food_trough":
 			var spot := BuildingSpec.trough_at(f, fw, fd)
 			var size := BuildingSpec.trough_size(f)
 			var x := spot.x
 			var z := spot.y
 			# (a harvesting building's trough holds painted water in the water's own blue, which does not move: the
 			# real water would be a draw more than a building's budget has)
-			FarmParts.trough(root, Vector3(x, 0, z), size, ModelKit.surface(WOOD, "boards", 0.2),
+			var boards := ModelKit.surface(WOOD, "boards", 0.2)
+			if f["type"] == "food_trough":   # (bare: its feed comes and goes, BuildingFill)
+				FarmParts.trough(root, Vector3(x, 0, z), size, boards, null)
+				return
+			FarmParts.trough(root, Vector3(x, 0, z), size, boards,
 				ModelKit.paint(STILL_WATER, 0.9) if ctx.get("harvesting", false) else ModelKit.water())
 		"hay_bales" when f.has("at"):
 			# A couple of bales in the yard: one lying square, one turned and leaning on it, each tied with two

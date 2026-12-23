@@ -25,6 +25,7 @@ const FEATURE_R := {"rock": 0.3, "pool": 0.32, "wallow": 0.34, "carrots": 0.26, 
 const PATCH_DEEP := 0.72       # a vegetable patch's depth as a share of its width
 const TROUGH := Vector3(0.5, 0.13, 0.17)   # a water trough when its record does not say: length, height, width
 const TROUGH_FROM_CORNER := 0.12   # it ends this far back from the yard's front left corner..
+const TROUGHS: Array[String] = ["water_trough", "food_trough"]
 const TROUGH_OFF_FENCE := 0.05     # ..standing this far in from the left fence
 const YARD_INSET := 0.06        # a yard's fence stands this far in from its plot's edge (BuildingModel._yard)
 const WOOD := Color("#8a5a36")
@@ -204,9 +205,9 @@ static func taken(s: Dictionary, fp: Vector2i) -> Array[Rect2]:
 				out.append(Rect2(hi.x, lo.y, minf(0.5, fw - hi.x), bd))
 			"porch", "stall_doors":
 				out.append(Rect2(lo.x, hi.y, bw, 0.32))
-			"water_trough":
+			"water_trough", "food_trough":
 				var spot := trough_at(f, fw, fd)
-				var size := trough_size(f)
+				var size := trough_size(f)   # (they run along the yard's depth)
 				out.append(Rect2(spot.x - size.z / 2.0 - 0.04, spot.y - size.x / 2.0 - 0.04, size.z + 0.08,
 					size.x + 0.08))
 			"silo":
@@ -250,23 +251,26 @@ static func taken(s: Dictionary, fp: Vector2i) -> Array[Rect2]:
 
 ## Where a yard's water trough stands (its middle; it runs along z): against the left fence by the front corner,
 ## near the gate, where the farmer fills it over the rails (owner, 15 Dec: the yards "illogical"; it stood loose in
-## the yard). Not along the front or right fence: those face the camera, and a trough is lower than their rails.
+## the yard). The food trough stands across the yard from it, the same way against the right fence (owner, 23 Dec:
+## "on the opposite side"): seen over that fence's rails from above.
 static func trough_at(f: Dictionary, fw: float, fd: float) -> Vector2:
 	var size := trough_size(f)
-	return Vector2(YARD_INSET + TROUGH_OFF_FENCE + size.z / 2.0, fd - YARD_INSET - TROUGH_FROM_CORNER - size.x / 2.0)
+	var in_from := YARD_INSET + TROUGH_OFF_FENCE + size.z / 2.0
+	return Vector2(fw - in_from if f.get("type") == "food_trough" else in_from,
+		fd - YARD_INSET - TROUGH_FROM_CORNER - size.x / 2.0)
 
 
-## A water trough's length, height and width: as long as its animal's body and about knee high (`len`, `h`,
+## A trough's length, height and width: as long as its animal's body and about knee high (`len`, `h`,
 ## `w` in its record, in tiles; owner, 15 Dec: it was "too small", a hoof long beside a horse).
 static func trough_size(f: Dictionary) -> Vector3:
 	return Vector3(float(f.get("len", TROUGH.x)), float(f.get("h", TROUGH.y)), float(f.get("w", TROUGH.z)))
 
 
-## Where the animals of a yard can drink: the middle of each water trough in it (BuildingFill sends them).
+## Where the animals of a yard can drink and eat: the middle of each trough in it (BuildingFill sends them).
 static func troughs(s: Dictionary, fp: Vector2i) -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	for f: Dictionary in s.get("features", []):
-		if str(f.get("type", "")) == "water_trough":
+		if str(f.get("type", "")) in TROUGHS:
 			out.append(trough_at(f, fp.x, fp.y))
 	return out
 

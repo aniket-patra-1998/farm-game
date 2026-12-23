@@ -165,16 +165,22 @@ func test_416_a_building_that_grows_gets_fireworks_and_the_barn_a_show() -> void
 		"the Barn's growing is the grand occasion, a Bakery's is not")
 	var sky := Fireworks3D.new()
 	add_child(sky)
-	var top := Vector3(4, 2, 4)
-	sky.launch(top)
-	_eq([sky.live(), sky.rockets()], [int(Fireworks3D.SMALL["sparks"]), 0],
-		"a building's fireworks: one small burst over its roof, at once")
-	sky.advance(float(Fireworks3D.SMALL["life"]) + 0.1)
-	_check(sky.live() == 0 and not sky.is_processing(), "its sparks die and the sky sleeps again")
-	sky.launch(top, true)
-	_eq(sky.rockets(), Fireworks3D.SHOW.size(), "the Barn's show: three rockets, one after another")
+	var box := AABB(Vector3(4, 0, 4), Vector3(3, 2, 3))
+	for occasion: int in [Fireworks3D.Occasion.GREW, Fireworks3D.Occasion.TOPPED]:
+		sky.launch(box, occasion)
+		_eq(sky.rockets(), int(Fireworks3D.SHOWS[occasion]), "a building's show, grown or grown to its biggest")
+		var lit := 0
+		for step in int(Fireworks3D.TIME / 0.05):
+			sky.advance(0.05)
+			lit += int(sky.live() > 0)
+		_check(lit > Fireworks3D.TIME * 0.6 / 0.05, "it lasts about as long as its card waits (%d)" % lit)
+		for step in 20:
+			sky.advance(0.05)
+		_check(sky.live() == 0 and not sky.is_processing(), "its sparks die and the sky sleeps again")
+	sky.launch(box, Fireworks3D.Occasion.GRAND)
+	_eq(sky.rockets(), Fireworks3D.SHOW.size(), "the Barn's show: every rocket, one after another")
 	var most := 0
-	for step in 60:
+	for step in 80:
 		sky.advance(0.05)
 		most = maxi(most, sky.live())
 	_check(most > int(Fireworks3D.BIG["sparks"]), "each climbs trailing sparks and bursts bigger than a small one")

@@ -207,10 +207,11 @@ func _snapped(_at: Vector3, _fresh: bool) -> void:
 	Feedback.moment("snap")
 
 
-## A building was finished or upgraded: sparkles at its feet, a chime (a fanfare for a new building).
-func _transformed(at: Vector3, grand: bool) -> void:
-	grid.world_fx.burst("sparkle", IsoProjection.grid_of(at))
-	Feedback.moment("level_up_soft" if grand else "collect_soft")
+## A building was finished or upgraded: dust and sparkles at its feet and a chime (the fanfare comes with its card).
+func _transformed(at: Vector3, _grand: bool) -> void:
+	for look: String in ["dust", "sparkle"]:
+		grid.world_fx.burst(look, IsoProjection.grid_of(at))
+	Feedback.moment("building_grew")
 
 
 ## Something was tapped: it bounces, and an animal looks round at you.
