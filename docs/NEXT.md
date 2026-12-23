@@ -13,7 +13,11 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - The wind is shaders/gust.gdshaderinc for every plant (`wind_bend`, `gust_here`): a gust is a front that crosses the
   farm (`TreeLife.front`, the global `gust_front`), leaning each thing as it comes. A tree the farmer or a vehicle
   passes is brushed (`Objects3D.brush`). After a change there: `tools/dev.sh regen` (the easy twins).
-- Next: crafting and decoration buildings redone top to bottom with their greenery, one shown to the owner first.
+- Yards: an animal settled at its place now does its trick too (`YardLife.perform`), the rabbits stroll (every place of
+  their hutch had counted as the wrong size) and wash their faces (`more` in data/animal_tricks.json); goats lie down up
+  on their tables. Pigs leaner (families/pig.py LEAN, TALLER). Tests 884, 885.
+- Next: crafting and decoration buildings redone top to bottom with their greenery (branch `look-options`, not
+  pushed: scripts/world3d/shop_kit.gd, building_greens.gd): the Bakery is the pilot, shown to the owner.
 
 ## 23 Dec: castle stages, celebrations, livelier animals, food troughs
 - The castle on the farm is drawn at its stage: `Objects3D.shows_of` carries it (`_decor_built` had passed neither

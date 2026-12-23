@@ -3,7 +3,7 @@
  "files": {
   "boar": {
    "coat": "#8e5947",
-   "scale": 0.8
+   "scale": 0.7585
   },
   "chick": {
    "coat": "#ffe04e",
@@ -29,11 +29,11 @@
   },
   "pig": {
    "coat": "#f9b3b6",
-   "scale": 0.9132
+   "scale": 0.8335
   },
   "piglet": {
    "coat": "#fdc6c8",
-   "scale": 0.8757
+   "scale": 0.8577
   },
   "ram": {
    "coat": "#e9e2d3",

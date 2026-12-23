@@ -1595,3 +1595,45 @@ func test_884_goats_climb_their_stand_and_lie_down_on_it() -> void:
 	AnimalBehaviour.night = was[0]
 	AnimalBehaviour.rain = was[1]
 	AnimalBehaviour.hour = was[2]
+
+
+func test_885_a_yard_is_never_still_its_rabbits_least_of_all() -> void:
+	# (owner, 23 Dec: "I don't see any rabbit animation in the rabbit house". Every place of its yard counted as the
+	# wrong size for one so small, and an animal settled at its place never did its trick, in any home.)
+	var was := [AnimalBehaviour.night, AnimalBehaviour.rain, AnimalBehaviour.hour]
+	AnimalBehaviour.night = false
+	AnimalBehaviour.rain = 0.0
+	AnimalBehaviour.hour = 9.0
+	Game.reset_game()
+	for h: Array in [["rabbit_hutch", "rabbit"], ["goat_pen", "goat"], ["cow_shed", "cow"]]:
+		var o := {"uid": 960 + Game.objects.size(), "id": h[0], "row": 0, "col": 0, "level": 1, "inside": {h[1]: 9},
+			"t": Game.now()}
+		Game.objects.append(o)
+		var root := Node3D.new()
+		add_child(root)
+		var fill := BuildingFill.create(o, root)
+		root.add_child(fill)
+		fill.set_process(false)
+		var tricks := 0
+		var walks := 0
+		var doing := {}
+		for step in 2400:   # (two minutes)
+			fill._life.step(0.05)
+			for a in fill.residents:
+				a.behaviour.update(0.05)
+				a.update(0.05)
+				var now := [a.behaviour.in_trick(), a.behaviour.state == AnimalBehaviour.State.WALK]
+				var before: Array = doing.get(a, [false, false])
+				tricks += int(now[0] and not before[0])
+				walks += int(now[1] and not before[1])
+				doing[a] = now
+		_check(tricks >= 2, "%s: they do their tricks at home (%d in two minutes)" % [h[0], tricks])
+		if h[1] == "rabbit":
+			_check(walks >= 8, "the rabbits are up and about (%d hops off in two minutes)" % walks)
+		root.free()
+	Game.reset_game()
+	AnimalBehaviour.night = was[0]
+	AnimalBehaviour.rain = was[1]
+	AnimalBehaviour.hour = was[2]
+	_check(AnimalTrick.any_of("rabbit", 0.1) != AnimalTrick.any_of("rabbit", 0.9), "a rabbit knows two")
+	_check(AnimalTrick.any_of("cow", 0.9) == AnimalTrick.of("cow"), "a cow its one")
