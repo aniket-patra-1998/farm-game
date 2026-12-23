@@ -155,6 +155,26 @@ night_lights={
 "type": "sampler2D",
 "value": ""
 }
+easy_sun_from={
+"type": "vec3",
+"value": Vector3(0.4, 0.8, 0.4)
+}
+easy_sun={
+"type": "vec3",
+"value": Vector3(1, 1, 1)
+}
+easy_fill_from={
+"type": "vec3",
+"value": Vector3(-0.4, 0.8, -0.4)
+}
+easy_fill={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+easy_sky={
+"type": "vec3",
+"value": Vector3(0.4, 0.4, 0.4)
+}
 night_light_count={
 "type": "int",
 "value": 0

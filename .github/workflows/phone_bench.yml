@@ -180,7 +180,7 @@ jobs:
               | grep -iE '"(id|name|manufacturer|supportedAbis|perVersionInfo|form)"|vulkan|opengl|gles' | head -20 || true
           done
           echo "Physical devices available:" && gcloud firebase test android models list --project "$PROJECT" \
-            --filter="form=PHYSICAL" --format="value(id,name,supportedVersionIds.list())" | head -40
+            --filter="form=PHYSICAL" --format="value(id,name,supportedVersionIds.list())"
           # A run that got no report from any phone is a failure, never a quiet green.
           if [ "$found" != 1 ]; then echo "::error::No phone sent a BENCH report"; exit 1; fi
           # Nor is one whose farm was never built: its numbers are of an empty farm (two of three phones for over a

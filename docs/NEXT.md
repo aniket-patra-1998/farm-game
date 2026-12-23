@@ -5,6 +5,16 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## The low level made light: tree pictures, its own light, half the pixels, 23 Dec (branch lighter-low)
+- Owner: "making low even lighter and easier", then "Yes" to the before and after sheet. Timed on an A05s first
+  (LookTries, the phone test's `tries`): leaf cards 60 of 163 ms (122 of 268 on a full farm), the engine's light 65.
+- `crown_pictures` (CrownPictures, crown_card3d): each tree's crown is drawn once into a picture and shown on one card.
+  `easy_light` (EasyLight, shaders/easy): each lit shader works out the sun, fill and sky itself. After changing a lit
+  shader: `tools/dev.sh regen` (test 870 holds the twins to it). `scale` 0.5 on low. Mid and up are untouched.
+- The tools' renderer (Compatibility) wants colours as the screen shows them: `easy_scaled` in easy_light.gdshaderinc.
+- phone_bench.yml `run_id` tries a branch's build; its report now has every part by name. A limited tree's moving touch
+  stands still in its picture. Hedges, bushes and the woods still have leaf cards. Next: the ground and the animals.
+
 ## Lighter animals, the same looks, 23 Dec (branch animal-speed)
 - An animal's pose touches only what changed: moves by number (`Animal3D.Asked`), bones summed from the last pose
   (`AnimalBones._add_up`, afresh each `AFRESH`), nodes and ground shades told only of a change. 62 to 41 µs a pose

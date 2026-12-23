@@ -218,6 +218,7 @@ func _set_up(k: int, id: String) -> bool:
 	var stage := Node3D.new()
 	stage.name = STAGE
 	_slots[k].add_child(stage)
+	EasyLight.engine_lit(model)   # (the studio's own lights, whatever the farm is lit by)
 	stage.add_child(model)
 	var box := SpaceFit.reach(model, model.transform)
 	var top := ScaleGuide._top(model, Transform3D.IDENTITY)   # (_top applies the model's own transform itself)

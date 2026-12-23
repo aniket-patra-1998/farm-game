@@ -10,7 +10,8 @@
   {
    "name": "phone",
    "level": "low",
-   "draws": 1650,
+   "draws": 1660,
+   "_draws": "1651 by day, when a home's animals are out (23 Dec). 1650 had been held by night only (1619): the test kept whatever night or day the real clock gave.",
    "triangles": 2300000,
    "target_draws": 500,
    "target_triangles": 300000,

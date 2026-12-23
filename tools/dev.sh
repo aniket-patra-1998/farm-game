@@ -150,6 +150,8 @@ shot)
 	find ci_shots ${outdir:+"$outdir"} -newer "$mark" -type f 2>/dev/null | sort | head -40
 	rm -f "$mark" ;;
 regen)
+	G="$(find_godot)" || exit 1
+	"$G" --headless --path . -s tools/make_easy_shaders.gd >/dev/null 2>&1   # (shaders/easy: EasyLight)
 	for tool in make_catalog make_art_manifest make_notebook make_art_versions make_limited make_level_packs; do
 		python3 "tools/$tool.py" >/dev/null || { echo "tools/$tool.py failed"; exit 1; }
 	done

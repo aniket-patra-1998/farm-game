@@ -62,6 +62,7 @@ var _changed_all := false     # or the whole field
 var _whole_step := 0         # which part of the whole field comes next (_update_whole_field)
 var _plots_queued := false
 var _ambient := 0.0          # the ambient light's own energy this moment (a flash adds to it)
+var _told_flash := 0.0   # the flash the easy light was last told of
 
 
 static func enabled() -> bool:
@@ -296,6 +297,7 @@ func _apply_quality() -> void:
 	Quality.apply(sun, environment, get_viewport())
 	Animal3D.min_stride = int(Quality.value("pose_every"))
 	HairSwing.on = bool(Quality.value("hair_swing"))
+	EasyLight.use(bool(Quality.value("easy_light")))
 	apply_quality_finish()
 
 
@@ -335,6 +337,9 @@ func _process_timed(_delta: float) -> void:
 	environment.adjustment_brightness = 1.0 + lightning.flash * FLASH_BRIGHT
 	if _ambient > 0.0:   # (once the day's light is set)
 		environment.ambient_light_energy = _ambient + lightning.flash * FLASH_AMBIENT
+		if lightning.flash != _told_flash:
+			_told_flash = lightning.flash
+			EasyLight.tell_sky(environment.ambient_light_color, environment.ambient_light_energy)
 
 
 ## The homes that can take what is carried (FarmGrid.fitting_homes: HousingSystem's verdicts) get a line of light
@@ -453,6 +458,7 @@ func set_daylight(hour: float, weather: Dictionary) -> void:
 	environment.fog_height = float(rules.get("height", 0.6))
 	environment.fog_height_density = fog * float(rules.get("height_density", 0.0))
 	_ambient = environment.ambient_light_energy
+	EasyLight.tell(sun, fill, environment.ambient_light_color, _ambient)
 	trees.winds = [ground, crops]
 	trees.calm = float(weather.get("wind", 0.6))   # (it hands the wind on, with its gusts on top)
 

@@ -8,6 +8,7 @@ extends RefCounted
 const UNLIT := "unshaded"                  # not-ui (shader render modes)
 const BY_CORNER := "vertex_lighting"       # not-ui
 const SCALES: Array[float] = [0.6, 0.5]    # shares of the screen's resolution the 3D is drawn at
+const LOWEST := "low"
 const COARSER := 24.0                      # Quality `lod_pixels`
 
 var _bench: Node
@@ -47,8 +48,21 @@ func run() -> Dictionary:
 	vp.scaling_3d_scale = scale
 	vp.mesh_lod_threshold = lod
 	_put_back(lit)
+	if Quality.level() != LOWEST:   # (what a better phone would gain by the low level as it is)
+		var level := Quality.level()
+		await _at(LOWEST)
+		out["as_low"] = await _measure.call()
+		await _at(level)
 	out["now_again"] = await _measure.call()   # (a phone warms up over the sweep: how far to trust it)
 	return out
+
+
+## The farm at graphics level `name`, once everything on it is drawn so.
+func _at(name: String) -> void:
+	Quality.use(name)
+	Quality.notifier.emitted.emit()
+	await _bench.get_tree().process_frame
+	await Objects3D.until_settled(_bench.get_tree())
 
 
 ## Every lit material on screen lit the way `mode` says. What it was, for `_put_back`.
@@ -68,18 +82,10 @@ func _light_all(mode: String) -> Dictionary:
 			continue
 		if not made.has(shader):
 			made[shader] = Shader.new()
-			(made[shader] as Shader).code = lit_as(shader.code, mode)
+			(made[shader] as Shader).code = EasyLight.lit_as(shader.code, mode)
 		was[m] = shader
 		(m as ShaderMaterial).shader = made[shader]
 	return was
-
-
-## A 3D shader's `code` with `mode` among its render modes.
-static func lit_as(code: String, mode: String) -> String:
-	var modes := RegEx.create_from_string("render_mode ([^;]*);")   # not-ui
-	if modes.search(code) != null:
-		return modes.sub(code, "render_mode $1, %s;" % mode)   # not-ui
-	return code.replace("shader_type spatial;", "shader_type spatial;\nrender_mode %s;" % mode)   # not-ui
 
 
 static func _put_back(was: Dictionary) -> void:
