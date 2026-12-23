@@ -16,7 +16,8 @@ uniform vec3 tip_tone = vec3(0.98, 1.0, 0.86);
 uniform float flutter = 0.05;
 uniform bool feet_in_mesh = false;   // many tufts in one mesh (Tufts: a decoration's grass): each card's four corners
                                      // sit at its foot, and its size (of a lawn tuft) rides in UV2.x
-global uniform float wind;
+#include "res://shaders/gust.gdshaderinc"
+const float TUFT_LEANS = 1.1;     // how far a gust lays a tuft over, of its flutter
 global uniform float snow_cover;
 global uniform float farm_span;   // the farm's side in tiles: snow thins past it (as the ground's)
 global uniform float snow_ground;   // the share of the lying snow the ground keeps (data/weather.json snow.budget)
@@ -55,7 +56,8 @@ void vertex() {
 		* (feet_in_mesh ? UV2.x / max(dot(MODEL_MATRIX[0].xyz, MODEL_MATRIX[0].xyz), 0.0001) : 1.0);
 	// (turned to the eye through the model's own matrix, a card is sized twice by the thing's scale: a decoration
 	// fitted to its tile keeps its tufts the lawn's size)
-	corner.x += sin(beat) * flutter * (0.5 + wind) * breath * up * up;
+	vec2 blown = gust_here(at.xz);   // (it lies down before a gust, across the view, and shivers in it)
+	corner.x += (sin(beat) * flutter * (0.5 + wind + blown.x * 0.5) * breath + blown.y * flutter * TUFT_LEANS) * up * up;
 	// (turned to the eye at its own scale: each one's size, Ground3D `_tile_tufts`, makes no two alike)
 	VERTEX = foot + (vec4(corner, 0.0, 0.0) * MODELVIEW_MATRIX).xyz;
 	NORMAL = vec3(0.0, 1.0, 0.0);   // (lit as the grass it stands on)

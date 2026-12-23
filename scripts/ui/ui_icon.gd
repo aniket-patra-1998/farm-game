@@ -11,7 +11,7 @@ extends Control
 const KINDS: Array[String] = ["coin", "gem", "star", "eye", "speaker", "note", "zoom_in", "zoom_out", "fit", "camera",
 	"arrow", "ribbon", "plus", "hoe", "seeds", "basket", "fertilizer", "move", "barn", "tag", "market", "album",
 	"neighbours", "inbox", "gear", "cross", "lock", "ready", "helpers", "farmhand", "arborist", "gardener", "unwither",
-	"fuel", "search", "calendar", "gift", "crown", "ticket", "ad", "close", "clock", "land"]
+	"fuel", "search", "calendar", "gift", "crown", "ticket", "ad", "close", "clock", "land", "up", "repair"]
 const READY_PINK := Color(1.0, 0.48, 0.72)   # the ready sign's pink (shaders/ready3d.gdshader)
 const STAR_POINTS := 5
 const STAR_INNER := 0.45   # the inner radius of a star, of its outer
@@ -316,19 +316,6 @@ func _paint() -> void:
 			_shape(_ring(0, -0.12, 0.62, 0.45), UiTheme.color("sack"), false, false)
 			for k in 5:
 				_dot(_p(-0.4 + k * 0.2, -0.22 - absf(k - 2) * -0.04), 0.07, UiTheme.color("coin_edge"))
-		"up":   # an arrow up (expand, grow)
-			_shape(_pts([0.0, -0.9, 0.72, -0.05, 0.28, -0.05, 0.28, 0.85, -0.28, 0.85, -0.28, -0.05, -0.72, -0.05]),
-				UiTheme.color("plus_face"))
-		"repair":   # a broken gear (repair a rusty vehicle: the rust sign's own picture, shaders/rust3d.gdshader)
-			var cog := PackedVector2Array()
-			for k in 32:
-				var a := TAU * (k / 32.0)
-				var out := 0.95 if (k / 2) % 2 == 0 else 0.7
-				cog.append(_p(cos(a) * out, sin(a) * out))
-			_shape(cog, UiTheme.color("berry"))
-			_shape(_ring(0, 0, 0.3), light, false, false)
-			draw_polyline(_pts([0.2, -0.95, -0.12, -0.45, 0.2, 0.0, -0.16, 0.45, 0.12, 0.95]), light,
-				maxf(2.0, _s * 0.1), true)
 		"turn":   # a curved arrow (turn a thing round)
 			draw_arc(_c, _r * 0.55, PI * 0.15, PI * 1.6, 20, UiTheme.color("icon_outline"), maxf(4.0, _s * 0.2), true)
 			draw_arc(_c, _r * 0.55, PI * 0.15, PI * 1.6, 20, UiTheme.color("gem"), maxf(2.0, _s * 0.11), true)

@@ -11,7 +11,7 @@ uniform float height = 0.25;       // the flame's height, for shading foot to ti
 uniform float sheltered = 0.0;     // 1: under a roof, where the rain does not reach it
 
 global uniform float rain;         // 0..1: how hard it rains now (SurfaceWeather)
-global uniform float wind;         // the weather's wind, set once for everything (Farm3D)
+#include "res://shaders/gust.gdshaderinc"
 
 const float QUENCH_FROM = 0.15;    // the rain at which a fire starts to sink..
 const float QUENCH_FULL = 0.6;     // ..and at which it is out
@@ -29,7 +29,7 @@ void vertex() {
 	up = clamp(VERTEX.y / height, 0.0, 1.0);
 	float lick = up * up;
 	VERTEX.y *= (1.0 + 0.22 * sin(beat) + 0.12 * sin(beat * 2.7 + 1.3)) * mix(1.0, LEFT, out_share);
-	VERTEX.x += sin(beat * 0.8 + VERTEX.y * 18.0) * 0.03 * lick + wind * LEAN * lick * (1.0 - sheltered);
+	VERTEX.x += sin(beat * 0.8 + VERTEX.y * 18.0) * 0.03 * lick + (wind + gust_here(MODEL_MATRIX[3].xz).x) * LEAN * lick * (1.0 - sheltered);
 	VERTEX.z += cos(beat * 0.9 + VERTEX.y * 15.0) * 0.03 * lick;
 	VERTEX.xz *= 1.0 - 0.35 * lick;
 }

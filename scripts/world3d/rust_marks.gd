@@ -7,6 +7,7 @@ extends MultiMeshInstance3D
 ## repair (`pick`).
 
 const SIZE := 0.6             # the sign's width in tiles, at the nearest zoom
+const ICON_PX := 96.0        # its icon is drawn this many pixels across
 const ABOVE := 0.3            # how far above a thing's top its middle hovers, in tiles
 
 var _material: ShaderMaterial
@@ -21,6 +22,8 @@ func _ready() -> void:
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_material = ShaderMaterial.new()
 	_material.shader = load("res://shaders/rust3d.gdshader")
+	_material.set_shader_parameter("broken", UiSvg.of("repair", ICON_PX))
+	_material.set_shader_parameter("whole", UiSvg.of("gear", ICON_PX))
 	_material.render_priority = 2   # (after the farm: it draws over what stands in front)
 	material_override = _material
 	var quad := QuadMesh.new()

@@ -54,7 +54,7 @@ func test_95_every_thing_on_the_farm_has_a_3d_model() -> void:
 		"stall_doors", "porch", "terrace", "nests", "loft_front", "gable_window",
 		"water_trough", "food_trough", "hay_bales", "beehives", "trees", "pond", "sign", "flowers", "barrels",
 		"duck_house", "wing", "lean_to", "weathervane", "arch", "balcony", "hoist", "dormers", "awning", "flag",
-		"skep", "hut", "vip_badge", "gate_sign", "whirligig", "birds", "crown_tower", "lanterns", "court",
+		"skep", "hut", "climb", "vip_badge", "gate_sign", "whirligig", "birds", "crown_tower", "lanterns", "court",
 		"feathers", "deck", "gold_vane", "bell", "duck_lodge", "bee_shelter", "hive_boxes", "bowls", "lookout"]
 	known.append_array(BuildingModel.SIGNATURES)
 	known.append_array(BuildingDress.FEATURES)   # (the dressing's own: sacks, a windmill, an oven...)

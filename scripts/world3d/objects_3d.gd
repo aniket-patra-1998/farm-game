@@ -51,6 +51,12 @@ const COVERED_BUDGET_MS := 24
 const FILE_KINDS := ["building", "barn", "crafting", "decor"]
 const TREE_LOOKS := 4     # looks of each tree kept in its file (tree_look; tools/export_plants)
 const SHAKE_LEANS := [0.11, -0.08, 0.05, -0.025]   # how far a harvested tree rocks, one way then the other (radians)
+const BRUSH_LEANS := [0.05, -0.022, 0.01, 0.0]   # how far a tree brushed past leans, away and back (radians)..
+const BRUSH_BEAT := 0.22  # ..and the seconds each takes
+# What a thing's tweens are kept under: a new one stops the last of its own sort only, so a tree brushed as it
+# falls in still lands, and one tapped as it sways still comes upright.
+const MOVES := &"tween"   # where it stands and how large
+const SWAYS := &"sway"    # how it leans
 const SHAKE_BEAT := 0.09  # seconds each rock takes
 # The share of its slots holding something finished at which a crafting building's storage parts show a quarter,
 # half and full.
@@ -1849,22 +1855,26 @@ func rings_node() -> WaterRings:
 
 ## The show over `uid`, a building or a landmark that has just been built or grown (Fireworks3D): the bigger the
 ## occasion the more rockets, and those living in it join in. Once the new look stands (it is taller).
+## (A method, not a lambda, is deferred: a lambda's farm may be gone by then, and it was called all the same.)
 func fireworks_over(uid: int) -> void:
-	(func() -> void:
-		var o := Game.object_by_uid(uid)
-		if o.is_empty() or not _views.has(uid):
-			return
-		var id := str(o["id"])
-		var def := Game.building_def(id)
-		var occasion := Fireworks3D.Occasion.GREW
-		if (def != null and def.grand()) or (Game.landmarks.is_landmark(o) and Game.landmarks.finished(o)):
-			occasion = Fireworks3D.Occasion.GRAND
-		elif def != null and Game.level_of(o) >= Game.max_level(id) and Game.level_of(o) > 1:
-			occasion = Fireworks3D.Occasion.TOPPED
-		_fireworks.launch(_views[uid]["box"], occasion)
-		var fill := fill_of(uid)
-		if fill != null:
-			fill.cheer()).call_deferred()
+	_show_over.call_deferred(uid)
+
+
+func _show_over(uid: int) -> void:
+	var o := Game.object_by_uid(uid)
+	if o.is_empty() or not _views.has(uid):
+		return
+	var id := str(o["id"])
+	var def := Game.building_def(id)
+	var occasion := Fireworks3D.Occasion.GREW
+	if (def != null and def.grand()) or (Game.landmarks.is_landmark(o) and Game.landmarks.finished(o)):
+		occasion = Fireworks3D.Occasion.GRAND
+	elif def != null and Game.level_of(o) >= Game.max_level(id) and Game.level_of(o) > 1:
+		occasion = Fireworks3D.Occasion.TOPPED
+	_fireworks.launch(_views[uid]["box"], occasion)
+	var fill := fill_of(uid)
+	if fill != null:
+		fill.cheer()
 
 
 ## The rusty vehicle whose sign is under a screen point ("" if none).
@@ -2116,10 +2126,22 @@ func shake(uid: int) -> void:
 	var node := _node(uid)
 	if node == null:
 		return
-	var tw := _tween(node)
+	var tw := _tween(node, SWAYS)
 	for lean: float in SHAKE_LEANS:
 		tw.tween_property(node, "rotation:z", lean, SHAKE_BEAT).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(node, "rotation:z", 0.0, SHAKE_BEAT)
+	tw.tween_property(node, "rotation", Vector3.ZERO, SHAKE_BEAT)   # (upright again, if it was brushed past just before)
+
+
+## Someone brushes past tree `uid`: it leans away from them (`from` them to it, over the ground), and settles.
+func brush(uid: int, from: Vector2) -> void:
+	var node := _node(uid)
+	if node == null:
+		return
+	var way := Vector3(from.x, 0, from.y).normalized() if from.length() > 0.01 else Vector3.RIGHT
+	var tips := Vector3(way.z, 0, -way.x)   # (about this it leans that way)
+	var tw := _tween(node, SWAYS)
+	for lean: float in BRUSH_LEANS:
+		tw.tween_property(node, "rotation", tips * lean, BRUSH_BEAT).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 func celebrate(uid: int) -> void:
@@ -2133,11 +2155,11 @@ func _node(uid: int) -> Node3D:
 	return v.get("node") as Node3D
 
 
-func _tween(node: Node3D) -> Tween:
-	if node.has_meta("tween"):
-		var old: Tween = node.get_meta("tween")
+func _tween(node: Node3D, moves := MOVES) -> Tween:
+	if node.has_meta(moves):
+		var old: Tween = node.get_meta(moves)
 		if old != null and old.is_valid():
 			old.kill()
 	var tw := node.create_tween()
-	node.set_meta("tween", tw)
+	node.set_meta(moves, tw)
 	return tw

@@ -702,9 +702,8 @@ static func _good(root: Node3D, at: Vector3, kind: String, n: int) -> void:
 				Color("#fbf3e0") if (egg + n) % 3 != 0 else Color("#d9a877")), Vector3(1.0, 1.3, 1.0))
 	elif kind == "cans":
 		var tin := ModelKit.paint(Color("#c5ccd1").darkened(0.06 * (n % 2)), 0.6)
-		ModelKit.cylinder(root, at, 0.05, 0.13, tin, 0.05, 8)
-		ModelKit.cylinder(root, at + Vector3(0, 0.13, 0), 0.05, 0.035, tin, 0.03, 8)
-		ModelKit.cylinder(root, at + Vector3(0, 0.165, 0), 0.036, 0.018, tin, 0.04, 8)
+		ModelKit.cylinder(root, at, 0.05, 0.15, tin, 0.044, 8)   # (its shoulder and its lid: two shapes a can, not three)
+		ModelKit.cylinder(root, at + Vector3(0, 0.15, 0), 0.03, 0.033, tin, 0.04, 6)
 	elif kind == "pots":
 		ModelKit.cylinder(root, at, 0.042, 0.085, ModelKit.paint(Color("#e9a11b"), 0.7), 0.05, 8)
 		ModelKit.cylinder(root, at + Vector3(0, 0.085, 0), 0.054, 0.022, ModelKit.paint(CREAM), 0.054, 8)

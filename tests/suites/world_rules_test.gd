@@ -3,7 +3,7 @@ extends TestSuite
 ## own weight the same way, through values the whole farm shares, never piece by piece.
 
 const RAIN := "global uniform float rain"
-const WIND := "global uniform float wind"
+const WIND := "gust.gdshaderinc"   # (the farm's one wind)
 const DARK := "global uniform float dark"
 
 const FINISH := "res://shaders/finish.gdshaderinc"
@@ -304,10 +304,11 @@ func test_647_every_animal_home_is_known_by_its_own_outline_and_colour() -> void
 		var stilted := not _of_type(BuildingSpec.spec(id, 1), "stilts").is_empty()
 		var stalls := not _of_type(BuildingSpec.spec(id, 1), "stall_doors").is_empty()
 		var nests := not _of_type(BuildingSpec.spec(id, 1), "nests").is_empty()
+		var climbs := "" if _of_type(BuildingSpec.spec(id, 1), "climb").is_empty() else " by a climbing stand"
 		var body: Dictionary = BuildingSpec.spec(id, 1)["body"]
 		var long := float(body.get("w", 0.0)) > float(body.get("d", 1.0)) * 1.6
 		var outline := "%s%s%s%s" % [roof.get("type", "gable"), " on stilts" if stilted else "",
-			" of stalls" if stalls else (" with nests" if nests else ""), ", long" if long else ""]
+			" of stalls" if stalls else (" with nests" if nests else climbs), ", long" if long else ""]
 		_check(not roofs.has(outline), "%s has an outline of its own (%s, as %s)" % [id, outline, roofs.get(outline, "")])
 		roofs[outline] = id
 		var colour := Color.html(str(roof.get("color", "#000000")))

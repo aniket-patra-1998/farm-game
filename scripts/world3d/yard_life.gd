@@ -19,7 +19,9 @@ const KEEP := 128            # answers kept (a home asks again each time what is
 const CLUMP := 0.35           # how much nearness to a trough, a feeder or the door counts against chance, a tile
 const STROLL_EVERY := Vector2(1.5, 4.0)   # seconds between two strolls in one yard
 const STROLL_TRIES := 6      # places looked at for one stroll
-const STROLL_FAR := 0.7      # tiles a stroll covers at least
+const STROLL_FAR := 0.7      # tiles a stroll covers at least..
+const STROLL_LENGTHS := 2.2  # ..or this many times its own length, for a small animal in a small yard
+const TRICK_EVERY := Vector2(5.0, 12.0)   # seconds between one of a yard doing its trick and the next
 const OUT_OF_DOOR := 0.16    # how far out of a doorway one stands, against its length
 const STALL_BACK := -0.03    # ..and its chest this far behind a stall's lower leaf, only head and neck out over it
 const BACK_IN := 0.5         # how far back in one steps to be out of sight, against its length
@@ -40,6 +42,7 @@ const CHEST := 0.3           # ..and to its chest
 const MUZZLE := 0.62         # how high an animal's muzzle is, standing, against its height
 const SIP_LEAST := 0.35      # it always lowers its head this much to drink
 const WALL_CHANCE := 0.8     # tiles further from the wall one may lie so that more fit in
+const TURN_ROOM := 0.8       # it may turn this near something, of its half length
 const DOOR_CLEAR := 0.7      # tiles before a home's door where nobody lies down
 const TURNS := 1.15          # the room an animal needs to turn round in, against half its length
 const STAYS_DOWN := 0.75     # how often one lying down is left to lie when it could stroll
@@ -55,6 +58,7 @@ var _places: Array[Dictionary] = []  # every place of the yard (`places`), taken
 var _bather: Animal3D                # the one on its way to the wallow, or in it
 var _next := 2.0
 var _call_next := 0.0
+var _trick_next := 4.0
 var _seen_at := -AWAY_MSEC - 1        # when the yard was last in view
 var _rng := RandomNumberGenerator.new()
 
@@ -259,7 +263,8 @@ static func _hidden(c: Vector2, body: Rect2) -> bool:
 
 
 ## Where animals stand in their home itself: {"at": Vector3, "stall": bool}: one in an open doorway, and one at each
-## second stall's lower leaf (a home whose doors are a hatch or a mesh has none).
+## second stall's lower leaf (a home whose doors are a hatch or a mesh has none),
+## then on the tables of a goats' climbing stand ("table": the highest first).
 static func doorways(spec: Dictionary, fp: Vector2i, most: int) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var body: Dictionary = spec["body"]
@@ -275,6 +280,12 @@ static func doorways(spec: Dictionary, fp: Vector2i, most: int) -> Array[Diction
 	var door: Dictionary = spec.get("door", {})
 	if float(door.get("h", 0.0)) >= 0.4 and out.is_empty():
 		out.append({"at": Vector3(float(at[0]) * fp.x, BuildingSpec.PLINTH, front), "stall": false})
+	for f: Dictionary in spec.get("features", []):
+		if f.get("type") == "climb":
+			var tables := BuildingSpec.climb_tables(f, fp.x, fp.y)
+			tables.reverse()
+			for table: Array in tables.slice(0, 2):
+				out.append({"at": table[0], "stall": false, "table": true})
 	return out.slice(0, most)
 
 
@@ -286,7 +297,7 @@ static func crowd(spec: Dictionary, fp: Vector2i, sizes: Array[Vector2], seed_va
 	var posts := doorways(spec, fp, mini(maxi(sizes.size() / 2, 1), mini(over, sizes.size())))
 	for k in posts.size():
 		var at: Vector3 = posts[k]["at"]
-		var out_by := sizes[k].x * (-CHEST if posts[k]["stall"] else OUT_OF_DOOR)
+		var out_by := sizes[k].x * (-CHEST if posts[k]["stall"] else (0.0 if posts[k].has("table") else OUT_OF_DOOR))
 		posts[k]["box"] = BodyBox.of(Vector2(at.x, at.z + out_by), TOWARD, sizes[k])
 	var out: Array[Vector2] = []
 	for size in sizes.slice(posts.size()):
@@ -339,6 +350,10 @@ func step(delta: float) -> void:
 	if _call_next <= 0.0:
 		_call_next = _rng.randf_range(CALL_EVERY.x, CALL_EVERY.y)
 		call_by_hour(false)
+	_trick_next -= delta
+	if _trick_next <= 0.0:
+		_trick_next = _rng.randf_range(TRICK_EVERY.x, TRICK_EVERY.y)
+		perform()
 	_next -= delta
 	if _next > 0.0 or _places.is_empty() or AnimalBehaviour.night or AnimalBehaviour.rain > 0.0:
 		return
@@ -351,13 +366,42 @@ func step(delta: float) -> void:
 	var who := free[_rng.randi() % free.size()] as Animal3D
 	if _rng.randf() < BATHE and bathe(free):
 		return
-	if who.behaviour.habit == "rest" and _rng.randf() < STAYS_DOWN:
+	_next /= who.behaviour.nimble   # (small, quick ones are on the move more: a rabbit's hutch is the liveliest)
+	if who.behaviour.habit == "rest" and _rng.randf() < STAYS_DOWN / who.behaviour.nimble:
 		return
 	for k in STROLL_TRIES:
 		var to: Dictionary = _places[_rng.randi() % _places.size()]
 		if _may_go(who, to):
 			_yard.rehome(who, to)
 			return
+
+
+## One of the yard does its trick where it stands (a goat's leap, a rabbit's kick): somebody up and about, by day and
+## in the dry, with room about it if the trick takes it round or over. (Settled at its place an animal only ever
+## did what the place is for, so at home nobody did theirs: owner, 23 Dec, "I don't see any rabbit animation".)
+func perform() -> bool:
+	if AnimalBehaviour.night or AnimalBehaviour.rain > 0.0:
+		return false
+	var up: Array = _yard.residents.filter(func(a: Animal3D) -> bool:
+		return a.visible and not a.behaviour.posted and a.behaviour.tour.is_empty() and not a.behaviour.indoors \
+			and a.behaviour.at_rest() and a.behaviour.pose.lie <= 0.0)
+	while not up.is_empty():
+		var who: Animal3D = up.pop_at(_rng.randi() % up.size())
+		if (not AnimalTrick.sweeps(AnimalTrick.of(who.rig.family)) or _room_about(who)) and who.behaviour.do_trick():
+			return true
+	return false
+
+
+## Whether `who` could turn right round where it stands and touch nothing and nobody.
+func _room_about(who: Animal3D) -> bool:
+	var at := Vector2(who.position.x, who.position.z)
+	var r := who.length() / 2.0
+	for wall in _yard.blocked():
+		if at.distance_to(at.clamp(wall.position, wall.end)) < r * TURN_ROOM:
+			return false
+	return _yard.residents.all(func(a: Animal3D) -> bool:
+		var apart := at.distance_to(Vector2(a.position.x, a.position.z))
+		return a == who or a.behaviour.indoors or apart > (r + a.length() / 2.0) * TURN_ROOM)
 
 
 ## The one of `free` nearest its yard's wallow walks into it by the near end, plays its trick there (a pig flops
@@ -405,7 +449,10 @@ func _may_go(who: Animal3D, spot: Dictionary) -> bool:
 	var to: Vector2 = spot["at"]
 	var most: Vector2 = spot["size"]
 	var size := who.ground()
-	if from.distance_to(to) < STROLL_FAR or absf(size.x / most.x - 1.0) > ALIKE or size.y > most.y * (1.0 + ALIKE):
+	if from.distance_to(to) < minf(STROLL_FAR, who.length() * STROLL_LENGTHS):
+		return false
+	# (its size to the step places are measured in: a share alone called every place of a rabbit's yard too big for it)
+	if absf(size.x - most.x) > maxf(most.x * ALIKE, SIZE_STEP) or size.y > most.y * (1.0 + ALIKE):
 		return false
 	var box: BodyBox = spot["box"]
 	for a in _yard.residents:

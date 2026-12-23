@@ -12,7 +12,7 @@ uniform float edge = 0.4;         // how dark the silhouette edge goes
 uniform bool shine_in_alpha = false;  // each part's shine rides in its vertex alpha (a skinned animal: one surface, mixed finishes)
 uniform float sway = 0.0;         // bends in the wind by height above its foot (trees, scarecrows); 0: still
 global uniform float wetness;     // 0..1: how wet everything is (SurfaceWeather): darker, glossier
-global uniform float wind;        // the weather's wind, set once for everything (Farm3D)
+#include "res://shaders/gust.gdshaderinc"
 
 varying float height;
 varying float its_own;       // a number of this thing's own (finish_own): two of a kind differ a little
@@ -33,12 +33,7 @@ void vertex() {
 	tint = COLOR.rgb;
 	shine_v = COLOR.a;
 	if (sway > 0.0) {
-		// Bends from the foot: the higher, the more; each thing on its own beat (from where it stands).
-		vec3 root = MODEL_MATRIX[3].xyz;   // this instance's own foot: a MultiMesh's pieces each sway on their own beat
-		float beat = TIME * 1.4 + root.x * 1.7 + root.z * 1.1;
-		float bend = max(VERTEX.y, 0.0) * max(VERTEX.y, 0.0) * sway * (0.4 + wind);
-		VERTEX.x += sin(beat) * bend;
-		VERTEX.z += cos(beat * 0.8) * bend * 0.6;
+		VERTEX += wind_bend(VERTEX.y, sway, MODEL_MATRIX, 1.0, TIME);   // (from the foot: the higher, the more)
 	}
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	height = world_pos.y;

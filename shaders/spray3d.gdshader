@@ -22,7 +22,7 @@ uniform float weather = 0.0;       // how it answers the weather (docs/WORLD.md)
 uniform float sheen = 0.35;       // self-lit share, so water reads white even in shade
 
 global uniform float rain;         // 0..1: how hard it rains now (SurfaceWeather)
-global uniform float wind;         // the weather's wind, set once for everything (Farm3D)
+#include "res://shaders/gust.gdshaderinc"
 
 const float WET_FROM = 0.15;       // the rain at which smoke and fire start to answer it..
 const float WET_FULL = 0.6;        // ..and at which they have answered in full (as a flame: flame3d)
@@ -38,15 +38,16 @@ void vertex() {
 	float shown = 1.0;
 	float lift = 1.0;
 	float carried = 0.0;
+	float blows = wind + gust_here(MODEL_MATRIX[3].xz).x * 0.6;   // (a gust passing bends the smoke before it)
 	if (weather > 2.5) {
 		shown = wet;
-		carried = wind * DRIFT * t;
+		carried = blows * DRIFT * t;
 	} else if (weather > 1.5) {
 		shown = 1.0 - wet;
 	} else if (weather > 0.5) {
 		shown = mix(1.0, SMOKE_LEFT, wet);
 		lift = mix(1.0, SMOKE_RISE, wet);
-		carried = wind * DRIFT * t;
+		carried = blows * DRIFT * t;
 	}
 	vec3 out_dir = vec3(cos(a), 0.0, sin(a));
 	vec3 centre = out_dir * (start_radius + reach * (0.55 + 0.45 * UV2.x) * u)

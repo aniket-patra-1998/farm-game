@@ -14,6 +14,29 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - The phone test times the full farm by owner (`filled_gpu`) and without snow (`no_snow_cover`).
 - Not measured on a phone yet (the day's five runs were spent). Next to try there: whole trees as one picture (each is still 3 draws).
 
+## 23 Dec: the picked looks (goat house, icons) and the wind
+- Goat Pen: the stone chalet (owner's pick B), a door for a goat and a climbing stand (`climb`,
+  `BuildingSpec.climb_tables`); its top goats stand on the tables, day and night.
+- Icons `up` and `repair` are drawn files now (tools/make_ui_icons.py, picks B and B); the sign over a worn thing shows
+  the same picture (shaders/rust3d.gdshader). Drawn in code still: move, lock, plus, cross, zoom, eye, weather...
+- The wind is shaders/gust.gdshaderinc for every plant (`wind_bend`, `gust_here`): a gust is a front that crosses the
+  farm (`TreeLife.front`, the global `gust_front`), leaning each thing as it comes. A tree the farmer or a vehicle
+  passes is brushed (`Objects3D.brush`). After a change there: `tools/dev.sh regen` (the easy twins).
+- Yards: an animal settled at its place now does its trick too (`YardLife.perform`), the rabbits stroll (every place of
+  their hutch had counted as the wrong size) and wash their faces (`more` in data/animal_tricks.json); goats lie down up
+  on their tables. Pigs leaner (families/pig.py LEAN, TALLER). Tests 887, 888; what sways a tree has its own tween
+  (`Objects3D.SWAYS`), so a brush never stops a fall (889), and a gust passes over a farm without trees (890).
+- Next: crafting and decoration buildings redone top to bottom with their greenery (branch `look-options`, not
+  pushed: scripts/world3d/shop_kit.gd, building_greens.gd): the Bakery is the pilot, shown to the owner.
+
+## Three small faults put right, 23 Dec (branch celebrate-safely)
+- A show over a grown building is asked for by a method, not a lambda, so it goes with its farm (test 886); its card waits
+  for the whole show even when another card was waiting (`HudMoments._hold`, 885).
+- The easy light is chosen as the game begins, before anything is drawn (`EasyLight.begin`, 884), and changed at once only
+  while no pipeline of any kind was asked for. Crown cards and the water take the low level's haze; it is told only as it changes.
+- tests/shots.gd draws the low level by day, in fog and at night (`low_*.png`), and its weather pictures without the interface:
+  the Market had been standing open over every one of them.
+
 ## 23 Dec: castle stages, celebrations, livelier animals, food troughs
 - The castle on the farm is drawn at its stage: `Objects3D.shows_of` carries it (`_decor_built` had passed neither
   id nor stage, so every castle was the ruined site). Test 881.
@@ -23,7 +46,7 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   the knees first, then a settle and cud; `nimble` per family and the young's `nimble_scale`/`waits`/`speed_scale` in
   data/animal_rigs.json; the goat walks (WALK4), the four-legged young share the "young" gait. Tests 882, 883.
 - Every home with a water trough has a `food_trough` across from it (`BuildingSpec.trough_at`); fed, it is heaped
-  (`FarmParts.feed_heap`). Waiting on the owner's pick (branch `look-options`, not pushed): goat house, two icons, greenery.
+  (`FarmParts.feed_heap`).
 
 ## Low lighter still: the ground, rain and haze, 23 Dec (branch low-lighter-still)
 - On phones after PR 197 (run 51305131272): A05s showcase 163 -> 59 ms of GPU a frame, full farm 269 -> 83. Then:

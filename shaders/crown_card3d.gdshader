@@ -15,7 +15,8 @@ uniform float round_at = 0.94;     // how much of the card's half the round of t
 uniform float snow_from = 0.62;    // (crown3d's: how far up a crown must face before snow lies on it)
 uniform float snow_rise = 1.6;
 global uniform float wetness;
-global uniform float wind;
+#include "res://shaders/gust.gdshaderinc"
+const float CARD_LEANS = 0.11;     // how far a gust leans the top of the crown, tiles
 const vec2 CLUMP_SIZES = vec2(1.5, 5.0);   // a clump of leaves is told from its crown: the picture this many sizes
                                            // smaller, against this many
 const float SNOW_RAGGED = 2.2;     // how far the clumps break the line the snow lies to
@@ -37,6 +38,7 @@ void vertex() {
 	vec3 root = MODEL_MATRIX[3].xyz;
 	float up = COLOR.g;
 	corner.x += sin(TIME * 1.4 + root.x * 1.7 + root.z * 1.1) * up * up * sway * (0.4 + wind) * abs(UV2.y);
+	corner.x += gust_here(root.xz).y * CARD_LEANS * (0.35 + 0.65 * up);   // (the wind blows across the view)
 	VERTEX += (vec4(corner, 0.0, 0.0) * MODELVIEW_MATRIX).xyz / length(MODELVIEW_MATRIX[0].xyz);
 	its_own = finish_own(root);
 }
@@ -62,5 +64,6 @@ void fragment() {
 		col = mix(col, snow_colour_at(snow, rise, at) * shaded, snow);
 	}
 	vec3 n = normalize(mix(facing, (VIEW_MATRIX * vec4(-0.3, 0.9, 0.3, 0.0)).xyz, flat_light));
-	ALBEDO = col * (easy_finish(INV_VIEW_MATRIX, n) + finish_night(INV_VIEW_MATRIX, VERTEX, n));
+	ALBEDO = easy_hazed(col * (easy_finish(INV_VIEW_MATRIX, n) + finish_night(INV_VIEW_MATRIX, VERTEX, n)),
+		INV_VIEW_MATRIX, VERTEX);
 }

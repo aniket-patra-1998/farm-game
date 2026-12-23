@@ -71,6 +71,7 @@ const REST_LOOKS := 0.3          # how fast one lying down turns its look about 
 const REST_LOOK := 0.7           # ..and how far (of a full look)
 const WATER_FLAPS := 0.06        # how often what a bird on the water does next is to rise in it and beat its wings
 const TRICK_SHARE := 0.02        # how often what one does next is its trick
+const LOUNGE_SHARE := 0.6        # how often what a goat up on its table does next is to lie down there
 const POSTED_LOOKS := 0.6        # how much of its time one in a doorway looks about
 
 const DURATIONS := {
@@ -112,7 +113,7 @@ var noticed := 0.0               ## seconds left looking at whoever tapped it
 var lies := false
 var wing_rate := WingBeat.RATE   ## its wing beats a second (its body says, by its size: Animal3D)
 var on_water := false             ## it is swimming (Animal3D)
-var struck := false               ## its wings came down this frame (BuildingFill: a splash where it is on water)
+var struck := false               ## its wings came down, not yet told of (Animal3D.take_stroke: a splash)
 var flying := false               ## it is in the air (RoofPerch): its wings beat till it is down
 var can_rest := false            ## its model can lie down awake, and it is on dry ground (its body says: Animal3D)
 ## What its place in its home's yard is for (YardLife: a fixed place each): "rest" (it lies down there), "drink" (it
@@ -147,6 +148,7 @@ var tour_rests: Array[float] = []  ## seconds it stands at each spot of its roun
 var tour_acts: Array[String] = []  ## what it does at each rest of its tour: "graze", "look", "sit" (HomeEvents)
 var keep_facing := false         ## standing, it keeps the way it faces (a staged animal never turns: HomeEvents)
 var pace := 1.0                  ## its walks this many times its usual pace (a staged family, brisk: HomeEvents)
+var lounges := false              ## ..but it may lie down there (a goat up on its climbing table)
 var posted := false               ## it keeps to a doorway or a stall: it looks about there, no walks or tricks
 var walk_ok: Callable            ## (from, to) in px -> whether a walk of its own may go there (PondPaths)
 var mother_from := Vector2.ZERO  ## her home spot from this one's, in px
@@ -381,7 +383,8 @@ func _choose_next() -> void:
 		_follow()
 		return
 	# Now and then it lies down a while and looks about, more in the heat of the day; not on wet ground.
-	if can_rest and not posted and rain <= 0.0 and _rng.randf() < AnimalRig.rest_at(hour):
+	var lies_down := maxf(AnimalRig.rest_at(hour), LOUNGE_SHARE if lounges else 0.0)
+	if can_rest and (not posted or lounges) and rain <= 0.0 and _rng.randf() < lies_down:
 		_enter(State.REST)
 		return
 	if posted:
@@ -460,6 +463,13 @@ func at_its_place() -> bool:
 ## Where it is walking to, from its home spot, in px (INF: it stays where it is).
 func goes_to() -> Vector2:
 	return _target if state in [State.WALK, State.FROLIC] else Vector2.INF
+
+
+## It is lying down where it is already (a goat on its table, as its yard is first seen).
+func lounge() -> void:
+	if can_rest and not night:
+		_enter(State.REST)
+		pose.lie = 1.0
 
 
 ## It is at its place already, and settled there (a yard just seen).
@@ -563,7 +573,7 @@ func go_on() -> void:
 ## Does its family's trick (AnimalTrick) now, where it stands: whether it has one and is free to (awake, standing
 ## about, nothing else on its mind).
 func do_trick() -> bool:
-	var trick := AnimalTrick.of(rig.family)
+	var trick := AnimalTrick.any_of(rig.family, _rng.randf())
 	if trick.is_empty() or not _trick.is_empty() or noticed > 0.0 or not state in [State.IDLE, State.LOOK, State.GRAZE]:
 		return false
 	_trick = trick

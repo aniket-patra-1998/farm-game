@@ -13,7 +13,7 @@ uniform float span = 0.4;
 uniform float small = 0.3;
 global uniform float crop_clock;
 global uniform float wetness;
-global uniform float wind;
+#include "res://shaders/gust.gdshaderinc"
 uniform float sway = 0.0;
 uniform float swing = 0.17;
 uniform float swing_pace = 2.6;
@@ -37,13 +37,12 @@ void vertex() {
 	float size = mine <= 0.0 ? 0.0 : mix(small, 1.0, smoothstep(0.0, 1.0, mine));
 	VERTEX += (vec4(UV2 * size, 0.0, 0.0) * MODELVIEW_MATRIX).xyz / length(MODELVIEW_MATRIX[0].xyz);
 	if (sway > 0.0) {   // (fruit3d's own)
-		vec3 root = MODEL_MATRIX[3].xyz;
-		float beat = TIME * 1.4 + root.x * 1.7 + root.z * 1.1;
-		float bend = max(middle.y, 0.0) * max(middle.y, 0.0) * sway * (0.4 + wind);
-		float own = sin(TIME * swing_pace + middle.x * 9.0 + middle.z * 7.0) * swing * sway * (0.4 + wind);
-		VERTEX.x += sin(beat) * bend + own;
+		float blows = wind + gust_here(MODEL_MATRIX[3].xz).x * 0.5;
+		float own = sin(TIME * swing_pace + middle.x * 9.0 + middle.z * 7.0) * swing * sway * (0.4 + blows);
+		VERTEX += wind_bend(middle.y, sway, MODEL_MATRIX, 1.0, TIME);
+		VERTEX.x += own;
 		VERTEX.y -= abs(own) * 0.4;
-		VERTEX.z += cos(beat * 0.8) * bend * 0.6 + own * 0.6;
+		VERTEX.z += own * 0.6;
 	}
 }
 

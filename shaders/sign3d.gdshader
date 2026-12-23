@@ -9,7 +9,7 @@ uniform float frame_wide = 0.06;   // the frame, as a share of the board's width
 uniform float fills = 1.3;         // how big the picture is drawn against the board (a picture has a margin of its own)
 uniform float sway = 0.1;          // radians it swings either way in a stiff wind
 uniform float pace = 1.7;          // swings a second (x tau)
-global uniform float wind;
+#include "res://shaders/gust.gdshaderinc"
 
 varying float shows;   // 1 on the face that carries the picture
 varying float height;
@@ -21,7 +21,7 @@ void vertex() {
 	shows = COLOR.r;
 	// It hangs from its top edge (y = 0): the further down, the further it swings out.
 	vec3 root = MODEL_MATRIX[3].xyz;
-	float a = sin(TIME * pace + root.x * 1.7 + root.z * 1.1) * sway * (0.3 + 0.7 * wind);
+	float a = sin(TIME * pace + root.x * 1.7 + root.z * 1.1) * sway * (0.3 + 0.7 * (wind + gust_here(root.xz).x));
 	float ca = cos(a);
 	float sa = sin(a);
 	VERTEX = vec3(VERTEX.x, VERTEX.y * ca - VERTEX.z * sa, VERTEX.y * sa + VERTEX.z * ca);

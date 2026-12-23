@@ -20,7 +20,7 @@ uniform float span = 0.4;          // the part of the cycle one fruit takes to g
 uniform float small = 0.3;         // the size a fruit appears at, of its full size
 global uniform float crop_clock;   // seconds on the farm's clock (Crops3D), the same for everything that grows
 global uniform float wetness;      // 0..1: how wet everything is (SurfaceWeather)
-global uniform float wind;         // the weather's wind, set once for everything (Farm3D)
+#include "res://shaders/gust.gdshaderinc"
 uniform float sway = 0.0;          // how far its tree bends, by height above its foot (as paint3d's); 0: still
 uniform float swing = 0.17;        // its own swing after the branch, of the tree's bend a unit up
 uniform float swing_pace = 2.6;    // ..and how fast (radians a second)
@@ -40,13 +40,12 @@ void vertex() {
 	float size = mine <= 0.0 ? 0.0 : mix(small, 1.0, smoothstep(0.0, 1.0, mine));
 	VERTEX = middle + (VERTEX - middle) * size;
 	if (sway > 0.0) {
-		vec3 root = MODEL_MATRIX[3].xyz;
-		float beat = TIME * 1.4 + root.x * 1.7 + root.z * 1.1;
-		float bend = max(middle.y, 0.0) * max(middle.y, 0.0) * sway * (0.4 + wind);
-		float own = sin(TIME * swing_pace + middle.x * 9.0 + middle.z * 7.0) * swing * sway * (0.4 + wind);
-		VERTEX.x += sin(beat) * bend + own;
+		float blows = wind + gust_here(MODEL_MATRIX[3].xz).x * 0.5;
+		float own = sin(TIME * swing_pace + middle.x * 9.0 + middle.z * 7.0) * swing * sway * (0.4 + blows);
+		VERTEX += wind_bend(middle.y, sway, MODEL_MATRIX, 1.0, TIME);
+		VERTEX.x += own;
 		VERTEX.y -= abs(own) * 0.4;
-		VERTEX.z += cos(beat * 0.8) * bend * 0.6 + own * 0.6;
+		VERTEX.z += own * 0.6;
 	}
 }
 

@@ -198,15 +198,22 @@ func test_594_the_trees_small_life_is_for_show() -> void:
 	# A gust rises and dies away, and blows leaves across.
 	var had := life.leaves.live()
 	life.blow()
-	var most := 0.0
-	var windiest := 0.0
-	for step in 50:
+	var hard := life.gust
+	var from := life.front
+	var met := []   # (when its front came to each tree)
+	for step in 120:
 		life.tick(0.1)
-		most = maxf(most, life.gust)
-		windiest = maxf(windiest, taker.wind)
-	_check(most > 0.9 and life.gust == 0.0, "a gust rises and is gone (%.2f at its height)" % most)
-	_check(windiest > 0.6 + TreeLife.GUST_WIND * 0.9 and is_equal_approx(taker.wind, 0.6),
-		"the wind rises with it and is the weather's again after (%.1f at most)" % windiest)
+		for k in life.trees().size():
+			var o: Dictionary = life.trees()[k]
+			if met.size() == k and life.front >= TreeLife.along(Vector3(o["col"], 0, o["row"])):
+				met.append(step)
+	_check(hard >= TreeLife.GUST_WIND.x and hard <= TreeLife.GUST_WIND.y and life.gust == 0.0,
+		"a gust blows and is gone (%.1f)" % hard)
+	_check(from < TreeLife.along(Vector3(0, 0, Game.farm_size)), "it comes from outside the farm")
+	_check(met.size() == 3 and met[0] < met[1] and met[1] < met[2],
+		"and reaches one tree after another (%s)" % [met])
+	_eq(ShaderGlobals.value(&"gust_front").y, 0.0, "and nothing goes on leaning after it")
+	_eq(taker.wind, 0.6, "the weather's own wind stays the weather's")
 	_check(life.leaves.live() > had, "and carries leaves off the trees")
 	# Harvested, a tree's fruit leaps off and its leaves fall; anything else is left alone.
 	had = life.leaves.live()
@@ -217,6 +224,15 @@ func test_594_the_trees_small_life_is_for_show() -> void:
 	_check(life.fruit.live() >= mini(fruit_had + TreeLife.SHAKE_FRUIT, FallingBits.CAPACITY)
 		and life.leaves.live() > had, "a harvested tree's fruit leaps off and leaves fall")
 	_eq([Game.coins, Game.xp], [before[0], before[1]], "none of it pays anything")
+	# Someone walking by close to a tree brushes a leaf or two off it, once, and only that one.
+	life.leaves = FallingBits.new()
+	life.add_child(life.leaves)
+	life.passers = func() -> Array[Vector2]: return [Vector2(5.5, 6.0)] as Array[Vector2]
+	life._brush(1.0, life.trees())
+	var brushed := life.leaves.live()
+	_check(brushed >= 1 and brushed <= TreeLife.BRUSH_LEAVES, "a tree brushed past lets a leaf go (%d)" % brushed)
+	life._brush(1.0, life.trees())
+	_eq(life.leaves.live(), brushed, "not again at once")
 	for k in 4:
 		_eq(Game.objects[k]["id"], (before[2] as Array)[k]["id"], "or moves anything")
 	life.free()
@@ -418,7 +434,7 @@ func test_606_a_falling_leaf_builds_nothing() -> void:
 	life.blow()
 	for step in 240:
 		life.tick(1.0 / 60.0)
-	_check(life.leaves.live() > 10, "a gust takes leaves off the trees")
+	_check(life.leaves.live() >= 5, "a gust takes leaves off the trees it passes (%d)" % life.leaves.live())
 	_check(life._tops.is_empty(), "and no tree's model was built to place them")
 	# With no farm to ask (a tool, a test), a kind is measured once, however many leaves fall.
 	life.objects = null
@@ -839,7 +855,7 @@ func test_880_a_trees_picture_goes_with_the_last_tree_that_has_it() -> void:
 
 ## On the low level a round fruit is a disc turned to the camera (fruit_card3d): each where its ball was, as big, in its
 ## colour and on its turn, for a tenth of the triangles; a fruit that is no ball stays as it is.
-func test_887_a_round_fruit_can_be_a_disc_turned_to_the_camera() -> void:
+func test_891_a_round_fruit_can_be_a_disc_turned_to_the_camera() -> void:
 	var tree := Objects3D.tree_look("apple_tree", 0, 1)
 	var mi := CrownPictures._parts(tree)[0]
 	var full := mi.mesh as ArrayMesh
@@ -870,7 +886,7 @@ func test_887_a_round_fruit_can_be_a_disc_turned_to_the_camera() -> void:
 
 
 ## With nothing falling, nothing of what falls is drawn (23 Dec: 96 empty balls of each kind, every frame).
-func test_888_nothing_is_drawn_while_nothing_falls() -> void:
+func test_892_nothing_is_drawn_while_nothing_falls() -> void:
 	var bits := FallingBits.new(true)
 	add_child(bits)
 	_eq(bits.multimesh.visible_instance_count, 0, "none at first")
@@ -880,3 +896,80 @@ func test_888_nothing_is_drawn_while_nothing_falls() -> void:
 		bits.tick(0.05)
 	_eq([bits.live(), bits.multimesh.visible_instance_count], [0, 0], "and none again when it has gone")
 	bits.free()
+
+
+## The light of the level the game starts on is set as it begins, before anything is drawn (EasyLight.begin): by the
+## time there is a farm some pipelines are on their way, and it would wait for a quiet moment in play (23 Dec).
+func test_884_the_light_is_chosen_as_the_game_begins() -> void:
+	var was := Quality.level()
+	Quality._level = "low"
+	EasyLight.begin()
+	_check(EasyLight.on, "low: its own from the start")
+	EasyLight.use(true, 9)
+	_check(EasyLight.on and EasyLight.settled(), "and the farm asking for it again changes nothing")
+	Quality._level = "mid"
+	EasyLight.begin()
+	_check(not EasyLight.on, "mid: the engine's")
+	Quality._level = was
+	EasyLight.begin()
+	var source := FileAccess.get_file_as_string("res://autoload/game.gd")
+	_check(source.find("EasyLight.begin()") > 0 and source.find("EasyLight.begin()") < source.find("_load_items()"),
+		"the game does so before it loads a thing")
+
+
+func test_889_a_tree_brushed_or_tapped_ends_upright_on_the_ground() -> void:
+	# (a brush used to stop whatever moved the tree: one just planted hung in the air, one tapped stayed leaning)
+	Game.reset_game()
+	Game.objects = [{"uid": 971, "id": "apple_tree", "row": 5, "col": 5, "t": Game.now()}]
+	var objects := Objects3D.new()
+	add_child(objects)
+	var node := objects._node(971)
+	_check(node != null, "the tree stands on the farm")
+	if node == null:
+		objects.free()
+		return
+	var ground := node.position
+	var done := func() -> void:
+		for moves: StringName in [Objects3D.MOVES, Objects3D.SWAYS]:
+			var tw: Tween = node.get_meta(moves) if node.has_meta(moves) else null
+			if tw != null and tw.is_valid():
+				tw.custom_step(5.0)
+	objects.drop_in(971)
+	(node.get_meta(Objects3D.MOVES) as Tween).custom_step(0.1)
+	_check(node.position.y > ground.y, "planted, it falls in from above")
+	objects.brush(971, Vector2.RIGHT)
+	done.call()
+	_check(node.position.is_equal_approx(ground), "brushed as it falls it still lands (%s)" % node.position)
+	_check(node.scale.is_equal_approx(Vector3.ONE), "at its own size (%s)" % node.scale)
+	objects.brush(971, Vector2.RIGHT)
+	(node.get_meta(Objects3D.SWAYS) as Tween).custom_step(0.2)
+	_check(node.rotation.length() > 0.01, "brushed, it leans")
+	objects.bounce(971)
+	done.call()
+	_check(node.rotation.length() < 0.001 and node.scale.is_equal_approx(Vector3.ONE),
+		"tapped as it leans it still comes upright (%s)" % node.rotation)
+	objects.free()
+	Game.reset_game()
+
+
+func test_890_a_gust_passes_over_a_farm_without_trees() -> void:
+	Game.reset_game()
+	Game.objects = [{"uid": 972, "id": "apple_tree", "row": 5, "col": 5, "t": Game.now()}]
+	var life := TreeLife.new()
+	add_child(life)
+	life.set_process(false)
+	life.blow()
+	life.tick(0.1)
+	_check(ShaderGlobals.value(&"gust_front").y > 0.0, "a gust sets off")
+	Game.objects = []
+	life._stale = true
+	for step in 120:
+		life.tick(0.1)
+	_eq(life.gust, 0.0, "its last tree gone, it still crosses the farm and is over")
+	_eq(ShaderGlobals.value(&"gust_front").y, 0.0, "and the crops stand upright again")
+	life.blow()
+	life.front = 0.0
+	ShaderGlobals.set_value(&"gust_front", Vector2(0.0, 2.0))
+	life.free()
+	_eq(ShaderGlobals.value(&"gust_front").y, 0.0, "nor does it stay when the farm goes")
+	Game.reset_game()
