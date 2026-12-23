@@ -8,6 +8,7 @@ from .families.horse import HORSES, horse
 from .families.pig import PIGS, pig
 from .families.sheep import SHEEP, sheep
 from .families.small import bee, gopher, rabbit, turtle
+from .families.wild import WILD
 
 
 from . import limited
@@ -128,6 +129,10 @@ for _n, _b in HORSES.items():
     if _n != "donkey":
         _y = _foal(_b)
         MADE[_n + " foal"] = ((lambda bb=_y: horse(bb)), _y["rel"])
+
+
+for _n, (_fn, _b) in WILD.items():
+    MADE[_n] = ((lambda bb=_b, fn=_fn: fn(bb)), _b["rel"])
 
 
 # limited coats (limited.py): each a row of its family, made as the family makes its breeds and then painted, with its
