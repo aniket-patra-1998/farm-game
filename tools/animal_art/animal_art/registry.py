@@ -233,8 +233,15 @@ GAIT = {"cow": "cow", "ox": "cow", "horse": "horse", "donkey": "donkey", "sheep"
         "camelid": "camelid", "dog": "dog", "chicken": "chicken", "turkey": "turkey"}   # motion.GAITS; the rest walk plainly
 
 
+WILD_GAIT = {"lion": "lion", "fox": "fox", "wolf": "wolf", "moose": "moose", "brown bear": "bear", "raccoon": "raccoon", "fawn": "young",
+             **dict.fromkeys(("tiger", "lioness", "leopard", "black panther"), "cat"),
+             **dict.fromkeys(("stag", "doe", "spotted stag", "spotted doe"), "deer")}
+
+
 def gait_of(name):
     """The walk `name` has of its own (a row of motion.GAITS), or None; the four-legged young all trot alike."""
+    if name in WILD_GAIT:
+        return WILD_GAIT[name]
     if any(word in name for word in ("calf", "piglet", "lamb", "foal")):
         return "young"
     return next((GAIT.get(family) for family, names in GAME.items() if name in names), None)

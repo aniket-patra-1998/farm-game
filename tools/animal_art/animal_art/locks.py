@@ -73,7 +73,9 @@ def grow(a, W, kind, share, tile, long_hair=None):
     pick = np.nonzero(ok)[0]; most = int(k["n"] * (DRESSED if a["nbody"] - len(skin) > DRESSED_FROM else 1)); pick = pick[_spread(P[pick], most, rng)]
     P, nrm, w, f = P[pick], nrm[pick], w[pick], f[pick]; size = np.where(head[pick], ON_HEAD, np.where(legs[pick], ON_LEG, 1.0))
     mane = (long_hair[skin[f]] if long_hair is not None else np.zeros(len(f), bool)) | (w[:, 3] > 0.5)
-    mane &= kind in ("sleek", "soft", "shaggy"); size = np.where(mane, WAVY["long"] if kind == "sleek" else 1.25, size); up = np.where(mane, k["up"] * WAVY["up"], k["up"])[:, None]
+    if kind == "short":           # (a lion: his mane, told by its colour; no cat's tail)
+        mane &= w[:, 3] <= 0.5
+    mane &= kind in ("sleek", "soft", "shaggy", "short"); size = np.where(mane, WAVY["long"] if kind in ("sleek", "short") else 1.25, size); up = np.where(mane, k["up"] * WAVY["up"], k["up"])[:, None]
     if kind in ("wool", "short"):
         size = np.where(w[:, 3] > 0.5, 0.5, size)   # (a little tail keeps its shape)
     lies = np.where(mane[:, None], [0.0, -0.93, -0.37], [0.0, -0.6, -0.8]) + rng.normal(0, k["stray"] * 0.5, (len(P), 3))

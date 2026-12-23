@@ -5,6 +5,7 @@ import numpy as np
 from .decal import Mesh
 from . import decal
 from .face import EYES, face
+from .gaze import lines, look
 from .geometry import cast, vnormals
 from .look import bake
 from .shapes import EDGE_SPLITS, RES, field
@@ -104,7 +105,7 @@ def build(template, res=None, splits=None, **more):
     opt.pop("res", None)
     opt.pop("light", None)
     tris = opt.pop("tris", 0)
-    spots, limit = opt.pop("spots", ()), opt.pop("most", SKIN_MOST)
+    spots, limit, wild, strokes = opt.pop("spots", ()), opt.pop("most", SKIN_MOST), opt.pop("gaze", None), opt.pop("strokes", ())
     V, T, cols, wh = skin(shapes, res=res, splits=EDGE_SPLITS if splits is None else splits, fine=opt.pop("fine", False),
                           tris=tris)
     if tris:   # (the phone's: thinned)
@@ -124,7 +125,10 @@ def build(template, res=None, splits=None, **more):
     vn = vnormals(VB, TB); mesh_n = vn[:len(V)].copy()
     vn[:len(V)] = _true_normals(V, vn[:len(V)], shapes)
     m = Mesh(VB, TB, Cs)
-    if face_of is None:
+    if wild:     # (a wild animal's own eyes, drawn on this very skin: gaze.py)
+        soft = np.array(TB[(TB < len(V)).all(1)])
+        lines(m, VB, soft, strokes); eyes = look(m, VB, soft, wild)
+    elif face_of is None:
         decal.PROJ = None
         EYES.clear()
         face(m, VB, TB, Cs, np.concatenate([wh, np.zeros(len(VB) - len(wh))]), **opt)

@@ -13,21 +13,8 @@ LID_OPEN = 0.4      # every family's lid is lifted this share of the way to wide
 DARK_FACE = 0.32  # a face darker than this (its colour's mean) gets the light eye: a pale rim and an amber iris
 
 
-FRONT_AT = (0.46, 0.56)   # an eye on the front of a flat face (an owl): how far out, of the head's half width, and up it
-
-
-def _front_eye(V, T, hd, sx, Th):
-    """The eye's spot on a face that looks straight ahead: (point, facing, triangle), as head.find_eye gives it."""
-    ys = V[np.unique(Th)][:, 1]; lo, hi = np.percentile(ys, 3), np.percentile(ys, 97)
-    p, out, _k = cast(V, Th, np.array([sx * hd.half * FRONT_AT[0], lo + (hi - lo) * FRONT_AT[1], 12.0]), np.array([0.0, 0.0, -1.0]))
-    if p is None:
-        return None
-    _q, _n, k = cast(V, T, p + np.array([0.0, 0.0, 0.5]), np.array([0.0, 0.0, -1.0]))
-    return p, out, k
-
-
 def face(m, V, T, cols, wh, mouth=True, nostril=True, lashes=True, eye_k=1.0, lid=0.38, brow=None, eye_set="side", blaze=None, cleft=False,
-         eye_t=None, eye_s=None, wrap=False, blush=True):
+         eye_t=None, eye_s=None, wrap=False):
     """The measured face: the eye by proportion of the head, seated on its surface; then blush, nostrils and mouth."""
     hd = Head(V, T, wh, None)
     lid += (1.0 - lid) * LID_OPEN
@@ -69,7 +56,7 @@ def face(m, V, T, cols, wh, mouth=True, nostril=True, lashes=True, eye_k=1.0, li
             w = np.array([0.045 * r / 0.2, 0.0, 0.0]); k = len(pts3)
             m.add([q + w for q in pts3] + [q - w for q in pts3], [t for j in range(k - 1) for t in ([j, j + 1, k + j], [j + 1, k + j + 1, k + j])], DARK)
     for sx in (-1, 1):
-        h = _front_eye(V, T, hd, sx, Th) if eye_set == "front" else find_eye(V, T, hd, sx, t0, Th, eye_s)
+        h = find_eye(V, T, hd, sx, t0, Th, eye_s)
         if h is not None:
             p, out, k = h
             fc = np.array(cols[k])
@@ -88,7 +75,7 @@ def face(m, V, T, cols, wh, mouth=True, nostril=True, lashes=True, eye_k=1.0, li
             b = hd.e3 - out * (hd.e3 @ out); b /= np.linalg.norm(b)
             up = 0.85 * a + 0.15 * b; up /= np.linalg.norm(up)
             u = np.cross(up, out)
-            if (u[0] * sx if eye_set == "front" else u @ hd.d3) < 0:
+            if u @ hd.d3 < 0:
                 u = -u
             lidc = tuple(fc * 0.88) if fc.mean() > DARK_FACE else tuple(np.minimum(1, fc * 1.08 + 0.015))
             if wrap:
@@ -114,7 +101,7 @@ def face(m, V, T, cols, wh, mouth=True, nostril=True, lashes=True, eye_k=1.0, li
                 iris=(decal.CHESTNUT if fc.mean() < DARK_FACE else (0.2, 0.12, 0.08)),
                 rim=(decal.PALE_RIM if fc.mean() < DARK_FACE else None))
             EYES.append((_e0, m.n, p.copy(), up.copy()))        # this eye's own points, so it can blink
-            if blush and fc.mean() >= DARK_FACE:   # (a blush is lost on a dark face, and reads as a stray mark)
+            if fc.mean() >= DARK_FACE:   # (a blush is lost on a dark face, and reads as a stray mark)
                 fan(m, p, u, up, out, ell(0.4 * r, 0.27 * r, -0.3 * r, -1.62 * r, 16), 0, tuple(fc * 0.68 + np.array([0.98, 0.5, 0.56]) * 0.32))
             decal.PROJ = None
         if brow is not None:

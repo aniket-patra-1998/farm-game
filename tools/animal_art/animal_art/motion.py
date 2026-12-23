@@ -36,6 +36,23 @@ GAITS = {
     "camelid": dict(phase=PACE, reach=0.85, lift=0.40, rise=0.08, roll=0.20, twist=0.04, nod=0.03, bob=0.10, sway=0.42, wag=0.3, hold=0.10),
     # a light trot, its whole back end wagging
     "dog": dict(phase=TROT, reach=0.95, lift=0.50, rise=0.22, roll=0.03, twist=0.15, nod=0.05, bob=0.08, sway=0.08, wag=1.2, up=0.2),
+    # -- the forest's --
+    # a prowl: long low steps, the shoulders rolling under a head carried low and quite still, the tail swinging slowly
+    "cat": dict(phase=WALK4, reach=1.0, lift=0.24, rise=0.035, roll=0.07, twist=0.13, nod=0.025, bob=0.03, sway=0.0, wag=0.55, hold=-0.2),
+    # he walks like a king: the same long step, his head up, the mane rolling with him
+    "lion": dict(phase=WALK4, reach=0.92, lift=0.26, rise=0.05, roll=0.12, twist=0.08, nod=0.035, bob=0.09, sway=0.05, wag=0.45, hold=0.04),
+    # a quick light trot on neat feet, its brush floating out level behind
+    "fox": dict(phase=TROT, reach=0.95, lift=0.5, rise=0.14, roll=0.02, twist=0.07, nod=0.03, bob=0.04, sway=0.0, wag=0.35, up=0.35, hold=-0.05),
+    # a long easy lope that could go all day, its head level with its back
+    "wolf": dict(phase=TROT, reach=1.05, lift=0.36, rise=0.12, roll=0.03, twist=0.05, nod=0.03, bob=0.05, sway=0.0, wag=0.25, up=0.15, hold=-0.18),
+    # picks each foot up high and sets it down softly, its neck reaching at every step
+    "deer": dict(phase=WALK4, reach=0.8, lift=0.72, rise=0.06, roll=0.02, twist=0.03, nod=0.03, bob=0.16, sway=0.0, wag=0.3, up=0.3, hold=0.08),
+    # a great slow swing from side to side, the heavy head nodding
+    "moose": dict(phase=WALK4, reach=0.8, lift=0.5, rise=0.06, roll=0.11, twist=0.05, nod=0.05, bob=0.2, sway=0.1, wag=0.2),
+    # a side together, rolling over its big feet, the low head swinging against the shoulders
+    "bear": dict(phase=PACE, reach=0.8, lift=0.32, rise=0.05, roll=0.17, twist=0.1, nod=0.04, bob=0.08, sway=0.24, wag=0.0, hold=-0.12),
+    # a hunched bustle, its ringed tail swishing
+    "raccoon": dict(phase=PACE, reach=0.7, lift=0.4, rise=0.1, roll=0.13, twist=0.16, nod=0.06, bob=0.06, sway=0.08, wag=0.7, hold=-0.05),
     # a strut: high feet, the head held still and thrust forward at each step
     "chicken": dict(reach=0.95, lift=0.95, rise=0.16, roll=0.09, twist=0.10, nod=0.14, bob=0.0, thrust=0.85, wag=0.2),
     # a slow swagger, its great fan swinging

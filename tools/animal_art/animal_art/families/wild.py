@@ -1,409 +1,443 @@
-"""The forest's animals: a fox and a wolf, deer and the moose, a raccoon and a barn owl, by the farm animals' rules (soft
-shapes, heads a quarter bigger than life, the same eyes). Their builds and markings follow the owner's pack
-(claude/wild-habitats-design-2026-12-24.md); no part of a pack file is used."""
+"""The forest's animals, each built to its own real proportions (owner, 24 Dec: "body proportions are way off. All the big
+cats have the same body"): measured by eye against the owner's animal pack and the castle's stone lion, heads a little
+bigger than life as all our animals' are. No part of a pack file is used. Their eyes are gaze.py's."""
 import math
 import numpy as np
-from ..anatomy import dog_hind, fine, fore_leg, hind_leg, lit, muscles, stick_leg, strands
+from ..anatomy import fine, lit
 from ..geometry import cone, hx, sphere, tube
 from ..shapes import C, E, both
 
-HOOF, NOSE = (0.17, 0.14, 0.12), (0.1, 0.08, 0.08)
+HOOF, NOSE, LINE = (0.13, 0.1, 0.09), (0.08, 0.06, 0.06), (0.16, 0.1, 0.08)
 
 
 def _by(test, yes, no):
     """A coat in two colours: `yes` where `test` (of the points) holds."""
-    a, b = np.array(yes)[None, :], np.array(no)[None, :]
+    a, b = np.array(yes, float)[None, :], np.array(no, float)[None, :]
     return lambda P: np.where(test(P)[:, None], a, b)
 
 
 def _run(pts, radii, col, k=0.1, part=None):
-    """A bent limb through `pts`, as thick at each as `radii` says (a tail, an antler's beam)."""
+    """A bent limb through `pts`, as thick at each as `radii` says (a tail, a neck)."""
     return [C(pts[i], pts[i + 1], radii[i], radii[i + 1], col, k=k, part=part) for i in range(len(pts) - 1)]
 
 
-# ---------------------------------------------------------------- fox and wolf
-CANIDS = {
-    "fox": dict(body=(0.5, 0.54, 1.22), legs=1.12, leg_r=0.145, neck=0.36, skull=(0.5, 0.46, 0.5), muzzle=(0.21, 0.19, 0.56), ear=0.82,
-                coat="e04e0a", pale="fbf4e8", dark="1f181a", tail=1.35, brush=0.36, tip="fbf4e8", ruff=0.6, rel=0.62),
-    "wolf": dict(body=(0.66, 0.72, 1.5), legs=1.6, leg_r=0.2, neck=0.5, skull=(0.56, 0.52, 0.56), muzzle=(0.27, 0.25, 0.54), ear=0.66,
-                 coat="6c717b", pale="eceae4", dark="2f323b", tail=1.1, brush=0.28, tip="4c4f58", ruff=1.0, saddle=True, rel=0.88),
-}
+def _paws(lx, zs, r, col, long=1.5):
+    s = []
+    for z in zs:
+        s += both(E, (lx, r * 0.72, z + r * 0.5), (r * 1.2, r * 0.74, r * long), col, k=0.07)
+    return s
 
 
-def canid(b):
-    coat, pale, dark, tip = (np.array(hx(b[k])) for k in ("coat", "pale", "dark", "tip"))
-    rx, ry, rz = b["body"]; ll = b["legs"]; lr = b["leg_r"]; H = 1.25; ruff = b["ruff"]; wolf = b.get("saddle")
-    skw, skh, skl = (v * H for v in b["skull"]); mw, mh, ml = (v * H for v in b["muzzle"])
-    yb = ll + ry * 0.72; hz, hy = rz * 0.78 + 0.74, yb + ry * 0.45 + 0.92
-    my, mz = hy - skh * 0.34, hz + skl * 0.5 + ml * 0.6
-    if wolf:      # a grey back darker along its top, pale below
-        bodyc = lambda P: np.where((P[:, 1] > yb + ry * 0.5)[:, None], dark * 0.45 + coat * 0.55, np.where((P[:, 1] < yb - ry * 0.55)[:, None], pale, coat))
-        legc = tuple(coat * 0.45 + pale * 0.55); paw = legc
-    else:
-        bodyc = _by(lambda P: P[:, 1] < yb - ry * 0.62, pale, coat)
-        legc = _by(lambda P: P[:, 1] < ll * 0.72, dark, coat); paw = tuple(dark)
-    # the face: the coat above, white cheeks and jaw below a line that runs up from the nose
-    line = lambda P: hy - skh * 0.2 - (P[:, 2] - hz) * (mh * 0.62 / (skl + ml)) + 0.0
-    facec = _by(lambda P: P[:, 1] < line(P), pale, coat)
-    s = [E((0, yb, 0), (rx, ry, rz), bodyc),
-         E((0, yb - 0.02, rz * 0.5), (rx * 1.04, ry * 1.08, rz * 0.54), bodyc),
-         E((0, yb + 0.05, -rz * 0.56), (rx * 0.94, ry * 0.9, rz * 0.48), bodyc),
-         C((0, yb + ry * 0.4, rz * 0.72), (0, hy - 0.2, hz - 0.36), b["neck"] * 1.25, b["neck"], tuple(coat)),
-         E((0, hy, hz), (skw, skh, skl), facec, head=True),
-         C((0, my + 0.05, hz + skl * 0.4), (0, my - 0.04, mz + ml * 0.32), mw * 1.35, mw * 0.72, facec, head=True, k=0.16)]
-    s += both(E, (skw * 0.72, hy - skh * 0.36, hz - 0.02), (skw * 0.5, skh * 0.5, skl * 0.52), facec, head=True, k=0.12)     # full cheeks
-    lx, lz = rx * 0.6, rz * 0.68
-    s += stick_leg(lx, yb - ry * 0.3, lz, lr, legc, 0.24, thick=1.4, slim=0.86) + dog_hind(lx, yb - ry * 0.3, -lz, lr, legc, 0.24)
-    for z in (lz, -lz):
-        s += both(E, (lx, 0.16, z + 0.11), (lr * 1.3, 0.16, lr * 1.7), paw, k=0.09)
-    s += both(E, (rx * 0.66, yb, rz * 0.62), (rx * 0.46, ry * 0.76, 0.4), lit(bodyc, coat), k=0.08)
-    s += both(E, (lx * 1.06, yb - ry * 0.18, -lz + 0.1), (lr * 1.8, ry * 0.72, 0.46), lit(bodyc, coat), k=0.08)
-    # a white bib from the throat to the chest, fluffed
-    s.append(E((0, yb + ry * 0.12, rz * 0.98), (rx * 0.66, ry * 0.86, 0.34), tuple(pale), k=0.14))
-    s.append(E((0, yb + ry * 0.7, rz * 1.02), (rx * 0.52, ry * 0.6, 0.3), tuple(pale), k=0.14))
-    if ruff > 0.8:
-        s += both(E, (skw * 0.72, hy - skh * 0.75, hz - 0.28), (0.26, 0.42, 0.34), tuple(coat), k=0.14)
-        s.append(E((0, yb + ry * 0.62, rz * 0.66), (rx * 1.02, ry * 0.8, 0.52), bodyc, k=0.2))
-    # ears: tall triangles, dark behind and at the tips
-    eh = b["ear"]; e0 = np.array([skw * 0.56, hy + skh * 0.62, hz - 0.16]); e1 = e0 + np.array([skw * 0.24, eh, -0.06])
-    earc = _by(lambda P: P[:, 1] > e0[1] + eh * 0.42, dark, coat)
-    s += both(C, e0, e1, 0.27, 0.05, earc, k=0.08, part="ear")
-    # the brush: thin at its root, thickest two thirds along, its tip another colour
-    tl, fat = b["tail"], b["brush"]; t0 = np.array([0.0, yb + ry * 0.45, -rz * 0.92])
-    pts = [t0, t0 + np.array([0, -0.12, -0.42]) * tl, t0 + np.array([0, -0.24, -0.95]) * tl, t0 + np.array([0, -0.2, -1.4]) * tl,
-           t0 + np.array([0, -0.06, -1.78]) * tl]
-    tipz = pts[3][2] + 0.12 * tl
-    s += _run(pts, [fat * 0.5, fat * 0.86, fat * 1.12, fat * 0.92, fat * 0.2], _by(lambda P: P[:, 2] < tipz, tip, coat), k=0.12)
-    nose = (sphere((0, my + mw * 0.34, mz + ml * 0.32 + mw * 0.58), (0.13, 0.1, 0.1), None, 6), NOSE)
-    return s, [nose], fine(nostril=False, eye_k=1.32, eye_set="forward")
+def _fore(lx, top, z, r, col, foot):
+    """A hunter's foreleg: a heavy shoulder, a straight forearm, a wrist that shows."""
+    mid = foot + (top - foot) * 0.5
+    return (both(C, (lx * 0.94, top, z - 0.06), (lx, mid, z - 0.02), r * 1.95, r * 1.16, col, k=0.16)
+            + both(C, (lx, mid, z - 0.02), (lx, foot, z), r * 1.12, r * 0.9, col, k=0.1))
 
 
-# ---------------------------------------------------------------- deer and moose
-DEER = {
-    "stag": dict(body=(0.7, 0.76, 1.4), legs=1.72, leg_r=0.155, neck=0.4, neck_up=1.15, skull=(0.4, 0.42, 0.52), muzzle=(0.25, 0.24, 0.5),
-                 ear=0.5, coat="a3541f", pale="fbf1df", dark="4c2812", antlers=1.0, rel=0.92),
-    "doe": dict(body=(0.64, 0.7, 1.32), legs=1.68, leg_r=0.142, neck=0.34, neck_up=1.1, skull=(0.39, 0.41, 0.5), muzzle=(0.23, 0.22, 0.48),
-                ear=0.58, coat="b36829", pale="fbf1df", dark="5c3417", rel=0.82),
-    "spotted stag": dict(body=(0.7, 0.76, 1.4), legs=1.72, leg_r=0.155, neck=0.4, neck_up=1.15, skull=(0.4, 0.42, 0.52), muzzle=(0.25, 0.24, 0.5),
-                         ear=0.5, coat="b85214", pale="fff6e6", dark="54280e", antlers=1.0, spots=5, rel=0.92),
-    "spotted doe": dict(body=(0.64, 0.7, 1.32), legs=1.68, leg_r=0.142, neck=0.34, neck_up=1.1, skull=(0.39, 0.41, 0.5), muzzle=(0.23, 0.22, 0.48),
-                        ear=0.58, coat="c0641e", pale="fff6e6", dark="5c3012", spots=8, rel=0.82),
-    "fawn": dict(body=(0.56, 0.6, 0.94), legs=1.42, leg_r=0.15, neck=0.32, neck_up=0.8, skull=(0.44, 0.46, 0.52), muzzle=(0.23, 0.22, 0.34),
-                 ear=0.56, coat="c06a26", pale="fff6e6", dark="5c3417", spots=3, spot_r=1.1, rel=0.5, eye=1.2),
-    "moose": dict(body=(1.0, 1.08, 1.62), legs=2.05, leg_r=0.24, neck=0.62, neck_up=0.5, neck_out=0.95, skull=(0.5, 0.52, 0.62), muzzle=(0.38, 0.4, 0.44),
-                  ear=0.44, coat="4f2c1a", pale="a5835f", dark="2f1a10", palms=1.0, hump=0.5, bell=1.0, long_nose=True, rel=1.32),
-}
-
-
-def _antlers(st, sx, k, col):
-    """A stag's, as hard parts (so thin a soft shape breaks up on the phone's mesh): a beam that sweeps out, back and
-    forward again, with four points rising from it."""
-    p = [st + k * np.array([sx * a, b, c]) for a, b, c in ((-0.04, -0.12, 0.02), (0.26, 0.4, -0.2), (0.58, 0.82, -0.28), (0.76, 1.24, -0.08), (0.7, 1.56, 0.24))]
-    rad = [0.12, 0.105, 0.09, 0.075, 0.03]; out = []
-    for i in range(4):
-        out.append((tube(p[i], p[i + 1], rad[i], rad[i + 1], 6), col))
-        if i:
-            out.append((sphere(p[i], (rad[i] * 1.02,) * 3, None, 3), col))
-    for at, to in ((p[0] + (p[1] - p[0]) * 0.5, (0.12, 0.2, 0.46)), (p[1], (-0.02, 0.56, 0.26)), (p[2], (-0.04, 0.6, 0.26)), (p[3], (0.26, 0.42, -0.2))):
-        out.append((cone(at, at + k * np.array([sx * to[0], to[1], to[2]]), 0.078, 6), col))
-    return out
-
-
-def _palms(st, sx, k, col):
-    """A moose's: a short beam to a broad dished palm, with points along its outer edge."""
-    lean = np.array([sx * 0.88, 0.47, 0.0]); n = np.array([-sx * 0.47, 0.88, 0.0]); f = np.array([0.0, 0.0, 1.0])
-    c = st + k * (lean * 0.98 - f * 0.34)
-    out = [(tube(st - np.array([sx * 0.12, 0.12, 0]), st + k * (lean * 0.66), 0.17, 0.15, 7), col), (sphere(c, (0.46 * k, 0.12, 0.8 * k), np.stack([lean, n, f]), 7), col)]
-    for z, long in ((-0.62, 0.26), (-0.22, 0.32), (0.18, 0.34), (0.54, 0.3)):       # a row of points up from its outer edge
-        a = c + k * (f * z + lean * 0.36 * math.sqrt(max(0.1, 1 - (z / 0.8) ** 2)))
-        out.append((cone(a, a + k * long * (lean * 0.62 + n * 0.78 + f * z * 0.4), 0.17, 6), col))
-    a = st + k * (lean * 0.7 + f * 0.1)                                                 # the brow point, forward over the face
-    out.append((cone(a, a + k * 0.72 * (f * 0.86 + n * 0.42 + lean * 0.2), 0.125, 6), col))
-    return out
-
-
-def deer(b):
-    coat, pale, dark = (np.array(hx(b[k])) for k in ("coat", "pale", "dark")); H = 1.3
-    rx, ry, rz = b["body"]; ll = b["legs"]; lr = b["leg_r"]; big = b.get("long_nose")
-    skw, skh, skl = (v * H for v in b["skull"]); mw, mh, ml = (v * H for v in b["muzzle"])
-    yb = ll + ry * 0.7
-    nb = np.array([0.0, yb + ry * 0.36, rz * 0.78]); nt = nb + np.array([0.0, b["neck_up"], b.get("neck_out", 0.56)])
-    hy, hz = nt[1] + 0.2, nt[2] + 0.26
-    spots = []
-    if b.get("spots"):     # rows of soft white spots along the back and flanks
-        rs = np.random.RandomState(b["spots"]); r = 0.1 * b.get("spot_r", 1.0)
-        for row, a in enumerate((0.26, 0.74, 1.2)):
-            for z in np.linspace(-rz * 0.98, rz * 0.8, 7 if rz > 1.1 else 5):
-                z += (row % 2) * 0.17 + rs.uniform(-0.05, 0.05)
-                for sx in (-1, 1):
-                    k = r * rs.uniform(0.8, 1.15); d = (sx * math.sin(a), math.cos(a), 0.0)
-                    spots.append(((d[0] * rx, yb + d[1] * ry, z), d, (k * 1.25, k), tuple(pale), 0))
-
-    def bodyc(P):
-        out = np.where((P[:, 1] < yb - ry * 0.6)[:, None], pale if not big else coat * 0.86, coat)
-        rump = (P[:, 2] < -rz * 0.9) & (np.abs(P[:, 0]) < rx * 0.62) & (P[:, 1] < yb + ry * 0.62)
-        if not big:
-            out = np.where(rump[:, None], pale, out)
-        return out
-    legc = _by(lambda P: P[:, 1] < ll * 0.62, pale * 0.55 + coat * 0.45, coat) if big else tuple(coat * 0.94)
-    throat = _by(lambda P: (P[:, 2] - nb[2]) * (nt[1] - nb[1]) - (P[:, 1] - nb[1]) * (nt[2] - nb[2]) > b["neck"] * 0.72 * np.linalg.norm(nt - nb), pale, coat)
-    s = [E((0, yb, 0), (rx, ry, rz), bodyc), E((0, yb + 0.03, rz * 0.52), (rx * 1.0, ry * 1.06, rz * 0.48), bodyc),
-         E((0, yb + 0.05, -rz * 0.58), (rx * 1.0, ry * 1.0, rz * 0.46), bodyc),
-         C(nb, nt, b["neck"] * 1.42, b["neck"], tuple(coat) if big else throat, k=0.28)]
-    tilt = 0.5 if big else 0.36
-    s.append(E((0, hy, hz), (skw, skh, skl), tuple(coat), head=True, rx=tilt))
-    if big:      # a long face that ends in a broad soft nose
-        a, e = np.array([0, hy - skh * 0.3, hz + skl * 0.5]), np.array([0, hy - skh * 1.12, hz + skl * 0.92 + ml * 0.86])
-        s.append(C(a, e, mw * 0.92, mw * 0.86, tuple(coat), head=True, k=0.2))
-        s.append(E(e + np.array([0, -0.03, 0.12]), (mw * 1.0, mh * 0.86, ml * 0.5), tuple(dark), head=True, rx=0.5, k=0.12)); tip = e + np.array([0, 0.1, 0.12 + ml * 0.46])
-    else:
-        a, e = np.array([0, hy - skh * 0.22, hz + skl * 0.5]), np.array([0, hy - skh * 0.72, hz + skl * 0.86 + ml * 0.6])
-        white = _by(lambda P: (P[:, 1] < hy - skh * 0.5 - (P[:, 2] - hz) * 0.24) | (P[:, 2] > e[2] + mw * 0.2), pale, coat)
-        s.append(C(a, e, mw * 1.06, mw * 0.68, white, head=True, k=0.18)); tip = e + np.array([0, mw * 0.32, mw * 0.56])
-    s += both(E, (skw * 0.6, hy - skh * 0.36, hz + skl * 0.05), (skw * 0.42, skh * 0.52, skl * 0.5), tuple(coat), head=True, k=0.1)
-    lx, lz = rx * 0.58, rz * 0.7; top = yb - ry * 0.35; mid = 0.3 + (top - 0.3) * 0.46
-    s += fore_leg(lx, top, mid, lz, lr, legc, foot=0.28, slim=0.82) + hind_leg(lx, top, mid, lz, lr, legc, foot=0.28, back=0.2, rise=0.12, toe=0.03)
-    s += muscles(rx, ry, rz, yb, lx, lz, lr, bodyc, coat)
-    for z in (lz, -lz - 0.03):
-        s += both(E, (lx, 0.17, z + 0.03), (lr * 1.15, 0.18, lr * 1.35), HOOF, k=0.06)
-    if b.get("hump"):
-        s.append(E((0, yb + ry * 0.92, rz * 0.5), (rx * 0.62, b["hump"], rz * 0.42), tuple(coat), k=0.24))
-    # ears: leaves held out to the sides, pale inside
-    el = b["ear"]
-    s += both(E, (skw * 0.72 + el * 0.7, hy + skh * 0.8, hz - skl * 0.5), (el, 0.13, 0.23), tuple(coat * 0.86), rz=0.42, k=0.07, part="ear")
-    s += both(E, (skw * 0.72 + el * 0.72, hy + skh * 0.8, hz - skl * 0.5 + 0.09), (el * 0.7, 0.09, 0.15), tuple(pale) if not big else tuple(dark), rz=0.42, k=0.03, part="ear")
-    hard = [] if big else [(sphere(tip, (0.13, 0.095, 0.09), None, 6), NOSE)]
-    # a short tail, white beneath (a moose has next to none)
-    t0 = np.array([0.0, yb + ry * 0.62, -rz * 0.98])
-    s.append(C(t0, t0 + np.array([0, -0.2, -0.16]) if big else t0 + np.array([0, -0.34, -0.28]), 0.15, 0.11, tuple(coat) if big else tuple(dark * 0.5 + coat * 0.5), k=0.08))
-    for sx in (-1, 1):
-        st = np.array([sx * skw * 0.46, hy + skh * 0.78, hz - skl * 0.22])
-        if b.get("antlers"):
-            hard += _antlers(st, sx, b["antlers"], hx("6b472a"))
-        if b.get("palms"):
-            hard += _palms(st, sx, b["palms"], hx("b08a55"))
-    if b.get("bell"):     # the flap of hair under a moose's chin
-        c = np.array([0.0, hy - skh * 0.95, hz + skl * 0.25]); s.append(C(c, c + np.array([0, -0.5 * b["bell"], -0.05]), 0.17, 0.09, tuple(dark), k=0.1))
-    return s, hard, fine(res=54, light=40, spots=spots, nostril=bool(big), eye_k=1.42 * b.get("eye", 1.0) * (0.8 if big else 1.0) * (0.86 if rz < 1.0 else 1.0))
-
-
-# ---------------------------------------------------------------- raccoon
-RACCOONS = {"raccoon": dict(coat="6a6666", pale="f2eee6", dark="1d1b1f", rel=0.52)}
-
-
-def raccoon(b):
-    coat, pale, dark = (np.array(hx(b[k])) for k in ("coat", "pale", "dark")); H = 1.25
-    rx, ry, rz = 0.68, 0.7, 1.1; ll = 0.66; lr = 0.17; yb = ll + ry * 0.76
-    skw, skh, skl = 0.6 * H, 0.5 * H, 0.52 * H; hy, hz = yb + ry * 0.3 + 0.46, rz * 0.8 + 0.62; ny = hy - skh * 0.36
-
-    def facec(P):      # white brows and muzzle, a black mask across the eyes, grey above
-        y, z, x = P[:, 1] - hy, P[:, 2] - hz, np.abs(P[:, 0])
-        out = np.where((y > skh * 0.46)[:, None], coat, pale)
-        mask = (y < skh * 0.26 - x * 0.16) & (y > -skh * 0.42 - x * 0.3) & (x > 0.1) & (z > -skl * 0.35)
-        ridge = (x < 0.1) & (y > -skh * 0.3)
-        return np.where(mask[:, None], dark, np.where(ridge[:, None], coat * 0.62, out))
-    bodyc = _by(lambda P: P[:, 1] < yb - ry * 0.6, pale * 0.5 + coat * 0.5, coat)
-    s = [E((0, yb, 0), (rx, ry, rz), bodyc), E((0, yb + 0.1, -rz * 0.42), (rx * 1.06, ry * 1.06, rz * 0.62), bodyc),   # (round behind)
-         E((0, yb - 0.02, rz * 0.5), (rx * 0.94, ry * 0.94, rz * 0.5), bodyc),
-         C((0, yb + ry * 0.24, rz * 0.7), (0, hy - 0.1, hz - 0.3), 0.5, 0.46, tuple(coat)),
-         E((0, hy, hz), (skw, skh, skl), facec, head=True),
-         C((0, ny + 0.04, hz + skl * 0.5), (0, ny - 0.06, hz + skl * 0.98), 0.25, 0.15, facec, head=True, k=0.14)]
-    s += both(E, (skw * 0.72, hy - skh * 0.24, hz - 0.06), (skw * 0.46, skh * 0.56, skl * 0.5), facec, head=True, k=0.12)
-    lx, lz = rx * 0.62, rz * 0.6
-    s += stick_leg(lx, yb - ry * 0.3, lz, lr, tuple(coat * 0.9), 0.2, thick=1.4, slim=0.95) + dog_hind(lx, yb - ry * 0.3, -lz, lr * 1.05, tuple(coat * 0.9), 0.2)
-    for z in (lz, -lz):
-        s += both(E, (lx, 0.14, z + 0.13), (lr * 1.25, 0.14, lr * 1.85), tuple(dark), k=0.08)
-    s += both(E, (lx * 1.08, yb - ry * 0.16, -lz + 0.06), (lr * 1.9, ry * 0.74, 0.44), lit(bodyc, coat), k=0.08)
-    # round ears with pale rims
-    s += both(E, (skw * 0.66, hy + skh * 0.86, hz - 0.14), (0.24, 0.28, 0.12), tuple(pale), rz=-0.3, k=0.06, part="ear")
-    s += both(E, (skw * 0.66, hy + skh * 0.8, hz - 0.06), (0.15, 0.19, 0.1), tuple(dark), rz=-0.3, k=0.02, part="ear")
-    # the ringed tail: fat, curling up at its end
-    t0 = np.array([0.0, yb + ry * 0.2, -rz * 0.94]); pts = [t0, t0 + [0, -0.1, -0.44], t0 + [0, -0.06, -0.92], t0 + [0, 0.12, -1.36], t0 + [0, 0.42, -1.66]]
-    ax = np.array(pts); seg = np.linalg.norm(np.diff(ax, axis=0), axis=1); cum = np.concatenate([[0], np.cumsum(seg)])
-
-    def rings(P):
-        best = np.full(len(P), 1e9); along = np.zeros(len(P))
-        for i in range(len(seg)):
-            d = (ax[i + 1] - ax[i]) / seg[i]; t = np.clip((P - ax[i]) @ d, 0, seg[i]); q = np.linalg.norm(P - (ax[i] + t[:, None] * d), axis=1)
-            near = q < best; best = np.where(near, q, best); along = np.where(near, cum[i] + t, along)
-        f = along / cum[-1]
-        return np.where((((f * 4.4 + 0.1) % 1.0 < 0.45) | (f > 0.9))[:, None], dark, pale * 0.45 + coat * 0.55)
-    s += _run(pts, [0.2, 0.29, 0.31, 0.27, 0.13], rings, k=0.12)
-    nose = (sphere((0, ny + 0.02, hz + skl * 0.98 + 0.13), (0.12, 0.09, 0.09), None, 6), NOSE)
-    return s, [nose], fine(res=54, light=46, most=1700, nostril=False, eye_k=1.2, eye_set="forward")
-
-
-# ---------------------------------------------------------------- barn owl
-OWLS = {"barn owl": dict(coat="c87222", pale="fdf6ea", dark="783f12", rel=0.17)}
-
-
-def owl(b):
-    coat, pale, dark = (np.array(hx(b[k])) for k in ("coat", "pale", "dark"))
-    rx, ry, rz = 0.7, 0.98, 0.68; ll = 0.3; yb = ll + ry * 0.92; hy, hz = yb + ry * 0.86 + 0.28, 0.1; hw, hh, hl = 0.8, 0.66, 0.62
-    rs = np.random.RandomState(4); flecks = [((x + rs.uniform(-0.04, 0.04), y, rz), (x * 0.9, 0, 1), (0.045, 0.045), tuple(dark), 0)
-                                               for y, xs in ((yb + 0.3, (-0.3, 0.0, 0.3)), (yb + 0.05, (-0.17, 0.17)), (yb - 0.2, (-0.32, 0.0, 0.32)), (yb - 0.44, (-0.16, 0.16))) for x in xs]
-
-    def bodyc(P):
-        return np.where((P[:, 2] > rz * 0.12 + np.abs(P[:, 0]) * 0.35)[:, None], pale, coat)
-    headc = tuple(coat)
-    s = [E((0, yb, 0), (rx, ry, rz), bodyc, rx=-0.12), E((0, yb + ry * 0.3, 0.1), (rx * 0.94, ry * 0.7, rz * 0.94), bodyc),
-         E((0, hy, hz), (hw, hh, hl), headc, head=True)]
-    # the heart of the face: two pale dishes meeting over the beak, edged in the coat's dark
-    for sx in (-1, 1):
-        s.append(E((sx * 0.31, hy + 0.04, hz + hl * 0.62), (0.43, 0.5, 0.24), tuple(dark), head=True, rz=sx * -0.3, ry=sx * 0.3, k=0.04))
-        s.append(E((sx * 0.3, hy + 0.04, hz + hl * 0.7), (0.37, 0.44, 0.24), tuple(pale), head=True, rz=sx * -0.3, ry=sx * 0.3, k=0.03))
-    wingc = tuple(coat * 0.92)
-    s += both(E, (rx * 0.92, yb + 0.04, -0.1), (0.2, ry * 0.8, rz * 0.72), wingc, rx=-0.22, k=0.07, part="wing")
-    s += both(E, (rx * 0.74, yb - ry * 0.5, -rz * 0.62), (0.15, ry * 0.46, 0.26), tuple(dark), rx=-0.36, k=0.05, part="wing")
-    s.append(E((0, yb - ry * 0.58, -rz * 0.92), (0.34, 0.4, 0.15), tuple(dark), rx=-0.5, k=0.08))      # the tail
-    s += both(C, (0.28, ll + 0.2, 0.12), (0.28, 0.16, 0.16), 0.17, 0.11, tuple(pale), k=0.08)                 # feathered legs
-    hard = [(cone((0, hy + 0.03, hz + hl * 0.96), (0, hy - 0.3, hz + hl * 1.34), 0.135, 8), hx("eaa85c"))]
-    for sx in (-1, 1):
-        for dx in (-0.1, 0.0, 0.1):
-            hard.append((sphere((sx * 0.28 + dx, 0.06, 0.3 - abs(dx) * 0.4), (0.05, 0.055, 0.15), None, 5), hx("c9a27a")))
-    return s, hard, dict(mouth=False, nostril=False, lashes=False, blush=False, eye_k=1.28, eye_set="front", lid=0.8, res=52, light=42, spots=flecks)
+def _hind(lx, top, z, r, col, foot, back=0.2):
+    """Its hind leg: a big thigh forward to the knee, back to the hock, straight down."""
+    tall = top - foot; knee = (lx * 1.02, foot + tall * 0.58, z + 0.16); hock = (lx, foot + tall * 0.27, z - back)
+    return (both(C, (lx * 0.92, top, z), knee, r * 2.3, r * 1.45, col, k=0.16)
+            + both(C, knee, hock, r * 1.36, r * 0.86, col, k=0.1) + both(C, hock, (lx, foot, z - back * 0.62), r * 0.88, r * 0.84, col, k=0.08))
 
 
 # ---------------------------------------------------------------- the big cats
+# rx, ry, rz: half the trunk's width, depth and length; legs: from the ground to the belly; head: its size; up, out: where
+# the head is held, over the back and before the chest; jaw: how heavy the muzzle; tail: (length, thickness)
 CATS = {
-    "tiger": dict(coat="ec6414", pale="fff6ea", dark="1c1518", marks="stripes", rel=1.32),
-    "lion": dict(coat="d08030", pale="f3d9a8", dark="54280e", mane="7a3410", mane2="532008", tuft=True, rel=1.34),
-    "lioness": dict(coat="cc8038", pale="f3dcb0", dark="5a3216", tuft=True, slim=0.92, rel=1.24),
-    "leopard": dict(coat="e28a22", pale="fff4dc", dark="24170f", inner="a85a14", marks="rosettes", slim=0.88, rel=1.08),
-    "black panther": dict(coat="211f27", pale="2e2b35", dark="151318", slim=0.88, rel=1.08),
+    # the biggest and longest: deep in the chest, heavy in the forequarters, low on thick legs, white ruffs on its cheeks
+    "tiger": dict(rx=0.8, ry=0.8, rz=1.5, legs=0.96, leg_r=0.27, head=1.36, up=0.2, out=0.44, jaw=1.08, ruff=1.0, hump=0.2, tail=(0.92, 0.17),
+                  coat="e04c04", pale="fff4e4", dark="0d0602", marks="stripes", iris="d9a520", nose="d98078", rel=1.586),
+    # tall and square, head held high over a deep chest, narrow in the loins
+    "lion": dict(rx=0.74, ry=0.78, rz=1.24, legs=1.14, leg_r=0.25, head=1.32, up=0.46, out=0.4, jaw=1.16, tuck=0.8, tail=(0.8, 0.12),
+                 coat="b84c0c", pale="f3cf94", dark="3c1c0a", mane="6e2806", mane2="2c0f03", tuft=True, iris="c98a1c", nose="3a2420", points="451a06", rel=1.354),
+    # lean and level, long legs, a long neck
+    "lioness": dict(rx=0.62, ry=0.65, rz=1.16, legs=1.06, leg_r=0.21, head=1.2, up=0.28, out=0.46, jaw=1.0, tuck=0.84, tail=(0.8, 0.105),
+                    coat="b2541a", pale="f3d29c", dark="4a260e", tuft=True, iris="c98a1c", nose="4a2c24", rel=1.207),
+    # long, low and slender, a small head, a very long tail
+    "leopard": dict(rx=0.54, ry=0.56, rz=1.14, legs=0.84, leg_r=0.185, head=1.08, up=0.22, out=0.4, jaw=0.94, tuck=0.88, tail=(1.1, 0.14),
+                    coat="d65c06", pale="fff0d2", dark="170b04", inner="a85a14", marks="rosettes", iris="9aa83a", nose="b8645c", rel=1.154),
+    # a leopard's length on heavier shoulders, stalking: its head carried below its back
+    "black panther": dict(rx=0.61, ry=0.62, rz=1.2, legs=0.92, leg_r=0.21, head=1.18, up=0.04, out=0.5, jaw=1.08, tuck=0.84, hump=0.16, tail=(1.1, 0.135),
+                          coat="0e0a07", pale="18120d", dark="080503", iris="e0b81e", nose="3a3236", rel=1.284),
 }
 
 
 def cat(b):
-    coat, pale, dark = (np.array(hx(b[k])) for k in ("coat", "pale", "dark")); H = 1.25; f = b.get("slim", 1.0)
-    rx, ry, rz = 0.8 * f, 0.78 * f, 1.62; ll = 1.16; lr = 0.235 * f; yb = ll + ry * 0.74
-    skw, skh, skl = 0.62 * H, 0.56 * H, 0.54 * H; hy, hz = yb + ry * 0.36 + 0.66, rz * 0.78 + 0.86; my, mz = hy - skh * 0.36, hz + skl * 0.74
-    kind = b.get("marks"); marks = []; inner = np.array(hx(b.get("inner", b["coat"])))
+    coat, pale, dark = (np.array(hx(b[k])) for k in ("coat", "pale", "dark")); inner = np.array(hx(b.get("inner", b["coat"])))
+    rx, ry, rz, ll, lr, h, jaw = (b[k] for k in ("rx", "ry", "rz", "legs", "leg_r", "head", "jaw")); tuck = b.get("tuck", 0.92); kind = b.get("marks")
+    yb = ll + ry * 0.86; hy, hz = yb + ry + b["up"], rz + b["out"]; black = coat.mean() < 0.2
+    at = lambda x, y, z: (x * h, hy + y * h, hz + z * h)          # a place on the head, in the head's own size
+    marks = []
     if kind == "rosettes":     # dark rings with a warm middle down the back and flanks, plain spots on the legs and brow
         rs = np.random.RandomState(7)
-        for row, a in enumerate((0.0, 0.62, 1.18, 1.66)):
-            for z in np.linspace(-rz * 1.0, rz * 0.98, 8):
-                z += (row % 2) * 0.2 + rs.uniform(-0.05, 0.05)
+        for row, a in enumerate((0.0, 0.66, 1.24, 1.72)):
+            for z in np.linspace(-rz * 0.98, rz * 1.0, 7):
+                z += (row % 2) * 0.15 + rs.uniform(-0.04, 0.04)
                 for sx in ((-1, 1) if a else (1,)):
-                    k = rs.uniform(0.125, 0.155) * (0.85 if row == 3 else 1.0); d = (sx * math.sin(a), math.cos(a), 0.0); at = (d[0] * rx, yb + d[1] * ry, z)
-                    marks.append((at, d, (k * 1.2, k), tuple(dark), 0)); marks.append((at, d, (k * 0.6, k * 0.5), tuple(inner), 1))
-        for z in (rz * 0.68, -rz * 0.68):
-            for y in (0.52, 0.78, 1.04):
-                marks += [((sx * rx * 0.86, y, z + rs.uniform(-0.08, 0.08)), (sx, 0, 0), (0.06, 0.06), tuple(dark), 0) for sx in (-1, 1)]
-        marks += [((x, hy + skh, hz + zz), (x * 0.5, 1, 0.35), (0.055, 0.055), tuple(dark), 0) for x, zz in ((0, 0.1), (-0.2, 0.16), (0.2, 0.16), (-0.1, 0.32), (0.1, 0.32), (0, -0.14))]
+                    k = rs.uniform(0.095, 0.118) * (0.8 if row == 3 else 1.0); d = (sx * math.sin(a), math.cos(a), 0.0); q = (d[0] * rx, yb + d[1] * ry, z)
+                    marks.append((q, d, (k * 1.2, k), tuple(dark), 0)); marks.append((q, d, (k * 0.62, k * 0.5), tuple(inner), 1))
+        for z in (rz * 0.72, -rz * 0.76):
+            for y in (0.42, 0.62, 0.84, 1.06):
+                marks += [((sx * rx * 0.8, y, z + rs.uniform(-0.07, 0.07)), (sx, 0, 0), (0.05, 0.05), tuple(dark), 0) for sx in (-1, 1)]
+        marks += [(at(x, 0.5, zz), (x * 0.6, 1, 0.8), (0.036, 0.036), tuple(dark), 0) for x, zz in ((0, 0.2), (-0.15, 0.24), (0.15, 0.24), (-0.08, 0.36), (0.08, 0.36), (-0.24, 0.1), (0.24, 0.1))]
 
-    def coated(P, base, legs=False):
-        """`base` with the cat's own marks on it."""
-        if kind == "stripes":
-            x, y, z = np.abs(P[:, 0]), P[:, 1], P[:, 2]
-            if legs:
-                on = (np.sin(y * 11.0 + 0.8 * np.sin(x * 9 + z * 3)) > 0.62) & (y > 0.36)
-            else:       # bands down from the spine that waver, thin out low and never meet
-                down = np.clip((yb + ry - y) / (ry * 1.75), 0, 1)
-                on = np.sin(z * 9.6 + 0.9 * np.sin(y * 4.2 + z * 1.7) + 1.2 * np.sin(z * 2.3)) > 0.34 + 0.62 * down ** 1.6
-            return np.where(on[:, None], dark, base)
-        return base
-    under = lambda P: np.where((P[:, 1] < yb - ry * 0.62)[:, None], pale, coat)
-    bodyc = lambda P: coated(P, under(P)); legc = lambda P: coated(P, np.where((P[:, 1] < 0.32)[:, None], pale if kind else coat, coat), True)
+    def striped(P, base, legs=False):
+        if kind != "stripes":
+            return base
+        x, y, z = np.abs(P[:, 0]), P[:, 1], P[:, 2]
+        if legs:
+            on = (np.sin(y * 12.5 + 0.8 * np.sin(x * 9 + z * 3)) > 0.6) & (y > 0.42)
+        else:       # bands down from the spine that waver, thin out low and never meet
+            down = np.clip((yb + ry - y) / (ry * 1.8), 0, 1)
+            on = np.sin(z * 9.4 + 0.9 * np.sin(y * 4.2 + z * 1.7) + 1.2 * np.sin(z * 2.3)) > 0.36 + 0.6 * down ** 1.7
+        return np.where(on[:, None], dark, base)
+    bodyc = lambda P: striped(P, np.where((P[:, 1] < yb - ry * 0.6)[:, None], pale, coat)); legc = lambda P: striped(P, np.repeat(coat[None, :], len(P), 0), True)
 
     def headc(P):
-        x, y, z = np.abs(P[:, 0]), P[:, 1] - hy, P[:, 2] - hz
-        white = (y < -skh * 0.3) | ((y > skh * 0.3) & (y < skh * 0.62) & (x > skw * 0.24) & (x < skw * 0.68) & (z > skl * 0.35) & bool(kind))
+        x, y, z = np.abs(P[:, 0]) / h, (P[:, 1] - hy) / h, (P[:, 2] - hz) / h
+        white = (y < -0.2) & (z > -0.1)                                                    # the jaw and the lips
+        white |= (y < (0.0 if kind else -0.3)) & (x > 0.34) & (z > -0.25)                   # cheeks
+        if kind:
+            white |= (np.hypot((x - 0.24) / 0.15, (y - 0.24) / 0.09) < 1) & (z > 0.2)      # over each eye
+            white |= (np.hypot((x - 0.24) / 0.15, (y + 0.05) / 0.08) < 1) & (z > 0.2)      # and under it
         out = np.where(white[:, None], pale, coat)
-        if kind == "stripes":      # three bars on the brow, bands on the cheeks and over the crown
-            brow = (z > skl * 0.05) & (y > skh * 0.44) & (np.sin(y * 21) > 0.35) & (x < skw * (0.72 - 0.3 * (y / skh)))
-            cheek = (x > skw * 0.72) & (y < skh * 0.34) & (np.sin(y * 17 + x * 5) > 0.42)
-            crown = (z < skl * 0.05) & (np.sin(z * 13 + 0.5 * np.sin(x * 6)) > 0.45)
+        if kind == "stripes":      # bars on the brow, bands on the cheeks and over the crown
+            brow = (z > 0.0) & (y > 0.3) & (np.sin(y * 30) > 0.25) & (x < 0.4 - 0.5 * (y - 0.3))
+            cheek = (x > 0.37) & (y < 0.3) & (np.sin(y * 24 + x * 8) > 0.4)
+            crown = (z < 0.0) & (np.sin(z * 17 + 0.6 * np.sin(x * 8)) > 0.45)
             out = np.where((brow | cheek | crown)[:, None], dark, out)
         return out
-    s = [E((0, yb, 0), (rx * 0.94, ry * 0.94, rz), bodyc), E((0, yb + 0.03, rz * 0.54), (rx * 1.06, ry * 1.1, rz * 0.5), bodyc),
-         E((0, yb + 0.04, -rz * 0.58), (rx * 1.0, ry * 1.0, rz * 0.46), bodyc),
-         C((0, yb + ry * 0.4, rz * 0.72), (0, hy - 0.16, hz - 0.36), 0.62 * f, 0.54 * f, bodyc),
-         E((0, hy, hz), (skw, skh, skl), headc, head=True)]
-    s += both(E, (skw * 0.66, hy - skh * 0.3, hz + 0.02), (skw * 0.5, skh * 0.56, skl * 0.6), headc, head=True, k=0.12)         # cheeks
-    s.append(E((0, hy - skh * 0.02, hz + skl * 0.62), (0.22, 0.25, 0.36), headc, head=True, k=0.12))                             # the bridge of the nose
-    s += both(E, (0.15, my - 0.02, mz + 0.14), (0.235, 0.2, 0.25), tuple(pale), head=True, k=0.06)                                # two soft pads
-    s.append(E((0, my - 0.22, mz + 0.02), (0.2, 0.13, 0.2), tuple(pale), head=True, k=0.08))                                      # the chin
-    lx, lz = rx * 0.6, rz * 0.68
-    s += stick_leg(lx, yb - ry * 0.3, lz, lr, legc, 0.26, thick=1.42, slim=0.95) + dog_hind(lx, yb - ry * 0.3, -lz, lr * 1.04, legc, 0.26)
-    for z in (lz, -lz):
-        s += both(E, (lx, 0.18, z + 0.14), (lr * 1.42, 0.18, lr * 1.75), tuple(pale) if kind else tuple(coat * 0.6 + pale * 0.4), k=0.09)
-    s += both(E, (rx * 0.68, yb + 0.04, rz * 0.62), (rx * 0.5, ry * 0.86, 0.48), bodyc, k=0.08)
-    s += both(E, (lx * 1.08, yb - ry * 0.12, -lz + 0.1), (lr * 1.95, ry * 0.8, 0.56), bodyc, k=0.08)
-    # round ears, dark behind with a pale spot in front
-    s += both(E, (skw * 0.68, hy + skh * 0.84, hz - 0.12), (0.26, 0.27, 0.13), tuple(dark if kind else coat * 0.86), rz=-0.35, k=0.06, part="ear")
-    s += both(E, (skw * 0.67, hy + skh * 0.8, hz - 0.03), (0.16, 0.17, 0.1), tuple(pale), rz=-0.35, k=0.02, part="ear")
-    # a long tail, low and then up at its end
-    t0 = np.array([0.0, yb + ry * 0.5, -rz * 0.96]); pts = [t0, t0 + [0, -0.42, -0.5], t0 + [0, -0.78, -1.0], t0 + [0, -0.72, -1.52], t0 + [0, -0.3, -1.86]]
-    tailc = tuple(coat)
+    # the trunk: a deep chest, a waist, strong quarters
+    s = [E((0, yb, 0), (rx * 0.9, ry * tuck, rz), bodyc), E((0, yb - ry * 0.02, rz * 0.56), (rx * 1.04, ry * 1.08, rz * 0.46), bodyc),
+         E((0, yb + ry * 0.06, -rz * 0.62), (rx * 0.98, ry * 0.96, rz * 0.4), bodyc)]
+    if b.get("hump"):
+        s += both(E, (rx * 0.42, yb + ry * 0.86, rz * 0.56), (rx * 0.46, b["hump"] + 0.14, 0.42), bodyc, k=0.18)      # shoulder blades over the back
+    neck0, neck1 = np.array([0, yb + ry * 0.3, rz * 0.74]), np.array([0, hy - 0.04 * h, hz - 0.3 * h])
+    s += [C(neck0, neck1, ry * 0.92, 0.46 * h, bodyc, k=0.24)]
+    # the head: a flat brow, cheekbones, a long straight nose into a square muzzle, a chin
+    s += [E(at(0, 0, 0), (0.5 * h, 0.46 * h, 0.5 * h), headc, head=True), E(at(0, 0.13, 0.24), (0.36 * h, 0.27 * h, 0.32 * h), headc, head=True, k=0.14),
+          C(at(0, 0.13, 0.34), at(0, -0.03, 0.64), 0.23 * h, 0.2 * h, headc, head=True, k=0.1)]
+    s += both(E, at(0.33, -0.08, 0.12), (0.23 * h, 0.27 * h, 0.32 * h), headc, head=True, k=0.1)
+    s += both(E, at(0.13 * jaw, -0.2, 0.58), (0.205 * h * jaw, 0.175 * h * jaw, 0.22 * h * jaw), headc, head=True, k=0.05)
+    s.append(E(at(0, -0.38, 0.5), (0.2 * h * jaw, 0.13 * h, 0.2 * h * jaw), tuple(pale), head=True, k=0.06))
+    if b.get("ruff"):          # a tiger's white side whiskers
+        s += both(E, at(0.47, -0.2, -0.06), (0.16 * h, 0.32 * h, 0.24 * h), headc, head=True, k=0.07)
+    s += both(E, at(0.38, 0.42, -0.08), (0.17 * h, 0.19 * h, 0.09 * h), tuple(dark if kind else coat * 0.8), rz=-0.45, k=0.05, part="ear")
+    s += both(E, at(0.375, 0.4, 0.0), (0.11 * h, 0.125 * h, 0.075 * h), tuple(pale), rz=-0.45, k=0.02, part="ear")
+    lx, zf, zh = rx * 0.66, rz * 0.7, -rz * 0.76
+    s += _fore(lx, yb - ry * 0.1, zf, lr, legc, 0.26) + _hind(lx, yb - ry * 0.02, zh, lr, legc, 0.26)
+    s += _paws(lx, (zf, zh - 0.12), lr * 1.06, _by(lambda P: P[:, 1] < lr * 0.5, coat * 0.35 + pale * 0.65, coat) if not black else tuple(coat))
+    # the tail: down from the rump, then out and up at its end
+    tl, tr = b["tail"]; t0 = np.array([0.0, yb + ry * 0.56, -rz * 0.98])
+    pts = [t0, t0 + [0, -0.34 * tl, -0.34], t0 + [0, -0.92 * tl, -0.56 * tl], t0 + [0, -1.24 * tl, -0.98 * tl], t0 + [0, -1.12 * tl, -1.42 * tl]]
+    pts = [np.array([p[0], max(p[1], 0.42), p[2]]) for p in pts]; tailc = tuple(coat)
     if kind:
-        tailc = lambda P: np.where(((np.sin((P[:, 2] - t0[2]) * 9.5) > 0.35) | (P[:, 2] < t0[2] - 1.72))[:, None], dark, coat)
-    s += _run(pts, [0.19, 0.155, 0.135, 0.13, 0.11], tailc, k=0.1)
+        run = np.cumsum([0] + [np.linalg.norm(pts[i + 1] - pts[i]) for i in range(4)])
+        tailc = lambda P: np.where(((np.sin((P[:, 2] * 0.8 + P[:, 1]) * 11) > 0.35) | (P[:, 2] < pts[4][2] + 0.1))[:, None], dark, coat)
+    s += _run(pts, [tr * 1.35, tr * 1.1, tr, tr, tr * 0.92], tailc, k=0.08)
     if b.get("tuft"):
-        s.append(E(pts[-1] + np.array([0, 0.1, -0.08]), (0.17, 0.3, 0.19), tuple(dark), rx=-0.4, k=0.07))
-    if b.get("mane"):       # a mane of locks all round the face, a second row behind it, and a beard down the chest
-        m1, m2 = np.array(hx(b["mane"])), np.array(hx(b["mane2"])); mc = np.array([0.0, hy - 0.06, hz - 0.3])
-        s.append(E(mc + np.array([0, -0.1, -0.12]), (skw * 1.32, skh * 1.42, 0.5), tuple(m1), k=0.1))
-        s.append(E((0, yb + ry * 0.42, rz * 0.74), (rx * 1.02, ry * 1.12, 0.62), tuple(m2), k=0.14))
-        for ring, (n, rad, zz, thick, col) in enumerate(((13, 1.3, 0.06, 0.27, m1), (15, 1.5, -0.32, 0.3, m2))):
-            for i in range(n):
-                g = 2 * math.pi * (i + 0.5 * ring) / n; d = np.array([math.sin(g), math.cos(g), 0.0])
-                a = mc + d * np.array([skw, skh, 0]) * 0.92 + np.array([0, 0, zz]); low = max(0.0, -d[1])
-                e = mc + d * np.array([skw * rad * 1.06, skh * (rad + 0.16 + 0.34 * low), 0]) + np.array([0, -0.06, zz - 0.2 + 0.14 * low])
-                s.append(C(a, e, thick, 0.17, tuple(col * (0.93 if i % 2 else 1.06)), k=0.07))
-    nose = (sphere((0, my + 0.15, mz + 0.34), (0.14, 0.085, 0.09), None, 6), hx("d98a86") if b["coat"] != "211f27" else hx("5a4a52"))
-    return s, [nose], fine(res=58, light=46, most=1600 if kind == "stripes" or b.get("mane") else 1100, spots=marks, nostril=False, eye_k=1.12, eye_set="forward")
+        s.append(E(pts[-1] + np.array([0, 0.03, -0.12]), (tr * 1.5, tr * 1.7, 0.24), tuple(dark), rx=0.2, k=0.05))
+    if b.get("mane"):
+        s += _mane(b, at, h, hy, hz, yb, rx, ry, rz, neck0, neck1)
+    nose = [(sphere(at(0, -0.045, 0.81), (0.135 * h * jaw, 0.08 * h, 0.07 * h), None, 6), hx(b["nose"]))]
+    ink = tuple(dark) if not black else (0.02, 0.02, 0.02)
+    mouth = [([at(0, y, 1) for y in (-0.12, -0.18, -0.25)], (0, 0, 1), 0.016 * h, ink)]
+    mouth += [([at(sx * x, y, 1) for x, y in ((0.0, -0.25), (0.08, -0.29), (0.17, -0.29), (0.25, -0.24))], (sx * 0.25, 0, 1), 0.016 * h, ink) for sx in (-1, 1)]
+    eye = dict(kind="cat", at=at(0.235, 0.09, 0.4), dir=(0.5, 0.12, 1.0), size=h * 1.02, iris=hx(b["iris"]))
+    return s, nose, fine(res=62, light=50, most=2000 if kind == "stripes" or b.get("mane") else 1500, spots=marks, gaze=eye, strokes=mouth)
 
 
-# ---------------------------------------------------------------- bear and squirrel
-BEARS = {"brown bear": dict(coat="63341a", pale="ad7440", dark="3c1f0f", rel=1.08)}
+def _mane(b, at, h, hy, hz, yb, rx, ry, rz, neck0, neck1):
+    """A lion's: thick from the crown back over the shoulders and down the chest to the elbows, framing the face, in long
+    locks that fall back and down; light round the face, near black beneath (as the castle's stone lion wears his)."""
+    m1, m2 = np.array(hx(b["mane"])), np.array(hx(b["mane2"])); mid = tuple(m1 * 0.5 + m2 * 0.5); s = []
+    s.append(E(at(0, 0.04, -0.3), (0.78 * h, 0.74 * h, 0.46 * h), tuple(m1), k=0.06))                                    # round the face
+    s.append(E((neck0 + neck1) / 2 + np.array([0, 0.04, 0.04]), (rx * 1.36, ry * 1.42, 0.72), mid, k=0.12))              # the neck
+    s.append(E((0, yb + ry * 0.5, rz * 0.56), (rx * 1.16, ry * 0.78, 0.66), mid, k=0.14))                               # over the shoulders
+    s.append(E((0, yb - ry * 0.22, rz * 0.98), (rx * 0.98, ry * 1.16, 0.46), tuple(m2), k=0.12))                          # down the chest
+    s.append(E(at(0, -0.62, -0.02), (0.44 * h, 0.52 * h, 0.36 * h), tuple(m2), k=0.08))                                    # the beard
+    for ring, (n, r0, r1, z0, z1, w) in enumerate(((12, 0.6, 0.74, 0.0, -0.52, 0.24), (10, 0.7, 0.7, -0.3, -0.88, 0.28))):      # locks laid back over it, longer below
+        for i in range(n):
+            g = 2 * math.pi * (i + 0.5 * ring) / n; d = np.array([math.sin(g), math.cos(g)]); low = max(0.0, -d[1]); tall = 0.9 if d[1] > 0 else 1.0
+            a = np.array(at(d[0] * r0, 0.02 + d[1] * r0 * tall, z0)); e = np.array(at(d[0] * r1, -0.06 + d[1] * r1 * tall - 0.42 * low - 0.16 * abs(d[0]), z1 + 0.5 * low))
+            s.append(C(a, e, w * h, w * 0.62 * h, tuple((m1 if ring == 0 else m1 * 0.7 + m2 * 0.3) * (1.0 if i % 2 else 0.88)), k=0.1))
+    for row, (z, y, n, long) in enumerate(((0.8, 0.95, 5, 0.62), (0.46, 0.86, 4, 0.56))):      # and down the neck and shoulders
+        for j in range(n):
+            f = (j + 0.5 * (row % 2) + 0.4) / n
+            g = 0.25 + f * 2.1
+            for sx in (-1, 1):
+                a = np.array([sx * rx * 1.2 * math.sin(g), yb + ry * 0.4 + ry * 1.0 * y * math.cos(g), rz * z]); e = a + long * np.array([sx * 0.1, -0.72, -0.5])
+                s.append(C(a, e, 0.17, 0.11, tuple((m1 * 0.5 + m2 * 0.5) * (0.86 if j % 2 else 1.1)), k=0.05))
+    return s
+
+
+# ---------------------------------------------------------------- fox and wolf
+CANIDS = {
+    # light and narrow, thin black legs, a fine pointed face, huge ears and a brush nearly as long as itself
+    "fox": dict(rx=0.46, ry=0.47, rz=0.92, legs=0.8, leg_r=0.125, head=1.1, up=0.24, out=0.3, wide=0.92, muzzle=0.62, slim=0.9, ear=0.52, tail=(1.2, 0.31),
+                coat="e04e0a", pale="fbf4e8", dark="1f181a", tip="fbf4e8", iris="d08a12", eye="fox", rel=0.572),
+    # tall, a deep narrow chest, a thick maned neck, a broad head, the tail hanging
+    "wolf": dict(rx=0.6, ry=0.66, rz=1.16, legs=1.08, leg_r=0.18, head=1.26, up=0.28, out=0.36, wide=1.0, muzzle=0.62, slim=1.08, ear=0.36, tail=(0.96, 0.23), ruff=1.0,
+                 coat="5f574b", pale="eadfcb", dark="211b14", tip="211b14", iris="d9a02a", eye="wolf", rel=0.644),
+}
+
+
+def canid(b):
+    coat, pale, dark, tip = (np.array(hx(b[k])) for k in ("coat", "pale", "dark", "tip")); wolf = bool(b.get("ruff"))
+    rx, ry, rz, ll, lr, h = (b[k] for k in ("rx", "ry", "rz", "legs", "leg_r", "head")); w, mz, slim = b["wide"], b["muzzle"], b["slim"]
+    yb = ll + ry * 0.86; hy, hz = yb + ry + b["up"], rz + b["out"]; at = lambda x, y, z: (x * h, hy + y * h, hz + z * h)
+    if wolf:
+        bodyc = lambda P: np.where((P[:, 1] > yb + ry * 0.42)[:, None], dark * 0.6 + coat * 0.4, np.where((P[:, 1] < yb - ry * 0.45)[:, None], pale, coat))
+        paw = tuple(coat * 0.35 + pale * 0.65); legc = _by(lambda P: P[:, 1] < ll * 0.78, paw, coat)
+    else:
+        bodyc = _by(lambda P: P[:, 1] < yb - ry * 0.7, pale, coat); legc = _by(lambda P: P[:, 1] < ll * 0.74, dark, coat); paw = tuple(dark)
+
+    def headc(P):
+        x, y, z = np.abs(P[:, 0]) / h, (P[:, 1] - hy) / h, (P[:, 2] - hz) / h
+        white = (y < -0.06 - 0.17 * np.clip(z, 0, 1)) & (z > -0.3)
+        out = np.where(white[:, None], pale, coat)
+        if wolf:
+            out = np.where(((y > 0.1) & (x < 0.2 + 0.4 * (y - 0.1)) & (z < 0.62))[:, None], dark * 0.45 + coat * 0.55, out)
+            out = np.where(((np.hypot((x - 0.2) / 0.1, (y - 0.21) / 0.06) < 1) & (z > 0.1))[:, None], pale, out)
+        return out
+    s = [E((0, yb, 0), (rx * 0.9, ry * 0.84, rz), bodyc), E((0, yb - ry * 0.06, rz * 0.56), (rx * 1.02, ry * 1.12, rz * 0.46), bodyc),
+         E((0, yb + ry * 0.06, -rz * 0.62), (rx * 0.96, ry * 0.88, rz * 0.4), bodyc),
+         C((0, yb + ry * 0.26, rz * 0.76), at(0, -0.06, -0.24), ry * 0.92, 0.36 * h, tuple(coat), k=0.2)]
+    s += [E(at(0, 0, 0), (0.41 * h * w, 0.38 * h, 0.42 * h), headc, head=True),
+          C(at(0, 0.0, 0.26), at(0, -0.13, 0.34 + mz * 0.6), 0.25 * h * slim, 0.15 * h * slim, headc, head=True, k=0.14)]
+    s += both(E, at(0.27 * w, -0.12, -0.04), (0.2 * h, 0.25 * h, 0.27 * h), headc, head=True, k=0.1)
+    s += both(E, at(0.4 * w, -0.2, -0.16), (0.1 * h, 0.23 * h, 0.17 * h), tuple(pale) if not wolf else headc, rz=0.35, head=True, k=0.06)     # cheek fur
+    eh = b["ear"]; e0 = np.array(at(0.24 * w, 0.3, -0.12)); e1 = e0 + h * np.array([0.13, eh, -0.02])
+    s += both(C, e0, e1, 0.17 * h, 0.03, _by(lambda P: P[:, 1] > e0[1] + eh * h * 0.45, dark, coat), k=0.06, part="ear")
+    s += both(C, e0 + [0.0, 0.05, 0.08], e1 + [-0.02, -0.14 * h, 0.05], 0.1 * h, 0.02, tuple(pale), k=0.02, part="ear")
+    lx, zf, zh = rx * 0.66, rz * 0.74, -rz * 0.76
+    s += _fore(lx, yb - ry * 0.1, zf, lr, legc, 0.2) + _hind(lx, yb - ry * 0.02, zh, lr, legc, 0.2, back=0.18)
+    s += _paws(lx, (zf, zh - 0.11), lr * 1.2, paw)
+    s += [E((0, yb + ry * 0.02, rz * 1.0), (rx * 0.62, ry * 0.86, 0.24), tuple(pale), k=0.12), E(at(0, -0.5, -0.12), (0.27 * h, 0.4 * h, 0.24 * h), tuple(pale), k=0.12)]     # a white throat and breast
+    if wolf:
+        s.append(E((0, yb + ry * 0.66, rz * 0.8), (rx * 1.04, ry * 0.92, 0.5), bodyc, k=0.18))
+    tl, fat = b["tail"]; t0 = np.array([0.0, yb + ry * 0.46, -rz * 0.96])
+    way = ((0, 0), (-0.16, -0.3), (-0.42, -0.62), (-0.68, -0.92), (-0.8, -1.2)) if not wolf else ((0, 0), (-0.26, -0.2), (-0.62, -0.32), (-0.96, -0.42), (-1.2, -0.56))
+    pts = [t0 + np.array([0, y, z]) * tl for y, z in way]; along = pts[4] - pts[0]; along /= np.linalg.norm(along); cut = (pts[3] - pts[0]) @ along + 0.02
+    s += _run(pts, [fat * 0.5, fat * 0.86, fat * 1.12, fat * 0.98, fat * 0.22], _by(lambda P: (P - pts[0]) @ along > cut, tip, coat), k=0.1)
+    end = at(0, -0.13, 0.34 + mz * 0.6); nose = [(sphere((0, end[1] + 0.05 * h, end[2] + 0.11 * h * slim), (0.075 * h, 0.058 * h, 0.06 * h), None, 6), NOSE)]
+    mouth = [([at(sx * x, y, z) for x, y, z in ((0.03, -0.2, 0.74), (0.09, -0.22, 0.6), (0.16, -0.2, 0.45), (0.22, -0.15, 0.32))], (sx, -0.25, 0.35), 0.012 * h, LINE) for sx in (-1, 1)]
+    eye = dict(kind=b["eye"], at=at(0.17 * w, 0.075, 0.26), dir=(0.72, 0.26, 1.0), size=h, iris=hx(b["iris"]))
+    return s, nose, fine(res=60, light=50, most=1300, gaze=eye, strokes=mouth)
+
+
+# ---------------------------------------------------------------- deer and moose
+DEER = {
+    "stag": dict(rx=0.56, ry=0.59, rz=1.04, legs=1.2, leg_r=0.135, neck=(0.46, 0.31), up=0.54, out=0.42, head=1.24, ear=0.34, antlers=1.0,
+                 coat="7e2c0a", pale="fbf1df", dark="4c2812", rel=0.687),
+    "doe": dict(rx=0.52, ry=0.54, rz=0.96, legs=1.14, leg_r=0.125, neck=(0.41, 0.28), up=0.58, out=0.36, head=1.18, ear=0.38,
+                coat="943f10", pale="fbf1df", dark="5c3417", rel=0.541),
+    "spotted stag": dict(rx=0.56, ry=0.59, rz=1.04, legs=1.2, leg_r=0.135, neck=(0.46, 0.31), up=0.54, out=0.42, head=1.24, ear=0.34, antlers=1.0,
+                         coat="a8420c", pale="fff6e6", dark="54280e", spots=5, rel=0.688),
+    "spotted doe": dict(rx=0.52, ry=0.54, rz=0.96, legs=1.14, leg_r=0.125, neck=(0.41, 0.28), up=0.58, out=0.36, head=1.18, ear=0.38,
+                        coat="ae4e12", pale="fff6e6", dark="5c3012", spots=8, rel=0.541),
+    "fawn": dict(rx=0.42, ry=0.42, rz=0.62, legs=0.96, leg_r=0.11, neck=(0.31, 0.24), up=0.36, out=0.24, head=1.04, ear=0.36, short=0.8,
+                 coat="c06a26", pale="fff6e6", dark="5c3417", spots=3, rel=0.211),
+}
+
+
+def _antlers(st, sx, k, col):
+    """A stag's, as hard parts (so thin a soft shape breaks up on the phone's mesh): a beam that sweeps back, out and
+    forward again, its points rising from it."""
+    p = [st + k * np.array([sx * a, b, c]) for a, b, c in ((-0.03, -0.1, 0.0), (0.2, 0.3, -0.24), (0.52, 0.66, -0.3), (0.72, 1.02, -0.06), (0.68, 1.26, 0.3))]
+    rad = [0.085, 0.075, 0.066, 0.055, 0.02]; out = []
+    for i in range(4):
+        out.append((tube(p[i], p[i + 1], rad[i], rad[i + 1], 6), col))
+        if i:
+            out.append((sphere(p[i], (rad[i] * 1.02,) * 3, None, 3), col))
+    for a, to in ((p[0] + (p[1] - p[0]) * 0.45, (0.08, 0.2, 0.42)), (p[1], (-0.02, 0.5, 0.2)), (p[2], (-0.04, 0.54, 0.16)), (p[3], (0.2, 0.36, -0.2))):
+        out.append((cone(a, a + k * np.array([sx * to[0], to[1], to[2]]), 0.058, 6), col))
+    return out
+
+
+def deer(b):
+    coat, pale, dark = (np.array(hx(b[k])) for k in ("coat", "pale", "dark")); rx, ry, rz, ll, lr, h = (b[k] for k in ("rx", "ry", "rz", "legs", "leg_r", "head"))
+    yb = ll + ry * 0.86; hy, hz = yb + ry + b["up"], rz + b["out"]; sh = b.get("short", 1.0); at = lambda x, y, z: (x * h, hy + y * h, hz + z * h * sh)
+    spots = []
+    if b.get("spots"):     # rows of soft white spots along the back and flanks
+        rs = np.random.RandomState(b["spots"])
+        for row, a in enumerate((0.26, 0.78, 1.26)):
+            for z in np.linspace(-rz * 0.98, rz * 0.84, 6 if rz > 0.8 else 5):
+                z += (row % 2) * 0.13 + rs.uniform(-0.04, 0.04)
+                for sx in (-1, 1):
+                    k = 0.078 * rs.uniform(0.8, 1.15); d = (sx * math.sin(a), math.cos(a), 0.0); spots.append(((d[0] * rx, yb + d[1] * ry, z), d, (k * 1.25, k), tuple(pale), 0))
+
+    def bodyc(P):
+        low = P[:, 1] < yb - ry * 0.62; rump = (P[:, 2] < -rz * 0.94) & (np.abs(P[:, 0]) < rx * 0.6) & (P[:, 1] < yb + ry * 0.55)
+        return np.where((low | rump)[:, None], pale, coat)
+    n0, n1 = np.array([0, yb + ry * 0.26, rz * 0.8]), np.array(at(0, -0.06, -0.16)); r0, r1 = b["neck"]; run = n1 - n0; long = np.linalg.norm(run)
+    neckc = _by(lambda P: ((P[:, 2] - n0[2]) * run[1] - (P[:, 1] - n0[1]) * run[2]) / long > (r0 + r1) * 0.37, pale, coat)
+
+    def headc(P):
+        x, y, z = np.abs(P[:, 0]) / h, (P[:, 1] - hy) / h, (P[:, 2] - hz) / (h * sh)
+        white = (y < -0.2 - 0.2 * np.clip(z, 0, 1)) | ((z > 0.56) & (y < -0.1))
+        return np.where(white[:, None], pale, np.where(((x < 0.11) & (y > 0.0 - 0.3 * z) & (z > 0.25))[:, None], coat * 0.62 + dark * 0.38, coat))
+    s = [E((0, yb, 0), (rx * 0.94, ry * 0.92, rz), bodyc), E((0, yb - ry * 0.02, rz * 0.58), (rx, ry * 1.06, rz * 0.44), bodyc),
+         E((0, yb + ry * 0.05, -rz * 0.62), (rx * 1.02, ry * 0.98, rz * 0.4), bodyc), C(n0, n1, r0, r1, neckc, k=0.22)]
+    s += [E(at(0, 0, 0), (0.33 * h, 0.34 * h, 0.36 * h), headc, head=True, rx=0.3),
+          C(at(0, -0.03, 0.18), at(0, -0.22, 0.6), 0.25 * h, 0.155 * h, headc, head=True, k=0.12)]
+    s += both(E, at(0.15, -0.13, 0.1), (0.15 * h, 0.2 * h, 0.24 * h), headc, head=True, k=0.08)
+    lx, zf, zh = rx * 0.62, rz * 0.76, -rz * 0.78; low = ll * 0.46
+    s += both(C, (lx, yb - ry * 0.1, zf - 0.04), (lx, low + 0.14, zf), lr * 2.6, lr * 1.12, tuple(coat), k=0.14) + both(E, (lx, low + 0.1, zf + 0.01), (lr * 1.14, lr * 1.4, lr * 1.2), tuple(coat), k=0.05)
+    s += both(C, (lx, low + 0.1, zf), (lx, 0.2, zf), lr * 0.92, lr * 0.84, tuple(coat), k=0.06)
+    s += both(C, (lx * 0.96, yb, zh), (lx, ll * 0.66, zh + 0.08), lr * 3.4, lr * 1.7, tuple(coat), k=0.16) + both(C, (lx, ll * 0.66, zh + 0.08), (lx, low + 0.06, zh - 0.17), lr * 1.6, lr * 0.98, tuple(coat), k=0.08)
+    s += both(C, (lx, low + 0.06, zh - 0.17), (lx, 0.2, zh - 0.1), lr * 0.94, lr * 0.84, tuple(coat), k=0.06)
+    for z in (zf, zh - 0.1):
+        s += both(C, (lx, 0.17, z + 0.02), (lx, 0.06, z + 0.07), lr * 1.0, lr * 1.2, HOOF, k=0.03)
+    el = b["ear"] * h; e = np.array(at(0.2, 0.24, -0.2))
+    s += both(E, e + [el * 0.72, el * 0.4, 0], (el, 0.085 * h, 0.17 * h), tuple(coat * 0.86), rz=0.5, k=0.05, part="ear")
+    s += both(E, e + [el * 0.74, el * 0.4, 0.07 * h], (el * 0.72, 0.055 * h, 0.11 * h), tuple(pale), rz=0.5, k=0.02, part="ear")
+    t0 = np.array([0.0, yb + ry * 0.62, -rz * 0.98]); s.append(C(t0, t0 + [0, -0.32, -0.16], 0.1, 0.075, tuple(dark * 0.5 + coat * 0.5), k=0.06))
+    tip = at(0, -0.18, 0.63); hard = [(sphere((0, tip[1], tip[2] + 0.1 * h), (0.105 * h, 0.075 * h, 0.075 * h), None, 6), NOSE)]
+    if b.get("antlers"):
+        for sx in (-1, 1):
+            hard += _antlers(np.array(at(sx * 0.13, 0.28, -0.08)), sx, b["antlers"], hx("6b472a"))
+    mouth = [([at(sx * 0.1, y, z) for y, z in ((-0.33, 0.66), (-0.32, 0.54), (-0.28, 0.42))], (sx, -0.2, 0.2), 0.011 * h, LINE) for sx in (-1, 1)]
+    eye = dict(kind="deer", at=at(0.29, 0.06, 0.16), dir=(1.0, 0.2, 0.42), size=h * (0.92 if sh == 1.0 else 1.1), iris=hx("3a2012"), ring=tuple(np.minimum(1, coat * 0.45 + pale * 0.55)))
+    return s, hard, fine(res=62, light=54, most=1300, spots=spots, gaze=eye, strokes=mouth)
+
+
+MOOSE = {"moose": dict(coat="331708", pale="8f6b45", dark="190a04", rel=1.207)}
+
+
+def moose(b):
+    """High in the shoulder and sloping to the rump, on long pale legs, a long face that ends in an overhanging nose."""
+    coat, pale, dark = (np.array(hx(b[k])) for k in ("coat", "pale", "dark")); rx, ry, rz, ll, lr, h = 0.74, 0.8, 1.2, 1.26, 0.19, 1.3
+    yb = ll + ry * 0.86; hy, hz = yb + ry * 0.86, rz + 0.58; at = lambda x, y, z: (x * h, hy + y * h, hz + z * h); body = tuple(coat)
+    legc = _by(lambda P: P[:, 1] < ll * 0.72, pale, coat)
+    s = [E((0, yb, 0), (rx * 0.96, ry * 0.92, rz), body), E((0, yb + ry * 0.1, rz * 0.54), (rx * 1.04, ry * 1.12, rz * 0.46), body),
+         E((0, yb - ry * 0.04, -rz * 0.62), (rx * 0.96, ry * 0.88, rz * 0.4), body), E((0, yb + ry * 1.02, rz * 0.5), (rx * 0.5, 0.36, rz * 0.36), body, k=0.26),
+         C((0, yb + ry * 0.32, rz * 0.74), at(0, -0.02, -0.2), ry * 0.86, 0.36 * h, body, k=0.24)]
+    s += [E(at(0, 0, 0), (0.37 * h, 0.38 * h, 0.42 * h), body, head=True, rx=0.4), C(at(0, -0.06, 0.24), at(0, -0.3, 0.52), 0.32 * h, 0.27 * h, body, head=True, k=0.16),
+          E(at(0, -0.32, 0.62), (0.3 * h, 0.27 * h, 0.26 * h), tuple(dark), head=True, rx=0.5, k=0.1), E(at(0, -0.5, 0.5), (0.2 * h, 0.13 * h, 0.2 * h), tuple(dark), head=True, rx=0.4, k=0.06)]
+    lx, zf, zh = rx * 0.62, rz * 0.72, -rz * 0.78; low = ll * 0.46
+    s += both(C, (lx, yb - ry * 0.1, zf - 0.04), (lx, low + 0.16, zf), lr * 2.5, lr * 1.16, body, k=0.16) + both(E, (lx, low + 0.1, zf + 0.02), (lr * 1.16, lr * 1.4, lr * 1.2), legc, k=0.05)
+    s += both(C, (lx, low + 0.1, zf), (lx, 0.26, zf), lr * 0.96, lr * 0.86, legc, k=0.07)
+    s += both(C, (lx * 0.96, yb, zh), (lx, ll * 0.66, zh + 0.1), lr * 3.1, lr * 1.7, body, k=0.18) + both(C, (lx, ll * 0.66, zh + 0.1), (lx, low + 0.06, zh - 0.2), lr * 1.6, lr * 1.0, legc, k=0.1)
+    s += both(C, (lx, low + 0.06, zh - 0.2), (lx, 0.26, zh - 0.12), lr * 0.96, lr * 0.88, legc, k=0.07)
+    for z in (zf, zh - 0.12):
+        s += both(C, (lx, 0.22, z + 0.02), (lx, 0.08, z + 0.09), lr * 1.0, lr * 1.22, HOOF, k=0.03)
+    e = np.array(at(0.26, 0.28, -0.26)); s += both(E, e + [0.24, 0.16, 0], (0.34, 0.09, 0.16), tuple(coat * 0.8), rz=0.55, k=0.05, part="ear")
+    t0 = np.array([0.0, yb + ry * 0.5, -rz * 0.98]); s.append(C(t0, t0 + [0, -0.18, -0.08], 0.1, 0.07, body, k=0.06))
+    c = np.array(at(0, -0.4, 0.1)); s.append(C(c, c + [0, -0.36, -0.04], 0.13, 0.05, tuple(dark), k=0.08))                    # the bell under its chin
+    hard = []; col = hx("b08a55")
+    for sx in (-1, 1):       # broad blades held out level to each side, dished, points along the front and outer edge
+        st = np.array(at(sx * 0.2, 0.28, -0.06)); lean = np.array([sx * 0.95, 0.31, 0.0]); n = np.array([-sx * 0.31, 0.95, 0.0]); f = np.array([0.0, 0.0, 1.0])
+        c = st + lean * 0.98 - f * 0.16 + n * 0.08
+        hard += [(tube(st - lean * 0.1, st + lean * 0.56, 0.1, 0.1, 7), col), (sphere(c, (0.7, 0.075, 0.46), np.stack([lean, n, f]), 7), col)]
+        for g, far in ((-0.35, 0.3), (0.12, 0.34), (0.6, 0.36), (1.15, 0.36), (1.75, 0.4), (2.4, 0.44)):
+            d = lean * math.cos(g) * 0.7 + f * math.sin(g) * 0.46; a = c + d * 0.78; w = d / np.linalg.norm(d)
+            hard.append((cone(a, a + (w * 0.86 + n * 0.52) * far, 0.15, 6), col))
+    eye = dict(kind="deer", at=at(0.34, 0.06, 0.14), dir=(1.0, 0.24, 0.42), size=h * 0.84, iris=hx("2c170c"), ring=tuple(np.minimum(1, coat * 1.7)))
+    mouth = [([at(sx * 0.2, y, z) for y, z in ((-0.45, 0.78), (-0.47, 0.62), (-0.42, 0.46))], (sx, -0.1, 0.15), 0.014 * h, (0.06, 0.03, 0.02)) for sx in (-1, 1)]
+    mouth += [([at(sx * 0.13, y, 0.9) for y in (-0.24, -0.3)], (sx * 0.5, 0.1, 1), 0.035 * h, (0.06, 0.03, 0.02)) for sx in (-1, 1)]      # its nostrils
+    return s, hard, fine(res=62, light=54, most=1300, gaze=eye, strokes=mouth)
+
+
+# ---------------------------------------------------------------- raccoon, bear, squirrel, owl
+RACCOONS = {"raccoon": dict(coat="57504a", pale="f2ebdf", dark="0f0b09", rel=0.447)}
+
+
+def raccoon(b):
+    """Round-backed, higher behind than before, on short legs, a wide face that comes to a point."""
+    coat, pale, dark = (np.array(hx(b[k])) for k in ("coat", "pale", "dark")); rx, ry, rz, ll, lr, h = 0.54, 0.56, 0.88, 0.54, 0.135, 1.24
+    yb = ll + ry * 0.86; hy, hz = yb + ry * 0.66, rz + 0.3; at = lambda x, y, z: (x * h, hy + y * h, hz + z * h)
+
+    def headc(P):      # white brows and muzzle, a black mask across the eyes, a dark line down the nose
+        x, y, z = np.abs(P[:, 0]) / h, (P[:, 1] - hy) / h, (P[:, 2] - hz) / h
+        mask = (y < 0.15 - 0.1 * x) & (y > -0.17 - 0.34 * x) & (x > 0.07) & (z > -0.2) & (z < 0.56)
+        out = np.where((y > 0.27)[:, None], coat, pale); out = np.where(((x < 0.065) & (y > -0.12 - 0.2 * z))[:, None], coat * 0.5, out)
+        return np.where(mask[:, None], dark, out)
+    bodyc = _by(lambda P: P[:, 1] < yb - ry * 0.55, pale * 0.4 + coat * 0.6, coat); legc = tuple(coat * 0.8)
+    s = [E((0, yb, 0), (rx * 0.96, ry * 0.94, rz), bodyc), E((0, yb + ry * 0.16, -rz * 0.42), (rx * 1.1, ry * 1.12, rz * 0.6), bodyc), E((0, yb - ry * 0.05, rz * 0.56), (rx * 0.92, ry * 0.92, rz * 0.44), bodyc),
+         C((0, yb + ry * 0.1, rz * 0.74), at(0, -0.04, -0.2), 0.44, 0.38 * h, tuple(coat), k=0.18), E(at(0, 0, 0), (0.47 * h, 0.38 * h, 0.38 * h), headc, head=True),
+         C(at(0, -0.06, 0.24), at(0, -0.15, 0.62), 0.2 * h, 0.1 * h, headc, head=True, k=0.12)]
+    s += both(E, at(0.36, -0.1, -0.06), (0.17 * h, 0.24 * h, 0.22 * h), headc, head=True, k=0.08)
+    lx, zf, zh = rx * 0.66, rz * 0.7, -rz * 0.68
+    s += _fore(lx, yb - ry * 0.1, zf, lr, legc, 0.16) + _hind(lx, yb, zh, lr, legc, 0.16, back=0.12) + _paws(lx, (zf, zh - 0.07), lr * 1.15, tuple(dark), long=1.8)
+    s += both(E, at(0.33, 0.35, -0.08), (0.14 * h, 0.16 * h, 0.07 * h), tuple(pale), rz=-0.4, k=0.04, part="ear") + both(E, at(0.33, 0.33, -0.03), (0.085 * h, 0.1 * h, 0.06 * h), tuple(dark), rz=-0.4, k=0.02, part="ear")
+    t0 = np.array([0.0, yb + ry * 0.4, -rz * 0.94]); pts = [t0, t0 + [0, -0.2, -0.4], t0 + [0, -0.36, -0.84], t0 + [0, -0.4, -1.26], t0 + [0, -0.3, -1.6]]; back = t0[2]
+    rings = lambda P: np.where(((((back - P[:, 2] + 0.12 * (P[:, 1] - t0[1])) / 0.36 % 1.0) > 0.52) | (P[:, 2] < back - 1.44))[:, None], dark, pale * 0.35 + coat * 0.65)
+    s += _run(pts, [0.15, 0.23, 0.25, 0.22, 0.09], rings, k=0.1)
+    end = at(0, -0.12, 0.72); eye = dict(kind="bead", at=at(0.2, 0.01, 0.3), dir=(0.62, 0.16, 1.0), size=h * 0.78, iris=hx("4a2c16"), ring=(0.42, 0.4, 0.4))
+    return s, [(sphere(end, (0.075 * h, 0.06 * h, 0.06 * h), None, 6), NOSE)], fine(res=60, light=50, most=1700, gaze=eye)
+
+
+BEARS = {"brown bear": dict(coat="4a200b", pale="9a5f2c", dark="281004", rel=1.245)}
 
 
 def bear(b):
-    coat, pale, dark = (np.array(hx(b[k])) for k in ("coat", "pale", "dark")); H = 1.25
-    rx, ry, rz = 1.08, 1.06, 1.5; ll = 0.98; lr = 0.33; yb = ll + ry * 0.76
-    skw, skh, skl = 0.64 * H, 0.58 * H, 0.58 * H; hy, hz = yb + ry * 0.34 + 0.42, rz * 0.82 + 0.78; my, mz = hy - skh * 0.32, hz + skl * 0.7
-    legc = _by(lambda P: P[:, 1] < ll * 0.6, dark, coat); body = tuple(coat)
-    s = [E((0, yb, 0), (rx, ry, rz), body), E((0, yb + 0.1, rz * 0.5), (rx * 0.98, ry * 1.06, rz * 0.5), body),
-         E((0, yb + 0.06, -rz * 0.5), (rx * 1.05, ry * 1.04, rz * 0.56), body), E((0, yb + ry * 0.86, rz * 0.56), (rx * 0.6, 0.36, 0.5), body, k=0.22),   # (its hump)
-         C((0, yb + ry * 0.3, rz * 0.74), (0, hy - 0.1, hz - 0.34), 0.8, 0.66, body),
-         E((0, hy, hz), (skw, skh, skl), body, head=True),
-         C((0, my + 0.04, hz + skl * 0.5), (0, my - 0.03, mz + 0.34), 0.36, 0.27, tuple(pale), head=True, k=0.12)]
-    s += both(E, (skw * 0.7, hy - skh * 0.26, hz - 0.04), (skw * 0.5, skh * 0.6, skl * 0.56), body, head=True, k=0.12)
-    s += both(E, (skw * 0.74, hy + skh * 0.84, hz - 0.18), (0.27, 0.27, 0.15), body, rz=-0.3, k=0.07, part="ear")
-    s += both(E, (skw * 0.73, hy + skh * 0.82, hz - 0.07), (0.16, 0.16, 0.1), tuple(pale), rz=-0.3, k=0.02, part="ear")
-    lx, lz = rx * 0.6, rz * 0.64
-    s += stick_leg(lx, yb - ry * 0.3, lz, lr, legc, 0.28, thick=1.35, slim=1.0) + dog_hind(lx, yb - ry * 0.3, -lz, lr * 1.04, legc, 0.28)
-    for z in (lz, -lz):
-        s += both(E, (lx, 0.19, z + 0.16), (lr * 1.25, 0.19, lr * 1.6), tuple(dark), k=0.1)
-    s += both(E, (rx * 0.7, yb, rz * 0.6), (rx * 0.46, ry * 0.86, 0.5), lit(body, coat), k=0.1)
-    s += both(E, (lx * 1.1, yb - ry * 0.12, -lz + 0.08), (lr * 1.7, ry * 0.8, 0.6), lit(body, coat), k=0.1)
-    s.append(E((0, yb + ry * 0.42, -rz * 1.04), (0.2, 0.2, 0.17), body, k=0.08))
-    nose = (sphere((0, my + 0.13, mz + 0.56), (0.17, 0.12, 0.11), None, 6), NOSE)
-    return s, [nose], fine(res=50, nostril=False, eye_k=1.0, eye_set="forward")
+    """Massive, a hump over the shoulders, low on thick legs, small eyes and ears on a broad head carried low."""
+    coat, pale, dark = (np.array(hx(b[k])) for k in ("coat", "pale", "dark")); rx, ry, rz, ll, lr, h = 0.88, 0.9, 1.34, 0.82, 0.28, 1.5
+    yb = ll + ry * 0.84; hy, hz = yb + ry * 0.7, rz + 0.5; at = lambda x, y, z: (x * h, hy + y * h, hz + z * h); body = tuple(coat)
+    legc = _by(lambda P: P[:, 1] < ll * 0.62, dark, coat); headc = _by(lambda P: (P[:, 2] > hz + 0.42 * h) & (P[:, 1] < hy + 0.02 * h), pale, coat)
+    s = [E((0, yb, 0), (rx * 0.98, ry * 0.98, rz), body), E((0, yb + ry * 0.08, rz * 0.54), (rx * 1.0, ry * 1.08, rz * 0.46), body), E((0, yb + ry * 0.02, -rz * 0.58), (rx * 1.06, ry * 1.0, rz * 0.46), body),
+         E((0, yb + ry * 0.98, rz * 0.5), (rx * 0.56, 0.3, rz * 0.34), body, k=0.24), C((0, yb + ry * 0.2, rz * 0.76), at(0, -0.02, -0.24), ry * 0.92, 0.5 * h, body, k=0.24)]
+    s += [E(at(0, 0, 0), (0.52 * h, 0.46 * h, 0.48 * h), headc, head=True), E(at(0, 0.14, 0.2), (0.38 * h, 0.27 * h, 0.3 * h), headc, head=True, k=0.12),
+          C(at(0, -0.08, 0.36), at(0, -0.15, 0.78), 0.25 * h, 0.17 * h, headc, head=True, k=0.1), E(at(0, -0.29, 0.62), (0.15 * h, 0.09 * h, 0.2 * h), tuple(pale), head=True, k=0.05)]
+    s += both(E, at(0.33, -0.1, 0.0), (0.24 * h, 0.3 * h, 0.32 * h), body, head=True, k=0.1)
+    s += both(E, at(0.38, 0.4, -0.16), (0.15 * h, 0.15 * h, 0.08 * h), body, rz=-0.45, k=0.05, part="ear") + both(E, at(0.375, 0.385, -0.1), (0.085 * h, 0.085 * h, 0.06 * h), tuple(dark), rz=-0.45, k=0.02, part="ear")
+    lx, zf, zh = rx * 0.64, rz * 0.66, -rz * 0.7
+    s += _fore(lx, yb - ry * 0.1, zf, lr, legc, 0.24) + _hind(lx, yb, zh, lr, legc, 0.24, back=0.1) + _paws(lx, (zf, zh - 0.06), lr * 1.1, tuple(dark), long=1.7)
+    s.append(E((0, yb + ry * 0.42, -rz * 1.02), (0.13, 0.13, 0.12), body, k=0.06))
+    mouth = [([at(sx * x, y, z) for x, y, z in ((0.02, -0.24, 0.96), (0.1, -0.27, 0.8), (0.18, -0.25, 0.6))], (sx, -0.1, 0.6), 0.013 * h, (0.1, 0.05, 0.03)) for sx in (-1, 1)]
+    eye = dict(kind="bear", at=at(0.2, 0.08, 0.4), dir=(0.52, 0.14, 1.0), size=h * 0.96, iris=hx("6a3c16"), ring=tuple(coat * 0.62))
+    return s, [(sphere(at(0, -0.09, 0.94), (0.115 * h, 0.08 * h, 0.075 * h), None, 6), NOSE)], fine(res=56, light=46, most=1300, gaze=eye, strokes=mouth)
 
 
-SQUIRRELS = {"squirrel": dict(coat="a63f0c", pale="fdf0dc", dark="66270a", rel=0.24)}
+SQUIRRELS = {"squirrel": dict(coat="a63f0c", pale="fdf0dc", dark="66270a", rel=0.085)}
 
 
 def squirrel(b):
     """Sitting up with its hands to its chest, its tail in an S behind it."""
     coat, pale, dark = (np.array(hx(b[k])) for k in ("coat", "pale", "dark"))
-    s = [E((0, 0.9, -0.1), (0.62, 0.72, 0.66), _by(lambda P: (P[:, 2] > 0.2) & (np.abs(P[:, 0]) < 0.4), pale, coat)),
-         E((0, 1.36, 0.14), (0.48, 0.56, 0.46), _by(lambda P: (P[:, 2] > 0.32) & (np.abs(P[:, 0]) < 0.34), pale, coat))]
-    hy, hz = 2.08, 0.42; facec = _by(lambda P: P[:, 1] < hy - 0.16 - (P[:, 2] - hz) * 0.12, pale, coat)
-    s += [E((0, hy, hz), (0.54, 0.5, 0.56), facec, head=True), C((0, hy - 0.12, hz + 0.34), (0, hy - 0.18, hz + 0.6), 0.27, 0.17, facec, head=True, k=0.12)]
-    s += both(E, (0.32, hy - 0.2, hz + 0.14), (0.24, 0.24, 0.28), facec, head=True, k=0.1)
-    s += both(C, (0.3, hy + 0.36, hz - 0.12), (0.38, hy + 0.8, hz - 0.16), 0.17, 0.06, _by(lambda P: P[:, 1] > hy + 0.64, dark, coat), k=0.07, part="ear")
-    s += both(E, (0.46, 0.58, 0.1), (0.3, 0.44, 0.48), tuple(coat), k=0.12) + both(E, (0.36, 0.13, 0.42), (0.18, 0.13, 0.28), tuple(dark), k=0.08)
-    s += both(C, (0.4, 1.42, 0.3), (0.36, 1.16, 0.62), 0.16, 0.12, tuple(coat), k=0.08) + both(C, (0.36, 1.16, 0.62), (0.13, 1.3, 0.78), 0.12, 0.1, tuple(dark), k=0.06)
-    pts = [np.array(p) for p in ((0, 0.4, -0.62), (0, 0.72, -1.16), (0, 1.36, -1.26), (0, 1.98, -1.06), (0, 2.46, -1.16), (0, 2.56, -1.5))]
-    s += _run(pts, [0.24, 0.4, 0.46, 0.43, 0.32, 0.12], _by(lambda P: P[:, 2] < -1.36, tuple(coat * 0.55 + pale * 0.45), coat), k=0.12)
-    nose = (sphere((0, hy - 0.1, hz + 0.76), (0.085, 0.065, 0.06), None, 5), NOSE)
-    return s, [nose], fine(res=54, light=42, nostril=False, eye_k=1.4)
+    s = [E((0, 0.86, -0.1), (0.54, 0.7, 0.62), _by(lambda P: (P[:, 2] > 0.2) & (np.abs(P[:, 0]) < 0.34), pale, coat)),
+         E((0, 1.36, 0.12), (0.4, 0.54, 0.4), _by(lambda P: (P[:, 2] > 0.3) & (np.abs(P[:, 0]) < 0.28), pale, coat))]
+    hy, hz = 2.02, 0.4; facec = _by(lambda P: P[:, 1] < hy - 0.15 - (P[:, 2] - hz) * 0.12, pale, coat)
+    s += [E((0, hy, hz), (0.4, 0.39, 0.46), facec, head=True), C((0, hy - 0.08, hz + 0.28), (0, hy - 0.16, hz + 0.56), 0.21, 0.12, facec, head=True, k=0.1)]
+    s += both(E, (0.24, hy - 0.16, hz + 0.12), (0.18, 0.19, 0.24), facec, head=True, k=0.08)
+    s += both(C, (0.22, hy + 0.28, hz - 0.12), (0.29, hy + 0.68, hz - 0.16), 0.13, 0.04, _by(lambda P: P[:, 1] > hy + 0.52, dark, coat), k=0.06, part="ear")
+    s += both(E, (0.42, 0.56, 0.1), (0.25, 0.42, 0.46), tuple(coat), k=0.1) + both(E, (0.34, 0.12, 0.42), (0.15, 0.12, 0.28), tuple(dark), k=0.07)
+    s += both(C, (0.33, 1.42, 0.26), (0.3, 1.18, 0.56), 0.13, 0.095, tuple(coat), k=0.07) + both(C, (0.3, 1.18, 0.56), (0.1, 1.3, 0.72), 0.09, 0.08, tuple(dark), k=0.05)
+    pts = [np.array(p) for p in ((0, 0.4, -0.6), (0, 0.74, -1.12), (0, 1.38, -1.22), (0, 1.98, -1.02), (0, 2.42, -1.12), (0, 2.5, -1.44))]
+    s += _run(pts, [0.2, 0.36, 0.43, 0.4, 0.29, 0.1], _by(lambda P: P[:, 2] < -1.32, coat * 0.55 + pale * 0.45, coat), k=0.12)
+    eye = dict(kind="bead", at=(0.3, hy + 0.05, hz + 0.16), dir=(1.0, 0.2, 0.62), size=0.92, iris=hx("2a160c"), ring=tuple(pale))
+    return s, [(sphere((0, hy - 0.11, hz + 0.68), (0.06, 0.048, 0.045), None, 5), NOSE)], fine(res=58, light=46, gaze=eye)
+
+
+OWLS = {"barn owl": dict(coat="c87222", pale="fdf6ea", dark="783f12", rel=0.044)}
+
+
+def owl(b):
+    """Upright and long-winged, a white heart for a face with small black eyes set in it."""
+    coat, pale, dark = (np.array(hx(b[k])) for k in ("coat", "pale", "dark")); rx, ry, rz = 0.6, 1.02, 0.6; ll = 0.42; yb = ll + ry * 0.92
+    hy, hz = yb + ry * 0.92 + 0.22, 0.08; hw, hh, hl = 0.66, 0.6, 0.56; rs = np.random.RandomState(4)
+    flecks = [((x + rs.uniform(-0.04, 0.04), y, rz), (x * 0.9, 0, 1), (0.035, 0.035), tuple(dark), 0)
+              for y, xs in ((yb + 0.42, (-0.24, 0.02, 0.26)), (yb + 0.16, (-0.14, 0.15)), (yb - 0.1, (-0.27, 0.0, 0.27)), (yb - 0.36, (-0.14, 0.14))) for x in xs]
+    bodyc = _by(lambda P: P[:, 2] > rz * 0.1 + np.abs(P[:, 0]) * 0.4, pale, coat)
+    s = [E((0, yb, 0), (rx, ry, rz), bodyc, rx=-0.14), E((0, yb + ry * 0.36, 0.08), (rx * 0.96, ry * 0.66, rz * 0.94), bodyc), E((0, hy, hz), (hw, hh, hl), tuple(coat), head=True)]
+    for sx in (-1, 1):
+        s.append(E((sx * 0.24, hy + 0.02, hz + hl * 0.66), (0.37, 0.47, 0.17), tuple(dark), head=True, rz=sx * -0.34, ry=sx * 0.26, k=0.03))
+        s.append(E((sx * 0.235, hy + 0.02, hz + hl * 0.74), (0.32, 0.42, 0.17), tuple(pale), head=True, rz=sx * -0.34, ry=sx * 0.26, k=0.02))
+    s += both(E, (rx * 0.92, yb + 0.02, -0.1), (0.16, ry * 0.86, rz * 0.7), tuple(coat * 0.92), rx=-0.22, k=0.06, part="wing")
+    s += both(E, (rx * 0.7, yb - ry * 0.56, -rz * 0.66), (0.12, ry * 0.5, 0.22), tuple(dark), rx=-0.36, k=0.05, part="wing")
+    s.append(E((0, yb - ry * 0.58, -rz * 0.92), (0.28, 0.42, 0.13), tuple(dark), rx=-0.5, k=0.07))
+    s += both(C, (0.24, ll + 0.24, 0.1), (0.24, 0.14, 0.16), 0.14, 0.075, tuple(pale), k=0.07)
+    hard = [(cone((0, hy - 0.04, hz + hl * 0.96), (0, hy - 0.3, hz + hl * 1.22), 0.085, 8), hx("e0a070"))]
+    for sx in (-1, 1):
+        hard += [(sphere((sx * 0.24 + dx, 0.05, 0.28 - abs(dx) * 0.4), (0.042, 0.045, 0.14), None, 5), hx("b89068")) for dx in (-0.085, 0.0, 0.085)]
+    eye = dict(kind="owl", at=(0.24, hy + 0.07, hz + hl), dir=(0.3, 0.0, 1.0), size=0.98, iris=hx("1c120c"))
+    return s, hard, fine(res=56, light=46, most=1200, spots=flecks, gaze=eye)
 
 
 WILD = {}
-for _rows, _fn in ((CANIDS, canid), (DEER, deer), (RACCOONS, raccoon), (OWLS, owl), (CATS, cat), (BEARS, bear), (SQUIRRELS, squirrel)):
+for _rows, _fn in ((CATS, cat), (CANIDS, canid), (DEER, deer), (MOOSE, moose), (RACCOONS, raccoon), (BEARS, bear), (SQUIRRELS, squirrel), (OWLS, owl)):
     for _n, _b in _rows.items():
         WILD[_n] = (_fn, _b)
