@@ -392,8 +392,7 @@ static func _moat(root: Node3D, c: Vector3) -> void:
 			ModelKit.cylinder(root, foot + Vector3(0, 0.72, 0), 0.06, 0.06, ModelKit.gold(GOLD), 0.0, 8)
 			pools.append([foot, Vector2(1.1, 1.1)])
 		ModelKit.glow_pools(root, pools, true)
-	DecorMotion.orbit(root, c + Vector3(-(ISLAND + MOAT) / 2.0, 0.045, 0.7), DecorMotion.duck(Color("#f4f1ea")),
-		DecorMotion.PADDLING)
+	DecorMotion.paddler(root, c + Vector3(-(ISLAND + MOAT) / 2.0, 0.045, 0.7))
 
 
 ## A drawbridge's chain from the wall at `a` down to the bridge at `b`: an iron plate where it is fixed, its links

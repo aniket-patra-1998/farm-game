@@ -407,6 +407,16 @@ func _set_grade(warmth: float) -> void:
 	environment.adjustment_color_correction = tex
 
 
+## The light that falls on level ground now, as the renderer adds it up (linear): the sun, the fill and the sky.
+func _on_level_ground() -> Vector3:
+	var out := Vector3.ZERO
+	for lit: DirectionalLight3D in [sun, fill]:
+		var c := lit.light_color.srgb_to_linear() * lit.light_energy * maxf(lit.global_transform.basis.z.y, 0.0)
+		out += Vector3(c.r, c.g, c.b)
+	var air := environment.ambient_light_color.srgb_to_linear() * environment.ambient_light_energy
+	return out + Vector3(air.r, air.g, air.b)
+
+
 ## The light for this moment: called by main every frame with the hour and the weather.
 func set_daylight(hour: float, weather: Dictionary) -> void:
 	var look := DayCycle.sample(hour)
@@ -439,11 +449,11 @@ func set_daylight(hour: float, weather: Dictionary) -> void:
 	fill.light_color = Color(0.78, 0.86, 1.0).lerp(top, 0.3)
 	fill.light_energy = sun.light_energy * FILL_ENERGY + 0.05 * (1.0 - dark)
 	environment.background_color = horizon
-	water_mirror.set_sky(top, horizon, cover, sun.global_transform.basis.z)
 	# Shade is lit by the sky, but mostly warm-neutral bounce light off the grass and earth.
 	environment.ambient_light_color = Color(0.86, 0.88, 0.84).lerp(top, 0.25).lerp(Color(0.75, 0.78, 0.82), cover * 0.5)
 	environment.ambient_light_color = environment.ambient_light_color.lerp(MOONLIT, dark * NIGHT_BLUE)
 	environment.ambient_light_energy = lerpf(0.4, NIGHT_AMBIENT, dark) * (1.0 - dim * 0.4)
+	water_mirror.set_sky(top, horizon, cover, sun.global_transform.basis.z, _on_level_ground())
 	var frame_sat := lerpf(Grade.value("frame_day_saturation"), Grade.value("frame_night_saturation"), dark)
 	environment.adjustment_saturation = frame_sat * (1.0 - float(weather.get("desat", 0.0))) * _grade_sat
 	environment.adjustment_contrast = Grade.value("frame_contrast") * _grade_contrast

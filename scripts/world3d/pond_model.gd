@@ -318,7 +318,7 @@ static func lily_flower(root: Node3D, p: Vector3, r: float, rng: RandomNumberGen
 	return flower
 
 
-## One lily pad of radius `r` floating at `p` (every pad on the farm, the frog's too: PondLife): round with its
+## One lily pad of radius `r` floating at `p` (every pad on the farm): round with its
 ## notch, its rim turned up a little and lighter, its middle a shade deeper, veins running out from the notch's
 ## point, all in one mesh of the pad's own colours (owner, 17 Dec: not a flat green disc).
 static func lily_pad(root: Node3D, p: Vector3, r: float, rng: RandomNumberGenerator) -> MeshInstance3D:
