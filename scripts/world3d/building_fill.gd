@@ -45,6 +45,9 @@ const SLEEP_OUT := 0.3        # ..and this far out in front of it: a "z z z" fac
                               # they lean back toward the wall, which hid them when they started at the door
 const PRODUCE_STEPS := 6      # piles grow in this many steps as collection nears
 const PRODUCE_SCALE := 1.5    # and are drawn this much bigger than life: they must read from across the farm
+const PRODUCE_GOODS := {"honey": "pots", "milk": "cans"}   # what a pile is called and the good it is (GoodsKit)
+const PRODUCE_SPOTS: Array[Vector3] = [Vector3(-0.08, 0, 0), Vector3(0.08, 0, 0), Vector3(0.0, 0, 0.13)]
+const PRODUCE_ROOM := Vector2(0.15, 0.17)
 const DOOR_STEP := 0.1        # tiles before a home's door where an animal going in from the rain is last seen
 const PEEKERS := 4            # the most animals looking out of a home's windows at once
 const PEEK_OUT := 0.1         # tiles a head sticks out past the wall
@@ -1149,44 +1152,11 @@ func _show_produce(kind: String, step: int, at: Array, o: Dictionary) -> void:
 	var p := Vector3(float(at[0]) * _fp.x, 0, float(at[1]) * _fp.y)
 	var n := step
 	match kind:
-		"eggs":
-			_basket(root, p, Color("#f6ecd2"), n * 2, 0.022, Vector3(1, 1.3, 1))
-		"crates":
-			# Crates of fruit stacking up by the gate.
-			for k in mini(n, 4):
-				var c := p + Vector3((k % 2) * 0.14 - 0.07, int(k / 2.0) * 0.09, 0)
-				ModelKit.box(root, c + Vector3(-0.06, 0, -0.05), c + Vector3(0.06, 0.08, 0.05),
-					ModelKit.surface(BuildingSpec.WOOD, "boards", 0.2))
-				ModelKit.ball(root, c + Vector3(0, 0.08, 0), 0.05, ModelKit.paint(Color("#d93b30")), Vector3(1, 0.35, 0.8))
-		"baskets":
-			# Baskets of cut flowers.
-			for k in mini(n, 3):
-				var c := p + Vector3(k * 0.13 - 0.13, 0, (k % 2) * 0.04)
-				ModelKit.cylinder(root, c, 0.05, 0.06, ModelKit.paint(Color("#b8894f")), 0.06, 10)
-				for f in 4:
-					var fa := TAU * f / 4.0
-					ModelKit.ball(root, c + Vector3(cos(fa) * 0.025, 0.075, sin(fa) * 0.025), 0.022,
-						ModelKit.paint([Color("#d6304a"), Color("#f5c518"), Color("#f7b5c8")][(k + f) % 3]))
-		"truffles":
-			_basket(root, p, Color("#4a3426"), n * 2, 0.02, Vector3(1, 0.85, 1))
-		"milk":
-			for k in mini(n, 4):
-				var c := p + Vector3(k * 0.1 - 0.15, 0, (k % 2) * 0.05)
-				ModelKit.cylinder(root, c, 0.04, 0.13, ModelKit.paint(Color("#c9ced2"), 0.6), 0.03, 10)
-				ModelKit.cylinder(root, c + Vector3(0, 0.13, 0), 0.022, 0.03, ModelKit.paint(Color("#9aa2a8"), 0.6), -1.0, 8)
-		"wool":
-			for k in n:
-				var c := p + Vector3((k % 3) * 0.1 - 0.1, int(k / 3.0) * 0.07, int(k / 3.0) * 0.03)
-				ModelKit.ball(root, c + Vector3(0, 0.04, 0), 0.05, ModelKit.paint(Color("#f4f1ea")), Vector3(1.2, 0.8, 1))
-		"honey":
-			var shelf := ModelKit.paint(BuildingSpec.WOOD)
-			ModelKit.box(root, p + Vector3(-0.18, 0.08, -0.05), p + Vector3(0.18, 0.1, 0.05), shelf)
-			for x: float in [-0.15, 0.15]:
-				ModelKit.box(root, p + Vector3(x - 0.015, 0, -0.04), p + Vector3(x + 0.015, 0.08, 0.04), shelf)
-			for k in mini(n, 5):
-				var c := p + Vector3(-0.13 + k * 0.065, 0.1, 0)
-				ModelKit.cylinder(root, c, 0.022, 0.05, ModelKit.paint(Color("#e8a822"), 0.7), -1.0, 8)
-				ModelKit.cylinder(root, c + Vector3(0, 0.05, 0), 0.024, 0.012, ModelKit.paint(Color("#f1ece0")), -1.0, 8)
+		"eggs", "truffles", "wool", "crates", "baskets", "honey", "milk":
+			# (the goods themselves: one, then two, then a third before them)
+			var good := str(PRODUCE_GOODS.get(kind, kind))
+			for k in clampi(ceili(n / 2.0), 1, PRODUCE_SPOTS.size()):
+				GoodsKit.put(root, p + PRODUCE_SPOTS[k], good, k, PRODUCE_ROOM)
 		"hay":
 			for k in mini(n, 4):
 				var c := p + Vector3((k % 2) * 0.2 - 0.1, int(k / 2.0) * 0.12, 0)
@@ -1205,19 +1175,6 @@ func _show_produce(kind: String, step: int, at: Array, o: Dictionary) -> void:
 	_produce.scale = Vector3.ONE * PRODUCE_SCALE
 	_produce.position = p * (1.0 - PRODUCE_SCALE)
 	add_child(_produce)
-
-
-## A wicker basket heaped with `count` round things.
-static func _basket(root: Node3D, p: Vector3, col: Color, count: int, r: float, shape: Vector3) -> void:
-	ModelKit.cylinder(root, p, 0.08, 0.06, ModelKit.surface(Color("#b8894e"), "logs", 0.0), 0.095, 12)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = count
-	for k in count:
-		var a := k * 2.4
-		var ring := 0.05 * sqrt(float(k % 6) / 6.0)
-		var c := p + Vector3(cos(a) * ring, 0.06 + r + int(k / 6.0) * r * 1.4, sin(a) * ring)
-		ModelKit.ball(root, c, r * rng.randf_range(0.9, 1.1), ModelKit.paint(col.darkened(rng.randf_range(0.0, 0.1)), 0.3),
-			shape)
 
 
 ## A pennant on a pole at the yard's front corner while the building is full (FarmVille's "full" had to be

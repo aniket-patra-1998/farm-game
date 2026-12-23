@@ -4,6 +4,7 @@ extends TestSuite
 ## the right parts; plain materials become the master material.
 
 const TEST_FILE := "user://test_asset.scn"
+const GOOD_TRIANGLES := 420   # the most one of the goods on a shelf may take
 const FIXTURE := "res://tests/fixtures/asset_fixture.glb"   # made by tools/make_asset_fixture.gd
 
 
@@ -228,7 +229,8 @@ func test_388_crafting_buildings_are_gltf_files_that_follow_the_art_rules() -> v
 	var objects := Objects3D.new()
 	var shared: Array = [ModelKit.glass(), ModelKit.glow_material(), ModelKit.shade_material(), ModelKit.water(),
 		ModelKit.yard_material(),
-		ModelKit.frame_material()]
+		ModelKit.frame_material(),
+		ModelKit.sprays()]
 	for id: String in ["bakery", "winery", "spa", "feed_mill"]:
 		_check(AssetRegistry.has_model(id), "%s is made as a file" % id)
 		for level in range(1, 5):
@@ -314,7 +316,9 @@ func test_389_harvesting_buildings_follow_their_rules() -> void:
 	var shared: Array = [ModelKit.glass(), ModelKit.glow_material(), ModelKit.shade_material(), ModelKit.water(),
 		ModelKit.yard_material(),
 		ModelKit.frame_material(),
-		ModelKit.pond_water()]
+		ModelKit.pond_water(),
+		ModelKit.sprays(),
+		DecorModel.lamp_glass(Color("#ffe066"))]
 	for id: String in harvesting:
 		var fp := Game.footprint(id)
 		_check(AssetRegistry.has_model(id), "%s is made as a file" % id)
@@ -497,7 +501,8 @@ func test_390_storing_buildings_are_gltf_files_too() -> void:
 	var shared: Array = [ModelKit.glass(), ModelKit.glow_material(), ModelKit.shade_material(), ModelKit.water(),
 		ModelKit.yard_material(),
 		ModelKit.frame_material(),
-		ModelKit.shine_material()]
+		ModelKit.shine_material(),
+		ModelKit.sprays()]
 	var storing: Array[String] = []
 	for id: String in Game.item_order:
 		if Game.building_type(id) == "storing":
@@ -849,3 +854,62 @@ func test_780_no_shipped_file_ends_in_gz_android_would_rename_it() -> void:
 	_eq(found, [] as Array[String], "no shipped file ends in .gz")
 	_check(FileAccess.file_exists(PaintedCrops.ART % "strawberries_ripe"), "the painted crops are where the game asks")
 	_check(PaintedCrops.paint_at(PaintedCrops.ART % "strawberries_ripe") != null, "and they still paint")
+
+
+func test_886_goods_on_the_shelves_are_known_kinds_and_light() -> void:
+	# Fewer goods and larger, each its own shape (owner, 23 Dec: eggs and bread "very small and poorly drawn").
+	var models: Dictionary = BuildingSpec._data["buildings"]
+	for id: String in models:
+		for kind: String in _goods_in(models[id]):
+			_check(GoodsKit.SIZE.has(kind), "%s sells %s, which GoodsKit draws" % [id, kind])
+	for kind: String in GoodsKit.SIZE:
+		var root := Node3D.new()
+		GoodsKit.put(root, Vector3.ZERO, kind, 0, Vector2(0.2, 0.2))
+		var triangles := 0
+		var box := AABB()
+		for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):   # not-ui (a class)
+			for k in mi.mesh.get_surface_count():
+				var arrays := mi.mesh.surface_get_arrays(k)
+				var at: Variant = arrays[Mesh.ARRAY_INDEX]
+				triangles += ((at as PackedInt32Array).size() if at != null else
+					(arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()) / 3
+			box = box.merge(ModelKit.relative(root, mi) * mi.mesh.get_aabb())
+		_check(triangles <= GOOD_TRIANGLES, "%s is light (%d triangles)" % [kind, triangles])
+		_check(box.size.y <= 0.22 and box.position.y > -0.02, "%s keeps to the room on its shelf (%s)" % [kind, box])
+		root.free()
+
+
+## Every kind of goods a building's record names, at any size.
+func _goods_in(record: Variant) -> Array[String]:
+	var out: Array[String] = []
+	if record is Dictionary:
+		for key: String in record:
+			if key == "goods" and record[key] is String:
+				out.append(record[key])
+			else:
+				out.append_array(_goods_in(record[key]))
+	elif record is Array:
+		for part: Variant in record:
+			out.append_array(_goods_in(part))
+	return out
+
+
+func test_887_a_buildings_leaves_and_lamps_come_back_from_its_file() -> void:
+	# (the first Bakery with plants stood on the farm with bare balls for bushes: its file could not carry leaves)
+	for mat: Material in [ModelKit.sprays(), DecorModel.lamp_glass(Color("#ffd36a"))]:
+		var named := ModelKit.file_name_of(mat)
+		_check(named != "", "a file can carry it")
+		var plain := StandardMaterial3D.new()
+		plain.resource_name = named
+		_check(ModelKit.live(plain) == mat, "and the game finds the kit's own again (%s)" % named)
+	for level in range(1, 5):
+		var model := AssetRegistry.instance("bakery", {"level": level})
+		_check(model != null, "the Bakery at %d has its file" % level)
+		if model == null:
+			continue
+		var leafy := false
+		for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):   # not-ui (a class)
+			for k in mi.mesh.get_surface_count():
+				leafy = leafy or mi.get_active_material(k) == ModelKit.sprays()
+		_check(leafy, "the Bakery at %d has its plants" % level)
+		model.free()
