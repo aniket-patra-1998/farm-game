@@ -1,7 +1,7 @@
 class_name WaterRings
 extends MultiMeshInstance3D
-## The rings that spread on water (our own touch): a swimmer's wake, a splash where the water is tapped, a
-## fish's leap. Each is a quad lying on the surface in one MultiMesh held as a ring buffer
+## The rings that spread on water (our own touch): a swimmer's wake, a splash where the water is tapped.
+## Each is a quad lying on the surface in one MultiMesh held as a ring buffer
 ## (shaders/ring3d.gdshader), so any number of them is one draw, and nothing runs while the water is still (the
 ## node sleeps), as the dust (DustPuffs).
 

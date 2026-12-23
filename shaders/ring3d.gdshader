@@ -1,6 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, fog_disabled;
-// A ring spreading on water (WaterRings: a swimmer's wake, a splash where the water is tapped, a fish's leap): a low
+// A ring spreading on water (WaterRings: a swimmer's wake, a splash where the water is tapped): a low
 // ridge of water going out, its side to the sun light and its far side deep, carrying the farm mirrored in it a little
 // out of place. It comes up gently and fades as it widens. One quad per ring in one MultiMesh; the quad's size is the
 // ring's, and the instance's custom red channel how much of its life it has lived (0..1).

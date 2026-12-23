@@ -105,7 +105,7 @@ Left as is: buildings already stand on a stone footing with contact shade and wo
 
 ## Ponds in the new art (owner, 17 Dec)
 - Next after the duck pond moments: bring every pond's own things (the Duck Pond and the small pond: kerb, bank,
-  reeds and cattails, lily pads and flowers, the frog, the bridge, the lodge) in line with the new art (smooth
+  reeds and cattails, lily pads and flowers, the bridge, the lodge) in line with the new art (smooth
   animals, the anime water, the painted plants). A sheet of options first. The owner's motto for these: "do
   whatever is feasible very well", not hyperrealistic.
 
@@ -333,7 +333,7 @@ Harvesting buildings (2026-11-17; rules in CLAUDE.md, held by `assets_test` test
   gold weathervane of the home's animal (`GoldVane`: its Market picture in gold, hung by the game on the file's
   `vane_<animal>` mark, turning with the wind, a band of light and glints crossing it), in a white picket
   fence with a stone court and two lantern posts. Each biggest has a life of its own: feathers (coop), a
-  pennant (stable), a tolling bell (dairy), smoke (sheep), birds (goats), butterflies (rabbits), a jet in the
+  pennant (stable), a tolling bell (dairy), smoke (sheep), birds (goats, rabbits), a jet in the
   water (pond, which grows with each size), a turning mobile (nursery), a whirligig (pigs). 8 to 10 draws full.
   The orchard, the beehive and the bloom garden keep two sizes. Not seen on a phone.
 - All twelve are redesigned and shipped as glTF files, a file for each size and construction stage: one

@@ -160,7 +160,6 @@ const BELL_UNDER := 0.12
 const LAMP_SPOTS := BuildingSpec.LAMP_SPOTS
 const COURT_EDGE := 0.34       # a top size's own ground leaves this much lawn inside the fence
 const OWN_EDGE_BITES := 14       # the soft edge of a yard's own ground: this many rounds along its sides
-const BUTTERFLIES := [[0.3, 0.3, 0.82, "#f2a03a"], [0.62, 0.42, 0.88, "#efe6ff"]]   # x, height, z (shares), colour
 const MOBILE_TURN := 0.7       # how fast a nursery's mobile goes round at its biggest size (radians a second)
 const FEATHERS_AT := 0.85      # how far up to its top a coop's feathers drift from
 const SKEP_R := BuildingSpec.SKEP_R
@@ -1567,10 +1566,6 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 			# A coop's feathers drifting down from under its roof now and then.
 			var up: float = ctx.get("top", hi.y)
 			DecorMotion.effect(root, "feathers", Vector3((lo.x + hi.x) / 2.0, up * FEATHERS_AT, hi.z))
-		"butterflies":
-			for one: Array in BUTTERFLIES:
-				DecorMotion.orbit(root, Vector3(fw * float(one[0]), float(one[1]), fd * float(one[2])),
-					DecorMotion.butterfly(Color.html(str(one[3]))), DecorMotion.FLUTTERING)
 		"bell":
 			# The home's gold bell on an iron bracket out from its gable, under the eave, beside the hayloft door.
 			var at: Vector3 = ctx.get("upper_hi", hi)
@@ -1623,8 +1618,8 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 		"birds":
 			# A small bird circling the roof's top (a goat tower's).
 			var perch: float = ctx.get("top", hi.y)
-			DecorMotion.orbit(root, Vector3((lo.x + hi.x) / 2.0, perch + BIRD_OVER, (lo.z + hi.z) / 2.0),
-				DecorMotion.bird(Color.html(str(f.get("color", "#f3eee2")))), DecorMotion.CIRCLING)
+			DecorMotion.flier(root, Vector3((lo.x + hi.x) / 2.0, perch + BIRD_OVER, (lo.z + hi.z) / 2.0),
+				str(f.get("kind", "goldfinch")))   # not-ui (a kind's id)
 		"gate_sign":
 			# The post at the gate that the home's signboard hangs from (GateSign: the board itself, with the
 			# animal's Market picture, is hung in the game), turned to the camera, a lantern on its top.

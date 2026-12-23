@@ -366,3 +366,34 @@ func test_871_a_swimmer_rises_and_beats_its_wings_now_and_then() -> void:
 	bird._pose_file(pose)
 	_check(bird._body.position.y > low + 0.01, "it rises out of the water as it does")
 	bird.free()
+
+
+func test_872_the_small_birds_are_the_farms_own_and_light() -> void:
+	# (owner, 23 Dec, of the small extras: "make them look better and also lighter for the game at the same time")
+	for one: Array in [["bluebird", WildBird.SPREAD, false], ["goldfinch", WildBird.SPREAD, false],
+			["hummingbird", WildBird.SPREAD, false], ["duck", WildBird.FOLDED, true]]:
+		var bird := WildBird.light(one[0], 1.0, one[1], one[2])
+		_check(bird != null, "%s: its file is there" % one[0])
+		var mi: MeshInstance3D = bird.get_child(0)
+		var triangles: int = mi.mesh.surface_get_array_index_len(0) / 3
+		_check(triangles > 200 and triangles <= WildBird.MOST_LIGHT, "%s: light (%d triangles)" % [one[0], triangles])
+		_eq(mi.mesh.get_surface_count(), 1, "%s: one draw" % one[0])
+		if one[2]:
+			_check(mi.mesh.get_aabb().position.y > -0.2, "%s: no legs under the water" % one[0])
+		bird.free()
+	var pond := DecorModel.build(Game.item_data("small_pond"), Game.footprint("small_pond"), {})
+	var moving := pond.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool:
+		var mat := m.material_override as ShaderMaterial
+		return mat != null and mat.shader.resource_path == DecorMotion.ORBIT_SHADER)
+	_eq(moving.size(), 2, "two ducks on the small pond, a draw each")
+	pond.free()
+	var life := PondLife.create(Vector3.ZERO, Vector2.ONE, 1)
+	var was: float = ShaderGlobals.value(&"dark", 0.0)
+	ShaderGlobals.set_value(&"dark", 0.0)
+	life._look()
+	_check(not life.visible, "by day nothing is drawn over a pond")
+	ShaderGlobals.set_value(&"dark", 1.0)
+	life._look()
+	_check(life.visible, "by night its fireflies are")
+	ShaderGlobals.set_value(&"dark", was)
+	life.free()

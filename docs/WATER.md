@@ -16,14 +16,13 @@ all looks and behaves alike and costs nothing to script.
   `SurfaceWeather`) fills every water with small rings; `wind` hurries its light and ripples; `snow_cover` over
   about a half freezes it to pale ice; `dark` turns its glints into the moon's glitter.
 - **Rings** (`WaterRings`, one draw for all of them, asleep while the water is still): a swimmer's wake, a
-  splash where water is tapped (`Objects3D.splash`, from the tap that pokes the thing), a fish's leap.
+  splash where water is tapped (`Objects3D.splash`, from the tap that pokes the thing).
 - **Where a thing's water is**: `Objects3D.water_in` finds the biggest sheet of the kit's water in what is drawn
   for a building or a decoration (files, built models and batched decorations alike), once, when its view is
   built. Nothing lists waters by name: a new thing with water just works.
-- **A pond's life** (`PondLife`, one for each pond standing on the farm, never for a picture of one): a frog on
-  a lily pad that bobs, two dragonflies by day (one on low), fireflies by night (shaders/firefly3d.gdshader), a fish that
-  leaps now and then. Only the fish's leap runs in script, and only while it is in the air. On ice there are
-  no dragonflies and no fish.
+- **A pond's life** (`PondLife`, one for each pond standing on the farm, never for a picture of one): fireflies by
+  night, one draw, none by day. (Its dragonflies, frog and leaping fish went on 23 Dec: balls and boxes, each its own
+  draws; owner: "do we really need the dragon flies? Also they don't look very nice".)
 - **Birds that swim**: (each floats by its back's height, `Animal3D._draught`, whatever its neck) the animals of a home with a pond (the Duck Pond) float while they are over its water
   (`BuildingFill._swim` sets `Animal3D.afloat`): they sit low, legs under the surface, leave a ring now and
   then, and when they feed they dabble, tipping forward with head under and tail up. Asleep they stay level.

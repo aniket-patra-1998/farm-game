@@ -66,6 +66,7 @@ const HOUSE_AT := 0.5       # how high a birdhouse's landing board stands on its
 const HOMES := ["farmhouse", "log_cabin"]
 const SHARP := ["stone_arch"]   # built of many stones: cut edges would cost more triangles than they show
 const SOFTEN := DecorPaint.SOFTEN   # a decoration's boxes have this much of their thinnest side cut from each edge
+const BROWN_DUCK := Color("#80593a")   # the small pond's other duck, over the white one's colours
 const BATH_STONE := Color("#bdb6a6")   # the warm stone a birdbath is turned from (mixed with its own colour)
 const SANDSTONE := Color("#8f8167")   # a sundial's warm carved stone (mixed with its own colour)
 const BRONZE := Color("#8a6a34")      # aged bronze: a sundial's plate and gnomon, a finial, a mailbox's handle
@@ -1316,8 +1317,7 @@ static func _birdhouse(root: Node3D, c: Vector3, col: Color, wall: Color, id: St
 		ModelKit.ball(root, leaf_at, 0.022, ModelKit.paint(LEAF.lightened(rng.randf() * 0.25), 0.0, 0.15),
 			Vector3(1.3, 0.6, 1.0))
 	ModelKit.ball(root, c + Vector3(0.035, 0.2, 0.01), 0.014, ModelKit.paint(Color("#f2d24a")))
-	DecorMotion.orbit(root, c + Vector3(0, HOUSE_AT + 0.42, 0), DecorMotion.bird(Color("#6f8fc9")),
-		DecorMotion.CIRCLING)
+	DecorMotion.flier(root, c + Vector3(0, HOUSE_AT + 0.42, 0), "bluebird")   # not-ui (a kind's id)
 
 
 ## A stone birdbath: a square plinth, a turned baluster, a wide basin with a rolled rim standing above the
@@ -1555,7 +1555,7 @@ static func _ducks(root: Node3D, centre: Vector3, reach: float) -> void:
 		var paddle: Dictionary = DecorMotion.PADDLING.duplicate()
 		paddle["radius"] = reach * (1.0 - 0.3 * k)
 		paddle["phase"] = PI * k * 3.1
-		DecorMotion.orbit(root, centre, DecorMotion.duck(Color("#f2efe6") if k == 0 else Color("#8a6a45")), paddle)
+		DecorMotion.paddler(root, centre, Color.WHITE if k == 0 else BROWN_DUCK, paddle)
 
 
 ## Loose straw round a thing's foot: `n` short strands lying on the ground in a ring between `inner` and `outer`

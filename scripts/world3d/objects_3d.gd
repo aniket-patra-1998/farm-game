@@ -139,7 +139,7 @@ var _ready_marks: ReadyMarks   # the one ready sign, over everything with someth
 var _crown_stars: CrownStars   # the gold star over every building at its biggest size
 var _rust_marks: RustMarks     # the rust sign, over every rusty vehicle (or the Garage it stands in)
 var _fireworks: Fireworks3D    # the fireworks over a building that has just grown
-var _rings: WaterRings         # the rings on water: swimmers' wakes, splashes, a fish's leap
+var _rings: WaterRings         # the rings on water: swimmers' wakes, splashes
 var _links_due := true          # the farm changed since the fences and hedges were last joined up
 
 
@@ -1748,7 +1748,7 @@ func _dress_water(uid: int, o: Dictionary) -> void:
 		_waters[uid] = true
 	if water.is_empty() or not water["pond"]:
 		return
-	node.add_child(PondLife.create(water["at"], water["reach"], uid, _rings))
+	node.add_child(PondLife.create(water["at"], water["reach"], uid))
 	var fill := v.get("fill") as BuildingFill
 	if fill != null:
 		var here := fill.global_transform.affine_inverse() * node.global_transform

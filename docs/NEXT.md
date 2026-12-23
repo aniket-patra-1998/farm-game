@@ -5,6 +5,14 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## The small extras, 23 Dec (branch small-extras, on top of clear-water)
+- Owner: "Let's skip the unnecessary ... make them look better and also lighter". Gone: the ponds' dragonflies, frog and
+  leaping fish, the rabbit hutch's box butterflies (a robin circles it now). The bird round a birdhouse and over the big Goat
+  Pen, the small pond's and the moat's ducks and the hummingbird are now the animal tool's own birds, made simpler
+  (`WildBird.light`; `DecorMotion.flier`, `paddler`), one draw each.
+- A small pond by day: 6 parts and 2,442 triangles before, 2 and 1,476 now; the hummingbird 8 draws before, 1 now.
+- Test 872. Not checked: a real phone.
+
 ## Clear water, 23 Dec (branch clear-water)
 - Owner: the water was "too pale and it looks too thick"; he picked the bright blue of three. docs/WATER.md "Look" and
   "Mirror" say how it is made. Same cost by day, about a third less in rain, a little less at night; low no dearer.
