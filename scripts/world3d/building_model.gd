@@ -1450,6 +1450,8 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 			_hut(ctx, f)
 		"climb":
 			_climb(ctx, f)
+		"greens":
+			BuildingGreens.plant(ctx, f)
 		"hay_bales":
 			# (the hay bale you can place, itself)
 			var room := FarmParts.BALE_ROOM
