@@ -7,12 +7,21 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 
 ## 23 Dec: goods that look their part, the new Bakery (branch goods-and-shops)
 - Goods on racks, tables, counters, gate piles and in the coop's nests are `GoodsKit` (scripts/world3d/goods_kit.gd):
-  each its own outline, few and large, light (test_891). The shelves stayed; a rack has two taller ones, not three.
+  each its own outline, few and large, light (test_893). The shelves stayed; a rack has two taller ones, not three.
 - The Bakery is the owner's approved redesign: `ShopKit` (timbers, shopfront, hanging sign, provisions, seating,
   flags) and `BuildingGreens` (beds, pots, roses, a tree) by its record in data/building_models.json. Two loaves
   always stand on its back shelf; finished baking fills the rest.
-- A building's file carries leaves now (`ModelKit.LIVE_LEAVES`, test_892).
+- A building's file carries leaves now (`ModelKit.LIVE_LEAVES`, test_894).
 - Next: Winery, Spa, Feed Mill, Farmhouse, Log Cabin, Garden Shed, Garage the same way, each shown to the owner first.
+
+## The full farm on low, 23 Dec (branch full-farm-low)
+- What a full farm draws at the playing view on low: 293,000 triangles before, 171,000 now (545 draws both). Mid: about 15%
+  fewer. The same to the eye, side by side on both levels.
+- Low: a tree's round fruit are discs turned to the camera (`fruit_card3d`, CrownPictures `_discs`): 8 triangles each, not 80.
+- Every level: small baked meshes get simpler versions too (`ModelKit.LOD_MIN_TRIANGLES` 180, was 600: pickets, flowers at
+  things' feet, straw); FallingBits draws nothing while nothing falls (16,000 triangles every frame).
+- The phone test times the full farm by owner (`filled_gpu`) and without snow (`no_snow_cover`).
+- Not measured on a phone yet (the day's five runs were spent). Next to try there: whole trees as one picture (each is still 3 draws).
 
 ## 23 Dec: the picked looks (goat house, icons) and the wind
 - Goat Pen: the stone chalet (owner's pick B), a door for a goat and a climbing stand (`climb`,
