@@ -1678,3 +1678,68 @@ func test_893_the_trick_there_is_room_for_is_the_one_done() -> void:
 	Game.reset_game()
 	AnimalBehaviour.night = was[0]
 	AnimalBehaviour.rain = was[1]
+
+
+func test_900_an_animal_nobody_sees_costs_little_and_keeps_its_day() -> void:
+	# Owner, 24 Dec (a farm twice as large): one on screen thinks as it is posed, the rest in turns, so what a frame
+	# costs goes by what is on screen; and scrolling to one never finds it behind its time.
+	var life := FarmLife.new()
+	var minds := {}
+	for k in 120:
+		minds[k] = {"mind": AnimalBehaviour.new(AnimalRig.of(Game.item_data("cow")), k, Vector2(14, 7)),
+			"home": Vector2(k % 12, k / 12)}
+	life.set("_minds", minds)
+	life.drawn = true
+	var most := 0
+	var waited := 0.0
+	for f in 90:
+		var before := life.now
+		life._process_timed(1.0 / 30.0)
+		var thought := 0
+		for m: Dictionary in minds.values():
+			var it := m["mind"] as AnimalBehaviour
+			thought += int(it.thought_at > before)
+			waited = maxf(waited, life.now - it.thought_at)
+		most = maxi(most, thought)
+	_check(most <= 10, "of 120 nobody sees, a few think in any frame (%d)" % most)
+	_check(waited <= FarmLife.UNSEEN_STEP * 1.5, "and none waits long (%.2f s)" % waited)
+	var was_night := AnimalBehaviour.night
+	AnimalBehaviour.night = true
+	for f in 30 * 20:
+		life._process_timed(1.0 / 30.0)
+	var asleep := 0
+	for m: Dictionary in minds.values():
+		asleep += int((m["mind"] as AnimalBehaviour).state == AnimalBehaviour.State.SLEEP)
+	_check(asleep >= 80, "night falls on them too: scrolled to, they are asleep already (%d of 120)" % asleep)
+	var slow := AnimalBehaviour.new(AnimalRig.of(Game.item_data("cow")), 5, Vector2(14, 7))
+	for k in 40:
+		slow.catch_up((k + 1) * FarmLife.UNSEEN_STEP)
+		_check(slow.offset.length() <= 14.0 * 1.01, "a long step never carries it off its ground")
+	AnimalBehaviour.night = was_night
+	_eq(slow.pose.time, 20.0, "all the time that passed is lived, however long the steps")
+	life.free()
+
+
+func test_901_only_the_animals_near_the_view_are_looked_at() -> void:
+	# The rest cost a frame nothing at all; one whose middle is just off the screen is still seen, for half of it is on.
+	var objects := Objects3D.new()
+	var cam := Camera3D.new()
+	add_child(cam)
+	IsoProjection.aim(cam, Vector2(0.0, 60.0 * FarmGrid.TILE_H / 2.0), 1.0, 720.0)   # (the middle of a farm of 60)
+	for k in 100:
+		var a := Animal3D.new()
+		a.home = Vector3((k % 10) * 6 + 3, 0, (k / 10) * 6 + 3)
+		objects._views[k] = {"node": a}
+	objects._list_animals()
+	objects._find_near(cam)
+	_check(objects._near.size() > 0 and objects._near.size() < 40, "of 100 across a big farm, those near the view (%d)"
+		% objects._near.size())
+	for a in objects._animals:
+		_check(objects._near.has(a) or not cam.is_position_in_frustum(a.home), "none in view is left out")
+	IsoProjection.aim(cam, Vector2(0.0, 60.0 * FarmGrid.TILE_H / 2.0), 0.05, 720.0)
+	objects._find_near(cam)
+	_eq(objects._near.size(), 100, "zoomed out in the same frame to see the whole farm, all of them")
+	for a in objects._animals:
+		a.free()
+	objects.free()
+	cam.free()

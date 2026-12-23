@@ -1,16 +1,24 @@
 class_name FarmLife
 extends Node
 ## The minds of the farm's animals: one AnimalBehaviour per animal (and stray) on the farm, kept in step
-## with Game.objects and updated every frame, whether or not anything draws them. The 3D animals (and the
-## 2D ones, where the 2D world is used) only read from here, so there's one place where an animal decides
-## what to do, and drawing it never changes that.
+## with Game.objects, whether or not anything draws them. One on screen thinks as it is posed (Animal3D.animate),
+## never between: nobody would see it. The rest think in turns, each at least every UNSEEN_STEP, so night, rain
+## and hunger find them on time and a farm of a thousand costs about what the ones on screen do (owner, 24 Dec).
+## The 3D animals (and the 2D ones, where the 2D world is used) only read from here, so there's one place where
+## an animal decides what to do, and drawing it never changes that.
 
-const THINK_EVERY := 2   # each mind thinks every this many frames (staggered), with the time that passed
+const UNSEEN_STEP := 0.5   # seconds between two thoughts of an animal nobody sees
+const PLAIN_STEP := 1.0 / 30.0   # ..and of any, where nothing says it draws them (the 2D world)
 const WANDER := 0.22   # how far an animal strays from its tile centre, in tiles
 const MOTHER_NEAR := 2.5   # tiles a young one at large looks for its mother within (_find_mothers)
 const ROOM := 0.12          # tiles between two bodies that count as room enough
 const NEIGHBOURS := 2       # tiles round an animal at large in which others can be in its way
 const READY_EVERY := 2.0   # seconds between asking which animals at large are ready (tell_ready)
+
+## Whether what draws the animals has each think as it is posed (Farm3D).
+var drawn := false
+## Seconds the farm's animals have lived since it opened: their clock (AnimalBehaviour.catch_up).
+var now := 0.0
 
 var _minds := {}       # uid -> {"mind": AnimalBehaviour, "key": String}
 var _in_tile := {}     # tile (col, row) -> the uid of the animal that lives there
@@ -18,8 +26,9 @@ var _crowded := {}     # uid -> true: one that came, went or moved, and those ne
 var _queued := false
 var _whole := true     # the look queued is at every animal, not only at `_due`
 var _due := {}         # uid -> true: what a change said came, went or moved (Game.changed_uids)
+var _order: Array[int] = []   # the uids in the order they take turns to think (_turns)
+var _turn := {}        # what is done in turns -> [whose turn it is in _order, the part of a turn left over]
 var _farmer_in := 0.0   # seconds until it next looks whether the farmer is walking by
-var _ready_in := 0.0    # seconds until it next asks which animals are ready (tell_ready)
 
 
 func _ready() -> void:
@@ -94,6 +103,8 @@ func _mind_kept(uid: int, o: Dictionary) -> bool:
 	_forget(uid)
 	_minds[uid] = {"key": key, "home": _home(o), "mind": AnimalBehaviour.new(AnimalRig.of(Game.item_data(o["id"])),
 		uid * 7919, Vector2(WANDER * FarmGrid.TILE_W / 2.0, WANDER * FarmGrid.TILE_H / 2.0))}
+	(_minds[uid]["mind"] as AnimalBehaviour).thought_at = now
+	_order.clear()
 	_in_tile[Vector2i(_home(o))] = uid
 	_near(uid, _crowded)
 	return true
@@ -108,6 +119,7 @@ func _forget(uid: int) -> bool:
 	var tile := Vector2i(_minds[uid]["home"] as Vector2)
 	if int(_in_tile.get(tile, -1)) == uid:
 		_in_tile.erase(tile)
+	_order.clear()
 	return _minds.erase(uid)
 
 
@@ -244,11 +256,11 @@ func glance_from(uid: int) -> int:
 	return n
 
 
-## Which animals at large are ready to collect (AnimalBehaviour.ready: they call now and then), asked every
-## READY_EVERY seconds: readiness comes with time passing, not with a change to the farm. Returns how many are.
-func tell_ready() -> int:
+## Which of `uids` are ready to collect (AnimalBehaviour.ready: they call now and then), each asked every READY_EVERY
+## seconds: readiness comes with time passing, not with a change to the farm. Returns how many are.
+func tell_ready(uids: Array = _minds.keys()) -> int:
 	var n := 0
-	for uid: int in _minds:
+	for uid: int in uids:
 		var o := Game.object_by_uid(uid)
 		var due: bool = not o.is_empty() and not o.get("stray", false) and Game.is_ready(o)
 		(_minds[uid]["mind"] as AnimalBehaviour).ready = due
@@ -258,7 +270,10 @@ func tell_ready() -> int:
 
 func mind(uid: int) -> AnimalBehaviour:
 	var m: Dictionary = _minds.get(uid, {})
-	return m.get("mind")
+	if m.is_empty():
+		return null
+	(m["mind"] as AnimalBehaviour).catch_up(now)   # (whoever asks for it does something to it as it is now)
+	return m["mind"]
 
 
 ## Where an animal's home spot is, in tiles (x: col, y: row), as the farmer's position is.
@@ -285,21 +300,29 @@ func _process(delta: float) -> void:
 
 
 func _process_timed(delta: float) -> void:
-	_ready_in -= delta
-	if _ready_in <= 0.0:
-		_ready_in = READY_EVERY
-		tell_ready()
+	delta = minf(delta, AnimalBehaviour.FRAME_MOST)
+	now += delta
 	_farmer_in -= delta
 	if _farmer_in <= 0.0:
 		_farmer_in = AnimalRig.farmer("every", 1.5)
 		if Game.player.is_walking():
 			see_farmer(Game.player.pos)
-	var frame := Engine.get_process_frames()
-	var n := 0
-	for m in _minds.values():
-		var due: float = float(m.get("owed", 0.0)) + delta
-		if (frame + n) % THINK_EVERY == 0:
-			(m["mind"] as AnimalBehaviour).update(due)
-			due = 0.0
-		m["owed"] = due
-		n += 1
+	tell_ready(_turns("ready", delta / READY_EVERY))
+	var step := UNSEEN_STEP if drawn else PLAIN_STEP
+	for uid in _turns("think", delta / step):
+		var it := _minds[uid]["mind"] as AnimalBehaviour
+		if now - it.thought_at >= step / 2.0:   # (one on screen has just thought: its next pose is its next thought)
+			it.catch_up(now)
+
+
+## The uids whose turn it is, of `share` of them all: the same number each frame, so no frame does the lot.
+func _turns(what: String, share: float) -> Array[int]:
+	if _order.size() != _minds.size():
+		_order.assign(_minds.keys())
+	var at: Array = _turn.get_or_add(what, [0, 0.0])
+	var due := minf(_order.size() * share + float(at[1]), _order.size())
+	var out: Array[int] = []
+	for k in int(due):
+		out.append(_order[(int(at[0]) + k) % _order.size()])
+	_turn[what] = [(int(at[0]) + out.size()) % maxi(_order.size(), 1), due - int(due)]
+	return out
