@@ -19,7 +19,7 @@ const APART := 12.0       # crowns stand this far in front of the picture's came
 const FULL := &"crown_full"   # on a part shown as a picture: its own mesh
 const CARD_SHADER := "res://shaders/crown_card3d.gdshader"
 
-var _cards := {}      # a tree's mesh -> the same with a card for its crown, or null (it has no crown)
+var _cards := {}      # a tree's mesh (its id) -> [it (WeakRef), its look with a card for a crown or null (none)]
 var _waiting := {}    # a tree's mesh whose picture is to come -> the parts to show it on (WeakRef)
 var _view: SubViewport
 var _taking: Array = []   # what the picture being taken shows: [{mesh, surfaces, middle, half}], cell by cell
@@ -41,14 +41,14 @@ func dress(tree: Node) -> void:
 	for mi in _parts(tree):
 		if mi.has_meta(FULL):
 			continue
-		if _cards.has(mi.mesh):
+		if _has_card(mi.mesh):
 			_show(mi, mi.mesh)
 		elif not _crown_of(mi.mesh).is_empty():
 			if not _waiting.has(mi.mesh):
 				_waiting[mi.mesh] = []
 			(_waiting[mi.mesh] as Array).append(weakref(mi))
 		else:
-			_cards[mi.mesh] = null
+			_keep(mi.mesh, null)
 
 
 ## Gives every crown under `tree` its own leaves back.
@@ -59,6 +59,19 @@ func undress(tree: Node) -> void:
 		var full: Mesh = mi.get_meta(FULL)
 		mi.remove_meta(FULL)
 		_swap(mi, full, full)
+
+
+func _has_card(full: Mesh) -> bool:
+	return _cards.has(full.get_instance_id())
+
+
+## Keeps the look of a tree's mesh for as long as a tree has that mesh, and lets go of those no tree has any more: a
+## look built again later is a new mesh with a new picture, and the old ones piled up in a phone's memory (23 Dec).
+func _keep(full: Mesh, card: Mesh) -> void:
+	for id: int in _cards.keys():
+		if (_cards[id][0] as WeakRef).get_ref() == null:
+			_cards.erase(id)
+	_cards[full.get_instance_id()] = [weakref(full), card]
 
 
 ## Forgets the crowns still to be taken (the level went up before they were).
@@ -85,7 +98,7 @@ static func _crown_of(mesh: Mesh) -> Array[int]:
 
 
 func _show(mi: MeshInstance3D, full: Mesh) -> void:
-	var card: Mesh = _cards[full]
+	var card: Mesh = _cards[full.get_instance_id()][1]
 	if card == null:
 		return
 	mi.set_meta(FULL, full)
@@ -221,7 +234,7 @@ func _taken(image: Image) -> void:
 	m.set_shader_parameter("picture", ImageTexture.create_from_image(image))
 	for i in taken.size():
 		var mesh: ArrayMesh = taken[i]["mesh"]
-		_cards[mesh] = _with_card(taken[i], Rect2(Vector2(i % _across, i / _across) / _across, Vector2.ONE / _across), m)
+		_keep(mesh, _with_card(taken[i], Rect2(Vector2(i % _across, i / _across) / _across, Vector2.ONE / _across), m))
 		for part: WeakRef in _waiting.get(mesh, []):
 			var mi := part.get_ref() as MeshInstance3D
 			if mi != null and mi.mesh == mesh:

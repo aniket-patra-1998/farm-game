@@ -28,5 +28,5 @@ void fragment() {
 	ROUGHNESS = 0.28;
 	SPECULAR = 0.65;
 	EMISSION = base * (glow + breathe * sin(TIME * 2.2)) + vec3(1.0, 0.96, 0.82) * band * 0.9;
-	ALBEDO = ALBEDO * easy_plain(INV_VIEW_MATRIX, NORMAL) + EMISSION;
+	ALBEDO = easy_hazed(ALBEDO * easy_plain(INV_VIEW_MATRIX, NORMAL) + EMISSION, INV_VIEW_MATRIX, VERTEX);
 }

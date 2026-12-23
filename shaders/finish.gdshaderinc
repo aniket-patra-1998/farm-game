@@ -57,21 +57,9 @@ float finish_own(vec3 foot) {
 	return fract(sin(dot(foot.xz, vec2(12.9898, 78.233))) * 43758.5453);
 }
 
-float finish_hash(vec3 p) {
-	p = fract(p * 0.1031);
-	p += dot(p, p.zyx + 31.32);
-	return fract((p.x + p.y) * p.z);
-}
-
+#include "res://shaders/value_noise.gdshaderinc"
 float finish_noise(vec3 p) {
-	vec3 i = floor(p);
-	vec3 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	float near = mix(mix(finish_hash(i), finish_hash(i + vec3(1.0, 0.0, 0.0)), f.x),
-		mix(finish_hash(i + vec3(0.0, 1.0, 0.0)), finish_hash(i + vec3(1.0, 1.0, 0.0)), f.x), f.y);
-	float far = mix(mix(finish_hash(i + vec3(0.0, 0.0, 1.0)), finish_hash(i + vec3(1.0, 0.0, 1.0)), f.x),
-		mix(finish_hash(i + vec3(0.0, 1.0, 1.0)), finish_hash(i + vec3(1.0, 1.0, 1.0)), f.x), f.y);
-	return mix(near, far, f.z);
+	return value_noise_3(p);
 }
 
 // `col` leaning warm or cool by the thing's own number.

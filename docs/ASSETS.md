@@ -147,6 +147,8 @@ fails a change that breaks a budget.
   `master_solid.gdshader` draws it over the painted colour.
 - **The water's ripples** (`art/textures/water_ripples.png`, 23 Dec): our own drawing, by
   tools/make_water_ripples.py: one tile, red and green its slope, blue the light it gathers on the bed, alpha clouds.
+- **The shaders' noise** (`art/textures/value_noise.png`, 23 Dec): a table of random numbers, our own, by
+  `tools/make_value_noise.py`; every shader's patches read it (`shaders/value_noise.gdshaderinc`), none works out its own.
 - **The ground's grass** (`art/textures/grass_tuft.png`, `grass_grain.png`, 11 Dec): our own drawings, by
   `tools/make_grass_art.py`: a soft tuft the lawn's tufts are cut from, and a tiling grain laid over the painted lawn.
 - **Sound**: recordings (`.ogg`) or recipes baked by CI; the registry maps sound ids the same way.

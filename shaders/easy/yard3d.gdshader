@@ -69,5 +69,5 @@ void fragment() {
 	ALBEDO = col;
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.12;
-	ALBEDO = ALBEDO * easy_plain(INV_VIEW_MATRIX, NORMAL) + EMISSION;
+	ALBEDO = easy_hazed(ALBEDO * easy_plain(INV_VIEW_MATRIX, NORMAL) + EMISSION, INV_VIEW_MATRIX, VERTEX);
 }

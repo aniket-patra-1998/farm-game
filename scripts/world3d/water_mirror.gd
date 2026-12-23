@@ -45,7 +45,10 @@ var _look_in := 0.0              # seconds until they are looked up again
 var _frame := Rect2()            # what the kept picture is framed on (none: not drawn yet)
 var _age := 0.0
 var _dark := 0.0
-var _sky := [Color.BLACK, Color.BLACK, Vector2.ZERO, Vector3.ZERO]   # the sky the waters were last told of (set_sky)
+var _sky_high := Color.BLACK     # the sky the waters were last told of (set_sky)
+var _sky_low := Color.BLACK
+var _sun_way := Vector2.ZERO
+var _daylight := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -113,16 +116,20 @@ func _apply_quality() -> void:
 ## more `cover` of cloud there is, which way `to_sun` is, and the `light` that falls
 ## on level ground. Told only when it has moved on by what can be seen.
 func set_sky(high: Color, low: Color, cover: float, to_sun: Vector3, light := Vector3.ONE) -> void:
-	var sky := [high.lerp(OVERCAST, cover * OVERCAST_MOST), low.lerp(OVERCAST, cover * OVERCAST_MOST),
-		Vector2(to_sun.x, to_sun.z).normalized(), light]
-	if _far(sky[0], _sky[0]) < SKY_STEP and _far(sky[1], _sky[1]) < SKY_STEP \
-			and (sky[2] - _sky[2]).length() < SKY_STEP and (light - _sky[3]).length() < SKY_STEP:
+	high = high.lerp(OVERCAST, cover * OVERCAST_MOST)
+	low = low.lerp(OVERCAST, cover * OVERCAST_MOST)
+	var way := Vector2(to_sun.x, to_sun.z).normalized()
+	if _far(high, _sky_high) < SKY_STEP and _far(low, _sky_low) < SKY_STEP \
+			and (way - _sun_way).length() < SKY_STEP and (light - _daylight).length() < SKY_STEP:
 		return
-	_sky = sky
+	_sky_high = high
+	_sky_low = low
+	_sun_way = way
+	_daylight = light
 	for m: ShaderMaterial in _materials():
-		m.set_shader_parameter("sky_high", sky[0])
-		m.set_shader_parameter("sky_low", sky[1])
-		m.set_shader_parameter("sun_way", sky[2])
+		m.set_shader_parameter("sky_high", high)
+		m.set_shader_parameter("sky_low", low)
+		m.set_shader_parameter("sun_way", way)
 		m.set_shader_parameter("daylight", light)
 
 

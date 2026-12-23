@@ -13,5 +13,5 @@ void fragment() {
 	ALBEDO = mix(deep, pale, 0.3 + 0.7 * smoothstep(0.05, 0.9, light));
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.2;
-	ALBEDO = ALBEDO * easy_plain(INV_VIEW_MATRIX, NORMAL) + EMISSION;
+	ALBEDO = easy_hazed(ALBEDO * easy_plain(INV_VIEW_MATRIX, NORMAL) + EMISSION, INV_VIEW_MATRIX, VERTEX);
 }

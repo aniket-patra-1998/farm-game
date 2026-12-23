@@ -60,6 +60,44 @@ func test_390_a_strike_draws_a_bolt_past_the_farm_and_the_fog_begins_past_it() -
 	await get_tree().process_frame
 
 
+## On the low level the easy shaders draw the haze and the engine's fog never comes on (23 Dec: turned on as rain began,
+## it had a weak phone make every material anew, a second at 200 ms a frame).
+func test_877_on_low_the_haze_is_drawn_without_the_engines_fog() -> void:
+	Game.saving_enabled = false
+	Game.reset_game()
+	var was := Quality.level()
+	Quality._level = "low"
+	var main := MAIN_SCENE.instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var world: Farm3D = main.get("world_3d")
+	world.set_daylight(12.0, Weather.current(Game.now(), "summer", 12.0, "fog"))
+	world._show_haze()
+	_check(EasyLight.on and not world.environment.fog_enabled, "the engine's fog stays off")
+	var haze: Vector4 = ShaderGlobals.value(&"easy_fog")
+	var reach: Vector4 = ShaderGlobals.value(&"easy_fog_reach")
+	_check(is_equal_approx(haze.w, world.environment.fog_density) and haze.w > 0.1, "as thick as it (%s)" % haze.w)
+	_check(is_equal_approx(reach.x, world.environment.fog_depth_begin), "from as far off")
+	world.set_daylight(12.0, Weather.current(Game.now(), "summer", 12.0, "clear"))
+	world._show_haze()
+	_eq((ShaderGlobals.value(&"easy_fog") as Vector4).w, 0.0, "and gone when it clears")
+	main.queue_free()
+	await get_tree().process_frame
+	Quality._level = was
+	EasyLight.use(false, 0)
+
+
+## The table the shaders read their noise from is even chance from 0 to 1, as the sine they worked out was.
+func test_878_the_shaders_noise_table_is_even_chance() -> void:
+	var table := (load(str(ProjectSettings.get_setting("shader_globals/noise_table")["value"])) as Texture2D).get_image()
+	_eq(table.get_size(), Vector2i(256, 256), "as wide as value_noise.gdshaderinc reads it")
+	var in_quarter := PackedInt32Array([0, 0, 0, 0])
+	for i in 65536:
+		in_quarter[mini(int(table.get_pixel(i % 256, i / 256).r * 4.0), 3)] += 1
+	_check(Array(in_quarter).all(func(k: int) -> bool: return absi(k - 16384) < 800), "even chance (%s)" % in_quarter)
+	_eq(table.get_pixel(5, 9).g, table.get_pixel(5 + 37, 9 + 17).r, "green is the next layer up")
+
 
 ## Winter's powder heaps in drifts along the feet of things (owner, 14 Dec, the snow sheet's B): never on plowed
 ## land; the same farm gives the same drifts; drawn only while snow lies and on a quality level that has them.

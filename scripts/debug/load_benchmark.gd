@@ -35,6 +35,8 @@ const GROUND_TRIES := [
 		"render_mode unshaded, cull_disabled"],   # not-ui
 	["ground_no_grain", "fine = noise(p * 7.3);", "fine = 0.5;"],   # not-ui
 	["ground_no_shade", "vec2 sw = texture(shade_map, suv).rg;", "vec2 sw = vec2(0.0);"]]   # not-ui
+const CARDS_MOST := 20       # cards over the farm closed before it is measured..
+const CARDS_CLOSE := 1.0     # ..and seconds they take to go
 const FILLED_SCENES: Array[String] = ["still", "pan", "place", "harvest", "night"]   # on the full farm
 
 var _main: Node
@@ -87,6 +89,7 @@ func _run() -> void:
 	report["showcase_warm"] = await _phase(func() -> void: Game.open_showcase())
 	report["pipelines"]["showcase_warm"] = pipelines()
 	_tell(report)
+	await _clear_view()
 	report["play"] = await _play()
 	report["pipelines"]["play"] = pipelines()
 	_tell(report)
@@ -99,6 +102,7 @@ func _run() -> void:
 	report["filled"] = await _phase(func() -> void:
 		Game.open_showcase()
 		ShowcaseFarm.fill(Game))
+	await _clear_view()
 	report["filled_play"] = await _play()
 	report["filled_tries"] = await _tries()
 	_tell(report)
@@ -125,6 +129,24 @@ static func pipelines() -> Dictionary:
 		"surface": Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SURFACE),
 		"draw": Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW),
 		"specialization": Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SPECIALIZATION)}
+
+
+## All the pipelines of the 3D world made so far.
+static func pipelines_made() -> int:
+	return EasyLight._pipelines()
+
+
+## Closes whatever stands over the farm (the day's gift, a moment's card): 6 of the A05s's 59 ms were those, in every
+## number of 23 Dec, and no player farms under them.
+func _clear_view() -> void:
+	var hud: FarmHud = _main.get("hud")
+	for i in CARDS_MOST:
+		await get_tree().process_frame
+		hud.close_panels()
+		if not hud.moments.back():
+			break
+	Game.modal_open = false
+	await get_tree().create_timer(CARDS_CLOSE).timeout
 
 
 ## The report so far, as the log line (phone_bench.yml keeps a log's done line, else its longest) and in FILE.
