@@ -1565,3 +1565,33 @@ func test_883_an_animal_turns_as_a_body_does_head_first_and_the_small_are_quick(
 	_check(lying._kneels(0.5) < -0.1 and lying._kneels(0.0) == 0.0 and lying._kneels(1.0) == 0.0,
 		"a cow goes down on its knees first, and lies level")
 	lying.free()
+
+
+func test_884_goats_climb_their_stand_and_lie_down_on_it() -> void:
+	# (owner, 23 Dec: the stone goat house, its door a goat's own size, and goats that lie up on the tables)
+	var fp := Game.footprint("goat_pen")
+	var tall := BuildingFill.height_of("goat")
+	for size in range(1, Game.max_level("goat_pen") + 1):
+		var spec := BuildingSpec.spec("goat_pen", size)
+		var posts := YardLife.doorways(spec, fp, 9)
+		var up := posts.filter(func(p: Dictionary) -> bool: return p.has("table"))
+		_eq(up.size(), 2, "size %d: a goat on each of the two highest tables" % size)
+		_check((up[0]["at"] as Vector3).y >= (up[1]["at"] as Vector3).y, "the highest first")
+		_check(float((spec["door"] as Dictionary)["tall"]) > tall * 1.2, "a goat walks in at its door upright")
+	var mind := AnimalBehaviour.new(AnimalRig.of(Game.item_data("goat")), 4, Vector2.ZERO)
+	var was := [AnimalBehaviour.night, AnimalBehaviour.rain, AnimalBehaviour.hour]
+	AnimalBehaviour.night = false
+	AnimalBehaviour.rain = 0.0
+	AnimalBehaviour.hour = 9.0
+	mind.can_rest = true
+	mind.posted = true
+	mind.lounges = true
+	var lay := 0
+	for step in 3000:
+		mind.update(0.1)
+		lay += int(mind.pose.lie >= 1.0)
+	_check(lay > 600 and lay < 2900, "up there it lies down for spells, and stands (%d of 3000)" % lay)
+	_eq(mind.offset, Vector2.ZERO, "and never walks off its table")
+	AnimalBehaviour.night = was[0]
+	AnimalBehaviour.rain = was[1]
+	AnimalBehaviour.hour = was[2]

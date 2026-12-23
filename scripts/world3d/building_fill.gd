@@ -431,11 +431,14 @@ func _post(id: String, post: Dictionary, k: int) -> void:
 	mind.face = YardLife.TOWARD
 	if post.has("table"):
 		mind.face = Animal3D.REST_LEFT if k % 2 == 0 else Animal3D.REST_RIGHT
+		mind.lounges = true   # (owner, 23 Dec: "they can sit there also")
 	a.heading = mind.face
 	mind.posted = true
 	add_child(a)
 	a.set_meta(SPOT, Vector2(at.x, at.z))
 	a.update(0.0)
+	if post.has("table") and k % 2 == 1:   # (one of the two is lying down already)
+		mind.lounge()
 	a.housed = true
 	residents.push_front(a)   # (the last to go when only some are drawn, from far off)
 
