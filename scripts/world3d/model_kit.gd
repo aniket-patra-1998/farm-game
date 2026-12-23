@@ -99,7 +99,9 @@ const TINT_PARAMS := {"res://shaders/paint3d.gdshader": "albedo", "res://shaders
 
 const WHITE_TWIN := &"white_twin"  # meta on a white twin
 const LOD_LEVELS := &"lod_levels"   # meta on a baked mesh: how many simpler levels it carries
-const LOD_MIN_TRIANGLES := 600     # a baked mesh this big or bigger gets simpler versions for when it is drawn small
+# A baked mesh this big or bigger gets simpler versions for when it is drawn small. (600 until 23 Dec: pickets, a
+# thing's flowers and a bale's straw, 200 or so each and drawn by the hundred, were a fifth of a full farm's triangles.)
+const LOD_MIN_TRIANGLES := 180
 const LOD_NORMAL_MERGE := 25.0     # degrees: faces this close in angle may merge when a level is made simpler
 const LOD_NORMAL_SPLIT := 60.0     # and faces this far apart keep a hard edge
 const WALL_SHADER := "res://shaders/wall3d.gdshader"
