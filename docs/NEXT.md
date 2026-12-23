@@ -14,6 +14,7 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - The tools' renderer (Compatibility) wants colours as the screen shows them: `easy_scaled` in easy_light.gdshaderinc.
 - phone_bench.yml `run_id` tries a branch's build; its report now has every part by name. A limited tree's moving touch
   stands still in its picture. Hedges, bushes and the woods still have leaf cards. Next: the ground and the animals.
+- The nightly phones are now A05s, Nord CE 3 Lite, Nothing Phone (4a) and S24 (4 of the 5 free runs a day).
 
 ## Lighter animals, the same looks, 23 Dec (branch animal-speed)
 - An animal's pose touches only what changed: moves by number (`Animal3D.Asked`), bones summed from the last pose
