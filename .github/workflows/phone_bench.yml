@@ -24,6 +24,9 @@ on:
       run_id:
         description: "A Debug APK run to take the benchmark APK from (a branch's build, tried before it is merged); empty: the release's"
         required: false
+      results:
+        description: "Read an earlier run's logs again instead of running phones (its folder in Test Lab's bucket: test-lab-.../2026-...); costs no phone run"
+        required: false
   schedule:
     - cron: "10 9 * * *"   # 14:40 IST: after Test Lab's daily quota resets (midnight Pacific, 08:00 UTC)
 
@@ -55,7 +58,7 @@ jobs:
           fi
 
       - name: The latest benchmark APK
-        if: steps.ready.outputs.go == 'true'
+        if: steps.ready.outputs.go == 'true' && github.event.inputs.results == ''
         env:
           GH_TOKEN: ${{ github.token }}
           APK: ${{ github.event.inputs.apk }}
@@ -82,6 +85,8 @@ jobs:
 
       - name: Run on real phones
         if: steps.ready.outputs.go == 'true'
+        env:
+          RESULTS: ${{ github.event.inputs.results }}
         run: |
           args=()
           IFS=';' read -ra devs <<< "$DEVICES"
@@ -95,8 +100,10 @@ jobs:
           # and the full farm (22 Nov) took the run past seven minutes, and it was cut off in the GPU sweep.)
           python3 -c 'import json; print(json.dumps([{"eventType": "DELAYED_MESSAGE_POSTED", "delayTime": 60000}] * 13))' \
             > robo_wait.json
+          if [ -n "$RESULTS" ]; then echo "$RESULTS" > run.log; else
           gcloud firebase test android run --project "$PROJECT" --type robo --app farm-game-benchmark.apk \
             --robo-script robo_wait.json "${args[@]}" --timeout 15m --no-record-video --no-performance-metrics 2>&1 | tee run.log || true
+          fi
           where=$(grep -oE 'test-lab-[a-z0-9-]+/[^]/ ]+' run.log | head -1)
           bucket="gs://${where%%/*}"
           dir="${where#*/}"
@@ -150,6 +157,9 @@ jobs:
               echo "process $pid:"; grep -E "^[0-9-]+ [0-9:.]+ +$pid " logcat.txt | tail -15 || true
               grep -E "\($pid\)|pid $pid|pid=$pid" logcat.txt | grep -iE "died|kill|signal|crash|lowmem|ANR" | tail -5 || true
             done
+            # (where in the engine it crashed: read the addresses with Godot's native debug symbols of this version)
+            echo "--- $name: the crash's own trace"
+            grep -E " [EF] (DEBUG|libc|crash_dump(32|64)?) *:" logcat.txt | grep -vE "memory near|^.{0,60}: +[0-9a-f]{16} [0-9a-f]{16}" | head -90 || true
             echo "--- $name: the game's log lines (the last 40)"
             gcloud storage cat "$log" | grep -iE "godot|BENCH|FATAL|AndroidRuntime" | tail -40 || true
             # (why the app closed early: the A05s run of 18 Nov was closed ~4 s after the start, the Robo script's
