@@ -32,6 +32,9 @@ const SPAN := "span"                        # a part: a fence post and its arm t
 const DECOR := "decor"                      # a part: a placed decoration, itself
 const DECOR_TILE := Vector3(0.5, 0, 0.5)    # a decoration is built about the middle of its tile
 const FENCE_CLEAR := 0.04                   # a loose part keeps this far from its yard's fence (test 843)
+const RAMP_THICK := 0.006                    # half a ramp's plank's thickness..
+const RAMP_CLEAT := 0.07                     # ..with a cleat across it every this far, this thick
+const CLEAT_THICK := 0.012
 const BALE_ROOM := 0.56                     # a hay bale and the straw round it need this much room each way
 static var _rooms := {}   # the decorations' footprints (room_of), measured once
 
@@ -135,6 +138,25 @@ static func stand(root: Node3D, parts: Array) -> void:
 ## every decoration is (DecorPaint.held), so the same fence is one colour everywhere.
 static func paint_of(col: Color) -> Color:
 	return DecorPaint.held(col)
+
+
+## A ramp for an animal's feet: a plank from `top` down to `foot` with cleats nailed across it, `wide` as the animal
+## that climbs it needs (a duck's, unless told).
+static func ramp(root: Node3D, top: Vector3, foot: Vector3, deck: Material, cleat: Material,
+		wide := BuildingSpec.LODGE_RAMP) -> void:
+	var length := top.distance_to(foot)
+	var dir := (foot - top) / length
+	var across := Vector3.UP.cross(dir).normalized()
+	# (a box is built round its own middle: the plank's middle goes halfway down the ramp, under its face)
+	var basis := Basis(across, dir.cross(across), dir)
+	var half := Vector3(wide, RAMP_THICK * 2.0, length) / 2.0
+	var mi := ModelKit.box(root, -half, half, deck)
+	if mi != null:
+		mi.transform = Transform3D(basis, top + dir * half.z - basis.y * RAMP_THICK)
+	var up := Vector3(0, CLEAT_THICK, 0)
+	for k in range(1, roundi(length / RAMP_CLEAT)):
+		var at := top + dir * (k * RAMP_CLEAT) + up
+		TimberKit.beam(root, at - across * wide * 0.45, at + across * wide * 0.45, CLEAT_THICK, cleat)
 
 
 ## A trough (owner, 17 Dec: the troughs were "very small and lean"; a mud one for the pigs): a chunky plank box on

@@ -571,9 +571,10 @@ func go_on() -> void:
 
 
 ## Does its family's trick (AnimalTrick) now, where it stands: whether it has one and is free to (awake, standing
-## about, nothing else on its mind).
-func do_trick() -> bool:
-	var trick := AnimalTrick.any_of(rig.family, _rng.randf())
+## about, nothing else on its mind). `trick`: the one to do (YardLife's, which there is room for); none: any it knows.
+func do_trick(trick := {}) -> bool:
+	if trick.is_empty():
+		trick = AnimalTrick.any_of(rig.family, _rng.randf())
 	if trick.is_empty() or not _trick.is_empty() or noticed > 0.0 or not state in [State.IDLE, State.LOOK, State.GRAZE]:
 		return false
 	_trick = trick

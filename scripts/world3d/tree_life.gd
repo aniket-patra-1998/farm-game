@@ -240,6 +240,13 @@ static func along(at: Vector3) -> float:
 	return at.x * BLOWS.x + at.z * BLOWS.z
 
 
+## The gust blowing now, at its hardest, `share` (0..1) of its way over the farm (the speed tests': a frame there is
+## as long as it is, so they place it themselves).
+func cross(share: float) -> void:
+	gust = GUST_WIND.y
+	front = lerpf(-_reach(), _reach() + GUST_BLOWS, share)
+
+
 func _blow_on(delta: float, trees: Array) -> void:
 	front += GUST_PACE * delta
 	if front > _reach() + GUST_AFTER:
@@ -250,7 +257,7 @@ func _blow_on(delta: float, trees: Array) -> void:
 		return
 	_blown = 0.0
 	var passing := trees.filter(func(o: Dictionary) -> bool:
-		var behind := front - along(Vector3(float(o["col"]), 0, float(o["row"])))
+		var behind := front - along(Vector3(float(o["col"]) + 0.5, 0, float(o["row"]) + 0.5))
 		return behind > 0.0 and behind < GUST_BLOWS)
 	for k in mini(passing.size(), GUST_TREES):
 		shed(passing[(k * 7) % passing.size()], 0.0, GUST_PUSH * gust / GUST_WIND.y)
@@ -258,14 +265,14 @@ func _blow_on(delta: float, trees: Array) -> void:
 
 ## Whoever goes by close to a tree brushes it: it sways away from them once and lets a leaf or two go.
 func _brush(delta: float, trees: Array) -> void:
-	for uid: int in _brushed.keys():
-		_brushed[uid] = float(_brushed[uid]) - delta
-		if _brushed[uid] <= 0.0:
-			_brushed.erase(uid)
 	_brush_in -= delta
 	if _brush_in > 0.0 or not passers.is_valid():
 		return
 	_brush_in = BRUSH_EVERY
+	for uid: int in _brushed.keys():
+		_brushed[uid] = float(_brushed[uid]) - maxf(BRUSH_EVERY, delta)
+		if _brushed[uid] <= 0.0:
+			_brushed.erase(uid)
 	var going: Array = passers.call()
 	if going.is_empty():
 		return
