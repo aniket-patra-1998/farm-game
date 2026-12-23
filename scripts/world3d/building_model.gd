@@ -1124,9 +1124,9 @@ static func _dress_window(ctx: Dictionary, at: Vector3, size: float, index: int)
 		var blooms: Array[Color] = [Color("#e8506e"), Color("#f5c518"), Color("#f7f2e8"), Color("#9b7be0")]
 		for b in 4:
 			var bz := lerpf(at.z - size / 2.0, at.z + size / 2.0, (b + 0.5) / 4.0)
-			ModelKit.ball(root, Vector3(at.x + 0.04, y + 0.07, bz), 0.024,
+			BuildingDress.bead(root, Vector3(at.x + 0.04, y + 0.07, bz), 0.024,
 				ModelKit.paint(blooms[(index + b) % blooms.size()]))
-			ModelKit.ball(root, Vector3(at.x + 0.04, y + 0.05, bz), 0.02, ModelKit.paint(Color("#4a8f36")))
+			BuildingDress.bead(root, Vector3(at.x + 0.04, y + 0.05, bz), 0.02, ModelKit.paint(Color("#4a8f36")))
 
 
 # ---------------------------------------------------------------- features
@@ -2362,10 +2362,10 @@ static func _climb(ctx: Dictionary, f: Dictionary) -> void:
 	for table: Array in BuildingSpec.climb_tables(f, ctx["fw"], ctx["fd"]):
 		var at: Vector3 = table[0]
 		var half: float = table[1]
-		ModelKit.box(root, at - Vector3(half, CLIMB_THICK, half), at + Vector3(half, 0, half), top)
+		ModelKit.plain_box(root, at - Vector3(half, CLIMB_THICK, half), at + Vector3(half, 0, half), top)
 		for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 			var leg := at + Vector3(corner.x * half * 0.74, 0, corner.y * half * 0.74)
-			ModelKit.box(root, Vector3(leg.x - CLIMB_LEG, 0, leg.z - CLIMB_LEG), Vector3(leg.x + CLIMB_LEG,
+			ModelKit.plain_box(root, Vector3(leg.x - CLIMB_LEG, 0, leg.z - CLIMB_LEG), Vector3(leg.x + CLIMB_LEG,
 				at.y - CLIMB_THICK, leg.z + CLIMB_LEG), log)
 		var from := was if was.is_finite() else Vector3(at.x, 0.0, at.z + half + at.y * 1.5 + half)
 		var way := (at - from) * Vector3(1, 0, 1)
@@ -2375,10 +2375,10 @@ static func _climb(ctx: Dictionary, f: Dictionary) -> void:
 		root.add_child(plank)
 		plank.transform = Transform3D(Basis.looking_at(b - a, Vector3.UP), a)
 		var long := a.distance_to(b)
-		ModelKit.box(plank, Vector3(-CLIMB_PLANK, -0.012, -long), Vector3(CLIMB_PLANK, 0.006, 0), top)
+		ModelKit.plain_box(plank, Vector3(-CLIMB_PLANK, -0.012, -long), Vector3(CLIMB_PLANK, 0.006, 0), top)
 		for k in int(long / CLIMB_CLEAT):
 			var z := -(k + 0.6) * CLIMB_CLEAT
-			ModelKit.box(plank, Vector3(-CLIMB_PLANK, 0.006, z - 0.008), Vector3(CLIMB_PLANK, 0.016, z + 0.008), cleat, false)
+			ModelKit.plain_box(plank, Vector3(-CLIMB_PLANK, 0.006, z - 0.008), Vector3(CLIMB_PLANK, 0.016, z + 0.008), cleat, false)
 		was = at
 
 
