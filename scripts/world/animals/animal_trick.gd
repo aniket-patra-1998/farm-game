@@ -19,6 +19,19 @@ static func of(family: String) -> Dictionary:
 	return all.get((_tricks["as"] as Dictionary).get(family, family), {})
 
 
+## One of `family`'s tricks, as `roll` (0..1) falls: its own, or one of the `more` it knows.
+static func any_of(family: String, roll: float) -> Dictionary:
+	var own := of(family)
+	var all: Array = [own] + (own.get("more", []) as Array)
+	return all[mini(int(roll * all.size()), all.size() - 1)]
+
+
+## Whether `trick` takes its whole body round or over, so it needs room about it.
+static func sweeps(trick: Dictionary) -> bool:
+	var moves: Dictionary = trick.get("moves", {})
+	return moves.has("spin") or moves.has("tumble")
+
+
 ## Puts `pose` at share `u` (0..1) of `trick`.
 static func pose_at(trick: Dictionary, u: float, pose: AnimalPose) -> void:
 	var moves: Dictionary = trick["moves"]

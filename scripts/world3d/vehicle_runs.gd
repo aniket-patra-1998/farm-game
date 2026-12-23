@@ -21,6 +21,16 @@ func running() -> int:
 	return _runs.size()
 
 
+## Where each vehicle at work is just now, over the ground.
+func places() -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for run in _runs:
+		if is_instance_valid(run) and run._model != null and run.is_inside_tree():
+			var at := run._model.global_position
+			out.append(Vector2(at.x, at.z))
+	return out
+
+
 ## Starts drawing `work`; returns its picture, or null when too many are drawn already.
 func show_run(work: VehicleWork) -> VehicleRun:
 	if _runs.size() >= MAX_RUNS:

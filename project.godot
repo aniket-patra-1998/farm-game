@@ -99,6 +99,10 @@ wind={
 "type": "float",
 "value": 0.6
 }
+gust_front={
+"type": "vec2",
+"value": Vector2(0, 0)
+}
 crop_clock={
 "type": "float",
 "value": 0.0

@@ -1171,7 +1171,7 @@ func test_855_a_coat_sways_in_the_farms_wind_from_its_roots() -> void:
 		model.free()
 	_check(loose["horse"] > loose["chicken"] * 1.5 and loose["horse"] > loose["sheep"], "a mane swings furthest")
 	var code := FileAccess.get_file_as_string("res://shaders/master_solid.gdshader")
-	_check(code.contains("global uniform float wind;") and code.contains("hair_lean("), "by the farm's one wind")
+	_check(code.contains("gust.gdshaderinc") and code.contains("hair_lean("), "by the farm's one wind")
 
 
 ## A yard of building `id` on its own (3 by 3), for the moments' tests.
@@ -1565,3 +1565,75 @@ func test_883_an_animal_turns_as_a_body_does_head_first_and_the_small_are_quick(
 	_check(lying._kneels(0.5) < -0.1 and lying._kneels(0.0) == 0.0 and lying._kneels(1.0) == 0.0,
 		"a cow goes down on its knees first, and lies level")
 	lying.free()
+
+
+func test_887_goats_climb_their_stand_and_lie_down_on_it() -> void:
+	# (owner, 23 Dec: the stone goat house, its door a goat's own size, and goats that lie up on the tables)
+	var fp := Game.footprint("goat_pen")
+	var tall := BuildingFill.height_of("goat")
+	for size in range(1, Game.max_level("goat_pen") + 1):
+		var spec := BuildingSpec.spec("goat_pen", size)
+		var posts := YardLife.doorways(spec, fp, 9)
+		var up := posts.filter(func(p: Dictionary) -> bool: return p.has("table"))
+		_eq(up.size(), 2, "size %d: a goat on each of the two highest tables" % size)
+		_check((up[0]["at"] as Vector3).y >= (up[1]["at"] as Vector3).y, "the highest first")
+		_check(float((spec["door"] as Dictionary)["tall"]) > tall * 1.2, "a goat walks in at its door upright")
+	var mind := AnimalBehaviour.new(AnimalRig.of(Game.item_data("goat")), 4, Vector2.ZERO)
+	var was := [AnimalBehaviour.night, AnimalBehaviour.rain, AnimalBehaviour.hour]
+	AnimalBehaviour.night = false
+	AnimalBehaviour.rain = 0.0
+	AnimalBehaviour.hour = 9.0
+	mind.can_rest = true
+	mind.posted = true
+	mind.lounges = true
+	var lay := 0
+	for step in 3000:
+		mind.update(0.1)
+		lay += int(mind.pose.lie >= 1.0)
+	_check(lay > 600 and lay < 2900, "up there it lies down for spells, and stands (%d of 3000)" % lay)
+	_eq(mind.offset, Vector2.ZERO, "and never walks off its table")
+	AnimalBehaviour.night = was[0]
+	AnimalBehaviour.rain = was[1]
+	AnimalBehaviour.hour = was[2]
+
+
+func test_888_a_yard_is_never_still_its_rabbits_least_of_all() -> void:
+	# (owner, 23 Dec: "I don't see any rabbit animation in the rabbit house". Every place of its yard counted as the
+	# wrong size for one so small, and an animal settled at its place never did its trick, in any home.)
+	var was := [AnimalBehaviour.night, AnimalBehaviour.rain, AnimalBehaviour.hour]
+	AnimalBehaviour.night = false
+	AnimalBehaviour.rain = 0.0
+	AnimalBehaviour.hour = 9.0
+	Game.reset_game()
+	for h: Array in [["rabbit_hutch", "rabbit"], ["goat_pen", "goat"], ["cow_shed", "cow"]]:
+		var o := {"uid": 960 + Game.objects.size(), "id": h[0], "row": 0, "col": 0, "level": 1, "inside": {h[1]: 9},
+			"t": Game.now()}
+		Game.objects.append(o)
+		var root := Node3D.new()
+		add_child(root)
+		var fill := BuildingFill.create(o, root)
+		root.add_child(fill)
+		fill.set_process(false)
+		var tricks := 0
+		var walks := 0
+		var doing := {}
+		for step in 2400:   # (two minutes)
+			fill._life.step(0.05)
+			for a in fill.residents:
+				a.behaviour.update(0.05)
+				a.update(0.05)
+				var now := [a.behaviour.in_trick(), a.behaviour.state == AnimalBehaviour.State.WALK]
+				var before: Array = doing.get(a, [false, false])
+				tricks += int(now[0] and not before[0])
+				walks += int(now[1] and not before[1])
+				doing[a] = now
+		_check(tricks >= 2, "%s: they do their tricks at home (%d in two minutes)" % [h[0], tricks])
+		if h[1] == "rabbit":
+			_check(walks >= 8, "the rabbits are up and about (%d hops off in two minutes)" % walks)
+		root.free()
+	Game.reset_game()
+	AnimalBehaviour.night = was[0]
+	AnimalBehaviour.rain = was[1]
+	AnimalBehaviour.hour = was[2]
+	_check(AnimalTrick.any_of("rabbit", 0.1) != AnimalTrick.any_of("rabbit", 0.9), "a rabbit knows two")
+	_check(AnimalTrick.any_of("cow", 0.9) == AnimalTrick.of("cow"), "a cow its one")

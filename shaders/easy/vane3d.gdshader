@@ -18,7 +18,7 @@ uniform float glint_bright = 0.9;  // its glints: three points of light on the g
 uniform float glint_size = 0.07;
 uniform float glint_pace = 0.6;    // glints a second
 uniform float own_light = 0.22;    // how much of its colour it gives off itself (gold is found at dusk too)
-global uniform float wind;
+#include "res://shaders/gust.gdshaderinc"
 
 varying float its_own;
 
@@ -26,7 +26,7 @@ varying float its_own;
 
 void vertex() {
 	vec3 root = MODEL_MATRIX[3].xyz;
-	float a = sin(TIME * pace + root.x * 0.37 + root.z * 0.23) * swing * (0.5 + 0.5 * wind);
+	float a = sin(TIME * pace + root.x * 0.37 + root.z * 0.23) * swing * (0.5 + 0.5 * (wind + gust_here(root.xz).x));
 	float ca = cos(a);
 	float sa = sin(a);
 	VERTEX = vec3(VERTEX.x * ca + VERTEX.z * sa, VERTEX.y, -VERTEX.x * sa + VERTEX.z * ca);

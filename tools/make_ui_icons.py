@@ -459,6 +459,56 @@ def build(parts, line=LINE):
             '<defs>%s</defs>%s%s%s</svg>\n') % (view(parts, line), "".join(defs), under, "".join(body), GLOSS)
 
 
+# Upgrade and repair (owner's picks B and B from a sheet, 23 Dec: they had no file and were drawn roughly in code): a
+# house with an arrow rising by it, and a gear that has lost a tooth with a spanner on it (over a worn thing on the
+# farm too: shaders/rust3d.gdshader).
+def up_arrow(cx, top, w, h, stem):
+    hw, sh, neck, foot = w / 2, stem / 2, top + w * 0.51, top + h
+    return ("M%g %g L%g %g Q%g %g %g %g L%g %g L%g %g Q%g %g %g %g L%g %g Q%g %g %g %g L%g %g L%g %g Q%g %g %g %g Z" % (
+        cx, top, cx + hw - 3, neck - 6, cx + hw + 3, neck + 3, cx + hw - 6, neck + 3, cx + sh, neck + 3,
+        cx + sh, foot - 7, cx + sh, foot, cx + sh - 7, foot, cx - sh + 7, foot, cx - sh, foot, cx - sh, foot - 7,
+        cx - sh, neck + 3, cx - hw + 6, neck + 3, cx - hw - 3, neck + 3, cx - hw + 3, neck - 6))
+
+
+def upgrade_parts():
+    t = "translate(54 74) scale(1.05)"
+    return [P("path", "#fff0cf", d="M-34 -4 L34 -4 L34 42 L-34 42 Z", transform=t),
+            P("path", "#e0503d", d="M0 -44 L48 0 C50 4 47 8 42 7 L0 -26 L-42 7 C-47 8 -50 4 -48 0 Z", transform=t),
+            P("path", _WOOD, d="M-11 42 L-11 16 Q0 6 11 16 L11 42 Z", transform=t),
+            HI("path", 0.45, d="M-3 -36 L-36 -5 L-31 -4 L2 -34 Z", transform=t),
+            P("path", "#5cc23c", d=up_arrow(93, 24, 50, 84, 24)),
+            HI("path", 0.55, d="M92 33 L78 46 L85 46 L92 42 Z")]
+
+
+def broken_gear(cx, cy, big, small):
+    """A gear's outline with one tooth gone and a jagged bite where it was, and that tooth lying loose beside it."""
+    def at(a, r, x=cx, y=cy):
+        return (x + math.cos(a) * r, y + math.sin(a) * r)
+    gone, pts = -math.pi / 2 + math.pi / 8, []
+    for k in range(1, 8):
+        a = gone + math.pi * k / 4
+        pts += [at(a - 0.2, small), at(a - 0.12, big), at(a + 0.12, big), at(a + 0.2, small)]
+    pts += [at(gone - 0.42, small), at(gone - 0.25, small * 0.7), at(gone, small * 0.84), at(gone + 0.2, small * 0.62),
+            at(gone + 0.42, small)]
+    x, y = cx + 16, cy - 10
+    loose = [at(gone - 0.3, small, x, y), at(gone - 0.12, big, x, y), at(gone + 0.12, big, x, y), at(gone + 0.3, small, x, y),
+             at(gone + 0.12, small * 0.7, x, y), at(gone, small * 0.84, x, y), at(gone - 0.2, small * 0.68, x, y)]
+    return poly(pts), poly(loose)
+
+
+def repair_parts():
+    whole, loose = broken_gear(56, 60, 46, 34)
+    t = "translate(82 82) rotate(-40) scale(0.86)"
+    spanner = ("M-9 -12 C-24 -18 -26 -42 -12 -50 L-12 -34 L0 -27 L12 -34 L12 -50 C26 -42 24 -18 9 -12 "
+               "L8 34 C16 40 14 56 0 56 C-14 56 -16 40 -8 34 Z")
+    return [P("path", "#aab6c1", d=whole), P("circle", "#eef1f4", cx=56, cy=60, r=13), P("path", "#aab6c1", d=loose),
+            P("path", "#e0503d", d=spanner, transform=t), F("circle", "#5b6772", cx=0, cy=44, r=5.5, transform=t),
+            HI("path", 0.55, d="M-4 -10 L0 -10 L0 30 L-4 30 Z", transform=t)]
+
+
+ICONS["up"], ICONS["repair"] = upgrade_parts(), repair_parts()
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     for kind, parts in ICONS.items():

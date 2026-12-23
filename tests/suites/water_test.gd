@@ -369,6 +369,7 @@ func test_871_a_swimmer_rises_and_beats_its_wings_now_and_then() -> void:
 	_check(swims.x >= 3 and swims.x <= 30, "on the water, now and then (%d in ten minutes)" % swims.x)
 	_check(swims.y >= swims.x * 2, "each time a few strokes, each with its splash (%d)" % swims.y)
 	_eq((beats.call(false) as Vector2i).x, 0, "one that keeps its place ashore does not")
+	AnimalBehaviour.night = was_night
 	var bird := Animal3D.create(Game.item_data("duck"), null, Vector3.ZERO)
 	add_child(bird)
 	bird.float_share = 1.0
