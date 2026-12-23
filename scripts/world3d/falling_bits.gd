@@ -49,6 +49,7 @@ func _init(of_fruit := false) -> void:
 	mm.use_colors = true
 	mm.mesh = ball
 	mm.instance_count = CAPACITY
+	mm.visible_instance_count = 0   # (none falling: 16,000 triangles of nothing were drawn every frame)
 	multimesh = mm
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
@@ -91,6 +92,7 @@ func drop(at: Vector3, push: Vector3, col: Color, size: float, beat := 0.0) -> v
 	_beat[i] = beat
 	_hits[i] = 0
 	multimesh.set_instance_color(i, col)
+	multimesh.visible_instance_count = CAPACITY
 	set_process(true)
 
 
@@ -120,6 +122,7 @@ func tick(delta: float) -> void:
 		multimesh.set_instance_transform(i, Transform3D(_turn(i) * Basis.from_scale(
 			(Vector3.ONE if fruit else LEAF_FLAT) * _size[i] * left), _pos[i]))
 	if _live <= 0:
+		multimesh.visible_instance_count = 0
 		set_process(false)
 
 

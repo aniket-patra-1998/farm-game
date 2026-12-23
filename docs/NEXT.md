@@ -5,6 +5,15 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## The full farm on low, 23 Dec (branch full-farm-low)
+- What a full farm draws at the playing view on low: 293,000 triangles before, 171,000 now (545 draws both). Mid: about 15%
+  fewer. The same to the eye, side by side on both levels.
+- Low: a tree's round fruit are discs turned to the camera (`fruit_card3d`, CrownPictures `_discs`): 8 triangles each, not 80.
+- Every level: small baked meshes get simpler versions too (`ModelKit.LOD_MIN_TRIANGLES` 180, was 600: pickets, flowers at
+  things' feet, straw); FallingBits draws nothing while nothing falls (16,000 triangles every frame).
+- The phone test times the full farm by owner (`filled_gpu`) and without snow (`no_snow_cover`).
+- Not measured on a phone yet (the day's five runs were spent). Next to try there: whole trees as one picture (each is still 3 draws).
+
 ## Low lighter still: the ground, rain and haze, 23 Dec (branch low-lighter-still)
 - On phones after PR 197 (run 51305131272): A05s showcase 163 -> 59 ms of GPU a frame, full farm 269 -> 83. Then:
 - `value_noise.gdshaderinc` (every level): ground, snow, soil and finish read their noise from one small table

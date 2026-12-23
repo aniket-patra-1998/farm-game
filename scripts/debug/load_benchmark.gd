@@ -37,6 +37,8 @@ const GROUND_TRIES := [
 	["ground_no_shade", "vec2 sw = texture(shade_map, suv).rg;", "vec2 sw = vec2(0.0);"]]   # not-ui
 const CARDS_MOST := 20       # cards over the farm closed before it is measured..
 const CARDS_CLOSE := 1.0     # ..and seconds they take to go
+const FILLED_OWNERS: Array[String] = ["Objects3D", "DecorLayer", "LinkLayer", "Animal3D",   # not-ui
+	"ReadyMarks", "ContactShades"]   # not-ui (whose things are timed there: owner_of)
 const FILLED_SCENES: Array[String] = ["still", "pan", "place", "harvest", "night"]   # on the full farm
 
 var _main: Node
@@ -104,6 +106,7 @@ func _run() -> void:
 		ShowcaseFarm.fill(Game))
 	await _clear_view()
 	report["filled_play"] = await _play()
+	report["filled_gpu"] = await _gpu_by_owner(FILLED_OWNERS)
 	report["filled_tries"] = await _tries()
 	_tell(report)
 	report["filled_scenes"] = await _scenes(FILLED_SCENES)
@@ -331,9 +334,10 @@ func _scenes(which: Array[String] = ScenePlayer.SCENES) -> Dictionary:
 ## nearest named script above a mesh: Animal3D, Objects3D, DecorLayer...) as the time that goes away, and with the
 ## 3D resolution halved (`half_scale`: what is left once fewer pixels are shaded; little change means the vertices
 ## or the draws are the cost, a big one the pixels). Last, `animals_posing`: the time that goes away while the
-## animals stand as they are, still drawn (what animating them costs, apart from drawing them). Nothing is saved;
+## animals stand as they are, still drawn (what animating them costs, apart from drawing them). `only`: just those
+## owners, and nothing after them (the full farm's: the run's time is short). Nothing is saved;
 ## everything is shown again and moves again after.
-func _gpu_by_owner() -> Dictionary:
+func _gpu_by_owner(only: Array[String] = []) -> Dictionary:
 	var vp := get_viewport()
 	var rid := vp.get_viewport_rid()
 	RenderingServer.viewport_set_measure_render_time(rid, true)
@@ -344,6 +348,8 @@ func _gpu_by_owner() -> Dictionary:
 		stack.append_array(n.get_children())
 		if n is GeometryInstance3D and (n as GeometryInstance3D).is_visible_in_tree():
 			var key := owner_of(n)
+			if not only.is_empty() and not key in only:
+				continue
 			if not groups.has(key):
 				groups[key] = []
 			groups[key].append(n)
@@ -357,6 +363,9 @@ func _gpu_by_owner() -> Dictionary:
 			if is_instance_valid(n):
 				n.visible = true
 		out[key] = snappedf(all - without, 0.1)
+	if not only.is_empty():
+		RenderingServer.viewport_set_measure_render_time(rid, false)
+		return out
 	var scale := vp.scaling_3d_scale
 	vp.scaling_3d_scale = scale * 0.5
 	out["half_scale"] = await _gpu_median(rid)
