@@ -5,6 +5,18 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Low lighter still: the ground, rain and haze, 23 Dec (branch low-lighter-still)
+- On phones after PR 197 (run 51305131272): A05s showcase 163 -> 59 ms of GPU a frame, full farm 269 -> 83. Then:
+- `value_noise.gdshaderinc` (every level): ground, snow, soil and finish read their noise from one small table
+  (tools/make_value_noise.py) and not from sines worked out per pixel. New shaders with patches use it.
+- On low the engine's fog never comes on: the easy shaders draw the haze (`easy_hazed`, `EasyLight.tell_haze`). It cost
+  12 ms, and turning it on as rain began cost a second at 200 ms a frame.
+- The easy light comes on at the start again (it had waited for a quiet moment in play).
+- Review of PR 198: a wing stroke is one splash (`Animal3D.take_stroke`), one water height, the ripples uncompressed.
+- The phone test closes the cards over the farm before it measures (6 ms of the A05s's 59 were a visitor's card), so
+  numbers from here on are a little lower for that alone; each scene says how many pipelines it had made.
+- Not measured on a phone yet. Next: animals and decorations on the A05s, and the first opening of the showcase (65 s).
+
 ## The low level made light: tree pictures, its own light, half the pixels, 23 Dec (branch lighter-low)
 - Owner: "making low even lighter and easier", then "Yes" to the before and after sheet. Timed on an A05s first
   (LookTries, the phone test's `tries`): leaf cards 60 of 163 ms (122 of 268 on a full farm), the engine's light 65.

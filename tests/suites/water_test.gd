@@ -366,3 +366,18 @@ func test_871_a_swimmer_rises_and_beats_its_wings_now_and_then() -> void:
 	bird._pose_file(pose)
 	_check(bird._body.position.y > low + 0.01, "it rises out of the water as it does")
 	bird.free()
+
+
+## A stroke of its wings on the water is one splash, however many frames pass before it thinks again (review, 23 Dec:
+## on low each made two, and one out of sight more).
+func test_876_a_stroke_on_the_water_is_told_once() -> void:
+	var bird := Animal3D.create(Game.item_data("duck"), AnimalBehaviour.new(AnimalRig.of(Game.item_data("duck")), 5,
+		Vector2(14, 7)), Vector3.ZERO)
+	add_child(bird)
+	bird.afloat = true
+	bird.behaviour.struck = true
+	_eq([bird.take_stroke(), bird.take_stroke()], [true, false], "one splash a stroke")
+	bird.behaviour.struck = true
+	bird._in_view = false
+	_check(not bird.take_stroke() and not bird.behaviour.struck, "none where nobody sees it, nor when it comes back")
+	bird.free()

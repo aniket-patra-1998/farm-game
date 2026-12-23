@@ -30,5 +30,5 @@ void fragment() {
 	}
 	ALBEDO = timber * (0.8 + 0.2 * abs(facing.y));
 	ROUGHNESS = 1.0;
-	ALBEDO = ALBEDO * easy_plain(INV_VIEW_MATRIX, NORMAL) + EMISSION;
+	ALBEDO = easy_hazed(ALBEDO * easy_plain(INV_VIEW_MATRIX, NORMAL) + EMISSION, INV_VIEW_MATRIX, VERTEX);
 }

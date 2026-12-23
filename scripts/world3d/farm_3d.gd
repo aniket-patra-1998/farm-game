@@ -53,6 +53,7 @@ var outline: Outline3D   # the line of light round the homes that can take what 
 var trees: TreeLife
 var farmer: Farmer3D
 var _grade_warmth := -1.0
+var _hazed := false               # the easy shaders were last told of a haze (EasyLight.tell_haze)
 var _fog_warm := FOG_WARM_FRAMES   # frames of fog still to draw under the cover
 var _grade_lift := Vector3.ZERO   # main's night lift for the shadows (folded into the colour grade's dark end)
 var _grade_sat := 1.0             # and its saturation and contrast, folded into the environment's
@@ -326,7 +327,9 @@ func _process_timed(_delta: float) -> void:
 	var centre := grid.to_local(camera_2d.get_screen_center_position())
 	IsoProjection.aim(camera, centre, camera_2d.zoom.x, get_viewport().get_visible_rect().size.y)
 	_show_fitting_homes()
-	if _fog_warm > 0 and LoadingCover.covering > 0:
+	if EasyLight.on:   # (it draws the haze itself: the engine's fog never comes on, nor is it readied)
+		_show_haze()
+	elif _fog_warm > 0 and LoadingCover.covering > 0:
 		environment.fog_enabled = true   # (drawn with fog these frames, whatever the weather says)
 		_fog_warm -= 1
 		if _fog_warm == 0:
@@ -377,6 +380,17 @@ func _fit_fog() -> void:
 	var reach := fog_reach()
 	environment.fog_depth_begin = reach.x
 	environment.fog_depth_end = reach.y
+
+
+## The haze of the low level: the easy shaders are told of it, and the engine's fog is off.
+func _show_haze() -> void:
+	_fog_warm = 0
+	environment.fog_enabled = false
+	if environment.fog_density <= 0.0 and not _hazed:
+		return
+	_hazed = environment.fog_density > 0.0   # (told once more as it clears)
+	_fit_fog()
+	EasyLight.tell_haze(environment)
 
 
 ## Main's screen grade (saturation, contrast, a cool lift in the shadows at night) done here, in the 3D frame's own
@@ -454,7 +468,7 @@ func set_daylight(hour: float, weather: Dictionary) -> void:
 	# meadow and woods fade into haze, and a thin mist lies on the ground.
 	var fog := float(weather.get("fog", 0.0))
 	var rules := WeatherEvents.data("fog")
-	environment.fog_enabled = fog > 0.01 or _fog_warm > 0   # (on under the first cover: FOG_WARM_FRAMES)
+	environment.fog_enabled = (fog > 0.01 or _fog_warm > 0) and not EasyLight.on   # (on under the first cover)
 	environment.fog_mode = Environment.FOG_MODE_DEPTH
 	environment.fog_light_color = horizon.lerp(Color(0.85, 0.88, 0.9), 0.6)
 	environment.fog_density = fog * float(rules.get("most", 0.85))

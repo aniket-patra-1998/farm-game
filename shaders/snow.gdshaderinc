@@ -29,16 +29,9 @@ const float POWDER_FAR_FROM = 0.3;   // grains a pixel where the powder starts t
 const float POWDER_FAR_TO = 0.8;     // ..and where it is that wholly
 const float POWDER_LIT_AFAR = 0.7;   // how lit the powder's average grain is (its far frosting)
 
-float snow_hash(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-}
-
+#include "res://shaders/value_noise.gdshaderinc"
 float snow_noise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	vec2 u = f * f * (3.0 - 2.0 * f);
-	return mix(mix(snow_hash(i), snow_hash(i + vec2(1.0, 0.0)), u.x),
-		mix(snow_hash(i + vec2(0.0, 1.0)), snow_hash(i + vec2(1.0, 1.0)), u.x), u.y);
+	return value_noise(p);
 }
 
 // The ground's snow patches at world point `p` (in tiles): its two broad octaves, the two fine ones at their mean.

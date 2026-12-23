@@ -54,6 +54,7 @@ func play(scene: String) -> Dictionary:
 	_scripts.clear()
 	PerfReadout._spans = {}
 	var told := {}
+	var made := LoadBenchmark.pipelines_made()
 	var times: Array[float] = []
 	var cam := camera()
 	var hud: Node = main.get("hud")
@@ -132,6 +133,7 @@ func play(scene: String) -> Dictionary:
 		"skip_hour":
 			Game.debug_skip(3600)
 			times = await frames_of(frames, Callable())
+	told["pipelines"] = LoadBenchmark.pipelines_made() - made   # (new ones: slow frames till they are ready)
 	var out := stats(times)
 	var scripts := stats(_scripts)   # (this frame's scripts, FrameClock: what the processor spent on the game)
 	out["scripts_p50"] = scripts["p50"]

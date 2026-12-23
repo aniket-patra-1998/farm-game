@@ -7,6 +7,9 @@ global uniform vec3 easy_fill_from;
 global uniform vec3 easy_fill;
 global uniform vec3 easy_sky;         // the light from all round
 
+global uniform vec4 easy_fog;         // the haze's colour, and how thick it is at most
+global uniform vec4 easy_fog_reach;   // how far off it begins and is full; the mist's height, and how thick by its foot
+
 // A shader's colours are in the light's own scale on the phones' renderer, but as the screen shows them on the
 // Compatibility one (computers without Vulkan, the tools' pictures), which brings ALBEDO to the light's scale itself:
 // there the light is given as the screen shows it too.
@@ -22,6 +25,17 @@ vec3 easy_scaled(vec3 light) {
 vec3 easy_plain(mat4 inv_view, vec3 n) {
 	vec3 w = normalize((inv_view * vec4(n, 0.0)).xyz);
 	return easy_scaled(easy_sky + easy_sun * max(dot(w, easy_sun_from), 0.0) + easy_fill * max(dot(w, easy_fill_from), 0.0));
+}
+
+// `col` in the weather's haze, as the engine's depth fog draws it (`v` in the eye's space). The engine's own costs a
+// weak phone 12 ms a frame, and turning it on as rain begins made every material anew: a second at 200 ms a frame.
+vec3 easy_hazed(vec3 col, mat4 inv_view, vec3 v) {
+	if (easy_fog.a <= 0.0) {
+		return col;
+	}
+	float mist = (easy_fog_reach.z - (inv_view * vec4(v, 1.0)).y) * easy_fog_reach.w;
+	float haze = easy_fog.a * smoothstep(easy_fog_reach.x, easy_fog_reach.y, length(v));
+	return mix(col, easy_scaled(easy_fog.rgb), clamp(max(haze, mist), 0.0, 1.0));
 }
 
 #ifdef EASY_FINISH

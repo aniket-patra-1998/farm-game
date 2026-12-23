@@ -31,6 +31,7 @@ const SPRAY_SHADER := "res://shaders/spray3d.gdshader"
 const FLAME_SHADER := "res://shaders/flame3d.gdshader"
 const WATER_SHADER := "res://shaders/water3d.gdshader"
 const SWIMMER_SHADER := "res://shaders/swimmer3d.gdshader"
+const IMAGE_LIFT := 0.003   # how far over the water a swimmer's image lies
 const RIPPLES := "res://art/textures/water_ripples.png"   # the water's ripples (tools/make_water_ripples.py)
 const ORBIT_SHADER := "res://shaders/orbit3d.gdshader"
 const FALLS_SHADER := "res://shaders/falls3d.gdshader"
@@ -360,7 +361,7 @@ static func pond_water() -> ShaderMaterial:
 
 ## A swimmer's image in the water it is on: drawn over its own mesh while it is afloat (shaders/swimmer3d).
 static func swimmer() -> ShaderMaterial:
-	var m := _material(SWIMMER_SHADER, {})
+	var m := _material(SWIMMER_SHADER, {"plane": WaterMirror.PLANE + IMAGE_LIFT})
 	m.render_priority = 1   # (after the water it lies on, under the rings)
 	return m
 

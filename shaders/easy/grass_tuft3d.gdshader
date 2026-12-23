@@ -75,5 +75,5 @@ void fragment() {
 	ALBEDO = mix(col, vec3(0.93, 0.95, 0.98), snow_cover * snow_ground * snow_here * smoothstep(0.35, 0.7, lit));
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.05;
-	ALBEDO = ALBEDO * easy_plain(INV_VIEW_MATRIX, NORMAL) + EMISSION;
+	ALBEDO = easy_hazed(ALBEDO * easy_plain(INV_VIEW_MATRIX, NORMAL) + EMISSION, INV_VIEW_MATRIX, VERTEX);
 }

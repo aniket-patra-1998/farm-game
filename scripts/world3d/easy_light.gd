@@ -31,7 +31,7 @@ static var _engine_lit := {}   # shader name -> its own code, kept while its twi
 ## changed while pipelines of it are still being made in the background (23 Dec, on Vulkan): so at the start, before any
 ## is asked for, it is done at once, and later when all that were asked for are made (`tick`). `made`: pipelines asked
 ## for so far.
-static func use(easy: bool, made := _pipelines()) -> void:
+static func use(easy: bool, made := _shown()) -> void:
 	_wanted = easy
 	if made == 0:
 		_swap(easy)
@@ -71,8 +71,13 @@ static func _leave_queue() -> void:
 
 ## Pipelines the renderer was asked for so far, for things in the 3D world.
 static func _pipelines() -> int:
-	return int(Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_MESH)
-		+ Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SURFACE)
+	return int(Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_MESH)) + _shown()
+
+
+## ..and those for things put in the world: the renderer makes three for meshes of its own before there is a farm, which
+## made the light wait for a quiet moment in play (seen 23 Dec: it came on late, or not at all, and not from the start).
+static func _shown() -> int:
+	return int(Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SURFACE)
 		+ Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW)
 		+ Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SPECIALIZATION))
 
@@ -107,6 +112,15 @@ static func tell_sky(sky: Color, energy: float) -> void:
 	ShaderGlobals.set_value(&"easy_sky", _light(sky, energy))
 
 
+## The weather's haze (Farm3D.set_daylight, `_fit_fog`), which the easy shaders draw themselves:
+## the engine's fog stays off.
+static func tell_haze(sky: Environment) -> void:
+	var c := _light(sky.fog_light_color, sky.fog_light_energy)
+	ShaderGlobals.set_value(&"easy_fog", Vector4(c.x, c.y, c.z, sky.fog_density))
+	ShaderGlobals.set_value(&"easy_fog_reach", Vector4(sky.fog_depth_begin, sky.fog_depth_end, sky.fog_height,
+		sky.fog_height_density))
+
+
 static func _light(colour: Color, energy: float) -> Vector3:
 	var c := colour.srgb_to_linear() * energy
 	return Vector3(c.r, c.g, c.b)
@@ -123,7 +137,8 @@ static func code_of(code: String) -> String:
 		return out.insert(first, defines + '#include "res://shaders/easy_light.gdshaderinc"\n')
 	var end := _end_of(out, body)
 	var light := "easy_finish" if finish else "easy_plain"   # not-ui
-	out = out.insert(end, "\tALBEDO = ALBEDO * %s(INV_VIEW_MATRIX, NORMAL) + EMISSION;\n" % light)   # not-ui
+	var lit := "ALBEDO * %s(INV_VIEW_MATRIX, NORMAL) + EMISSION" % light   # not-ui
+	out = out.insert(end, "\tALBEDO = easy_hazed(%s, INV_VIEW_MATRIX, VERTEX);\n" % lit)   # not-ui
 	return out.insert(body, defines + '#include "res://shaders/easy_light.gdshaderinc"\n')
 
 
