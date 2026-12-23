@@ -921,3 +921,14 @@ func test_896_pots_of_one_flower_are_one_batch_and_light() -> void:
 		_check(AssetRegistry.triangles(pot) <= 110, "a pot of %s is light (%d)" % [family, AssetRegistry.triangles(pot)])
 		_check(AssetRegistry.draws(pot) <= 2, "and its clay and its flowers are a draw each")
 		pot.free()
+
+
+func test_899_the_farmhouse_grows_with_the_farmer() -> void:
+	# (its rebuild on 23 Dec had dropped the parts it gains at Balance `feel.farmhouse_levels`)
+	var fp := Game.footprint("farmhouse")
+	var seen := {}
+	for stage in range(1, Balance.a("feel.farmhouse_levels").size() + 2):
+		var model := ModelKit.bake(BuildingModel.build(Game.item_data("farmhouse"), fp, stage))
+		seen[AssetRegistry.triangles(model)] = true
+		model.free()
+	_eq(seen.size(), Balance.a("feel.farmhouse_levels").size() + 1, "each of its stages is a look of its own")
