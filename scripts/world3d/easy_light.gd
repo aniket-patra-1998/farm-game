@@ -14,15 +14,71 @@ const TWIN := "res://shaders/easy/%s.gdshader"
 const LIT: Array[String] = ["crown3d", "frame3d", "frond3d", "fruit3d", "grass_tuft3d", "ground3d", "ground3d_vertex",
 	"master_solid", "paint3d", "painted3d", "shine3d", "sign3d", "snow_drift3d", "soil3d", "statue3d", "tuft3d",
 	"vane3d", "wall3d", "yard3d"]
+const QUIET := 3.0   # seconds a pipeline begun on a weak phone is given to be made
 const PICTURE := "crown_picture3d"   # crown3d as it is drawn for its own picture (CrownPictures): no light, no weather
 const FINISH := "finish.gdshaderinc"   # a shader with the shared finish is lit as the finish lights
 
 static var on := false
+static var _wanted := false    # ..and the one asked for (use), till it is safe to change over (tick)
+static var _turn := -1         # our task in the queue pipelines are made in
+static var _late := false      # more were asked for since it joined
+static var _made := 0          # pipelines asked for when last looked
+static var _quiet := 0.0       # seconds since its turn came
 static var _engine_lit := {}   # shader name -> its own code, kept while its twin's is in its place
 
 
+## Farm3D's light by the level: `easy` or the engine's. A shader is changed in place, and Godot locks up if it is
+## changed while pipelines of it are still being made in the background (23 Dec, on Vulkan): so at the start, before any
+## is asked for, it is done at once, and later when all that were asked for are made (`tick`). `made`: pipelines asked
+## for so far.
+static func use(easy: bool, made := _pipelines()) -> void:
+	_wanted = easy
+	if made == 0:
+		_swap(easy)
+
+
+## Whether the light in use is the one asked for.
+static func settled() -> bool:
+	return on == _wanted
+
+
+## Changes the light over once it is safe (Farm3D, each frame): a task of our own has had its turn in the queue the
+## pipelines are made in, so all before it have been begun, and none was asked for in the QUIET seconds since.
+static func tick(delta: float, made := _pipelines()) -> void:
+	if settled():
+		return
+	if made != _made:
+		_made = made
+		_late = true
+	var turned := _turn >= 0 and WorkerThreadPool.is_task_completed(_turn)
+	if _turn < 0 or (_late and turned):
+		_leave_queue()
+		_turn = WorkerThreadPool.add_task(func() -> void: pass)
+		_late = false
+		_quiet = 0.0
+	elif turned:
+		_quiet += delta
+		if _quiet >= QUIET:
+			_leave_queue()
+			_swap(_wanted)
+
+
+static func _leave_queue() -> void:
+	if _turn >= 0:
+		WorkerThreadPool.wait_for_task_completion(_turn)
+	_turn = -1
+
+
+## Pipelines the renderer was asked for so far, for things in the 3D world.
+static func _pipelines() -> int:
+	return int(Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_MESH)
+		+ Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SURFACE)
+		+ Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW)
+		+ Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SPECIALIZATION))
+
+
 ## Lights the farm the easy way, or as the engine does.
-static func use(easy: bool) -> void:
+static func _swap(easy: bool) -> void:
 	if easy == on:
 		return
 	on = easy

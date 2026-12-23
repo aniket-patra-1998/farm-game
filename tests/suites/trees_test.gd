@@ -728,7 +728,7 @@ func test_833_crowns_are_crisp_and_bold() -> void:
 
 ## A tree's crown as one picture (owner, 23 Dec: "making low even lighter"): its mesh gets one card for its crown,
 ## every other part whole and in its place, and a tree shown so ripens on its own times and gets its leaves back.
-func test_869_a_crown_can_be_one_card_in_the_same_mesh() -> void:
+func test_872_a_crown_can_be_one_card_in_the_same_mesh() -> void:
 	var tree := Objects3D.tree_look("apple_tree", 0, 1)
 	var mi := CrownPictures._parts(tree)[0]
 	var full := mi.mesh as ArrayMesh
@@ -771,7 +771,7 @@ func test_869_a_crown_can_be_one_card_in_the_same_mesh() -> void:
 
 ## The low level's own light (EasyLight): each lit shader's twin is what its shader makes now (run
 ## tools/make_easy_shaders.gd after changing one), and the shaders get their own code back at any other level.
-func test_870_every_lit_shader_has_its_easy_twin() -> void:
+func test_873_every_lit_shader_has_its_easy_twin() -> void:
 	var twins := EasyLight.twins()
 	for path: String in twins:
 		_check(FileAccess.get_file_as_string(path) == twins[path], "%s is up to date" % path)
@@ -788,3 +788,32 @@ func test_870_every_lit_shader_has_its_easy_twin() -> void:
 	_check(wall.code != own and wall.code.contains("easy_finish("), "lit by itself")
 	EasyLight.use(false)
 	_eq(wall.code, own, "and by the engine again")
+
+
+## A picture read off the chip is handed over outside the renderer's frame (GpuRead): CrownPictures reads meshes then,
+## which crashed two phones from inside it (23 Dec).
+func test_874_a_picture_read_back_is_handed_over_after_the_renderers_frame() -> void:
+	var got := []
+	GpuRead._answer(func(image: Image) -> void: got.append(image), Image.create(2, 2, false, Image.FORMAT_RGBA8))
+	_eq(got.size(), 0, "not in the middle of it")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_eq(got.size(), 1, "but right after")
+
+
+## The light is changed over in play only when no pipeline is being made (EasyLight.tick): Godot locks up otherwise.
+func test_875_the_easy_light_waits_for_the_pipelines_being_made() -> void:
+	EasyLight.use(true, 40)
+	_check(not EasyLight.on and not EasyLight.settled(), "not while some may be on their way")
+	EasyLight.tick(EasyLight.QUIET, 40)
+	await get_tree().create_timer(0.2).timeout
+	EasyLight.tick(EasyLight.QUIET * 0.6, 40)
+	EasyLight.tick(EasyLight.QUIET, 41)
+	_check(not EasyLight.on, "more were asked for: from the start again")
+	await get_tree().create_timer(0.2).timeout
+	EasyLight.tick(EasyLight.QUIET * 0.6, 41)
+	_check(not EasyLight.on, "nor before those begun are made")
+	EasyLight.tick(EasyLight.QUIET * 0.6, 41)
+	_check(EasyLight.on and EasyLight.settled(), "then it changes over")
+	EasyLight.use(false, 0)
+	_check(not EasyLight.on, "at once where nothing was asked for")

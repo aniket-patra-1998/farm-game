@@ -5,7 +5,7 @@ extends Node
 ## farm above it is the same wherever the camera is, and is drawn once and kept, not every frame. One small camera
 ## under the water's plane, mirrored from the farm's, is framed on the waters in view and draws one picture of
 ## them; the water shader finds its place in it by where it is in the world. The picture is drawn again when other
-## waters come into view, when the farm or the light has changed, and every KEEP seconds; with no water in view
+## waters come into view, when the farm or the light has changed, and now and then (KEEP); with no water in view
 ## nothing is drawn. Only what stands still is in it (`show_still`: LAYER): an animal or a sign would leave its
 ## reflection behind as it moved. On a quality level without it (Quality `water_mirror`) the water shows its
 ## painted sky.
@@ -18,10 +18,14 @@ const PX_MOST := 1024         # ..this many along its longer side
 const NEAR := 6.0             # what stands this near a water (tiles) can be seen in it
 const DEEP := 8.0             # how far under the plane the eye stands..
 const FAR := 26.0             # ..and how far it sees
-const KEEP := 4.0             # seconds a picture is kept at most
+const KEEP := 20.0            # seconds a picture is kept at most (each new one catches the trees at another sway: at 4
+                              # seconds the reflections were seen to jump)
 const SETTLE := 1.0           # a change to the farm is drawn this long after it (what was placed has landed)
 const LOOK := 1.0             # the farm's waters are looked up this often (a farm goes up over many frames)
 const LIGHT_STEP := 0.05      # the night this much deeper or lighter: drawn again at once
+const OVERCAST := Color("#aebac2")   # a clouded sky in the water..
+const OVERCAST_MOST := 0.7    # ..this much of it under full cloud
+const SKY_STEP := 0.01        # the least change of the sky the waters are told of
 const LOOKS_DOWN := 0.1       # the farm's camera looks down at least this much once it is aimed
 const ROOMY := 4.0            # a picture framed on this many times the waters in view is framed again
 
@@ -37,6 +41,7 @@ var _look_in := 0.0              # seconds until they are looked up again
 var _frame := Rect2()            # what the kept picture is framed on (none: not drawn yet)
 var _age := 0.0
 var _dark := 0.0
+var _sky := [Color.BLACK, Color.BLACK, Vector2.ZERO]   # the sky the waters were last told of (set_sky)
 
 
 func _ready() -> void:
@@ -88,8 +93,26 @@ func _apply_quality() -> void:
 		m.set_shader_parameter("mirror_on", 1.0 if _on else 0.0)
 
 
+## The sky every water shows (Farm3D.set_daylight, each frame): blue overhead, `low` toward the horizon, both greyer the
+## more `cover` of cloud there is, and which way `to_sun` is. Told only when it has moved on by what can be seen.
+func set_sky(high: Color, low: Color, cover: float, to_sun: Vector3) -> void:
+	var sky := [high.lerp(OVERCAST, cover * OVERCAST_MOST), low.lerp(OVERCAST, cover * OVERCAST_MOST),
+		Vector2(to_sun.x, to_sun.z).normalized()]
+	if _far(sky[0], _sky[0]) < SKY_STEP and _far(sky[1], _sky[1]) < SKY_STEP and (sky[2] - _sky[2]).length() < SKY_STEP:
+		return
+	_sky = sky
+	for m: ShaderMaterial in _materials():
+		m.set_shader_parameter("sky_high", sky[0])
+		m.set_shader_parameter("sky_low", sky[1])
+		m.set_shader_parameter("sun_way", sky[2])
+
+
+static func _far(a: Color, b: Color) -> float:
+	return maxf(absf(a.r - b.r), maxf(absf(a.g - b.g), absf(a.b - b.b)))
+
+
 static func _materials() -> Array[ShaderMaterial]:
-	return [DecorMotion.water(), DecorMotion.pond_water()]
+	return [DecorMotion.water(), DecorMotion.pond_water(), WaterRings.material()]
 
 
 func _on_farm_changed() -> void:

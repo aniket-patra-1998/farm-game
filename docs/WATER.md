@@ -3,12 +3,15 @@
 Every water on the farm is one material (`DecorMotion.water`, `pond_water`; shaders/water3d.gdshader), so it
 all looks and behaves alike and costs nothing to script.
 
-- **Look**: calm and deep. A pond's depth is its colour: pale and clear over the shallows, deep blue in the
-  middle (its mesh's UV.x runs from middle to shore). Broad soft light drifts slowly across it (two slow swells
-  that share no beat, so no cycle shows), its edge pales and laps softly at the bank with the bank showing
-  through, and a glint breathes here and there (2 Dec: the sharp web of light, the hard white foam line, the
-  blinking sparks and the bright pool blue were what made it look poor). A basin with no shore (well, fountain,
-  birdbath, a decoration's trough) is one depth all over.
+- **Look** (owner, 23 Dec: the old one was "too pale and it looks too thick not elegant and lively at all"; his pick,
+  the bright blue of three): clear water over a pale bed. The deeper it is (a pond mesh's UV.x runs from middle to
+  shore) the more of the bed's red, then green, it takes away (`takes`), so shallows are turquoise and the middle a
+  deep blue. Two sheets of ripples slide across each other, from one small picture (art/textures/water_ripples.png,
+  tools/make_water_ripples.py: slope, the web of light on the bed, clouds); they gather soft light on the bed, bend
+  what it shows, and glint in fine flecks where they face the sun (still: no hard foam line, no blinking sparks). A
+  basin with no shore (well, fountain, birdbath, trough) is one depth all over.
+- **Low** (Quality `water_mirror` off): the same water by one look-up of the picture instead of three, with no mirror
+  and no swimmers' images.
 - **Weather** (global shader values, set only through `ShaderGlobals`): `rain` (how hard it rains this moment:
   `SurfaceWeather`) fills every water with small rings; `wind` hurries its light and ripples; `snow_cover` over
   about a half freezes it to pale ice; `dark` turns its glints into the moon's glitter.
@@ -18,13 +21,15 @@ all looks and behaves alike and costs nothing to script.
   for a building or a decoration (files, built models and batched decorations alike), once, when its view is
   built. Nothing lists waters by name: a new thing with water just works.
 - **A pond's life** (`PondLife`, one for each pond standing on the farm, never for a picture of one): a frog on
-  a lily pad that bobs, two dragonflies by day, fireflies by night (shaders/firefly3d.gdshader), a fish that
+  a lily pad that bobs, two dragonflies by day (one on low), fireflies by night (shaders/firefly3d.gdshader), a fish that
   leaps now and then. Only the fish's leap runs in script, and only while it is in the air. On ice there are
   no dragonflies and no fish.
-- **Birds that swim**: the animals of a home with a pond (the Duck Pond) float while they are over its water
+- **Birds that swim**: (each floats by its back's height, `Animal3D._draught`, whatever its neck) the animals of a home with a pond (the Duck Pond) float while they are over its water
   (`BuildingFill._swim` sets `Animal3D.afloat`): they sit low, legs under the surface, leave a ring now and
   then, and when they feed they dabble, tipping forward with head under and tail up. Asleep they stay level.
-  On a frozen pond they stand on the ice. The small pond's two ducks dabble too (shaders/orbit3d `dip`).
+  Now and then one rises in the water and beats its wings, a splash of rings at each stroke (owner, 23 Dec;
+  `AnimalBehaviour.WATER_FLAPS`). Each shows in the water as it is: its own mesh drawn once more, upside down on the
+  surface (`DecorMotion.swimmer`, its material_overlay while afloat and near). On a frozen pond they stand on the ice. The small pond's two ducks dabble too (shaders/orbit3d `dip`).
 - **Animals that drink**: an animal standing near its yard's water trough (`BuildingModel.troughs`) now and
   then walks up to it and lowers its head to the water (`AnimalBehaviour.drink_at`, `drinking`).
 
@@ -33,17 +38,16 @@ water in the same blue (`BuildingModel.STILL_WATER`). They do not move, take rai
 would be a draw more than a building's eight.
 
 ## Mirror (owner's pick, 17 Dec: "I like the water")
-Every water is one material (shaders/water3d.gdshader; DecorMotion.water, pond_water): ponds, the duck pond, the
-fountain, the birdbath, troughs and wells. It is painted, not real: a clear sky-blue by day, a moonlit blue at
-night, the farm above mirrored softly in a few painted tones, slow drifting shine lines, a warm streak and a small
-pool of light from each lamp near it at night, and the ground's own rain rings (rain_rings.gdshaderinc) with
-ripples that bend the mirror. The mirror (WaterMirror, on Farm3D) is a kept picture (owner, 22 Dec: "looks even
+Every water shows the sky as the hour and the clouds have it (`WaterMirror.set_sky`, told by Farm3D.set_daylight; a
+moonlit blue at night), the farm above it, a warm streak and a small pool of light from each lamp near it at night,
+and the ground's own rain rings (rain_rings.gdshaderinc), which bend what it shows. The rings on it (ring3d) carry the
+same picture out of place, light toward the sun and deep away from it: shaders/water_look.gdshaderinc is what both
+share. The mirror (WaterMirror, on Farm3D) is a kept picture (owner, 22 Dec: "looks even
 better but also is way cheaper"): the farm's camera never turns, so what a water shows does not change as the view
 slides and zooms. One camera under the water's plane (PondModel.WATER_LEVEL), framed on the waters in view
 (`Objects3D.still_waters`), draws one picture, and every water finds its place in it by where it is in the world. It
 is drawn again when other waters come into view, a second after the farm changes, when the light has moved on, and
-every four seconds; with no water in view, nothing is drawn. It shows only what stands still near the water
+every twenty seconds (at four, trees caught at another sway made it jump); with no water in view, nothing is drawn. It shows only what stands still near the water
 (`WaterMirror.show_still` puts it on the mirror's layer): never an animal, a sign or the ground. Raised water (a
-birdbath, a trough, a well) shows the painted sky, not the mirror, which holds only at the ground's level. Quality
-`water_mirror`: off on low (the picture is not drawn; the water keeps its painted
-sky). Puddles are still the ground's own (next).
+birdbath, a trough, a well) shows the sky, not the mirror, which holds only at the ground's level. Quality
+`water_mirror`: off on low (the picture is not drawn; the water keeps its sky). Puddles are still the ground's own (next).

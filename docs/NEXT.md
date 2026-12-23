@@ -10,11 +10,23 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   (LookTries, the phone test's `tries`): leaf cards 60 of 163 ms (122 of 268 on a full farm), the engine's light 65.
 - `crown_pictures` (CrownPictures, crown_card3d): each tree's crown is drawn once into a picture and shown on one card.
   `easy_light` (EasyLight, shaders/easy): each lit shader works out the sun, fill and sky itself. After changing a lit
-  shader: `tools/dev.sh regen` (test 870 holds the twins to it). `scale` 0.5 on low. Mid and up are untouched.
+  shader: `tools/dev.sh regen` (test 873 holds the twins to it). `scale` 0.5 on low. Mid and up are untouched.
 - The tools' renderer (Compatibility) wants colours as the screen shows them: `easy_scaled` in easy_light.gdshaderinc.
 - phone_bench.yml `run_id` tries a branch's build; its report now has every part by name. A limited tree's moving touch
   stands still in its picture. Hedges, bushes and the woods still have leaf cards. Next: the ground and the animals.
+- Phones crashed on its first build where no test here could (Compatibility only): GpuRead's `done` ran inside the
+  renderer's frame, and EasyLight changed shaders whose pipelines were being made. Both fixed at the root (tests 874, 875).
+  The phones' renderer runs here too: `apt-get install mesa-vulkan-drivers`, then godot with `--rendering-method mobile`.
 - The nightly phones are now A05s, Nord CE 3 Lite, Nothing Phone (4a) and S24 (4 of the 5 free runs a day).
+## Clear water, 23 Dec (branch clear-water)
+- Owner: the water was "too pale and it looks too thick"; he picked the bright blue of three. docs/WATER.md "Look" and
+  "Mirror" say how it is made. Same cost by day, about a third less in rain, a little less at night; low no dearer.
+- New with it: the hour's sky in every water, rings that bend the reflections, swimmers' own images in the water,
+  birds that rise and beat their wings on it, swans that float (they lay under it to the neck).
+- The small pond's two ducks and the moat's (shaders/orbit3d) have no image in the water yet.
+- Test 338 (the draw budget) now always measures the day: by night 32 animals fewer are out, so main passed at night
+  and failed by day, one draw over. A pond on low has one dragonfly (a draw each): inside the budget by day too.
+- Tests 869 to 871. Not checked: a real phone.
 
 ## Lighter animals, the same looks, 23 Dec (branch animal-speed)
 - An animal's pose touches only what changed: moves by number (`Animal3D.Asked`), bones summed from the last pose

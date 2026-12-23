@@ -30,6 +30,8 @@ const PUFF_RINGS := 4
 const SPRAY_SHADER := "res://shaders/spray3d.gdshader"
 const FLAME_SHADER := "res://shaders/flame3d.gdshader"
 const WATER_SHADER := "res://shaders/water3d.gdshader"
+const SWIMMER_SHADER := "res://shaders/swimmer3d.gdshader"
+const RIPPLES := "res://art/textures/water_ripples.png"   # the water's ripples (tools/make_water_ripples.py)
 const ORBIT_SHADER := "res://shaders/orbit3d.gdshader"
 const FALLS_SHADER := "res://shaders/falls3d.gdshader"
 const FALL_SIDES := 24   # how round a falling sheet and its rings are
@@ -348,12 +350,19 @@ static func duck(col: Color) -> Node3D:
 
 ## The shared rippling water (one material for every pond, trough, well and basin).
 static func water() -> ShaderMaterial:
-	return _material(WATER_SHADER, {})
+	return _material(WATER_SHADER, {"ripples": load(RIPPLES)})
 
 
 ## A pond's water: the same ripples, clear over its shallows (PondModel; shaders/water3d `shore_fade`).
 static func pond_water() -> ShaderMaterial:
-	return _material(WATER_SHADER, {"shore_fade": 1.0})
+	return _material(WATER_SHADER, {"ripples": load(RIPPLES), "shore_fade": 1.0})
+
+
+## A swimmer's image in the water it is on: drawn over its own mesh while it is afloat (shaders/swimmer3d).
+static func swimmer() -> ShaderMaterial:
+	var m := _material(SWIMMER_SHADER, {})
+	m.render_priority = 1   # (after the water it lies on, under the rings)
+	return m
 
 
 ## One small drop (an octahedron: 8 triangles) at the origin, carrying its data in both UV channels.

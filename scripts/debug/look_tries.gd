@@ -9,6 +9,7 @@ const UNLIT := "unshaded"                  # not-ui (shader render modes)
 const BY_CORNER := "vertex_lighting"       # not-ui
 const SCALES: Array[float] = [0.6, 0.5]    # shares of the screen's resolution the 3D is drawn at
 const LOWEST := "low"
+const LIGHT_WAIT := 600                    # frames a level's light may take to change over (EasyLight.tick)
 const COARSER := 24.0                      # Quality `lod_pixels`
 
 var _bench: Node
@@ -63,6 +64,10 @@ func _at(name: String) -> void:
 	Quality.notifier.emitted.emit()
 	await _bench.get_tree().process_frame
 	await Objects3D.until_settled(_bench.get_tree())
+	for i in LIGHT_WAIT:
+		if EasyLight.settled():
+			break
+		await _bench.get_tree().process_frame
 
 
 ## Every lit material on screen lit the way `mode` says. What it was, for `_put_back`.

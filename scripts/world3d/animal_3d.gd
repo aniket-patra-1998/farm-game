@@ -29,8 +29,14 @@ const SWIM_RATE := 2.6                          # a swimmer's bob, radians a sec
 const SWIM_BOB := 0.05                          # ..this share of its body's height (twice it under way)..
 const YOUNG_PADDLE := 2.3                       # ..a young one's this many times quicker..
 const SWIM_WIGGLE := 0.14                       # ..its tail end wiggling this much (radians; a grown one a quarter)
+const WATER_TILT := 0.5                         # a swimmer beating its wings leans back this much more than ashore..
+const WATER_RISE := 0.75                        # ..rises this far (of a third of its height)..
+const WATER_HIGH := 0.75                        # ..and keeps this much of each stroke's low end over the water
 const YOUNG_FLOAT := 0.3                        # ..a young one this share of that
-const FLOAT_SINK := 0.22                        # how much of its height is under the water when it swims
+const FLOAT_SINK := 0.22                        # how much of its height is under the water when it swims (no file)
+const WATERLINE := 0.74                         # where the water stands on a swimmer's file, of its back's height
+const BROAD := 0.7                              # a back is this wide at the least, of the widest it is
+const BACK_STEPS := 24                          # ..looked for in this many steps of its height
 const FLOAT_EASE := 3.0                         # how fast it settles into the water or steps out (per second)
 const DABBLE_EASE := 1.4                        # how fast a swimmer tips under to feed and comes up (per second):
                                                 # it stays under for the whole of its feeding, as a duck does
@@ -87,6 +93,7 @@ static var min_stride := 1
 static var posing := true
 static var _frame := -1          # the frame _seen counts
 static var _seen := 0            # animals on screen so far this frame
+static var _backs := {}           # animal id -> how high its file's back is (_back_of)
 static var _sizes := {}           # animal id -> its file's length, height and width (_file_size)
 static var _chests := {}            # id and height -> how far its chest reaches (chest_of)
 static var _strides := {}         # animal id -> the ground one cycle of its file's walk covers (file_stride)
@@ -97,6 +104,7 @@ static var _walk_moves: Array[String] = []   # walk frame -> its move's name (wa
 static var _kept := {}            # animal id -> {"file": fingerprint, "stride": ..} (STRIDES, read once)
 
 static var _seen_last := 0       # and last frame, which sets this frame's stride
+static var in_water := true     # swimmers show in the water (Quality `water_mirror`)
 static var _hair_seen := true    # the camera is near enough for loose hair to be seen moving (HAIR_PPU)
 static var _posed := 0           # animals posed so far this frame (at most POSES_MOST)
 
@@ -157,6 +165,7 @@ var _walk_b := -1
 var _body_at := Transform3D()    # where its body was last put..
 var _faces := Vector3.INF        # ..and how it was last turned: a node is only told what changed
 var _lies := false               # it has a way of lying down awake (LIE)
+var _mirrored := false           # its image shows in the water it swims on (DecorMotion.swimmer)
 var _deep := false               # it is among the `sleepers`
 var _walk_frames := 0            # how many walk_NN moves the file has (the cycle is cut into that many)
 var _shaking := 0.0               # how far through a shake of its coat it last was (AnimalPose.shake)
@@ -559,6 +568,10 @@ func _pose_file(p: AnimalPose) -> void:
 	elif p.wing > 0.0 or _wings_out:
 		var round_at := WingBeat.at(p.beat)
 		var open := smoothstep(0.0, 1.0, p.wing)
+		if float_share > 0.0:
+			var kept := round_at[2] * float_share * WATER_HIGH
+			round_at[1] += kept
+			round_at[2] -= kept
 		for k in WingBeat.MOVES.size():
 			_shape(WingBeat.MOVES[k], round_at[k] * open)
 		_wings_out = p.wing > 0.0
@@ -574,9 +587,10 @@ func _pose_file(p: AnimalPose) -> void:
 	lift += swim * sin(p.time * paddle) * _r.y * SWIM_BOB * (1.0 + going)
 	var wiggle := swim * going * sin(p.time * paddle * 2.0) * (SWIM_WIGGLE if rig.young else SWIM_WIGGLE * 0.25)
 	lift -= p.sit * _leg * SIT_DROP   # (sat: rear down, front up, as one tilt of the body)
+	lift += p.tall * float_share * _r.y * WATER_RISE   # (beating its wings it stands up out of the water)
 	lift += p.sleep * float_share * _lies_down()   # (asleep on the water a bird floats on as it was, not under)
 	var turned := Vector3(motion.roll * still + (0.0 if shakes else shake_roll(p.shake)), wiggle,
-		motion.pitch + p.sit * SIT_TILT + p.tall * TALL_TILT)   # (more: front up)
+		motion.pitch + p.sit * SIT_TILT + p.tall * TALL_TILT * (1.0 + float_share * WATER_TILT))   # (more: front up)
 	var body := Transform3D(Basis.from_euler(turned), Vector3(0, lift, 0))
 	body.basis = body.basis.scaled_local(Vector3(1.0 + motion.squash * 0.6, 1.0 - motion.squash,
 		1.0 + motion.squash * 0.6))
@@ -903,15 +917,56 @@ func ground() -> Vector2:
 	return file * _size if file.x > 0.0 else Vector2(reach().x, _r.z * 2.0)
 
 
+## How deep it lies when it swims: the water at WATERLINE of its back's height, whatever neck it has (23 Dec: by its
+## whole height a swan lay under the water with only its neck out).
+func _draught() -> float:
+	var back := _back_of(_id) * _size
+	return maxf(back * WATERLINE - WaterMirror.PLANE, 0.0) if back > 0.0 else reach().y * FLOAT_SINK
+
+
+## How high the back of a file's animal is (0: it has no file): the highest place where it is still BROAD of its
+## widest, which a neck and a head are not. Measured once a kind.
+static func _back_of(id: String) -> float:
+	if _backs.has(id):
+		return _backs[id]
+	var back := 0.0
+	var model := AssetRegistry.instance(id) if AssetRegistry.has_model(id) else null
+	var mi := _first_mesh(model) if model != null else null
+	if mi != null:
+		var xf := ModelKit.relative(model, mi)
+		var box := xf * mi.mesh.get_aabb()
+		var wide := PackedFloat32Array()
+		wide.resize(BACK_STEPS + 1)
+		for k in mi.mesh.get_surface_count():
+			for v in xf * (mi.mesh.surface_get_arrays(k)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+				var at := clampi(int((v.y - box.position.y) / box.size.y * BACK_STEPS), 0, BACK_STEPS)
+				wide[at] = maxf(wide[at], absf(v.z - box.get_center().z))
+		var most := 0.0
+		for w in wide:
+			most = maxf(most, w)
+		for k in wide.size():
+			if wide[k] >= most * BROAD:
+				back = box.size.y * (k + 1) / BACK_STEPS
+	if model != null:
+		model.free()
+	_backs[id] = back
+	return back
+
+
 ## Poses the animal for this frame from its behaviour (call every frame it's on screen).
 func update(delta: float) -> void:
 	var p: AnimalPose = behaviour.pose if behaviour != null else AnimalPose.rest()
 	# On water it sits low, its legs under the surface; its peck is a dabble, tipping forward with its head under.
 	float_share = move_toward(float_share, 1.0 if afloat else 0.0, FLOAT_EASE * delta)
+	var mirrored := afloat and not small and in_water and float_share > 0.5
+	if mirrored != _mirrored and _file_mesh != null:
+		_mirrored = mirrored
+		_file_mesh.material_overlay = DecorMotion.swimmer() if mirrored else null
 	if behaviour != null:
 		behaviour.can_rest = _lies and not afloat
+		behaviour.on_water = afloat
 		# (a young one rides high on the water, like a cork: its head is most of its height; owner, 17 Dec)
-		var sunk := reach().y * FLOAT_SINK * (YOUNG_FLOAT if rig.young else 1.0) * float_share
+		var sunk := _draught() * (YOUNG_FLOAT if rig.young else 1.0) * float_share if float_share > 0.0 else 0.0
 		var at := home + IsoProjection.ground_of(behaviour.offset) + Vector3(0, drop + perch - sunk, 0)
 		if at != position:
 			position = at
