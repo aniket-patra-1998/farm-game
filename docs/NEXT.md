@@ -5,6 +5,17 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## 23 Dec: castle stages, celebrations, livelier animals, food troughs
+- The castle on the farm is drawn at its stage: `Objects3D.shows_of` carries it (`_decor_built` had passed neither
+  id nor stage, so every castle was the ruined site). Test 876.
+- A building built or grown, a crafting star and a castle stage: a show first (`Fireworks3D`: fountains, rockets,
+  paper; SHOWS by occasion), its animals cheer (`BuildingFill.cheer`), its sheet closes, then its card (`grew`).
+- Animals: turning gathers and eases, head first (`Animal3D._come_round`, `AnimalMotion` `to_turn`); lying down is on
+  the knees first, then a settle and cud; `nimble` per family and the young's `nimble_scale`/`waits`/`speed_scale` in
+  data/animal_rigs.json; the goat walks (WALK4), the four-legged young share the "young" gait. Tests 877, 878.
+- Every home with a water trough has a `food_trough` across from it (`BuildingSpec.trough_at`); fed, it is heaped
+  (`FarmParts.feed_heap`). Waiting on the owner's pick (branch `look-options`, not pushed): goat house, two icons, greenery.
+
 ## The small extras, 23 Dec (branch small-extras, on top of clear-water)
 - Owner: "Let's skip the unnecessary ... make them look better and also lighter". Gone: the ponds' dragonflies, frog and
   leaping fish, the rabbit hutch's box butterflies (a robin circles it now). The bird round a birdhouse and over the big Goat

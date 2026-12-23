@@ -113,7 +113,7 @@ func test_419_animals_drink_at_their_yards_trough() -> void:
 	AnimalBehaviour.rain = 0.0
 	var spec := BuildingModel.spec("cow_shed", 1)
 	var fp := Game.footprint("cow_shed")
-	_eq(BuildingSpec.troughs(spec, fp).size(), 1, "a Cow Shed's yard has its water trough")
+	_eq(BuildingSpec.troughs(spec, fp).size(), 2, "a Cow Shed's yard has its water trough, and its food trough")
 	# (A coop's hens drink too, owner 15 Dec, "logical" yards: a small waterer, shorter than a cow's trough.)
 	var coop := BuildingModel.spec("chicken_coop", 1)
 	var waterer := (coop["features"] as Array).filter(func(f: Dictionary) -> bool: return f["type"] == "water_trough")

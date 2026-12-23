@@ -12,6 +12,8 @@ const FENCE_CLEAR := 0.03    # tiles kept clear inside the fence
 const DOOR_WIDE := 0.4       # a doorway's width kept free of those lying down
 const HIDDEN_BEHIND := 1.1   # tiles behind a building's body that it hides from the view
 const CHANCE := 2.0          # how far chance moves a place in the order they are tried
+const STANDS_WORTH := 2      # of two ways to stand in a yard the better: this for each that fits..
+const TROUGH_WORTH := 3      # ..and this for each trough with one at it
 const TRIES := 10            # ways tried to fit all of them in
 const KEEP := 128            # answers kept (a home asks again each time what is inside changes)
 const CLUMP := 0.35           # how much nearness to a trough, a feeder or the door counts against chance, a tile
@@ -29,7 +31,7 @@ const CALL_EVERY := Vector2(1.0, 3.0)   # seconds between two going in or coming
 ## What each of a yard's animals does in turn, those that stay out at noon first: many homes, one rule.
 const DOINGS: Array[String] = ["rest", "drink", "eat", "", "rest", "eat", "drink", "", "rest", "", "", "rest", ""]
 ## ..and in a yard so full of big animals that they do not all fit that way.
-const CROWDED: Array[String] = ["rest", "drink", "eat"]
+const CROWDED: Array[String] = ["drink", "eat", "rest"]
 const TO_WATER := PI + 0.35  # the heading of one at the water trough (it stands along the left fence)..
 const TO_FOOD := -0.35       # ..and at the food trough, across the yard from it: each turned a little to the view
 const ALONG := 0.3           # how far from a trough's middle two stand at it, of its length
@@ -75,10 +77,17 @@ static func places(spec: Dictionary, fp: Vector2i, posts: Array[Dictionary], siz
 	if _kept.has(key):
 		return (_kept[key] as Array[Dictionary]).duplicate()
 	var best: Array[Dictionary] = []
-	for k in tries:   # (big animals fit a yard better some ways than others)
+	var most := 0
+	# (big animals fit a yard better some ways than others; one at each trough is worth more than one more)
+	for k in tries:
 		var out := _stand(spec, fp, posts, sizes, hash(seed_value + k * 101), k)
-		if out.size() > best.size() or k == 0:
+		var worth := out.size() * STANDS_WORTH
+		for habit: String in ["drink", "eat"]:
+			var used := out.any(func(spot: Dictionary) -> bool: return spot["habit"] == habit)
+			worth += TROUGH_WORTH * int(used)
+		if worth > most or k == 0:
 			best = out
+			most = worth
 		if best.size() == sizes.size():
 			break
 	if _kept.size() > KEEP:
@@ -250,8 +259,7 @@ static func _hidden(c: Vector2, body: Rect2) -> bool:
 
 
 ## Where animals stand in their home itself: {"at": Vector3, "stall": bool}: one in an open doorway, and one at each
-## second stall's lower leaf (a home whose doors are a hatch or a mesh has none), then on the tables of a goats'
-## climbing stand ("table": the highest first).
+## second stall's lower leaf (a home whose doors are a hatch or a mesh has none).
 static func doorways(spec: Dictionary, fp: Vector2i, most: int) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var body: Dictionary = spec["body"]
@@ -267,12 +275,6 @@ static func doorways(spec: Dictionary, fp: Vector2i, most: int) -> Array[Diction
 	var door: Dictionary = spec.get("door", {})
 	if float(door.get("h", 0.0)) >= 0.4 and out.is_empty():
 		out.append({"at": Vector3(float(at[0]) * fp.x, BuildingSpec.PLINTH, front), "stall": false})
-	for f: Dictionary in spec.get("features", []):
-		if f.get("type") == "climb":
-			var tables := BuildingSpec.climb_tables(f, fp.x, fp.y)
-			tables.reverse()
-			for table: Array in tables.slice(0, 2):
-				out.append({"at": table[0], "stall": false, "table": true})
 	return out.slice(0, most)
 
 
@@ -284,7 +286,7 @@ static func crowd(spec: Dictionary, fp: Vector2i, sizes: Array[Vector2], seed_va
 	var posts := doorways(spec, fp, mini(maxi(sizes.size() / 2, 1), mini(over, sizes.size())))
 	for k in posts.size():
 		var at: Vector3 = posts[k]["at"]
-		var out_by := sizes[k].x * (-CHEST if posts[k]["stall"] else (0.0 if posts[k].has("table") else OUT_OF_DOOR))
+		var out_by := sizes[k].x * (-CHEST if posts[k]["stall"] else OUT_OF_DOOR)
 		posts[k]["box"] = BodyBox.of(Vector2(at.x, at.z + out_by), TOWARD, sizes[k])
 	var out: Array[Vector2] = []
 	for size in sizes.slice(posts.size()):

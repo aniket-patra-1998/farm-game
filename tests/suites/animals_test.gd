@@ -1260,8 +1260,12 @@ func test_858_a_yard_has_fixed_places_to_lie_and_drink_and_animals_at_large_lie_
 		var fixed := []
 		for seed_value in [3, 40]:
 			var stood: Array = YardLife.crowd(BuildingSpec.spec(id, 1), Game.footprint(id), lengths, seed_value, 1)["stood"]
-			_eq(stood[0]["habit"], "rest", "%s: the first lies by the wall" % id)
-			_eq(stood[1]["habit"], "drink", "%s: the next drinks" % id)
+			# (one yard's second drinks and the next's eats; a stable's few big horses go to the troughs first)
+			var does := stood.slice(0, 3).map(func(spot: Dictionary) -> String: return spot["habit"])
+			_check(does.has("rest") or id == "horse_stable", "%s: one lies by the wall (%s)" % [id, does])
+			_check(does.has("drink") or does.has("eat"), "%s: one is at a trough (%s)" % [id, does])
+		for seed_value in [3, 5]:
+			var stood: Array = YardLife.crowd(BuildingSpec.spec(id, 1), Game.footprint(id), lengths, seed_value, 1)["stood"]
 			fixed.append([stood[0]["at"], stood[1]["at"]])
 		_eq(fixed[0], fixed[1], "%s: those places are the same for every such home" % id)
 	var mind := AnimalBehaviour.new(AnimalRig.of(Game.item_data("horse")), 5, Vector2(14, 7))
@@ -1494,3 +1498,69 @@ func test_861_animals_placed_side_by_side_at_large_keep_out_of_each_other() -> v
 	AnimalBehaviour.night = was[0]
 	AnimalBehaviour.rain = was[1]
 	AnimalBehaviour.hour = was[2]
+
+
+func test_877_every_yard_with_a_water_trough_has_a_food_trough_across_from_it() -> void:
+	# (owner, 23 Dec: "a food trough on the opposite side having the same interaction")
+	var homes := {"chicken_coop": "chicken", "cow_shed": "cow", "sheep_pen": "sheep", "goat_pen": "goat",
+		"rabbit_hutch": "rabbit", "pig_pen": "pig", "horse_stable": "horse", "nursery_barn": "calf"}
+	for id: String in homes:
+		var fp := Game.footprint(id)
+		for size in range(1, Game.max_level(id) + 1):
+			var spec := BuildingSpec.spec(id, size)
+			var at := {}
+			for f: Dictionary in spec["features"]:
+				if str(f["type"]) in BuildingSpec.TROUGHS:
+					at[f["type"]] = BuildingSpec.trough_at(f, fp.x, fp.y)
+			_eq(at.size(), 2, "%s size %d has both troughs" % [id, size])
+			_check(at["water_trough"].x < fp.x * 0.3 and at["food_trough"].x > fp.x * 0.7, "%s: one each side" % id)
+			var food: Vector2 = at["food_trough"]
+			var under := BuildingSpec.taken(spec, fp).filter(func(r: Rect2) -> bool: return r.has_point(food))
+			_eq(under.size(), 1, "%s size %d: nothing else stands on its food trough" % [id, size])
+			var sizes: Array[Vector2] = []
+			for k in 10:
+				sizes.append(BuildingFill.size_of(homes[id]))
+			var did := {}
+			for seed_value in 4:
+				for spot in YardLife.places(spec, fp, [] as Array[Dictionary], sizes, seed_value):
+					did[spot["habit"]] = true
+					if spot["habit"] == "eat":
+						_check(cos(spot["face"]) > 0.0, "%s: one eating faces the food trough" % id)
+			_check(did.has("drink") and did.has("eat"), "%s size %d: some drink, some eat (%s)" % [id, size, did.keys()])
+	var heap := FarmParts.feed_heap(Vector3.ZERO, Vector3(0.8, 0.2, 0.3), "hay")
+	_check(heap.get_child_count() > 0, "its feed lies heaped in it")
+	heap.free()
+
+
+func test_878_an_animal_turns_as_a_body_does_head_first_and_the_small_are_quick() -> void:
+	# (owner, 23 Dec: "the animals rotation and sitting are bad and heavy", "baby animals should be nimble")
+	var took := {}
+	for id: String in ["cow", "calf", "goat", "chicken", "chick"]:
+		var mind := AnimalBehaviour.new(AnimalRig.of(Game.item_data(id)), 3, Vector2(20, 10))
+		var a := Animal3D.create(Game.item_data(id), mind, Vector3.ZERO)
+		add_child(a)
+		a.heading = 0.0
+		var most := 0.0
+		var first := 0.0
+		var steps := 0
+		while absf(angle_difference(a.heading, 2.0)) > 0.05 and steps < 400:
+			var was := a.heading
+			a._come_round(2.0, Animal3D.TURN_RATE, 1.0 / 60.0)
+			var by := absf(angle_difference(was, a.heading))
+			first = by if steps == 0 else first
+			most = maxf(most, by)
+			steps += 1
+		_check(first < most * 0.4, "%s gathers into its turn (%.3f, then %.3f)" % [id, first, most])
+		took[id] = steps
+		a.free()
+	_check(took["calf"] < took["cow"] and took["chick"] < took["chicken"], "the young turn quicker (%s)" % took)
+	_check(took["goat"] < took["cow"] and took["chick"] < 60, "and the small ones than the big (%s)" % took)
+	var cow := AnimalRig.of(Game.item_data("cow"))
+	var calf := AnimalRig.of(Game.item_data("calf"))
+	_check(calf.num("nimble") > cow.num("nimble") and calf.num("speed") > cow.num("speed") * 1.5,
+		"a calf is nimbler and faster on its feet than its mother")
+	var lying := Animal3D.create(Game.item_data("cow"), null, Vector3.ZERO)
+	add_child(lying)
+	_check(lying._kneels(0.5) < -0.1 and lying._kneels(0.0) == 0.0 and lying._kneels(1.0) == 0.0,
+		"a cow goes down on its knees first, and lies level")
+	lying.free()

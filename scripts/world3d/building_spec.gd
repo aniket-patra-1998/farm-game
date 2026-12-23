@@ -25,8 +25,6 @@ const FEATURE_R := {"rock": 0.3, "pool": 0.32, "wallow": 0.34, "carrots": 0.26, 
 const PATCH_DEEP := 0.72       # a vegetable patch's depth as a share of its width
 const TROUGH := Vector3(0.5, 0.13, 0.17)   # a water trough when its record does not say: length, height, width
 const TROUGH_FROM_CORNER := 0.12   # it ends this far back from the yard's front left corner..
-## A climbing stand's tables: across, along and up from its spot, half its width.
-const CLIMB := [[0.0, 0.0, 0.17, 0.2], [0.06, -0.62, 0.36, 0.2], [-0.5, -0.74, 0.56, 0.2]]
 const TROUGHS: Array[String] = ["water_trough", "food_trough"]
 const TROUGH_OFF_FENCE := 0.05     # ..standing this far in from the left fence
 const YARD_INSET := 0.06        # a yard's fence stands this far in from its plot's edge (BuildingModel._yard)
@@ -216,11 +214,6 @@ static func taken(s: Dictionary, fp: Vector2i) -> Array[Rect2]:
 				var p: Array = f.get("at", [0.85, 0.2])
 				var r := float(f.get("r", 0.22)) + 0.04
 				out.append(Rect2(float(p[0]) * fw - r, float(p[1]) * fd - r, r * 2.0, r * 2.0))
-			"climb":
-				for table: Array in climb_tables(f, fw, fd):
-					var mid: Vector3 = table[0]
-					var r: float = float(table[1]) + 0.03
-					out.append(Rect2(mid.x - r, mid.z - r, r * 2.0, r * 2.0))
 			"hut":
 				var spot := yard_spot(f, fw, fd)
 				var half := Vector2(float(f.get("w", HUT.x)), float(f.get("d", HUT.y))) / 2.0 + Vector2(0.06, 0.06)
@@ -265,16 +258,6 @@ static func trough_at(f: Dictionary, fw: float, fd: float) -> Vector2:
 	var in_from := YARD_INSET + TROUGH_OFF_FENCE + size.z / 2.0
 	return Vector2(fw - in_from if f.get("type") == "food_trough" else in_from,
 		fd - YARD_INSET - TROUGH_FROM_CORNER - size.x / 2.0)
-
-
-## The tables of a goats' climbing stand (`climb`): [the middle of each one's top, half its width], the lowest first,
-## going back along the yard from its spot and round its corner.
-static func climb_tables(f: Dictionary, fw: float, fd: float) -> Array:
-	var spot := yard_spot(f, fw, fd)
-	var out := []
-	for t: Array in CLIMB.slice(0, int(f.get("steps", 2))):
-		out.append([Vector3(spot.x + float(t[0]), float(t[2]), spot.y + float(t[1])), float(t[3])])
-	return out
 
 
 ## A trough's length, height and width: as long as its animal's body and about knee high (`len`, `h`,

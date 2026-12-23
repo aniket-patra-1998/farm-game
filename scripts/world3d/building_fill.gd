@@ -422,14 +422,13 @@ func _post(id: String, post: Dictionary, k: int) -> void:
 	var a := Animal3D.create(item_of(id), mind, at, 1.0)
 	if post["stall"]:
 		at.z -= Animal3D.chest_of(id, _leaf() / a._size) * a._size + YardLife.STALL_BACK
-	elif not post.has("table"):
+	else:
 		at.z += a.length() * YardLife.OUT_OF_DOOR
-	if not post.has("table"):   # (a goat up on its table stays there, and sleeps on it)
-		mind.shelter_at = IsoProjection.grid_of(Vector3(0, 0, -a.length() * YardLife.BACK_IN))
-		mind.indoors = AnimalBehaviour.night
+	mind.shelter_at = IsoProjection.grid_of(Vector3(0, 0, -a.length() * YardLife.BACK_IN))
+	mind.indoors = AnimalBehaviour.night
 	a.home = at
-	mind.face = YardLife.TOWARD if not post.has("table") else (Animal3D.REST_LEFT if k % 2 == 0 else Animal3D.REST_RIGHT)
-	a.heading = mind.face
+	a.heading = YardLife.TOWARD
+	mind.face = YardLife.TOWARD
 	mind.posted = true
 	add_child(a)
 	a.set_meta(SPOT, Vector2(at.x, at.z))
