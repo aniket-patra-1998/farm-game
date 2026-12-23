@@ -377,7 +377,22 @@ func test_871_a_swimmer_rises_and_beats_its_wings_now_and_then() -> void:
 	bird.free()
 
 
-func test_872_the_small_birds_are_the_farms_own_and_light() -> void:
+## A stroke of its wings on the water is one splash, however many frames pass before it thinks again (review, 23 Dec:
+## on low each made two, and one out of sight more).
+func test_876_a_stroke_on_the_water_is_told_once() -> void:
+	var bird := Animal3D.create(Game.item_data("duck"), AnimalBehaviour.new(AnimalRig.of(Game.item_data("duck")), 5,
+		Vector2(14, 7)), Vector3.ZERO)
+	add_child(bird)
+	bird.afloat = true
+	bird.behaviour.struck = true
+	_eq([bird.take_stroke(), bird.take_stroke()], [true, false], "one splash a stroke")
+	bird.behaviour.struck = true
+	bird._in_view = false
+	_check(not bird.take_stroke() and not bird.behaviour.struck, "none where nobody sees it, nor when it comes back")
+	bird.free()
+
+
+func test_879_the_small_birds_are_the_farms_own_and_light() -> void:
 	# (owner, 23 Dec, of the small extras: "make them look better and also lighter for the game at the same time")
 	for one: Array in [["bluebird", WildBird.SPREAD, false], ["goldfinch", WildBird.SPREAD, false],
 			["hummingbird", WildBird.SPREAD, false], ["duck", WildBird.FOLDED, true]]:

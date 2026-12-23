@@ -5,7 +5,7 @@ render_mode unshaded, world_vertex_coords, cull_front, depth_draw_always, blend_
 // it there, so what floats or stands before it still covers it. It fades with height and wavers in the ripples.
 
 global uniform float dark;   // 0..1: how far into the night it is
-uniform float plane = 0.033; // the height it is laid at: just over the water (WaterMirror.PLANE)
+uniform float plane;         // the height it is laid at: just over the water (DecorMotion.swimmer)
 uniform float strength = 0.5;
 varying float high;
 

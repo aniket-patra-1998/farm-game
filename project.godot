@@ -155,6 +155,10 @@ night_lights={
 "type": "sampler2D",
 "value": ""
 }
+noise_table={
+"type": "sampler2D",
+"value": "res://art/textures/value_noise.png"
+}
 easy_sun_from={
 "type": "vec3",
 "value": Vector3(0.4, 0.8, 0.4)
@@ -174,6 +178,14 @@ easy_fill={
 easy_sky={
 "type": "vec3",
 "value": Vector3(0.4, 0.4, 0.4)
+}
+easy_fog={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+easy_fog_reach={
+"type": "vec4",
+"value": Vector4(1000, 1001, 0, 0)
 }
 night_light_count={
 "type": "int",

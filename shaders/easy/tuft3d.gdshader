@@ -27,5 +27,5 @@ void fragment() {
 	SPECULAR = 0.1;
 	// Light passing through blades keeps them from going black on their shaded side.
 	BACKLIGHT = vec3(0.25, 0.35, 0.1);
-	ALBEDO = ALBEDO * easy_plain(INV_VIEW_MATRIX, NORMAL) + EMISSION;
+	ALBEDO = easy_hazed(ALBEDO * easy_plain(INV_VIEW_MATRIX, NORMAL) + EMISSION, INV_VIEW_MATRIX, VERTEX);
 }

@@ -119,7 +119,7 @@ void fragment() {
 	shows = mix(shows, 0.75, dark * 0.6);
 	col *= (1.0 - shows) * (1.0 - 0.16 * smoothstep(0.1, 0.9, -faces));   // (a slope turned from the sun is deeper)
 	vec3 shown = seen * shows * (1.0 - 0.25 * dark);   // (the mirror is already lit: shown as it is, not lit twice)
-	glint *= smoothstep(0.35, 1.1, faces) * smoothstep(0.05, 0.3, d) * (1.0 - 0.7 * rain);
+	glint *= smoothstep(0.35, 1.1, faces) * smoothstep(0.05, 0.3, d) * (1.0 - 0.7 * max(rain, snowfall));
 	shown += mix(vec3(1.0, 0.98, 0.9), vec3(0.36, 0.43, 0.6), dark) * glint;
 	if (dark > 0.05) {
 		shown += warm * lamps(p, slope) * dark;

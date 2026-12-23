@@ -1500,7 +1500,7 @@ func test_861_animals_placed_side_by_side_at_large_keep_out_of_each_other() -> v
 	AnimalBehaviour.hour = was[2]
 
 
-func test_877_every_yard_with_a_water_trough_has_a_food_trough_across_from_it() -> void:
+func test_882_every_yard_with_a_water_trough_has_a_food_trough_across_from_it() -> void:
 	# (owner, 23 Dec: "a food trough on the opposite side having the same interaction")
 	var homes := {"chicken_coop": "chicken", "cow_shed": "cow", "sheep_pen": "sheep", "goat_pen": "goat",
 		"rabbit_hutch": "rabbit", "pig_pen": "pig", "horse_stable": "horse", "nursery_barn": "calf"}
@@ -1532,7 +1532,7 @@ func test_877_every_yard_with_a_water_trough_has_a_food_trough_across_from_it() 
 	heap.free()
 
 
-func test_878_an_animal_turns_as_a_body_does_head_first_and_the_small_are_quick() -> void:
+func test_883_an_animal_turns_as_a_body_does_head_first_and_the_small_are_quick() -> void:
 	# (owner, 23 Dec: "the animals rotation and sitting are bad and heavy", "baby animals should be nimble")
 	var took := {}
 	for id: String in ["cow", "calf", "goat", "chicken", "chick"]:

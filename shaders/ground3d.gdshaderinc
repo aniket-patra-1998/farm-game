@@ -143,7 +143,7 @@ void fragment() {
 		col *= 1.0 - wet_darken * wetness - 0.3 * rim;
 		// (the rain surfaces sheet's B, owner 15 Dec: a puddle nearly mirrors the sky, broken by crisp bright rings)
 		vec3 held = puddle_sky * PUDDLE_MIRROR * (0.85 + 0.2 * fine);
-		if (rain > 0.01) {
+		if (rain > 0.01 && puddle > 0.0) {   // (only in a puddle: nine cells of rings a pixel)
 			float r = smoothstep(0.25, 0.6, clamp(rings(p * 5.0, TIME), 0.0, 1.0));
 			held = mix(held, vec3(0.95, 0.97, 1.0), r * rain);
 		}
@@ -168,6 +168,6 @@ void fragment() {
 	ROUGHNESS = mix(0.95 - 0.35 * wetness - 0.5 * puddle, 0.85, snowy);
 	SPECULAR = 0.15 + 0.3 * puddle;
 #ifdef EASY_LIGHT
-	ALBEDO *= easy_plain(INV_VIEW_MATRIX, NORMAL);   // (EasyLight: the low level)
+	ALBEDO = easy_hazed(ALBEDO * easy_plain(INV_VIEW_MATRIX, NORMAL), INV_VIEW_MATRIX, VERTEX);   // (EasyLight: the low level)
 #endif
 }

@@ -174,6 +174,7 @@ var _walk_b := -1
 var _body_at := Transform3D()    # where its body was last put..
 var _faces := Vector3.INF        # ..and how it was last turned: a node is only told what changed
 var _lies := false               # it has a way of lying down awake (LIE)
+var _in_view := true             # the camera sees it (animate)
 var _mirrored := false           # its image shows in the water it swims on (DecorMotion.swimmer)
 var _deep := false               # it is among the `sleepers`
 var _walk_frames := 0            # how many walk_NN moves the file has (the cycle is cut into that many)
@@ -762,7 +763,8 @@ func animate(delta: float, cam: Camera3D, think := false) -> void:
 	if not posing:
 		return
 	var f := Engine.get_process_frames()
-	if cam != null and not cam.is_position_in_frustum(global_position):
+	_in_view = cam == null or cam.is_position_in_frustum(global_position)
+	if not _in_view:
 		_pending = _pending + delta if think else 0.0
 		if think and (f + _slot) % THINK_UNSEEN == 0:
 			behaviour.update(_pending)
@@ -792,6 +794,14 @@ func animate(delta: float, cam: Camera3D, think := false) -> void:
 		behaviour.update(_pending)
 	update(minf(_pending, PENDING_MOST))
 	_pending = 0.0
+
+
+## Whether its wings struck the water since this was last asked, where it can be seen (BuildingFill: a splash). Told
+## once a stroke: it thinks only one frame in a few, and its stroke would else be read on each of those between.
+func take_stroke() -> bool:
+	var hit := behaviour.struck and afloat and _in_view and visible
+	behaviour.struck = false
+	return hit
 
 
 ## How many frames apart each animal is posed when `seen` are on screen: every frame for up to FULL_RATE, then

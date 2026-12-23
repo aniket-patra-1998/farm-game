@@ -1463,7 +1463,7 @@ func _swim(delta: float) -> void:
 		if was != a.afloat and open and a.visible:   # (into the water or out of it: a ring, owner 17 Dec)
 			if _rings != null:
 				_rings.ring(to_global(Vector3(p.x, at.y, p.y)) + Vector3(0, 0.004, 0), WAKE.x, WAKE.y * 1.6, WAKE.z)
-		if a.afloat and a.behaviour.struck and a.visible and _rings != null:   # (its wings strike the water)
+		if a.take_stroke() and _rings != null:   # (its wings strike the water)
 			_rings.splash(to_global(Vector3(p.x, at.y, p.y)) + Vector3(0, 0.004, 0), FLAP_SPLASH)
 	_wake_in -= delta
 	if _wake_in > 0.0 or _rings == null:

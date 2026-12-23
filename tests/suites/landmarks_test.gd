@@ -269,7 +269,7 @@ func test_803_the_castle_is_the_one_landmark_for_now() -> void:
 	_done(g)
 
 
-func test_876_a_castle_on_the_farm_is_drawn_at_the_stage_it_has_reached() -> void:
+func test_881_a_castle_on_the_farm_is_drawn_at_the_stage_it_has_reached() -> void:
 	# (owner, 23 Dec: built to its last stage, it went on being drawn as its ruined site: the farm's own way of
 	# making a decoration never passed the stage on, which building the model straight, as the tests did, hid)
 	var o := {"uid": 1, "id": CASTLE, "row": 0, "col": 0}
