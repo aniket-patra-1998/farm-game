@@ -74,6 +74,10 @@ func _ready() -> void:
 	_rng.randomize()
 
 
+func _exit_tree() -> void:
+	ShaderGlobals.set_value(&"gust_front", Vector2.ZERO)   # (a gust ends with its farm)
+
+
 func _process(delta: float) -> void:
 	tick(delta)
 
@@ -81,6 +85,8 @@ func _process(delta: float) -> void:
 ## One step of `delta` seconds (the frame's own; tests step it).
 func tick(delta: float) -> void:
 	var trees := trees()
+	if gust > 0.0:   # (with or without trees: the crops and the grass lean before it too)
+		_blow_on(delta, trees)
 	if trees.is_empty():
 		return
 	_leaf_in -= delta
@@ -96,8 +102,6 @@ func tick(delta: float) -> void:
 	_gust_in -= delta
 	if _gust_in <= 0.0 and gust <= 0.0:
 		blow()
-	if gust > 0.0:
-		_blow_on(delta, trees)
 	_brush(delta, trees)
 	_limited(delta, trees)
 

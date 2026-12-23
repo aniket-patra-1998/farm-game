@@ -1567,7 +1567,7 @@ func test_883_an_animal_turns_as_a_body_does_head_first_and_the_small_are_quick(
 	lying.free()
 
 
-func test_888_goats_climb_their_stand_and_lie_down_on_it() -> void:
+func test_887_goats_climb_their_stand_and_lie_down_on_it() -> void:
 	# (owner, 23 Dec: the stone goat house, its door a goat's own size, and goats that lie up on the tables)
 	var fp := Game.footprint("goat_pen")
 	var tall := BuildingFill.height_of("goat")
@@ -1597,7 +1597,7 @@ func test_888_goats_climb_their_stand_and_lie_down_on_it() -> void:
 	AnimalBehaviour.hour = was[2]
 
 
-func test_889_a_yard_is_never_still_its_rabbits_least_of_all() -> void:
+func test_888_a_yard_is_never_still_its_rabbits_least_of_all() -> void:
 	# (owner, 23 Dec: "I don't see any rabbit animation in the rabbit house". Every place of its yard counted as the
 	# wrong size for one so small, and an animal settled at its place never did its trick, in any home.)
 	var was := [AnimalBehaviour.night, AnimalBehaviour.rain, AnimalBehaviour.hour]
