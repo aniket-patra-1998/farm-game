@@ -9,6 +9,8 @@ const CAPACITY := 96
 const SPLASH := [[0.0, 0.5], [0.12, 0.38], [0.26, 0.26]]   # a splash's rings: [seconds before it starts, tiles wide]
 const SPLASH_LIFE := 0.9
 
+static var _mat: ShaderMaterial
+
 var _pos: Array[Vector3] = []
 var _age := PackedFloat32Array()    # seconds lived (under 0: it has not started yet)
 var _life := PackedFloat32Array()   # seconds a ring lives (0: the slot is free)
@@ -30,16 +32,22 @@ func _init() -> void:
 	mm.mesh = quad
 	mm.instance_count = CAPACITY
 	multimesh = mm
-	var mat := ShaderMaterial.new()
-	mat.shader = load("res://shaders/ring3d.gdshader")
-	mat.render_priority = 1   # (after the water it lies on)
-	material_override = mat
+	material_override = material()
 	_pos.resize(CAPACITY)
 	for arr: PackedFloat32Array in [_age, _life, _from, _to]:
 		arr.resize(CAPACITY)
 	for i in CAPACITY:
 		_hide(i)
 	set_process(false)
+
+
+## The rings' one material: they carry what the water mirrors (WaterMirror tells it, as it tells the water).
+static func material() -> ShaderMaterial:
+	if _mat == null:
+		_mat = ShaderMaterial.new()
+		_mat.shader = load("res://shaders/ring3d.gdshader")
+		_mat.render_priority = 2   # (after the water it lies on and a swimmer's image in it)
+	return _mat
 
 
 func _process(delta: float) -> void:

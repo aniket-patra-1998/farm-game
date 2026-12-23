@@ -5,6 +5,14 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Clear water, 23 Dec (branch clear-water)
+- Owner: the water was "too pale and it looks too thick"; he picked the bright blue of three. docs/WATER.md "Look" and
+  "Mirror" say how it is made. Same cost by day, about a third less in rain, a little less at night; low no dearer.
+- New with it: the hour's sky in every water, rings that bend the reflections, swimmers' own images in the water,
+  birds that rise and beat their wings on it, swans that float (they lay under it to the neck).
+- The small pond's two ducks and the moat's (shaders/orbit3d) have no image in the water yet.
+- Tests 869 to 871. Not checked: a real phone.
+
 ## Lighter animals, the same looks, 23 Dec (branch animal-speed)
 - An animal's pose touches only what changed: moves by number (`Animal3D.Asked`), bones summed from the last pose
   (`AnimalBones._add_up`, afresh each `AFRESH`), nodes and ground shades told only of a change. 62 to 41 µs a pose

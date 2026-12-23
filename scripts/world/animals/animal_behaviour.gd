@@ -68,6 +68,7 @@ const WING_STARTS := 0.72        # where in a beat they are as they open: on the
 const RUNS_BEATING := 0.6        # how wide a bird beats them as it dashes about
 const REST_LOOKS := 0.3          # how fast one lying down turns its look about (radians a second)..
 const REST_LOOK := 0.7           # ..and how far (of a full look)
+const WATER_FLAPS := 0.06        # how often what a bird on the water does next is to rise in it and beat its wings
 const TRICK_SHARE := 0.02        # how often what one does next is its trick
 const POSTED_LOOKS := 0.6        # how much of its time one in a doorway looks about
 
@@ -103,6 +104,8 @@ var noticed := 0.0               ## seconds left looking at whoever tapped it
 ## as its family does (docs/ANIMAL_SLEEP.md), not with its head hung low.
 var lies := false
 var wing_rate := WingBeat.RATE   ## its wing beats a second (its body says, by its size: Animal3D)
+var on_water := false             ## it is swimming (Animal3D)
+var struck := false               ## its wings came down this frame (BuildingFill: a splash where it is on water)
 var flying := false               ## it is in the air (RoofPerch): its wings beat till it is down
 var can_rest := false            ## its model can lie down awake, and it is on dry ground (its body says: Animal3D)
 ## What its place in its home's yard is for (YardLife: a fixed place each): "rest" (it lies down there), "drink" (it
@@ -342,6 +345,10 @@ func _choose_next() -> void:
 		if absf(_target.x - offset.x) > 1.0:
 			facing = signf(_target.x - offset.x)
 		_enter(State.WALK)
+		return
+	# On the water it rises up now and then and beats its wings (owner, 23 Dec), in the rain too.
+	if on_water and is_bird() and not rig.young and _rng.randf() < WATER_FLAPS:
+		_enter(State.FLAP)
 		return
 	if habit != "":
 		_keep_habit()
@@ -770,8 +777,11 @@ func _beat_wings(delta: float) -> void:
 	var over := WingBeat.OPENS if open > pose.wing else WingBeat.SHUTS
 	pose.wing = move_toward(pose.wing, open, delta / over)
 	pose.tall = move_toward(pose.tall, 1.0 if state == State.FLAP and open > 0.0 else 0.0, delta / over * 0.8)
+	struck = false
 	if pose.wing > 0.0:
+		var was := pose.beat
 		pose.beat = fposmod(pose.beat + delta * wing_rate * (WingBeat.FLIGHT if flying else 1.0), 1.0)
+		struck = pose.wing > RUNS_BEATING and was < WingBeat.DOWN_SHARE and pose.beat >= WingBeat.DOWN_SHARE
 
 
 func _idle_motions(delta: float) -> void:
