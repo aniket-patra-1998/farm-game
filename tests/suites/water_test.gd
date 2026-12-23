@@ -347,9 +347,10 @@ func test_870_a_swimmer_floats_by_its_back_and_shows_in_the_water() -> void:
 
 
 func test_871_a_swimmer_rises_and_beats_its_wings_now_and_then() -> void:
-	# (owner, 23 Dec: "occasionally they flap wings in the water"; by day: run in the evening it found them asleep)
+	# (owner, 23 Dec: "occasionally they flap wings in the water")
 	var was_night := AnimalBehaviour.night
-	AnimalBehaviour.night = false
+	var was_rain := AnimalBehaviour.rain
+	AnimalBehaviour.night = false   # (whatever the hour here: after dark it slept, and the test failed every evening)
 	AnimalBehaviour.rain = 0.0
 	var beats := func(on_water: bool) -> Vector2i:   # (how often it began, how many strokes)
 		var mind := AnimalBehaviour.new(AnimalRig.of(Game.item_data("duck")), 5, Vector2(14, 7))
@@ -379,6 +380,8 @@ func test_871_a_swimmer_rises_and_beats_its_wings_now_and_then() -> void:
 	bird._pose_file(pose)
 	_check(bird._body.position.y > low + 0.01, "it rises out of the water as it does")
 	bird.free()
+	AnimalBehaviour.night = was_night
+	AnimalBehaviour.rain = was_rain
 
 
 ## A stroke of its wings on the water is one splash, however many frames pass before it thinks again (review, 23 Dec:

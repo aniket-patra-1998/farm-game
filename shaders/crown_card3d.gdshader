@@ -64,5 +64,6 @@ void fragment() {
 		col = mix(col, snow_colour_at(snow, rise, at) * shaded, snow);
 	}
 	vec3 n = normalize(mix(facing, (VIEW_MATRIX * vec4(-0.3, 0.9, 0.3, 0.0)).xyz, flat_light));
-	ALBEDO = col * (easy_finish(INV_VIEW_MATRIX, n) + finish_night(INV_VIEW_MATRIX, VERTEX, n));
+	ALBEDO = easy_hazed(col * (easy_finish(INV_VIEW_MATRIX, n) + finish_night(INV_VIEW_MATRIX, VERTEX, n)),
+		INV_VIEW_MATRIX, VERTEX);
 }

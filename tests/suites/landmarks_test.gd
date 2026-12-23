@@ -305,3 +305,13 @@ func _mesh_count(node: Node3D) -> int:
 		n += mi.mesh.get_faces().size()
 	return n
 
+
+## The farm may go in the frame a building has grown (a visit, the game closing): its show is dropped with it.
+func test_886_a_show_asked_for_as_the_farm_goes_is_dropped() -> void:
+	var objects := Objects3D.new()
+	add_child(objects)
+	objects.fireworks_over(1)
+	var gone: WeakRef = weakref(objects)
+	objects.free()
+	await get_tree().process_frame
+	_check(gone.get_ref() == null, "nothing of it is left (an error here fails the check's log)")

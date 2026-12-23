@@ -35,7 +35,12 @@ vec3 easy_hazed(vec3 col, mat4 inv_view, vec3 v) {
 	}
 	float mist = (easy_fog_reach.z - (inv_view * vec4(v, 1.0)).y) * easy_fog_reach.w;
 	float haze = easy_fog.a * smoothstep(easy_fog_reach.x, easy_fog_reach.y, length(v));
-	return mix(col, easy_scaled(easy_fog.rgb), clamp(max(haze, mist), 0.0, 1.0));
+	float share = clamp(max(haze, mist), 0.0, 1.0);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	return pow(mix(pow(max(col, vec3(0.0)), vec3(2.2)), easy_fog.rgb, share), vec3(1.0 / 2.2));   // (mixed as light, as there)
+#else
+	return mix(col, easy_fog.rgb, share);
+#endif
 }
 
 #ifdef EASY_FINISH

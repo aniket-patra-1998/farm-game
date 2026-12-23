@@ -133,7 +133,7 @@ static func pipelines() -> Dictionary:
 
 ## All the pipelines of the 3D world made so far.
 static func pipelines_made() -> int:
-	return EasyLight._pipelines()
+	return EasyLight.pipelines()
 
 
 ## Closes whatever stands over the farm (the day's gift, a moment's card): 6 of the A05s's 59 ms were those, in every

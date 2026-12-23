@@ -113,7 +113,7 @@ var noticed := 0.0               ## seconds left looking at whoever tapped it
 var lies := false
 var wing_rate := WingBeat.RATE   ## its wing beats a second (its body says, by its size: Animal3D)
 var on_water := false             ## it is swimming (Animal3D)
-var struck := false               ## its wings came down this frame (BuildingFill: a splash where it is on water)
+var struck := false               ## its wings came down, not yet told of (Animal3D.take_stroke: a splash)
 var flying := false               ## it is in the air (RoofPerch): its wings beat till it is down
 var can_rest := false            ## its model can lie down awake, and it is on dry ground (its body says: Animal3D)
 ## What its place in its home's yard is for (YardLife: a fixed place each): "rest" (it lies down there), "drink" (it
