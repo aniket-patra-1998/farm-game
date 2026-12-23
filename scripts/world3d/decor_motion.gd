@@ -42,7 +42,7 @@ const FALL_SIDES := 24   # how round a falling sheet and its rings are
 # (a bird: a wide loop, wings beating with short glides; gone at night. Owner, 17 Dec: they looked fixed, "just
 # rotating" on a tight circle, and flew at night)
 const CIRCLING := {"speed": 0.9, "radius": 0.75, "bob": 0.05, "bob_rate": 0.8, "flap": 1.0, "flap_rate": 13.0,
-	"shoulder": 0.028, "glide": 0.25, "day_only": 1.0}
+	"shoulder": CIRCLER * WildBird.SHOULDER, "glide": 0.25, "day_only": 1.0}
 const PADDLING := {"speed": 0.35, "radius": 0.22, "bob": 0.006, "bob_rate": 0.6, "dip": 1.1}   # (it dabbles)
 const BOBBING := {"speed": 0.0, "bob": 0.025, "bob_rate": 0.25}
 const VANE := {"speed": 0.45, "swing": 0.7}
@@ -50,13 +50,14 @@ const VANE := {"speed": 0.45, "swing": 0.7}
 const FLUTTER := {"speed": 2.4, "swing": 0.28}
 ## A bell hung from its own top, tolling: it swings forward and back, never round.
 const TOLLING := {"speed": 2.6, "toll": 0.42}
-## A butterfly over a yard: a small slow circle, rising and falling, its wings beating fast.
-const FLUTTERING := {"speed": 1.2, "radius": 0.2, "bob": 0.06, "bob_rate": 0.9, "flap": 1.0, "flap_rate": 15.0,
-	"shoulder": 0.008, "day_only": 1.0}   # (gone at night: owner, 17 Dec, "why butterfly at night?")
 const ORBIT := "orbit"   # a named part that goes round or swings by its shader: orbit_<way>_<n>
 # The ways a named part may go (`orbit` names a part for the one it is given; a file carries the name):
 const ORBITS := {"circling": CIRCLING, "paddling": PADDLING, "bobbing": BOBBING, "vane": VANE, "flutter": FLUTTER,
-	"tolling": TOLLING, "fluttering": FLUTTERING}
+	"tolling": TOLLING}
+
+## How long the birds that go round by themselves are, beak to tail (WildBird.light)
+const CIRCLER := 0.19
+const PADDLER := 0.2
 
 ## A fountain's jet: arcs of water up from the spout and falling back round it (streams of drops one
 ## behind another along the same arc read as running water, not specks).
@@ -303,6 +304,20 @@ static func orbit(parent: Node3D, at: Vector3, part: Node3D, settings: Dictionar
 	return baked
 
 
+## A songbird of `kind` circling over `at` (WildBird.light); nothing without its file.
+static func flier(parent: Node3D, at: Vector3, kind: String) -> void:
+	var one := WildBird.light(kind, CIRCLER, WildBird.SPREAD)
+	if one != null:
+		orbit(parent, at, one, CIRCLING)
+
+
+## A duck paddling round `at`, a point of the water's top, `tint` over its white.
+static func paddler(parent: Node3D, at: Vector3, tint := Color.WHITE, way := PADDLING) -> void:
+	var one := WildBird.light("duck", PADDLER, WildBird.FOLDED, true, tint)   # not-ui (a kind's id)
+	if one != null:
+		orbit(parent, at, one, way)
+
+
 ## Draws every mesh of `part` moving by `settings` (shaders/orbit3d): its colours are in its vertices.
 static func _set_orbiting(part: Node3D, settings: Dictionary) -> void:
 	var mat := _material(ORBIT_SHADER, settings)
@@ -313,40 +328,6 @@ static func _set_orbiting(part: Node3D, settings: Dictionary) -> void:
 			mi.material_override = mat
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			mi.custom_aabb = AABB(Vector3(-reach, -0.1, -reach), Vector3(reach * 2.0, 0.5, reach * 2.0))
-
-
-## A butterfly facing -z: a thin dark body and two flat wings of `col` (they beat: orbit3d's `flap`).
-static func butterfly(col: Color) -> Node3D:
-	var b := Node3D.new()
-	ModelKit.ball(b, Vector3.ZERO, 0.009, ModelKit.paint(Color("#3a2a20")), Vector3(0.8, 0.8, 3.0))
-	for side: float in [-1.0, 1.0]:
-		ModelKit.box(b, Vector3(minf(side * 0.008, side * 0.055), -0.002, -0.03), Vector3(maxf(side * 0.008,
-			side * 0.055), 0.002, 0.012), ModelKit.paint(col))
-		ModelKit.box(b, Vector3(minf(side * 0.008, side * 0.04), -0.002, 0.012), Vector3(maxf(side * 0.008,
-			side * 0.04), 0.002, 0.036), ModelKit.paint(col.darkened(0.12)))
-	return b
-
-
-## A little bird facing -z: body, head, beak and tail.
-static func bird(col: Color) -> Node3D:
-	var b := Node3D.new()
-	ModelKit.ball(b, Vector3.ZERO, 0.035, ModelKit.paint(col), Vector3(0.8, 0.8, 1.2))
-	ModelKit.ball(b, Vector3(0, 0.03, -0.04), 0.022, ModelKit.paint(col.lightened(0.1)))
-	ModelKit.ball(b, Vector3(0, 0.028, -0.065), 0.008, ModelKit.paint(Color("#e8a23a")), Vector3(0.8, 0.6, 1.6))
-	ModelKit.ball(b, Vector3(0, 0.01, 0.045), 0.018, ModelKit.paint(col.darkened(0.2)), Vector3(0.6, 0.3, 1.2))
-	for side: float in [-1.0, 1.0]:   # its wings, spread: it is flying
-		ModelKit.ball(b, Vector3(side * 0.05, 0.006, 0.004), 0.034, ModelKit.paint(col.darkened(0.12)),
-			Vector3(1.5, 0.14, 0.75))
-	return b
-
-
-## A duck facing -z, sitting on the water: body, head and bill.
-static func duck(col: Color) -> Node3D:
-	var d := Node3D.new()
-	ModelKit.ball(d, Vector3(0, 0.025, 0), 0.05, ModelKit.paint(col), Vector3(0.75, 0.6, 1.1))
-	ModelKit.ball(d, Vector3(0, 0.075, -0.045), 0.026, ModelKit.paint(col.darkened(0.05)))
-	ModelKit.ball(d, Vector3(0, 0.07, -0.072), 0.011, ModelKit.paint(Color("#f0a030")), Vector3(1.1, 0.5, 1.4))
-	return d
 
 
 ## The shared rippling water (one material for every pond, trough, well and basin).

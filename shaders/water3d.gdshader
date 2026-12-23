@@ -1,11 +1,13 @@
 shader_type spatial;
-render_mode blend_mix, depth_draw_opaque, cull_back, specular_disabled;
+render_mode unshaded, blend_mix, depth_draw_opaque, cull_back;
 // The farm's still water (docs/WATER.md; owner, 23 Dec: "too pale and it looks too thick not elegant and lively at
 // all", his pick the bright blue of three). It is clear: a pale bed seen through water that takes the red out of the
 // light first, then the green, so its shallows are turquoise and its middle a deep blue. Two sheets of ripples slide
 // across each other (one small picture, art/textures/water_ripples.png), gather light in a web on the bed, carry the
 // sky's clouds and the farm it mirrors, and glint where they face the sun. At night each lit lamp near it lays a long
 // warm streak on it. Rain rings it as it rings the ground, and the rings bend what it shows.
+// It lights itself by the light that falls on level ground (`daylight`, WaterMirror.set_sky): the engine's light cost
+// more and came out grey on phones, bright in the tools (their renderers mix light differently; 23 Dec).
 // Without the mirror (Quality `water_mirror`, low) it is the same water by one look-up of the picture, not three.
 
 global uniform float wind;
@@ -23,6 +25,7 @@ uniform vec3 depths : source_color = vec3(0.02, 0.33, 0.62);
 uniform vec3 takes = vec3(6.0, 2.6, 1.4);   // how fast its depth takes the bed's red, green and blue
 uniform vec3 ice : source_color = vec3(0.80, 0.90, 0.96);
 uniform vec3 warm : source_color = vec3(1.0, 0.78, 0.45);
+uniform vec3 daylight = vec3(1.0);   // the light on level ground by the hour
 uniform float web_light = 0.8;       // the light the ripples gather on the bed
 uniform float sky_share = 0.34;      // how much of what it shows is the sky..
 uniform float farm_share = 0.46;     // ..and the farm, where something stands above it
@@ -30,8 +33,19 @@ uniform float ripple_bend = 0.022;   // how far a ripple carries what it shows (
 
 #include "res://shaders/water_look.gdshaderinc"
 
+// The phones' renderer brings bright colours out paler than the tools' one (its tone mapping): this much more colour, and
+// this much deeper, makes the water there the one the owner picked.
+const float PHONE_VIVID = 1.45;
+const float PHONE_DEEP = 0.82;
+const float PHONE_NIGHT = 0.6;    // (at night)
+const float PHONE_SKY = 1.12;     // what it shows of the sky and the farm: a sunset is strong enough already
+
 varying vec3 world;
 varying flat vec3 to_eye;
+
+vec3 vivid(vec3 c, float by) {
+	return max(mix(vec3(dot(c, vec3(0.299, 0.587, 0.114))), c, by), 0.0);
+}
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -123,7 +137,13 @@ void fragment() {
 		col = mix(col, mix(ice * (0.9 + 0.1 * haze), vec3(1.0), crack * 0.6) * (1.0 - 0.5 * dark), water_ice);
 		shown *= open;
 	}
+	col *= daylight;
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+	col = vivid(col, PHONE_VIVID);
+	shown = vivid(shown, mix(PHONE_SKY, PHONE_VIVID, dark));
+	col = (col + shown) * mix(PHONE_DEEP, PHONE_NIGHT, dark);
+#else
+	col += shown;
+#endif
 	ALBEDO = col;
-	EMISSION = shown;
-	ROUGHNESS = 1.0;
 }

@@ -161,7 +161,7 @@ data/weather_effects.json, by crop and tree family, from what growers know; `Wea
 - **Never on plowed land** (owner, 14 Dec): the soil and the crops in it stay clear; flowers keep a dusting
   (painted3d `snow_dust`). A vehicle's paint keeps little (ModelKit.vehicle_paint: it is driven).
 - **Ponds freeze** once the season's snow is `snow.ice_from` of the most (global `water_ice`); the pond's birds sit
-  out on the bank (AnimalBehaviour.frozen), the frog is under the ice till spring.
+  out on the bank (AnimalBehaviour.frozen).
 - **Snowflakes to catch** (SnowDrift, FindsSystem's drifting finds): while it snows, a big snowflake now and then
   drifts down the screen, swaying and rocking; a tap catches it into the Snowflakes collection (five kinds, a
   reward when complete, `per_day` a day). The other weather finds are parked (docs/OPEN_ITEMS.md).

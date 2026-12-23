@@ -233,6 +233,12 @@ func test_849_the_mirror_is_a_kept_picture_of_the_waters_in_view() -> void:
 	_eq(mirror.drawn, 1, "a pond in view: its picture is drawn")
 	_check(mirror.framed().is_equal_approx(waters[0]), "framed on the pond alone")
 	var eye := mirror.eye()
+	# (23 Dec: the phones' renderer refuses a picture that is shown in the drawing of itself; the waters are in it.)
+	var drawing := eye.get_viewport().get_texture()
+	_check(mirror.shown() != drawing, "the waters show the other picture while this one is drawn")
+	mirror._process(0.0)
+	for m: ShaderMaterial in [DecorMotion.pond_water(), DecorMotion.water(), WaterRings.material()]:
+		_eq(m.get_shader_parameter("mirror"), drawing, "and this one once it is ready")
 	_check(eye.global_position.y < 0.0 and eye.global_transform.basis.z.y < 0.0, "by an eye under the water, looking up")
 	var hits: Variant = Plane(Vector3.UP, WaterMirror.PLANE).intersects_ray(eye.global_position,
 		-eye.global_transform.basis.z)
@@ -300,6 +306,9 @@ func test_869_the_water_shows_the_hours_sky() -> void:
 		_check((m.get_shader_parameter("sun_way") as Vector2).is_equal_approx(Vector2.RIGHT), "and where the sun is")
 	mirror.set_sky(Color.BLUE, Color.ORANGE.lerp(Color.RED, WaterMirror.SKY_STEP), 0.0, Vector3(1.0, 1.0, 0.0))
 	_eq(told.call(DecorMotion.water()), Color.ORANGE, "a change nobody could see is not told")
+	mirror.set_sky(Color.BLUE, Color.ORANGE, 0.0, Vector3(1.0, 1.0, 0.0), Vector3(0.2, 0.2, 0.3))
+	_eq(DecorMotion.water().get_shader_parameter("daylight"), Vector3(0.2, 0.2, 0.3),
+		"it lights itself by the hour's light")
 	mirror.set_sky(Color.BLUE, Color.ORANGE, 1.0, Vector3(1.0, 1.0, 0.0))
 	_check(told.call(DecorMotion.water()).s < Color.ORANGE.s * 0.7, "under cloud it is grey")
 	var day := DayCycle.sample(12.0)
@@ -381,3 +390,34 @@ func test_876_a_stroke_on_the_water_is_told_once() -> void:
 	bird._in_view = false
 	_check(not bird.take_stroke() and not bird.behaviour.struck, "none where nobody sees it, nor when it comes back")
 	bird.free()
+
+
+func test_879_the_small_birds_are_the_farms_own_and_light() -> void:
+	# (owner, 23 Dec, of the small extras: "make them look better and also lighter for the game at the same time")
+	for one: Array in [["bluebird", WildBird.SPREAD, false], ["goldfinch", WildBird.SPREAD, false],
+			["hummingbird", WildBird.SPREAD, false], ["duck", WildBird.FOLDED, true]]:
+		var bird := WildBird.light(one[0], 1.0, one[1], one[2])
+		_check(bird != null, "%s: its file is there" % one[0])
+		var mi: MeshInstance3D = bird.get_child(0)
+		var triangles: int = mi.mesh.surface_get_array_index_len(0) / 3
+		_check(triangles > 200 and triangles <= WildBird.MOST_LIGHT, "%s: light (%d triangles)" % [one[0], triangles])
+		_eq(mi.mesh.get_surface_count(), 1, "%s: one draw" % one[0])
+		if one[2]:
+			_check(mi.mesh.get_aabb().position.y > -0.2, "%s: no legs under the water" % one[0])
+		bird.free()
+	var pond := DecorModel.build(Game.item_data("small_pond"), Game.footprint("small_pond"), {})
+	var moving := pond.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool:
+		var mat := m.material_override as ShaderMaterial
+		return mat != null and mat.shader.resource_path == DecorMotion.ORBIT_SHADER)
+	_eq(moving.size(), 2, "two ducks on the small pond, a draw each")
+	pond.free()
+	var life := PondLife.create(Vector3.ZERO, Vector2.ONE, 1)
+	var was: float = ShaderGlobals.value(&"dark", 0.0)
+	ShaderGlobals.set_value(&"dark", 0.0)
+	life._look()
+	_check(not life.visible, "by day nothing is drawn over a pond")
+	ShaderGlobals.set_value(&"dark", 1.0)
+	life._look()
+	_check(life.visible, "by night its fireflies are")
+	ShaderGlobals.set_value(&"dark", was)
+	life.free()

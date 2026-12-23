@@ -55,7 +55,7 @@ func test_95_every_thing_on_the_farm_has_a_3d_model() -> void:
 		"water_trough", "hay_bales", "beehives", "trees", "pond", "sign", "flowers", "barrels",
 		"duck_house", "wing", "lean_to", "weathervane", "arch", "balcony", "hoist", "dormers", "awning", "flag",
 		"skep", "hut", "vip_badge", "gate_sign", "whirligig", "birds", "crown_tower", "lanterns", "court",
-		"feathers", "butterflies", "deck", "gold_vane", "bell", "duck_lodge", "bee_shelter", "hive_boxes", "bowls", "lookout"]
+		"feathers", "deck", "gold_vane", "bell", "duck_lodge", "bee_shelter", "hive_boxes", "bowls", "lookout"]
 	known.append_array(BuildingModel.SIGNATURES)
 	known.append_array(BuildingDress.FEATURES)   # (the dressing's own: sacks, a windmill, an oven...)
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(BuildingModel.PATH))

@@ -436,11 +436,11 @@ func test_389_harvesting_buildings_follow_their_rules() -> void:
 
 ## An animal home's biggest size wears its crown: its file marks where its gold weathervane stands (the home's
 ## own animal: the game hangs the plate there, once), and each has the life the owner picked for it (3 Dec): a
-## bell that tolls, butterflies, feathers, a pennant, birds, smoke, a whirligig, a mobile; the pond's golden duck
+## bell that tolls, feathers, a pennant, birds, smoke, a whirligig, a mobile; the pond's golden duck
 ## stands in its middle without its jet (owner, 3 Dec), butterflies over its lilies its life now.
 func test_696_a_home_at_its_biggest_wears_its_gold_vane_and_its_own_life() -> void:
 	var life := {"chicken_coop": "feathers", "horse_stable": "orbit_flutter", "cow_shed": "orbit_tolling",
-		"sheep_pen": "smoke", "goat_pen": "orbit_circling", "rabbit_hutch": "orbit_fluttering",
+		"sheep_pen": "smoke", "goat_pen": "orbit_circling", "rabbit_hutch": "orbit_circling",
 		"nursery_barn": "spin", "pig_pen": "spin"}
 	var homes := 0
 	for id: String in Game.item_order:
@@ -474,9 +474,9 @@ func test_696_a_home_at_its_biggest_wears_its_gold_vane_and_its_own_life() -> vo
 		first.free()
 		node.free()
 	_eq(homes, 9, "the nine animal homes")
-	_check(DecorMotion.ORBITS.has("tolling") and DecorMotion.ORBITS.has("fluttering")
+	_check(DecorMotion.ORBITS.has("tolling") and DecorMotion.ORBITS.has("circling")
 		and DecorMotion.EFFECTS.has("feathers"),
-		"the bell's toll, the butterflies and the feathers are ways the game knows")
+		"the bell's toll, the circling birds and the feathers are ways the game knows")
 	# The Duck Pond grows by its lodge (owner, 16 Dec: one floor, then two; its pond as big as its plot allows at
 	# every size).
 	var floors: Array[int] = []
