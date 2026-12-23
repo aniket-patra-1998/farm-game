@@ -9,6 +9,10 @@ extends Node3D
 ## Local space: the animal faces +x, up is +y, its left side is -z. Sizes are the rig's pixels (made for a
 ## 128-pixel tile) times PX, so a cow is a little over half a tile long.
 
+## The moves asked for in every pose, looked up once a kind (`_slots`): an animal asked for them by name, a couple of
+## dozen look-ups a pose.
+enum Asked { HEAD, LOOK_LEFT, LOOK_RIGHT, BLINK, JAW, TAIL, BREATH, EAR, DISPLAY, SLEEP, SIT, REST, HOP, SHAKE, WING }
+
 const PX := 1.9 / IsoProjection.PX_PER_UNIT    # rig pixels to world units (a cow is about a tile long, as in FarmVille)
 const TURN_RATE := 3.5                          # how fast it turns to face where it's going (radians/s)
 const SHUFFLE_REACH := 0.1                      # its feet's travel for each radian it turns, as a share of its length
@@ -55,6 +59,10 @@ const STRIDES := "res://data/animal_strides.json"   # every kind's file_stride, 
 const NOSES := "res://data/animal_sleep.json"       # where each kind's nose is asleep (tools/animal_art's export)
 const TALL_TILT := 0.3           # radians a bird tips up, its breast out, to beat its wings
 const LIE := "rest"               # the move of a file that lies it down awake
+# (in the order of Asked)
+const ASKED: Array[String] = ["head", "look_left", "look_right", "blink", "jaw", "tail", "breath", "ear_flick",
+	"display", SLEEP_MOVE, "sit", LIE, "hop", CoatTouch.SHAKE_A, "wing_flap"]   # not-ui
+const HAIR_PPU := 32.0           # screen pixels a tile below which loose hair hangs still: it moves under a pixel
 const MESH_MOVE := 1000           # in _file_shapes: from here up, a blend shape of the mesh (a long coat's shake)
 const SLEEP_SWELL := 0.02          # how much a sleeper swells with each breath
 const REARED := 0.8               # radians its body is tipped for its legs' `reared` and `bucked` moves in full
@@ -79,8 +87,7 @@ static var min_stride := 1
 static var posing := true
 static var _frame := -1          # the frame _seen counts
 static var _seen := 0            # animals on screen so far this frame
-static var _lengths := {}         # animal id -> its file's length and width (file_ground)
-static var _heights := {}         # ..and its height (file_height)
+static var _sizes := {}           # animal id -> its file's length, height and width (_file_size)
 static var _chests := {}            # id and height -> how far its chest reaches (chest_of)
 static var _strides := {}         # animal id -> the ground one cycle of its file's walk covers (file_stride)
 ## The animals asleep in their sleeping pose just now (SleepMarks draws a "z z z" at each one's nose).
@@ -90,6 +97,7 @@ static var _walk_moves: Array[String] = []   # walk frame -> its move's name (wa
 static var _kept := {}            # animal id -> {"file": fingerprint, "stride": ..} (STRIDES, read once)
 
 static var _seen_last := 0       # and last frame, which sets this frame's stride
+static var _hair_seen := true    # the camera is near enough for loose hair to be seen moving (HAIR_PPU)
 static var _posed := 0           # animals posed so far this frame (at most POSES_MOST)
 
 
@@ -122,6 +130,9 @@ var _contact_size := Vector2.ONE  # its size on the ground
 var _contact_strength := 1.0
 var _shades: ContactShades        # the farm's batch of shades, and this animal's slot in it
 var _shade_slot := -1
+var _shade_at := Transform3D()   # where its shade was last put, how strong and in what sun: put again when one changes
+var _shade_strength := -1.0
+var _shade_sun := Vector3.ZERO
 var _sun_slot := -1               # its sun shade's slot (where animals cast no real shadow: Quality animal_shadows)
 var _walk_speed := 1.0           # its walking speed, in units a second
 var _casting: MeshInstance3D     # its part that may cast a real shadow (the graphics level's `animal_shadows`)
@@ -139,6 +150,14 @@ var _file_mesh: MeshInstance3D   # made as a file: the mesh its moves pose (null
 var _file_bones: AnimalBones     # ..its bones, which most of its moves move (null: the file has none)
 var _since := 0.0                 # seconds since it was last posed (its hair swings by it)
 var _file_shapes := {}           # a move's name -> its number in _file_bones, or MESH_MOVE + its blend shape's
+var _slots := PackedInt32Array() # the number of each of the moves asked for every pose (ASKED; -1: it has none)..
+var _walks := PackedInt32Array() # ..and of each walk frame's
+var _walk_a := -1                # the two walk frames it was last between (their places in _walks)
+var _walk_b := -1
+var _body_at := Transform3D()    # where its body was last put..
+var _faces := Vector3.INF        # ..and how it was last turned: a node is only told what changed
+var _lies := false               # it has a way of lying down awake (LIE)
+var _deep := false               # it is among the `sleepers`
 var _walk_frames := 0            # how many walk_NN moves the file has (the cycle is cut into that many)
 var _shaking := 0.0               # how far through a shake of its coat it last was (AnimalPose.shake)
 var _fluff: DustPuffs             # the tufts its shakes let go (made at its first shake)
@@ -227,6 +246,9 @@ func _take_parts_of(t: Animal3D) -> void:
 	_file_mesh = _mine(t, t._file_mesh)
 	_file_bones = t._file_bones.another() if t._file_bones != null else null
 	_file_shapes = t._file_shapes
+	_slots = t._slots
+	_lies = t._lies
+	_walks = t._walks
 	_walk_frames = t._walk_frames
 	_id = t._id
 	_size = t._size
@@ -297,7 +319,11 @@ func _build_file() -> bool:
 	for k in mi.mesh.get_blend_shape_count():
 		_file_shapes[String(mi.mesh.get_blend_shape_name(k))] = MESH_MOVE + k
 	while _file_shapes.has(walk_move(_walk_frames)):
+		_walks.append(int(_file_shapes[walk_move(_walk_frames)]))
 		_walk_frames += 1
+	for move in ASKED:
+		_slots.append(int(_file_shapes.get(move, -1)))
+	_lies = _file_shapes.has(LIE)
 	var box := AnimalBones.box_of(mi)
 	_r = box.size * 0.5 * _size
 	_leg = box.size.y * _size * LEG_SHARE
@@ -417,29 +443,24 @@ static func _feet_reach(mesh: ArrayMesh, moves: AnimalBones.Moves) -> float:
 ## How long an animal made as a file is, nose to tail, and how wide, in tiles (zero when it has none); worked out once
 ## a kind.
 static func file_ground(id: String) -> Vector2:
-	if not _lengths.has(id):
-		var size := Vector2.ZERO
-		if AssetRegistry.has_model(id):
-			var model := AssetRegistry.instance(id)
-			var mi := _first_mesh(model) if model != null else null
-			if mi != null:
-				var box := AnimalBones.box_of(mi).size
-				size = Vector2(box.x, box.z)
-			if model != null:
-				model.free()
-		_lengths[id] = size
-	return _lengths[id]
+	var size := _file_size(id)
+	return Vector2(size.x, size.z)
+
+
+## A file's length, height and width as it stands (zero when there is none), measured once a kind.
+static func _file_size(id: String) -> Vector3:
+	if not _sizes.has(id):
+		var model := AssetRegistry.instance(id) if AssetRegistry.has_model(id) else null
+		var mi := _first_mesh(model) if model != null else null
+		_sizes[id] = AnimalBones.box_of(mi).size if mi != null else Vector3.ZERO
+		if model != null:
+			model.free()
+	return _sizes[id]
 
 
 ## How tall an animal made as a file is, before its size on the farm (0: it has no file).
 static func file_height(id: String) -> float:
-	if not _heights.has(id):
-		var model := AssetRegistry.instance(id) if AssetRegistry.has_model(id) else null
-		var mi := _first_mesh(model) if model != null else null
-		_heights[id] = AnimalBones.box_of(mi).size.y if mi != null else 0.0
-		if model != null:
-			model.free()
-	return _heights[id]
+	return _file_size(id).y
 
 
 ## How far this kind reaches ahead of its middle below `height` (both against its file's size): its chest and
@@ -482,7 +503,8 @@ func _pose_file(p: AnimalPose) -> void:
 	if _settled and p.sleep >= 1.0 and p.blink >= 1.0:
 		_breathe(p)
 		return
-	if _file_shapes.has(CoatTouch.SHAKE_A):
+	var shakes := _slots[Asked.SHAKE] >= 0
+	if shakes:
 		_pose_shake(p.shake)
 	var frames := maxi(_walk_frames, 1)
 	var at := fposmod(p.gait, 1.0) * frames
@@ -493,26 +515,30 @@ func _pose_file(p: AnimalPose) -> void:
 	# surface, its body keeps level, and it only bobs, a young one quicker with a little wiggle of its tail end.
 	var swim := float_share
 	var still := 1.0 - swim
-	for k in _walk_frames:
-		var w := 0.0
-		if k == k0:
-			w += (1.0 - f) * p.stride
-		if k == k1:
-			w += f * p.stride
-		_shape(walk_move(k), w * still)
-	_shape("head", smoothstep(0.0, 1.0, p.head) if p.head >= 0.0 else p.head)   # (below 0: held high, in a trick)
+	if _walk_frames > 0:
+		var walks := p.stride * still
+		if _walk_a >= 0 and _walk_a != k0 and _walk_a != k1:
+			_ask(_walks[_walk_a], 0.0)
+		if _walk_b >= 0 and _walk_b != k0 and _walk_b != k1:
+			_ask(_walks[_walk_b], 0.0)
+		_walk_a = k0
+		_walk_b = k1
+		_ask(_walks[k0], ((1.0 - f) if k0 != k1 else 1.0) * walks)
+		if k0 != k1:
+			_ask(_walks[k1], f * walks)
+	_ask(_slots[Asked.HEAD], smoothstep(0.0, 1.0, p.head) if p.head >= 0.0 else p.head)   # (below 0: held high)
 	var look := clampf(p.look + motion.head_yaw * 0.8, -1.0, 1.0)
-	_shape("look_left", maxf(look, 0.0))
-	_shape("look_right", maxf(-look, 0.0))
-	_shape("blink", p.blink)
-	_shape("jaw", maxf(p.jaw, 0.0) * smoothstep(0.0, 1.0, p.head))   # (chewing while grazing)
-	_shape("tail", clampf(p.tail + motion.tail, -1.0, 1.0))
-	_shape("breath", p.breath * 0.5)
-	_shape("ear_flick", p.ear)
-	_shape("display", p.display)
-	_shape(SLEEP_MOVE, p.sleep)
-	_shape("sit", p.sit)
-	_shape(LIE, p.lie)
+	_ask(_slots[Asked.LOOK_LEFT], maxf(look, 0.0))
+	_ask(_slots[Asked.LOOK_RIGHT], maxf(-look, 0.0))
+	_ask(_slots[Asked.BLINK], p.blink)
+	_ask(_slots[Asked.JAW], maxf(p.jaw, 0.0) * smoothstep(0.0, 1.0, p.head))   # (chewing while grazing)
+	_ask(_slots[Asked.TAIL], clampf(p.tail + motion.tail, -1.0, 1.0))
+	_ask(_slots[Asked.BREATH], p.breath * 0.5)
+	_ask(_slots[Asked.EAR], p.ear)
+	_ask(_slots[Asked.DISPLAY], p.display)
+	_ask(_slots[Asked.SLEEP], p.sleep)
+	_ask(_slots[Asked.SIT], p.sit)
+	_ask(_slots[Asked.REST], p.lie)
 	if p.in_trick or _tricked:
 		_tricked = p.in_trick   # (once more after its trick, to put its legs back)
 		for part: String in ["crouch", "fore", "hind", "kick"]:
@@ -520,7 +546,8 @@ func _pose_file(p: AnimalPose) -> void:
 		_shape("reared", maxf(p.rear, 0.0) / REARED)   # (tipped back or forward, the legs it stands on stay upright)
 		_shape("bucked", maxf(-p.rear, 0.0) / BUCKED)
 	var deep := p.sleep >= ASLEEP
-	if deep != sleepers.has(self):
+	if deep != _deep:
+		_deep = deep
 		if deep:
 			sleepers.append(self)
 		else:
@@ -528,7 +555,7 @@ func _pose_file(p: AnimalPose) -> void:
 	var bug := rig.type == "bug"
 	# A bee's wings beat all the time; a bird's open as it flaps.
 	if bug:
-		_shape(WingBeat.MOVES[0], 0.5 + 0.5 * sin(p.time * BEE_BEAT_RATE))
+		_ask(_slots[Asked.WING], 0.5 + 0.5 * sin(p.time * BEE_BEAT_RATE))
 	elif p.wing > 0.0 or _wings_out:
 		var round_at := WingBeat.at(p.beat)
 		var open := smoothstep(0.0, 1.0, p.wing)
@@ -536,8 +563,8 @@ func _pose_file(p: AnimalPose) -> void:
 			_shape(WingBeat.MOVES[k], round_at[k] * open)
 		_wings_out = p.wing > 0.0
 	var lift := 0.0
-	if _file_shapes.has("hop"):
-		_shape("hop", p.hop)   # (the hop's own shape lifts it and tucks its legs)
+	if _slots[Asked.HOP] >= 0:
+		_ask(_slots[Asked.HOP], p.hop)   # (the hop's own shape lifts it and tucks its legs)
 	else:
 		lift = p.hop * _leg * 0.8
 	if bug:
@@ -548,22 +575,27 @@ func _pose_file(p: AnimalPose) -> void:
 	var wiggle := swim * going * sin(p.time * paddle * 2.0) * (SWIM_WIGGLE if rig.young else SWIM_WIGGLE * 0.25)
 	lift -= p.sit * _leg * SIT_DROP   # (sat: rear down, front up, as one tilt of the body)
 	lift += p.sleep * float_share * _lies_down()   # (asleep on the water a bird floats on as it was, not under)
-	_body.position = Vector3(0, lift, 0)
-	_body.rotation = Vector3(motion.roll * still + (0.0 if _file_shapes.has(CoatTouch.SHAKE_A) else
-		shake_roll(p.shake)), wiggle, motion.pitch + p.sit * SIT_TILT + p.tall * TALL_TILT)   # (more: front up)
-	_body.scale = Vector3(1.0 + motion.squash * 0.6, 1.0 - motion.squash, 1.0 + motion.squash * 0.6)
+	var turned := Vector3(motion.roll * still + (0.0 if shakes else shake_roll(p.shake)), wiggle,
+		motion.pitch + p.sit * SIT_TILT + p.tall * TALL_TILT)   # (more: front up)
+	var body := Transform3D(Basis.from_euler(turned), Vector3(0, lift, 0))
+	body.basis = body.basis.scaled_local(Vector3(1.0 + motion.squash * 0.6, 1.0 - motion.squash,
+		1.0 + motion.squash * 0.6))
 	if p.in_trick:
-		_body.transform = _trick_place(p) * _body.transform
+		body = _trick_place(p) * body
+	if body != _body_at:
+		_body_at = body
+		_body.transform = body
 	if _file_bones != null:
-		_file_bones.pose(_file_mesh, transform * _body.transform, _since)
+		_file_bones.pose(_file_mesh, transform * body, _since, _hair_seen)
 	_settled = p.sleep >= 1.0 and p.blink >= 1.0 and float_share in [0.0, 1.0] and not p.in_trick \
 		and (_file_bones == null or _file_bones.hair_at_rest())
-	_asleep_at = _body.position
+	_asleep_at = body.origin
 
 
 ## Fast asleep nothing of it moves but its breath, so its bones are left as they lie and only its body's size (and on
 ## the water its height) is touched: a tenth of a pose, and at night most of the farm sleeps (owner, 22 Dec).
 func _breathe(p: AnimalPose) -> void:
+	_body_at = Transform3D(Basis(), Vector3.INF)   # (put afresh once it wakes)
 	_body.scale = Vector3(1.0, 1.0 + p.breath * SLEEP_SWELL, 1.0 + p.breath * SLEEP_SWELL * 0.5)
 	if float_share > 0.0:
 		_body.position.y = _asleep_at.y + sin(p.time * SWIM_RATE * 0.5) * _r.y * SWIM_BOB * float_share
@@ -652,6 +684,16 @@ func _pose_shake(through: float) -> void:
 	_shaking = through
 
 
+## Asks for `weight` of the move with this number (`_slots`; nothing for -1).
+func _ask(k: int, weight: float) -> void:
+	if k < 0:
+		return
+	if k >= MESH_MOVE:
+		_file_mesh.set_blend_shape_value(k - MESH_MOVE, weight)
+	else:
+		_file_bones.want(k, weight)
+
+
 ## Asks for `weight` of the file's move `move` (nothing when the file has none of that name).
 func _shape(move: String, weight: float) -> void:
 	var k: int = _file_shapes.get(move, -1)
@@ -678,6 +720,7 @@ func animate(delta: float, cam: Camera3D, think := false) -> void:
 		return
 	if f != _frame:
 		_frame = f
+		_hair_seen = cam == null or cam.get_viewport().get_visible_rect().size.y >= cam.size * HAIR_PPU
 		_seen_last = _seen
 		_seen = 0
 		_posed = 0
@@ -731,12 +774,21 @@ func _push_shade() -> void:
 	if _shades == null:
 		_shades = ContactShades.of(self)
 		_shade_slot = _shades.take()
+		_shade_strength = -1.0
 	# (flat whatever the animal does: a dabbling swan's shade tipped up with it, a dark streak over its pond)
-	var way := _contact.global_transform.basis.x
-	var flat := Basis(Vector3.UP, atan2(-way.z, way.x)).scaled_local(_contact.global_transform.basis.get_scale())
-	var size := flat.scaled(Vector3(_contact_size.x, 1.0, _contact_size.y))
+	var lies := _contact.global_transform
 	var shown := is_visible_in_tree()
-	_shades.put(_shade_slot, Transform3D(size, _contact.global_position), _contact_strength if shown else 0.0)
+	var strength := _contact_strength if shown else 0.0
+	var sun := ContactShades.sun_cast * ContactShades.sun_light
+	if lies == _shade_at and strength == _shade_strength and sun == _shade_sun:
+		return   # (it stands where it stood, in the same light)
+	var way := lies.basis.x
+	var flat := Basis(Vector3.UP, atan2(-way.z, way.x)).scaled_local(lies.basis.get_scale())
+	var size := flat.scaled(Vector3(_contact_size.x, 1.0, _contact_size.y))
+	if _shades.put(_shade_slot, Transform3D(size, lies.origin), strength):
+		_shade_at = lies
+		_shade_strength = strength
+		_shade_sun = sun
 	_push_sun_shade(shown)
 
 
@@ -857,14 +909,15 @@ func update(delta: float) -> void:
 	# On water it sits low, its legs under the surface; its peck is a dabble, tipping forward with its head under.
 	float_share = move_toward(float_share, 1.0 if afloat else 0.0, FLOAT_EASE * delta)
 	if behaviour != null:
-		behaviour.can_rest = not afloat and _file_shapes.has(LIE)
+		behaviour.can_rest = _lies and not afloat
 		# (a young one rides high on the water, like a cork: its head is most of its height; owner, 17 Dec)
 		var sunk := reach().y * FLOAT_SINK * (YOUNG_FLOAT if rig.young else 1.0) * float_share
-		position = home + IsoProjection.ground_of(behaviour.offset) + Vector3(0, drop + perch - sunk, 0)
+		var at := home + IsoProjection.ground_of(behaviour.offset) + Vector3(0, drop + perch - sunk, 0)
+		if at != position:
+			position = at
 	# (only while it feeds: a swimmer asleep keeps its head low without going under)
 	var feeding := behaviour != null and behaviour.state == AnimalBehaviour.State.GRAZE
 	dabble = move_toward(dabble, 1.0 if feeding else 0.0, DABBLE_EASE * delta)
-	rotation.z = -DABBLE_TIP * dabble * float_share
 	# Face where it's going: it comes round to its way, stepping round as it turns (its mind waits for it
 	# to, before it sets off, and moves its legs for the turn: AnimalBehaviour.turned).
 	var moved := position - _last
@@ -886,7 +939,10 @@ func update(delta: float) -> void:
 		heading = rotate_toward(heading, rest, SETTLE_RATE * delta)
 	if behaviour != null:
 		behaviour.turned(off, absf(angle_difference(was, heading)) * _r.x * 2.0 * SHUFFLE_REACH)
-	rotation.y = heading
+	var faces := Vector3(0.0, heading, -DABBLE_TIP * dabble * float_share)
+	if faces != _faces:
+		_faces = faces
+		rotation = faces
 	# The body's weight: how fast it's going (in walks), turning, hopping, and whether it's been tapped and
 	# should look round at you.
 	var speed := Vector2(moved.x, moved.z).length() / maxf(delta, 0.0001) / _walk_speed if delta > 0.0 else 0.0
@@ -928,10 +984,12 @@ func _settle_contact(p: AnimalPose) -> void:
 	var air := drop + p.hop * _leg * 0.55 + p.lift * _leg / LEG_SHARE
 	if rig.type == "bug":
 		air += _body.position.y  # a bee hovers: only a faint patch under it
-	_contact.position.y = CONTACT_LIFT - drop
+	if _contact.position.y != CONTACT_LIFT - drop:
+		_contact.position.y = CONTACT_LIFT - drop
 	var fade := clampf(air / maxf(_r.y * 3.0, 0.05), 0.0, 0.85)
-	_contact_strength = 1.0 - fade
-	_contact.scale = Vector3.ONE * (1.0 - fade * 0.3)
+	if _contact_strength != 1.0 - fade:
+		_contact_strength = 1.0 - fade
+		_contact.scale = Vector3.ONE * (1.0 - fade * 0.3)
 	_push_shade()
 
 

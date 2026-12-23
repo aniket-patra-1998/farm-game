@@ -74,16 +74,18 @@ func take() -> int:
 	return _used - 1
 
 
-## Where a slot's shade lies (in this batch's space, which is the farm's) and how strong it is (0..1).
-func put(slot: int, where: Transform3D, strength: float) -> void:
+## Where a slot's shade lies (in this batch's space, which is the farm's) and how strong it is (0..1). Whether it
+## could be put (its ground may not be there yet).
+func put(slot: int, where: Transform3D, strength: float) -> bool:
 	if slot < 0 or slot >= multimesh.instance_count or is_zero_approx(_top.global_transform.basis.determinant()):
-		return   # (a top shrunk to nothing, a thing popping in on its own, has no ground to shade yet)
+		return false   # (a top shrunk to nothing, a thing popping in on its own, has no ground to shade yet)
 	var local := _top.global_transform.affine_inverse() * where
 	multimesh.set_instance_transform(slot, local)
 	multimesh.set_instance_color(slot, Color(1, 1, 1, strength))
 	_sun.erase(slot)
 	_where[slot] = local
 	_strength[slot] = strength
+	return true
 
 
 ## A sun shade in a slot (an animal's shadow where animals cast none: contact3d draws a red-less instance so):

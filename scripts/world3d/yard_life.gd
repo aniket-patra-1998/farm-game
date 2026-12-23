@@ -70,7 +70,8 @@ func _init(yard: BuildingFill, seed_value: int) -> void:
 ## question always gets the same answer.
 static func places(spec: Dictionary, fp: Vector2i, posts: Array[Dictionary], sizes: Array[Vector2],
 		seed_value: int, tries := TRIES) -> Array[Dictionary]:
-	var key := "%s|%s|%s|%d" % [spec.get("features"), posts, sizes, seed_value]
+	var first := posts.map(func(p: Dictionary) -> String: return (p["box"] as BodyBox).words())
+	var key := "%s|%s|%s|%d|%d" % [_ground_words(spec, fp), first, sizes, seed_value, tries]
 	if _kept.has(key):
 		return (_kept[key] as Array[Dictionary]).duplicate()
 	var best: Array[Dictionary] = []
@@ -113,11 +114,16 @@ static func _spot(at: Vector2, habit: String, face: float, size: Vector2, high :
 	return {"at": at, "habit": habit, "face": face, "high": high, "size": size, "box": BodyBox.of(at, face, size)}
 
 
+## All of a building that decides where there is room in its yard, in words (a key: the same words, the same room).
+static func _ground_words(spec: Dictionary, fp: Vector2i) -> String:
+	return "%s|%s|%s" % [spec["body"], spec.get("features"), fp]
+
+
 ## Every place of a yard in view where one of `size` can stand, whichever of its two ways round fits: clear of walls,
 ## troughs and the fence. [how near a trough or the door it is, how near the wall, the place (`_spot`)]. Kept: homes of
 ## one kind and look share them.
 static func _open(spec: Dictionary, fp: Vector2i, size: Vector2) -> Array:
-	var key := "%s|%s|%s" % [spec["body"], spec.get("features"), size]
+	var key := "%s|%s" % [_ground_words(spec, fp), size]
 	if _cells.has(key):
 		return _cells[key]
 	var blocked := BuildingFill.kept_clear(spec, fp)
@@ -429,11 +435,12 @@ func way_clear(who: Animal3D, from: Vector2, to: Vector2, but: Array = []) -> bo
 	return true
 
 
-## A place of the yard nobody has for `who`, when its own at `spot` is taken; {} when it is still free (or none is).
+## Where `who` can stand again: its own place `spot` while it is still free, another nobody has when it is not; {} when
+## the yard is full.
 func free_place(who: Animal3D, spot: Dictionary) -> Dictionary:
 	var taken: Array = _yard.residents.filter(func(a: Animal3D) -> bool: return a != who).map(_place_of)
 	if not taken.any(BodyBox.of(spot["at"], spot["face"], who.ground()).crosses):
-		return {}
+		return spot
 	for one in _places:
 		var most: Vector2 = one["size"]
 		if one["habit"] == "" and most.x >= who.length() * (1.0 - ALIKE) and not taken.any((one["box"] as BodyBox).crosses):

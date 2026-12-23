@@ -11,62 +11,106 @@ const UP := 1.5               # seconds a flight up takes..
 const DOWN := 1.1             # ..and one down
 const ARC := 0.35             # tiles a flight goes over the straight line
 const RIDGE_NEAR := 0.07      # a roof's points this near the ridge's line (tiles) are the ridge
-const VANE_ROOM := 0.16       # tiles about the ridge's middle left to a weathervane
-const ALONG := 0.42           # how far towards its end it sits, of the ridge's half
+const RIDGE_LEAST := 0.5      # of the building's length a ridge runs at the least (a weathervane does not)
+const VANE_ROOM := 0.16       # tiles left either side of a weathervane
+# how far towards the ridge's end it sits, of the ridge's half (below 0: the other end): the first clear of a vane
+const ALONG: Array[float] = [0.42, 0.6, 0.75, -0.42, -0.6, -0.75]
 const WET := 0.05             # rain it will not sit in
+const WAITS := 5.0            # seconds it stays up when nobody has left it a place below, before it looks again
+
+static var _ridges := {}      # a building and its look -> where on its ridge a bird sits (INF: nowhere)
 
 var who: Animal3D             ## the one up there or on its way (null: none)
 var way := Way.HOME
 
 var _yard: BuildingFill
 var _row := {}
+var _look := ""
 var _rng := RandomNumberGenerator.new()
 var _next := 0.0
 var _t := 0.0
+var _wet := false             # it is raining on it
 var _from := Vector3.ZERO
 var _to := Vector3.ZERO
 var _spot := {}               # its place in the yard, kept for it
 var _ridge := Vector3.INF
 
 
-static func of(yard: BuildingFill, id: String) -> RoofPerch:
+static func of(yard: BuildingFill, id: String, look := 1) -> RoofPerch:
 	var row: Dictionary = HomeEvents.roofs().get(id, {})
 	if row.is_empty():
 		return null
 	var r := RoofPerch.new()
 	r._yard = yard
 	r._row = row
+	r._look = "%s|%d" % [id, look]
 	r._rng.seed = hash(id) + yard.uid * 3
 	r._next = r._between("every")
 	return r
 
 
-## Where on its building a bird can sit: on the ridge, towards the end you see. Measured once from the model.
+## Where on its building a bird can sit: on the ridge, towards the end you see, clear of a weathervane. Measured from
+## the model, once for each look of a building however many of it stand on the farm.
 func ridge(model: Node3D) -> Vector3:
 	if _ridge.is_finite() or model == null:
 		return _ridge
-	var fp := _yard.footprint()
-	var body := BuildingFill.kept_clear(_yard.spec(), fp)[0]
-	var mid := body.get_center()
-	var top := 0.0
-	var ends := Vector2(INF, -INF)
-	for pass_no in 2:   # (how high it is first, then how far along it runs)
-		for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):   # not-ui (a class)
-			if mi.mesh == null or _yard.is_ancestor_of(mi) or not mi.is_visible_in_tree():
-				continue
-			var xf := ModelKit.relative(model, mi)
-			for s in mi.mesh.get_surface_count():
-				for v: Vector3 in mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
-					var p := xf * v
-					if absf(p.z - mid.y) > RIDGE_NEAR or absf(p.x - mid.x) < VANE_ROOM or absf(p.x - mid.x) > body.size.x:
-						continue
-					if pass_no == 0:
-						top = maxf(top, p.y)
-					elif p.y > top - RIDGE_NEAR:
-						ends = Vector2(minf(ends.x, p.x), maxf(ends.y, p.x))
-	if top > 0.0 and ends.y > ends.x:
-		_ridge = Vector3(lerpf(ends.x, ends.y, 0.5 + ALONG * 0.5), top, mid.y)
+	if not _ridges.has(_look):
+		var fp := _yard.footprint()
+		var body := BuildingFill.kept_clear(_yard.spec(), fp)[0]
+		var line := _along_the_top(model, body)
+		if line.is_empty():
+			return _ridge   # (nothing of it to see yet)
+		_ridges[_look] = ridge_of(line, body)
+	_ridge = _ridges[_look]
 	return _ridge
+
+
+## The model's points (how far along, how high) over the middle line of `body`, where the ridge runs.
+func _along_the_top(model: Node3D, body: Rect2) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var mid := body.get_center()
+	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):   # not-ui (a class)
+		if mi.mesh == null or _yard.is_ancestor_of(mi) or not mi.is_visible_in_tree():
+			continue
+		var xf := ModelKit.relative(model, mi)
+		var box := xf * mi.mesh.get_aabb()
+		if box.position.z > mid.y + RIDGE_NEAR or box.end.z < mid.y - RIDGE_NEAR:
+			continue
+		for s in mi.mesh.get_surface_count():
+			var points: PackedVector3Array = xf * (mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+			for p in points:
+				if absf(p.z - mid.y) <= RIDGE_NEAR and absf(p.x - mid.x) <= body.size.x:
+					out.append(Vector2(p.x, p.y))
+	return out
+
+
+## The place on a ridge given what stands along it (`line`): the ridge is the highest thing that runs a good part of
+## `body`'s length (RIDGE_LEAST); what stands above it, a weathervane, is narrow and is sat clear of. INF: no ridge.
+static func ridge_of(line: PackedVector2Array, body: Rect2) -> Vector3:
+	var high: Array = Array(line)
+	high.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.y > b.y)
+	var least := body.size.x * RIDGE_LEAST
+	var from := 0
+	while from < high.size():
+		var top: float = high[from].y
+		var ends := Vector2(INF, -INF)
+		var k := from
+		while k < high.size() and high[k].y > top - RIDGE_NEAR:
+			ends = Vector2(minf(ends.x, high[k].x), maxf(ends.y, high[k].x))
+			k += 1
+		if ends.y - ends.x >= least:
+			top = 0.0
+			for p: Vector2 in high.slice(from, k):   # (its own height is that at its ends, not of a knob on it)
+				if p.x < ends.x + RIDGE_NEAR or p.x > ends.y - RIDGE_NEAR:
+					top = maxf(top, p.y)
+			var over: Array = high.slice(0, from)
+			for share: float in ALONG:
+				var x := lerpf(ends.x, ends.y, 0.5 + share * 0.5)
+				if not over.any(func(p: Vector2) -> bool: return absf(p.x - x) < VANE_ROOM):
+					return Vector3(x, top, body.get_center().y)
+			return Vector3.INF
+		from += 1
+	return Vector3.INF
 
 
 ## Each frame the yard is in view.
@@ -86,8 +130,11 @@ func step(delta: float, model: Node3D) -> void:
 			_fly(delta)
 		Way.SITS:
 			_t -= delta
-			if AnimalBehaviour.rain > WET or (_t <= 0.0 and not AnimalBehaviour.night \
-					and AnimalBehaviour.hour < float(_row.get("evening", 24.0))):
+			if AnimalBehaviour.rain > WET and not _wet:   # (it starts to rain: it does not see its stay out)
+				_t = 0.0
+			_wet = AnimalBehaviour.rain > WET
+			var by_day := not AnimalBehaviour.night and AnimalBehaviour.hour < float(_row.get("evening", 24.0))
+			if _t <= 0.0 and (by_day or AnimalBehaviour.rain > WET):
 				_go_down()
 
 
@@ -117,8 +164,10 @@ func _may_climb(id: String) -> bool:
 
 func _go_down() -> void:
 	var other := _yard.free_place(who, _spot)
-	if not other.is_empty():   # (its own was taken while it was away)
-		_spot.merge(other, true)
+	if other.is_empty():   # (its own was taken while it was away and no other is free: it stays up for now)
+		_t = WAITS
+		return
+	_spot.merge(other, true)
 	var at: Vector2 = _spot["at"]
 	_set_off(Way.DOWN, Vector3(at.x, 0.0, at.y))
 

@@ -13,6 +13,11 @@ var way := Vector2.RIGHT     ## the way it is turned (a length of 1)
 var half := Vector2.ZERO     ## half its length and half its width
 
 
+## What it is, in words (a key: two boxes that say the same are the same).
+func words() -> String:
+	return "%s %s %s" % [at, way, half]
+
+
 ## An animal of `size` (its length and width) at `where`, facing `heading` (radians, as Animal3D).
 static func of(where: Vector2, heading: float, size: Vector2) -> BodyBox:
 	var b := BodyBox.new()

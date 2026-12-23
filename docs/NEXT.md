@@ -5,6 +5,16 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Lighter animals, the same looks, 23 Dec (branch animal-speed)
+- An animal's pose touches only what changed: moves by number (`Animal3D.Asked`), bones summed from the last pose
+  (`AnimalBones._add_up`, afresh each `AFRESH`), nodes and ground shades told only of a change. 62 to 41 µs a pose
+  (46 before the fur). Loose hair is one exact step (`HairSwing`), and hangs still further off than `HAIR_PPU`.
+- `YardLife` really keeps its answers (its key held objects, so homes with a doorway worked them out again each time,
+  5 to 14 ms; now 0.2). `RoofPerch.ridge_of` finds the ridge, not the weathervane, once for each look; the rooster
+  stays up while the yard is full.
+- Checked: every bone of 20 kinds over 1,000 steps the same as before (a sleeper's tail may stop at another point of
+  its wag). Tests 864 to 868. Not checked: a real phone, what the fur costs its graphics chip.
+
 ## Lively animals 3 of 3: the new Chicken Coop, 23 Dec (branch new-coop)
 - Owner's pick A of four: one building on the ground with a wide door, a second storey at level 3, a third from 4, cream
   with red trim, in place of the raised hut. Its parts: `CoopDress` (straw nests, the loft's front, a gable window).

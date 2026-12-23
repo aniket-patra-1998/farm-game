@@ -1343,6 +1343,70 @@ func _sharing(fill: BuildingFill) -> int:
 	return out
 
 
+func test_864_the_rooster_sits_on_the_ridge_and_never_on_the_weathervane() -> void:
+	# (22 Dec: at level 5 he sat on the gold weathervane, a hand above the roof)
+	var ridges := [1.15, 1.15, 1.57, 1.88, 1.97]
+	for lv in range(1, 6):
+		var fill := _home_yard("chicken_coop", lv)
+		var model := BuildingModel.build(Game.item_data("chicken_coop"), Game.footprint("chicken_coop"), lv)
+		add_child(model)
+		var at := RoofPerch.of(fill, "chicken_coop", lv).ridge(model)
+		_check(absf(at.y - float(ridges[lv - 1])) < 0.04, "level %d: on the ridge (%.2f)" % [lv, at.y])
+		model.free()
+		var again := RoofPerch.of(fill, "chicken_coop", lv).ridge(fill)
+		_eq(again, at, "level %d: the next coop of this look is not measured again" % lv)
+		fill.free()
+	var body := Rect2(0.0, 0.0, 1.0, 1.0)
+	var vane := PackedVector2Array([Vector2(0.0, 1.0), Vector2(1.0, 1.0), Vector2(0.68, 1.3), Vector2(0.75, 1.3)])
+	var by := RoofPerch.ridge_of(vane, body)
+	_check(by.y == 1.0 and absf(by.x - 0.71) > RoofPerch.VANE_ROOM, "clear of a vane where it would have sat (%s)" % by)
+	_check(not RoofPerch.ridge_of(PackedVector2Array([Vector2(0.5, 2.0)]), body).is_finite(), "a mast alone is no ridge")
+
+
+func test_865_a_full_yard_keeps_the_rooster_on_the_roof() -> void:
+	var was := [AnimalBehaviour.night, AnimalBehaviour.rain, AnimalBehaviour.hour]
+	AnimalBehaviour.night = false
+	AnimalBehaviour.rain = 0.0
+	AnimalBehaviour.hour = 10.0
+	var fill := _home_yard("chicken_coop", 2)
+	fill._show_residents({"id": "chicken_coop", "level": 2, "inside": {"chicken": 5, "rooster": 1}})
+	var bird: Animal3D = fill.residents[-1]
+	var spot := {"at": Vector2(bird.home.x, bird.home.z), "face": bird.behaviour.face, "habit": "", "sip": 1.0}
+	_eq(fill.free_place(bird, spot), spot, "its own place while it is free")
+	fill.residents[0].home = bird.home
+	fill.residents[0].behaviour.face = bird.behaviour.face
+	var other := fill.free_place(bird, spot)
+	_check(other != spot, "another when it is taken")
+	fill._life.set_places([] as Array[Dictionary])
+	_eq(fill.free_place(bird, spot), {}, "and none when the yard is full")
+	var roof := RoofPerch.of(fill, "chicken_coop", 2)
+	roof.who = bird
+	roof.way = RoofPerch.Way.SITS
+	roof._spot = spot
+	roof.step(0.1, null)
+	_check(roof.way == RoofPerch.Way.SITS and roof._t > 0.0, "it stays up and looks again in a while")
+	fill.free()
+	AnimalBehaviour.night = was[0]
+	AnimalBehaviour.rain = was[1]
+	AnimalBehaviour.hour = was[2]
+
+
+func test_866_a_yard_asked_again_answers_from_what_it_kept() -> void:
+	# (22 Dec: homes with a doorway worked their places out again every time what was inside changed, 5 to 14 ms each)
+	for id in ["cow_shed", "horse_stable", "sheep_pen", "pigpen", "chicken_coop"]:
+		var sizes: Array[Vector2] = [Vector2(0.6, 0.28), Vector2(0.6, 0.28), Vector2(0.5, 0.25), Vector2(0.5, 0.25)]
+		var spec := BuildingSpec.spec(id, 3)
+		var first := YardLife.crowd(spec, Game.footprint(id), sizes, 11)
+		var kept := YardLife._kept.size()
+		var again := YardLife.crowd(BuildingSpec.spec(id, 3), Game.footprint(id), sizes, 11)
+		_eq(YardLife._kept.size(), kept, "%s: nothing new to keep" % id)
+		_check(first["stood"] == again["stood"] and first["places"] == again["places"], "%s: the same places" % id)
+		var wide := sizes.duplicate()
+		wide[0] = Vector2(0.9, 0.4)
+		YardLife.crowd(spec, Game.footprint(id), wide, 11)
+		_check(YardLife._kept.size() > kept, "%s: a bigger one first is another question" % id)
+
+
 func test_860_a_rooster_flies_up_to_the_roof_and_every_bird_beats_its_wings() -> void:
 	var was := [AnimalBehaviour.night, AnimalBehaviour.rain, AnimalBehaviour.hour]
 	AnimalBehaviour.night = false
