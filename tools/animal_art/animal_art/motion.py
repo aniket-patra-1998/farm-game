@@ -46,11 +46,11 @@ GAITS = {
     # a long easy lope that could go all day, its head level with its back
     "wolf": dict(phase=TROT, reach=1.05, lift=0.36, rise=0.12, roll=0.03, twist=0.05, nod=0.03, bob=0.05, sway=0.0, wag=0.25, up=0.15, hold=-0.18),
     # picks each foot up high and sets it down softly, its neck reaching at every step
-    "deer": dict(phase=WALK4, reach=0.8, lift=0.72, rise=0.06, roll=0.02, twist=0.03, nod=0.03, bob=0.16, sway=0.0, wag=0.3, up=0.3, hold=0.08),
-    # a great slow swing from side to side, the heavy head nodding
-    "moose": dict(phase=WALK4, reach=0.8, lift=0.5, rise=0.06, roll=0.11, twist=0.05, nod=0.05, bob=0.2, sway=0.1, wag=0.2),
-    # a side together, rolling over its big feet, the low head swinging against the shoulders
-    "bear": dict(phase=PACE, reach=0.8, lift=0.32, rise=0.05, roll=0.17, twist=0.1, nod=0.04, bob=0.08, sway=0.24, wag=0.0, hold=-0.12),
+    "deer": dict(phase=WALK4, reach=0.8, lift=0.46, rise=0.06, roll=0.02, twist=0.03, nod=0.03, bob=0.16, sway=0.0, wag=0.3, up=0.3, hold=0.08),
+    # long unhurried strides on long legs, its back level, the heavy head nodding a little at each
+    "moose": dict(phase=WALK4, reach=0.66, lift=0.26, rise=0.025, roll=0.03, twist=0.03, nod=0.015, bob=0.09, sway=0.0, wag=0.25),
+    # a heavy plod, a foot at a time, flat on its big paws, its shoulders rolling and its low head swaying slowly
+    "bear": dict(phase=WALK4, reach=0.72, lift=0.2, rise=0.025, roll=0.06, twist=0.06, nod=0.02, bob=0.03, sway=0.08, wag=0.0, hold=-0.06),
     # a hunched bustle, its ringed tail swishing
     "raccoon": dict(phase=PACE, reach=0.7, lift=0.4, rise=0.1, roll=0.13, twist=0.16, nod=0.06, bob=0.06, sway=0.08, wag=0.7, hold=-0.05),
     # a strut: high feet, the head held still and thrust forward at each step
@@ -140,6 +140,9 @@ DRAWN_IN = 0.8           # how far a turtle's head comes in, of the shell's half
 TAIL_TRAILS = 0.25                   # how far a sleeper's hanging tail swings back (radians)
 
 
+PAW_FLAT = 0.5     # a lying hunter's shins and paws are this thick, of their length before to back standing
+
+
 def asleep(rig, awake=False):
     """The pose `rig`'s animal sleeps in, or (`awake`) rests in by day: down on its belly with its legs folded, its
     head up and looking about, the same for every family (a horse too, which sleeps standing). One 4x4 move per
@@ -196,6 +199,8 @@ def asleep(rig, awake=False):
         at = chest + rot((1, 0, 0), 0.5) @ (neck * 0.82); tip = 0.3
     elif style == "loaf":                                 # a rabbit: a loaf, its head drawn in
         at = piv + np.array([0.0, -0.3 * ry, -0.12 * rz]); tip = 0.12
+    elif style == "paws":                                 # a hunter: its chin down on its paws
+        at = np.array([0.0, max(0.5 * hl + belly * 0.96 + 0.02, piv[1] - 1.0 * ry), piv[2] + 0.06 * rz]); tip = 0.06
     elif style == "lie":                                  # cattle, sheep, goats, dogs: the head up and nodding
         at = chest + rot((1, 0, 0), 0.42) @ (neck * 0.94); tip = 0.34
     else:                                                 # a pig: chin down on the ground
@@ -213,6 +218,10 @@ def asleep(rig, awake=False):
             floor = F[1] + belly * 0.96                      # the grass, in the body's own space
             if bird or style == "loaf":                      # drawn up out of sight
                 k1 = H + np.array([0, -0.12 * L, 0.05 * L]); f1 = k1 + np.array([0, -0.08 * L, 0.1 * L])
+            elif style == "paws" and l["fore"]:              # a hunter: forearms flat on the grass, paws out in front
+                k1 = np.array([H[0], floor + 0.12 * L, H[2] + 0.10 * L]); f1 = np.array([H[0], floor + 0.02 * L, H[2] + 0.62 * L])
+            elif style == "paws":                            # ..its haunches up beside it, the hind paws forward under them
+                k1 = np.array([H[0] + side * 0.10 * L, floor + 0.34 * L, H[2] + 0.34 * L]); f1 = np.array([H[0] + side * 0.12 * L, floor + 0.02 * L, H[2] + 0.16 * L])
             elif l["fore"] and awake:                        # its knee on the grass, the hoof tucked back under it
                 k1 = np.array([H[0], floor + 0.09 * L, H[2] + 0.36 * L]); f1 = np.array([H[0] * 0.8, floor + 0.08 * L, H[2] + 0.02 * L])
             elif l["fore"]:                                  # out in front, side by side
@@ -222,7 +231,10 @@ def asleep(rig, awake=False):
             else:                                            # folded beside its belly, the hoof forward
                 k1 = np.array([H[0] + side * 0.05 * L, floor + 0.14 * L, H[2] + 0.10 * L])
                 f1 = np.array([H[0] + side * 0.12 * L, floor + 0.02 * L, H[2] + 0.42 * L])
-            out += [B @ seg(H, K, H, k1), B @ seg(K, F, k1, f1)]
+            low = seg(K, F, k1, f1)
+            if style == "paws":                              # (its paw lies flat: turned with the shin it stood up on its toes)
+                low = low @ T4(F) @ R4(np.diag([1.0, 1.0, PAW_FLAT])) @ T4(-F)
+            out += [B @ seg(H, K, H, k1), B @ low]
         return out
     out = [B] + head(B, at, 0.0, tip) + [B] + folded()
     if style == "loaf":                                   # hardly any neck: aimed at the head it would flip over, so it slides

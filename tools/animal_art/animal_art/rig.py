@@ -19,6 +19,15 @@ def weights(P, rig, a=None):
     # the tail is whatever reaches out behind the body (legs are taken out of it below)
     c = np.array(rig["body"], float); rz = rig["r"][2]; zr = c[2] - 1.02 * rz
     W[:, 3] = sstep(zr, zr - 0.3 * rz, P[:, 2]) * (P[:, 1] > 0.1 * c[1])
+    tail = 0.0
+    if rig.get("clear_legs"):            # which points behind are tail and which hind leg: by the shape each is nearest to
+        ends = [np.array([s["c"]] if s["kind"] == "ell" else [s["a"], s["b"]], float) for s in a["shapes"]]
+        behind = [s for s, e in zip(a["shapes"], ends) if abs(e[:, 0]).max() < 0.02 and e[:, 2].mean() < c[2] - 0.95 * rz]
+        sides = [s for s, e in zip(a["shapes"], ends) if abs(e[:, 0]).min() > 0.05]
+        middle = [s for s, e in zip(a["shapes"], ends) if abs(e[:, 0]).max() < 0.02 and not any(s is q for q in behind)]
+        limb = sstep(-0.1, 0.12, np.min([sdf(P, s) for s in middle], 0) - np.min([sdf(P, s) for s in sides], 0))
+        if behind and sides:
+            tail = sstep(-0.05, 0.05, np.min([sdf(P, s) for s in sides], 0) - np.min([sdf(P, s) for s in behind], 0)); W[:, 3] *= tail
     stubs = [s for s in a["shapes"] if s.get("part") == "stub"] if a is not None else []
     if stubs:
         # a shelled animal: its legs are stubs that slide under the shell. What belongs to a stub is told by the
@@ -38,7 +47,15 @@ def weights(P, rig, a=None):
         axis = np.where((f < kf)[:, None], H + (K - H) * (f / kf)[:, None], K + (F - K) * ((f - kf) / (1 - kf))[:, None])
         hd = np.hypot(P[:, 0] - axis[:, 0], P[:, 2] - axis[:, 2])
         inleg = (1 - sstep(R * 0.85, R * 1.3, hd)) * sstep(H[1] + 0.12, H[1] - 0.3, P[:, 1])
-        lo = sstep(kf - 0.12, kf + 0.12, f)
+        soft = 0.12
+        if rig.get("clear_legs"):        # (a wild animal's: thick legs with nothing else between them, so all that hangs
+            #  under the belly nearest this leg is this leg, whole; else skin left behind pinched it at each step)
+            feet = np.array([q["foot"] for q in rig["legs"]]); soft = 0.24
+            mine = np.argmin(np.hypot(P[:, None, 0] - feet[None, :, 0], (P[:, None, 2] - feet[None, :, 2]) * 0.6), 1) == k
+            inleg = (1 - tail) * limb * mine * sstep(H[1] + 0.1, H[1] - 0.42, P[:, 1])
+            if leg["fore"]:              # (its hanging beard, a lion's mane and a low muzzle are not leg)
+                inleg = inleg * sstep(F[2] + 1.0 * R + 0.34, F[2] + 1.0 * R + 0.14, P[:, 2]) * sstep(0.02, 0.1, np.abs(P[:, 0]))
+        lo = sstep(kf - soft, kf + soft, f)
         W[:, 4 + 2 * k] = inleg * (1 - lo); W[:, 5 + 2 * k] = inleg * lo
     legsum = W[:, 4:].sum(1); over = np.maximum(legsum, 1.0); W[:, 4:] /= over[:, None]; legsum = W[:, 4:].sum(1)
     rest = 1 - legsum
@@ -145,6 +162,8 @@ def rig_of(a, name=""):
     """The whole binding for one animal: joints measured, weights worked out, hard parts stiffened, nose found."""
     rig = measure_joints(a); rig["shell"] = any(s.get("part") == "stub" for s in a["shapes"])
     _set_knees(rig)
+    from .registry import WILD_GAIT
+    rig["clear_legs"] = name in WILD_GAIT
     W = stiffen(weights(a["V"], rig, a), a)
     hd = np.where(W[:, 2] > 0.6)[0]
     if len(hd) > 20:

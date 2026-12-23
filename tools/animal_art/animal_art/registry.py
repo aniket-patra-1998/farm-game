@@ -249,6 +249,8 @@ def gait_of(name):
 
 def sleep_of(name, rig):
     """The way `name` sleeps: its family's, or (a parked extra in no family) the way its build sleeps."""
+    if name in WILD_GAIT and WILD_GAIT[name] in ("cat", "lion", "fox", "wolf", "bear", "raccoon"):
+        return "paws"
     for family, names in GAME.items():
         if name in names and family in SLEEP:
             return SLEEP[family]
