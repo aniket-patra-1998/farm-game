@@ -1099,12 +1099,23 @@ func _open_shutter(open: bool) -> void:
 			continue
 		if not hinge.has_meta("rest_y"):
 			hinge.set_meta("rest_y", hinge.position.y)
-		var y := float(hinge.get_meta("rest_y")) + (float(hinge.get_meta(BuildingSpec.SLIDE)) if open else 0.0)
+		var up := float(hinge.get_meta(BuildingSpec.SLIDE)) if open else 0.0
 		if not is_inside_tree() or not is_visible_in_tree():
-			hinge.position.y = y                         # not on screen yet: just be there
+			_roll(up, hinge)                              # not on screen yet: just be there
 			continue
 		var tw := create_tween()                          # owned by this node, so it ends with it
-		tw.tween_property(hinge, "position:y", y, 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_method(_roll.bind(hinge), hinge.position.y - float(hinge.get_meta("rest_y")), up, 0.5) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+## A shutter `up` this far: what has gone up is rolled in under its lintel, so its top stays where it is (slid up
+## whole it stood out through a gabled garage's roof).
+static func _roll(up: float, hinge: Node3D) -> void:
+	if not is_instance_valid(hinge):
+		return
+	var tall := float(hinge.get_meta(BuildingSpec.SLIDE)) / BuildingSpec.SLIDE_SHARE
+	hinge.position.y = float(hinge.get_meta("rest_y")) + up
+	hinge.scale.y = maxf(1.0 - up / tall, 0.02)
 
 
 # ---------------------------------------------------------------- produce
@@ -1543,12 +1554,14 @@ func celebrate() -> void:
 		var swing := float(hinge.get_meta(BuildingSpec.DOOR))
 		var tw := _door_tween(hinge)
 		if hinge.has_meta(BuildingSpec.SLIDE):
-			var up := float(hinge.get_meta(BuildingSpec.SLIDE))
-			tw.tween_property(hinge, "position:y", hinge.position.y + up, 0.3).set_trans(Tween.TRANS_QUAD) \
-				.set_ease(Tween.EASE_OUT)
+			if not hinge.has_meta("rest_y"):
+				hinge.set_meta("rest_y", hinge.position.y)
+			var from := hinge.position.y - float(hinge.get_meta("rest_y"))
+			tw.tween_method(_roll.bind(hinge), from, float(hinge.get_meta(BuildingSpec.SLIDE)), 0.3) \
+				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 			tw.tween_interval(DOOR_HOLD)
-			tw.tween_property(hinge, "position:y", hinge.position.y, 0.4).set_trans(Tween.TRANS_BOUNCE) \
-				.set_ease(Tween.EASE_OUT)
+			tw.tween_method(_roll.bind(hinge), float(hinge.get_meta(BuildingSpec.SLIDE)), from, 0.4) \
+				.set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 		else:
 			tw.tween_property(hinge, "rotation:y", swing * DOOR_OPEN, 0.32).set_trans(Tween.TRANS_BACK) \
 				.set_ease(Tween.EASE_OUT)

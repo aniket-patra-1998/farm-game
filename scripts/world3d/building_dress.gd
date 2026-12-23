@@ -347,7 +347,7 @@ static func feature(ctx: Dictionary, f: Dictionary) -> bool:
 				var foot := knee + toward.cross(Vector3.UP) * side
 				TimberKit.beam(root, Vector3(foot.x, 0, foot.z), foot - Vector3(0, 0.02, 0), 0.03, ModelKit.paint(DARK_WOOD))
 			# (feed slides down it all its length, then drops into the bin)
-			var slide := DecorMotion.effect(when(ctx, "working", true), "feed", hatch + Vector3(0, 0.035, 0))
+			var slide := DecorMotion.effect(when(ctx, "working", true), "slide", hatch + Vector3(0, 0.035, 0))
 			slide.basis = Basis(Quaternion(Vector3.DOWN,
 				(mouth - hatch).normalized())) * Basis.from_scale(Vector3(1, long / FEED_RUN, 1))
 			DecorMotion.effect(when(ctx, "working", true), "grain", at + Vector3(0, CHUTE_HIGH, 0))

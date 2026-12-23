@@ -122,7 +122,7 @@ func test_384_a_mill_shows_its_work_and_grows_with_its_level() -> void:
 	var first := BuildingModel.build(it, fp, 1, true)
 	_eq(_turning(idle), 0, "an idle mill's sails stand still")
 	_check(_turning(busy) == 1 and _turning(second) == 1, "a working mill's sails turn, from level 2 up")
-	_eq(_shaded(busy, DecorMotion.SPRAY_SHADER), 1, "and grain runs down the maxed mill's chute")
+	_eq(_shaded(busy, DecorMotion.SPRAY_SHADER), 2, "and grain slides down the maxed mill's chute and drops off it")
 	_eq(_turning(first), 0, "the level 1 mill's broken sails never turn")
 	_check(_bounds(idle).size.y > _bounds(first).size.y * 1.3, "the maxed mill stands well over the first one")
 	for n: Node3D in [idle, busy, second, first]:

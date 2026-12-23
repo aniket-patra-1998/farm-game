@@ -104,7 +104,7 @@ static func _pot(family: String) -> Node3D:
 		Vector2(0.094, POT_TALL),
 		Vector2(0.075, POT_TALL)], ModelKit.paint(POT_CLAY), 9)
 	ModelKit.lathe(root, [Vector2(0.08, POT_TALL - 0.012), Vector2(0.0, POT_TALL - 0.006)],
-		ModelKit.paint(Color("#5b4030")), 9, false)
+		ModelKit.paint(Color("#5b4030")), 9)
 	var flowers := PaintedBloom.begin()
 	PaintedBloom.add_part(flowers, Vector3(0, POT_TALL - 0.015, 0), family, POT_BLOOM, POT_CUT)
 	PaintedBloom.end(root, flowers)

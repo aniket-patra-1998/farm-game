@@ -11,6 +11,8 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   ell, stone chimney, crossed logs, mill gallery and frame, colonnade, glasshouse, workshop, grain pipe).
 - The Feed Mill's grain has a way: silos, a pipe into the mill, a chute from a hatch in its wall, the bin. `"runs":
   "until_full"` in its record: sails and feed go while it has room (`Objects3D._at_work`, test_895).
+- The Garage is a room behind its door (`body.room`: `HomesteadKit.room`), its floor and walls darker the further in; its
+  vehicles stand in it one behind the other, and its shutter rolls up short (`BuildingFill._roll`).
 - Pots of flowers are `FarmParts.pot_part` (clay pot, the farm's own painted bloom), batched over the farm (test_896).
 - A building's look is judged in the game's own light, on the farm: a plain test scene greys warm walls.
 - The phone's draw ratchet is 1,750 (why: data/perf_budget.json). Next, if the owner says so: buildings and other still

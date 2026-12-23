@@ -20,6 +20,12 @@ const VERANDA := {"deep": 0.42, "tall": 0.84, "fall": 0.17, "post": 0.026, "rail
 const ELL := {"out": 0.6, "tall": 0.82, "pitch": 1.2}
 const LOG_R := 0.047
 const PIPE_R := 0.05
+const ROOM_WALL := 0.04        # a hollow building's walls: how thick
+const ROOM_INNER := Color("#a87d56")   # ..its boards inside, and its floor..
+const ROOM_FLOOR := Color("#b9ae9c")
+const ROOM_DARK: Array[float] = [0.08, 0.34, 0.58]   # ..each darker the further in, in three steps to the back
+const GABLE_SIGN := 0.66       # a signboard on a gable, of one at a gate
+const RAMP := 0.46             # the ramp up to its door, how long
 
 
 static func feature(ctx: Dictionary, f: Dictionary) -> bool:
@@ -406,6 +412,75 @@ static func _grain_pipe(ctx: Dictionary, f: Dictionary) -> void:
 				band, 10, false)
 		before = top
 		before_r = r
+
+
+## The walls of a building that is a room behind its door (`"room"`: how deep, tiles): the front stands as a wall with
+## an opening in it, and through it you see a floor, a side wall and a back wall, each darker the further in they are
+## (no shelves or tools on them: the farm's camera never sees that high) (owner, 24 Dec, of the Garage: "the
+## feeling of depth and immersion is not
+## present": it had been a dark panel on a solid block).
+static func room(ctx: Dictionary, lo: Vector3, hi: Vector3, wall: Material) -> void:
+	var root: Node3D = ctx["root"]
+	var door: Dictionary = (ctx["spec"] as Dictionary)["door"]
+	var body: Dictionary = (ctx["spec"] as Dictionary)["body"]
+	var half := float(door.get("w", 0.5)) * float(ctx["bw"]) / 0.7 / 2.0
+	var mid := (lo.x + hi.x) / 2.0 + float(door.get("shift", 0.0)) * float(ctx["bw"])
+	var y0 := BuildingModel.PLINTH
+	var head := y0 + float(door.get("h", 0.6))
+	var back := maxf(hi.z - float(body["room"]), lo.z + 0.06)
+	var low := y0 * 0.5
+	var t := ROOM_WALL
+	for part: Array in [[Vector3(lo.x, low, lo.z), Vector3(hi.x, hi.y, back)],
+			[Vector3(lo.x, low, back), Vector3(lo.x + t, hi.y, hi.z)], [Vector3(hi.x - t, low, back), hi],
+			[Vector3(lo.x, low, hi.z - t), Vector3(mid - half, hi.y, hi.z)],
+			[Vector3(mid + half, low, hi.z - t), hi], [Vector3(mid - half, head, hi.z - t), Vector3(mid + half, hi.y, hi.z)]]:
+		ModelKit.box(root, part[0], part[1], wall)
+	var left := lo.x + t
+	var right := hi.x - t
+	var steps := ROOM_DARK.size()
+	for k in steps:
+		var z1 := lerpf(hi.z - t, back, float(k) / steps)
+		var z0 := lerpf(hi.z - t, back, float(k + 1) / steps)
+		ModelKit.plain_box(root, Vector3(left, y0 - 0.01, z0), Vector3(right, y0 + 0.004, z1),
+			ModelKit.paint(ROOM_FLOOR.darkened(
+			ROOM_DARK[k])), false)
+		ModelKit.plain_box(root, Vector3(left, y0, z0), Vector3(left + 0.006, hi.y, z1), ModelKit.surface(ROOM_INNER.darkened(
+			ROOM_DARK[k]), "boards", 0.0), false)
+	var deep := ROOM_DARK[steps - 1]
+	ModelKit.plain_box(root, Vector3(left, y0, back), Vector3(right, hi.y, back + 0.006),
+		ModelKit.surface(ROOM_INNER.darkened(deep),
+		"boards", 0.0), false)
+	# (under the threshold, then the ramp the wheels go up, a kerb at each side)
+	ModelKit.plain_box(root, Vector3(mid - half, 0.0, hi.z - t), Vector3(mid + half, y0 + 0.004, hi.z + 0.05),
+		ModelKit.paint(ROOM_FLOOR),
+		false)
+	_slope(root, Vector3(mid, y0 - 0.02, hi.z + 0.05), Vector3(mid, -0.012, hi.z + RAMP), Vector3(1, 0, 0), half + 0.02,
+		ModelKit.paint(ROOM_FLOOR.darkened(0.05)), 0.022)
+	# Its white frame.
+	var trim := ModelKit.paint(_trim(ctx))
+	for x: float in [mid - half, mid + half]:
+		ModelKit.box(root, Vector3(x - 0.03, y0, hi.z - t), Vector3(x + 0.03, head + 0.04, hi.z + 0.03), trim)
+	ModelKit.box(root, Vector3(mid - half - 0.05, head, hi.z - t), Vector3(mid + half + 0.05, head + 0.06,
+		hi.z + 0.04), trim)
+
+
+## Where a home's signboard hangs on the front gable, under a small bracket (GateSign hangs its picture there).
+static func gable_mark(ctx: Dictionary, animal: String) -> void:
+	var root: Node3D = ctx["root"]
+	var lo: Vector3 = ctx["lo"]
+	var hi: Vector3 = ctx["hi"]
+	# (small, and to the left of the ridge: the roof runs out over the right of the gable, as you see it)
+	var at := Vector3(lerpf(lo.x, hi.x, 0.4), hi.y + GateSign.SIZE.y * GABLE_SIGN + 0.09, hi.z + 0.05)
+	var iron := ModelKit.paint(Color("#3a3d42"), 0.3)
+	for x: float in [-0.11, 0.11]:
+		TimberKit.beam(root, at + Vector3(x, 0, -0.05), at + Vector3(x, 0, 0.02), 0.02, iron)
+	TimberKit.beam(root, at + Vector3(-0.17, 0, 0), at + Vector3(0.17, 0, 0), 0.02, iron)
+	var mark := Node3D.new()
+	mark.name = GateSign.mark_name(animal)
+	mark.position = at
+	mark.scale = Vector3.ONE * GABLE_SIGN
+	mark.set_meta(ModelKit.KEEP, true)
+	root.add_child(mark)
 
 
 ## White columns round a round bathhouse carrying a tiled walk, open before the door.

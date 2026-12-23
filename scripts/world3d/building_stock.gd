@@ -10,8 +10,8 @@ const KINDS := ["vehicles", "bunches", "goods", "gophers", "dogs"]
 const MAX_VEHICLES := 2           # the most shown in the doorway (the garage can hold more)
 const VEHICLE_SCALE := 0.85
 const DOOR_FILL := 0.92           # how much of the doorway's width the parked vehicles may fill
-const VEHICLE_SETBACK := 0.12     # how far behind the doorway a vehicle's middle stands: its nose sticks out
-const DOOR_SHARE := 0.55          # the Garage door's width, in tiles of footprint (data/building_models.json)
+const VEHICLE_SETBACK := 0.3      # how far behind the doorway a vehicle's middle stands: its nose sticks out..
+const VEHICLE_DEEPER := 0.34      # ..and how much further in the next one is, so the room is seen to go back
 const MAX_POTS := 8
 const MAX_GOODS := 10
 const MAX_MOUNDS := 6             # burrows in the biggest garden: few and big, so each gopher is seen (owner, 3 Dec)
@@ -59,6 +59,12 @@ static func build(kind: String, o: Dictionary, fp: Vector2i, at: Array) -> Node3
 	return ModelKit.bake(root)
 
 
+## How wide the Garage's doorway is, tiles (as its record has it: data/building_models.json).
+static func doorway(fp: Vector2i) -> float:
+	var spec := BuildingSpec.spec("garage")
+	return float((spec["door"] as Dictionary)["w"]) * float((spec["body"] as Dictionary)["w"]) * fp.x / 0.7
+
+
 ## Parked inside, nose to the doorway: the shutter is up and the front half of up to two vehicles shows in the
 ## opening (the back halves are inside the walls). `p` is the middle of the door's threshold.
 static func _vehicles(root: Node3D, o: Dictionary, p: Vector3, fp: Vector2i) -> void:
@@ -72,7 +78,8 @@ static func _vehicles(root: Node3D, o: Dictionary, p: Vector3, fp: Vector2i) -> 
 	var widths := 0.0
 	for id in shown:
 		widths += float(Builders.vehicle().width_of(Game.item_data(id)))
-	var door := DOOR_SHARE * fp.x
+	var door := doorway(fp)
+	var floor_y := BuildingSpec.PLINTH
 	var fit := minf(VEHICLE_SCALE, door * DOOR_FILL / maxf(widths, 0.01))
 	var left := -widths * fit / 2.0
 	for n in shown.size():
@@ -84,7 +91,7 @@ static func _vehicles(root: Node3D, o: Dictionary, p: Vector3, fp: Vector2i) -> 
 		car.position = -VehicleModel.middle_of(it)          # turn about the vehicle's middle
 		pivot.add_child(car)
 		var w: float = Builders.vehicle().width_of(it) * fit
-		pivot.position = Vector3(p.x + left + w / 2.0, 0, p.z - VEHICLE_SETBACK)
+		pivot.position = Vector3(p.x + left + w / 2.0, floor_y, p.z - VEHICLE_SETBACK - VEHICLE_DEEPER * n)
 		left += w
 		root.add_child(pivot)
 

@@ -901,9 +901,12 @@ func test_895_the_feed_mill_turns_and_feeds_until_it_is_full() -> void:
 	var moving := {}
 	for n in model.find_children("*", "Node3D", true, false):   # not-ui (a class)
 		moving[String(n.name).split("_")[0]] = true
-	_check(moving.has("spin") and moving.has("feed") and moving.has("grain"),
+	_check(moving.has("spin") and moving.has("slide") and moving.has("grain"),
 		"its sails turn, feed slides down the chute and drops")
 	model.free()
+	# (a building's own name must not read as an effect's: the mill's file once came out empty)
+	for id: String in Game.item_order:
+		_check(not DecorMotion.EFFECTS.has(id.split("_")[0]), "%s is not named as an effect" % id)
 	Game.reset_game()
 
 

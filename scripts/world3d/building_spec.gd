@@ -14,6 +14,7 @@ const MODEL := "res://scripts/world3d/building_model.gd"   # the builders, loade
 const FOOT_OUT := 0.085      # a building's stone footing is this much wider than its walls (BuildingModel.PLINTH)
 const WINDOWS := &"window_spots"   # meta on a marker child: the windows animals can look out of ([{at, size}])
 const DOOR := &"door_swing"   # meta on a door's hinge: which way it swings open
+const SLIDE_SHARE := 0.85   # ..of its own height, that is
 const SLIDE := "slide"   # not-ui (a meta on a door that rolls up: how far)
 const PLAN := "plan"         # not-ui (the state of the part that shows what is still to be built: `_plan`)
 const BALE := Vector3(0.13, 0.15, 0.09)   # a hay bale's half length, its height and half width, in tiles

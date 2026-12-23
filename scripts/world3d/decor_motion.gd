@@ -24,7 +24,7 @@ const POUR := {"streams": 3, "per_stream": 6, "life": 0.36, "rise": 0.0, "gravit
 ## (owner, 23 Dec: slow, half the pace of the blades' tips, 0.17 tiles a second)
 const FEED_SLIDE := {"streams": 7, "per_stream": 7, "life": 4.5, "rise": -0.171, "gravity": 0.0, "reach": 0.055,
 	"size": 1.15, "end_size": 1.0, "colour": Color("#e8b93c")}
-const EFFECTS := {"feed": FEED_SLIDE, "smoke": SMOKE, "steam": STEAM, "jet": JET, "pour": POUR, "grain": GRAIN_FALL,
+const EFFECTS := {"slide": FEED_SLIDE, "smoke": SMOKE, "steam": STEAM, "jet": JET, "pour": POUR, "grain": GRAIN_FALL,
 	"sparkle": SPARKLE, "feathers": FEATHERS}
 const SPIN := "spin"     # a part that turns about its own upright (its name carries the speed)
 const CLOCK := "clock"   # a clock face's two hands, turned to the farm's hour (ClockHands)
