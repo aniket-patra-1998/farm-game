@@ -294,6 +294,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	StartMarks.mark("ready")   # not-ui (the other autoloads made: Sound, Feedback)
+	EasyLight.begin()   # (before anything is drawn)
 	rng.randomize()
 	if not OS.has_feature("mobile"):
 		get_tree().set_auto_accept_quit(false)   # (closing is ours: _close, so the window goes before the teardown)

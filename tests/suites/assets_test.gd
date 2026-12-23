@@ -855,7 +855,7 @@ func test_780_no_shipped_file_ends_in_gz_android_would_rename_it() -> void:
 	_check(PaintedCrops.paint_at(PaintedCrops.ART % "strawberries_ripe") != null, "and they still paint")
 
 
-func test_886_goods_on_the_shelves_are_known_kinds_and_light() -> void:
+func test_890_goods_on_the_shelves_are_known_kinds_and_light() -> void:
 	# Fewer goods and larger, each its own shape (owner, 23 Dec: eggs and bread "very small and poorly drawn").
 	var models: Dictionary = BuildingSpec._data["buildings"]
 	for id: String in models:
@@ -893,7 +893,7 @@ func _goods_in(record: Variant) -> Array[String]:
 	return out
 
 
-func test_887_a_buildings_leaves_come_back_from_its_file() -> void:
+func test_891_a_buildings_leaves_come_back_from_its_file() -> void:
 	# (the first Bakery with plants stood on the farm with bare balls for bushes: its file could not carry leaves)
 	var plain := StandardMaterial3D.new()
 	plain.resource_name = ModelKit.file_name_of(ModelKit.sprays())

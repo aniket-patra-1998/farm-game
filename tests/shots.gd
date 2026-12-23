@@ -198,6 +198,7 @@ func _ready() -> void:
 	var scenes := [["noon_clear", 12.5, "clear"], ["partly_cloudy", 11.0, "partly_cloudy"],
 		["golden_hour", 18.3, "clear"], ["night", 22.0, "clear"], ["rain", 14.0, "rain"], ["storm", 16.0, "storm"],
 		["fog", 6.8, "fog"], ["snow", 13.0, "snow"]]
+	(_main.get("hud") as FarmHud).visible = false   # (the Market or a card stood over every one of these: 23 Dec)
 	for scene in scenes:
 		var wall := int(Time.get_unix_time_from_system())
 		Game.debug_time_offset = (int(float(scene[1]) * 3600) - wall % 86400 + 86400) % 86400
@@ -213,6 +214,8 @@ func _ready() -> void:
 		Game.plot_changed.emit(-1)
 		await _frames(30)
 		_shot(dir + "/time_%s.png" % scene[0])
+	await _shots_low(dir)
+	(_main.get("hud") as FarmHud).visible = true
 	Game.weather_override = ""
 	# A brand-new farm, framed the way a new player first sees it.
 	Game.debug_time_offset = (int(12.0 * 3600) - int(Time.get_unix_time_from_system()) % 86400 + 86400) % 86400
@@ -227,6 +230,24 @@ func _ready() -> void:
 	Sound.silence()
 	await _frames(5)
 	get_tree().quit()
+
+
+## The same farm on the low graphics level, which draws its trees, light and haze its own way (EasyLight,
+## CrownPictures): by day, in fog and at night.
+func _shots_low(dir: String) -> void:
+	var was := Quality.level()
+	Quality.use("low")
+	Quality.notifier.emitted.emit()
+	for scene: Array in [["noon", 12.5, "clear"], ["fog", 6.8, "fog"], ["night", 22.0, "clear"]]:
+		var wall := int(Time.get_unix_time_from_system())
+		Game.debug_time_offset = (int(float(scene[1]) * 3600) - wall % 86400 + 86400) % 86400
+		Game.weather_override = scene[2]
+		await _frames(30)
+		await Objects3D.until_settled(get_tree(), 300)
+		_shot(dir + "/low_%s.png" % scene[0])
+	Quality.use(was)
+	Quality.notifier.emitted.emit()
+	await _frames(10)
 
 
 func _put(id: String, row: int, col: int, level: int, inside: Dictionary, extra := {}) -> void:

@@ -1,7 +1,8 @@
 """The farm's one table of random numbers (art/textures/value_noise.png), which its shaders read their noise from
 (shaders/value_noise.gdshaderinc) where they used to work out a sine for each corner of each cell: red a number for
 each whole point of a 256 by 256 tile, green the number (37, 17) points on (the next layer up of noise in three
-directions). The numbers are made by the sine they used, so the ground's patches look as they did. Our own, made here;
+directions). The numbers are made by the sine they used, so the ground's patches look as they did
+(the finish's grain was made another way: only its kind is the same). Our own, made here;
 run again to make it again: python3 tools/make_value_noise.py"""
 import cv2
 import numpy as np

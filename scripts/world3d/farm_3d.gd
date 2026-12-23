@@ -333,6 +333,9 @@ func _process_timed(_delta: float) -> void:
 	var centre := grid.to_local(camera_2d.get_screen_center_position())
 	IsoProjection.aim(camera, centre, camera_2d.zoom.x, get_viewport().get_visible_rect().size.y)
 	_show_fitting_homes()
+	if _hazed and not EasyLight.on:   # (another level: the engine's fog is back)
+		_hazed = false
+		EasyLight.clear_haze()
 	if EasyLight.on:   # (it draws the haze itself: the engine's fog never comes on, nor is it readied)
 		_show_haze()
 	elif _fog_warm > 0 and LoadingCover.covering > 0:

@@ -7,11 +7,11 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 
 ## 23 Dec: goods that look their part, the new Bakery (branch goods-and-shops)
 - Goods on racks, tables, counters, gate piles and in the coop's nests are `GoodsKit` (scripts/world3d/goods_kit.gd):
-  each its own outline, few and large, light (test_886). The shelves stayed; a rack has two taller ones, not three.
+  each its own outline, few and large, light (test_890). The shelves stayed; a rack has two taller ones, not three.
 - The Bakery is the owner's approved redesign: `ShopKit` (timbers, shopfront, hanging sign, provisions, seating,
   flags) and `BuildingGreens` (beds, pots, roses, a tree) by its record in data/building_models.json. Two loaves
   always stand on its back shelf; finished baking fills the rest.
-- A building's file carries leaves now (`ModelKit.LIVE_LEAVES`, test_887).
+- A building's file carries leaves now (`ModelKit.LIVE_LEAVES`, test_891).
 - Next: Winery, Spa, Feed Mill, Farmhouse, Log Cabin, Garden Shed, Garage the same way, each shown to the owner first.
 
 ## 23 Dec: the picked looks (goat house, icons) and the wind
@@ -24,7 +24,15 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   passes is brushed (`Objects3D.brush`). After a change there: `tools/dev.sh regen` (the easy twins).
 - Yards: an animal settled at its place now does its trick too (`YardLife.perform`), the rabbits stroll (every place of
   their hutch had counted as the wrong size) and wash their faces (`more` in data/animal_tricks.json); goats lie down up
-  on their tables. Pigs leaner (families/pig.py LEAN, TALLER). Tests 884, 885.
+  on their tables. Pigs leaner (families/pig.py LEAN, TALLER). Tests 888, 889.
+
+## Three small faults put right, 23 Dec (branch celebrate-safely)
+- A show over a grown building is asked for by a method, not a lambda, so it goes with its farm (test 886); its card waits
+  for the whole show even when another card was waiting (`HudMoments._hold`, 885).
+- The easy light is chosen as the game begins, before anything is drawn (`EasyLight.begin`, 884), and changed at once only
+  while no pipeline of any kind was asked for. Crown cards and the water take the low level's haze; it is told only as it changes.
+- tests/shots.gd draws the low level by day, in fog and at night (`low_*.png`), and its weather pictures without the interface:
+  the Market had been standing open over every one of them.
 
 ## 23 Dec: castle stages, celebrations, livelier animals, food troughs
 - The castle on the farm is drawn at its stage: `Objects3D.shows_of` carries it (`_decor_built` had passed neither
