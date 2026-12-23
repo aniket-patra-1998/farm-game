@@ -6,6 +6,8 @@ Newest first. Do not read this file whole: `grep -n "^## Four small things from 
 - A gust ruffles the water it passes over (`blown` in water3d.gdshader: crests running before it, never through the ripples'
   own pace, which made them jump) and swings what hangs (orbit3d).
 - The speed tests play a gust (`gust`, beside `still`: ScenePlayer, both farms on a phone; `TreeLife.cross`, 894).
+- tools/snow_measure.gd holds the farm still and lets the hour's light settle: main's Screenshots failed twice on what moved,
+  not on the snow (refs measured again; the look is as approved).
 - Not done: a gust on a phone is not measured yet; the sign over a thing being repaired still shows the Settings gear.
 
 ## " docs/NEXT.md`, then read the section for the area you
