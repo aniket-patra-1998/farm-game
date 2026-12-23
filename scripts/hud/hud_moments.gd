@@ -56,6 +56,7 @@ var _small_left := 0.0
 var _showing := {}             # the card up now ({} none)
 var _spin := 0.0
 var _waiting := false
+var _held_till := 0            # when the next card may come (msec: _hold)
 var _home := -1                # where it sits among the interface's layers when no big card is up
 
 
@@ -127,14 +128,21 @@ func big_up() -> bool:
 	return bool(_showing.get("big", false))
 
 
-## No card for `seconds`, then the next one.
+## No card for `seconds` (longer, when one is already held longer), then the next one.
 func _hold(seconds: float) -> void:
-	if _waiting:
+	_held_till = maxi(_held_till, Time.get_ticks_msec() + int(seconds * 1000.0))
+	if not _waiting:
+		_waiting = true
+		get_tree().create_timer(seconds).timeout.connect(_held)
+
+
+func _held() -> void:
+	var left := (_held_till - Time.get_ticks_msec()) / 1000.0
+	if left > 0.0:   # (a building grew meanwhile: its show is still on)
+		get_tree().create_timer(left).timeout.connect(_held)
 		return
-	_waiting = true
-	get_tree().create_timer(seconds).timeout.connect(func() -> void:
-		_waiting = false
-		_next())
+	_waiting = false
+	_next()
 
 
 func _next() -> void:

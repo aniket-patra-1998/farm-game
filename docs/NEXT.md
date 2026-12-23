@@ -15,9 +15,18 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   passes is brushed (`Objects3D.brush`). After a change there: `tools/dev.sh regen` (the easy twins).
 - Yards: an animal settled at its place now does its trick too (`YardLife.perform`), the rabbits stroll (every place of
   their hutch had counted as the wrong size) and wash their faces (`more` in data/animal_tricks.json); goats lie down up
-  on their tables. Pigs leaner (families/pig.py LEAN, TALLER). Tests 884, 885.
+  on their tables. Pigs leaner (families/pig.py LEAN, TALLER). Tests 887, 888; what sways a tree has its own tween
+  (`Objects3D.SWAYS`), so a brush never stops a fall (889), and a gust passes over a farm without trees (890).
 - Next: crafting and decoration buildings redone top to bottom with their greenery (branch `look-options`, not
   pushed: scripts/world3d/shop_kit.gd, building_greens.gd): the Bakery is the pilot, shown to the owner.
+
+## Three small faults put right, 23 Dec (branch celebrate-safely)
+- A show over a grown building is asked for by a method, not a lambda, so it goes with its farm (test 886); its card waits
+  for the whole show even when another card was waiting (`HudMoments._hold`, 885).
+- The easy light is chosen as the game begins, before anything is drawn (`EasyLight.begin`, 884), and changed at once only
+  while no pipeline of any kind was asked for. Crown cards and the water take the low level's haze; it is told only as it changes.
+- tests/shots.gd draws the low level by day, in fog and at night (`low_*.png`), and its weather pictures without the interface:
+  the Market had been standing open over every one of them.
 
 ## 23 Dec: castle stages, celebrations, livelier animals, food troughs
 - The castle on the farm is drawn at its stage: `Objects3D.shows_of` carries it (`_decor_built` had passed neither
