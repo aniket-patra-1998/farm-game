@@ -22,10 +22,21 @@ def _run(pts, radii, col, k=0.1, part=None):
 
 
 def _paws(lx, zs, r, col, long=1.5):
+    """Broad flat paws, a heel under the ankle and a pad before it (their toes are hard parts: _toes)."""
     s = []
     for z in zs:
-        s += both(E, (lx, r * 0.72, z + r * 0.5), (r * 1.2, r * 0.74, r * long), col, k=0.07)
+        s += both(E, (lx, r * 0.62, z + r * 0.5), (r * 1.24, r * 0.7, r * long), col, k=0.06)
     return s
+
+
+def _toes(lx, zs, r, col, long=1.5):
+    """Four round toes along the front of each paw, the middle two ahead."""
+    out = []
+    for z in zs:
+        for sx in (-1, 1):
+            for x, ahead in ((-0.84, 0.0), (-0.3, 0.26), (0.3, 0.26), (0.84, 0.0)):
+                out.append((sphere((sx * lx + x * r, r * 0.42, z + r * (0.5 + long * 0.74 + ahead)), (r * 0.36, r * 0.44, r * 0.52), None, 5), col))
+    return out
 
 
 def _fore(lx, top, z, r, col, foot):
@@ -40,6 +51,20 @@ def _hind(lx, top, z, r, col, foot, back=0.2):
     tall = top - foot; knee = (lx * 1.02, foot + tall * 0.58, z + 0.16); hock = (lx, foot + tall * 0.27, z - back)
     return (both(C, (lx * 0.92, top, z), knee, r * 2.3, r * 1.45, col, k=0.16)
             + both(C, knee, hock, r * 1.36, r * 0.86, col, k=0.1) + both(C, hock, (lx, foot, z - back * 0.62), r * 0.88, r * 0.84, col, k=0.08))
+
+
+def _maw(at, h, hinge, tip, wide, chin, deep=0.3):
+    """An open mouth, hard parts folded away until it roars: the dark inside, a tongue, the lower jaw and four teeth.
+    `hinge` and `tip`: where the jaw hangs from and where the upper lip ends, on the head; `deep`: how far it drops."""
+    role = ("maw", at(*hinge)); hz, tz = hinge[2], tip[2]; mid = (hz + tz) / 2; long = (tz - hz) / 2; y = tip[1]; out = []
+    jaw = np.array([0.0, -deep * 0.5, 0.0]); tilt = 0.5; R = np.array([[1, 0, 0], [0, math.cos(tilt), math.sin(tilt)], [0, -math.sin(tilt), math.cos(tilt)]])
+    out.append((sphere(at(0, y - deep * 0.36, mid + long * 0.3), (wide * 0.92 * h, deep * 0.62 * h, long * 0.86 * h), None, 8), (0.28, 0.03, 0.05), role))
+    out.append((sphere(at(0, y - deep * 0.98, mid + long * 0.22), (wide * h, 0.1 * h, long * 0.95 * h), R, 8), chin, role))
+    out.append((sphere(at(0, y - deep * 0.74, mid + long * 0.36), (wide * 0.6 * h, 0.06 * h, long * 0.8 * h), R, 6), (0.88, 0.36, 0.38), role))
+    for sx in (-1, 1):
+        out.append((cone(at(sx * wide * 0.72, y + 0.02, tz - 0.04), at(sx * wide * 0.7, y - 0.15, tz - 0.02), 0.042 * h, 5), (1, 0.98, 0.92), role))
+        out.append((cone(at(sx * wide * 0.6, y - deep * 0.98, tz - 0.06), at(sx * wide * 0.6, y - deep * 0.62, tz - 0.03), 0.036 * h, 5), (1, 0.98, 0.92), role))
+    return out
 
 
 # ---------------------------------------------------------------- the big cats
@@ -143,6 +168,8 @@ def cat(b):
     if b.get("mane"):
         s += _mane(b, at, h, hy, hz, yb, rx, ry, rz, neck0, neck1)
     nose = [(sphere(at(0, -0.045, 0.81), (0.135 * h * jaw, 0.08 * h, 0.07 * h), None, 6), hx(b["nose"]))]
+    nose += _toes(lx, (zf, zh - 0.12), lr * 1.06, tuple(np.minimum(1, coat * 0.86 + pale * 0.14)))
+    nose += _maw(at, h, (0, -0.24, 0.12), (0, -0.3, 0.72), 0.2 * jaw, tuple(pale))
     ink = tuple(dark) if not black else (0.02, 0.02, 0.02)
     mouth = [([at(0, y, 1) for y in (-0.12, -0.18, -0.25)], (0, 0, 1), 0.016 * h, ink)]
     mouth += [([at(sx * x, y, 1) for x, y in ((0.0, -0.25), (0.08, -0.29), (0.17, -0.29), (0.25, -0.24))], (sx * 0.25, 0, 1), 0.016 * h, ink) for sx in (-1, 1)]
@@ -217,6 +244,8 @@ def canid(b):
     pts = [t0 + np.array([0, y, z]) * tl for y, z in way]; along = pts[4] - pts[0]; along /= np.linalg.norm(along); cut = (pts[3] - pts[0]) @ along + 0.02
     s += _run(pts, [fat * 0.5, fat * 0.86, fat * 1.12, fat * 0.98, fat * 0.22], _by(lambda P: (P - pts[0]) @ along > cut, tip, coat), k=0.1)
     end = at(0, -0.13, 0.34 + mz * 0.6); nose = [(sphere((0, end[1] + 0.05 * h, end[2] + 0.11 * h * slim), (0.075 * h, 0.058 * h, 0.06 * h), None, 6), NOSE)]
+    nose += _toes(lx, (zf, zh - 0.11), lr * 1.2, tuple(np.minimum(1, np.array(paw) * 1.12 + 0.02)))
+    nose += _maw(at, h, (0, -0.16, 0.3), (0, -0.235, 0.8), 0.1 * slim, tuple(pale), deep=0.15)
     mouth = [([at(sx * x, y, z) for x, y, z in ((0.03, -0.2, 0.74), (0.09, -0.22, 0.6), (0.16, -0.2, 0.45), (0.22, -0.15, 0.32))], (sx, -0.25, 0.35), 0.012 * h, LINE) for sx in (-1, 1)]
     eye = dict(kind=b["eye"], at=at(0.17 * w, 0.075, 0.26), dir=(0.72, 0.26, 1.0), size=h, iris=hx(b["iris"]))
     return s, nose, fine(res=60, light=50, most=1300, gaze=eye, strokes=mouth)
@@ -362,7 +391,7 @@ def raccoon(b):
     rings = lambda P: np.where(((((back - P[:, 2] + 0.12 * (P[:, 1] - t0[1])) / 0.36 % 1.0) > 0.52) | (P[:, 2] < back - 1.44))[:, None], dark, pale * 0.35 + coat * 0.65)
     s += _run(pts, [0.15, 0.23, 0.25, 0.22, 0.09], rings, k=0.1)
     end = at(0, -0.12, 0.72); eye = dict(kind="bead", at=at(0.2, 0.01, 0.3), dir=(0.62, 0.16, 1.0), size=h * 0.78, iris=hx("4a2c16"), ring=(0.42, 0.4, 0.4))
-    return s, [(sphere(end, (0.075 * h, 0.06 * h, 0.06 * h), None, 6), NOSE)], fine(res=60, light=50, most=1700, gaze=eye)
+    return s, [(sphere(end, (0.075 * h, 0.06 * h, 0.06 * h), None, 6), NOSE)] + _toes(lx, (zf, zh - 0.07), lr * 1.15, tuple(dark * 1.6), long=1.8), fine(res=60, light=50, most=1700, gaze=eye)
 
 
 BEARS = {"brown bear": dict(coat="4a200b", pale="9a5f2c", dark="281004", rel=1.317)}
@@ -384,7 +413,8 @@ def bear(b):
     s.append(E((0, yb + ry * 0.42, -rz * 1.02), (0.13, 0.13, 0.12), body, k=0.06))
     mouth = [([at(sx * x, y, z) for x, y, z in ((0.02, -0.24, 0.96), (0.1, -0.27, 0.8), (0.18, -0.25, 0.6))], (sx, -0.1, 0.6), 0.013 * h, (0.1, 0.05, 0.03)) for sx in (-1, 1)]
     eye = dict(kind="bear", at=at(0.2, 0.08, 0.4), dir=(0.52, 0.14, 1.0), size=h * 0.96, iris=hx("6a3c16"), ring=tuple(coat * 0.62))
-    return s, [(sphere(at(0, -0.09, 0.94), (0.115 * h, 0.08 * h, 0.075 * h), None, 6), NOSE)], fine(res=56, light=46, most=1300, gaze=eye, strokes=mouth)
+    hard = [(sphere(at(0, -0.09, 0.94), (0.115 * h, 0.08 * h, 0.075 * h), None, 6), NOSE)] + _toes(lx, (zf, zh - 0.06), lr * 1.1, tuple(coat * 0.7 + dark * 0.3), long=1.7) + _maw(at, h, (0, -0.22, 0.24), (0, -0.27, 0.8), 0.15, tuple(pale))
+    return s, hard, fine(res=56, light=46, most=1300, gaze=eye, strokes=mouth)
 
 
 SQUIRRELS = {"squirrel": dict(coat="a63f0c", pale="fdf0dc", dark="66270a", rel=0.085)}

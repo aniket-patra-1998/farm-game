@@ -158,6 +158,22 @@ def _set_knees(rig):
         l["knee"] = (H[0], j[1], j[0])
 
 
+PAWED = ("cat", "lion", "fox", "wolf", "bear", "raccoon")
+
+
+def _paws_of(a, rig, W):
+    """[(the leg's number, its paw's points, the ankle)]: all that is below where the leg's own shape ends. The paw is
+    given whole to its shin, and turned flat on its own (motion.paws)."""
+    out = []; legs = [s for s in a["shapes"] if s["kind"] != "ell" and abs(s["b"][0]) > 0.05 and not s.get("part") and not s.get("head")]
+    for k, l in enumerate(rig["legs"]):
+        F = np.array(l["foot"], float)
+        near = [s for s in legs if s["b"][0] * F[0] > 0 and abs(s["b"][2] - F[2]) < 0.45 * abs(rig["r"][2])]
+        end = min(near, key=lambda s: s["b"][1]); ankle = np.array(end["b"], float); r = float(end["rb"])
+        V = a["V"]; idx = np.where((V[:, 0] * F[0] > 0) & (V[:, 1] < ankle[1] + 0.1 * r) & (np.abs(V[:, 0] - ankle[0]) < 3.2 * r) & (np.abs(V[:, 2] - ankle[2]) < 4.2 * r) & (W[:, 3] < 0.5))[0]
+        W[idx] = 0.0; W[idx, 5 + 2 * k] = 1.0; out.append((k, idx, ankle))
+    return out
+
+
 def rig_of(a, name=""):
     """The whole binding for one animal: joints measured, weights worked out, hard parts stiffened, nose found."""
     rig = measure_joints(a); rig["shell"] = any(s.get("part") == "stub" for s in a["shapes"])
@@ -165,6 +181,8 @@ def rig_of(a, name=""):
     from .registry import WILD_GAIT
     rig["clear_legs"] = name in WILD_GAIT
     W = stiffen(weights(a["V"], rig, a), a)
+    from .registry import WILD_OWN
+    rig["wild_moves"] = WILD_OWN.get(name, ()); rig["paws"] = _paws_of(a, rig, W) if WILD_GAIT.get(name) in PAWED else []
     hd = np.where(W[:, 2] > 0.6)[0]
     if len(hd) > 20:
         z = a["V"][hd, 2]; rig["nose"] = a["V"][hd[z >= np.percentile(z, 99.3)]].mean(0) * np.array([0.0, 1.0, 1.0])
