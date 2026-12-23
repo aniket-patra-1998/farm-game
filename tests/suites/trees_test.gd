@@ -764,6 +764,8 @@ func test_872_a_crown_can_be_one_card_in_the_same_mesh() -> void:
 	for k in full.get_surface_count():
 		if k in crown:
 			_eq(card.surface_get_array_len(k), 4, "one card for the leaves")
+		elif k in CrownPictures._fruit_of(full):
+			_check(card.surface_get_array_index_len(k) * 6 < full.surface_get_array_index_len(k), "its fruit as discs")
 		else:
 			_eq(card.surface_get_array_len(k), full.surface_get_array_len(k), "surface %d whole" % k)
 			_eq(card.surface_get_material(k), full.surface_get_material(k), "..in its own material")
@@ -849,6 +851,51 @@ func test_880_a_trees_picture_goes_with_the_last_tree_that_has_it() -> void:
 	pictures._keep(ArrayMesh.new(), null)
 	_check(held.get_ref() == null, "then let go")
 	pictures.free()
+
+
+## On the low level a round fruit is a disc turned to the camera (fruit_card3d): each where its ball was, as big, in its
+## colour and on its turn, for a tenth of the triangles; a fruit that is no ball stays as it is.
+func test_891_a_round_fruit_can_be_a_disc_turned_to_the_camera() -> void:
+	var tree := Objects3D.tree_look("apple_tree", 0, 1)
+	var mi := CrownPictures._parts(tree)[0]
+	var full := mi.mesh as ArrayMesh
+	var fruit := CrownPictures._fruit_of(full)
+	_eq(fruit.size(), 1, "an apple tree's apples are balls")
+	var balls := full.surface_get_arrays(fruit[0])
+	var facing := PaintedCrops.facing()
+	var discs := CrownPictures._discs(balls, facing)
+	var turns := {}
+	for uv2: Vector2 in balls[Mesh.ARRAY_TEX_UV2]:
+		turns[uv2] = true
+	var at: PackedVector3Array = discs[Mesh.ARRAY_VERTEX]
+	_eq(at.size(), turns.size() * CrownPictures.DISC_SIDES, "a disc for each")
+	var first: PackedVector3Array = balls[Mesh.ARRAY_VERTEX]
+	var uv: PackedVector2Array = balls[Mesh.ARRAY_TEX_UV]
+	var uv2: PackedVector2Array = balls[Mesh.ARRAY_TEX_UV2]
+	_eq(at[0], Vector3(uv[0].x, uv[0].y, uv2[0].x), "about its middle")
+	_eq((discs[Mesh.ARRAY_TEX_UV] as PackedVector2Array)[0].x, uv2[0].y, "on its own turn")
+	var wide := 0.0
+	for corner in (discs[Mesh.ARRAY_TEX_UV2] as PackedVector2Array).slice(0, CrownPictures.DISC_SIDES):
+		wide = maxf(wide, corner.length())
+	var r := (first[0] - at[0]).length()
+	_check(absf(wide / r - 1.0) < 0.1, "as big (%.3f for %.3f)" % [wide, r])
+	first[3] += (first[3] - at[0]) * 0.5
+	balls[Mesh.ARRAY_VERTEX] = first
+	_check(CrownPictures._discs(balls, facing).is_empty(), "what is no ball is left as it is")
+	tree.free()
+
+
+## With nothing falling, nothing of what falls is drawn (23 Dec: 96 empty balls of each kind, every frame).
+func test_892_nothing_is_drawn_while_nothing_falls() -> void:
+	var bits := FallingBits.new(true)
+	add_child(bits)
+	_eq(bits.multimesh.visible_instance_count, 0, "none at first")
+	bits.drop(Vector3(0, 0.5, 0), Vector3.ZERO, Color.RED, 0.05)
+	_check(bits.multimesh.visible_instance_count != 0, "a fruit that falls is drawn")
+	for k in 400:
+		bits.tick(0.05)
+	_eq([bits.live(), bits.multimesh.visible_instance_count], [0, 0], "and none again when it has gone")
+	bits.free()
 
 
 ## The light of the level the game starts on is set as it begins, before anything is drawn (EasyLight.begin): by the

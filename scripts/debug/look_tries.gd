@@ -24,7 +24,8 @@ func _init(bench: Node, measure: Callable) -> void:
 func run() -> Dictionary:
 	var vp := _bench.get_viewport()
 	var out := {"now": await _measure.call(), "scale_now": snappedf(vp.scaling_3d_scale, 0.01)}
-	for mode: String in [BY_CORNER, UNLIT]:
+	var lowest := Quality.level() == LOWEST   # (it is unlit and has no leaf cards already: nothing to try)
+	for mode: String in ([] if lowest else [BY_CORNER, UNLIT]):
 		var was := _light_all(mode)
 		out[mode] = await _measure.call()
 		_put_back(was)
@@ -37,7 +38,7 @@ func run() -> Dictionary:
 	vp.mesh_lod_threshold = COARSER
 	out["lod_%d" % roundi(COARSER)] = await _measure.call()
 	vp.mesh_lod_threshold = lod
-	for name: StringName in [&"leaf_cards", &"grass_tufts"]:
+	for name: StringName in ([&"snow_cover"] if lowest else [&"leaf_cards", &"grass_tufts", &"snow_cover"]):
 		var kept: Variant = ShaderGlobals.value(name)
 		ShaderGlobals.set_value(name, 0.0)
 		out["no_" + name] = await _measure.call()
@@ -49,7 +50,7 @@ func run() -> Dictionary:
 	vp.scaling_3d_scale = scale
 	vp.mesh_lod_threshold = lod
 	_put_back(lit)
-	if Quality.level() != LOWEST:   # (what a better phone would gain by the low level as it is)
+	if not lowest:   # (what a better phone would gain by the low level as it is)
 		var level := Quality.level()
 		await _at(LOWEST)
 		out["as_low"] = await _measure.call()
