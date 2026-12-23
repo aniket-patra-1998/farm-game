@@ -612,6 +612,10 @@ static func sails(root: Node3D, hub: Vector3, out: Vector3, reach: float, turnin
 		ModelKit.box(arm, Vector3(0.03, -0.014, -0.016), Vector3(reach, 0.014, 0.016), ModelKit.paint(DARK_WOOD))
 		ModelKit.box(arm, Vector3(reach * 0.22, -0.006, 0.016), Vector3(reach * 0.98, 0.006, 0.016 + wide),
 			ModelKit.paint(stripe if k % 2 == 0 else CREAM))
+		for lath in 6:   # (the laths its cloth is laced to)
+			var x := reach * lerpf(0.24, 0.965, lath / 5.0)
+			ModelKit.plain_box(arm, Vector3(x - 0.008, -0.012, 0.0), Vector3(x + 0.008, 0.012, 0.016 + wide), ModelKit.paint(
+				DARK_WOOD.lightened(0.12)), false)
 		ModelKit.box(arm, Vector3(reach * 0.22, -0.011, 0.016 + wide - 0.012), Vector3(reach * 0.98, 0.011,
 			0.016 + wide + 0.012), ModelKit.paint(DARK_WOOD.lightened(0.12)))
 	if turning:

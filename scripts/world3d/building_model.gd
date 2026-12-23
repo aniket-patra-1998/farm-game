@@ -1156,7 +1156,7 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 	var c: Vector3 = ctx["centre"]
 	var lo: Vector3 = ctx.get("lo", c)
 	var hi: Vector3 = ctx.get("hi", c)
-	if BuildingDress.feature(ctx, f) or ShopKit.feature(ctx, f):
+	if BuildingDress.feature(ctx, f) or ShopKit.feature(ctx, f) or HomesteadKit.feature(ctx, f):
 		return
 	match str(f.get("type", "")):
 		"stilts":
@@ -1196,7 +1196,8 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 			var plain := bool(f.get("plain", false))
 			var sides := 12 if plain else 20
 			ModelKit.cylinder(root, base, r + 0.03, 0.08, ModelKit.surface(STONE, "stone", 0.2), -1.0, sides)
-			ModelKit.cylinder(root, base, r, h, ModelKit.surface(Color("#d9dcde"), "metal", 0.35), -1.0, sides)
+			ModelKit.cylinder(root, base, r, h, ModelKit.surface(Color("#b5793f"), "boards", 0.25) if f.has("wood")
+				else ModelKit.surface(Color("#d9dcde"), "metal", 0.35), -1.0, sides)
 			for k in 3:
 				ModelKit.cylinder(root, base + Vector3(0, h * (0.3 + 0.25 * k), 0), r + 0.008, 0.025,
 					ModelKit.paint(Color("#9aa2a8"), 0.5), -1.0, sides)
