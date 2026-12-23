@@ -2642,3 +2642,24 @@ func test_848_a_market_card_gives_the_real_reason_it_cannot_be_bought() -> void:
 	BuildTimers.take_time = false
 	main.queue_free()
 	await get_tree().process_frame
+
+
+## A building's card waits for the whole show over it, also when a card was already waiting its turn (review, 23 Dec: it
+## opened in the middle of it).
+func test_885_a_grown_buildings_card_waits_for_its_show() -> void:
+	await _no_other_interfaces()
+	var hud := FarmHud.new()
+	add_child(hud)
+	await get_tree().process_frame
+	Game.modal_open = true
+	Game.tell({"big": true, "title": "Found!", "words": "One."})   # (something is open: it asks again in a moment)
+	Game.modal_open = false
+	Game.tell({"big": true, "grew": true, "title": "Grown!", "words": "Two."})
+	await get_tree().create_timer(HudMoments.WAIT + 0.4).timeout
+	_check(not hud.moments.busy(), "no card while the show is on")
+	await get_tree().create_timer(Fireworks3D.TIME).timeout
+	_check(hud.moments.busy(), "then the cards come")
+	hud.moments.call("_collect_big")
+	hud.queue_free()
+	Game.modal_open = false
+	await get_tree().process_frame

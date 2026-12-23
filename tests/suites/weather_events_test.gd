@@ -82,6 +82,11 @@ func test_877_on_low_the_haze_is_drawn_without_the_engines_fog() -> void:
 	world.set_daylight(12.0, Weather.current(Game.now(), "summer", 12.0, "clear"))
 	world._show_haze()
 	_eq((ShaderGlobals.value(&"easy_fog") as Vector4).w, 0.0, "and gone when it clears")
+	world.set_daylight(12.0, Weather.current(Game.now(), "summer", 12.0, "fog"))
+	world._show_haze()
+	EasyLight.use(false, 0)
+	world._process_timed(0.02)
+	_eq((ShaderGlobals.value(&"easy_fog") as Vector4).w, 0.0, "and when another level is chosen: the engine's fog is back")
 	main.queue_free()
 	await get_tree().process_frame
 	Quality._level = was

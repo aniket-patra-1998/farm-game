@@ -1849,22 +1849,26 @@ func rings_node() -> WaterRings:
 
 ## The show over `uid`, a building or a landmark that has just been built or grown (Fireworks3D): the bigger the
 ## occasion the more rockets, and those living in it join in. Once the new look stands (it is taller).
+## (A method, not a lambda, is deferred: a lambda's farm may be gone by then, and it was called all the same.)
 func fireworks_over(uid: int) -> void:
-	(func() -> void:
-		var o := Game.object_by_uid(uid)
-		if o.is_empty() or not _views.has(uid):
-			return
-		var id := str(o["id"])
-		var def := Game.building_def(id)
-		var occasion := Fireworks3D.Occasion.GREW
-		if (def != null and def.grand()) or (Game.landmarks.is_landmark(o) and Game.landmarks.finished(o)):
-			occasion = Fireworks3D.Occasion.GRAND
-		elif def != null and Game.level_of(o) >= Game.max_level(id) and Game.level_of(o) > 1:
-			occasion = Fireworks3D.Occasion.TOPPED
-		_fireworks.launch(_views[uid]["box"], occasion)
-		var fill := fill_of(uid)
-		if fill != null:
-			fill.cheer()).call_deferred()
+	_show_over.call_deferred(uid)
+
+
+func _show_over(uid: int) -> void:
+	var o := Game.object_by_uid(uid)
+	if o.is_empty() or not _views.has(uid):
+		return
+	var id := str(o["id"])
+	var def := Game.building_def(id)
+	var occasion := Fireworks3D.Occasion.GREW
+	if (def != null and def.grand()) or (Game.landmarks.is_landmark(o) and Game.landmarks.finished(o)):
+		occasion = Fireworks3D.Occasion.GRAND
+	elif def != null and Game.level_of(o) >= Game.max_level(id) and Game.level_of(o) > 1:
+		occasion = Fireworks3D.Occasion.TOPPED
+	_fireworks.launch(_views[uid]["box"], occasion)
+	var fill := fill_of(uid)
+	if fill != null:
+		fill.cheer()
 
 
 ## The rusty vehicle whose sign is under a screen point ("" if none).

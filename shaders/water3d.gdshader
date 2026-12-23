@@ -31,6 +31,7 @@ uniform float sky_share = 0.34;      // how much of what it shows is the sky..
 uniform float farm_share = 0.46;     // ..and the farm, where something stands above it
 uniform float ripple_bend = 0.022;   // how far a ripple carries what it shows (tiles)
 
+#include "res://shaders/easy_light.gdshaderinc"
 #include "res://shaders/water_look.gdshaderinc"
 
 // The phones' renderer brings bright colours out paler than the tools' one (its tone mapping): this much more colour, and
@@ -145,5 +146,5 @@ void fragment() {
 #else
 	col += shown;
 #endif
-	ALBEDO = col;
+	ALBEDO = easy_hazed(col, INV_VIEW_MATRIX, VERTEX);   // (on low; elsewhere the engine's fog is over it)
 }
