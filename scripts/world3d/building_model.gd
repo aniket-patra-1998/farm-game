@@ -2378,7 +2378,8 @@ static func _climb(ctx: Dictionary, f: Dictionary) -> void:
 		ModelKit.plain_box(plank, Vector3(-CLIMB_PLANK, -0.012, -long), Vector3(CLIMB_PLANK, 0.006, 0), top)
 		for k in int(long / CLIMB_CLEAT):
 			var z := -(k + 0.6) * CLIMB_CLEAT
-			ModelKit.plain_box(plank, Vector3(-CLIMB_PLANK, 0.006, z - 0.008), Vector3(CLIMB_PLANK, 0.016, z + 0.008), cleat, false)
+			ModelKit.plain_box(plank, Vector3(-CLIMB_PLANK, 0.006, z - 0.008), Vector3(CLIMB_PLANK, 0.016, z + 0.008),
+				cleat, false)
 		was = at
 
 
