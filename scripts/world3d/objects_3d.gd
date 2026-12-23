@@ -53,6 +53,10 @@ const TREE_LOOKS := 4     # looks of each tree kept in its file (tree_look; tool
 const SHAKE_LEANS := [0.11, -0.08, 0.05, -0.025]   # how far a harvested tree rocks, one way then the other (radians)
 const BRUSH_LEANS := [0.05, -0.022, 0.01, 0.0]   # how far a tree brushed past leans, away and back (radians)..
 const BRUSH_BEAT := 0.22  # ..and the seconds each takes
+# What a thing's tweens are kept under: a new one stops the last of its own sort only, so a tree brushed as it
+# falls in still lands, and one tapped as it sways still comes upright.
+const MOVES := &"tween"   # where it stands and how large
+const SWAYS := &"sway"    # how it leans
 const SHAKE_BEAT := 0.09  # seconds each rock takes
 # The share of its slots holding something finished at which a crafting building's storage parts show a quarter,
 # half and full.
@@ -2122,7 +2126,7 @@ func shake(uid: int) -> void:
 	var node := _node(uid)
 	if node == null:
 		return
-	var tw := _tween(node)
+	var tw := _tween(node, SWAYS)
 	for lean: float in SHAKE_LEANS:
 		tw.tween_property(node, "rotation:z", lean, SHAKE_BEAT).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(node, "rotation", Vector3.ZERO, SHAKE_BEAT)   # (upright again, if it was brushed past just before)
@@ -2135,7 +2139,7 @@ func brush(uid: int, from: Vector2) -> void:
 		return
 	var way := Vector3(from.x, 0, from.y).normalized() if from.length() > 0.01 else Vector3.RIGHT
 	var tips := Vector3(way.z, 0, -way.x)   # (about this it leans that way)
-	var tw := _tween(node)
+	var tw := _tween(node, SWAYS)
 	for lean: float in BRUSH_LEANS:
 		tw.tween_property(node, "rotation", tips * lean, BRUSH_BEAT).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
@@ -2151,11 +2155,11 @@ func _node(uid: int) -> Node3D:
 	return v.get("node") as Node3D
 
 
-func _tween(node: Node3D) -> Tween:
-	if node.has_meta("tween"):
-		var old: Tween = node.get_meta("tween")
+func _tween(node: Node3D, moves := MOVES) -> Tween:
+	if node.has_meta(moves):
+		var old: Tween = node.get_meta(moves)
 		if old != null and old.is_valid():
 			old.kill()
 	var tw := node.create_tween()
-	node.set_meta("tween", tw)
+	node.set_meta(moves, tw)
 	return tw
