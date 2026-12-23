@@ -20,7 +20,7 @@ uniform float bob = 0.9;          // how far a frond's tip bobs, of the tree's b
 uniform float bob_pace = 2.2;     // ..and how fast (radians a second)
 uniform float shiver = 0.25;      // a quicker shake on top, by the wind's strength
 global uniform float wetness;     // 0..1: how wet everything is (SurfaceWeather)
-global uniform float wind;        // the weather's wind, set once for everything (Farm3D)
+#include "res://shaders/gust.gdshaderinc"
 
 varying float height;
 varying vec3 tint;
@@ -37,13 +37,10 @@ void vertex() {
 		tint = leaf_touch(touch, tint, (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - MODEL_MATRIX[3].xyz, TIME);
 	}
 	if (sway > 0.0) {
-		vec3 root = MODEL_MATRIX[3].xyz;
-		float beat = TIME * 1.4 + root.x * 1.7 + root.z * 1.1;
-		float bend = max(VERTEX.y, 0.0) * max(VERTEX.y, 0.0) * sway * (0.4 + wind);
-		VERTEX.x += sin(beat) * bend;
-		VERTEX.z += cos(beat * 0.8) * bend * 0.6;
-		float own = sin(TIME * bob_pace + UV.y * 6.2832) * bob + sin(TIME * bob_pace * 4.1 + UV.y * 12.0) * shiver * wind;
-		VERTEX.y += own * sway * (0.4 + wind) * UV.x * UV.x;
+		float blows = wind + gust_here(MODEL_MATRIX[3].xz).x * 0.6;
+		VERTEX += wind_bend(VERTEX.y, sway, MODEL_MATRIX, 1.0, TIME);
+		float own = sin(TIME * bob_pace + UV.y * 6.2832) * bob + sin(TIME * bob_pace * 4.1 + UV.y * 12.0) * shiver * blows;
+		VERTEX.y += own * sway * (0.4 + blows) * UV.x * UV.x;
 	}
 	height = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
 	its_own = finish_own(MODEL_MATRIX[3].xyz);

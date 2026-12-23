@@ -5,6 +5,16 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## 23 Dec: the picked looks (goat house, icons) and the wind
+- Goat Pen: the stone chalet (owner's pick B), a door for a goat and a climbing stand (`climb`,
+  `BuildingSpec.climb_tables`); its top goats stand on the tables, day and night.
+- Icons `up` and `repair` are drawn files now (tools/make_ui_icons.py, picks B and B); the sign over a worn thing shows
+  the same picture (shaders/rust3d.gdshader). Drawn in code still: move, lock, plus, cross, zoom, eye, weather...
+- The wind is shaders/gust.gdshaderinc for every plant (`wind_bend`, `gust_here`): a gust is a front that crosses the
+  farm (`TreeLife.front`, the global `gust_front`), leaning each thing as it comes. A tree the farmer or a vehicle
+  passes is brushed (`Objects3D.brush`). After a change there: `tools/dev.sh regen` (the easy twins).
+- Next: crafting and decoration buildings redone top to bottom with their greenery, one shown to the owner first.
+
 ## 23 Dec: castle stages, celebrations, livelier animals, food troughs
 - The castle on the farm is drawn at its stage: `Objects3D.shows_of` carries it (`_decor_built` had passed neither
   id nor stage, so every castle was the ruined site). Test 881.
@@ -14,7 +24,7 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   the knees first, then a settle and cud; `nimble` per family and the young's `nimble_scale`/`waits`/`speed_scale` in
   data/animal_rigs.json; the goat walks (WALK4), the four-legged young share the "young" gait. Tests 882, 883.
 - Every home with a water trough has a `food_trough` across from it (`BuildingSpec.trough_at`); fed, it is heaped
-  (`FarmParts.feed_heap`). Waiting on the owner's pick (branch `look-options`, not pushed): goat house, two icons, greenery.
+  (`FarmParts.feed_heap`).
 
 ## Low lighter still: the ground, rain and haze, 23 Dec (branch low-lighter-still)
 - On phones after PR 197 (run 51305131272): A05s showcase 163 -> 59 ms of GPU a frame, full farm 269 -> 83. Then:

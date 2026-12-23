@@ -173,6 +173,10 @@ const SKEP_LEGS := 0.1         # its stand's legs, in tiles
 const SKEP_BOARD := 0.035      # the stand's board
 const SKEP_DECK := 1.15        # the stand's half-width against the hive's radius
 const SKEP_HAT := 0.13         # the lead hive's shingled hat, in tiles high
+const CLIMB_THICK := 0.035   # a goats' climbing table: its top's thickness..
+const CLIMB_LEG := 0.026     # ..a leg's half width..
+const CLIMB_PLANK := 0.085   # ..and the planks up to it: half as wide as this..
+const CLIMB_CLEAT := 0.09    # ..with a cleat every this far
 const SIGNATURES: Array[String] = ["rock", "pool", "wallow", "carrots", "fuel_pump", "mobile", "burrow", "patch"]
 ## The Gopher Garden's vegetable patch: what grows in its rows, in turn (a round head, its colour, the leaves over it
 ## as a height), and how often a plant is missing (a gopher had it).
@@ -1444,6 +1448,8 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 			_skep(ctx, f)
 		"hut":
 			_hut(ctx, f)
+		"climb":
+			_climb(ctx, f)
 		"hay_bales":
 			# (the hay bale you can place, itself)
 			var room := FarmParts.BALE_ROOM
@@ -2343,6 +2349,37 @@ static func _lodge_ramp(root: Node3D, top: Vector3, foot: Vector3, deck: Materia
 		var at := top + dir * (k * LODGE_CLEAT)
 		TimberKit.beam(root, at - across * LODGE_RAMP * 0.45 + Vector3(0, 0.012, 0), at + across * LODGE_RAMP * 0.45
 			+ Vector3(0, 0.012, 0), 0.012, cleat)
+
+
+## A goats' climbing stand: `steps` round of plank tables on four splayed log legs, each higher than the last and
+## a plank with cleats leading up to the first and from each to the next.
+static func _climb(ctx: Dictionary, f: Dictionary) -> void:
+	var root: Node3D = ctx["root"]
+	var log := ModelKit.surface(WOOD.darkened(0.12), "boards", 0.0)
+	var top := ModelKit.surface(WOOD.lightened(0.14), "boards", 0.1)
+	var cleat := ModelKit.paint(WOOD.darkened(0.25))
+	var was := Vector3.INF
+	for table: Array in BuildingSpec.climb_tables(f, ctx["fw"], ctx["fd"]):
+		var at: Vector3 = table[0]
+		var half: float = table[1]
+		ModelKit.box(root, at - Vector3(half, CLIMB_THICK, half), at + Vector3(half, 0, half), top)
+		for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+			var leg := at + Vector3(corner.x * half * 0.74, 0, corner.y * half * 0.74)
+			ModelKit.box(root, Vector3(leg.x - CLIMB_LEG, 0, leg.z - CLIMB_LEG), Vector3(leg.x + CLIMB_LEG,
+				at.y - CLIMB_THICK, leg.z + CLIMB_LEG), log)
+		var from := was if was.is_finite() else Vector3(at.x, 0.0, at.z + half + at.y * 1.5 + half)
+		var way := (at - from) * Vector3(1, 0, 1)
+		var a := from + way.normalized() * (half * 0.96 if was.is_finite() else 0.0)
+		var b := at - way.normalized() * half * 0.96
+		var plank := Node3D.new()
+		root.add_child(plank)
+		plank.transform = Transform3D(Basis.looking_at(b - a, Vector3.UP), a)
+		var long := a.distance_to(b)
+		ModelKit.box(plank, Vector3(-CLIMB_PLANK, -0.012, -long), Vector3(CLIMB_PLANK, 0.006, 0), top)
+		for k in int(long / CLIMB_CLEAT):
+			var z := -(k + 0.6) * CLIMB_CLEAT
+			ModelKit.box(plank, Vector3(-CLIMB_PLANK, 0.006, z - 0.008), Vector3(CLIMB_PLANK, 0.016, z + 0.008), cleat, false)
+		was = at
 
 
 ## A little house of the building's own kind standing in its yard (a second coop, a small hutch): walls in the

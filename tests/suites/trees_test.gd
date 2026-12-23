@@ -198,15 +198,22 @@ func test_594_the_trees_small_life_is_for_show() -> void:
 	# A gust rises and dies away, and blows leaves across.
 	var had := life.leaves.live()
 	life.blow()
-	var most := 0.0
-	var windiest := 0.0
-	for step in 50:
+	var hard := life.gust
+	var from := life.front
+	var met := []   # (when its front came to each tree)
+	for step in 120:
 		life.tick(0.1)
-		most = maxf(most, life.gust)
-		windiest = maxf(windiest, taker.wind)
-	_check(most > 0.9 and life.gust == 0.0, "a gust rises and is gone (%.2f at its height)" % most)
-	_check(windiest > 0.6 + TreeLife.GUST_WIND * 0.9 and is_equal_approx(taker.wind, 0.6),
-		"the wind rises with it and is the weather's again after (%.1f at most)" % windiest)
+		for k in life.trees().size():
+			var o: Dictionary = life.trees()[k]
+			if met.size() == k and life.front >= TreeLife.along(Vector3(o["col"], 0, o["row"])):
+				met.append(step)
+	_check(hard >= TreeLife.GUST_WIND.x and hard <= TreeLife.GUST_WIND.y and life.gust == 0.0,
+		"a gust blows and is gone (%.1f)" % hard)
+	_check(from < TreeLife.along(Vector3(0, 0, Game.farm_size)), "it comes from outside the farm")
+	_check(met.size() == 3 and met[0] < met[1] and met[1] < met[2],
+		"and reaches one tree after another (%s)" % [met])
+	_eq(ShaderGlobals.value(&"gust_front").y, 0.0, "and nothing goes on leaning after it")
+	_eq(taker.wind, 0.6, "the weather's own wind stays the weather's")
 	_check(life.leaves.live() > had, "and carries leaves off the trees")
 	# Harvested, a tree's fruit leaps off and its leaves fall; anything else is left alone.
 	had = life.leaves.live()
@@ -217,6 +224,15 @@ func test_594_the_trees_small_life_is_for_show() -> void:
 	_check(life.fruit.live() >= mini(fruit_had + TreeLife.SHAKE_FRUIT, FallingBits.CAPACITY)
 		and life.leaves.live() > had, "a harvested tree's fruit leaps off and leaves fall")
 	_eq([Game.coins, Game.xp], [before[0], before[1]], "none of it pays anything")
+	# Someone walking by close to a tree brushes a leaf or two off it, once, and only that one.
+	life.leaves = FallingBits.new()
+	life.add_child(life.leaves)
+	life.passers = func() -> Array[Vector2]: return [Vector2(5.5, 6.0)] as Array[Vector2]
+	life._brush(1.0, life.trees())
+	var brushed := life.leaves.live()
+	_check(brushed >= 1 and brushed <= TreeLife.BRUSH_LEAVES, "a tree brushed past lets a leaf go (%d)" % brushed)
+	life._brush(1.0, life.trees())
+	_eq(life.leaves.live(), brushed, "not again at once")
 	for k in 4:
 		_eq(Game.objects[k]["id"], (before[2] as Array)[k]["id"], "or moves anything")
 	life.free()
@@ -418,7 +434,7 @@ func test_606_a_falling_leaf_builds_nothing() -> void:
 	life.blow()
 	for step in 240:
 		life.tick(1.0 / 60.0)
-	_check(life.leaves.live() > 10, "a gust takes leaves off the trees")
+	_check(life.leaves.live() >= 5, "a gust takes leaves off the trees it passes (%d)" % life.leaves.live())
 	_check(life._tops.is_empty(), "and no tree's model was built to place them")
 	# With no farm to ask (a tool, a test), a kind is measured once, however many leaves fall.
 	life.objects = null

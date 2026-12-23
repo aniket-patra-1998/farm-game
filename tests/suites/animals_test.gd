@@ -1171,7 +1171,7 @@ func test_855_a_coat_sways_in_the_farms_wind_from_its_roots() -> void:
 		model.free()
 	_check(loose["horse"] > loose["chicken"] * 1.5 and loose["horse"] > loose["sheep"], "a mane swings furthest")
 	var code := FileAccess.get_file_as_string("res://shaders/master_solid.gdshader")
-	_check(code.contains("global uniform float wind;") and code.contains("hair_lean("), "by the farm's one wind")
+	_check(code.contains("gust.gdshaderinc") and code.contains("hair_lean("), "by the farm's one wind")
 
 
 ## A yard of building `id` on its own (3 by 3), for the moments' tests.

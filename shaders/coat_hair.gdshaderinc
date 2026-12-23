@@ -2,7 +2,7 @@
 // end leans with the farm's one wind, long hair (a mane, a tail, a highland cow's coat) far more than short; a ripple
 // runs along the body, so it never moves as one piece; and the gust that crosses the crops (painted3d.gdshader)
 // crosses the animals at the same moment. Rain lays the coat flat and stills it. All in the vertex stage: a pixel pays
-// one multiply. Needs `wind` and `wetness` before it.
+// one multiply. Needs gust.gdshaderinc and `wetness` before it.
 //
 // A point's alpha (tools/animal_art export.py): up to a half, how much coat the skin wears there (twice it); over a
 // half, how far a lock's point is from its root, as a share of HAIR_LONGEST.
@@ -31,7 +31,7 @@ float hair_coat(float a) {
 float hair_lean(vec3 root, vec3 at, float time) {
 	float gust = 0.5 + 0.5 * sin(time * 0.8 - (root.x + root.z) * 0.45);
 	float ripple = sin(time * HAIR_PACE + root.x * 1.3 + root.z * 0.9 - at.x * HAIR_WAVES.x + at.y * HAIR_WAVES.y);
-	return (HAIR_CALM + HAIR_BLOWN * min(wind, HAIR_MOST_WIND)) * (gust * HAIR_GUST + ripple * HAIR_RIPPLE)
+	return (HAIR_CALM + HAIR_BLOWN * min(wind + gust_here(root.xz).x * 0.5, HAIR_MOST_WIND)) * (gust * HAIR_GUST + ripple * HAIR_RIPPLE)
 			* (1.0 - HAIR_WET_STILL * wetness);
 }
 

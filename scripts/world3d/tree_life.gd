@@ -1,19 +1,27 @@
 class_name TreeLife
 extends Node3D
-## The small life of the farm's trees (owner, 20 Nov): a leaf drifts down from one now and then; a gust bends them
-## all and blows leaves off their crowns; a ripe tree drops a fruit; a harvested one shakes, its fruit leaps off
-## and leaves fall. A limited tree has more: a hummingbird calls at one now and then (Hummingbird), and a Cotton
-## Candy tree shivers and lets a few petals go, as a Cotton Candy animal shakes its coat. All of it is for show:
-## nothing is picked up, and nothing here changes the game. Farm3D adds one, hands it the weather's wind (`calm`)
-## and tells it of harvests (`harvested`).
+## The small life of the farm's trees (owner, 20 Nov): a leaf drifts down from one now and then; a gust crosses the
+## farm as a front (shaders/gust.gdshaderinc): each tree leans before it as it comes and swings back, and leaves
+## blow off those it is passing; one the farmer or a vehicle goes by is brushed, sways and lets a leaf go; a ripe
+## tree drops a fruit; a harvested one shakes, its fruit leaps off and leaves fall. A limited tree has more: a
+## hummingbird calls at one now and then (Hummingbird), and a Cotton Candy tree shivers and lets a few petals go,
+## as a Cotton Candy animal shakes its coat. All of it is for show: nothing is picked up, and nothing here changes
+## the game. Farm3D adds one, hands it the weather's wind (`calm`) and tells it of harvests (`harvested`).
 
 const LEAF_EVERY := Vector2(1.5, 4.0)    # seconds between one idle leaf and the next, somewhere on the farm
 const DROP_EVERY := Vector2(9.0, 20.0)   # ..and between one ripe tree dropping a fruit and the next
 const GUST_EVERY := Vector2(25.0, 50.0)  # ..and between gusts
-const GUST_TIME := 3.6        # seconds a gust lasts, rising and falling away
-const GUST_WIND := 2.4        # the wind a gust adds at its height (the weather's own is about 0.6)
-const GUST_LEAF_EVERY := 0.3  # seconds between leaves blown off one tree at a gust's height..
-const GUST_TREES := 12        # ..from this many trees at most
+const GUST_PACE := 8.0        # how fast a gust's front crosses the farm (tiles a second)
+const GUST_WIND := Vector2(1.5, 2.4)   # the wind a gust adds as it passes, from the least to the most (calm: 0.6)
+const GUST_BEFORE := 3.0      # it comes up this far outside the farm (tiles)..
+const GUST_AFTER := 18.0      # ..and has died away this far past it
+const GUST_BLOWS := 4.0       # a tree is in the thick of it till the front is this far past (tiles)
+const BRUSH_EVERY := 0.2      # seconds between looks at who passes the trees..
+const BRUSH_REACH := 0.85     # ..who brushes one this near its trunk (tiles)..
+const BRUSH_AGAIN := 3.0      # ..not again for this many seconds..
+const BRUSH_LEAVES := 2       # ..and shakes down up to this many leaves
+const GUST_LEAF_EVERY := 0.12  # seconds between leaves blown off one tree at a gust's height..
+const GUST_TREES := 8         # ..from this many of the trees it is passing at most
 const GUST_PUSH := 1.9        # how fast a gust carries a leaf (tiles a second)
 const BLOWS := Vector3(0.7071, 0, -0.7071)   # the way the wind blows: across the screen
 const CROWN_AT := 0.68        # where a tree's crown is, of its height..
@@ -34,7 +42,9 @@ const SHAKES := "shake"       # the touch of a variety that shivers (data/variet
 var objects: Objects3D        # the farm's things (a harvested tree shakes there)
 var winds: Array = []         # what takes the wind (the ground, the crops: anything with `wind`)
 var calm := 0.6: set = _set_calm   # the weather's own wind
-var gust := 0.0               # how much of a gust is blowing now (0..1)
+var gust := 0.0               # how hard the gust crossing the farm blows (0: none)
+var front := 0.0              # how far along the way it blows its front is (tiles)
+var passers := Callable()     # -> who is moving about the farm now: their places on the ground (Array[Vector2])
 var leaves := FallingBits.new()
 var fruit := FallingBits.new(true)
 var bird := Hummingbird.new()
@@ -45,7 +55,8 @@ var _stale := true
 var _leaf_in := 2.0
 var _drop_in := 6.0
 var _gust_in := 12.0
-var _gust_age := -1.0         # seconds into the gust blowing now (-1: none)
+var _brush_in := 0.0
+var _brushed := {}            # a tree brushed lately: its uid -> seconds until it can be again
 var _blown := 0.0
 var _bird_in := 8.0
 var _tops := {}   # a tree's id -> how tall its kind stands, measured once (top_of, when there is no farm to ask)
@@ -83,10 +94,11 @@ func tick(delta: float) -> void:
 		if not ripe.is_empty():
 			drop_fruit(ripe[_rng.randi() % ripe.size()])
 	_gust_in -= delta
-	if _gust_in <= 0.0 and _gust_age < 0.0:
+	if _gust_in <= 0.0 and gust <= 0.0:
 		blow()
-	if _gust_age >= 0.0:
+	if gust > 0.0:
 		_blow_on(delta, trees)
+	_brush(delta, trees)
 	_limited(delta, trees)
 
 
@@ -146,9 +158,10 @@ func shiver(o: Dictionary) -> void:
 		shed(o, SHIVER_PUSH)
 
 
-## A gust begins: the wind rises and falls away over GUST_TIME, and leaves are blown off the trees.
+## A gust begins: its front sets off from just outside the farm, across it the way the wind blows.
 func blow() -> void:
-	_gust_age = 0.0
+	gust = _rng.randf_range(GUST_WIND.x, GUST_WIND.y)
+	front = -_reach() - GUST_BEFORE
 	_blown = 0.0
 	_gust_in = _rng.randf_range(GUST_EVERY.x, GUST_EVERY.y)
 
@@ -213,26 +226,61 @@ func _limited(delta: float, trees: Array) -> void:
 			shiver(shy[_rng.randi() % shy.size()])
 
 
+## How far the farm reaches from its corner at the origin, either way along the wind (which blows across it).
+func _reach() -> float:
+	return Game.farm_size * BLOWS.x
+
+
+## How far along the way the wind blows a place on the ground is (tiles), as the shaders have it.
+static func along(at: Vector3) -> float:
+	return at.x * BLOWS.x + at.z * BLOWS.z
+
+
 func _blow_on(delta: float, trees: Array) -> void:
-	_gust_age += delta
-	var u := _gust_age / GUST_TIME
-	gust = sin(PI * clampf(u, 0.0, 1.0))
-	if u >= 1.0:
+	front += GUST_PACE * delta
+	if front > _reach() + GUST_AFTER:
 		gust = 0.0
-		_gust_age = -1.0
-	_wind()
-	_blown += delta * gust
-	if _blown >= GUST_LEAF_EVERY:
-		_blown = 0.0
-		for k in mini(trees.size(), GUST_TREES):
-			shed(trees[(k * 7 + int(_gust_age * 10.0)) % trees.size()], 0.0, GUST_PUSH * gust)
+	ShaderGlobals.set_value(&"gust_front", Vector2(front, gust))
+	_blown += delta
+	if gust <= 0.0 or _blown < GUST_LEAF_EVERY:
+		return
+	_blown = 0.0
+	var passing := trees.filter(func(o: Dictionary) -> bool:
+		var behind := front - along(Vector3(float(o["col"]), 0, float(o["row"])))
+		return behind > 0.0 and behind < GUST_BLOWS)
+	for k in mini(passing.size(), GUST_TREES):
+		shed(passing[(k * 7) % passing.size()], 0.0, GUST_PUSH * gust / GUST_WIND.y)
+
+
+## Whoever goes by close to a tree brushes it: it sways away from them once and lets a leaf or two go.
+func _brush(delta: float, trees: Array) -> void:
+	for uid: int in _brushed.keys():
+		_brushed[uid] = float(_brushed[uid]) - delta
+		if _brushed[uid] <= 0.0:
+			_brushed.erase(uid)
+	_brush_in -= delta
+	if _brush_in > 0.0 or not passers.is_valid():
+		return
+	_brush_in = BRUSH_EVERY
+	var going: Array = passers.call()
+	if going.is_empty():
+		return
+	for o: Dictionary in trees:
+		var uid := int(o["uid"])
+		if _brushed.has(uid):
+			continue
+		var at := Vector2(float(o["col"]) + 0.5, float(o["row"]) + 0.5)
+		for who: Vector2 in going:
+			if who.distance_squared_to(at) < BRUSH_REACH * BRUSH_REACH:
+				_brushed[uid] = BRUSH_AGAIN
+				if objects != null:
+					objects.brush(uid, at - who)
+				for k in _rng.randi_range(1, BRUSH_LEAVES):
+					shed(o)
+				break
 
 
 func _set_calm(v: float) -> void:
 	calm = v
-	_wind()
-
-
-func _wind() -> void:
 	for w: Object in winds:
-		w.set("wind", calm + GUST_WIND * gust)
+		w.set("wind", calm)

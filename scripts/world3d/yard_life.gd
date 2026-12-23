@@ -259,7 +259,8 @@ static func _hidden(c: Vector2, body: Rect2) -> bool:
 
 
 ## Where animals stand in their home itself: {"at": Vector3, "stall": bool}: one in an open doorway, and one at each
-## second stall's lower leaf (a home whose doors are a hatch or a mesh has none).
+## second stall's lower leaf (a home whose doors are a hatch or a mesh has none),
+## then on the tables of a goats' climbing stand ("table": the highest first).
 static func doorways(spec: Dictionary, fp: Vector2i, most: int) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var body: Dictionary = spec["body"]
@@ -275,6 +276,12 @@ static func doorways(spec: Dictionary, fp: Vector2i, most: int) -> Array[Diction
 	var door: Dictionary = spec.get("door", {})
 	if float(door.get("h", 0.0)) >= 0.4 and out.is_empty():
 		out.append({"at": Vector3(float(at[0]) * fp.x, BuildingSpec.PLINTH, front), "stall": false})
+	for f: Dictionary in spec.get("features", []):
+		if f.get("type") == "climb":
+			var tables := BuildingSpec.climb_tables(f, fp.x, fp.y)
+			tables.reverse()
+			for table: Array in tables.slice(0, 2):
+				out.append({"at": table[0], "stall": false, "table": true})
 	return out.slice(0, most)
 
 
@@ -286,7 +293,7 @@ static func crowd(spec: Dictionary, fp: Vector2i, sizes: Array[Vector2], seed_va
 	var posts := doorways(spec, fp, mini(maxi(sizes.size() / 2, 1), mini(over, sizes.size())))
 	for k in posts.size():
 		var at: Vector3 = posts[k]["at"]
-		var out_by := sizes[k].x * (-CHEST if posts[k]["stall"] else OUT_OF_DOOR)
+		var out_by := sizes[k].x * (-CHEST if posts[k]["stall"] else (0.0 if posts[k].has("table") else OUT_OF_DOOR))
 		posts[k]["box"] = BodyBox.of(Vector2(at.x, at.z + out_by), TOWARD, sizes[k])
 	var out: Array[Vector2] = []
 	for size in sizes.slice(posts.size()):

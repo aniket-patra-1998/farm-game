@@ -169,6 +169,11 @@ func _ready() -> void:
 	var runs := VehicleRuns.new()
 	runs.trails = trails
 	add_child(runs)
+	trees.passers = func() -> Array[Vector2]:
+		var going := runs.places()
+		if Game.player.is_walking():
+			going.append(Game.player.pos)
+		return going
 	Game.plot_changed.connect(_plots_changed)
 	Game.farm_expanded.connect(func(_n: int) -> void:
 		ground.rebuild()

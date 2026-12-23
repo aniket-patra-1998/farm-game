@@ -5,7 +5,7 @@ render_mode cull_disabled, unshaded;
 // swaying in the wind with the tips moving most, each on its own beat. With flower_heads, vertices of
 // alpha 0 are petals and take the flower's colour (the instance's custom data) instead.
 
-global uniform float wind;  // the weather's wind, set once for everything (Farm3D)
+#include "res://shaders/gust.gdshaderinc"
 uniform bool flower_heads = false;
 
 varying vec4 petal;
@@ -14,7 +14,7 @@ void vertex() {
 	petal = flower_heads ? INSTANCE_CUSTOM : vec4(1.0);
 	vec3 world = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 	float beat = TIME * 1.7 + world.x * 0.9 + world.z * 0.7;
-	float bend = VERTEX.y * VERTEX.y * 2.5 * wind;
+	float bend = VERTEX.y * VERTEX.y * 2.5 * (wind + gust_here(MODEL_MATRIX[3].xz).x);
 	VERTEX.x += sin(beat) * 0.06 * bend;
 	VERTEX.z += cos(beat * 0.8) * 0.04 * bend;
 }

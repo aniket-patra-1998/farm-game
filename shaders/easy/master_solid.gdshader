@@ -18,7 +18,7 @@ uniform float sway = 0.0;         // bends in the wind by height (foliage parts)
 // 0 nothing; 1 its shine (ModelKit.paint); 2 its surface pattern and ground shade (ModelKit.wall_pack).
 uniform int alpha_holds = 0;
 global uniform float wetness;
-global uniform float wind;
+#include "res://shaders/gust.gdshaderinc"
 
 #include "res://shaders/surface_patterns.gdshaderinc"
 #include "res://shaders/finish.gdshaderinc"
@@ -67,11 +67,7 @@ void vertex() {
 		VERTEX += hair_moved(COLOR.a, breeze, NORMAL, mat3(MODEL_MATRIX));
 	}
 	if (sway > 0.0) {
-		vec3 root = MODEL_MATRIX[3].xyz;
-		float beat = TIME * 1.4 + root.x * 1.7 + root.z * 1.1;
-		float bend = max(VERTEX.y, 0.0) * max(VERTEX.y, 0.0) * sway * (0.4 + wind);
-		VERTEX.x += sin(beat) * bend;
-		VERTEX.z += cos(beat * 0.8) * bend * 0.6;
+		VERTEX += wind_bend(VERTEX.y, sway, MODEL_MATRIX, 1.0, TIME);
 	}
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	height = world_pos.y;

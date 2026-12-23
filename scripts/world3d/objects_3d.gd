@@ -51,6 +51,8 @@ const COVERED_BUDGET_MS := 24
 const FILE_KINDS := ["building", "barn", "crafting", "decor"]
 const TREE_LOOKS := 4     # looks of each tree kept in its file (tree_look; tools/export_plants)
 const SHAKE_LEANS := [0.11, -0.08, 0.05, -0.025]   # how far a harvested tree rocks, one way then the other (radians)
+const BRUSH_LEANS := [0.05, -0.022, 0.01, 0.0]   # how far a tree brushed past leans, away and back (radians)..
+const BRUSH_BEAT := 0.22  # ..and the seconds each takes
 const SHAKE_BEAT := 0.09  # seconds each rock takes
 # The share of its slots holding something finished at which a crafting building's storage parts show a quarter,
 # half and full.
@@ -2119,7 +2121,19 @@ func shake(uid: int) -> void:
 	var tw := _tween(node)
 	for lean: float in SHAKE_LEANS:
 		tw.tween_property(node, "rotation:z", lean, SHAKE_BEAT).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(node, "rotation:z", 0.0, SHAKE_BEAT)
+	tw.tween_property(node, "rotation", Vector3.ZERO, SHAKE_BEAT)   # (upright again, if it was brushed past just before)
+
+
+## Someone brushes past tree `uid`: it leans away from them (`from` them to it, over the ground), and settles.
+func brush(uid: int, from: Vector2) -> void:
+	var node := _node(uid)
+	if node == null:
+		return
+	var way := Vector3(from.x, 0, from.y).normalized() if from.length() > 0.01 else Vector3.RIGHT
+	var tips := Vector3(way.z, 0, -way.x)   # (about this it leans that way)
+	var tw := _tween(node)
+	for lean: float in BRUSH_LEANS:
+		tw.tween_property(node, "rotation", tips * lean, BRUSH_BEAT).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 func celebrate(uid: int) -> void:

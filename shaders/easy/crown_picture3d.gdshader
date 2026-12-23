@@ -58,7 +58,7 @@ uniform float curve = 2.2;        // the painted tones are screen colours: this 
 uniform float depth = 0.56;       // ..and this much of that is the leaf's colour in full sun
 uniform float flat_light = 0.75;  // how far every leaf's facing is turned towards the sky: painted, not modelled
 global uniform float wetness;     // 0..1: how wet everything is (SurfaceWeather): darker, glossier
-global uniform float wind;
+#include "res://shaders/gust.gdshaderinc"
 
 varying float height;
 varying vec3 tint;
@@ -82,13 +82,11 @@ void vertex() {
 		tint = leaf_touch(touch, tint, (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - MODEL_MATRIX[3].xyz, TIME);
 	}
 	lit_by = COLOR.a;
+	float blows = wind;
 	if (sway > 0.0) {
-		vec3 root = MODEL_MATRIX[3].xyz;   // this instance's own foot: a MultiMesh's pieces each sway on their own beat
-		float beat = TIME * 1.4 + root.x * 1.7 + root.z * 1.1;
-		// (the crown as a whole barely leans: in a breeze it is the leaves that move, below)
-		float bend = max(VERTEX.y, 0.0) * max(VERTEX.y, 0.0) * sway * (0.4 + wind) * lean;
-		VERTEX.x += sin(beat) * bend;
-		VERTEX.z += cos(beat * 0.8) * bend * 0.6;
+		// (the crown as a whole barely rocks: in a breeze it is the leaves that move, below; a gust leans all of it)
+		blows = wind + gust_here(MODEL_MATRIX[3].xz).x;
+		VERTEX += wind_bend(VERTEX.y, sway, MODEL_MATRIX, lean, TIME);
 	}
 	card = UV2.x < 0.0 ? 1.0 : 0.0;   // (a clump; the plain shape under them has none)
 	faces_up = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz).y;
@@ -110,7 +108,7 @@ void vertex() {
 			float breath = 0.35 + 0.65 * smoothstep(-0.2, 0.9, sin(TIME * 0.9 - (MODEL_MATRIX[3].x + VERTEX.x) * breath_wave.x
 				- VERTEX.z * breath_wave.y));
 			float tremble = (sin(TIME * 5.3 + own_beat) + 0.5 * sin(TIME * 8.7 + own_beat * 1.7)) * flutter
-				* (0.5 + wind) * breath;
+				* (0.5 + blows) * breath;
 			turn += tremble * (1.0 - hangs);
 			corner.x += tremble * hangs * (0.5 - UV.y) * -UV2.x * kept * swing;
 		}
