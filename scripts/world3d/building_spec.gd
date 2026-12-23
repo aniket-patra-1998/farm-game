@@ -203,6 +203,11 @@ static func taken(s: Dictionary, fp: Vector2i) -> Array[Rect2]:
 				var spot := yard_spot(f, fw, fd)
 				var room := SKEP_R * SKEP_ROOM * float(f.get("scale", 1.0))
 				out.append(Rect2(spot.x - room, spot.y - room, room * 2.0, room * 2.0 + 0.08))
+			"greens" when "arbour" in f.get("with", []):
+				out.append(Rect2(hi.x, lo.y, minf(0.6, fw - hi.x), bd))
+			"stall":
+				var spot := yard_spot(f, fw, fd)
+				out.append(Rect2(spot.x - 0.36, spot.y - 0.16, 0.72, 0.5))
 			"lean_to", "terrace", "barrels", "hay_bales":
 				out.append(Rect2(hi.x, lo.y, minf(0.5, fw - hi.x), bd))
 			"porch", "stall_doors":

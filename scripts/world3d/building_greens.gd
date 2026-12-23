@@ -33,6 +33,7 @@ const ROUND_FROM := -0.35     # about a round building the bed runs from here (r
 const ROUND_TO := 2.6         # ..to here, past its door in front
 const TREE := Vector3(0.028, 0.42, 0.26)   # the small tree: its trunk's half width and height, its crown's half width
 const TREE_SPOTS: Array[Vector2] = [Vector2(0.88, 0.14), Vector2(0.12, 0.88), Vector2(0.88, 0.5), Vector2(0.88, 0.86)]
+const ARBOUR := Vector2(0.5, 0.98)   # how far out from the wall it stands, and how high
 const LEAF := Color("#5f9c3a")
 
 
@@ -55,6 +56,10 @@ static func plant(ctx: Dictionary, f: Dictionary) -> void:
 				_climber(ctx, kit)
 			"door_roses":
 				_door_roses(ctx, kit)
+			"arbour":
+				_arbour(ctx, kit)
+			"sunflowers":
+				_sunflowers(ctx, kit, f.get("suns", []))
 			"tree":
 				_tree(ctx, kit, str(f.get("tree", "round")))
 	LeafClumps.end(kit["root"], kit["leaves"])
@@ -179,13 +184,16 @@ static func _climber(ctx: Dictionary, kit: Dictionary) -> void:
 		var r := _radius(ctx)
 		var h := 0.05
 		var most := minf(base + tall, CLIMB_ROUND)
+		var past_door := _door(ctx).y + 0.06   # (clear of its porch)
 		while h < most * 0.94:
 			var up := h / most
 			var reach := CLIMB_WIDE * (0.8 - 0.5 * absf(up - 0.35)) / r if up < 0.8 else 0.85 * smoothstep(0.76, 0.95, up)
 			var a := -reach
 			while a <= reach:
 				var way := Vector3(cos(PI / 4.0 + a), 0, sin(PI / 4.0 + a))
-				_leaf_at(kit, mid + way * (r + 0.03) + Vector3(0, h, 0), way, up, blooms)
+				var p := mid + way * (r + 0.03) + Vector3(0, h, 0)
+				if p.x > past_door:
+					_leaf_at(kit, p, way, up, blooms)
 				a += CLIMB_STEP / r
 			h += CLIMB_STEP
 		_bloom_at(kit, blooms)
@@ -193,14 +201,20 @@ static func _climber(ctx: Dictionary, kit: Dictionary) -> void:
 	var stem := ModelKit.paint(BuildingSpec.WOOD.darkened(0.2))
 	ModelKit.box(kit["root"], Vector3(hi.x + 0.004, 0, hi.z + 0.004), Vector3(hi.x + 0.03, base + tall * 0.9,
 		hi.z + 0.03), stem)
-	for face in 2:   # (0 the front wall, going left; 1 the right wall, going back)
+	var s: Dictionary = ctx["spec"]
+	var roof: Dictionary = s["roof"]
+	# (under the eave, which hangs down past the wall's top; a porch has the front to itself)
+	var eave := tall - 0.05 - (float(roof.get("overhang", 0.1)) * minf(float(roof.get("pitch", 0.7)), 1.2)
+		if s.has("upper") or str(roof.get("type", "gable")) == "gable" else 0.0)
+	var porch: bool = (s.get("features", []) as Array).any(func(f: Dictionary) -> bool: return f.get("type") == "porch")
+	for face in range(1 if porch else 0, 2):   # (0 the front wall, going left; 1 the right wall, going back)
 		var out := Vector3(0, 0, 1) if face == 0 else Vector3(1, 0, 0)
 		var along := Vector3(-1, 0, 0) if face == 0 else Vector3(0, 0, -1)
 		var long := (hi.x - lo.x) if face == 0 else (hi.z - lo.z)
 		var corner := Vector3(hi.x, 0, hi.z)
 		var y := 0.05
-		while y < base + tall * 0.98:
-			var up := y / (base + tall)
+		while y < base + eave * 0.98:
+			var up := y / (base + eave)
 			var reach := CLIMB_WIDE * (0.9 - 0.5 * absf(up - 0.35))
 			if up > 0.8:   # (under the eave it runs along)
 				reach = long * CLIMB_ALONG * smoothstep(0.76, 0.95, up)
@@ -255,6 +269,66 @@ static func _bloom_at(kit: Dictionary, blooms: Array[Vector3]) -> void:
 	var paints: Array = kit["blooms"]
 	for k in (blooms.size() if not paints.is_empty() else 0):
 		BuildingDress.bead(kit["root"], blooms[k], BLOOM, paints[k % paints.size()])
+
+
+## A vine grown over an oak arbour along the right wall, bunches of grapes hanging under it.
+static func _arbour(ctx: Dictionary, kit: Dictionary) -> void:
+	var root: Node3D = kit["root"]
+	var rng: RandomNumberGenerator = kit["rng"]
+	var lo: Vector3 = ctx["lo"]
+	var hi: Vector3 = ctx["hi"]
+	var out := minf(hi.x + ARBOUR.x, float(ctx["fw"]) - 0.08)
+	var y := minf(ARBOUR.y, hi.y - 0.06)
+	var z0 := lerpf(lo.z, hi.z, 0.12)
+	var z1 := hi.z - 0.04
+	var oak := ModelKit.paint(BuildingSpec.WOOD.darkened(0.12))
+	for k in 3:
+		var z := lerpf(z0, z1, k / 2.0)
+		ModelKit.box(root, Vector3(out - 0.028, 0, z - 0.028), Vector3(out + 0.028, y, z + 0.028), oak)
+	ModelKit.box(root, Vector3(out - 0.025, y, z0 - 0.08), Vector3(out + 0.025, y + 0.045, z1 + 0.08), oak)
+	for k in 5:
+		var z := lerpf(z0, z1, k / 4.0)
+		ModelKit.box(root, Vector3(hi.x, y + 0.045, z - 0.016), Vector3(out + 0.08, y + 0.08, z + 0.016), oak)
+	var none: Array[Vector3] = []
+	var x := hi.x + 0.06
+	while x < out + 0.09:
+		var z := z0 - 0.04
+		while z < z1 + 0.08:
+			if rng.randf() < 0.88:
+				_leaf_at(kit, Vector3(x, y + 0.1 + rng.randf_range(0.0, 0.05), z), Vector3(0.25, 0.9, 0.25), 0.8, none)
+			z += CLUMP * 0.85
+		x += CLUMP * 0.85
+	for k in 3:   # (its stem and leaves up each post)
+		var foot := Vector3(out + 0.035, 0.08, lerpf(z0, z1, k / 2.0) + 0.03)
+		while foot.y < y:
+			if foot.y > y * 0.45 or rng.randf() < 0.6:
+				_leaf_at(kit, foot, Vector3(0.7, 0, 0.7), foot.y / y * 0.7, none)
+			foot.y += CLIMB_STEP * 1.1
+	for k in 7:
+		var at := Vector3(out + 0.03 - 0.12 * (k % 2), y - 0.06, lerpf(z0 + 0.05, z1 + 0.02, k / 6.0))
+		var bunch := ModelKit.lathe(root, [Vector2(0.0, -0.13), Vector2(0.035, -0.08), Vector2(0.055, -0.015), Vector2(0.03, 0.03),
+			Vector2(0.0, 0.04)], (kit["blooms"] as Array)[k % (kit["blooms"] as Array).size()], 7, false)
+		bunch.position = at
+
+
+## Sunflowers at `spots` (shares of the plot), as tall as a child, their faces to the light and to you.
+static func _sunflowers(ctx: Dictionary, kit: Dictionary, spots: Array) -> void:
+	var root: Node3D = kit["root"]
+	var rng: RandomNumberGenerator = kit["rng"]
+	var stem := ModelKit.paint(Color("#5d8a34"))
+	for spot: Array in spots:
+		var foot := Vector3(float(spot[0]) * float(ctx["fw"]), 0, float(spot[1]) * float(ctx["fd"]))
+		var tall := rng.randf_range(0.46, 0.64)
+		ModelKit.cylinder(root, foot, 0.013, tall, stem, 0.01, 5)
+		for k in 2:
+			LeafClumps.add(kit["leaves"], foot + Vector3(0.045 * (1 - 2 * k), tall * (0.22 + 0.24 * k), 0.045 * (2 * k - 1)),
+				Vector3(0.5, 0.5, 0.5), CLUMP * 0.75, 0.5, kit["leaf"], rng)
+		var face := Node3D.new()
+		root.add_child(face)
+		face.transform = Transform3D(Basis(Quaternion(Vector3.UP, Vector3(0.62, 0.5, 0.62).normalized())), foot + Vector3(0.01, tall, 0.01))
+		ModelKit.lathe(face, [Vector2(0.03, 0.0), Vector2(0.105, 0.012), Vector2(0.06, 0.026), Vector2(0.0, 0.026)], ModelKit.paint(
+			Color("#ffc21f").lightened(rng.randf_range(0.0, 0.12))), 9, false)
+		ModelKit.lathe(face, [Vector2(0.055, 0.02), Vector2(0.045, 0.042), Vector2(0.0, 0.048)], ModelKit.paint(Color("#6b3d1c")), 8, false)
 
 
 ## A small tree where the plot has room for one: `kind` "round" (a fruit tree's crown) or "cypress".

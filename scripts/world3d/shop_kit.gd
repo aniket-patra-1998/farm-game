@@ -8,7 +8,8 @@ extends RefCounted
 ## table and stools for whoever waits; "flags": worn flagstones before the front. Only the faces the camera sees
 ## (front +z, right +x) are dressed.
 
-const FEATURES: Array[String] = ["timbers", "shopfront", "hanging_sign", "provisions", "seating", "flags"]
+const FEATURES: Array[String] = ["timbers", "shopfront", "hanging_sign", "provisions", "seating", "flags",
+	"cellar", "stall"]
 const BEAM := 0.034            # an oak beam's half width..
 const BEAM_OUT := 0.016        # ..and how proud of the plaster it stands
 const BEAM_TONE := 0.06        # one beam is this much lighter or darker than the next at most
@@ -22,6 +23,8 @@ const COUNTER_ROOM := Vector2(0.2, 0.15)   # the room each of its goods has: how
 const TABLE_ROOM := Vector2(0.14, 0.15)
 const TABLE_SPOTS: Array[Vector3] = [Vector3(-0.05, 0, 0.05), Vector3(0.06, 0, -0.05), Vector3(0.07, 0, 0.07)]
 const SIGN := {"out": 0.3, "wide": 0.19, "tall": 0.15, "thick": 0.022}
+const CASK := Vector2(0.165, 0.34)   # a wine cask on its side: its radius and its length
+const STALL := {"wide": 0.62, "tall": 0.98, "post": 0.02}
 const IRON := Color("#34363b")
 const CLOTH := Color("#f6eedd")
 const FLAG := Color("#b9ab93")
@@ -44,6 +47,10 @@ static func feature(ctx: Dictionary, f: Dictionary) -> bool:
 			_seating(ctx, f)
 		"flags":
 			_flags(ctx, f)
+		"cellar":
+			_cellar(ctx, f)
+		"stall":
+			_stall(ctx, f)
 		_:
 			return false
 	return true
@@ -183,7 +190,8 @@ static func _shopfront(ctx: Dictionary, f: Dictionary) -> void:
 		ModelKit.box(root, Vector3(x - BAR, y0, z + 0.03), Vector3(x + BAR, y1, z + 0.045), oak, false)
 	ModelKit.box(root, Vector3(span.x, lerpf(y0, y1, 0.62) - BAR, z + 0.03), Vector3(span.y, lerpf(y0, y1, 0.62) + BAR,
 		z + 0.045), oak, false)
-	_counter(ctx, f, span, z)
+	if bool(f.get("counter", true)):
+		_counter(ctx, f, span, z)
 	_awning(ctx, f, span, y1 + FRAME + 0.05, z)
 
 
@@ -245,6 +253,58 @@ static func _awning(ctx: Dictionary, f: Dictionary, span: Vector2, y: float, z: 
 		TimberKit.beam(root, Vector3(x, y - fall - 0.16, z), Vector3(x, y - fall - 0.012, z + reach - 0.02), 0.013, iron)
 
 
+## Wine casks lying in a cradle along the front, their heads toward you: one, two, then a third on top as it fills.
+static func _cellar(ctx: Dictionary, f: Dictionary) -> void:
+	var root: Node3D = ctx["root"]
+	var hi: Vector3 = ctx["hi"]
+	var lo: Vector3 = ctx["lo"]
+	var r := CASK.x
+	var mid := Vector3(lerpf(lo.x, hi.x, float(f.get("along", 0.68))), 0.0, hi.z + 0.05 + CASK.y / 2.0)
+	var dark := ModelKit.paint(BuildingDress.DARK_WOOD)
+	for z: float in [-0.1, 0.1]:
+		ModelKit.box(root, mid + Vector3(-r * 2.15, 0, z - 0.025), mid + Vector3(r * 2.15, 0.055, z + 0.025), dark)
+		for x: float in [-r * 2.1, 0.0, r * 2.1]:
+			ModelKit.plain_box(root, mid + Vector3(x - 0.03, 0.05, z - 0.02), mid + Vector3(x + 0.03, 0.12, z + 0.02), dark, false)
+	var spots: Array[Vector3] = [Vector3(-r * 1.03, r + 0.05, 0), Vector3(r * 1.03, r + 0.05, 0), Vector3(0, r * 2.75 + 0.05, 0)]
+	for k in 3:
+		for fill in range(k + 1, BuildingDress.FILLS):
+			_cask(BuildingDress.when(ctx, "fill", fill), mid + spots[k])
+
+
+static func _cask(root: Node3D, at: Vector3) -> void:
+	var r := CASK.x
+	var half := CASK.y / 2.0
+	var cask := Node3D.new()
+	cask.position = at
+	cask.rotation.x = PI / 2.0
+	root.add_child(cask)
+	ModelKit.lathe(cask, [Vector2(r * 0.82, -half), Vector2(r * 0.98, -half * 0.35), Vector2(r * 0.98, half * 0.35),
+		Vector2(r * 0.82, half)], ModelKit.paint(Color("#a4683a")), 12)
+	ModelKit.lathe(cask, [Vector2(r * 0.8, half - 0.015), Vector2(0.0, half - 0.014)], ModelKit.paint(Color("#cf9a5f")), 12)
+	for y: float in [-0.62, 0.62]:
+		ModelKit.lathe(cask, [Vector2(r * 0.93, half * (y - 0.1)), Vector2(r * 0.95 + 0.006, half * y), Vector2(r * 0.93, half
+			* (y + 0.1))], ModelKit.paint(IRON, 0.4), 12)
+	ModelKit.lathe(cask, [Vector2(0.022, half - 0.02), Vector2(0.022, half + 0.03), Vector2(0.0, half + 0.03)],
+		ModelKit.paint(BuildingDress.DARK_WOOD), 6)
+
+
+## A market stall standing on its own by a round building: a stepped counter of goods under a striped cloth.
+static func _stall(ctx: Dictionary, f: Dictionary) -> void:
+	var root: Node3D = ctx["root"]
+	var spot := BuildingSpec.yard_spot(f, ctx["fw"], ctx["fd"])
+	var half := float(f.get("wide", STALL["wide"])) / 2.0
+	var span := Vector2(spot.x - half, spot.x + half)
+	var z := spot.y - float(COUNTER["deep"])
+	var tall := float(STALL["tall"])
+	var p := float(STALL["post"])
+	var oak := _oak(ctx, 0)
+	for x: float in [span.x, span.y]:
+		ModelKit.box(root, Vector3(x - p, 0, z - p * 2.0), Vector3(x + p, tall, z), oak)
+	ModelKit.box(root, Vector3(span.x - 0.06, tall - 0.035, z - p * 2.0), Vector3(span.y + 0.06, tall, z), oak)
+	_counter(ctx, f, span, z)
+	_awning(ctx, f, span, tall, z - p)
+
+
 ## Its trade on a board hung from an iron bracket on the front's left corner, facing along the street and out.
 static func _hanging_sign(ctx: Dictionary, f: Dictionary) -> void:
 	var root: Node3D = ctx["root"]
@@ -284,6 +344,11 @@ static func _mark(root: Node3D, at: Vector3, icon: String, h: float) -> void:
 				Vector3(0.35, 1, 1))
 			BuildingDress.bead(root, at + Vector3(0, h * 0.34, 0), h * 0.18, ModelKit.paint(Color("#3b9bb8")),
 				Vector3(0.4, 1.7, 0.8))
+		"wheel":
+			for ring: Array in [[0.74, Color("#33363b")], [0.42, Color("#e4e8ea")], [0.16, Color("#c0392b")]]:
+				var disc := ModelKit.cylinder(root, Vector3.ZERO, h * float(ring[0]), 0.008, ModelKit.paint(ring[1]), -1.0, 14)
+				disc.rotation.z = -PI / 2.0
+				disc.position = at + Vector3(0.006 - float(ring[0]) * 0.012, 0, 0)
 		"wheat":
 			for k in 5:
 				BuildingDress.bead(root, at + Vector3(0, h * (k * 0.24 - 0.42), (0.16 if k % 2 == 0 else -0.16) * h), h * 0.17,

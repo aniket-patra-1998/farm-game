@@ -23,6 +23,8 @@ const LID_CLOTH := Color("#d8483a")
 const CORK := Color("#a8713f")
 const IRON := Color("#aab6c0")
 const GLASS: Array[Color] = [Color("#3f9fc2"), Color("#e87fa8"), Color("#7cc3a2")]
+const WINE := Color("#3c5236")
+const WINE_LABEL := Color("#8a3f86")
 const CRATE := Color("#b9824c")
 const FRUIT: Array[Color] = [Color("#d93a2b"), Color("#f0b32e"), Color("#7fb23a")]
 const BLOOMS: Array[Color] = [Color("#ff6f9f"), Color("#ffd23f"), Color("#a97bff")]
@@ -31,10 +33,10 @@ const SACKING := Color("#c9ad78")
 ## How wide and tall each is, in the units it is drawn in: `put` fits it to the room it is given.
 const SIZE := {"eggs": Vector2(1.0, 0.62), "loaves": Vector2(1.2, 0.62), "cans": Vector2(0.72, 1.1),
 	"wool": Vector2(1.0,
-	0.74), "truffles": Vector2(1.0, 0.7), "pots": Vector2(0.8, 0.92), "bottles": Vector2(0.56, 1.1), "horseshoes":
+	0.74), "truffles": Vector2(1.0, 0.7), "pots": Vector2(0.8, 0.92), "bottles": Vector2(0.56, 1.1), "wine": Vector2(0.56, 1.1), "horseshoes":
 	Vector2(0.9, 0.96), "crates": Vector2(1.0, 0.72), "baskets": Vector2(1.0, 0.85), "sacks": Vector2(0.8, 0.95)}
 ## How many stand side by side on a shelf: the wide ones two, the narrow ones three.
-const ABREAST := {"cans": 3, "bottles": 3, "pots": 3}
+const ABREAST := {"cans": 3, "bottles": 3, "wine": 3, "pots": 3}
 
 
 ## How many of `kind` stand side by side on a shelf of a rack.
@@ -92,11 +94,11 @@ static func put(root: Node3D, at: Vector3, kind: String, n: int, room: Vector2) 
 			_turned(good, [Vector2(0.3, 0.0), Vector2(0.36, 0.06), Vector2(0.37, 0.52), Vector2(0.26, 0.68)], HONEY, 10, 0.7)
 			_turned(good, [Vector2(0.385, 0.18), Vector2(0.385, 0.42)], LABEL, 10)
 			_turned(good, [Vector2(0.38, 0.62), Vector2(0.3, 0.72), Vector2(0.28, 0.84), Vector2(0.0, 0.9)], LID_CLOTH, 10)
-		"bottles":
+		"bottles", "wine":
 			_turned(good, [Vector2(0.24, 0.0), Vector2(0.27, 0.04), Vector2(0.27, 0.55), Vector2(0.11, 0.78),
 				Vector2(0.11, 0.95)],
-				GLASS[n % 3], 8, 0.8)
-			_turned(good, [Vector2(0.28, 0.16), Vector2(0.28, 0.42)], LABEL, 8)
+				GLASS[n % 3] if kind == "bottles" else WINE, 8, 0.8)
+			_turned(good, [Vector2(0.28, 0.16), Vector2(0.28, 0.42)], LABEL if kind == "bottles" or n % 2 == 0 else WINE_LABEL, 8)
 			_turned(good, [Vector2(0.12, 0.94), Vector2(0.12, 1.06), Vector2(0.0, 1.07)], CORK, 6)
 		"horseshoes":
 			_horseshoe(good, ModelKit.paint(IRON.darkened(0.1 * (n % 2)), 0.6))
