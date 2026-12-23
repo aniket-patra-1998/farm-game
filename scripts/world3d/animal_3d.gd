@@ -14,14 +14,21 @@ extends Node3D
 enum Asked { HEAD, LOOK_LEFT, LOOK_RIGHT, BLINK, JAW, TAIL, BREATH, EAR, DISPLAY, SLEEP, SIT, REST, HOP, SHAKE, WING }
 
 const PX := 1.9 / IsoProjection.PX_PER_UNIT    # rig pixels to world units (a cow is about a tile long, as in FarmVille)
-const TURN_RATE := 3.5                          # how fast it turns to face where it's going (radians/s)
+const TURN_RATE := 4.4                          # how fast it turns to its way, at most (radians/s, a cow)..
+const TURN_PULL := 6.5                          # ..slower the less there is left to turn (a second)..
+const TURN_GATHER := 7.0                        # ..and it takes 1 / this of a second to get into the turn
 const SHUFFLE_REACH := 0.1                      # its feet's travel for each radian it turns, as a share of its length
 const FEET_SHARE := 0.06                        # of a file-made animal's height, from the ground up, that is its feet
 ## The two ways an animal stands when still: side-on to the camera, turned a little toward it (FarmVille's
 ## three-quarter view), facing screen right or screen left. 0 faces +x; screen right is +x -z (pi/4).
 const REST_RIGHT := PI / 12.0
 const REST_LEFT := PI * 17.0 / 12.0
-const SETTLE_RATE := 1.2                        # how fast it eases round to stand side-on (radians/s)
+const TURN_DONE := 0.004                        # radians: near enough
+const SETTLE_RATE := 2.4                        # how fast it comes round to stand side-on (radians/s, a cow)
+const LIE_TIP := 0.15                           # how far it tips onto its knees half way down (and up), radians..
+const SITS_FIRST := ["dog", "rabbit"]           # ..but these lower their back end first
+const LIE_BREATH := 0.5                         # how much deeper it breathes lying down
+const REST_TURNS_LYING := 3                     # one lying down hardly moves: it is posed every this many frames
 const STAND_IN_SWAY := 0.045                   # a stand-in's hips roll this much with each step (radians)
 const SIT_DROP := 0.45                          # sat, its body drops this share of its leg..
 const SIT_TILT := 0.44                          # ..and tips back this much (radians, about 25 degrees)
@@ -146,6 +153,8 @@ var _walk_speed := 1.0           # its walking speed, in units a second
 var _casting: MeshInstance3D     # its part that may cast a real shadow (the graphics level's `animal_shadows`)
 var _slot := 0                   # its turn in the round-robin when posed less than every frame
 
+var _spin := 0.0        # how fast it is turning, radians a second
+var _lay := 0.0         # how far down it lay in the last pose
 var _tricked := false   # its legs are in a trick's shape
 var _wings_out := false # its wings are open, or were in the last pose
 var _settled := false   # fast asleep, its bones as they lie: it only breathes (_breathe)
@@ -540,14 +549,19 @@ func _pose_file(p: AnimalPose) -> void:
 	_ask(_slots[Asked.LOOK_LEFT], maxf(look, 0.0))
 	_ask(_slots[Asked.LOOK_RIGHT], maxf(-look, 0.0))
 	_ask(_slots[Asked.BLINK], p.blink)
-	_ask(_slots[Asked.JAW], maxf(p.jaw, 0.0) * smoothstep(0.0, 1.0, p.head))   # (chewing while grazing)
+	# (chewing: grazing, or its cud lying down)
+	_ask(_slots[Asked.JAW], maxf(p.jaw, 0.0) * maxf(smoothstep(0.0, 1.0, p.head), p.lie))
 	_ask(_slots[Asked.TAIL], clampf(p.tail + motion.tail, -1.0, 1.0))
-	_ask(_slots[Asked.BREATH], p.breath * 0.5)
+	_ask(_slots[Asked.BREATH], p.breath * (0.5 + LIE_BREATH * p.lie))
 	_ask(_slots[Asked.EAR], p.ear)
 	_ask(_slots[Asked.DISPLAY], p.display)
 	_ask(_slots[Asked.SLEEP], p.sleep)
-	_ask(_slots[Asked.SIT], p.sit)
-	_ask(_slots[Asked.REST], p.lie)
+	var sat := smoothstep(0.0, 1.0, p.sit)
+	_ask(_slots[Asked.SIT], sat)
+	_ask(_slots[Asked.REST], smoothstep(0.0, 1.0, p.lie))
+	if p.lie >= 1.0 and _lay < 1.0:
+		motion.press(1.0)   # (down: its weight settles)
+	_lay = p.lie
 	if p.in_trick or _tricked:
 		_tricked = p.in_trick   # (once more after its trick, to put its legs back)
 		for part: String in ["crouch", "fore", "hind", "kick"]:
@@ -586,11 +600,12 @@ func _pose_file(p: AnimalPose) -> void:
 	var going := clampf(p.stride, 0.0, 1.0)
 	lift += swim * sin(p.time * paddle) * _r.y * SWIM_BOB * (1.0 + going)
 	var wiggle := swim * going * sin(p.time * paddle * 2.0) * (SWIM_WIGGLE if rig.young else SWIM_WIGGLE * 0.25)
-	lift -= p.sit * _leg * SIT_DROP   # (sat: rear down, front up, as one tilt of the body)
+	lift -= sat * _leg * SIT_DROP   # (sat: rear down, front up, as one tilt of the body)
 	lift += p.tall * float_share * _r.y * WATER_RISE   # (beating its wings it stands up out of the water)
 	lift += p.sleep * float_share * _lies_down()   # (asleep on the water a bird floats on as it was, not under)
 	var turned := Vector3(motion.roll * still + (0.0 if shakes else shake_roll(p.shake)), wiggle,
-		motion.pitch + p.sit * SIT_TILT + p.tall * TALL_TILT * (1.0 + float_share * WATER_TILT))   # (more: front up)
+		motion.pitch + sat * SIT_TILT + _kneels(p.lie)
+		+ p.tall * TALL_TILT * (1.0 + float_share * WATER_TILT))   # (more: front up)
 	var body := Transform3D(Basis.from_euler(turned), Vector3(0, lift, 0))
 	body.basis = body.basis.scaled_local(Vector3(1.0 + motion.squash * 0.6, 1.0 - motion.squash,
 		1.0 + motion.squash * 0.6))
@@ -604,6 +619,27 @@ func _pose_file(p: AnimalPose) -> void:
 	_settled = p.sleep >= 1.0 and p.blink >= 1.0 and float_share in [0.0, 1.0] and not p.in_trick \
 		and (_file_bones == null or _file_bones.hair_at_rest())
 	_asleep_at = body.origin
+
+
+## How far it is tipped part way (`lie`, 0..1) down or up: a grazer goes down on its knees and then lets its back end
+## down, and gets up back end first, so either way it is its front that is low; a dog sits before it lies down.
+func _kneels(lie: float) -> float:
+	return sin(PI * lie) * LIE_TIP * (1.0 if rig.family in SITS_FIRST else -1.0) if lie > 0.0 and lie < 1.0 else 0.0
+
+
+## Turns it toward `want` by at most `rate` radians a second for `delta` seconds: it gathers into the turn, and eases
+## out of it as it comes round (at one even rate it turned like a turntable: owner, 23 Dec). Returns what is left.
+func _come_round(want: float, rate: float, delta: float) -> float:
+	var left := angle_difference(heading, want)
+	rate *= behaviour.nimble if behaviour != null else 1.0
+	_spin = move_toward(_spin, clampf(left * TURN_PULL, -rate, rate), rate * TURN_GATHER * delta)
+	var by := _spin * delta
+	if absf(left) < TURN_DONE or (absf(by) >= absf(left) and signf(by) == signf(left)):
+		heading = wrapf(want, 0.0, TAU)
+		_spin = 0.0
+		return 0.0
+	heading = wrapf(heading + by, 0.0, TAU)
+	return left - by
 
 
 ## Fast asleep nothing of it moves but its breath, so its bones are left as they lie and only its body's size (and on
@@ -743,6 +779,8 @@ func animate(delta: float, cam: Camera3D, think := false) -> void:
 	var turn := stride_for(_seen_last)
 	if small and think and behaviour.at_rest():
 		turn *= REST_TURNS
+	elif behaviour != null and behaviour.pose.lie >= 1.0:
+		turn *= REST_TURNS_LYING
 	if (f + _slot) % turn != 0 and not _owed:
 		return
 	if _posed >= POSES_MOST:
@@ -978,12 +1016,13 @@ func update(delta: float) -> void:
 	var moved := position - _last
 	_last = position
 	var was := heading
+	var left := 0.0   # (how far round it still has to come)
 	var off := 0.0
 	var way := IsoProjection.ground_of(behaviour.going) if behaviour != null else Vector3.ZERO
 	if way.length() > 0.0:
 		var want := atan2(-way.z, way.x)
-		heading = rotate_toward(heading, want, TURN_RATE * delta)
-		off = absf(angle_difference(heading, want))
+		left = _come_round(want, TURN_RATE, delta)
+		off = absf(left)
 	elif behaviour == null or not behaviour.keep_facing:
 		# Standing (grazing, idling): it settles side-on to the view, as FarmVille always showed its animals,
 		# never tail-on or head-on (which, from above, reads as a pole).
@@ -991,7 +1030,7 @@ func update(delta: float) -> void:
 			else REST_LEFT
 		if behaviour != null and is_finite(behaviour.face):
 			rest = behaviour.face
-		heading = rotate_toward(heading, rest, SETTLE_RATE * delta)
+		left = _come_round(rest, SETTLE_RATE, delta)
 	if behaviour != null:
 		behaviour.turned(off, absf(angle_difference(was, heading)) * _r.x * 2.0 * SHUFFLE_REACH)
 	var faces := Vector3(0.0, heading, -DABBLE_TIP * dabble * float_share)
@@ -1002,7 +1041,7 @@ func update(delta: float) -> void:
 	# should look round at you.
 	var speed := Vector2(moved.x, moved.z).length() / maxf(delta, 0.0001) / _walk_speed if delta > 0.0 else 0.0
 	var keen := clampf(behaviour.noticed / 0.4, 0.0, 1.0) if behaviour != null else 0.0
-	motion.step(delta, speed, heading, p.hop, p.stride, _yaw_to_camera() if keen > 0.0 else 0.0, keen)
+	motion.step(delta, speed, heading, p.hop, left, _yaw_to_camera() if keen > 0.0 else 0.0, keen)
 	if behaviour != null and behaviour.calling:
 		behaviour.calling = false
 		_call()

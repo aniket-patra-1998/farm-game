@@ -422,13 +422,14 @@ func _post(id: String, post: Dictionary, k: int) -> void:
 	var a := Animal3D.create(item_of(id), mind, at, 1.0)
 	if post["stall"]:
 		at.z -= Animal3D.chest_of(id, _leaf() / a._size) * a._size + YardLife.STALL_BACK
-	else:
+	elif not post.has("table"):
 		at.z += a.length() * YardLife.OUT_OF_DOOR
-	mind.shelter_at = IsoProjection.grid_of(Vector3(0, 0, -a.length() * YardLife.BACK_IN))
-	mind.indoors = AnimalBehaviour.night
+	if not post.has("table"):   # (a goat up on its table stays there, and sleeps on it)
+		mind.shelter_at = IsoProjection.grid_of(Vector3(0, 0, -a.length() * YardLife.BACK_IN))
+		mind.indoors = AnimalBehaviour.night
 	a.home = at
-	a.heading = YardLife.TOWARD
-	mind.face = YardLife.TOWARD
+	mind.face = YardLife.TOWARD if not post.has("table") else (Animal3D.REST_LEFT if k % 2 == 0 else Animal3D.REST_RIGHT)
+	a.heading = mind.face
 	mind.posted = true
 	add_child(a)
 	a.set_meta(SPOT, Vector2(at.x, at.z))
@@ -1101,9 +1102,10 @@ func _open_shutter(open: bool) -> void:
 # ---------------------------------------------------------------- produce
 
 
-## The home's feed trough, across the gate from where its produce piles up (`at`): brimming with feed while the
-## animals are fed, bare boards when they are hungry, and none for a home that eats nothing. Hungry animals look
-## up from the grass and about (AnimalBehaviour.hungry), so hunger is seen in the yard, not only in a bubble.
+## The feed in the home's food trough: heaped up while the animals are fed, bare boards when they are hungry. A home
+## that eats but has no such trough in its yard (a pond) has a small tub across the gate from its produce (`at`).
+## Hungry animals look up from the grass and about (AnimalBehaviour.hungry), so hunger is seen in the yard, not only
+## in a bubble.
 func _show_trough(at: Array) -> void:
 	_trough_feed = _feed
 	if _trough != null:
@@ -1113,6 +1115,15 @@ func _show_trough(at: Array) -> void:
 		if a.behaviour != null:
 			a.behaviour.hungry = _feed == 0
 	if _feed < 0 or Game.inside_total(Game.object_by_uid(uid)) == 0:
+		return
+	var trough := feature("food_trough")
+	if not trough.is_empty():
+		if _feed == 1:
+			var spot := BuildingSpec.trough_at(trough, _fp.x, _fp.y)
+			_trough = ModelKit.bake(FarmParts.feed_heap(Vector3(spot.x, 0, spot.y), BuildingSpec.trough_size(trough),
+				str(trough.get("feed", "hay"))))
+			_trough.visible = _lod <= 0
+			add_child(_trough)
 		return
 	var root := Node3D.new()
 	var p := Vector3((1.0 - float(at[0])) * _fp.x, 0, float(at[1]) * _fp.y)

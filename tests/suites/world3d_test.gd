@@ -743,26 +743,26 @@ func test_105_animals_move_with_weight() -> void:
 	# Setting off lifts the front, then it settles level at a steady walk.
 	var most := 0.0
 	for k in 20:
-		m.step(dt, k / 20.0, 0.0, 0.0, k / 20.0)
+		m.step(dt, k / 20.0, 0.0, 0.0, 0.0)
 		most = maxf(most, m.pitch)
 	_check(most > 0.03, "setting off, the front lifts (%.3f)" % most)
 	for k in 180:
-		m.step(dt, 1.0, 0.0, 0.0, 1.0)
+		m.step(dt, 1.0, 0.0, 0.0, 0.0)
 	_check(absf(m.pitch) < 0.01, "and at a steady walk it's level again (%.3f)" % m.pitch)
 	# Pulling up, the weight comes onto the front.
 	var least := 0.0
 	for k in 12:
-		m.step(dt, 1.0 - k / 12.0, 0.0, 0.0, 1.0 - k / 12.0)
+		m.step(dt, 1.0 - k / 12.0, 0.0, 0.0, 0.0)
 		least = minf(least, m.pitch)
 	_check(least < -0.03, "pulling up, the front dips (%.3f)" % least)
-	# Turning left (heading rising) at a walk leans it in to its left, and its head and tail lag behind.
+	# Turning left (heading rising) at a walk leans it in to its left, its head going first and its tail behind.
 	var t := AnimalMotion.new(4)
 	var heading := 0.0
 	for k in 40:
 		heading += 2.0 * dt
-		t.step(dt, 1.0, heading, 0.0, 1.0)
+		t.step(dt, 1.0, heading, 0.0, 0.8)
 	_check(t.roll < -0.02, "turning left it leans left (%.3f)" % t.roll)
-	_check(t.head_yaw < -0.02, "its head lags the turn (%.3f)" % t.head_yaw)
+	_check(t.head_yaw > 0.3, "its head goes round first (%.3f)" % t.head_yaw)
 	_check(t.tail < -0.02, "and its tail swings out (%.3f)" % t.tail)
 	# Landing from a hop, it squashes, and springs back.
 	var h := AnimalMotion.new(5)

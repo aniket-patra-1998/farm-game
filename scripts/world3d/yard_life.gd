@@ -27,14 +27,14 @@ const AWAY_MSEC := 4000     # out of view this long, a yard is set to the hour a
 const OUT_LEAST := 3         # out by day however hot it is
 const CALL_EVERY := Vector2(1.0, 3.0)   # seconds between two going in or coming out as the day turns
 ## What each of a yard's animals does in turn, those that stay out at noon first: many homes, one rule.
-const DOINGS: Array[String] = ["rest", "drink", "", "rest", "eat", "", "drink", "rest", "", "", "rest", "", ""]
+const DOINGS: Array[String] = ["rest", "drink", "eat", "", "rest", "eat", "drink", "", "rest", "", "", "rest", ""]
 ## ..and in a yard so full of big animals that they do not all fit that way.
-const CROWDED: Array[String] = ["rest", "drink", "drink"]
-const TO_TROUGH := PI + 0.35 # the heading of one at the trough (it stands along the left fence)
+const CROWDED: Array[String] = ["rest", "drink", "eat"]
+const TO_WATER := PI + 0.35  # the heading of one at the water trough (it stands along the left fence)..
+const TO_FOOD := -0.35       # ..and at the food trough, across the yard from it: each turned a little to the view
 const ALONG := 0.3           # how far from a trough's middle two stand at it, of its length
 const NOSE := 0.5            # from an animal's middle to its muzzle, against its length..
 const CHEST := 0.3           # ..and to its chest
-const FEEDER := Vector3(0.2, 0.03, 0.2)   # a feeder's pan
 const MUZZLE := 0.62         # how high an animal's muzzle is, standing, against its height
 const SIP_LEAST := 0.35      # it always lowers its head this much to drink
 const WALL_CHANCE := 0.8     # tiles further from the wall one may lie so that more fit in
@@ -62,12 +62,12 @@ func _init(yard: BuildingFill, seed_value: int) -> void:
 	_rng.seed = hash(seed_value)
 
 
-## Where animals of these sizes (length and width) stand in a yard, in turn, as many as fit, and what each does there:
-## {"at": Vector2, "habit": "rest" by the wall, "drink" at the water trough, "eat" at the feeder, or "" anywhere else in
-## front of the building or beside it, "face": the heading it stands with, "high": how high what it drinks or eats is,
-## "size": for one how big, "box": the ground it takes}. No two share any ground, nor any with a wall or the fence, and
-## the building hides none; a herd stands close together. The fixed places are the same whatever the seed. The same
-## question always gets the same answer.
+## Where animals of these sizes (length and width) stand in a yard, in turn, as many as fit, and what each does
+## there: {"at": Vector2, "habit": "rest" by the wall, "drink" at the water trough, "eat" at the food trough, or ""
+## anywhere else in front of the building or beside it, "face": the heading it stands with, "high": how high what
+## it drinks or eats is, "size": for one how big, "box": the ground it takes}. No two share any ground, nor any
+## with a wall or the fence, and the building hides none; a herd stands close together. The fixed places are the
+## same whatever the seed. The same question always gets the same answer.
 static func places(spec: Dictionary, fp: Vector2i, posts: Array[Dictionary], sizes: Array[Vector2],
 		seed_value: int, tries := TRIES) -> Array[Dictionary]:
 	var first := posts.map(func(p: Dictionary) -> String: return (p["box"] as BodyBox).words())
@@ -87,26 +87,20 @@ static func places(spec: Dictionary, fp: Vector2i, posts: Array[Dictionary], siz
 	return best.duplicate()
 
 
-## Where one of `size` can stand to drink from the yard's water trough (or `habit` "eat": from its feeder): beside
+## Where one of `size` can stand to drink from the yard's water trough (or `habit` "eat": from its food trough): beside
 ## it, turned to it and a little to the view, its muzzle over the middle.
 static func at_the(habit: String, spec: Dictionary, fp: Vector2i, size: Vector2) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	var way := Vector2(cos(TO_TROUGH), -sin(TO_TROUGH))
+	var face := TO_WATER if habit == "drink" else TO_FOOD
+	var way := Vector2(cos(face), -sin(face))
 	for f: Dictionary in spec.get("features", []):
-		var mid := Vector2.INF
-		var pan := FEEDER
-		var along: Array = [0.0]
-		if habit == "drink" and f.get("type") == "water_trough":
-			mid = BuildingSpec.trough_at(f, fp.x, fp.y)
-			pan = BuildingSpec.trough_size(f)
-			along = [ALONG, -ALONG, 0.0]
-		elif habit == "eat" and f.get("type") == "feeder":
-			mid = BuildingSpec.yard_spot(f, fp.x, fp.y)
-		else:
+		if f.get("type") != ("water_trough" if habit == "drink" else "food_trough"):
 			continue
+		var mid := BuildingSpec.trough_at(f, fp.x, fp.y)
+		var pan := BuildingSpec.trough_size(f)
 		var back := maxf(size.x * NOSE, pan.z / 2.0 + size.x * CHEST)
-		for k: float in along:
-			out.append(_spot(mid + Vector2(0.0, pan.x * k) - way * back, habit, TO_TROUGH, size, pan.y))
+		for k: float in [ALONG, -ALONG, 0.0]:
+			out.append(_spot(mid + Vector2(0.0, pan.x * k) - way * back, habit, face, size, pan.y))
 	return out
 
 
@@ -169,6 +163,8 @@ static func _stand(spec: Dictionary, fp: Vector2i, posts: Array[Dictionary], siz
 		var size := sizes[i]
 		var doings := DOINGS if go <= TRIES / 2 else CROWDED
 		var habit: String = doings[i] if i < doings.size() else ""
+		if seed_value % 2 != 0:   # (one yard drinks first, the next eats: where only one big animal has room, both are seen)
+			habit = str({"drink": "eat", "eat": "drink"}.get(habit, habit))
 		var got := {}
 		if habit in ["drink", "eat"]:
 			got = _beside(habit, spec, fp, size, taken, walls)
@@ -185,8 +181,9 @@ static func _stand(spec: Dictionary, fp: Vector2i, posts: Array[Dictionary], siz
 				rng.seed = seed_value
 				orders[key] = _in_order(_open(spec, fp, size), 0, rng, CHANCE, go % 2 == 1)
 			got = _first(orders[key], "", taken, null)
-		if got.is_empty():   # (nowhere else: by the trough, if there is room for another)
-			got = _beside("drink", spec, fp, size, taken, walls)
+		for trough: String in ["drink", "eat"]:
+			if got.is_empty():   # (nowhere else: by a trough, if there is room for another)
+				got = _beside(trough, spec, fp, size, taken, walls)
 		if got.is_empty():
 			break
 		taken.append(got["box"])
@@ -198,7 +195,8 @@ static func _stand(spec: Dictionary, fp: Vector2i, posts: Array[Dictionary], siz
 static func _beside(habit: String, spec: Dictionary, fp: Vector2i, size: Vector2, taken: Array[BodyBox],
 		walls: Array) -> Dictionary:
 	var trough: Array = BuildingSpec.troughs(spec, fp)
-	var room := _inside_fence(fp).grow_side(SIDE_LEFT, size.x)   # (its muzzle is over the trough, by the fence)
+	# (its muzzle is over the trough, by the fence)
+	var room := _inside_fence(fp).grow_side(SIDE_LEFT if habit == "drink" else SIDE_RIGHT, size.x)
 	for spot in at_the(habit, spec, fp, size):
 		var box: BodyBox = spot["box"]
 		var hits := walls.any(func(w: BodyBox) -> bool:
@@ -252,7 +250,8 @@ static func _hidden(c: Vector2, body: Rect2) -> bool:
 
 
 ## Where animals stand in their home itself: {"at": Vector3, "stall": bool}: one in an open doorway, and one at each
-## second stall's lower leaf (a home whose doors are a hatch or a mesh has none).
+## second stall's lower leaf (a home whose doors are a hatch or a mesh has none), then on the tables of a goats'
+## climbing stand ("table": the highest first).
 static func doorways(spec: Dictionary, fp: Vector2i, most: int) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var body: Dictionary = spec["body"]
@@ -268,6 +267,12 @@ static func doorways(spec: Dictionary, fp: Vector2i, most: int) -> Array[Diction
 	var door: Dictionary = spec.get("door", {})
 	if float(door.get("h", 0.0)) >= 0.4 and out.is_empty():
 		out.append({"at": Vector3(float(at[0]) * fp.x, BuildingSpec.PLINTH, front), "stall": false})
+	for f: Dictionary in spec.get("features", []):
+		if f.get("type") == "climb":
+			var tables := BuildingSpec.climb_tables(f, fp.x, fp.y)
+			tables.reverse()
+			for table: Array in tables.slice(0, 2):
+				out.append({"at": table[0], "stall": false, "table": true})
 	return out.slice(0, most)
 
 
@@ -279,7 +284,7 @@ static func crowd(spec: Dictionary, fp: Vector2i, sizes: Array[Vector2], seed_va
 	var posts := doorways(spec, fp, mini(maxi(sizes.size() / 2, 1), mini(over, sizes.size())))
 	for k in posts.size():
 		var at: Vector3 = posts[k]["at"]
-		var out_by := sizes[k].x * (-CHEST if posts[k]["stall"] else OUT_OF_DOOR)
+		var out_by := sizes[k].x * (-CHEST if posts[k]["stall"] else (0.0 if posts[k].has("table") else OUT_OF_DOOR))
 		posts[k]["box"] = BodyBox.of(Vector2(at.x, at.z + out_by), TOWARD, sizes[k])
 	var out: Array[Vector2] = []
 	for size in sizes.slice(posts.size()):

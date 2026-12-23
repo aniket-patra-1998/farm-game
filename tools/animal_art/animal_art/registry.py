@@ -229,7 +229,9 @@ GAIT = {"cow": "cow", "ox": "cow", "horse": "horse", "donkey": "donkey", "sheep"
 
 
 def gait_of(name):
-    """The walk `name` has of its own (a row of motion.GAITS), or None."""
+    """The walk `name` has of its own (a row of motion.GAITS), or None; the four-legged young all trot alike."""
+    if any(word in name for word in ("calf", "piglet", "lamb", "foal")):
+        return "young"
     return next((GAIT.get(family) for family, names in GAME.items() if name in names), None)
 
 

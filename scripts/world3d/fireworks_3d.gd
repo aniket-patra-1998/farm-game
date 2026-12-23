@@ -101,7 +101,8 @@ func launch(box: AABB, occasion := Occasion.GREW) -> void:
 ## One burst at `at`: sparks of `colours` flying out every way, as `kind` says (BIG).
 func burst(at: Vector3, colours: Array[Color], kind: Dictionary) -> void:
 	for k in int(kind["sparks"]):
-		_spark(at, _any_way() * float(kind["speed"]) * _rng.randf_range(0.7, 1.0), float(kind["size"]) * _rng.randf_range(0.7, 1.0),
+		var size := float(kind["size"]) * _rng.randf_range(0.7, 1.0)
+		_spark(at, _any_way() * float(kind["speed"]) * _rng.randf_range(0.7, 1.0), size,
 			float(kind["life"]) * _rng.randf_range(0.75, 1.0), colours[k % colours.size()])
 
 
