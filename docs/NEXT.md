@@ -14,6 +14,7 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   (`CropClock.stage_and_next`): a whole field told 9.5 -> 2.7 ms.
 - S26 on mid before this: showcase 120 a second, full farm 60 to 70. The same view swings 6 to 15 ms with the chip's clocks, so
   judge a cut by counts or by runs side by side (`filled_play` against `filled_unhinted`), never by one GPU time.
+- The phone test times each effect turn about with the view without it (LookTries._saves), and tells what PhoneSpeed asked.
 - Tests 903-905.
 
 ## 24 Dec: orchards keep their trees zoomed out (branch orchard-far, on scale-farm)
