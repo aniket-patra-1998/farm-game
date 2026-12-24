@@ -615,6 +615,80 @@
             }
           ],
           "type": "harvesting"
+        },
+        {
+          "id": "zoo",
+          "name": "Zoo",
+          "unlock_level": 24,
+          "cost": 60000,
+          "w": 5,
+          "h": 5,
+          "cycle_seconds": 86400,
+          "farmville_seconds": 86400,
+          "holds": [
+            "squirrel",
+            "doe",
+            "stag",
+            "fox",
+            "raccoon",
+            "barn_owl",
+            "spotted_doe",
+            "spotted_stag",
+            "wolf",
+            "moose",
+            "brown_bear",
+            "lioness",
+            "leopard",
+            "black_panther",
+            "lion",
+            "tiger"
+          ],
+          "color": "#f3e6c9",
+          "roof": "#4d8a3e",
+          "one_when_full": true,
+          "special": "zoo",
+          "look": "a cream wooden zoo house under a green roof, an open stall each side of its door with a wild animal looking out, a lake with an arched bridge before it and a wood on both sides; at its biggest two lofts above with a big cat lying in each",
+          "build_materials": {
+            "bricks": 15,
+            "nails": 15,
+            "boards": 15
+          },
+          "sizes": [
+            {
+              "capacity": 20,
+              "name": "Zoo"
+            },
+            {
+              "capacity": 30,
+              "name": "Big Zoo",
+              "materials": {
+                "bricks": 20,
+                "nails": 20,
+                "boards": 20
+              },
+              "requires": {
+                "level": 28,
+                "stars": {
+                  "zoo": 3
+                }
+              }
+            },
+            {
+              "capacity": 40,
+              "name": "Huge Zoo",
+              "materials": {
+                "bricks": 25,
+                "nails": 25,
+                "boards": 25
+              },
+              "requires": {
+                "level": 32,
+                "stars": {
+                  "animals": 21
+                }
+              }
+            }
+          ]
         }
       ],
       "defaults": {

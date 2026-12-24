@@ -21,6 +21,10 @@
       "file": "6e1072d1b45dcf57",
       "stride": 0.11008222317022662
     },
+    "barn_owl": {
+      "file": "",
+      "stride": 0.08898095017479313
+    },
     "bee": {
       "file": "f6d969b0181f3967",
       "stride": 0.0
@@ -48,6 +52,10 @@
     "black_lab": {
       "file": "a0d8492c76d898e6",
       "stride": 0.27509895303556997
+    },
+    "black_panther": {
+      "file": "",
+      "stride": 0.4691841621552744
     },
     "black_pony": {
       "file": "51127be975e56bb3",
@@ -80,6 +88,10 @@
     "boer_goat": {
       "file": "174f601546277ee7",
       "stride": 0.3314096600778641
+    },
+    "brown_bear": {
+      "file": "",
+      "stride": 0.38057035736499295
     },
     "brown_calf": {
       "file": "9cdb209e8c8abb83",
@@ -193,6 +205,10 @@
       "file": "b7a5e8a65d98edc3",
       "stride": 0.632554869497976
     },
+    "doe": {
+      "file": "",
+      "stride": 0.5056637910104567
+    },
     "donkey": {
       "file": "d42cd2cddfdeb3a1",
       "stride": 0.2402530562493109
@@ -209,6 +225,10 @@
       "file": "51b3db7d25b35fba",
       "stride": 0.07101234889799549
     },
+    "fawn": {
+      "file": "",
+      "stride": 0.291014114214528
+    },
     "feather_foal": {
       "file": "f3ee3d4b82a618ea",
       "stride": 0.4626240941785997
@@ -224,6 +244,10 @@
     "foal": {
       "file": "7ad00d6e6137a195",
       "stride": 0.4631798113546064
+    },
+    "fox": {
+      "file": "",
+      "stride": 0.2666649438681141
     },
     "galaxy_alpaca": {
       "file": "00125c597147014a",
@@ -377,6 +401,18 @@
       "file": "37b9a87db5a32b9b",
       "stride": 0.3372924462441475
     },
+    "leopard": {
+      "file": "",
+      "stride": 0.4188990881366115
+    },
+    "lion": {
+      "file": "",
+      "stride": 0.5397239519703773
+    },
+    "lioness": {
+      "file": "",
+      "stride": 0.5028436981862591
+    },
     "llama": {
       "file": "9a14070d140ac8dd",
       "stride": 0.5141166910048454
@@ -404,6 +440,10 @@
     "mint_duck": {
       "file": "a828c9be5d121a61",
       "stride": 0.11534972657119075
+    },
+    "moose": {
+      "file": "",
+      "stride": 0.4983557568442437
     },
     "mouflon_sheep": {
       "file": "8f2033cf5acc3558",
@@ -468,6 +508,10 @@
     "rabbit": {
       "file": "6f63d6acd1212bc9",
       "stride": 0.07958024206961836
+    },
+    "raccoon": {
+      "file": "",
+      "stride": 0.12664739643373796
     },
     "rainbow_calf": {
       "file": "5257ead32382b983",
@@ -585,6 +629,10 @@
       "file": "df34c080567d0df9",
       "stride": 0.03318830483382748
     },
+    "spotted_doe": {
+      "file": "",
+      "stride": 0.5050083321909751
+    },
     "spotted_dog": {
       "file": "f0dcbe0500d27934",
       "stride": 0.30667999338719154
@@ -596,6 +644,18 @@
     "spotted_pig": {
       "file": "5bc09c30a8126fa2",
       "stride": 0.21662738534712023
+    },
+    "spotted_stag": {
+      "file": "",
+      "stride": 0.5785470527987326
+    },
+    "squirrel": {
+      "file": "",
+      "stride": 0.07447963280062522
+    },
+    "stag": {
+      "file": "",
+      "stride": 0.5784182298567987
     },
     "stallion": {
       "file": "5f73908286944655",
@@ -637,6 +697,10 @@
       "file": "4c261ad9630f567b",
       "stride": 0.24275420413863275
     },
+    "tiger": {
+      "file": "",
+      "stride": 0.508795726683832
+    },
     "tiger_calf": {
       "file": "eaaa3e4821ee168c",
       "stride": 0.3143631402523287
@@ -668,6 +732,10 @@
     "wild_turkey": {
       "file": "346cec1dee567aa7",
       "stride": 0.31571469960674164
+    },
+    "wolf": {
+      "file": "",
+      "stride": 0.4470391859931331
     },
     "woolly_pig": {
       "file": "f740d66209eec8c6",

@@ -133,6 +133,8 @@ func building_specials(b: Dictionary) -> Array[String]:
 			out.append_array(game.nurture.from_orchard(b))
 		"blooms":
 			out.append_array(game.nurture.from_garden(b))
+		"zoo":
+			game.zoo.collected(b)
 	# Any home with animals in it: a Mystery Baby now and then, and Animal Feed (NurtureSystem).
 	if not game.special_of(b) in ["saplings", "blooms"]:
 		out.append_array(game.nurture.from_home(b))

@@ -2268,6 +2268,171 @@
           "look": "a friendly box turtle with a domed green and tan shell"
         }
       ]
+    },
+    {
+      "id": "wild",
+      "name": "Wild Animals",
+      "doc": "Live in the Zoo (our own touch, after FarmVille's Zoo of 2011). The woodland ones are sold; the wolf, the moose and the bear come now and then when it is collected, the big cats as it grows.",
+      "defaults": {
+        "product": "Zoo Tickets",
+        "cycle_seconds": 86400,
+        "farmville_seconds": 86400,
+        "xp": 5
+      },
+      "variants": [
+        {
+          "id": "squirrel",
+          "name": "Red Squirrel",
+          "unlock_level": 24,
+          "cost": 900,
+          "payout": 130,
+          "color": "#a05020",
+          "accent": "#f4e6cc"
+        },
+        {
+          "id": "doe",
+          "name": "Doe",
+          "unlock_level": 24,
+          "cost": 2400,
+          "payout": 300,
+          "color": "#8f552a",
+          "accent": "#f0e2c8"
+        },
+        {
+          "id": "stag",
+          "name": "Stag",
+          "unlock_level": 25,
+          "cost": 3000,
+          "payout": 360,
+          "color": "#7f4722",
+          "accent": "#f0e2c8"
+        },
+        {
+          "id": "fox",
+          "name": "Fox",
+          "unlock_level": 26,
+          "cost": 2800,
+          "payout": 340,
+          "color": "#c25420",
+          "accent": "#f6ecdc"
+        },
+        {
+          "id": "raccoon",
+          "name": "Raccoon",
+          "unlock_level": 27,
+          "cost": 2600,
+          "payout": 320,
+          "color": "#57504a",
+          "accent": "#f2ebdf"
+        },
+        {
+          "id": "barn_owl",
+          "name": "Barn Owl",
+          "unlock_level": 28,
+          "cost": 2200,
+          "payout": 280,
+          "color": "#c87222",
+          "accent": "#fdf6ea"
+        },
+        {
+          "id": "spotted_doe",
+          "name": "Spotted Doe",
+          "unlock_level": 29,
+          "cost": 3600,
+          "payout": 420,
+          "color": "#a3602b",
+          "accent": "#f6ead2"
+        },
+        {
+          "id": "spotted_stag",
+          "name": "Spotted Stag",
+          "unlock_level": 30,
+          "cost": 4200,
+          "payout": 480,
+          "color": "#9a5524",
+          "accent": "#f6ead2"
+        },
+        {
+          "id": "wolf",
+          "name": "Wolf",
+          "unlock_level": 99,
+          "cost": 0,
+          "payout": 500,
+          "color": "#5f574b",
+          "accent": "#eadfcb",
+          "note": "our own touch: never sold; the Zoo brings it (data/zoo.json)"
+        },
+        {
+          "id": "moose",
+          "name": "Moose",
+          "unlock_level": 99,
+          "cost": 0,
+          "payout": 550,
+          "color": "#432b1e",
+          "accent": "#a08464",
+          "note": "our own touch: never sold; the Zoo brings it (data/zoo.json)"
+        },
+        {
+          "id": "brown_bear",
+          "name": "Brown Bear",
+          "unlock_level": 99,
+          "cost": 0,
+          "payout": 600,
+          "color": "#54301a",
+          "accent": "#a3794a",
+          "note": "our own touch: never sold; the Zoo brings it (data/zoo.json)"
+        },
+        {
+          "id": "lioness",
+          "name": "Lioness",
+          "unlock_level": 99,
+          "cost": 0,
+          "payout": 750,
+          "color": "#be8442",
+          "accent": "#efdcb8",
+          "note": "our own touch: never sold; the Zoo brings it (data/zoo.json)"
+        },
+        {
+          "id": "leopard",
+          "name": "Leopard",
+          "unlock_level": 99,
+          "cost": 0,
+          "payout": 800,
+          "color": "#c6853a",
+          "accent": "#452a19",
+          "note": "our own touch: never sold; the Zoo brings it (data/zoo.json)"
+        },
+        {
+          "id": "black_panther",
+          "name": "Black Panther",
+          "unlock_level": 99,
+          "cost": 0,
+          "payout": 850,
+          "color": "#2b2728",
+          "accent": "#c98a1e",
+          "note": "our own touch: never sold; the Zoo brings it (data/zoo.json)"
+        },
+        {
+          "id": "lion",
+          "name": "Lion",
+          "unlock_level": 99,
+          "cost": 0,
+          "payout": 950,
+          "color": "#bb7d3a",
+          "accent": "#80451d",
+          "note": "our own touch: never sold; the Zoo brings it (data/zoo.json)"
+        },
+        {
+          "id": "tiger",
+          "name": "Tiger",
+          "unlock_level": 99,
+          "cost": 0,
+          "payout": 900,
+          "color": "#c8621f",
+          "accent": "#33190f",
+          "note": "our own touch: never sold; the Zoo brings it (data/zoo.json)"
+        }
+      ]
     }
   ]
 }

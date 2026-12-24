@@ -10,8 +10,8 @@ Every item in the game, generated from `data/catalog/` by `tools/make_catalog.py
 | Crops | 10 | 77 | 0 |
 | Materials | 2 | 16 | 0 |
 | Trees | 32 | 204 | 0 |
-| Animals | 15 | 153 | 0 |
-| Buildings | 6 | 21 | 6 |
+| Animals | 16 | 169 | 0 |
+| Buildings | 6 | 22 | 6 |
 | Vehicles | 4 | 4 | 0 |
 | Decorations | 11 | 106 | 0 |
 | recipes | 4 | 55 | 37 |
@@ -19,7 +19,7 @@ Every item in the game, generated from `data/catalog/` by `tools/make_catalog.py
 | blooms | 6 | 12 | 0 |
 | Ingredients | 3 | 22 | 0 |
 | Collectibles | 22 sets | 110 | 0 |
-| **All** | **118** | **785** | **43** |
+| **All** | **119** | **802** | **43** |
 
 ## Adding an item
 
@@ -167,7 +167,7 @@ Holds animals, trees or vehicles; may be built from a frame and grown size by si
 | `one_each` | list<string> → Animal |  |  | Specials kept one at a time, taking no space (a bull, a ram). |
 | `build_materials` | materials |  |  | If set, it arrives as a frame finished with these. |
 | `uses_materials` | list<string> → Material |  |  | Materials that start dropping once you own it. |
-| `special` | enum of mystery_eggs, calves, foals, lambs, truffles, nursery, beehive, saplings, garage, garden_shed, blooms, finds_home |  |  | Its FarmVille extra on each collection. |
+| `special` | enum of mystery_eggs, calves, foals, lambs, truffles, nursery, beehive, saplings, garage, garden_shed, blooms, finds_home, zoo |  |  | Its FarmVille extra on each collection. |
 | `requires` | map |  |  | What it needs before it can be bought, beyond its level (scripts/systems/requirements.gd): finds {family: n}, owned {building: n}, mastery {id: stars}, stars {group: n}. A size record may have its own requires (with level) for growing to it (docs/PROGRESSION.md). |
 | `home_of` | string |  |  | A finds family (data/finds.json) this building is the home of: its level follows how many have been found. |
 | `produces` | bool | true |  | false = never ready to collect (the Garage). |
@@ -1167,6 +1167,31 @@ A lost animal that lives in the Duck Pond.
 |---|---|---|---|---|---|---|---|---|
 | ✅ | Turtle | `turtle` | never sold | free | Shells | 8 h | 130 |  |
 
+### Wild Animals
+
+Live in the Zoo (our own touch, after FarmVille's Zoo of 2011). The woodland ones are sold; the wolf, the moose and the bear come now and then when it is collected, the big cats as it grows.
+
+Shared: `product` = "Zoo Tickets", `cycle_seconds` = 86400, `farmville_seconds` = 86400, `xp` = 5
+
+| | Item | id | Unlock | Cost | Gives | Every | Pays | Notes |
+|---|---|---|---|---|---|---|---|---|
+| ✅ | Red Squirrel | `squirrel` | 24 | 900 | Zoo Tickets | 1 day | 130 |  |
+| ✅ | Doe | `doe` | 24 | 2,400 | Zoo Tickets | 1 day | 300 |  |
+| ✅ | Stag | `stag` | 25 | 3,000 | Zoo Tickets | 1 day | 360 |  |
+| ✅ | Fox | `fox` | 26 | 2,800 | Zoo Tickets | 1 day | 340 |  |
+| ✅ | Raccoon | `raccoon` | 27 | 2,600 | Zoo Tickets | 1 day | 320 |  |
+| ✅ | Barn Owl | `barn_owl` | 28 | 2,200 | Zoo Tickets | 1 day | 280 |  |
+| ✅ | Spotted Doe | `spotted_doe` | 29 | 3,600 | Zoo Tickets | 1 day | 420 |  |
+| ✅ | Spotted Stag | `spotted_stag` | 30 | 4,200 | Zoo Tickets | 1 day | 480 |  |
+| ✅ | Wolf (our own touch: never sold; the Zoo brings it (data/zoo.json)) | `wolf` | never sold | free | Zoo Tickets | 1 day | 500 |  |
+| ✅ | Moose (our own touch: never sold; the Zoo brings it (data/zoo.json)) | `moose` | never sold | free | Zoo Tickets | 1 day | 550 |  |
+| ✅ | Brown Bear (our own touch: never sold; the Zoo brings it (data/zoo.json)) | `brown_bear` | never sold | free | Zoo Tickets | 1 day | 600 |  |
+| ✅ | Lioness (our own touch: never sold; the Zoo brings it (data/zoo.json)) | `lioness` | never sold | free | Zoo Tickets | 1 day | 750 |  |
+| ✅ | Leopard (our own touch: never sold; the Zoo brings it (data/zoo.json)) | `leopard` | never sold | free | Zoo Tickets | 1 day | 800 |  |
+| ✅ | Black Panther (our own touch: never sold; the Zoo brings it (data/zoo.json)) | `black_panther` | never sold | free | Zoo Tickets | 1 day | 850 |  |
+| ✅ | Lion (our own touch: never sold; the Zoo brings it (data/zoo.json)) | `lion` | never sold | free | Zoo Tickets | 1 day | 950 |  |
+| ✅ | Tiger (our own touch: never sold; the Zoo brings it (data/zoo.json)) | `tiger` | never sold | free | Zoo Tickets | 1 day | 900 |  |
+
 ## Buildings
 
 Buildings: animal homes, storage, crafting. sizes = one record per size, smallest first: what it holds (capacity), its name, and what it takes to reach it from the size before (materials; for a crafting building's stars, coins and recipe stars, or gems instead). Frames (build_materials) are finished with materials first. tab = its Market tab; limit = how many one farm may have (limit_group + group_limit: a shared limit, e.g. 3 crafting buildings in all).
@@ -1187,6 +1212,7 @@ Shared: `tab` = "animal"
 | ✅ | Rabbit Hutch | `rabbit_hutch` | 8 | 6,400 | 2x2 | 20 / 30 / 40 | animal | 2 |  |  |
 | ✅ | Pig Pen | `pig_pen` | 16 | 8,000 | 3x3 | 20 / 30 / 40 | animal | 2 | frame | truffles |
 | ✅ | Horse Stable | `horse_stable` | 12 | 8,000 | 3x3 | 20 / 25 / 30 / 35 / 40 | animal | 2 | frame | foals |
+| ✅ | Zoo | `zoo` | 24 | 60,000 | 5x5 | 20 / 30 / 40 | animal | 2 | frame | zoo |
 
 ### Nursery
 

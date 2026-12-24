@@ -163,6 +163,7 @@ var limited: LimitedSystem
 var mystery: MysterySystem
 var rewards: RewardRules            # where rewards come from and their rules (data/rewards.json): the one door
 var breeding: BreedingSystem        # breeding: one farm-wide system, a line per animal family (data/breeding.json)
+var zoo: ZooSystem                 # the Zoo's animals that are never sold (data/zoo.json)
 var landmarks: LandmarkSystem      # showpieces built in stages (data/landmarks.json): the castle first
 var orders: OrderSystem             # the neighbours' orders: goods for rewards, by rarity and rank (data/orders.json)
 var daily: DailySystem
@@ -284,11 +285,12 @@ func _init() -> void:
 	breeding = BreedingSystem.new(self)
 	landmarks = LandmarkSystem.new(self)
 	orders = OrderSystem.new(self)
+	zoo = ZooSystem.new(self)
 	persistence = Persistence.new(self)
 	systems = [rewards, breeding, landmarks, field, drops, collectibles, shed, ribbons, land, specials, mystery, daily,
 		storage, bees, links, pigpen, vehicles, strays, crafting, homes, buildings, mastery, player, nurture, raising, finds,
 		feeds, adjacency, boosts, social, collecting, shop, helpers, vip, wear, builds, rolls, goals,
-		farm_pass, limited, offers, weather_fx, purchases, edits, orders]
+		farm_pass, limited, offers, weather_fx, purchases, edits, orders, zoo]
 	StartMarks.mark("made")   # not-ui (the systems made)
 
 

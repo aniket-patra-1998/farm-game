@@ -215,6 +215,8 @@ GAME = {
     "gopher": ["plain gopher", "brown gopher", "spotted gopher", "striped gopher", "golden gopher"],
     "turtle": ["turtle"],
     "bee": ["bee"],
+    "wild": ["fox", "wolf", "stag", "doe", "spotted stag", "spotted doe", "fawn", "moose", "raccoon", "barn owl", "tiger", "lion", "lioness",
+             "leopard", "black panther", "brown bear", "squirrel"],   # (the Zoo's)
 }
 for _k, _names in limited.GAME.items():
     GAME[_k] = GAME[_k] + _names

@@ -1018,6 +1018,74 @@
     "royal_chicken": {
       "model": "res://art/models/limited/royal_chicken.glb",
       "budget": "animal"
+    },
+    "squirrel": {
+      "model": "res://art/models/animals/squirrel.glb",
+      "budget": "animal"
+    },
+    "doe": {
+      "model": "res://art/models/animals/doe.glb",
+      "budget": "animal"
+    },
+    "stag": {
+      "model": "res://art/models/animals/stag.glb",
+      "budget": "animal"
+    },
+    "fox": {
+      "model": "res://art/models/animals/fox.glb",
+      "budget": "animal"
+    },
+    "raccoon": {
+      "model": "res://art/models/animals/raccoon.glb",
+      "budget": "animal"
+    },
+    "barn_owl": {
+      "model": "res://art/models/animals/barn_owl.glb",
+      "budget": "animal"
+    },
+    "spotted_doe": {
+      "model": "res://art/models/animals/spotted_doe.glb",
+      "budget": "animal"
+    },
+    "spotted_stag": {
+      "model": "res://art/models/animals/spotted_stag.glb",
+      "budget": "animal"
+    },
+    "wolf": {
+      "model": "res://art/models/animals/wolf.glb",
+      "budget": "animal"
+    },
+    "moose": {
+      "model": "res://art/models/animals/moose.glb",
+      "budget": "animal"
+    },
+    "brown_bear": {
+      "model": "res://art/models/animals/brown_bear.glb",
+      "budget": "animal"
+    },
+    "lioness": {
+      "model": "res://art/models/animals/lioness.glb",
+      "budget": "animal"
+    },
+    "leopard": {
+      "model": "res://art/models/animals/leopard.glb",
+      "budget": "animal"
+    },
+    "black_panther": {
+      "model": "res://art/models/animals/black_panther.glb",
+      "budget": "animal"
+    },
+    "lion": {
+      "model": "res://art/models/animals/lion.glb",
+      "budget": "animal"
+    },
+    "tiger": {
+      "model": "res://art/models/animals/tiger.glb",
+      "budget": "animal"
+    },
+    "fawn": {
+      "model": "res://art/models/animals/fawn.glb",
+      "budget": "animal"
     }
   }
 }

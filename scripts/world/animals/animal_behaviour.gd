@@ -46,6 +46,7 @@ const TURN_HOLD := 2.0           # this far off it stands and comes round first 
 const SHUFFLE := 0.45            # how much of a stride its legs take stepping round on the spot
 const SHUFFLE_FOR := 0.2         # seconds its legs stay ready after the last step of a turn
 const JUMP_TIME := 0.32          # seconds a tapped animal's start takes, up and down
+const STILL_FOR := 9.0           # seconds one that stands still will go on doing so (asked again each frame)
 const SHOW_TIME := 0.9           # seconds a limited animal shows off for when tapped: its head tosses, its tail goes
 const TOSS := 0.9                # how far its head swings in that, each way (of a full look)
 const TOSS_EASE := 12.0          # and how quickly the head follows the toss (a look eases at 4)
@@ -581,6 +582,14 @@ func _rest_on_round() -> void:
 ## Off to the next spot of its tour at once.
 func go_on() -> void:
 	_left = 0.0
+
+
+## Its time passes and nothing more: it stands where it is, awake, and whoever runs it says how (ZooLife, one in a room).
+func stand_still(delta: float) -> void:
+	state = State.IDLE
+	_left = STILL_FOR
+	update(delta)
+	offset = Vector2.ZERO
 
 
 ## Does its family's trick (AnimalTrick) now, where it stands: whether it has one and is free to (awake, standing
