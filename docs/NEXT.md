@@ -8,8 +8,9 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 ## Trees: only the half that is seen (24 Dec)
 - Measured first: joining trees of a kind saves no draws (339 surfaces to 316), so it was not done. Trees were a third of
   all triangles and never get simpler with distance (WHOLE_SHADERS).
-- `ModelKit.front_ball`: fruit and stars are the half of a ball that faces the farm's camera (20 triangles for 80). The
-  crown's inside shape leaves out the faces turned away (`INSIDE_UNSEEN`). The 46 tree files: 95k triangles to 54k; the
+- `ModelKit.front_ball`: fruit and stars are the half of a ball that faces the farm's camera (30 triangles for 80; its inner
+  ring as many-sided as its edge, or fruit half sunk in a leaf shows as a diamond: test 919). The
+  crown's inside shape leaves out the faces turned away (`INSIDE_UNSEEN`). The 46 tree files: 95k triangles to 56k; the
   showcase farm in view: 13 to 19% fewer at every zoom. Looks and shadows (low sun from both sides) compared: the same.
 - A tree is never turned on the farm; one that is must be built with its turn (as `SEEN_FROM` already asks).
 - Not checked: a real phone. Next for the zoomed-out view: about 700 draws are neither trees, animals nor buildings.
@@ -30,7 +31,9 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   big cats 75), `limited.WILD_TYPES`; a type goes about as its plain animal does (`ZooLife._kind`).
 - Medium, showcase view on this PC: 26 draws and 48k triangles more than bare lawn; a Stable 17 and 24k, an Orchard 24 and 36k.
   Not on a phone yet. Found, not changed: a cherry's and a peach's trunk have 912 triangles, other trees' 72.
-- To make: the squirrel's hop, the owl turning its head, voices (`quiet` in sounds.json). Tests 908-914.
+- To make: the squirrel's hop, the owl turning its head, voices (`quiet` in sounds.json). Tests 908-914, 917, 918.
+- Review of PR 212 fixed (branch audit-release): a Zoo of one animal divided by none when its rooms changed; an unseen Zoo
+  settles once and rests; its odds as rolled; Animal Feed from its harvest. The economy audit's robot buys only what is on sale.
 
 ## 24 Dec: a farm's memory (branch still-blocks)
 - Owner: "why memory is so large?". A copied animal carried its file's whole list of moves and an idle skeleton, 219 KB; now

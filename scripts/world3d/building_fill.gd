@@ -436,7 +436,7 @@ func _post(id: String, post: Dictionary, k: int) -> void:
 	var at: Vector3 = post["at"]
 	var a := Animal3D.create(item_of(id), mind, at, 1.0)
 	if post["stall"]:
-		at.z -= Animal3D.chest_of(id, _leaf() / a._size) * a._size + YardLife.STALL_BACK
+		at.z -= Animal3D.chest_of(id, _leaf() / a.drawn_size()) * a.drawn_size() + YardLife.STALL_BACK
 	elif not post.has("table"):
 		at.z += a.length() * YardLife.OUT_OF_DOOR
 	if not post.has("table"):   # (a goat up on its table stays there, and sleeps on it)

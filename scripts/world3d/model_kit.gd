@@ -55,10 +55,10 @@ const SPRIG_LEAF_WIDE := 1.7   # how broad each is, of the slim leaf they were (
 const SPRIG_LEAF_ROUND := 0.45  # ..and how round its ends are (1: pointed like a blade; less: blunter)
 # A tree's fruit is never made simpler with distance (bake keeps it whole: simplified, it turned into gems), so every
 # ripe tree in view draws all of its fruit, always: round enough to stay a fruit from the farm's distance, no more.
-const FRUIT_SIDES := 10         # (its outline; half as many again inside it: front_ball)
+const FRUIT_SIDES := 10         # (its outline, and a ring of as many inside it: front_ball)
 const BERRY_SIDES := 8          # a cherry or an olive: three times as many to a tree and a third the size
 const BIG_SIDES := 14           # a jackfruit: a few to a tree and three times the size
-const STAR_SIDES := 6           # a star on a Galaxy tree: a few pixels
+const STAR_SIDES := 6           # a star on a Galaxy tree: a few pixels, so its inner ring has half as many
 const HALF_MIDDLE := 0.85       # radians from a half ball's middle to its inner ring..
 const HALF_EDGE := 1.7          # ..and to its edge (a quarter turn is 1.57: the edge lies just behind)
 const HALF_STEP := 0.05         # half balls facing this near alike are one mesh
@@ -238,9 +238,9 @@ static func fruit_ball(parent: Node3D, centre: Vector3, r: float, mat: Material,
 ## A small round thing that is one of many on a tree and never turned (a fruit, a star), `radii` big, with `sides` to
 ## its outline and marked with its turn: only the half of it that faces the farm's camera (the camera never turns, nor
 ## does a tree), round and lit as the whole ball. A tree's fruit was two fifths of its triangles (24 Dec), a whole ball
-## of 80 for each apple where 20 show the same.
+## of 80 for each apple where 30 show the same. `tiny`: too small to tell round from cornered, so plainer still.
 static func front_ball(parent: Node3D, centre: Vector3, radii: Vector3, mat: Material, sides: int,
-		turn: float) -> MeshInstance3D:
+		turn: float, tiny := false) -> MeshInstance3D:
 	var turned := parent.basis
 	var above := parent.get_parent()
 	while above is Node3D:
@@ -249,7 +249,7 @@ static func front_ball(parent: Node3D, centre: Vector3, radii: Vector3, mat: Mat
 	# (a ball drawn out or squashed shows the half whose own middle lies this way)
 	var eye := ((turned.orthonormalized().inverse() * PaintedCrops.facing().z) / radii).normalized()
 	var mi := MeshInstance3D.new()
-	mi.mesh = _half_ball(eye.snapped(Vector3.ONE * HALF_STEP).normalized(), sides / 2)
+	mi.mesh = _half_ball(eye.snapped(Vector3.ONE * HALF_STEP).normalized(), sides, tiny)
 	mi.position = centre
 	mi.scale = radii
 	mi.material_override = mat
@@ -259,25 +259,31 @@ static func front_ball(parent: Node3D, centre: Vector3, radii: Vector3, mat: Mat
 
 
 ## Half a ball of radius 1 about `eye`, a hair more than half so its edge is never seen: a point at its middle, a ring
-## of `half_sides` half way out and one of twice as many round its edge. Made once and shared.
-static func _half_ball(eye: Vector3, half_sides: int) -> ArrayMesh:
-	var key := "%s|%d" % [eye, half_sides]
+## half way out and one of `sides` round its edge. The ring half way out has as many sides, for a fruit half sunk in a
+## leaf shows that ring as its outline (with half as many an apple was a diamond); a `tiny` one has half as many.
+## Made once and shared.
+static func _half_ball(eye: Vector3, sides: int, tiny: bool) -> ArrayMesh:
+	var key := "%s|%d|%s" % [eye, sides, tiny]
 	if _half_balls.has(key):
 		return _half_balls[key]
+	var inside := sides / 2 if tiny else sides
+	var edge_sides := inside * 2 if tiny else sides
 	var across := eye.cross(Vector3.UP if absf(eye.y) < 0.9 else Vector3.RIGHT).normalized()
 	var up := across.cross(eye)
 	var at := PackedVector3Array([eye])
-	for ring: Vector2 in [Vector2(half_sides, HALF_MIDDLE), Vector2(half_sides * 2, HALF_EDGE)]:
+	for ring: Vector2 in [Vector2(inside, HALF_MIDDLE), Vector2(edge_sides, HALF_EDGE)]:
 		for k in int(ring.x):
 			var round_it := TAU * k / ring.x
 			at.append((eye * cos(ring.y) + (across * cos(round_it) + up * sin(round_it)) * sin(ring.y)).normalized())
 	var faces := PackedInt32Array()
-	for k in half_sides:
+	var step := edge_sides / inside   # (sides of the edge to one of the ring's)
+	for k in inside:
 		var inner := 1 + k
-		var beside := 1 + (k + 1) % half_sides
-		var edge := 1 + half_sides
-		var out: Array[int] = [edge + (k * 2) % (half_sides * 2), edge + k * 2 + 1, edge + (k * 2 + 2) % (half_sides * 2)]
-		faces.append_array([0, inner, beside, inner, out[0], out[1], inner, out[1], beside, beside, out[1], out[2]])
+		var beside := 1 + (k + 1) % inside
+		faces.append_array([0, inner, beside])
+		for s in step:
+			faces.append_array([inner, 1 + inside + k * step + s, 1 + inside + (k * step + s + 1) % edge_sides])
+		faces.append_array([inner, 1 + inside + (k + 1) * step % edge_sides, beside])
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = at

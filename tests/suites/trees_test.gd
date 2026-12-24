@@ -888,8 +888,32 @@ func test_915_a_fruit_is_the_half_the_camera_sees() -> void:
 			var tall := Vector2(radii.y * cos(IsoProjection.PITCH), radii.x * sin(IsoProjection.PITCH)).length()
 			var whole := PI * radii.x * tall
 			_check(shown > whole * 0.9 and shown < whole * 1.02, "turned %.1f: %.4f of %.4f" % [turn, shown, whole])
-			_check(faces.size() / 3 <= 20, "%d triangles" % [faces.size() / 3])
+			_check(faces.size() / 3 <= 30, "%d triangles" % [faces.size() / 3])
 			tree.free()
+
+
+## A fruit half sunk in a leaf is still round: cut across half way out it is a ring, not a diamond (24 Dec: a Zoo's
+## apples, in the lesser detail of a wood, were four-sided there).
+func test_919_a_fruit_sunk_in_a_leaf_is_still_round() -> void:
+	for detail: float in [1.0, 0.8]:
+		var was := ModelKit.detail
+		ModelKit.detail = detail
+		var tree := Node3D.new()
+		var mat := ModelKit.fruit_paint(Color.RED)
+		var fruit := ModelKit.fruit_ball(tree, Vector3.ZERO, 0.1, mat, Vector3.ONE, false, 0.5)
+		ModelKit.detail = was
+		var arrays := fruit.mesh.surface_get_arrays(0)
+		var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var faces: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		var cap := 0.0   # what its middle covers (the faces that meet in its point), of a disc as wide
+		var reach := 0.0
+		for k in range(0, faces.size(), 3):
+			if faces[k] == 0:
+				cap += (at[faces[k + 1]] - at[0]).cross(at[faces[k + 2]] - at[0]).dot(at[0]) * 0.5
+				reach = at[faces[k + 1]].cross(at[0]).length()
+		_check(absf(cap) > PI * reach * reach * 0.88, "detail %.1f: %.2f of a disc" % [detail,
+			absf(cap) / (PI * reach * reach)])
+		tree.free()
 
 
 ## With nothing falling, nothing of what falls is drawn (23 Dec: 96 empty balls of each kind, every frame).
