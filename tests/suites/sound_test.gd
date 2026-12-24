@@ -27,6 +27,8 @@ func test_98_every_sound_builds_clean_and_every_animal_has_a_voice() -> void:
 	var sounds: Dictionary = data["sounds"]
 	for event: String in sounds:
 		var r: Dictionary = sounds[event]
+		if r.has("licensed") and not (r.has("files") or r.has("layers")):
+			continue   # (only in a build with the private recordings: test 921)
 		if r.has("file"):
 			_check(ResourceLoader.exists(str(r["file"])), "%s: its recording exists" % event)
 			continue
@@ -61,12 +63,17 @@ func test_98_every_sound_builds_clean_and_every_animal_has_a_voice() -> void:
 		_check(absi(wav.data.decode_s16((samples - 1) * 2)) < 2000, "%s ends quietly" % event)
 	# The same recipe always builds the same sound (noise is seeded), so tests and players hear one thing.
 	_eq(Sound.synthesize(sounds["plow"]).data, Sound.synthesize(sounds["plow"]).data, "a sound builds the same each time")
-	# Every animal family in the game has a voice, and the voice is a sound that exists.
+	# Every animal family in the game has a voice, and the voice is a sound that exists; in the Zoo's each kind has its
+	# own, or is one still waiting for a recording.
 	var voices: Dictionary = data["voices"]
-	var quiet: Array = data["quiet"]   # (the Zoo's keep their mouths shut: owner, 24 Dec)
+	var own: Dictionary = data["own_voices"]
+	var quiet: Array = data["quiet"]
+	for id: String in Game.item_order:
+		if str(Game.items[id].get("family", "")) == "wild" and not Game.limited.is_limited(id):
+			_check(own.has(id) != (id in quiet), "the %s has its own call, or is known to be quiet" % id)
+			_check(not own.has(id) or sounds.has(str(own[id])), "the %s's call is a real sound" % id)
 	for family in AnimalRig.families():
-		if family in quiet:
-			_check(not voices.has(family), "the %s has no voice" % family)
+		if family == "wild":
 			continue
 		_check(voices.has(family), "the %s has a voice" % family)
 		_check(sounds.has(str(voices.get(family, ""))), "the %s's voice is a real sound" % family)
@@ -170,6 +177,66 @@ func test_101_animals_call_once_in_a_while_and_babies_have_their_own() -> void:
 	Sound.voice("cow", true)
 	_check((Sound.get("_voiced_at") as Dictionary).has("cow+young"), "a calf calls even while its mother just did")
 	_check(Sound.has_sound("moo_young"), "and a calf has its own call")
+
+
+## Recordings that may not be in this public repository (`licensed`) play in place of the rest of a recipe where they
+## are; without them the horse keeps its old call and the Zoo's animals are silent, with no error.
+func test_921_licensed_recordings_stand_in_front_of_ours() -> void:
+	var raw: Dictionary = DataFile.read(Sound.DATA)["sounds"]
+	var here := "res://art/sound/voices/cow_1.ogg"
+	var none := "res://no.ogg"
+	var got := Sound.with_licensed({"a": {"files": ["x"], "licensed": [here]},
+		"b": {"files": ["x"], "licensed": [none]}, "c": {"licensed": [none]}, "d": {"layers": []}})
+	_eq(got["a"]["files"], [here], "there: played")
+	_eq(got["b"]["files"], ["x"], "not there: ours")
+	_eq(got["c"]["files"], [], "not there and nothing else: silent")
+	_eq(got["d"], {"layers": []}, "anything else as it was")
+	_check((raw["neigh"] as Dictionary).has("files"), "a horse without the new recording still neighs")
+	for event: String in raw:
+		for path: String in (raw[event] as Dictionary).get("licensed", []):
+			_check(path.begins_with("res://art/licensed/"), "%s is kept out of the repository" % path)
+			if ResourceLoader.exists(path):
+				var length := (load(path) as AudioStream).get_length()
+				_check(length > 0.5 and length < 4.0, "%s is a short call (%.2f s)" % [path, length])
+
+
+## A home is heard: one of the animals inside calls, by how many of each live there; a limited type calls as its kind.
+func test_922_a_home_calls_with_the_animals_in_it() -> void:
+	_eq(HomeCalls.caller({"inside": {}}, 0.5), "", "an empty home is quiet")
+	_eq(HomeCalls.caller({"inside": {"fox": 3}}, 0.5), "", "and one of kinds without a call")
+	var mixed := {"inside": {"cow": 3, "fox": 2, "sheep": 1}}
+	_eq([0.0, 0.7, 0.8, 1.0].map(func(at: float) -> String: return HomeCalls.caller(mixed, at)),
+		["cow", "cow", "sheep", "sheep"], "by how many of a kind there are")
+	_eq(Game.limited.kind_of("galaxy_lion"), "lion", "a Galaxy Lion calls as a lion")
+	_eq(Game.limited.kind_of("cow"), "cow", "any other is its own kind")
+	Sound.set("_voiced_at", {})
+	Sound.voice("wild", false, "galaxy_lion")
+	_eq((Sound.get("_voiced_at") as Dictionary).keys(), ["lion"], "its own call, not its family's")
+	Animal3D._calls_quiet_until = 0
+	_check(Animal3D.call_out("cow"), "one calls by itself")
+	_check(not Animal3D.call_out("sheep"), "and the farm is quiet for a while")
+	Animal3D._calls_quiet_until = 0
+
+
+## A Zoo's wood is heard while it is on screen by day, and fades when it is not (Soundscape.near).
+func test_923_a_place_is_heard_while_it_is_on_screen() -> void:
+	var scape := Sound.soundscape
+	var places: Dictionary = scape.get("_data")["places"]
+	var was: String = places["zoo"]["file"]
+	places["zoo"]["file"] = "res://art/sound/ambience/morning.ogg"   # (its own is not in the repository)
+	scape.near("zoo", 1.0)
+	scape.call("_look_near", "night")
+	_check(not scape.place_playing(), "quiet at night")
+	scape.call("_look_near", "midday")
+	_check(scape.place_playing(), "heard by day")
+	scape.near("zoo", 0.0)
+	scape.call("_look_near", "midday")
+	_check(not scape.place_playing(), "gone with it off the screen")
+	places["zoo"]["file"] = "res://art/licensed/none.ogg"
+	scape.near("zoo", 1.0)
+	scape.call("_look_near", "midday")
+	_check(not scape.place_playing(), "and never without its recording")
+	places["zoo"]["file"] = was
 
 
 ## The soundscape: every bed is a recording that loops, every part of the day has a bed in every season, the

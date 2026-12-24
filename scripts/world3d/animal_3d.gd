@@ -1134,14 +1134,21 @@ func update(delta: float) -> void:
 
 
 
-## A ready animal calls (AnimalBehaviour.calling; posed only on screen, so only one in view is heard), the farm at
-## most once each AnimalRig.life `call_gap` seconds, so a farm of ready animals is a call now and then, not a din.
+## A ready animal calls (AnimalBehaviour.calling; posed only on screen, so only one in view is heard).
 func _call() -> void:
+	call_out(_id)
+
+
+## One of the farm's animals calls by itself: the farm at most once each AnimalRig.life `call_gap` seconds, so a farm
+## of ready animals (and of homes, HomeCalls) is a call now and then, not a din. Whether it did.
+static func call_out(id: String, gain_db := 0.0) -> bool:
 	var now := Time.get_ticks_msec()
 	if now < _calls_quiet_until:
-		return
+		return false
 	_calls_quiet_until = now + roundi(AnimalRig.life("call_gap", 30.0) * 1000.0)
-	Sound.voice(rig.family, rig.young, _id)
+	var its := AnimalRig.of(Game.item_data(id))
+	Sound.voice(its.family, its.young, id, gain_db)
+	return true
 
 
 ## Which way to turn the head to look at the camera, from straight ahead (radians, + to its left).

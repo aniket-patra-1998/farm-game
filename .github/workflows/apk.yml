@@ -118,10 +118,10 @@ jobs:
             find licensed-art -type f -not -path '*/.git/*' | sed 's|^licensed-art/|  |' | sort
             # (the looks and the lion's file, wherever in the repository they were put: flattened into art/licensed)
             mkdir -p art/licensed
-            find licensed-art -type f -not -path '*/.git/*' \( -name '*.scn' -o -name '*.obj' -o -name '*.glb' \) \
+            find licensed-art -type f -not -path '*/.git/*' \( -name '*.scn' -o -name '*.obj' -o -name '*.glb' -o -name '*.ogg' \) \
               -exec cp {} art/licensed/ \;
             if [ -z "$(ls -A art/licensed)" ]; then
-              echo "::warning::${LICENSED_ART_REPO} has no .scn, .obj or .glb files yet: their originals stand in"
+              echo "::warning::${LICENSED_ART_REPO} has no .scn, .obj, .glb or .ogg files yet: their originals stand in"
             fi
           else
             echo "::warning::LICENSED_ART_KEY did not fetch the licensed looks from ${LICENSED_ART_REPO} (check the key and the repository): their originals stand in"

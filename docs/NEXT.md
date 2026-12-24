@@ -5,6 +5,17 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## 24 Dec: the Zoo and the homes are heard (branch zoo-sounds)
+- Owner picked all of them on a listening page: tiger, leopard, black panther, lion, lioness, wolf, bear, stags, moose,
+  squirrel; a new horse in place of ours; a bulbul for the songbirds that perch; a forest by the Zoo.
+- From Pixabay, so not in this public repository: `farm-game-licensed` holds the .ogg files, the phone build brings them
+  into art/licensed/ (apk.yml), a recipe's `licensed` in data/sounds.json plays them where they are. Recipe of the cuts:
+  tools/sound_cuts/make_licensed.py; art/sound/SOURCES.md, "Not in this repository".
+- `Sound.voice` knows a kind's own call (`own_voices`). `HomeCalls`: a tapped home calls with one of its animals, and now
+  and then one in view calls by itself. `Soundscape.near`: a place's own sound (the Zoo's wood, by day).
+- Still quiet (`quiet`): fox, raccoon, barn owl, does; the owner likes Freesound 173208, 717839, 558397, 351113 (CC0), to be
+  downloaded by him. Tests 921-923. Not checked: a real phone, and the mix by ear in the game.
+
 ## A first look by day; no snow on animals (24 Dec, branch first-look, on joined-trees)
 - A new farm's first sitting is lit as day whatever the clock says (`Game.first_sitting`, `DayCycle.FIRST_LOOK`). It ends
   after half an hour away or when the game is opened again, but not while the guided start is on (`goals.guiding()`).

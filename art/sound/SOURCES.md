@@ -53,3 +53,23 @@ Licence for every row: [CC0 1.0](https://creativecommons.org/publicdomain/zero/1
 
 A real recording can replace any of these later, with its own row above: put it in `data/sounds.json` (or
 `data/soundscape.json`) in its place.
+
+## Not in this repository: Pixabay
+
+The owner's downloads of 24 Dec 2026, which he picked by ear. The Pixabay Content License allows them in a game, free,
+sold or not, and without a credit, but not handed on by themselves as files, and this repository is public. So the cut
+files live in the private `farm-game-licensed`, like the licensed models (docs/ASSETS.md), and come into
+`art/licensed/` with the phone build; without them the horse keeps its call above and the Zoo is silent. Prepared as every
+other recording is, by `tools/sound_cuts/make_licensed.py <downloads> <out>`, whose cut list is the recipe. Never commit one here.
+
+| In art/licensed/ | Pixabay number | Uploader |
+| --- | --- | --- |
+| horse_1, horse_2 | 247600 | tanweraman |
+| tiger_1 to 3 (also the leopard's and the black panther's) | 431319 (made with AI, by its title) | mollyroselee |
+| lion_1, 2 and lioness_1, 2 | 440951 | engyclick |
+| wolf_a_1; wolf_b_1 | 385763; 268619 | magiaz; freeeverythingxx |
+| bear_1 | 191995 | universfield |
+| stag_1, 2 and moose_1 | 378527 | hari0127sound |
+| squirrel_1, 2 | 371055 | rzalmanialmani |
+| songbird_1 to 3 (a bulbul) | 360568 | rzalmanialmani |
+| forest | 356809 | tanweraman |
