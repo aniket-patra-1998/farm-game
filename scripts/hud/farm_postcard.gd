@@ -38,7 +38,6 @@ func _exit_tree() -> void:
 func _build(hud: FarmHud) -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	visible = false
 	_dim = ColorRect.new()
 	_dim.color = Color(0, 0, 0, DIM)
 	_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -67,7 +66,7 @@ func _build(hud: FarmHud) -> void:
 	_paper.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_paper)
-	(find_child("GuideOpens", true, false) as Control).add_child(_opens(hud))
+	(find_child("GuideOpens", true, false) as Control).add_child(_opens(hud))   # not-ui
 
 
 ## Under the photograph: Maple, the farm's name and day, her line and what is open now, and the button.
@@ -127,7 +126,7 @@ func _opens(hud: FarmHud) -> Control:
 		pair.add_child(icon)
 		pair.add_child(BookPanel.text(str(one[1]), UiTheme.CAPTION))
 		row.add_child(pair)
-	for words: Label in row.find_children("*", "Label", true, false):
+	for words: Label in row.find_children("*", "Label", true, false):   # not-ui (a class name)
 		words.autowrap_mode = TextServer.AUTOWRAP_OFF
 		words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return row
@@ -140,7 +139,7 @@ func _open() -> void:
 	_photo = FarmPhoto.take(self, _shown.custom_minimum_size * sharp)
 	add_child(_photo)
 	_shown.texture = _photo.get_texture()
-	UiFx.open(self, _hold, _dim)
+	UiFx.open(self, _hold, _dim, true)
 	Feedback.moment("level_up_soft")
 	Confetti.burst(_paper)
 
