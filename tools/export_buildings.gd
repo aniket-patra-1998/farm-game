@@ -40,7 +40,7 @@ func _ready() -> void:
 			_write(site(id, stage), "%s%s_site_%d.glb" % [BUILDINGS, id, stage])
 			n += 1
 		assets[id] = {"model": "%s%s_%s.glb" % [BUILDINGS, id, AssetRegistry.LEVEL],
-			"site": "%s%s_site_%s.glb" % [BUILDINGS, id, AssetRegistry.STAGE], "budget": "building"}
+			"site": "%s%s_site_%s.glb" % [BUILDINGS, id, AssetRegistry.STAGE], "budget": budget_of(id)}
 		if Game.building_def(id).can_break():
 			_write(broken(id), "%s%s_broken.glb" % [BUILDINGS, id])
 			assets[id]["broken"] = "%s%s_broken.glb" % [BUILDINGS, id]
@@ -51,6 +51,13 @@ func _ready() -> void:
 	OS.execute("python3", [ProjectSettings.globalize_path("res://tools/make_art_versions.py"), "--exported",
 		"buildings"])
 	get_tree().quit()
+
+
+## The budget its files keep to (data/assets.json): one on more land than the Barn's has grounds of its own to draw.
+static func budget_of(id: String) -> String:
+	var fp := Game.footprint(id)
+	var barn := Game.footprint("barn")
+	return "grounds" if fp.x * fp.y > barn.x * barn.y else "building"
 
 
 ## Whether building `id` is made as files.

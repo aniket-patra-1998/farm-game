@@ -63,7 +63,11 @@ func test_98_every_sound_builds_clean_and_every_animal_has_a_voice() -> void:
 	_eq(Sound.synthesize(sounds["plow"]).data, Sound.synthesize(sounds["plow"]).data, "a sound builds the same each time")
 	# Every animal family in the game has a voice, and the voice is a sound that exists.
 	var voices: Dictionary = data["voices"]
+	var quiet: Array = data["quiet"]   # (the Zoo's keep their mouths shut: owner, 24 Dec)
 	for family in AnimalRig.families():
+		if family in quiet:
+			_check(not voices.has(family), "the %s has no voice" % family)
+			continue
 		_check(voices.has(family), "the %s has a voice" % family)
 		_check(sounds.has(str(voices.get(family, ""))), "the %s's voice is a real sound" % family)
 	for family: String in data.get("young_voices", {}):

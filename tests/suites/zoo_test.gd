@@ -64,6 +64,7 @@ func test_904_a_zoos_harvest_now_and_then_brings_an_animal_that_is_never_sold() 
 		_check(g.homes.fit({"id": ZOO, "uid": 5}, id, {}) == HousingSystem.Fit.FITS, "%s may live in a Zoo" % id)
 		before += _barn_has(g, id)
 	for k in 400:
+		g.rolls.reset()   # (another day: at most one a day comes)
 		g.specials.building_specials(b)
 	var came := -before
 	for id: String in kinds:

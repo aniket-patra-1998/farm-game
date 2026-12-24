@@ -358,6 +358,9 @@ def animal(p, it):
         bee(p, c)
     elif fam == "turtle":
         turtle(p, c, a)
+    elif fam == "wild":   # (the Zoo's)
+        from . import wild
+        wild.animal(p, it)
     else:
         cow(p, c, a, young)
     if i.startswith("royal_"):   # (the castle's animals: a crown in the sticker's corner)

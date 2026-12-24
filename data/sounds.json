@@ -98,6 +98,7 @@
     "bleat_young": {"pitch_jitter": 0.05, "files": ["res://art/sound/voices/kid_1.ogg", "res://art/sound/voices/kid_2.ogg", "res://art/sound/voices/kid_3.ogg", "res://art/sound/voices/kid_4.ogg"]}
   },
   "voices": {"cow": "moo", "ox": "moo", "sheep": "baa", "pig": "oink", "horse": "neigh", "donkey": "bray", "camelid": "hum", "goat": "bleat", "chicken": "cluck", "turkey": "gobble", "duck": "quack", "goose": "honk", "rabbit": "squeak", "turtle": "squeak", "bee": "buzz", "dog": "bark"},
+  "quiet": ["wild"],
   "young_voices": {"cow": "moo_young", "ox": "moo_young", "sheep": "baa_young", "goat": "bleat_young"},
   "voice_pitch": {"ox": 0.82}
 }

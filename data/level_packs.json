@@ -25,7 +25,6 @@
     "res://art/models/animals/chick.glb",
     "res://art/models/animals/cornish_chicken.glb",
     "res://art/models/animals/donkey.glb",
-    "res://art/models/animals/fawn.glb",
     "res://art/models/animals/foal.glb",
     "res://art/models/animals/golden_chicken.glb",
     "res://art/models/animals/golden_gopher.glb",
@@ -42,13 +41,13 @@
     "res://art/models/animals/mouflon_sheep.glb",
     "res://art/models/animals/mustang.glb",
     "res://art/models/animals/mustang_foal.glb",
-    "res://art/models/animals/piglet.glb"
+    "res://art/models/animals/piglet.glb",
+    "res://art/models/animals/pink_calf.glb"
    ]
   },
   "extras_2": {
    "level": 0,
    "files": [
-    "res://art/models/animals/pink_calf.glb",
     "res://art/models/animals/pink_cow.glb",
     "res://art/models/animals/plain_gopher.glb",
     "res://art/models/animals/ram.glb",

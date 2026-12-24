@@ -17,6 +17,10 @@
       "triangles": 15000.0,
       "draws": 10.0
     },
+    "grounds": {
+      "triangles": 21500.0,
+      "draws": 12.0
+    },
     "farmer": {
       "triangles": 21000.0,
       "draws": 2.0
@@ -1085,12 +1089,13 @@
     },
     "fawn": {
       "model": "res://art/models/animals/fawn.glb",
-      "budget": "animal"
+      "budget": "animal",
+      "in_app": true
     },
     "zoo": {
       "model": "res://art/models/buildings/zoo_{level}.glb",
       "site": "res://art/models/buildings/zoo_site_{stage}.glb",
-      "budget": "building"
+      "budget": "grounds"
     }
   }
 }
