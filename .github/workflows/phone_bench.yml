@@ -161,9 +161,13 @@ jobs:
             echo "--- $name: the crash's own trace"
             grep -E " [EF] (DEBUG|libc|crash_dump(32|64)?) *:" logcat.txt | grep -vE "memory near|^.{0,60}: +[0-9a-f]{16} [0-9a-f]{16}" | head -90 || true
             echo "--- $name: what the game asked of the phone (PhoneSpeed), what went wrong, and its clocks and heat"
-            grep -E "PHONE_SPEED|SCRIPT ERROR|USER ERROR|JavaClass|createHintSession|Surface.*[fF]rameRate|Swappy" logcat.txt | head -40 || true
-            grep -E " [EW] godot *:" logcat.txt | cut -c1-240 | sort -k7 -u | head -20 || true
-            grep -iE "thermal|throttl|cooling|gamemanager|game_mode|gos " logcat.txt | cut -c1-220 | head -30 || true
+            grep -E "PHONE_SPEED|SCRIPT ERROR|USER ERROR|JavaClass" logcat.txt | cut -c1-240 | tail -30 || true
+            grep -E "farmgame.*(setFrameRate|FrameRateOverride)|SS_ADPF.*farmgame" logcat.txt | cut -c1-240 | tail -12 || true
+            for pid in $(grep -oE ' [0-9]+ +[0-9]+ [VDIWEF] godot *: BENCH' logcat.txt | awk '{print $1}' | sort -u); do
+              grep -E "(HINT_SESSION|ADPF).*[^0-9]$pid[^0-9]" logcat.txt | cut -c1-240 | tail -6 || true
+            done
+            grep -iE "farmgame.*(game|perf)|(game|perf).*farmgame|throttl.*(cpu|gpu)" logcat.txt | grep -viE "BENCH|Robo|ActivityT|WindowM" | cut -c1-220 | tail -15 || true
+            grep -E "thermal_core: pivot" logcat.txt | awk 'NR % 60 == 1' | cut -c1-120 | tail -16 || true
             echo "--- $name: the game's log lines (the last 40)"
             gcloud storage cat "$log" | grep -iE "godot|BENCH|FATAL|AndroidRuntime" | tail -40 || true
             # (why the app closed early: the A05s run of 18 Nov was closed ~4 s after the start, the Robo script's
