@@ -278,12 +278,24 @@ func test_668_the_guided_start_runs_a_step_at_a_time_with_real_taps() -> void:
 		await get_tree().create_timer(0.6).timeout
 	_eq(int(Game.goals.chain_step.get(HudGuide.CHAIN, -1)), 1, "Next collected the step")
 	_eq(str(hud.guide._count.text), "2 / %d" % steps, "and the strip moved on")
-	# The end: every step done opens "Your farm is ready", and the ads come.
+	# The end: Maple's postcard of the farm (owner's pick C, 24 Dec), once a level-up is out of the way, and the ads come.
+	Game.modal_open = true
 	Game.goals.chain_step.erase(HudGuide.CHAIN)
 	Game.goals.chains_done.append(HudGuide.CHAIN)
 	Game.goals_changed.emit()
 	await get_tree().create_timer(0.6).timeout
-	_check(hud.book.find_child(HudGuide.READY_PANEL, true, false) != null, "the end says the farm is ready")
+	_check(hud.guide.postcard == null, "it waits for a card that is up")
+	Game.modal_open = false
+	_check(await _until(func() -> bool: return hud.guide.postcard != null), "then the postcard comes")
+	var card := hud.guide.postcard
+	var title := card.find_child("PostcardTitle", true, false) as Label
+	_eq(title.text, UiTheme.tidy(tr("GUIDE_READY_TITLE") % [tr("MY_FARM"), 1]), "the farm's name and its first day")
+	_check(Game.modal_open, "the farm holds still under it")
+	await get_tree().process_frame
+	var face := Rect2(Vector2.ZERO, card.size)
+	_check(face.encloses(card._card.get_global_rect()), "all of it on the screen (%s)" % card._card.get_global_rect())
+	_check(hud.go_back(), "Back closes it")
+	_check(not Game.modal_open, "and the farm plays on")
 	_check(not hud.guide.strip.visible, "and the strip goes")
 	hud.ads.refresh()
 	_check(hud.ads.gift.visible, "the gift ad comes after it")
@@ -325,3 +337,43 @@ func _step_doing(g: GameState, verb: String) -> int:
 			if str(t.get("do", "")) == verb:
 				return s
 	return -1
+
+
+## The postcard's photograph holds the whole farm, whatever its size and the picture's shape.
+func test_921_the_farms_photograph_holds_the_whole_farm() -> void:
+	var was := Game.farm_size
+	for n: int in [12, 20, GameState.MAX_SIZE]:
+		Game.farm_size = n
+		for aspect: float in [1.0, FarmPostcard.ASPECT, 3.0]:
+			var eye := Camera3D.new()
+			FarmPhoto.frame(eye, aspect)
+			for corner: Vector3 in [Vector3.ZERO, Vector3(n, 0, 0), Vector3(0, 0, n), Vector3(n, 0, n)]:
+				var at := eye.transform.affine_inverse() * corner
+				_check(absf(at.x) <= eye.size * aspect / 2.0 and absf(at.y) <= eye.size / 2.0 and at.z < 0.0,
+					"size %d, shape %.1f: %s is in it" % [n, aspect, corner])
+			eye.free()
+	Game.farm_size = was
+
+
+## The postcard stays on the screen with the largest words, a long farm name and the free gift among what is open.
+func test_922_the_postcard_fits_with_large_words() -> void:
+	var was := UiTheme.text_size()
+	UiTheme.choose_text_size(UiTheme.text_sizes()[-1])
+	Game.reset_game()
+	Game.player.set_farm_name("W".repeat(PlayerSystem.NAME_MAX))
+	AdOffers.ads_ready = func() -> bool: return true
+	var hud := FarmHud.new()
+	add_child(hud)
+	var card := FarmPostcard.show_over(hud)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(Rect2(Vector2.ZERO, card.size).encloses(card._card.get_rect()), "%s in %s" % [card._card.get_rect(), card.size])
+	var photo := card._shown.size
+	_check(photo.x / photo.y < 3.0, "its photograph still a photograph (%s of %s)" % [photo, card.size])
+	_eq(card._shown.custom_minimum_size, photo, "and taken in the shape it is shown in")
+	card.close()
+	AdOffers.ads_ready = Callable()
+	hud.queue_free()
+	await get_tree().process_frame
+	UiTheme.choose_text_size(was)
+	Game.player.set_farm_name("")
