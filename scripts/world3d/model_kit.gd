@@ -55,10 +55,13 @@ const SPRIG_LEAF_WIDE := 1.7   # how broad each is, of the slim leaf they were (
 const SPRIG_LEAF_ROUND := 0.45  # ..and how round its ends are (1: pointed like a blade; less: blunter)
 # A tree's fruit is never made simpler with distance (bake keeps it whole: simplified, it turned into gems), so every
 # ripe tree in view draws all of its fruit, always: round enough to stay a fruit from the farm's distance, no more.
-const FRUIT_SEGMENTS := 8
-const FRUIT_RINGS := 4
-const BERRY_SEGMENTS := 6      # a cherry or an olive: three times as many to a tree and a third the size
-const BERRY_RINGS := 3
+const FRUIT_SIDES := 10         # (its outline; half as many again inside it: front_ball)
+const BERRY_SIDES := 8          # a cherry or an olive: three times as many to a tree and a third the size
+const BIG_SIDES := 14           # a jackfruit: a few to a tree and three times the size
+const STAR_SIDES := 6           # a star on a Galaxy tree: a few pixels
+const HALF_MIDDLE := 0.85       # radians from a half ball's middle to its inner ring..
+const HALF_EDGE := 1.7          # ..and to its edge (a quarter turn is 1.57: the edge lies just behind)
+const HALF_STEP := 0.05         # half balls facing this near alike are one mesh
 const FRUIT_SHADER := "res://shaders/fruit3d.gdshader"
 # Meta: where the middle a part grows about is, in the part's own space (else its origin).
 const FRUIT_AT := &"fruit_middle"
@@ -131,6 +134,7 @@ static var soften := 0.0
 static var trim_scale := 1.0
 ## Set while an animal is built: its balls are round (SMOOTH_*), not the coarse ones trees and rocks use.
 static var round_balls := false
+static var _half_balls := {}      # which way it faces and its sides -> the half ball (front_ball)
 static var _materials := {}  # key -> Material
 
 static var _meshes := {}     # key -> Mesh (shared unit shapes)
@@ -227,20 +231,62 @@ static func fruit_paint(col: Color, sway := 0.0) -> ShaderMaterial:
 ## with `mat` (`fruit_paint`) and marked with its turn to grow.
 static func fruit_ball(parent: Node3D, centre: Vector3, r: float, mat: Material, scale: Vector3, small: bool,
 		turn: float) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var mesh := SphereMesh.new()
-	mesh.radius = r
-	mesh.height = r * 2.0
 	# (plainer in a crowd, as every ball is: an Orchard's trees are seen from further off)
-	mesh.radial_segments = scaled(BERRY_SEGMENTS if small else FRUIT_SEGMENTS, 6)
-	mesh.rings = scaled(BERRY_RINGS if small else FRUIT_RINGS, 3)
-	mi.mesh = mesh
+	return front_ball(parent, centre, scale * r, mat, scaled(BERRY_SIDES if small else FRUIT_SIDES, 6), turn)
+
+
+## A small round thing that is one of many on a tree and never turned (a fruit, a star), `radii` big, with `sides` to
+## its outline and marked with its turn: only the half of it that faces the farm's camera (the camera never turns, nor
+## does a tree), round and lit as the whole ball. A tree's fruit was two fifths of its triangles (24 Dec), a whole ball
+## of 80 for each apple where 20 show the same.
+static func front_ball(parent: Node3D, centre: Vector3, radii: Vector3, mat: Material, sides: int,
+		turn: float) -> MeshInstance3D:
+	var turned := parent.basis
+	var above := parent.get_parent()
+	while above is Node3D:
+		turned = (above as Node3D).basis * turned
+		above = above.get_parent()
+	# (a ball drawn out or squashed shows the half whose own middle lies this way)
+	var eye := ((turned.orthonormalized().inverse() * PaintedCrops.facing().z) / radii).normalized()
+	var mi := MeshInstance3D.new()
+	mi.mesh = _half_ball(eye.snapped(Vector3.ONE * HALF_STEP).normalized(), sides / 2)
 	mi.position = centre
-	mi.scale = scale
+	mi.scale = radii
 	mi.material_override = mat
 	parent.add_child(mi)
 	mark_fruit(mi, turn)
 	return mi
+
+
+## Half a ball of radius 1 about `eye`, a hair more than half so its edge is never seen: a point at its middle, a ring
+## of `half_sides` half way out and one of twice as many round its edge. Made once and shared.
+static func _half_ball(eye: Vector3, half_sides: int) -> ArrayMesh:
+	var key := "%s|%d" % [eye, half_sides]
+	if _half_balls.has(key):
+		return _half_balls[key]
+	var across := eye.cross(Vector3.UP if absf(eye.y) < 0.9 else Vector3.RIGHT).normalized()
+	var up := across.cross(eye)
+	var at := PackedVector3Array([eye])
+	for ring: Vector2 in [Vector2(half_sides, HALF_MIDDLE), Vector2(half_sides * 2, HALF_EDGE)]:
+		for k in int(ring.x):
+			var round_it := TAU * k / ring.x
+			at.append((eye * cos(ring.y) + (across * cos(round_it) + up * sin(round_it)) * sin(ring.y)).normalized())
+	var faces := PackedInt32Array()
+	for k in half_sides:
+		var inner := 1 + k
+		var beside := 1 + (k + 1) % half_sides
+		var edge := 1 + half_sides
+		var out: Array[int] = [edge + (k * 2) % (half_sides * 2), edge + k * 2 + 1, edge + (k * 2 + 2) % (half_sides * 2)]
+		faces.append_array([0, inner, beside, inner, out[0], out[1], inner, out[1], beside, beside, out[1], out[2]])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = at
+	arrays[Mesh.ARRAY_NORMAL] = at
+	arrays[Mesh.ARRAY_INDEX] = faces
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	_half_balls[key] = mesh
+	return mesh
 
 
 ## Marks a part as one fruit whose turn to grow is `turn` (0 first, 1 last).

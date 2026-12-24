@@ -5,6 +5,15 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Trees: only the half that is seen (24 Dec)
+- Measured first: joining trees of a kind saves no draws (339 surfaces to 316), so it was not done. Trees were a third of
+  all triangles and never get simpler with distance (WHOLE_SHADERS).
+- `ModelKit.front_ball`: fruit and stars are the half of a ball that faces the farm's camera (20 triangles for 80). The
+  crown's inside shape leaves out the faces turned away (`INSIDE_UNSEEN`). The 46 tree files: 95k triangles to 54k; the
+  showcase farm in view: 14 to 19% fewer at every zoom. Looks and shadows (low sun from both sides) compared: the same.
+- A tree is never turned on the farm; one that is must be built with its turn (as `SEEN_FROM` already asks).
+- Not checked: a real phone. Next for the zoomed-out view: about 700 draws are neither trees, animals nor buildings.
+
 ## 24 Dec: a farm's memory (branch still-blocks)
 - Owner: "why memory is so large?". A copied animal carried its file's whole list of moves and an idle skeleton, 219 KB; now
   27 (`AnimalBones.lighten`). A tree kept all four looks of its file; now the one it wears (`AssetRegistry` FOR_LIFE).
