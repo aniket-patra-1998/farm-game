@@ -6,7 +6,8 @@ extends Node3D
 ## bonfire's wide, warm, wavering pool, a lamp post's steady one, a ranch arch's lanterns', a yard's lantern posts'.
 ## What gives light is data: a catalog item's `light` ({"fire": bool, "pools": [[dx, dz, across], ...]}, from its
 ## footprint's middle in tiles, turned as the item is), and a building's "lanterns" feature (its spots). Pools are
-## drawn here, two batches for the whole farm (lamps; fires), not in the models, so a model keeps its own size
+## drawn here, four batches for the whole farm (lamps; fires; the wide light homes and lamps spill; the glow in
+## the air), not in the models, so a model keeps its own size
 ## (taps, fitting, its footprint) however far its light reaches. On the night's layer: drawn only after dusk;
 ## their glow follows the hour with every other light (ModelKit.set_window_glow).
 
@@ -24,6 +25,12 @@ const WINDOW_HIGH := 0.35        # ..from this high
 const WINDOW_LIGHT := Color(1.35, 0.92, 0.42)   # a building's lit windows on what is near (past 1: strong near)
 const LAMP_LIGHT := Color(1.35, 1.02, 0.55)    # ..a lamp's
 const FIRE_LIGHT := Color(1.8, 0.88, 0.3)     # ..and a fire's (it wavers too)
+# a home's light spills this far across, and this much more for each tile of its wall
+const SPILL := Vector2(1.3, 1.25)
+const LAMP_SPILL := 1.7          # ..and a lamp's, this many times its pool
+const HALO := Vector2(1.5, 0.9)  # the glow in the air before a home's door or windows, across, and round a lamp
+const HALO_HIGH := Vector2(0.6, 0.85)   # ..and how high each hangs
+const HALO_NEAR := 0.5           # it hangs this much nearer the camera than its light, clear of the wall behind it
 const LAMP_HIGH := 0.6           # a lamp's light comes from about this high, a fire's from FIRE_HIGH
 const FIRE_HIGH := 0.25
 const REACH_OF_POOL := 1.0      # a lamp's or a fire's light on what is near reaches this far, of its pool across
@@ -32,6 +39,8 @@ static var _lit_kinds := {}       # item id -> whether a thing of it can give li
 
 var _lamps: MultiMeshInstance3D
 var _fires: MultiMeshInstance3D
+var _spills: MultiMeshInstance3D   # the wide light round homes and lamps (owner's pick B, 25 Dec)..
+var _halos: MultiMeshInstance3D    # ..and the glow in the air before them
 var _dirty := true
 var _sources: Array = []          # every light on the farm: [where (in the farm's space), reach, colour, a fire's]
 var _look_in := 0.0
@@ -46,6 +55,8 @@ func _ready() -> void:
 	plane.size = Vector2.ONE
 	_lamps = _batch(plane, ModelKit.glow_material())
 	_fires = _batch(plane, ModelKit.fire_glow_material())
+	_spills = _batch(plane, ModelKit.spill_material())
+	_halos = _batch(QuadMesh.new(), ModelKit.halo_material())
 	Game.objects_changed.connect(func() -> void: _dirty = true)
 	Game.object_changed.connect(func(uid: int) -> void:   # (in place: a building grown a size gains its lanterns)
 		if Game.is_building_item(str(Game.object_by_uid(uid).get("id", ""))):
@@ -118,6 +129,7 @@ func rebuild() -> void:
 	var lamps: Array[Transform3D] = []
 	var fires: Array[Transform3D] = []
 	var all_pools: Array = []
+	var homes: Array = []
 	var seen := {}
 	_sources.clear()
 	for o: Dictionary in Game.objects:
@@ -130,16 +142,17 @@ func rebuild() -> void:
 		var kept: Array = _kept.get(uid, [])
 		if kept.is_empty() or kept[0] != key:
 			var pools := pools_of(o)
-			kept = [key, pools, lights_of(o, pools)]
+			kept = [key, pools, lights_of(o, pools), homes_of(o)]
 			_kept[uid] = kept
 		_sources.append_array(kept[2])
 		all_pools.append_array(kept[1])
+		homes.append_array(kept[3])
 	for uid: int in _kept.keys():
 		if not seen.has(uid):
 			_kept.erase(uid)
-	if all_pools == _laid:
+	if [all_pools, homes] == _laid:
 		return
-	_laid = all_pools
+	_laid = [all_pools, homes]
 	for pool: Array in all_pools:
 		if pool.size() > 4 and not pool[4]:   # (its light on what is near only: its pool is the model's own)
 			continue
@@ -151,6 +164,28 @@ func rebuild() -> void:
 			lamps.append(xf)
 	_fill(_lamps, lamps)
 	_fill(_fires, fires)
+	_lay_glow(all_pools, homes)
+
+
+## The wide light homes and lamps spill, and the glow in the air before them. (A fire's own pool is wide already.)
+func _lay_glow(all_pools: Array, homes: Array) -> void:
+	var spills: Array[Transform3D] = []
+	var halos: Array[Transform3D] = []
+	var near := PaintedCrops.facing().z * HALO_NEAR
+	for spot: Array in homes:
+		var at: Vector3 = spot[0]
+		spills.append(Transform3D(Basis.from_scale(Vector3(float(spot[1]), 1.0, float(spot[1]))),
+			Vector3(at.x, ModelKit.GLOW_LIFT, at.z)))
+		halos.append(Transform3D(Basis.from_scale(Vector3.ONE * HALO.x), Vector3(at.x, HALO_HIGH.x, at.z) + near))
+	for pool: Array in all_pools:
+		if pool[2]:
+			continue
+		var at: Vector3 = pool[0]
+		var across := float(pool[1]) * LAMP_SPILL
+		spills.append(Transform3D(Basis.from_scale(Vector3(across, 1.0, across)), at))
+		halos.append(Transform3D(Basis.from_scale(Vector3.ONE * HALO.y), Vector3(at.x, HALO_HIGH.y, at.z) + near))
+	_fill(_spills, spills)
+	_fill(_halos, halos)
 
 
 ## Whether a thing of `id` can give light at all: a catalog `light`, or a building (lit windows, lantern posts).
@@ -182,16 +217,35 @@ static func lights_of(o: Dictionary, pools: Variant = null) -> Array:
 		var high := float(pool[3]) if pool.size() > 3 and float(pool[3]) >= 0.0 else (FIRE_HIGH if fire else LAMP_HIGH)
 		out.append([(pool[0] as Vector3) + Vector3(0, high, 0),
 			float(pool[1]) * REACH_OF_POOL, FIRE_LIGHT if fire else LAMP_LIGHT, fire])
+	for spot: Array in homes_of(o):
+		out.append([spot[0], WINDOW_REACH, WINDOW_LIGHT, false])
+	return out
+
+
+## Where a home's light comes from at night, each [where, how far across it spills on the ground]: before its door and
+## before its windows. None for a thing with no house (a pond, a beehive), going up or broken.
+static func homes_of(o: Dictionary) -> Array:
 	var id := str(o.get("id", ""))
-	if o.has("row") and Game.is_building_item(id) and not Game.under_construction(o) and not o.get("broken", false):
-		var fp := Game.footprint(id)
+	if not o.has("row") or o.get("stray", false) or Game.under_construction(o) or o.get("broken", false):
+		return []
+	var corner := Vector3(int(o["col"]), WINDOW_HIGH, int(o["row"]))
+	var fp := Vector2(Game.footprint(id))
+	var middle := fp / 2.0
+	var size := fp * 0.8
+	if Game.is_building_item(id):
 		var body: Dictionary = BuildingSpec.spec(id, int(o.get("level", 1))).get("body", {})
 		var at: Array = body.get("at", [0.5, 0.42])
-		var corner := Vector3(int(o["col"]), 0, int(o["row"]))
-		var middle := corner + Vector3(float(at[0]) * fp.x, WINDOW_HIGH, float(at[1]) * fp.y)
-		var half := Vector3(float(body.get("w", 0.7)) * fp.x, 0, float(body.get("d", 0.66)) * fp.y) / 2.0
-		out.append([middle + Vector3(0, 0, half.z + 0.15), WINDOW_REACH, WINDOW_LIGHT, false])   # (its door's side)
-		out.append([middle + Vector3(half.x + 0.15, 0, 0), WINDOW_REACH, WINDOW_LIGHT, false])   # (its windows')
+		middle = Vector2(float(at[0]), float(at[1])) * fp
+		size = Vector2(float(body.get("w", 0.7)), float(body.get("d", 0.66))) * fp
+	elif not (Game.item_data(id).get("light", {}) as Dictionary).get("home", false):
+		return []
+	if size.x <= 0.0 or size.y <= 0.0:
+		return []
+	var out: Array = []
+	# (its door's side)
+	out.append([corner + Vector3(middle.x, 0, middle.y + size.y / 2.0 + 0.15), SPILL.x + size.x * SPILL.y])
+	# (its windows')
+	out.append([corner + Vector3(middle.x + size.x / 2.0 + 0.15, 0, middle.y), SPILL.x + size.y * SPILL.y])
 	return out
 
 

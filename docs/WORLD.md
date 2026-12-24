@@ -23,7 +23,7 @@ by reading them in its shader: no script runs for each thing, and nothing can be
 | a fire's steam | spray3d `weather` 3 | there only while it rains | carried | | |
 | smoke | spray3d `weather` 1 | thinner, beaten down | carried | | |
 | lamp | lamp3d | | | lit as it falls (`LIT_FROM` to `LIT_FULL`) | |
-| window | ModelKit.glass, glow3d | | | lit | |
+| window | ModelKit.glass, glow3d, halo3d | | | lit | |
 | water | water3d | rings | | moonlit | ices over |
 | leaf, crop, flower | crown3d, painted3d, ... | | sways | | |
 | the shade under a thing | contact3d | | | stronger (`NIGHT_MORE`) | |
