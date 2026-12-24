@@ -958,6 +958,8 @@ func _poke(uid: int, gathered := false) -> void:
 			var fp := Game.footprint(obj["id"])
 			var g := corners_of(int(obj["row"]), int(obj["col"]), fp.x, fp.y)
 			_sparkle((g[0] + g[2]) / 2.0, Color(str(Game.item_data(obj["id"]).get("accent", "#ffffff"))))
+	elif kind == "building":
+		HomeCalls.tapped(obj)
 	Feedback.moment("touch")
 
 

@@ -13,6 +13,19 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - What is being gathered keeps its harvest's own show (`object_poked` `gathered`); Reduce motion keeps the small swell.
 - No sounds of their own yet (a rustle, a creak): the next step, free-licence ones only. Not seen on a phone.
 
+## 24 Dec: the Zoo and the homes are heard (branch zoo-sounds)
+- Owner picked all of them on a listening page: tiger, leopard, black panther, lion, lioness, wolf, bear, stags, moose,
+  squirrel; a new horse in place of ours; a bulbul for the songbirds that perch; a forest by the Zoo.
+- From Pixabay, so not in this public repository: `farm-game-licensed` holds the .ogg files, the phone build brings them
+  into art/licensed/ (apk.yml), a recipe's `licensed` in data/sounds.json plays them where they are. Recipe of the cuts:
+  tools/sound_cuts/make_licensed.py; art/sound/SOURCES.md, "Not in this repository".
+- `Sound.voice` knows a kind's own call (`own_voices`). `HomeCalls`: a tapped home calls with one of its animals, and now
+  and then one in view calls by itself. `Soundscape.near`: a place's own sound (the Zoo's wood, by day).
+- Still quiet (`quiet`): fox, raccoon, barn owl, does; the owner likes Freesound 173208, 717839, 558397, 351113 (CC0), to be
+  downloaded by him. Tests 921-923. Not checked: a real phone, and the mix by ear in the game.
+
+## A first look by day; no snow on animals (24 Dec, branch first-look, on joined-trees)
+
 ## Night glow (25 Dec, branch night-glow; owner's pick B of three)
 - Windows are golden at night (`ModelKit.GLASS_LIT`, `LAMPLIGHT`). Homes and lamps spill wide warm light on the ground and
   hang a soft glow in the air (`LightPools._lay_glow`, shaders/halo3d): two more batches for the whole farm, night only.

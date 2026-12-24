@@ -18,6 +18,7 @@ const BUS := "SFX"  # not-ui
 const AMBIENCE_BUS := "Ambience"  # not-ui
 const MUSIC_BUS := "Music"  # not-ui
 const VOICE_GAP_MS := 700   # an animal tapped again sooner stays quiet (tapping fast never machine-guns a moo)
+const VOICE_GAIN_DB := -2.0  # a tapped animal's call, under the other sounds' level
 const YOUNG_PITCH := 1.3    # a baby without a call of its own uses the adult's, this much higher
 
 
@@ -32,6 +33,7 @@ var soundscape: Soundscape
 var _recipes := {}
 var _voices_by_family := {}
 var _young_voices := {}
+var _own_voices := {}                     # an animal kind -> its own call (its family has none in common)
 var _voice_pitch := {}
 var _voiced_at := {}                      # family (and young) -> when it last called, in ms
 var _last_take := {}                      # event -> the take played last
@@ -48,9 +50,10 @@ var _warm_task := -1
 
 func _ready() -> void:
 	var parsed := DataFile.read(DATA)
-	_recipes = parsed.get("sounds", {})
+	_recipes = with_licensed(parsed.get("sounds", {}))
 	_voices_by_family = parsed.get("voices", {})
 	_young_voices = parsed.get("young_voices", {})
+	_own_voices = parsed.get("own_voices", {})
 	_voice_pitch = parsed.get("voice_pitch", {})
 	_base_db = float(parsed.get("volume_db", 0.0))
 	for bus: String in [BUS, AMBIENCE_BUS, MUSIC_BUS]:
@@ -73,6 +76,20 @@ func _ready() -> void:
 	var recipes := _recipes.duplicate(true)
 	var events := _recipes.keys()
 	_warm_task = WorkerThreadPool.add_task(func() -> void: _warm_on_worker(events, recipes), false, "sounds")
+
+
+## `recipes` with each one's `licensed` recordings (in the game, never in the public repository) in place of the
+## rest of it, where they are; without them a recipe with nothing else is silent.
+static func with_licensed(recipes: Dictionary) -> Dictionary:
+	var out := recipes.duplicate()
+	for event: String in recipes:
+		var r: Dictionary = recipes[event]
+		if not r.has("licensed"):
+			continue
+		var there: bool = r["licensed"].all(func(path: String) -> bool: return ResourceLoader.exists(path))
+		if there or not (r.has("files") or r.has("file") or r.has("layers")):
+			out[event] = r.merged({"files": r["licensed"] if there else []}, true)
+	return out
 
 
 ## Synthesises one not-yet-built sound a frame after start, so no tap ever waits for its sound.
@@ -194,15 +211,17 @@ func loops_running() -> int:
 	return _capped_loops()
 
 
-## An animal's call, by its family (a cow moos, a hen clucks); `young`: a baby's (a calf's own, or the adult's
-## higher); `item_id` may have a pitch of its own (voice_pitch), else the family's. Quiet when this family (and
-## age) called within VOICE_GAP_MS.
-func voice(family: String, young := false, item_id := "") -> void:
-	var key := family + ("+young" if young else "")  # not-ui
+## An animal's call: its kind's own (`own_voices`: a lion growls), else its family's (a cow moos, a hen clucks);
+## `young`: a baby's (a calf's own, or the adult's higher); `item_id` may have a pitch of its own (voice_pitch), else
+## the family's; `gain_db` over a tapped one's. Quiet when this kind (and age) called within VOICE_GAP_MS.
+func voice(family: String, young := false, item_id := "", gain_db := 0.0) -> void:
+	var kind := Game.limited.kind_of(item_id)
+	var own := _own_voices.has(kind)
+	var key := (kind if own else family) + ("+young" if young else "")  # not-ui
 	var now := Time.get_ticks_msec()
 	if _voiced_at.has(key) and now - int(_voiced_at[key]) < VOICE_GAP_MS:
 		return
-	var event := str(_young_voices.get(family, "")) if young else ""
+	var event := str(_own_voices.get(kind, _young_voices.get(family, "") if young else ""))
 	var pitch := 1.0
 	if event == "":
 		event = str(_voices_by_family.get(family, ""))
@@ -210,8 +229,15 @@ func voice(family: String, young := false, item_id := "") -> void:
 	if event == "":
 		return
 	_voiced_at[key] = now
-	pitch *= float(_voice_pitch.get(item_id, _voice_pitch.get(family, 1.0)))
-	play(event, -2.0, pitch)
+	pitch *= float(_voice_pitch.get(kind, _voice_pitch.get(family, 1.0)))
+	play(event, VOICE_GAIN_DB + gain_db, pitch)
+
+
+## Whether an animal has a call to give here (one whose recordings are not in this build has none).
+func has_voice(family: String, item_id: String) -> bool:
+	var event := str(_own_voices.get(Game.limited.kind_of(item_id), _voices_by_family.get(family, "")))
+	var r: Dictionary = _recipes.get(event, {})
+	return not r.is_empty() and r.get("files", [""]) != []
 
 
 ## A short vibration (phones only), if the player has vibration on.

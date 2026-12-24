@@ -16,6 +16,7 @@
     "stay": [20, 60],
     "shy": 1.6,
     "every": 6,
+    "sing_every": 14,
     "shapes": ["scarecrow", "statue", "arch", "haybale", "haystack", "bench", "birdbath", "birdhouse", "pillar", "well", "sundial"],
     "heights": {"fence": 0.42, "hedge": 0.53, "wall": 0.42}
   }
