@@ -174,6 +174,26 @@ def _paws_of(a, rig, W):
     return out
 
 
+def _flexed(a, rig, W):
+    """A wild animal's extra bones, after its legs' (owner, 24 Dec: its walk was "very plasticky": one stiff trunk and a
+    tail like a rod): its hindquarters, that swing against its forequarters so the spine bends, and the middle and the end of
+    its tail, that follow late. Takes their share out of the body's and the tail's columns of `W`, and gives its shoulder
+    blades to the forelegs; {"spine": where it bends, "tail": the two places the tail bends, "cols": the new columns}."""
+    P = a["V"]; c = np.array(rig["body"], float); rx, ry, rz = rig["r"]; root = np.array(rig["tail"][0], float)
+    hips = W[:, 0] * sstep(c[2] + 0.25 * rz, c[2] - 0.6 * rz, P[:, 2]); W[:, 0] -= hips
+    for k, l in enumerate(rig["legs"]):
+        if l["fore"]:
+            H = np.array(l["hip"], float); blade = 0.6 * W[:, 0] * (P[:, 0] * H[0] > 0) * sstep(0.02, 0.35 * rx, np.abs(P[:, 0]))
+            blade *= sstep(c[1] - 0.1 * ry, c[1] + 0.5 * ry, P[:, 1]) * np.clip(1 - np.abs(P[:, 2] - H[2]) / (0.36 * rz), 0, 1); W[:, 0] -= blade; W[:, 4 + 2 * k] += blade
+    on = W[:, 3] > 0.5; far = P[on, 2].min() if on.any() else root[2] - 0.1; long = max(root[2] - far, 0.1); t = (root[2] - P[:, 2]) / long
+    mid, end = W[:, 3] * sstep(0.2, 0.5, t), W[:, 3] * sstep(0.55, 0.85, t); mid = mid - np.minimum(mid, end); W[:, 3] = np.clip(W[:, 3] - mid - end, 0, 1)
+
+    def at(u):
+        near = on & (np.abs(t - u) < 0.12)
+        return P[near].mean(0) * [0, 1, 1] if near.any() else root - [0, 0, u * long]
+    return dict(spine=np.array([0.0, c[1], c[2] - 0.1 * rz]), tail=(at(0.35), at(0.7)), cols=[hips, mid, end])
+
+
 def rig_of(a, name=""):
     """The whole binding for one animal: joints measured, weights worked out, hard parts stiffened, nose found."""
     rig = measure_joints(a); rig["shell"] = any(s.get("part") == "stub" for s in a["shapes"])
@@ -181,6 +201,9 @@ def rig_of(a, name=""):
     from .registry import WILD_GAIT
     rig["clear_legs"] = name in WILD_GAIT
     W = stiffen(weights(a["V"], rig, a), a)
+    rig["flex"] = _flexed(a, rig, W) if name in WILD_GAIT else None
+    if rig["flex"]:
+        W = np.column_stack([W, *rig["flex"].pop("cols")])
     rig["paws"] = _paws_of(a, rig, W) if WILD_GAIT.get(name) in PAWED else []
     hd = np.where(W[:, 2] > 0.6)[0]
     if len(hd) > 20:
@@ -189,7 +212,7 @@ def rig_of(a, name=""):
     from .registry import gait_of, sleep_of
     rig["gait"] = gait_of(name)
     rig["sleep"] = sleep_of(name, rig)
-    tail = a["V"][W[:, 3] > 0.9, 1]
+    tail = a["V"][W[:, [3] + ([13, 14] if rig["flex"] else [])].sum(1) > 0.9, 1]
     rig["tail_low"] = float(tail.min()) if len(tail) else None
     rig["ears"] = _ears(a, rig) if rig["sleep"] == "loaf" else []
     rig["hop"] = "rabbit" in name

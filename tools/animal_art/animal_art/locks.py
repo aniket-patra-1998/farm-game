@@ -60,7 +60,7 @@ def grow(a, W, kind, share, tile, long_hair=None):
     bary = np.stack([1 - u - v, u, v], 1); P = (V[T[skin[f]]] * bary[:, :, None]).sum(1)
     nrm = (N[T[skin[f]]] * bary[:, :, None]).sum(1); nrm /= np.maximum(np.linalg.norm(nrm, axis=1, keepdims=True), 1e-9)
     w = (W[T[skin[f]]] * bary[:, :, None]).sum(1)
-    head = w[:, 1:3].sum(1) > 0.5; legs = w[:, 4:].sum(1) > 0.5
+    head = w[:, 1:3].sum(1) > 0.5; legs = w[:, 4:12].sum(1) > 0.5
     ok = (P[:, 1] > 0.07 * tall) & ~((w[:, 3] > 0.3) & (kind == "feathers"))   # (a bird's tail feathers are shaped whole)
     for e0, e1, at, _up in a["eyes"]:
         r = np.linalg.norm(V[e0:e1] - at, axis=1).max()
