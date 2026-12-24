@@ -48,7 +48,7 @@ static func pose_at(trick: Dictionary, u: float, pose: AnimalPose) -> void:
 
 ## `pose` as it was before any trick: what a trick moves that nothing else puts back.
 static func clear(pose: AnimalPose) -> void:
-	for part: String in ["crouch", "fore", "hind", "kick", "maw", "nose_up", "lift", "spin", "rear", "tumble", "puff", "press"]:
+	for part: String in ["crouch", "fore", "hind", "kick", "lift", "spin", "rear", "tumble", "puff", "press"]:
 		pose.set(part, 0.0)
 	pose.in_trick = false
 

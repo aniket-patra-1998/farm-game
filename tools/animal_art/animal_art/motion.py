@@ -274,8 +274,6 @@ def sat(rig):
 # so it looks weird"): each is one move any trick blends in. Where a leg goes is said by the ways its upper and lower
 # part point (y up, z forward), so it keeps its length.
 LIMBS = ("crouch", "fore", "hind", "kick", "reared", "bucked")
-WILD_MOVES = ("nose_up",)             # ..and what only a lion has (registry.WILD_OWN): his nose lifted, for his roar
-NOSE_UP, NECK_UP = 0.95, 0.4         # radians the head tips back, and the neck
 PAW_TOES = 0.3                       # how much of the shin's turn a paw takes as it walks (lying it is flat)
 CROUCH = 0.34                        # how far the body comes down in a crouch, of its leg, the feet where they were
 CURLED = ((-0.45, 0.89), (-0.72, -0.69))      # a foreleg curled up: the knee forward, the hoof back under it
@@ -308,9 +306,6 @@ def limbs(rig, move):
     """One 4x4 move per bone (as pose) for `move`, one of LIMBS, against the animal as it stands."""
     leg = max(l["hip"][1] for l in rig["legs"]); I = np.eye(4); bird = rig["kind"] == "bird"
     chest, piv = (np.array(rig[q], float) for q in ("chest", "head"))
-    if move == "nose_up":
-        at = chest + rot((1, 0, 0), -NECK_UP) @ (piv - chest)
-        return [I, seg(chest, piv, chest, at), T4(at) @ R4(rot((1, 0, 0), -NOSE_UP)) @ T4(-piv), I] + [I] * (2 * len(rig["legs"]))
     B = T4([0, -CROUCH * leg, 0]) if move == "crouch" else I
     Bi = np.linalg.inv(B); out = [B, B, B, B]
     for l in rig["legs"]:
@@ -342,7 +337,7 @@ def pose(rig, p):
         return sat(rig)
     if p.get("rest", 0.0) > 0.0:
         return asleep(rig, True)
-    for move in LIMBS + WILD_MOVES:
+    for move in LIMBS:
         if p.get(move, 0.0) > 0.0:
             return limbs(rig, move)
     s = p.get("sleep", 0.0)
@@ -454,8 +449,6 @@ def deform(a, W, M, p=None, rig=None):
         V = V.copy()
         for idx, A in paws(rig, M, p):
             V[idx] = V[idx] @ A[:3, :3].T + A[:3, 3]
-    if a.get("maw"):                      # an open mouth is folded away into its hinge until it is wanted
-        s, e, at = a["maw"]; V = V.copy(); V[s:e] = at + (V[s:e] - at) * p.get("maw", 0.0)
     if rig is not None and p.get("sleep", 0.0) > 0 and rig.get("ears") and rig.get("sleep") in EARS_BACK:
         V = V.copy(); R = rot((1, 0, 0), -EARS_BACK[rig["sleep"]] * p["sleep"])   # asleep, its ears lie back
         for idx, at in rig["ears"]:

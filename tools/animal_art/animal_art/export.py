@@ -33,7 +33,7 @@ import struct
 import numpy as np
 
 from .build import lightest
-from .motion import LIMBS, WILD_MOVES, deform, paws, pose
+from .motion import LIMBS, deform, paws, pose
 from .geometry import hx
 from .paint import coat_colours
 from .registry import COATED, LIMITED, MADE, row_of
@@ -63,7 +63,7 @@ def moves():
     for name, change in (("head", dict(head=1.0)), ("jaw", dict(head=0.0, jaw=1.0)), ("look_left", dict(look=1.0)), ("look_right", dict(look=-1.0)),
                          ("blink", dict(blink=1.0)), ("tail", dict(tail=1.0)), ("breath", dict(breath=1.0)),
                          ("hop", dict(hop=1.0)), ("sleep", dict(sleep=1.0)), ("sit", dict(sit=1.0)), ("rest", dict(rest=1.0)),
-                         *((m, {m: 1.0}) for m in LIMBS + WILD_MOVES), ("maw", dict(maw=1.0))):
+                         *((m, {m: 1.0}) for m in LIMBS)):
         p = _rest(); p.update(change); out.append((name, p))
     return out
 
@@ -420,14 +420,11 @@ def _own_moves(a, rig):
     if rig.get("paws"):                  # (each paw flat on the ground, whatever its shin does: motion.paws)
         turned = [{} for _ in rig["paws"]]
         for name, p in moves():
-            if name in WILD_MOVES and name not in rig["wild_moves"] or name in ("sit", "hop"):
+            if name in ("sit", "hop"):
                 continue
             for k, (_idx, A) in enumerate(paws(rig, pose(rig, p), p)):
                 turned[k][name] = A
         out += [(np.asarray(paw[1]), t, None) for paw, t in zip(rig["paws"], turned)]
-    if a.get("maw"):
-        s, e, at = a["maw"]; shut = np.zeros((4, 4)); shut[:3, 3] = at; shut[3, 3] = 1.0
-        out.append((np.arange(s, e), {"maw": np.eye(4)}, shut))
     if rig.get("ears") and rig.get("sleep") in EARS_BACK:
         for idx, at in rig["ears"]:
             out.append((np.asarray(idx), {"sleep": _about(at, (1, 0, 0), -EARS_BACK[rig["sleep"]])}, None))
@@ -485,8 +482,6 @@ def _rigged(a, rig, W, V0):
             continue   # (only pigs sit: in the mud trough, HomeEvents)
         if mname in LIMBS and (not rig["legs"] or rig.get("shell") or (rig["kind"] == "bird" and mname != "crouch")):
             continue   # (a bird's trick only bends its knees; a turtle and a bee have none)
-        if mname in WILD_MOVES and mname not in rig.get("wild_moves", ()) or mname == "maw" and not a.get("maw"):
-            continue   # (the wild animals' own)
         made.append((mname, p))
     if rig.get("wings"):          # a bee: its wings at the top of a beat (the builder's motion beats them by time)
         p = _rest(); p["time"] = BEE_BEAT; made.append(("wing_flap", p))

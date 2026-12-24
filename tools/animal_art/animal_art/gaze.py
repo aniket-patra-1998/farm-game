@@ -10,27 +10,28 @@ from .geometry import cast
 INK = (0.07, 0.05, 0.05)
 SIDES = 16
 
-# wide, high: half sizes of the opening; tilt: how far the outer corner is lifted; upper: how round the upper lid is (1: as
-# the lower); point: how pointed the corners are; pupil: its half sizes, of `high`; rim: the dark line round it; tear: how
-# far the line runs down from the inner corner
+# Drawn as our farm animals' eyes are (decal.eye: a dark rim, a white, an iris, a big pupil, two glints, a lid in the
+# coat's colour and a lash line: owner, 24 Dec, of plain coloured almonds, "the eyes are just bad"), in each kind's own shape.
+# wide, high: half sizes of the opening; tilt: how far the outer corner is lifted; iris: its half size, of `high` (over 1:
+# the lids cover its top and foot); pupil: of the iris; lid: how much of the opening the upper lid hides; inward: how far the
+# iris sits towards the nose, of `wide`
 KINDS = {
-    "cat": dict(wide=0.165, high=0.15, tilt=0.07, upper=0.9, point=0.24, pupil=(0.6, 0.64), rim=0.021, tear=0.025),
-    "fox": dict(wide=0.145, high=0.13, tilt=0.09, upper=0.9, point=0.26, pupil=(0.5, 0.72), rim=0.021, tear=0.025),
-    "wolf": dict(wide=0.145, high=0.126, tilt=0.08, upper=0.86, point=0.26, pupil=(0.58, 0.62), rim=0.021, tear=0.025),
-    "bear": dict(wide=0.104, high=0.1, tilt=0.06, upper=0.94, point=0.12, pupil=(0.7, 0.7), rim=0.021, tear=0.0),
-    "bead": dict(wide=0.115, high=0.112, tilt=0.06, upper=0.95, point=0.1, pupil=(0.72, 0.72), rim=0.022, tear=0.0),
-    "deer": dict(wide=0.155, high=0.135, tilt=0.05, upper=0.96, point=0.2, pupil=(0.84, 0.74), rim=0.021, tear=0.02),
-    "owl": dict(wide=0.15, high=0.145, tilt=-0.12, upper=0.9, point=0.16, pupil=(0.8, 0.8), rim=0.02, tear=0.0),
+    "cat": dict(wide=0.168, high=0.146, tilt=0.09, iris=0.98, pupil=0.62, lid=0.13, inward=0.06),
+    "fox": dict(wide=0.15, high=0.132, tilt=0.12, iris=0.98, pupil=0.64, lid=0.13, inward=0.08),
+    "wolf": dict(wide=0.145, high=0.122, tilt=0.14, iris=1.0, pupil=0.58, lid=0.18, inward=0.08),
+    "bear": dict(wide=0.115, high=0.108, tilt=0.06, iris=0.98, pupil=0.7, lid=0.14, inward=0.06),
+    "bead": dict(wide=0.125, high=0.124, tilt=0.04, iris=1.0, pupil=0.74, lid=0.1, inward=0.04),
+    "deer": dict(wide=0.17, high=0.15, tilt=0.05, iris=1.04, pupil=0.74, lid=0.16, inward=0.0),
+    "owl": dict(wide=0.15, high=0.145, tilt=-0.1, iris=1.0, pupil=0.8, lid=0.12, inward=0.04),
 }
 
 
 def _lid(k, wide, high):
-    """The opening's outline: a > 0 is its outer corner."""
+    """The opening's outline, a leaf with rounded corners: a > 0 is its outer corner."""
     out = []
     for i in range(SIDES):
         t = 2 * math.pi * i / SIDES; x, y = math.cos(t), math.sin(t)
-        y *= (1 - k["point"] * x * x) * (k["upper"] if y > 0 else 1.0)
-        out.append((x * wide, y * high + k["tilt"] * x * wide))
+        out.append((x * wide, y * high * (1 - 0.16 * x * x) + k["tilt"] * x * wide))
     return out
 
 
@@ -43,14 +44,15 @@ def _round(m, p, u, up, out, pts, layer, col):
 
 def look(m, V, T, spec):
     """Both eyes drawn on the skin (V, T): `spec` has the `kind`, where the right one sits (`at`), the way it faces (`dir`),
-    its `size` and its `iris`, and maybe a pale `ring` round it. Gives back each eye's points, middle and up, for its blink."""
-    k = KINDS[spec["kind"]]; size = spec.get("size", 1.0); made = []
+    its `size`, its `iris`, its `lid` (the coat round it) and maybe a pale `ring` round it. Gives back each eye's points,
+    middle and up, for its blink."""
+    k = KINDS[spec["kind"]]; size = spec.get("size", 1.0); made = []; iris = np.array(spec["iris"], float)
     for sx in (-1, 1):
         flip = np.array([sx, 1.0, 1.0]); d = np.array(spec["dir"], float) * flip; d /= np.linalg.norm(d)
         p, n, _k = cast(V, T, np.array(spec["at"], float) * flip + d * 3.0, -d)
         if p is None:
             continue
-        out = 0.55 * n + 0.45 * d; out /= np.linalg.norm(out)
+        out = 0.85 * n + 0.15 * d; out /= np.linalg.norm(out)
         up = np.array([0.0, 1.0, 0.0]) - out * out[1]; up /= np.linalg.norm(up); u = np.cross(up, out)
         if u @ np.array([sx * 0.7, 0.0, -0.7]) < 0:
             u = -u
@@ -58,21 +60,26 @@ def look(m, V, T, spec):
         def onto(P, _o, o=out):
             q, _n, _i = cast(V, T, P + o * 0.8, -o)
             return q if q is not None and np.linalg.norm(q - P) < 0.35 else None
-        decal.PROJ = onto; e0 = m.n; w, h, r = k["wide"] * size, k["high"] * size, k["rim"] * size
+        decal.PROJ = onto; e0 = m.n; w, h, r = k["wide"] * size, k["high"] * size, 0.02 * size
+        edge = lambda x, f=1.0: h * f * math.sqrt(max(0.0, 1 - (x / w) ** 2)) * (1 - 0.16 * (x / w) ** 2)
+        mid = -k["inward"] * w; inside = lambda pts: [(max(-w * 0.97, min(w * 0.97, a)), max(k["tilt"] * a - edge(a), min(k["tilt"] * a + edge(a), b))) for a, b in pts]
         if spec.get("ring"):
-            fan(m, p, u, up, out, _lid(k, w + r * 2.0, h + r * 2.0), 0, spec["ring"])
-        rim = _lid(k, w + r, h + r)
-        if k["tear"]:     # the dark line that runs on from the inner corner, down beside the nose
-            i = SIDES // 2; a, b = rim[i]; rim[i] = (a - k["tear"] * size * 0.55, b - k["tear"] * size)
-        _round(m, p, u, up, out, rim, 1, INK)
-        _round(m, p, u, up, out, _lid(k, w, h), 2, spec["iris"])
-        _round(m, p, u, up, out, [(a, min(b, h * k["upper"] * 0.86 + k["tilt"] * a)) for a, b in ell(h * k["pupil"][0], h * k["pupil"][1], -0.06 * w, -0.02 * h, 12)], 4, INK)
-        g = 0.3 * h
-        fan(m, p, u, up, out, ell(g, g, sx * 0.24 * h - 0.06 * w, 0.26 * h, 8), 6, (1, 1, 1))
-        fan(m, p, u, up, out, ell(g * 0.5, g * 0.5, -sx * 0.3 * h, -0.36 * h, 7), 6, (1, 1, 1))
-        # the upper lid: a thick dark line that shades the eye
-        top = [(a, b) for a, b in _lid(k, w + r * 0.6, h + r * 0.4) if b >= k["tilt"] * a - 1e-6]
-        top.sort(); decal.strip(m, p, u, up, out, [(a, b + r * 1.1) for a, b in top], [(a, b - h * 0.1) for a, b in top], 7, INK)
+            _round(m, p, u, up, out, _lid(k, w + r * 2.4, h + r * 2.4), 0, spec["ring"])
+        _round(m, p, u, up, out, _lid(k, w + r, h + r), 1, INK)
+        _round(m, p, u, up, out, _lid(k, w, h), 2, (1.0, 0.985, 0.95))
+        ir = h * k["iris"]; cy = -0.06 * h
+        _round(m, p, u, up, out, inside(ell(ir, ir, mid, cy, 16)), 3, tuple(iris * 0.62))                 # its dark edge
+        _round(m, p, u, up, out, inside(ell(ir * 0.88, ir * 0.88, mid, cy, 16)), 4, tuple(iris))
+        _round(m, p, u, up, out, inside(ell(ir * k["pupil"], ir * k["pupil"], mid, cy + 0.03 * h, 14)), 5, INK)
+        fan(m, p, u, up, out, ell(ir * 0.27, ir * 0.27, mid + 0.26 * ir, cy + 0.34 * ir, 10), 6, (1, 1, 1))
+        fan(m, p, u, up, out, ell(ir * 0.13, ir * 0.13, mid - 0.3 * ir, cy - 0.36 * ir, 8), 6, (1, 1, 1))
+        # the upper lid in the coat's colour, its lash line under it, thicker to the outer corner
+        A = w + r * 1.6; xs = [A * math.cos(math.pi * i / 12) for i in range(13)]; hang = 1 - 2 * k["lid"]
+        fold = lambda x: k["tilt"] * x + h * (hang - (hang + 0.1) * (x / A) ** 2 * 0.62)
+        top = [(x, max(k["tilt"] * x + (h + r * 1.6) * math.sqrt(max(0.0, 1 - (x / A) ** 2)), fold(x))) for x in xs]
+        decal.strip(m, p, u, up, out, top, [(x, fold(x)) for x in xs], 7, spec.get("lid", INK))
+        thick = lambda x: r * (0.75 + 0.55 * max(0.0, x / A))
+        decal.strip(m, p, u, up, out, [(x, fold(x) + thick(x)) for x in xs], [(x, fold(x) - thick(x)) for x in xs], 8, INK)
         decal.PROJ = None; made.append((e0, m.n, p.copy(), up.copy()))
     return made
 

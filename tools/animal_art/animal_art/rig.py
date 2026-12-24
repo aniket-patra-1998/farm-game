@@ -181,8 +181,7 @@ def rig_of(a, name=""):
     from .registry import WILD_GAIT
     rig["clear_legs"] = name in WILD_GAIT
     W = stiffen(weights(a["V"], rig, a), a)
-    from .registry import WILD_OWN
-    rig["wild_moves"] = WILD_OWN.get(name, ()); rig["paws"] = _paws_of(a, rig, W) if WILD_GAIT.get(name) in PAWED else []
+    rig["paws"] = _paws_of(a, rig, W) if WILD_GAIT.get(name) in PAWED else []
     hd = np.where(W[:, 2] > 0.6)[0]
     if len(hd) > 20:
         z = a["V"][hd, 2]; rig["nose"] = a["V"][hd[z >= np.percentile(z, 99.3)]].mean(0) * np.array([0.0, 1.0, 1.0])

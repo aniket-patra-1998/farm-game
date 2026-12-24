@@ -117,12 +117,10 @@ def build(template, res=None, splits=None, **more):
         n, _ok = _facing(V, shapes, NORMAL_STEP); under = cKDTree(np.vstack(cloth)).query(V)[0] < CLOTH_NEAR
         V = V - n * (under * CLOTH_TUCK)[:, None]
     face_of = opt.pop("face_of", None)
-    Vs, Ts, Cs, n = [V], [T], list(cols), len(V); maw = None
+    Vs, Ts, Cs, n = [V], [T], list(cols), len(V)
     for item in hard:   # (a part, its colour, and maybe its role: dress.py tags its gold and pearls)
         (hv, ht), col = item[0], item[1]
         Vs.append(np.array(hv)); Ts.append(np.array(ht) + n); Cs += [tuple(col)] * len(ht)
-        if len(item) > 2 and isinstance(item[2], tuple) and item[2][0] == "maw":   # (an open mouth, folded away until it is wanted)
-            maw = (maw[0] if maw else n, n + len(hv), np.array(item[2][1], float))
         n += len(hv)
     VB, TB = np.vstack(Vs), np.vstack(Ts)
     vn = vnormals(VB, TB); mesh_n = vn[:len(V)].copy()
@@ -146,7 +144,7 @@ def build(template, res=None, splits=None, **more):
     if tris or splits is None:   # (not on the grid skin the phone's face is drawn on: they lie on the finished one)
         _lay_spots(m, V, T, spots)
     Vf, Tf, C2 = m.done()
-    return dict(maw=maw, V=Vf, T=Tf, C=C2, vn=np.vstack([vn, np.zeros((len(Vf) - len(vn), 3))]), shapes=shapes, wh=wh, eyes=eyes,
+    return dict(V=Vf, T=Tf, C=C2, vn=np.vstack([vn, np.zeros((len(Vf) - len(vn), 3))]), shapes=shapes, wh=wh, eyes=eyes,
                 nsoft=len(V), nvb=len(VB), nbody=len(TB), tris=len(TB), res=res, mesh_n=mesh_n)
 
 

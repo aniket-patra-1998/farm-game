@@ -238,9 +238,6 @@ WILD_GAIT = {"lion": "lion", "fox": "fox", "wolf": "wolf", "moose": "moose", "br
              **dict.fromkeys(("stag", "doe", "spotted stag", "spotted doe"), "deer")}
 
 
-# The moves of motion.WILD_MOVES each has (its trick asks for them: data/animal_tricks.json).
-WILD_OWN = {"lion": ("nose_up",)}
-
 
 def gait_of(name):
     """The walk `name` has of its own (a row of motion.GAITS), or None; the four-legged young all trot alike."""
