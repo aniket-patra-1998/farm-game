@@ -107,7 +107,9 @@ static func _classed(s: Dictionary, cls: String) -> void:
 		door["tall"] = ScaleGuide.bible("door" if cls == "barn" else "house_door")
 	door["w"] = float(door.get("w", 0.28)) * look_of("door")
 	s["door"] = door
-	if (s.get("features", []) as Array).any(func(f: Dictionary) -> bool: return f.get("type") == "yard"):
+	# (`own_size`: drawn as big as its record says: the Zoo, whose house and land were settled together)
+	if not body.get("own_size", false) and (s.get("features", []) as Array).any(
+			func(f: Dictionary) -> bool: return f.get("type") == "yard"):
 		var k := look_of("shed")
 		var at: Array = body.get("at", [0.5, 0.42])
 		var w := float(body.get("w", 0.7))

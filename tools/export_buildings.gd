@@ -19,6 +19,8 @@ const BUILDINGS := "res://art/models/buildings/"
 const KINDS: Array[String] = ["crafting"]   # the kinds of building made as files so far..
 const TYPES: Array[String] = ["harvesting", "storing"]   # ..and the types (Game.building_type)
 
+const GROUNDS := "grounds"   # not-ui (a budget of data/assets.json)
+const BACK := -0.02          # a face turned this far from every eye that looks at it is left out
 const WINDOW := "window"   # not-ui (a part's name)
 const MOVED_WHOLE := [DecorMotion.SPIN, DecorMotion.ORBIT]   # named parts that keep what is under them
 
@@ -40,7 +42,7 @@ func _ready() -> void:
 			_write(site(id, stage), "%s%s_site_%d.glb" % [BUILDINGS, id, stage])
 			n += 1
 		assets[id] = {"model": "%s%s_%s.glb" % [BUILDINGS, id, AssetRegistry.LEVEL],
-			"site": "%s%s_site_%s.glb" % [BUILDINGS, id, AssetRegistry.STAGE], "budget": "building"}
+			"site": "%s%s_site_%s.glb" % [BUILDINGS, id, AssetRegistry.STAGE], "budget": budget_of(id)}
 		if Game.building_def(id).can_break():
 			_write(broken(id), "%s%s_broken.glb" % [BUILDINGS, id])
 			assets[id]["broken"] = "%s%s_broken.glb" % [BUILDINGS, id]
@@ -53,6 +55,66 @@ func _ready() -> void:
 	get_tree().quit()
 
 
+## The budget its files keep to (data/assets.json): one on more land than the Barn's has grounds of its own to draw.
+static func budget_of(id: String) -> String:
+	var fp := Game.footprint(id)
+	var barn := Game.footprint("barn")
+	return GROUNDS if fp.x * fp.y > barn.x * barn.y else "building"
+
+
+## A surface's `arrays` with only the triangles of `index`, and only the points those use.
+static func _only(arrays: Array, index: PackedInt32Array) -> Array:
+	var place := {}   # a point's old number -> its new one
+	var order := PackedInt32Array()
+	var fresh := PackedInt32Array()
+	for k in index:
+		if not place.has(k):
+			place[k] = order.size()
+			order.append(k)
+		fresh.append(place[k])
+	var points := (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	var out := []
+	out.resize(Mesh.ARRAY_MAX)
+	for a in Mesh.ARRAY_MAX:
+		if arrays[a] == null or a == Mesh.ARRAY_INDEX:
+			continue
+		var each: int = arrays[a].size() / points   # (a tangent is four numbers a point)
+		var kept: Variant = arrays[a].slice(0, 0)
+		for k in order:
+			kept.append_array(arrays[a].slice(k * each, (k + 1) * each))
+		out[a] = kept
+	out[Mesh.ARRAY_INDEX] = fresh
+	return out
+
+
+## Leaves out of the parts that cast no shadow the faces nobody can see: a building never turns and the farm's camera
+## neither, so half of every pebble, reed and straw faces away from it for good, and from the water that mirrors it
+## (WaterMirror's eye: the same way from below).
+static func _leave_out_backs(root: Node3D) -> void:
+	var eye := PaintedCrops.facing().z
+	var eyes: Array[Vector3] = [eye, eye * Vector3(1, -1, 1)]
+	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		if mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or mi.material_override != null \
+				or not mi.mesh is ArrayMesh:
+			continue
+		var out := ArrayMesh.new()
+		for k in mi.mesh.get_surface_count():
+			var arrays := mi.mesh.surface_get_arrays(k)
+			var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var index: Variant = arrays[Mesh.ARRAY_INDEX]
+			if index != null and ModelKit.file_name_of(mi.get_active_material(k)) == ModelKit.FILE_PAINT:
+				var kept := PackedInt32Array()
+				for t in range(0, index.size(), 3):
+					var a := points[index[t]]
+					var way := (points[index[t + 2]] - a).cross(points[index[t + 1]] - a).normalized()   # (its outside)
+					if eyes.any(func(e: Vector3) -> bool: return way.dot(e) > BACK):
+						kept.append_array(index.slice(t, t + 3))
+				arrays = _only(arrays, kept)
+			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+			out.surface_set_material(k, mi.get_active_material(k))
+		mi.mesh = out
+
+
 ## Whether building `id` is made as files.
 static func exported(id: String) -> bool:
 	return str(Game.items[id].get("kind", "")) in KINDS or Game.building_type(id) in TYPES
@@ -62,6 +124,8 @@ static func exported(id: String) -> bool:
 static func building(id: String, level: int) -> Node3D:
 	var built := ModelKit.bake(BuildingModel.build(Game.item_data(id), Game.footprint(id), level, false))
 	built.name = "%s_%d" % [id, level]
+	if budget_of(id) == GROUNDS:
+		_leave_out_backs(built)
 	_name_fill_parts(built)
 	return _filed(built)
 

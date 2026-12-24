@@ -36,6 +36,25 @@ GAITS = {
     "camelid": dict(phase=PACE, reach=0.85, lift=0.40, rise=0.08, roll=0.20, twist=0.04, nod=0.03, bob=0.10, sway=0.42, wag=0.3, hold=0.10),
     # a light trot, its whole back end wagging
     "dog": dict(phase=TROT, reach=0.95, lift=0.50, rise=0.22, roll=0.03, twist=0.15, nod=0.05, bob=0.08, sway=0.08, wag=1.2, up=0.2),
+    # -- the forest's --
+    # a prowl: long low steps, the shoulders rolling under a head carried low and quite still, the tail swinging slowly
+    # (flex: how far the hindquarters swing against the fore, radians; blade: how far each shoulder rises over the foot it
+    #  stands on, of the leg; wave: how far the tail's middle and end swing after its root; droop: how far a lifted paw folds)
+    "cat": dict(phase=WALK4, reach=1.02, lift=0.3, rise=0.03, roll=0.05, twist=0.09, nod=0.02, bob=0.05, sway=0.0, wag=0.4, hold=-0.2, flex=0.17, blade=0.1, wave=0.5, droop=1.0),
+    # he walks like a king: the same long step, his head up, the mane rolling with him
+    "lion": dict(phase=WALK4, reach=0.94, lift=0.28, rise=0.04, roll=0.07, twist=0.07, nod=0.03, bob=0.1, sway=0.05, wag=0.35, hold=0.04, flex=0.14, blade=0.09, wave=0.45, droop=0.9),
+    # a quick light trot on neat feet, its brush floating out level behind
+    "fox": dict(phase=TROT, reach=0.95, lift=0.5, rise=0.14, roll=0.02, twist=0.05, nod=0.03, bob=0.04, sway=0.0, wag=0.3, up=0.35, hold=-0.05, flex=0.1, blade=0.04, wave=0.3, droop=1.1),
+    # a long easy lope that could go all day, its head level with its back
+    "wolf": dict(phase=TROT, reach=1.05, lift=0.38, rise=0.12, roll=0.03, twist=0.04, nod=0.03, bob=0.06, sway=0.0, wag=0.2, up=0.15, hold=-0.18, flex=0.09, blade=0.06, wave=0.22, droop=1.0),
+    # a light springing trot, corners together, each foot flicked up and set down softly, head and tail up
+    "deer": dict(phase=TROT, reach=1.0, lift=0.62, rise=0.2, roll=0.015, twist=0.02, nod=0.035, bob=0.07, sway=0.0, wag=0.3, up=0.5, hold=0.12, flex=0.05, blade=0.03, wave=0.1),
+    # long unhurried strides on long legs, its back level, the heavy head nodding a little at each
+    "moose": dict(phase=WALK4, reach=0.7, lift=0.32, rise=0.03, roll=0.03, twist=0.03, nod=0.015, bob=0.12, sway=0.0, wag=0.25, flex=0.06, blade=0.07, wave=0.1),
+    # a heavy plod, a foot at a time, flat on its big paws, its shoulders rolling and its low head swaying slowly
+    "bear": dict(phase=WALK4, reach=0.76, lift=0.24, rise=0.03, roll=0.07, twist=0.06, nod=0.02, bob=0.07, sway=0.12, wag=0.0, hold=-0.06, flex=0.13, blade=0.12, wave=0.0, droop=0.7),
+    # a hunched bustle, its ringed tail swishing
+    "raccoon": dict(phase=PACE, reach=0.7, lift=0.4, rise=0.1, roll=0.09, twist=0.1, nod=0.06, bob=0.06, sway=0.08, wag=0.5, hold=-0.05, flex=0.16, blade=0.05, wave=0.45, droop=0.8),
     # a strut: high feet, the head held still and thrust forward at each step
     "chicken": dict(reach=0.95, lift=0.95, rise=0.16, roll=0.09, twist=0.10, nod=0.14, bob=0.0, thrust=0.85, wag=0.2),
     # a slow swagger, its great fan swinging
@@ -123,6 +142,9 @@ DRAWN_IN = 0.8           # how far a turtle's head comes in, of the shell's half
 TAIL_TRAILS = 0.25                   # how far a sleeper's hanging tail swings back (radians)
 
 
+PAWS_SINK = 0.2    # how far a lying hunter's belly gives into the ground, of its depth
+
+
 def asleep(rig, awake=False):
     """The pose `rig`'s animal sleeps in, or (`awake`) rests in by day: down on its belly with its legs folded, its
     head up and looking about, the same for every family (a horse too, which sleeps standing). One 4x4 move per
@@ -172,6 +194,8 @@ def asleep(rig, awake=False):
     # (owner, 22 Dec: "very bad and not logical") everyone else settles straight down on its belly, facing the way it stood, nothing twisted: the
     # moves are added up in the game, which only holds for small turns.
     bird = rig["kind"] == "bird"
+    if style == "paws":                                   # (a hunter sinks right into the grass: held at its belly it hung in the air)
+        belly = (belly + PAWS_SINK * ry) / 0.96
     B = T4([0, -belly * (0.9 if bird else 0.96), 0]); neck = piv - chest
     if bird:                                              # a round ball of feathers: head sunk in, bill on the breast
         at = piv + np.array([0.0, -0.5 * neck[1] - 0.12 * ry, -0.35 * max(neck[2], 0.0) - 0.05 * rz]); tip = 0.3
@@ -179,6 +203,8 @@ def asleep(rig, awake=False):
         at = chest + rot((1, 0, 0), 0.5) @ (neck * 0.82); tip = 0.3
     elif style == "loaf":                                 # a rabbit: a loaf, its head drawn in
         at = piv + np.array([0.0, -0.3 * ry, -0.12 * rz]); tip = 0.12
+    elif style == "paws":                                 # a hunter: its chin down on its paws
+        at = np.array([0.0, max(0.5 * hl + belly * 0.96 + 0.02, piv[1] - 1.0 * ry), piv[2] + 0.06 * rz]); tip = 0.06
     elif style == "lie":                                  # cattle, sheep, goats, dogs: the head up and nodding
         at = chest + rot((1, 0, 0), 0.42) @ (neck * 0.94); tip = 0.34
     else:                                                 # a pig: chin down on the ground
@@ -196,6 +222,10 @@ def asleep(rig, awake=False):
             floor = F[1] + belly * 0.96                      # the grass, in the body's own space
             if bird or style == "loaf":                      # drawn up out of sight
                 k1 = H + np.array([0, -0.12 * L, 0.05 * L]); f1 = k1 + np.array([0, -0.08 * L, 0.1 * L])
+            elif style == "paws" and l["fore"]:              # a hunter: forearms flat on the grass, paws out in front
+                k1 = np.array([H[0], floor + 0.12 * L, H[2] - 0.02 * L]); f1 = np.array([H[0], floor + 0.05 * L, H[2] + 0.46 * L])
+            elif style == "paws":                            # ..its hock down beside its rump, the hind paw forward along it
+                k1 = np.array([H[0] + side * 0.10 * L, floor + 0.18 * L, H[2] - 0.04 * L]); f1 = np.array([H[0] + side * 0.14 * L, floor + 0.05 * L, H[2] + 0.42 * L])
             elif l["fore"] and awake:                        # its knee on the grass, the hoof tucked back under it
                 k1 = np.array([H[0], floor + 0.09 * L, H[2] + 0.36 * L]); f1 = np.array([H[0] * 0.8, floor + 0.08 * L, H[2] + 0.02 * L])
             elif l["fore"]:                                  # out in front, side by side
@@ -205,7 +235,10 @@ def asleep(rig, awake=False):
             else:                                            # folded beside its belly, the hoof forward
                 k1 = np.array([H[0] + side * 0.05 * L, floor + 0.14 * L, H[2] + 0.10 * L])
                 f1 = np.array([H[0] + side * 0.12 * L, floor + 0.02 * L, H[2] + 0.42 * L])
-            out += [B @ seg(H, K, H, k1), B @ seg(K, F, k1, f1)]
+            low = seg(K, F, k1, f1); wrist = _ankle(rig, l)
+            if style == "paws" and wrist is not None:        # (its shin ends at the wrist, as high as its flat paw is thick)
+                low = seg(K, wrist, k1 + [0, 0.1 * L, 0], np.array([f1[0], floor + wrist[1], f1[2]]))
+            out += [B @ seg(H, K, H, k1), B @ low]
         return out
     out = [B] + head(B, at, 0.0, tip) + [B] + folded()
     if style == "loaf":                                   # hardly any neck: aimed at the head it would flip over, so it slides
@@ -213,8 +246,9 @@ def asleep(rig, awake=False):
     if rig.get("tail_low") is not None and rig["tail_low"] < belly:      # a hanging tail trails out behind on the grass, not into it
         # (gathered up so its tip just touches, and a little back: swung out far enough to clear, it stood in the air)
         high = max(root[1] - belly * 0.96, 0.0) / max(root[1] - rig["tail_low"], 1e-6)
-        short = np.diag([1.0, min(high / np.cos(TAIL_TRAILS), 1.0), 1.0, 1.0])
-        out[3] = B @ T4(root) @ R4(rot((1, 0, 0), TAIL_TRAILS)) @ short @ T4(-root)
+        trails = 0.0 if style == "paws" else TAIL_TRAILS      # (a hunter's already reaches back: it only comes down with it)
+        short = np.diag([1.0, min(high / np.cos(trails), 1.0), 1.0, 1.0])
+        out[3] = B @ T4(root) @ R4(rot((1, 0, 0), trails)) @ short @ T4(-root)
     return out
 
 
@@ -242,6 +276,7 @@ def sat(rig):
 # so it looks weird"): each is one move any trick blends in. Where a leg goes is said by the ways its upper and lower
 # part point (y up, z forward), so it keeps its length.
 LIMBS = ("crouch", "fore", "hind", "kick", "reared", "bucked")
+PAW_TOES = 0.3                       # how much of the shin's turn a paw takes as it walks (lying it is flat)
 CROUCH = 0.34                        # how far the body comes down in a crouch, of its leg, the feet where they were
 CURLED = ((-0.45, 0.89), (-0.72, -0.69))      # a foreleg curled up: the knee forward, the hoof back under it
 TUCKED = ((-0.80, -0.35), (-0.40, 0.92))      # a hind leg drawn up: the hock back, the hoof forward under the belly
@@ -249,9 +284,32 @@ KICKED = ((-0.30, -0.95), (0.05, -1.0))       # a hind leg kicked out straight b
 REARED, BUCKED = 0.8, 0.62           # radians the game's Animal3D tips the body for `reared` and `bucked` in full
 
 
+def _ankle(rig, leg):
+    """Where leg `leg` of `rig` ends and its paw begins (None: it has no paw of its own)."""
+    return next((ankle for k, _idx, ankle in rig.get("paws") or [] if rig["legs"][k] is leg), None)
+
+
+def paws(rig, M, p):
+    """[(a paw's points, the 4x4 they are turned by before their shin moves them)], so a paw stays flat on the ground however
+    its shin leans (it was the shin's own end, and a lying or stretching cat showed a bare stump: owner, 24 Dec)."""
+    flat = any(p.get(q, 0.0) > 0 for q in ("rest", "sleep", "crouch")); out = []
+    if any(p.get(q, 0.0) > 0 for q in ("fore", "hind", "kick", "hop")):
+        return out                                       # (off the ground: it hangs as its shin does)
+    for k, idx, ankle in rig.get("paws") or []:
+        L = M[5 + 2 * k]; v = L[:3, :3] @ np.array([0.0, -1.0, 0.0]); turn = math.atan2(-v[2], -v[1])
+        to = (L @ np.append(ankle, 1))[:3]
+        if flat:
+            to[1] = ankle[1]
+        way = GAITS.get(rig.get("gait"), {}); u = (p.get("gait", 0.0) + way.get("phase", QUAD_PHASE)[rig["legs"][k]["name"]]) % 1.0; s = max(0.0, (u - STANCE) / (1 - STANCE))
+        fold = way.get("droop", 0.0) * p.get("stride", 0.0) * math.sin(math.pi * s ** 0.7)      # (lifted, it folds back at the wrist)
+        out.append((idx, np.linalg.inv(L) @ T4(to) @ R4(rot((1, 0, 0), 0.0 if flat else PAW_TOES * turn + fold)) @ T4(-ankle)))
+    return out
+
+
 def limbs(rig, move):
     """One 4x4 move per bone (as pose) for `move`, one of LIMBS, against the animal as it stands."""
     leg = max(l["hip"][1] for l in rig["legs"]); I = np.eye(4); bird = rig["kind"] == "bird"
+    chest, piv = (np.array(rig[q], float) for q in ("chest", "head"))
     B = T4([0, -CROUCH * leg, 0]) if move == "crouch" else I
     Bi = np.linalg.inv(B); out = [B, B, B, B]
     for l in rig["legs"]:
@@ -276,7 +334,35 @@ def limbs(rig, move):
 
 
 # ---------------------------------------------------------------- the pose (the game's maths)
+FLEX_LATE = 0.6          # radians of the walk the hindquarters' swing comes after the forequarters'
+WAVE_LATE = 1.1          # ..and each part of the tail after the one before it
+WILD_LOOK = 0.62         # how far a wild animal turns its head to look (radians), its neck going with it
+
+
+def hindquarters(rig, p, way):
+    """How a wild animal's hindquarters are turned against its forequarters as it walks: a 4x4 about its spine."""
+    g, st = p.get("gait", 0.0), p.get("stride", 0.0); w = way.get("flex", 0.0) * st
+    if not rig.get("flex") or not w:
+        return np.eye(4)
+    a = g * math.tau - FLEX_LATE; at = rig["flex"]["spine"]
+    return T4(at) @ R4(rot((0, 1, 0), -w * math.cos(a)) @ rot((0, 0, 1), -0.5 * w * math.sin(a)) @ rot((1, 0, 0), 0.16 * w * math.sin(2 * a))) @ T4(-at)
+
+
 def pose(rig, p):
+    """One 4x4 move per bone (_pose), and for a wild animal its extra ones after them (rig._flexed): its hindquarters, the
+    middle and the end of its tail, each swinging after the one before."""
+    M = _pose(rig, p); f = rig.get("flex")
+    if not f:
+        return M
+    way = GAITS.get(rig.get("gait"), {}); walking = not any(p.get(q, 0.0) > 0 for q in ("rest", "sleep", "sit") + LIMBS)
+    g, st = p.get("gait", 0.0), p.get("stride", 0.0) if walking else 0.0; M = list(M) + [M[0] @ hindquarters(rig, p, way) if walking else M[0]]; T = M[3]
+    for k, at in enumerate(f["tail"]):
+        turn = -way.get("wave", 0.0) * st * math.sin(g * math.tau - WAVE_LATE * (k + 1)) + (p.get("tail", 0.0) * (0.3 + 0.25 * k) if walking else 0.0)
+        T = T @ T4(at) @ R4(rot((0, 1, 0), turn)) @ T4(-at); M.append(T)
+    return M
+
+
+def _pose(rig, p):
     """p: gait, stride, head, look, jaw, breath, tail (as the game's AnimalPose), and `sleep` (0 awake to 1 asleep:
     the family's sleeping pose, blended in as the game's blend shape is). Returns one 4x4 move per bone."""
     if p.get("sit", 0.0) > 0.0:
@@ -352,7 +438,9 @@ def pose(rig, p):
         head_at = chest + L_ * np.array([0.0, math.sin(a_), math.cos(a_)]) + np.array([0, p.get("jaw", 0.0) * 0.035, 0])
     else:
         head_at = up_at + (graze_at - up_at) * down + np.array([0, p.get("jaw", 0.0) * 0.035, 0])
-    yaw = p.get("look", 0.0) * 0.35 * (1 - min(down, 1.0) * 0.7)
+    yaw = p.get("look", 0.0) * (WILD_LOOK if rig.get("flex") else 0.35) * (1 - min(down, 1.0) * 0.7)
+    if rig.get("flex"):                                   # (its neck goes with it)
+        head_at = head_at + np.array([p.get("look", 0.0) * 0.22 * nlen * (1 - min(down, 1.0)), 0.0, 0.0])
     if nat and not bird:                                  # grazing, the head drifts from side to side as it crops
         yaw += 0.13 * math.sin(p.get("time", 0.0) * 2.3) * min(down, 1.0)
     M.append(B @ seg(chest, piv, chest, head_at))
@@ -360,20 +448,24 @@ def pose(rig, p):
     root = np.array(rig["tail"][0], float)
     wag = -math.sin(g * math.tau) * (WADDLE_WAG if bird and rig.get("waddle") else way.get("wag", 0.0)) * st   # (side to side)
     lifted = way.get("up", 0.0) * st                        # (and held up)
-    M.append(B @ T4(root) @ R4(rot((0, 1, 0), wag) @ rot((1, 0, 0), lifted) @ rot((0, 0, 1), p.get("tail", 0.0) * 0.8)) @ T4(-root))
+    Bh = B @ hindquarters(rig, p, way)
+    M.append(Bh @ T4(root) @ R4(rot((0, 1, 0), wag) @ rot((1, 0, 0), lifted) @ rot((0, 0, 1), p.get("tail", 0.0) * 0.8)) @ T4(-root))
     # legs: the feet stay planted on the ground whatever the body does above them
     reach, lift = way.get("reach", 0.9 if bird else STRIDE) * leg, way.get("lift", 0.45 if bird else LIFT) * leg
     for l in rig["legs"]:
         H, K, F = (np.array(l[q], float) for q in ("hip", "knee", "foot"))
         ph = (BIRD_PHASE if bird else way.get("phase", QUAD_PHASE))[l["name"]]
         fwd, up = foot_offset((g + ph) % 1.0, reach, lift); fwd *= st; up *= st
-        hg = (B @ np.append(H, 1))[:3]
+        Bl = B if l["fore"] or bird else Bh; Bli = Bi if Bl is B else np.linalg.inv(Bh); H1 = H.copy()
+        if l["fore"] and way.get("blade"):               # its shoulder rises over the foot it stands on, sinks as that foot swings
+            H1[1] += way["blade"] * leg * st * math.cos(math.tau * ((g + ph) % 1.0 - STANCE / 2))
+        hg = (Bl @ np.append(H, 1))[:3]
         foot_w = np.array([hg[0], F[1] + up + hop * leg * 0.4, hg[2] + (F[2] - H[2]) + fwd])
-        foot = (Bi @ np.append(foot_w, 1))[:3]
+        foot = (Bli @ np.append(foot_w, 1))[:3]
         a_, b_ = np.linalg.norm(K - H), np.linalg.norm(F - K)
-        j = joint(np.array([H[2], H[1]]), np.array([foot[2], foot[1]]), a_, b_, -1.0 if l["fore"] else 1.0)
+        j = joint(np.array([H1[2], H1[1]]), np.array([foot[2], foot[1]]), a_, b_, -1.0 if l["fore"] else 1.0)
         knee = np.array([H[0], j[1], j[0]])
-        M.append(B @ seg(H, K, H, knee)); M.append(B @ seg(K, F, knee, foot))
+        M.append(Bl @ seg(H, K, H1, knee)); M.append(Bl @ seg(K, F, knee, foot))
     return M
 
 
@@ -391,6 +483,10 @@ def deform(a, W, M, p=None, rig=None):
         V = V.copy()
         for s, e, c, up in a["eyes"]:
             V[s:e] -= np.outer((V[s:e] - c) @ up, up) * 0.93 * p["blink"]
+    if rig is not None and rig.get("paws"):
+        V = V.copy()
+        for idx, A in paws(rig, M, p):
+            V[idx] = V[idx] @ A[:3, :3].T + A[:3, 3]
     if rig is not None and p.get("sleep", 0.0) > 0 and rig.get("ears") and rig.get("sleep") in EARS_BACK:
         V = V.copy(); R = rot((1, 0, 0), -EARS_BACK[rig["sleep"]] * p["sleep"])   # asleep, its ears lie back
         for idx, at in rig["ears"]:

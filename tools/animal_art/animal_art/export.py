@@ -33,7 +33,7 @@ import struct
 import numpy as np
 
 from .build import lightest
-from .motion import LIMBS, deform, pose
+from .motion import LIMBS, deform, paws, pose
 from .geometry import hx
 from .paint import coat_colours
 from .registry import COATED, LIMITED, MADE, row_of
@@ -203,7 +203,8 @@ WEAVES = {"sheep": "wool", "camelid": "wool", "chicken": "feathers", "turkey": "
           "swan": "feathers", "pig": "", "turtle": "", "bee": "", "gopher": "hair",
           "songbird": ""}   # (the rest: hair)
 WEAVE_ROWS = {"woolly pig": "wool", "woolly piglet": "wool", "angora goat": "wool", "boar": "hair", "mouflon sheep": "hair", "llama": "hair",
-              "rubber duck": "", "chick": "hair", "duckling": "hair", "baby turkey": "hair", "ugly duckling": "hair", "silkie chicken": "hair"}
+              "rubber duck": "", "chick": "hair", "duckling": "hair", "baby turkey": "hair", "ugly duckling": "hair", "silkie chicken": "hair",
+              "barn owl": "hair"}
 WEAVE_HEAD = 0.55        # how much of its coat shows on the head, round the face
 
 
@@ -220,7 +221,8 @@ def weave_of(name):
 
 
 LOCKS = {"shorn sheep": "sleek", "shorn lamb": "sleek", "highland cow": "shaggy", "highland calf": "shaggy", "pony": "shaggy", "black pony": "shaggy", "boar": "shaggy", "mouflon sheep": "soft",
-         "indie dog": "sleek", "chick": "down", "duckling": "down", "baby turkey": "down", "ugly duckling": "down", "silkie chicken": "down"}
+         "indie dog": "sleek", "chick": "down", "duckling": "down", "baby turkey": "down", "ugly duckling": "down", "silkie chicken": "down",
+         "fox": "soft", "raccoon": "soft", "squirrel": "soft", "fawn": "soft", "tiger": "short", "lion": "short", "lioness": "short", "leopard": "short", "black panther": "short", "wolf": "soft", "barn owl": "short", "brown bear": "shaggy", "moose": "shaggy"}
 
 
 def locks_of(name):
@@ -415,6 +417,14 @@ def _own_moves(a, rig):
     for s, e, c, up in a["eyes"]:
         A = np.eye(4); A[:3, :3] -= BLINK * np.outer(up, up); A[:3, 3] = BLINK * np.array(up, float) * float(np.dot(up, c))
         out.append((np.arange(s, e), {"blink": A}, None))
+    if rig.get("paws"):                  # (each paw flat on the ground, whatever its shin does: motion.paws)
+        turned = [{} for _ in rig["paws"]]
+        for name, p in moves():
+            if name in ("sit", "hop"):
+                continue
+            for k, (_idx, A) in enumerate(paws(rig, pose(rig, p), p)):
+                turned[k][name] = A
+        out += [(np.asarray(paw[1]), t, None) for paw, t in zip(rig["paws"], turned)]
     if rig.get("ears") and rig.get("sleep") in EARS_BACK:
         for idx, at in rig["ears"]:
             out.append((np.asarray(idx), {"sleep": _about(at, (1, 0, 0), -EARS_BACK[rig["sleep"]])}, None))

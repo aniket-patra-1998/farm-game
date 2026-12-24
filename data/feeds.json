@@ -28,6 +28,7 @@
     "goat": {"favourite": ["roots", "greens", "fruit"], "accepted": ["grain"]},
     "horse": {"favourite": ["grain"], "accepted": ["fruit", "roots"]},
     "donkey": {"favourite": ["grain"], "accepted": ["fruit", "roots"]},
+    "wild": {"favourite": ["fruit"], "accepted": ["roots", "grain"]},
     "rabbit": {"favourite": ["greens"], "accepted": ["roots"]},
     "turtle": {"favourite": ["greens"], "accepted": ["fruit"]}
   }

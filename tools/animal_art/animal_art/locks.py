@@ -11,6 +11,7 @@ KINDS = {
     "sleek": dict(n=620, long=0.062, wide=0.021, up=0.2, stray=0.22, root=0.93, tip=1.03),       # horses, cattle, goats, dogs
     "shaggy": dict(n=640, long=0.115, wide=0.028, up=0.3, stray=0.26, root=0.86, tip=1.06),      # highland cattle, ponies
     "soft": dict(n=660, long=0.075, wide=0.025, up=0.32, stray=0.35, root=0.92, tip=1.04),       # rabbits, foals
+    "short": dict(n=620, long=0.052, wide=0.021, up=0.18, stray=0.22, root=0.93, tip=1.03),      # the big cats
     "down": dict(n=640, long=0.062, wide=0.027, up=0.42, stray=0.6, root=0.93, tip=1.03),        # chicks, a silkie hen
     "wool": dict(n=640, long=0.085, wide=0.042, up=0.5, stray=2.5, root=0.86, tip=1.04),
     "feathers": dict(n=460, long=0.13, wide=0.045, up=0.16, stray=0.1, root=0.86, tip=1.04),
@@ -59,7 +60,7 @@ def grow(a, W, kind, share, tile, long_hair=None):
     bary = np.stack([1 - u - v, u, v], 1); P = (V[T[skin[f]]] * bary[:, :, None]).sum(1)
     nrm = (N[T[skin[f]]] * bary[:, :, None]).sum(1); nrm /= np.maximum(np.linalg.norm(nrm, axis=1, keepdims=True), 1e-9)
     w = (W[T[skin[f]]] * bary[:, :, None]).sum(1)
-    head = w[:, 1:3].sum(1) > 0.5; legs = w[:, 4:].sum(1) > 0.5
+    head = w[:, 1:3].sum(1) > 0.5; legs = w[:, 4:12].sum(1) > 0.5
     ok = (P[:, 1] > 0.07 * tall) & ~((w[:, 3] > 0.3) & (kind == "feathers"))   # (a bird's tail feathers are shaped whole)
     for e0, e1, at, _up in a["eyes"]:
         r = np.linalg.norm(V[e0:e1] - at, axis=1).max()
@@ -72,8 +73,10 @@ def grow(a, W, kind, share, tile, long_hair=None):
     pick = np.nonzero(ok)[0]; most = int(k["n"] * (DRESSED if a["nbody"] - len(skin) > DRESSED_FROM else 1)); pick = pick[_spread(P[pick], most, rng)]
     P, nrm, w, f = P[pick], nrm[pick], w[pick], f[pick]; size = np.where(head[pick], ON_HEAD, np.where(legs[pick], ON_LEG, 1.0))
     mane = (long_hair[skin[f]] if long_hair is not None else np.zeros(len(f), bool)) | (w[:, 3] > 0.5)
-    mane &= kind in ("sleek", "soft", "shaggy"); size = np.where(mane, WAVY["long"] if kind == "sleek" else 1.25, size); up = np.where(mane, k["up"] * WAVY["up"], k["up"])[:, None]
-    if kind == "wool":
+    if kind == "short":           # (a lion: his mane, told by its colour; no cat's tail)
+        mane &= w[:, 3] <= 0.5
+    mane &= kind in ("sleek", "soft", "shaggy", "short"); size = np.where(mane, WAVY["long"] if kind in ("sleek", "short") else 1.25, size); up = np.where(mane, k["up"] * WAVY["up"], k["up"])[:, None]
+    if kind in ("wool", "short"):
         size = np.where(w[:, 3] > 0.5, 0.5, size)   # (a little tail keeps its shape)
     lies = np.where(mane[:, None], [0.0, -0.93, -0.37], [0.0, -0.6, -0.8]) + rng.normal(0, k["stray"] * 0.5, (len(P), 3))
     lies -= (lies * nrm).sum(1, keepdims=True) * nrm; lies /= np.maximum(np.linalg.norm(lies, axis=1, keepdims=True), 1e-9)

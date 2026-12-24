@@ -17,6 +17,10 @@
       "triangles": 15000.0,
       "draws": 10.0
     },
+    "grounds": {
+      "triangles": 21500.0,
+      "draws": 12.0
+    },
     "farmer": {
       "triangles": 21000.0,
       "draws": 2.0
@@ -1017,6 +1021,400 @@
     },
     "royal_chicken": {
       "model": "res://art/models/limited/royal_chicken.glb",
+      "budget": "animal"
+    },
+    "squirrel": {
+      "model": "res://art/models/animals/squirrel.glb",
+      "budget": "animal"
+    },
+    "doe": {
+      "model": "res://art/models/animals/doe.glb",
+      "budget": "animal"
+    },
+    "stag": {
+      "model": "res://art/models/animals/stag.glb",
+      "budget": "animal"
+    },
+    "fox": {
+      "model": "res://art/models/animals/fox.glb",
+      "budget": "animal"
+    },
+    "raccoon": {
+      "model": "res://art/models/animals/raccoon.glb",
+      "budget": "animal"
+    },
+    "barn_owl": {
+      "model": "res://art/models/animals/barn_owl.glb",
+      "budget": "animal"
+    },
+    "spotted_doe": {
+      "model": "res://art/models/animals/spotted_doe.glb",
+      "budget": "animal"
+    },
+    "spotted_stag": {
+      "model": "res://art/models/animals/spotted_stag.glb",
+      "budget": "animal"
+    },
+    "wolf": {
+      "model": "res://art/models/animals/wolf.glb",
+      "budget": "animal"
+    },
+    "moose": {
+      "model": "res://art/models/animals/moose.glb",
+      "budget": "animal"
+    },
+    "brown_bear": {
+      "model": "res://art/models/animals/brown_bear.glb",
+      "budget": "animal"
+    },
+    "lioness": {
+      "model": "res://art/models/animals/lioness.glb",
+      "budget": "animal"
+    },
+    "leopard": {
+      "model": "res://art/models/animals/leopard.glb",
+      "budget": "animal"
+    },
+    "black_panther": {
+      "model": "res://art/models/animals/black_panther.glb",
+      "budget": "animal"
+    },
+    "lion": {
+      "model": "res://art/models/animals/lion.glb",
+      "budget": "animal"
+    },
+    "tiger": {
+      "model": "res://art/models/animals/tiger.glb",
+      "budget": "animal"
+    },
+    "fawn": {
+      "model": "res://art/models/animals/fawn.glb",
+      "budget": "animal",
+      "in_app": true
+    },
+    "zoo": {
+      "model": "res://art/models/buildings/zoo_{level}.glb",
+      "site": "res://art/models/buildings/zoo_site_{stage}.glb",
+      "budget": "grounds"
+    },
+    "galaxy_tiger": {
+      "model": "res://art/models/limited/galaxy_tiger.glb",
+      "budget": "animal"
+    },
+    "rainbow_tiger": {
+      "model": "res://art/models/limited/rainbow_tiger.glb",
+      "budget": "animal"
+    },
+    "golden_tiger": {
+      "model": "res://art/models/limited/golden_tiger.glb",
+      "budget": "animal"
+    },
+    "sunset_tiger": {
+      "model": "res://art/models/limited/sunset_tiger.glb",
+      "budget": "animal"
+    },
+    "cotton_candy_tiger": {
+      "model": "res://art/models/limited/cotton_candy_tiger.glb",
+      "budget": "animal"
+    },
+    "galaxy_lion": {
+      "model": "res://art/models/limited/galaxy_lion.glb",
+      "budget": "animal"
+    },
+    "rainbow_lion": {
+      "model": "res://art/models/limited/rainbow_lion.glb",
+      "budget": "animal"
+    },
+    "golden_lion": {
+      "model": "res://art/models/limited/golden_lion.glb",
+      "budget": "animal"
+    },
+    "sunset_lion": {
+      "model": "res://art/models/limited/sunset_lion.glb",
+      "budget": "animal"
+    },
+    "cotton_candy_lion": {
+      "model": "res://art/models/limited/cotton_candy_lion.glb",
+      "budget": "animal"
+    },
+    "galaxy_lioness": {
+      "model": "res://art/models/limited/galaxy_lioness.glb",
+      "budget": "animal"
+    },
+    "rainbow_lioness": {
+      "model": "res://art/models/limited/rainbow_lioness.glb",
+      "budget": "animal"
+    },
+    "golden_lioness": {
+      "model": "res://art/models/limited/golden_lioness.glb",
+      "budget": "animal"
+    },
+    "sunset_lioness": {
+      "model": "res://art/models/limited/sunset_lioness.glb",
+      "budget": "animal"
+    },
+    "cotton_candy_lioness": {
+      "model": "res://art/models/limited/cotton_candy_lioness.glb",
+      "budget": "animal"
+    },
+    "galaxy_leopard": {
+      "model": "res://art/models/limited/galaxy_leopard.glb",
+      "budget": "animal"
+    },
+    "rainbow_leopard": {
+      "model": "res://art/models/limited/rainbow_leopard.glb",
+      "budget": "animal"
+    },
+    "golden_leopard": {
+      "model": "res://art/models/limited/golden_leopard.glb",
+      "budget": "animal"
+    },
+    "sunset_leopard": {
+      "model": "res://art/models/limited/sunset_leopard.glb",
+      "budget": "animal"
+    },
+    "cotton_candy_leopard": {
+      "model": "res://art/models/limited/cotton_candy_leopard.glb",
+      "budget": "animal"
+    },
+    "galaxy_black_panther": {
+      "model": "res://art/models/limited/galaxy_black_panther.glb",
+      "budget": "animal"
+    },
+    "rainbow_black_panther": {
+      "model": "res://art/models/limited/rainbow_black_panther.glb",
+      "budget": "animal"
+    },
+    "golden_black_panther": {
+      "model": "res://art/models/limited/golden_black_panther.glb",
+      "budget": "animal"
+    },
+    "sunset_black_panther": {
+      "model": "res://art/models/limited/sunset_black_panther.glb",
+      "budget": "animal"
+    },
+    "cotton_candy_black_panther": {
+      "model": "res://art/models/limited/cotton_candy_black_panther.glb",
+      "budget": "animal"
+    },
+    "galaxy_fox": {
+      "model": "res://art/models/limited/galaxy_fox.glb",
+      "budget": "animal"
+    },
+    "rainbow_fox": {
+      "model": "res://art/models/limited/rainbow_fox.glb",
+      "budget": "animal"
+    },
+    "golden_fox": {
+      "model": "res://art/models/limited/golden_fox.glb",
+      "budget": "animal"
+    },
+    "sunset_fox": {
+      "model": "res://art/models/limited/sunset_fox.glb",
+      "budget": "animal"
+    },
+    "cotton_candy_fox": {
+      "model": "res://art/models/limited/cotton_candy_fox.glb",
+      "budget": "animal"
+    },
+    "galaxy_wolf": {
+      "model": "res://art/models/limited/galaxy_wolf.glb",
+      "budget": "animal"
+    },
+    "rainbow_wolf": {
+      "model": "res://art/models/limited/rainbow_wolf.glb",
+      "budget": "animal"
+    },
+    "golden_wolf": {
+      "model": "res://art/models/limited/golden_wolf.glb",
+      "budget": "animal"
+    },
+    "sunset_wolf": {
+      "model": "res://art/models/limited/sunset_wolf.glb",
+      "budget": "animal"
+    },
+    "cotton_candy_wolf": {
+      "model": "res://art/models/limited/cotton_candy_wolf.glb",
+      "budget": "animal"
+    },
+    "galaxy_stag": {
+      "model": "res://art/models/limited/galaxy_stag.glb",
+      "budget": "animal"
+    },
+    "rainbow_stag": {
+      "model": "res://art/models/limited/rainbow_stag.glb",
+      "budget": "animal"
+    },
+    "golden_stag": {
+      "model": "res://art/models/limited/golden_stag.glb",
+      "budget": "animal"
+    },
+    "sunset_stag": {
+      "model": "res://art/models/limited/sunset_stag.glb",
+      "budget": "animal"
+    },
+    "cotton_candy_stag": {
+      "model": "res://art/models/limited/cotton_candy_stag.glb",
+      "budget": "animal"
+    },
+    "galaxy_doe": {
+      "model": "res://art/models/limited/galaxy_doe.glb",
+      "budget": "animal"
+    },
+    "rainbow_doe": {
+      "model": "res://art/models/limited/rainbow_doe.glb",
+      "budget": "animal"
+    },
+    "golden_doe": {
+      "model": "res://art/models/limited/golden_doe.glb",
+      "budget": "animal"
+    },
+    "sunset_doe": {
+      "model": "res://art/models/limited/sunset_doe.glb",
+      "budget": "animal"
+    },
+    "cotton_candy_doe": {
+      "model": "res://art/models/limited/cotton_candy_doe.glb",
+      "budget": "animal"
+    },
+    "galaxy_spotted_stag": {
+      "model": "res://art/models/limited/galaxy_spotted_stag.glb",
+      "budget": "animal"
+    },
+    "rainbow_spotted_stag": {
+      "model": "res://art/models/limited/rainbow_spotted_stag.glb",
+      "budget": "animal"
+    },
+    "golden_spotted_stag": {
+      "model": "res://art/models/limited/golden_spotted_stag.glb",
+      "budget": "animal"
+    },
+    "sunset_spotted_stag": {
+      "model": "res://art/models/limited/sunset_spotted_stag.glb",
+      "budget": "animal"
+    },
+    "cotton_candy_spotted_stag": {
+      "model": "res://art/models/limited/cotton_candy_spotted_stag.glb",
+      "budget": "animal"
+    },
+    "galaxy_spotted_doe": {
+      "model": "res://art/models/limited/galaxy_spotted_doe.glb",
+      "budget": "animal"
+    },
+    "rainbow_spotted_doe": {
+      "model": "res://art/models/limited/rainbow_spotted_doe.glb",
+      "budget": "animal"
+    },
+    "golden_spotted_doe": {
+      "model": "res://art/models/limited/golden_spotted_doe.glb",
+      "budget": "animal"
+    },
+    "sunset_spotted_doe": {
+      "model": "res://art/models/limited/sunset_spotted_doe.glb",
+      "budget": "animal"
+    },
+    "cotton_candy_spotted_doe": {
+      "model": "res://art/models/limited/cotton_candy_spotted_doe.glb",
+      "budget": "animal"
+    },
+    "galaxy_moose": {
+      "model": "res://art/models/limited/galaxy_moose.glb",
+      "budget": "animal"
+    },
+    "rainbow_moose": {
+      "model": "res://art/models/limited/rainbow_moose.glb",
+      "budget": "animal"
+    },
+    "golden_moose": {
+      "model": "res://art/models/limited/golden_moose.glb",
+      "budget": "animal"
+    },
+    "sunset_moose": {
+      "model": "res://art/models/limited/sunset_moose.glb",
+      "budget": "animal"
+    },
+    "cotton_candy_moose": {
+      "model": "res://art/models/limited/cotton_candy_moose.glb",
+      "budget": "animal"
+    },
+    "galaxy_raccoon": {
+      "model": "res://art/models/limited/galaxy_raccoon.glb",
+      "budget": "animal"
+    },
+    "rainbow_raccoon": {
+      "model": "res://art/models/limited/rainbow_raccoon.glb",
+      "budget": "animal"
+    },
+    "golden_raccoon": {
+      "model": "res://art/models/limited/golden_raccoon.glb",
+      "budget": "animal"
+    },
+    "sunset_raccoon": {
+      "model": "res://art/models/limited/sunset_raccoon.glb",
+      "budget": "animal"
+    },
+    "cotton_candy_raccoon": {
+      "model": "res://art/models/limited/cotton_candy_raccoon.glb",
+      "budget": "animal"
+    },
+    "galaxy_brown_bear": {
+      "model": "res://art/models/limited/galaxy_brown_bear.glb",
+      "budget": "animal"
+    },
+    "rainbow_brown_bear": {
+      "model": "res://art/models/limited/rainbow_brown_bear.glb",
+      "budget": "animal"
+    },
+    "golden_brown_bear": {
+      "model": "res://art/models/limited/golden_brown_bear.glb",
+      "budget": "animal"
+    },
+    "sunset_brown_bear": {
+      "model": "res://art/models/limited/sunset_brown_bear.glb",
+      "budget": "animal"
+    },
+    "cotton_candy_brown_bear": {
+      "model": "res://art/models/limited/cotton_candy_brown_bear.glb",
+      "budget": "animal"
+    },
+    "galaxy_squirrel": {
+      "model": "res://art/models/limited/galaxy_squirrel.glb",
+      "budget": "animal"
+    },
+    "rainbow_squirrel": {
+      "model": "res://art/models/limited/rainbow_squirrel.glb",
+      "budget": "animal"
+    },
+    "golden_squirrel": {
+      "model": "res://art/models/limited/golden_squirrel.glb",
+      "budget": "animal"
+    },
+    "sunset_squirrel": {
+      "model": "res://art/models/limited/sunset_squirrel.glb",
+      "budget": "animal"
+    },
+    "cotton_candy_squirrel": {
+      "model": "res://art/models/limited/cotton_candy_squirrel.glb",
+      "budget": "animal"
+    },
+    "galaxy_barn_owl": {
+      "model": "res://art/models/limited/galaxy_barn_owl.glb",
+      "budget": "animal"
+    },
+    "rainbow_barn_owl": {
+      "model": "res://art/models/limited/rainbow_barn_owl.glb",
+      "budget": "animal"
+    },
+    "golden_barn_owl": {
+      "model": "res://art/models/limited/golden_barn_owl.glb",
+      "budget": "animal"
+    },
+    "sunset_barn_owl": {
+      "model": "res://art/models/limited/sunset_barn_owl.glb",
+      "budget": "animal"
+    },
+    "cotton_candy_barn_owl": {
+      "model": "res://art/models/limited/cotton_candy_barn_owl.glb",
       "budget": "animal"
     }
   }

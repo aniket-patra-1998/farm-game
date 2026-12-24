@@ -229,6 +229,28 @@ def _garden_shed(p, c, r):
         p.line("M%d 250 l0 -40" % (446 + dx), STEEL, 6)
 
 
+def _zoo(p, c, r, world):
+    """The zoo house: its name over the door, a tiger looking out of one stall and a fox of the other, a tree each side."""
+    green = shade(r, 0.62)
+    for x, leaves in ((58, "#58a63a"), (454, "#d9a036")):
+        p.part(rrect(x - 9, 330, x + 9, 452, 4), DARK_WOOD)
+        p.part([circ(x, 280, 50), circ(x - 22, 320, 38), circ(x + 22, 320, 38)], leaves, light=[circ(x - 16, 262, 16)])
+    walls(p, 104, 230, 408, 452, c)
+    for x, who in ((112, "tiger"), (312, "fox")):
+        p.part(rrect(x, 268, x + 88, 452, 4), "#5a3a26", line=0.9)
+        world.inset(p, who, x + 44, 346, 104)
+        p.part(rrect(x, 384, x + 88, 452, 4), DARK_WOOD, line=0.9,
+               inside=[("M%d 388 L%d 448 M%d 388 L%d 448" % (x + 4, x + 84, x + 84, x + 4), WHITE, 1, 9)])
+    roof(p, 104, 408, 262, 96, r, "gambrel")
+    p.part(rrect(206, 236, 306, 452, 4), c)
+    door(p, 220, 334, 292, 452, DARK_WOOD, "arch")
+    p.part(poly((256, 158), (330, 244), (182, 244)), r, light=[poly((256, 158), (182, 244), (220, 244))])
+    p.part(rrect(186, 236, 326, 304, 10), "#f8efd8", inside=[(rrect(186, 236, 326, 304), green, 1, 12)])
+    p.line("M206 254 L234 254 L206 286 L234 286", "#6b3a1c", 10, edge=False)
+    for x in (258, 294):
+        p.line(circ(x, 270, 14), "#6b3a1c", 10, edge=False)
+
+
 def building(p, it, world):
     i = it["id"]
     c, r = it.get("color", "#b5492f"), it.get("roof", "#8a3a2a")
@@ -249,6 +271,8 @@ def building(p, it, world):
         p.part(leaf(120, 330, 96, 190, 12), "#58a63a", line=0.7)
         p.part(rrect(100, 170, 122, 230, 10), DARK_WOOD, line=0.7)
         world.inset(p, "duck", 280, 290, 180)
+    elif i == "zoo":
+        _zoo(p, wall, r, world)
     elif i == "greenhouse":
         _greenhouse(p)
     elif i in ("windmill", "feed_mill"):

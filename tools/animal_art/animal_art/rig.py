@@ -19,6 +19,15 @@ def weights(P, rig, a=None):
     # the tail is whatever reaches out behind the body (legs are taken out of it below)
     c = np.array(rig["body"], float); rz = rig["r"][2]; zr = c[2] - 1.02 * rz
     W[:, 3] = sstep(zr, zr - 0.3 * rz, P[:, 2]) * (P[:, 1] > 0.1 * c[1])
+    tail = 0.0
+    if rig.get("clear_legs"):            # which points behind are tail and which hind leg: by the shape each is nearest to
+        ends = [np.array([s["c"]] if s["kind"] == "ell" else [s["a"], s["b"]], float) for s in a["shapes"]]
+        behind = [s for s, e in zip(a["shapes"], ends) if abs(e[:, 0]).max() < 0.02 and e[:, 2].mean() < c[2] - 0.95 * rz]
+        sides = [s for s, e in zip(a["shapes"], ends) if abs(e[:, 0]).min() > 0.05]
+        middle = [s for s, e in zip(a["shapes"], ends) if abs(e[:, 0]).max() < 0.02 and not any(s is q for q in behind)]
+        limb = sstep(-0.1, 0.12, np.min([sdf(P, s) for s in middle], 0) - np.min([sdf(P, s) for s in sides], 0))
+        if behind and sides:
+            tail = sstep(-0.05, 0.05, np.min([sdf(P, s) for s in sides], 0) - np.min([sdf(P, s) for s in behind], 0)); W[:, 3] *= tail
     stubs = [s for s in a["shapes"] if s.get("part") == "stub"] if a is not None else []
     if stubs:
         # a shelled animal: its legs are stubs that slide under the shell. What belongs to a stub is told by the
@@ -38,7 +47,15 @@ def weights(P, rig, a=None):
         axis = np.where((f < kf)[:, None], H + (K - H) * (f / kf)[:, None], K + (F - K) * ((f - kf) / (1 - kf))[:, None])
         hd = np.hypot(P[:, 0] - axis[:, 0], P[:, 2] - axis[:, 2])
         inleg = (1 - sstep(R * 0.85, R * 1.3, hd)) * sstep(H[1] + 0.12, H[1] - 0.3, P[:, 1])
-        lo = sstep(kf - 0.12, kf + 0.12, f)
+        soft = 0.12
+        if rig.get("clear_legs"):        # (a wild animal's: thick legs with nothing else between them, so all that hangs
+            #  under the belly nearest this leg is this leg, whole; else skin left behind pinched it at each step)
+            feet = np.array([q["foot"] for q in rig["legs"]]); soft = 0.24
+            mine = np.argmin(np.hypot(P[:, None, 0] - feet[None, :, 0], (P[:, None, 2] - feet[None, :, 2]) * 0.6), 1) == k
+            inleg = (1 - tail) * limb * mine * sstep(H[1] + 0.1, H[1] - 0.42, P[:, 1])
+            if leg["fore"]:              # (its hanging beard, a lion's mane and a low muzzle are not leg)
+                inleg = inleg * sstep(F[2] + 1.0 * R + 0.34, F[2] + 1.0 * R + 0.14, P[:, 2]) * sstep(0.02, 0.1, np.abs(P[:, 0]))
+        lo = sstep(kf - soft, kf + soft, f)
         W[:, 4 + 2 * k] = inleg * (1 - lo); W[:, 5 + 2 * k] = inleg * lo
     legsum = W[:, 4:].sum(1); over = np.maximum(legsum, 1.0); W[:, 4:] /= over[:, None]; legsum = W[:, 4:].sum(1)
     rest = 1 - legsum
@@ -141,11 +158,53 @@ def _set_knees(rig):
         l["knee"] = (H[0], j[1], j[0])
 
 
+PAWED = ("cat", "lion", "fox", "wolf", "bear", "raccoon")
+
+
+def _paws_of(a, rig, W):
+    """[(the leg's number, its paw's points, the ankle)]: all that is below where the leg's own shape ends. The paw is
+    given whole to its shin, and turned flat on its own (motion.paws)."""
+    out = []; legs = [s for s in a["shapes"] if s["kind"] != "ell" and abs(s["b"][0]) > 0.05 and not s.get("part") and not s.get("head")]
+    for k, l in enumerate(rig["legs"]):
+        F = np.array(l["foot"], float)
+        near = [s for s in legs if s["b"][0] * F[0] > 0 and abs(s["b"][2] - F[2]) < 0.45 * abs(rig["r"][2])]
+        end = min(near, key=lambda s: s["b"][1]); ankle = np.array(end["b"], float); r = float(end["rb"])
+        V = a["V"]; idx = np.where((V[:, 0] * F[0] > 0) & (V[:, 1] < ankle[1] + 0.1 * r) & (np.abs(V[:, 0] - ankle[0]) < 3.2 * r) & (np.abs(V[:, 2] - ankle[2]) < 4.2 * r) & (W[:, 3] < 0.5))[0]
+        W[idx] = 0.0; W[idx, 5 + 2 * k] = 1.0; out.append((k, idx, ankle))
+    return out
+
+
+def _flexed(a, rig, W):
+    """A wild animal's extra bones, after its legs' (owner, 24 Dec: its walk was "very plasticky": one stiff trunk and a
+    tail like a rod): its hindquarters, that swing against its forequarters so the spine bends, and the middle and the end of
+    its tail, that follow late. Takes their share out of the body's and the tail's columns of `W`, and gives its shoulder
+    blades to the forelegs; {"spine": where it bends, "tail": the two places the tail bends, "cols": the new columns}."""
+    P = a["V"]; c = np.array(rig["body"], float); rx, ry, rz = rig["r"]; root = np.array(rig["tail"][0], float)
+    hips = W[:, 0] * sstep(c[2] + 0.25 * rz, c[2] - 0.6 * rz, P[:, 2]); W[:, 0] -= hips
+    for k, l in enumerate(rig["legs"]):
+        if l["fore"]:
+            H = np.array(l["hip"], float); blade = 0.6 * W[:, 0] * (P[:, 0] * H[0] > 0) * sstep(0.02, 0.35 * rx, np.abs(P[:, 0]))
+            blade *= sstep(c[1] - 0.1 * ry, c[1] + 0.5 * ry, P[:, 1]) * np.clip(1 - np.abs(P[:, 2] - H[2]) / (0.36 * rz), 0, 1); W[:, 0] -= blade; W[:, 4 + 2 * k] += blade
+    on = W[:, 3] > 0.5; far = P[on, 2].min() if on.any() else root[2] - 0.1; long = max(root[2] - far, 0.1); t = (root[2] - P[:, 2]) / long
+    mid, end = W[:, 3] * sstep(0.2, 0.5, t), W[:, 3] * sstep(0.55, 0.85, t); mid = mid - np.minimum(mid, end); W[:, 3] = np.clip(W[:, 3] - mid - end, 0, 1)
+
+    def at(u):
+        near = on & (np.abs(t - u) < 0.12)
+        return P[near].mean(0) * [0, 1, 1] if near.any() else root - [0, 0, u * long]
+    return dict(spine=np.array([0.0, c[1], c[2] - 0.1 * rz]), tail=(at(0.35), at(0.7)), cols=[hips, mid, end])
+
+
 def rig_of(a, name=""):
     """The whole binding for one animal: joints measured, weights worked out, hard parts stiffened, nose found."""
     rig = measure_joints(a); rig["shell"] = any(s.get("part") == "stub" for s in a["shapes"])
     _set_knees(rig)
+    from .registry import WILD_GAIT
+    rig["clear_legs"] = name in WILD_GAIT
     W = stiffen(weights(a["V"], rig, a), a)
+    rig["flex"] = _flexed(a, rig, W) if name in WILD_GAIT else None
+    if rig["flex"]:
+        W = np.column_stack([W, *rig["flex"].pop("cols")])
+    rig["paws"] = _paws_of(a, rig, W) if WILD_GAIT.get(name) in PAWED else []
     hd = np.where(W[:, 2] > 0.6)[0]
     if len(hd) > 20:
         z = a["V"][hd, 2]; rig["nose"] = a["V"][hd[z >= np.percentile(z, 99.3)]].mean(0) * np.array([0.0, 1.0, 1.0])
@@ -153,7 +212,7 @@ def rig_of(a, name=""):
     from .registry import gait_of, sleep_of
     rig["gait"] = gait_of(name)
     rig["sleep"] = sleep_of(name, rig)
-    tail = a["V"][W[:, 3] > 0.9, 1]
+    tail = a["V"][W[:, [3] + ([13, 14] if rig["flex"] else [])].sum(1) > 0.9, 1]
     rig["tail_low"] = float(tail.min()) if len(tail) else None
     rig["ears"] = _ears(a, rig) if rig["sleep"] == "loaf" else []
     rig["hop"] = "rabbit" in name

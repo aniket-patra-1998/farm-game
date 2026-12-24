@@ -312,7 +312,7 @@ func test_389_harvesting_buildings_follow_their_rules() -> void:
 			if Game.building_def(id).one_when_full():
 				sizes = 5 if id in ["chicken_coop", "horse_stable"] else 3
 			_eq(Game.max_level(id), sizes, "%s has its %d sizes" % [id, sizes])
-	_eq(harvesting.size(), 12, "the twelve harvesting buildings")
+	_eq(harvesting.size(), 13, "the thirteen harvesting buildings")
 	var objects := Objects3D.new()
 	var shared: Array = [ModelKit.glass(), ModelKit.glow_material(), ModelKit.shade_material(), ModelKit.water(),
 		ModelKit.yard_material(),
@@ -354,6 +354,9 @@ func test_389_harvesting_buildings_follow_their_rules() -> void:
 			_check(AssetRegistry.draws(node) <= AssetRegistry.budget_of(id, "draws"),
 				"%s size %d: full, %d draws within %d" % [id, level, AssetRegistry.draws(node),
 				AssetRegistry.budget_of(id, "draws")])
+			if id == "zoo":   # (the owner's own pick, 24 Dec: a wood, a lake and nothing piled up; zoo_test.gd)
+				node.free()
+				continue
 			# Its states are parts of the one model: the looks of its ready part.
 			for look in range(1, BuildingDress.FILLS):
 				var part := node.find_child("%sfill_%d" % [AssetRegistry.STATE, look], true, false) as Node3D
@@ -452,7 +455,7 @@ func test_696_a_home_at_its_biggest_wears_its_gold_vane_and_its_own_life() -> vo
 		if def == null or not def.one_when_full():
 			continue
 		homes += 1
-		if not life.has(id):
+		if not life.has(id):   # (nor the Zoo: its wood and who comes out of it)
 			continue   # (the Duck Pond: no fountain with its vane, no butterflies; its pond is its life: owner, 17 Dec)
 		var node := AssetRegistry.instance(id, {"level": def.max_level(), "fill": BuildingDress.FULL})
 		var marks := node.find_children(GoldVane.MARK + "_*", "Node3D", true, false)
@@ -477,7 +480,7 @@ func test_696_a_home_at_its_biggest_wears_its_gold_vane_and_its_own_life() -> vo
 			"%s: only its biggest has the vane" % id)
 		first.free()
 		node.free()
-	_eq(homes, 9, "the nine animal homes")
+	_eq(homes, 10, "the ten animal homes")
 	_check(DecorMotion.ORBITS.has("tolling") and DecorMotion.ORBITS.has("circling")
 		and DecorMotion.EFFECTS.has("feathers"),
 		"the bell's toll, the circling birds and the feathers are ways the game knows")
@@ -606,7 +609,7 @@ func test_391_a_grander_barn_keeps_more_company_in_its_yard() -> void:
 	# start, a cow and a pig from VIP 6, a tractor from VIP 11. A broken Barn has none.
 	_eq(Game.footprint("barn"), Vector2i(4, 4), "the Barn stands on a 4 by 4 plot")
 	for id: String in Game.item_order:
-		if Game.is_building_item(id) and id != "barn":
+		if Game.is_building_item(id) and not id in ["barn", "zoo"]:   # (the Zoo has a wood and a lake: owner, 24 Dec)
 			_check(Game.footprint(id).x * Game.footprint(id).y < 16, "%s is smaller than the Barn" % id)
 	Game.saving_enabled = false
 	Game.reset_game()

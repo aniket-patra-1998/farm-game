@@ -8,10 +8,11 @@ from .families.horse import HORSES, horse
 from .families.pig import PIGS, pig
 from .families.sheep import SHEEP, sheep
 from .families.small import bee, gopher, rabbit, turtle
+from .families.wild import WILD
 
 
 from . import limited
-from .paint import repaint
+from .paint import repaint, star_dots
 
 MADE = {"rabbit": (rabbit, 0.29), "turtle": (turtle, 0.34), "bee": (bee, 0.2),
         }
@@ -130,12 +131,18 @@ for _n, _b in HORSES.items():
         MADE[_n + " foal"] = ((lambda bb=_y: horse(bb)), _y["rel"])
 
 
+for _n, (_fn, _b) in WILD.items():
+    MADE[_n] = ((lambda bb=_b, fn=_fn: fn(bb)), _b["rel"])
+
+
 # limited coats (limited.py): each a row of its family, made as the family makes its breeds and then painted, with its
 # baby by the family's rule
 def _made(fn, row):
     """A limited animal's maker: the family's template on its row, then the pattern and tufts the row asks for."""
     def make():
         shapes, hard, face = fn(row)
+        if (row.get("paint") or {}).get("dots"):
+            face = dict(face, spots=list(face.get("spots", ())) + star_dots(shapes[0], row["paint"]))
         return repaint(shapes, row), hard, face
     return make
 
@@ -163,6 +170,11 @@ for _n, _b in GOPHERS.items():
     MADE[_n] = (_made((lambda row: gopher(row["coat"], row["pale"])), _b), 0.22)
 for _n, _b in limited.RABBITS.items():
     MADE[_n] = (_made((lambda row: rabbit(row["coat"], row["pale"])), _b), 0.29)
+    LIMITED[_n] = _b
+
+
+for _n, _b in limited.WILDS.items():
+    MADE[_n] = (_made(WILD[_b["plain"]][0], _b), _b["rel"])
     LIMITED[_n] = _b
 
 
@@ -210,6 +222,8 @@ GAME = {
     "gopher": ["plain gopher", "brown gopher", "spotted gopher", "striped gopher", "golden gopher"],
     "turtle": ["turtle"],
     "bee": ["bee"],
+    "wild": ["fox", "wolf", "stag", "doe", "spotted stag", "spotted doe", "fawn", "moose", "raccoon", "barn owl", "tiger", "lion", "lioness",
+             "leopard", "black panther", "brown bear", "squirrel"],   # (the Zoo's)
 }
 for _k, _names in limited.GAME.items():
     GAME[_k] = GAME[_k] + _names
@@ -228,8 +242,17 @@ GAIT = {"cow": "cow", "ox": "cow", "horse": "horse", "donkey": "donkey", "sheep"
         "camelid": "camelid", "dog": "dog", "chicken": "chicken", "turkey": "turkey"}   # motion.GAITS; the rest walk plainly
 
 
+WILD_GAIT = {"lion": "lion", "fox": "fox", "wolf": "wolf", "moose": "moose", "brown bear": "bear", "raccoon": "raccoon", "fawn": "young",
+             **dict.fromkeys(("tiger", "lioness", "leopard", "black panther"), "cat"),
+             **dict.fromkeys(("stag", "doe", "spotted stag", "spotted doe"), "deer")}
+WILD_GAIT.update({_n: WILD_GAIT[_b["plain"]] for _n, _b in limited.WILDS.items() if _b["plain"] in WILD_GAIT})
+
+
+
 def gait_of(name):
     """The walk `name` has of its own (a row of motion.GAITS), or None; the four-legged young all trot alike."""
+    if name in WILD_GAIT:
+        return WILD_GAIT[name]
     if any(word in name for word in ("calf", "piglet", "lamb", "foal")):
         return "young"
     return next((GAIT.get(family) for family, names in GAME.items() if name in names), None)
@@ -237,6 +260,8 @@ def gait_of(name):
 
 def sleep_of(name, rig):
     """The way `name` sleeps: its family's, or (a parked extra in no family) the way its build sleeps."""
+    if name in WILD_GAIT and WILD_GAIT[name] in ("cat", "lion", "fox", "wolf", "bear", "raccoon"):
+        return "paws"
     for family, names in GAME.items():
         if name in names and family in SLEEP:
             return SLEEP[family]

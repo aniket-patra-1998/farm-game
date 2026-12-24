@@ -5,6 +5,24 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## 24 Dec: the Zoo, a home for wild animals (branch forest-animals)
+- Sixteen wild animals (family `wild`: art tool `families/wild.py`, `gaze.py`; `icon_art/wild.py`) and the Zoo (special `zoo`):
+  5x5, level 24, 60,000 coins, three sizes (20, 30, 40). All off in the first release (not in data/v1.json). The owner
+  picked the look, the sizes and the rules (project doc claude/wild-habitats-design-2026-12-24).
+- `ZooKit` its house (stalls and lofts are real rooms), lake, bushes, wood; `ZooLife` who looks out and who comes out of the
+  wood (data/zoo.json `life`; the ways are `ends`, `lane`, `water` of the record's zoo_wood). `ZooSystem`: a harvest brings a
+  wolf, moose or bear (specials.zoo_chance, one a day), each size its big cats (`grown`, once a farm).
+- Trees, flowers and tufts stand at run time (`ZooKit.growing`, `BuildingFill._plant_wood`): a model file drops cards that are
+  points until drawn. A body with `own_size` is not shrunk for its yard.
+- Two look out of a window where they get on and fit (`ZooLife._fits`: no cat beside a deer), up to eight in all, posed 31
+  times a second. Its trees bear fruit and stand in three batches (`wood` of its record); its bushes and climbers go through
+  `LeafCull`; its file leaves out the faces that look away from every eye (`ExportBuildings._leave_out_backs`).
+- The five types (galaxy, rainbow, golden, sunset, cotton candy) of all sixteen: 80 limited animals, gems only (20, 35, 50;
+  big cats 75), `limited.WILD_TYPES`; a type goes about as its plain animal does (`ZooLife._kind`).
+- Medium, showcase view on this PC: 26 draws and 48k triangles more than bare lawn; a Stable 17 and 24k, an Orchard 24 and 36k.
+  Not on a phone yet. Found, not changed: a cherry's and a peach's trunk have 912 triangles, other trees' 72.
+- To make: the squirrel's hop, the owl turning its head, voices (`quiet` in sounds.json). Tests 908-914.
+
 ## 24 Dec: a farm's memory (branch still-blocks)
 - Owner: "why memory is so large?". A copied animal carried its file's whole list of moves and an idle skeleton, 219 KB; now
   27 (`AnimalBones.lighten`). A tree kept all four looks of its file; now the one it wears (`AssetRegistry` FOR_LIFE).

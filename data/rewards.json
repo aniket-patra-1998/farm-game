@@ -16,6 +16,7 @@
   "orders": {"note": "a sent order's young animal or prize (OrderSystem)", "gates": ["release"], "else": "skip", "luck": false},
     "mastery": {"note": "a crop's mastery sign", "gates": [], "else": "skip", "luck": false},
     "truffles": {"note": "a rare pig traded for truffles at the Pig Pen", "gates": ["release"], "else": "skip", "luck": false},
+    "zoo": {"note": "an animal come to a Zoo: found by its keeper when it is collected, or a big cat for each size it grows to (ZooSystem, data/zoo.json)", "gates": ["release"], "else": "skip", "luck": false},
     "stray": {"note": "an ordinary animal wandering onto the farm (owner, 4 Dec: only unlocked coin animals)", "gates": ["release", "unlocked", "coin_bought"], "else": "skip", "luck": false, "cap": "strays.week_most"},
     "stray_rare": {"note": "FarmVille's lonely bull, wandering stallion, ram and boar, and its lost animals", "gates": ["release"], "else": "skip", "luck": false, "cap": "strays.week_most"},
     "starter": {"note": "what the game itself puts back (the mailbox)", "gates": [], "else": "skip", "luck": false}
