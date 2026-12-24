@@ -8,6 +8,7 @@ from .families.horse import HORSES, horse
 from .families.pig import PIGS, pig
 from .families.sheep import SHEEP, sheep
 from .families.small import bee, gopher, rabbit, turtle
+from .families.polar import POLAR
 from .families.wild import WILD
 
 
@@ -131,7 +132,7 @@ for _n, _b in HORSES.items():
         MADE[_n + " foal"] = ((lambda bb=_y: horse(bb)), _y["rel"])
 
 
-for _n, (_fn, _b) in WILD.items():
+for _n, (_fn, _b) in {**WILD, **POLAR}.items():
     MADE[_n] = ((lambda bb=_b, fn=_fn: fn(bb)), _b["rel"])
 
 
@@ -243,6 +244,7 @@ GAIT = {"cow": "cow", "ox": "cow", "horse": "horse", "donkey": "donkey", "sheep"
 
 
 WILD_GAIT = {"lion": "lion", "fox": "fox", "wolf": "wolf", "moose": "moose", "brown bear": "bear", "raccoon": "raccoon", "fawn": "young",
+             "polar bear": "bear", "polar cub": "young", "arctic fox": "fox", "reindeer": "deer",
              **dict.fromkeys(("tiger", "lioness", "leopard", "black panther"), "cat"),
              **dict.fromkeys(("stag", "doe", "spotted stag", "spotted doe"), "deer")}
 WILD_GAIT.update({_n: WILD_GAIT[_b["plain"]] for _n, _b in limited.WILDS.items() if _b["plain"] in WILD_GAIT})
