@@ -423,7 +423,8 @@
             "garage",
             "garden_shed",
             "blooms",
-            "finds_home"
+            "finds_home",
+            "zoo"
           ],
           "doc": "Its FarmVille extra on each collection."
         },

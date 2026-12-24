@@ -56,8 +56,8 @@ func test_95_every_thing_on_the_farm_has_a_3d_model() -> void:
 		"duck_house", "wing", "lean_to", "weathervane", "arch", "balcony", "hoist", "dormers", "awning", "flag",
 		"skep", "hut", "climb", "vip_badge", "gate_sign", "whirligig", "birds", "crown_tower", "lanterns", "court",
 		"feathers", "deck", "gold_vane", "bell", "duck_lodge", "bee_shelter", "hive_boxes", "bowls", "lookout"]
-	known.append_array(BuildingModel.SIGNATURES)
-	known.append_array(ShopKit.FEATURES + HomesteadKit.FEATURES + BuildingDress.FEATURES)   # (the dressings')
+	known.append_array(BuildingModel.SIGNATURES + ShopKit.FEATURES + HomesteadKit.FEATURES + BuildingDress.FEATURES
+		+ ZooKit.FEATURES)   # (the dressings')
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(BuildingModel.PATH))
 	for id in data["buildings"]:
 		for f: Dictionary in (data["buildings"][id] as Dictionary).get("features", []):

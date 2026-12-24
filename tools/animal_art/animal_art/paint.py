@@ -97,6 +97,17 @@ def pattern(p, coat, body, zlo, zhi):
     raise ValueError(kind)
 
 
+def star_dots(body, p):
+    """A starry coat's stars as drawn marks (build's `spots`), for a skin too coarse to paint them on: round, of three
+    sizes, dealt evenly over the back and flanks of `body`."""
+    rs = np.random.RandomState(p.get("seed", 1)); n = p["dots"]; c, r = np.array(body["c"], float), np.array(body["r"], float); out = []
+    for i in range(n):
+        z = -0.92 + 1.8 * (i + rs.uniform(0.2, 0.8)) / n; a = (-1 if i % 2 else 1) * rs.uniform(0.12, 1.75); f = math.sqrt(1 - z * z * 0.8)
+        d = np.array([math.sin(a) * f, math.cos(a) * f, z * 0.5]); size = (0.05, 0.075, 0.1)[i % 3] * (r[0] / 0.6) ** 0.5
+        out.append((tuple(c + np.array([math.sin(a) * f, math.cos(a) * f, z]) * r), tuple(d), (size, size), tuple(hx(p["c2"])), 2))
+    return out
+
+
 def repaint(shapes, b):
     """The family's shapes with the row's pattern painted wherever its coat colour shows, and its tufts of fur."""
     coat = np.array(hx(b["coat"])); body = shapes[0]

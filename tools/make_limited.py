@@ -42,7 +42,13 @@ FAMILIES = {
     "duck": dict(plain="duck", home="duck_pond", gems=20),
     "goose": dict(plain="goose", home="duck_pond", gems=20),
     "rabbit": dict(plain="rabbit", home="rabbit_hutch", gems=20),
+    "wild": dict(home="zoo"),   # (each row names its own plain animal; its gems below)
 }
+# The Zoo's in gems: the farm's three prices by how big the animal is, and the big cats above them.
+WILD_GEMS = {"squirrel": 20, "barn owl": 20, "fox": 35, "raccoon": 35, "tiger": 75, "lion": 75, "lioness": 75, "leopard": 75,
+             "black panther": 75}
+WILD_GEMS_ELSE = 50   # deer, wolf, moose, bear
+WILD_LEVEL = 24       # the Zoo's own: the level of one whose plain animal is never sold
 PAY = 1.5        # a limited animal pays this many times its family's plain animal..
 PAY_STEP = 5     # ..rounded to this many coins
 TREE_OWN = ["cycle_seconds", "farmville_seconds"]   # a plain tree's own fields that its limited varieties keep
@@ -100,17 +106,23 @@ def tree_entries(trees, varieties):
 def entries(family, name, row, by_id):
     """The catalog entries a row asks for: [its own, its baby's (if its family has births)]."""
     rule = FAMILIES[family]
-    plain = by_id["llama" if "llama" in name else rule["plain"]]
+    wild = row.get("plain") if family == "wild" else None
+    plain = by_id[item_id(wild)] if wild else by_id["llama" if "llama" in name else rule["plain"]]
+    gems = WILD_GEMS.get(wild, WILD_GEMS_ELSE) if wild else rule["gems"]
+    level = plain.get("unlock_level", 1)
+    if wild and level >= BABY_LEVEL:
+        level = WILD_LEVEL
     coat, accent = colours(row)
     own = {"id": item_id(name), "name": title(name)}
     if plain.get("product"):
         own["product"] = plain["product"]
-    own.update(unlock_level=plain.get("unlock_level", 1), cost=0, gem_cost=rule["gems"],
+    own.update(unlock_level=level, cost=0, gem_cost=gems,
                payout=int(round(plain["payout"] * PAY / PAY_STEP)) * PAY_STEP)
     for key in ("xp", "cycle_seconds", "farmville_seconds"):
         if key in plain:
             own[key] = plain[key]
-    own.update(color=coat, accent=accent, limited=True, variety=variety_of(name))
+    own.update(color=coat, accent=accent, limited=True,
+               variety=item_id(row["variety"]) if wild else variety_of(name))
     out = [own]
     if family in art.IN_GAME_BABIES:
         young = art.baby_name(name, art.BABY_WORDS[family])

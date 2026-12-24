@@ -182,6 +182,10 @@
    "v": 0.25,
    "note": "Sheep Pen harvest with a ram inside"
   },
+  "zoo_chance": {
+   "v": 0.2,
+   "note": "Zoo harvest: a wild animal that is never sold comes (which: data/zoo.json `comes`)"
+  },
   "piglet_chance": {
    "v": 0.25,
    "note": "Pig Pen harvest with a boar inside"

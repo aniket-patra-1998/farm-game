@@ -868,7 +868,7 @@ func test_891_a_round_fruit_can_be_a_disc_turned_to_the_camera() -> void:
 ## A fruit is the half of a ball the farm's camera sees (ModelKit.front_ball), whatever turn its tree is made
 ## with: every
 ## part of a whole ball that faces the camera is there, its faces outwards, and it has a third of the triangles.
-func test_908_a_fruit_is_the_half_the_camera_sees() -> void:
+func test_915_a_fruit_is_the_half_the_camera_sees() -> void:
 	var to_eye := PaintedCrops.facing().z
 	for turn: float in [0.0, 1.1, 4.0]:
 		for radii: Vector3 in [Vector3.ONE * 0.1, Vector3(0.1, 0.13, 0.1)]:

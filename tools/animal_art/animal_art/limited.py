@@ -8,6 +8,7 @@ from .families.goat import GOATS as _GOATS
 from .families.horse import HORSES as _HORSES
 from .families.pig import PIGS as _PIGS
 from .families.sheep import SHEEP as _SHEEP
+from .families.wild import WILD as _WILD
 
 PASTEL = ["f7a8b8", "f9d08a", "f6ef9a", "a8e0a8", "9ac8f0", "c0a8e8"]
 SUNSET = ["f7c84a", "f79a5a", "f0708a", "b060b0"]
@@ -101,6 +102,26 @@ RABBITS = {
     "sunset rabbit": dict(coat="f79a5a", pale="fbe6c8", paint=dict(kind="rainbow", hues=SUNSET)),
 }
 
+# The Zoo's animals (owner, 24 Dec: "the 5 different types", for gems only): each in the five varieties every tree comes
+# in. A type is one set of colours laid over the animal's own row, so its shape, marks and mane stay its own: `dark` is
+# its stripes, rosettes, mask and stockings, `mane` and `mane2` a lion's locks.
+WILD_HUES = ["ff7a90", "ffb060", "fbe56a", "7cdc86", "6ab4fa", "b088fa"]   # (stronger than PASTEL: these coats are smooth, no wool to carry a pale one)
+WILD_TYPES = {
+    "galaxy": dict(touch="stars", coat="2a2a6e", pale="c9b8e8", dark="7a4ac0", inner="4a3a98", mane="5a3aa8", mane2="3a2480", tip="c9b8e8", points="4a3a98",
+                   iris="ffe08a", nose="e0b0f0", paint=dict(STARS, seed=3, n=0, dots=22)),
+    "rainbow": dict(touch="rainbow", coat="ff7a90", pale="fff6e0", dark="7a4ac0", inner="fff6e0", mane="9ac8f0", mane2="b89ae0", tip="fff6e0", points="c0a8e8",
+                    iris="4a90d0", nose="e8789a", paint=dict(kind="rainbow", hues=WILD_HUES)),
+    "golden": dict(touch="glint", coat="f2c230", pale="fff0c0", dark="a8661a", inner="f8d868", mane="d9861c", mane2="a8581a", tip="fff0c0", points="c98a1e",
+                   iris="8a5a1a", nose="a8661a", paint=dict(kind="dip", c2="e08a1c")),
+    "sunset": dict(touch="sunset", coat="f79a5a", pale="fbe6c8", dark="8a3a6a", inner="f7c84a", mane="c0508a", mane2="8a3a80", tip="f7c84a", points="b060b0",
+                   iris="f7c84a", nose="8a3a5a", paint=dict(kind="rainbow", hues=SUNSET)),
+    "cotton candy": dict(touch="shake", coat="f9b8d4", pale="fdf0f5", dark="7ab8ec", inner="fdf0f5", mane="9ad4f5", mane2="7ab8ec", tip="9ad4f5", points="9ad4f5",
+                         iris="5a8ad8", nose="e8709a", paint=dict(kind="patches", c2="9ad4f5", seed=2)),
+}
+WILD_KINDS = [n for n in _WILD if n != "fawn"]   # (the fawn is a herd's, for show)
+WILDS = {"%s %s" % (t, n): dict(_WILD[n][1], plain=n, variety=t, **{k: v for k, v in how.items() if k in _WILD[n][1] or k in ("touch", "paint")})
+         for n in WILD_KINDS for t, how in WILD_TYPES.items()}
+
 
 def baby_name(name, word):
     """A limited animal's baby: its coat's name and the family's word for a baby ("strawberry cow" -> "strawberry calf")."""
@@ -110,7 +131,7 @@ def baby_name(name, word):
 BABY_WORDS = {"cow": "calf", "horse": "foal", "pig": "piglet", "sheep": "lamb", "goat": "kid", "camelid": "cria"}
 IN_GAME_BABIES = ("cow", "horse", "pig", "sheep")   # the homes that have births in the game; the other babies are built, not shipped
 ROWS = {"cow": COWS, "horse": HORSES, "pig": PIGS, "sheep": SHEEP, "goat": GOATS, "camelid": CAMELIDS, "chicken": CHICKENS, "duck": DUCKS,
-        "turkey": TURKEYS, "goose": GEESE, "rabbit": RABBITS}
+        "turkey": TURKEYS, "goose": GEESE, "rabbit": RABBITS, "wild": WILDS}
 # every limited animal by the game's family, adults then babies (the registry adds these to its GAME lists)
 GAME = {k: list(rows) + [baby_name(n, BABY_WORDS[k]) for n in rows if k in IN_GAME_BABIES] for k, rows in ROWS.items()}
 

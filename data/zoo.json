@@ -1,0 +1,15 @@
+{
+  "_doc": "The Zoo (owner, 24 Dec; claude/wild-habitats-design-2026-12-24). `comes`: the animals a harvest may bring (balance specials.zoo_chance), each as likely as its number; `grown`: the big cats that come when it reaches a size, once each a farm (ZooSystem). `life` (ZooLife, looks only): `outings`, each with who may go (`kinds`, the leader first), how many together (`most`, with a `young` for show), how often against the others (`weight`), how brisk (`pace`); seconds between two (`every`) and between two changes in the rooms (`swap`); who `lies` in a loft.",
+  "comes": {"wolf": 2, "moose": 2, "brown_bear": 1},
+  "grown": {"1": ["tiger"], "2": ["lioness", "leopard"], "3": ["lion", "black_panther"]},
+  "life": {
+    "every": [6, 16], "swap": [14, 28], "lies": ["leopard", "black_panther", "lioness"],
+    "outings": {
+      "herd": {"kinds": ["stag", "doe", "spotted_doe", "spotted_stag"], "most": 5, "young": "fawn", "weight": 4, "pace": 3.5},
+      "bear": {"kinds": ["brown_bear", "moose"], "weight": 2, "pace": 1.35},
+      "wolf": {"kinds": ["wolf"], "weight": 2, "pace": 2.0},
+      "small": {"kinds": ["fox", "raccoon"], "weight": 3, "pace": 2.6},
+      "cat": {"kinds": ["tiger", "lioness", "leopard", "lion", "black_panther"], "cats": true, "weight": 1.5, "pace": 1.5}
+    }
+  }
+}

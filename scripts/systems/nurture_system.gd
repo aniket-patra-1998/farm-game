@@ -301,6 +301,8 @@ func from_home(home: Dictionary) -> Array[String]:
 		add_supply("animal_feed", Balance.i("nurture.nursery_feed"))
 		out.append(tr("ANIMAL_FEED_N") % Balance.i("nurture.nursery_feed"))
 		return out
+	if game.special_of(home) == "zoo":
+		return out   # (its own animals come their own way: ZooSystem)
 	var becomes := _pick_animal(game.limited.ordinary(home))   # (a limited animal comes only by its own chance, below)
 	if becomes == "":
 		return out

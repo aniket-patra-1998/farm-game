@@ -10,9 +10,27 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   all triangles and never get simpler with distance (WHOLE_SHADERS).
 - `ModelKit.front_ball`: fruit and stars are the half of a ball that faces the farm's camera (20 triangles for 80). The
   crown's inside shape leaves out the faces turned away (`INSIDE_UNSEEN`). The 46 tree files: 95k triangles to 54k; the
-  showcase farm in view: 14 to 19% fewer at every zoom. Looks and shadows (low sun from both sides) compared: the same.
+  showcase farm in view: 13 to 19% fewer at every zoom. Looks and shadows (low sun from both sides) compared: the same.
 - A tree is never turned on the farm; one that is must be built with its turn (as `SEEN_FROM` already asks).
 - Not checked: a real phone. Next for the zoomed-out view: about 700 draws are neither trees, animals nor buildings.
+
+## 24 Dec: the Zoo, a home for wild animals (branch forest-animals)
+- Sixteen wild animals (family `wild`: art tool `families/wild.py`, `gaze.py`; `icon_art/wild.py`) and the Zoo (special `zoo`):
+  5x5, level 24, 60,000 coins, three sizes (20, 30, 40). All off in the first release (not in data/v1.json). The owner
+  picked the look, the sizes and the rules (project doc claude/wild-habitats-design-2026-12-24).
+- `ZooKit` its house (stalls and lofts are real rooms), lake, bushes, wood; `ZooLife` who looks out and who comes out of the
+  wood (data/zoo.json `life`; the ways are `ends`, `lane`, `water` of the record's zoo_wood). `ZooSystem`: a harvest brings a
+  wolf, moose or bear (specials.zoo_chance, one a day), each size its big cats (`grown`, once a farm).
+- Trees, flowers and tufts stand at run time (`ZooKit.growing`, `BuildingFill._plant_wood`): a model file drops cards that are
+  points until drawn. A body with `own_size` is not shrunk for its yard.
+- Two look out of a window where they get on and fit (`ZooLife._fits`: no cat beside a deer), up to eight in all, posed 31
+  times a second. Its trees bear fruit and stand in three batches (`wood` of its record); its bushes and climbers go through
+  `LeafCull`; its file leaves out the faces that look away from every eye (`ExportBuildings._leave_out_backs`).
+- The five types (galaxy, rainbow, golden, sunset, cotton candy) of all sixteen: 80 limited animals, gems only (20, 35, 50;
+  big cats 75), `limited.WILD_TYPES`; a type goes about as its plain animal does (`ZooLife._kind`).
+- Medium, showcase view on this PC: 26 draws and 48k triangles more than bare lawn; a Stable 17 and 24k, an Orchard 24 and 36k.
+  Not on a phone yet. Found, not changed: a cherry's and a peach's trunk have 912 triangles, other trees' 72.
+- To make: the squirrel's hop, the owl turning its head, voices (`quiet` in sounds.json). Tests 908-914.
 
 ## 24 Dec: a farm's memory (branch still-blocks)
 - Owner: "why memory is so large?". A copied animal carried its file's whole list of moves and an idle skeleton, 219 KB; now
@@ -150,7 +168,6 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   says nothing): two pictures take turns now. It came out dark and grey there, too; docs/WATER.md says how to see it.
   **All our pictures are the tools' renderer's: wood, grass and more are paler on phones as well. Not looked into.**
 - Test 879, and 849 for the two pictures. Not checked: a real phone.
-
 
 ## The low level made light: tree pictures, its own light, half the pixels, 23 Dec (branch lighter-low)
 - Owner: "making low even lighter and easier", then "Yes" to the before and after sheet. Timed on an A05s first
@@ -588,7 +605,6 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - A trap found: a change to any code-built look changes ArtVersion's "built", so every item picture is stale and
   is drawn again while the tests and the session probe run (test world3d 315 and perf targets then miss, a different
   scene each run). Bake them first: `xvfb-run godot --rendering-method gl_compatibility --path . res://tools/bake_icons.tscn`.
-
 
 ## The next land on the farm's edge, 12 Dec (branch expand-border)
 - The owner's pick B (of three sample sheets): FarmVille 3's dashed border. The land the next step adds (the strip
@@ -1044,12 +1060,6 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   went (each changing the width, so the height, so the bar) froze the game in one frame; that scroll now has no
   bar (dragged), BuildingSheet's heights whole pixels.
 
-
-
-
-
-
-
 ## Quest swaps for an ad or gems; strays only unlocked coin animals (4 Dec, branch quest-swap; owner)
 - Daily jobs: the day's free swap stays; after it each swap costs an ad (ads.swap_per_day, 3) or gems
   (goals.swap_gems, 5); each swap draws a new job (the seed counts the swaps). HudGoals.swaps gives both lists'
@@ -1449,8 +1459,6 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   That run found and fixed: Place's own tap dropping the chicken back (Placement waits for a press of its own),
   Place pushed off the inbox's edge, plow's arrow on grass behind the Hay Bale (FarmGrid.nearest_tappable).
 - Open: steps 11-13 complete at once for a player who already did them (credit from `recent`); the last screen.
-
-
 
 ## 28 Nov: the owner's fixes batch
 - Goal faces open on the tap's release (they shut again at once); backdrop ignores the opening tap's twin.

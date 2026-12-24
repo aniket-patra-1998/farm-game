@@ -1156,7 +1156,8 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 	var c: Vector3 = ctx["centre"]
 	var lo: Vector3 = ctx.get("lo", c)
 	var hi: Vector3 = ctx.get("hi", c)
-	if BuildingDress.feature(ctx, f) or ShopKit.feature(ctx, f) or HomesteadKit.feature(ctx, f):
+	if BuildingDress.feature(ctx, f) or ShopKit.feature(ctx, f) or HomesteadKit.feature(ctx, f) \
+			or ZooKit.feature(ctx, f):
 		return
 	match str(f.get("type", "")):
 		"stilts":
@@ -2038,7 +2039,7 @@ static func _yard(ctx: Dictionary, f: Dictionary) -> void:
 			fd - inset - BARE_RIM), ModelKit.surface(GROUNDS[ground], "plaster", 0.0), false)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(str((ctx["it"] as Dictionary).get("id", ""))) + 3
-	if float(ctx["bw"]) > 0.0:
+	if float(ctx["bw"]) > 0.0 and f.get("path", true):
 		# The path the animals and the farmer wear from the gate (the middle of the front fence) to the door (the
 		# middle of the building's front), in the yard's own earth: ragged, a row of worn patches.
 		var earth: Color = GROUNDS["dirt" if ground == "grass" else ground]

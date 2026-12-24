@@ -118,12 +118,14 @@ var _stock: Node3D               # a Garage's parked vehicles, a shed's pots, a 
 var _stock_sig := ""
 var _trees: Array[MultiMeshInstance3D] = []   # an orchard's trees, a batch for each look of a kind
 var _planting := false
-var _to_plant: Array = []        # kinds of tree an orchard still has to stand (a few each frame)
+var _to_plant: Array[Callable] = []   # what still has to be stood of an orchard, a kind at a time, or of a wood
 var _plant_stand := {}
 var _plants_are_trees := false   # the plants are trees (planted once; their fruit grows by the clock)
 var _plants_cycle: Array = []    # [when the cycle began, how long it lasts]: what the trees' fruit was last told
 var _plant_detail := 1.0
 var _plant_into: Node3D
+var _wood: Node3D               # the trees round a Zoo
+var _zoo: ZooLife               # ..and how its animals take turns (null for any other home)
 var _plant_rng: RandomNumberGenerator
 var _plants: Node3D               # the trees or blooms growing in an Orchard or Bloom Garden
 var _doors: Array[Node3D] = []
@@ -154,7 +156,9 @@ static func create(o: Dictionary, model: Node3D) -> BuildingFill:
 			f._doors.append(c)
 			c.set_meta("rest_y", (c as Node3D).position.y)
 	f._roof = RoofPerch.of(f, f._id, Game.look_level(o))
+	f._zoo = ZooLife.of(f)
 	f.refresh(o)
+	f._plant_wood()
 	return f
 
 
@@ -208,6 +212,14 @@ func refresh(o: Dictionary) -> void:
 		return
 	if who == _who and stage == _stage and who == _who_peeking:
 		return   # nothing it shows has changed since the last look (nearly every look: this is asked each second)
+	if _zoo != null:   # (its own rooms and wood: no yard of animals, trough or pile)
+		if who != _who:
+			_zoo.live_here(inside)
+			_show_flag(Game.capacity(o) > 0 and Game.inside_total(o) >= Game.capacity(o))
+		_who = who
+		_stage = stage
+		_who_peeking = who
+		return
 	if fill.has("plants"):
 		# Trees and blooms are planted once: a tree's fruit grows on it and a bloom's heads open by the clock
 		# (Objects3D.ripen), started over when the orchard or garden is harvested.
@@ -984,7 +996,7 @@ func _plant_trees(holder: Node3D, stand: Dictionary) -> void:
 	_plant_stand = stand
 	_plant_detail = ModelKit.detail
 	_plant_into = holder
-	_to_plant = stand.keys()
+	_to_plant.assign(stand.keys().map(func(id: String) -> Callable: return _plant_kind.bind(id)))
 	_set_planting(not _to_plant.is_empty())
 	_plant_some()
 
@@ -999,7 +1011,7 @@ func _plant_some() -> void:
 		if not is_instance_valid(_plant_into):
 			_to_plant.clear()
 			break
-		_plant_kind(str(_to_plant.pop_front()))
+		(_to_plant.pop_front() as Callable).call()
 	_set_planting(false)
 
 
@@ -1031,8 +1043,29 @@ func _plant_kind(id: String) -> void:
 	planted.emit(holder)
 
 
-## What an orchard's trees stand in (null for a home, a store, a garden of blooms).
+## Stands the wood round a Zoo (ZooKit), a tree at a time as an orchard's kinds are.
+func _plant_wood() -> void:
+	var trees := ZooKit.growing(_spec, _fp)
+	if trees.is_empty():
+		return
+	_wood = Node3D.new()
+	add_child(_wood)
+	_plant_into = _wood
+	for tree: Dictionary in trees:
+		_to_plant.append(func() -> void:
+			if tree.has("whole"):
+				add_child(Instancer.copy_of(str(tree["key"]), tree["build"]))
+				return
+			Instancer.place(_wood, Instancer.parts_of(str(tree["key"]), tree["build"]), tree["at"])
+			planted.emit(_wood))
+	_set_planting(true)
+	_plant_some()
+
+
+## What an orchard's trees, or a Zoo's wood, stand in (null for another home, a store, a garden of blooms).
 func orchard() -> Node3D:
+	if _wood != null:
+		return _wood
 	return _plants if _plants != null and _plants_are_trees else null
 
 
@@ -1195,6 +1228,8 @@ func _process(delta: float) -> void:
 	if int(_shut()) != _night_doors:
 		_night_doors = int(_shut())
 		_rest_doors()
+	if _zoo != null:
+		_run_zoo(delta)
 	if residents.is_empty():
 		return
 	# (one "z z z" a home, at its door, whoever sleeps in or by it: owner, 16 Dec)
@@ -1238,6 +1273,23 @@ func _process(delta: float) -> void:
 		_lod = -1
 	if not _water.is_empty():
 		_swim(delta)
+
+
+## A Zoo's frame: its animals, and at night the "z z z" before its door.
+func _run_zoo(delta: float) -> void:
+	var o := Game.object_by_uid(uid)
+	SleepMarks.at_door(self, to_global(ZooKit.doorstep(_spec, _fp) + Vector3(0, SLEEP_HIGH, 0))
+		if AnimalBehaviour.night and Game.inside_total(o) > 0 else Vector3.INF)
+	var cam := get_viewport().get_camera_3d()
+	var seen := cam == null or _yard_in_view(cam)
+	if seen and cam != null:
+		_set_lod(cam)
+	_zoo.step(delta, seen and _lod < 2, cam)
+
+
+## How the animals of a Zoo live (null for any other home).
+func zoo() -> ZooLife:
+	return _zoo
 
 
 ## Where its animals stand at home: the yard's open ground (Vector2 places, x and z).
@@ -1512,6 +1564,8 @@ func _exit_tree() -> void:
 
 ## Its building has just grown: everyone out in the yard does what it does best (a goat's leap, a horse's rear).
 func cheer() -> void:
+	if _zoo != null:
+		_zoo.cheer()
 	for a in residents:
 		if not a.behaviour.indoors:
 			if not a.behaviour.do_trick():

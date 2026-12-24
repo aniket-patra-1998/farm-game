@@ -54,7 +54,7 @@ SOURCES = {
                 "scripts/world3d/painted_bloom.gd", "shaders/painted3d.gdshader"],
                "godot --headless --path . res://tools/export_plants.tscn"),
     "buildings": (["scripts/world3d/building_model.gd", "scripts/world3d/building_spec.gd",
-                   "scripts/world3d/building_dress.gd",
+                   "scripts/world3d/building_dress.gd", "scripts/world3d/zoo_kit.gd",
                    "scripts/world3d/vip_badge.gd", "scripts/world3d/model_kit.gd", "scripts/world3d/decor_motion.gd",
                    "scripts/world/space_fit.gd", "data/building_models.json", "data/catalog/buildings.json",
                    "shaders/wall3d.gdshader", "shaders/paint3d.gdshader", "shaders/orbit3d.gdshader",

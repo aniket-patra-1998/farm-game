@@ -5,7 +5,8 @@ import numpy as np
 from .decal import Mesh
 from . import decal
 from .face import EYES, face
-from .geometry import vnormals
+from .gaze import lines, look
+from .geometry import cast, vnormals
 from .look import bake
 from .shapes import EDGE_SPLITS, RES, field
 from .skin import HARD, skin
@@ -27,7 +28,7 @@ EDGE_HOLD = 200.0       # how firmly that edge is held
 HARD_LEAST = 24         # ..and never fewer than these
 
 
-def _thin(V, T, cols, wh):
+def _thin(V, T, cols, wh, limit=SKIN_MOST):
     """The skin with its flat places in fewer, larger triangles: its outline and the lines between its colours stay
     (owner, 22 Dec: lighter, "keeping the looks and feels")."""
     from .qem import simplify
@@ -41,7 +42,7 @@ def _thin(V, T, cols, wh):
         if len(sides) == 2 and np.abs(C[sides[0][0]] - C[sides[1][0]]).max() > HARD:
             for f, k in sides:
                 hold[f, k] = BORDER_HOLD
-    most = int(np.clip(len(T) * SKIN_SHARE, SKIN_LEAST, SKIN_MOST))
+    most = int(np.clip(len(T) * SKIN_SHARE, SKIN_LEAST, limit))
     if len(T) <= most:
         return V, T, cols, wh
     V, T, pts, tri = simplify(V, T, most, hold)
@@ -104,10 +105,11 @@ def build(template, res=None, splits=None, **more):
     opt.pop("res", None)
     opt.pop("light", None)
     tris = opt.pop("tris", 0)
+    spots, limit, wild, strokes = opt.pop("spots", ()), opt.pop("most", SKIN_MOST), opt.pop("gaze", None), opt.pop("strokes", ())
     V, T, cols, wh = skin(shapes, res=res, splits=EDGE_SPLITS if splits is None else splits, fine=opt.pop("fine", False),
                           tris=tris)
     if tris:   # (the phone's: thinned)
-        V, T, cols, wh = _thin(V, T, cols, wh)
+        V, T, cols, wh = _thin(V, T, cols, wh, limit)
         hard = [(_thin_part(item[0]),) + tuple(item[1:]) for item in hard]
     cloth = [np.array(h[0][0], float) for h in hard if len(h[0][1]) > CLOTH_FROM]
     if cloth:   # (the skin drawn in a little under cloth, so none of it comes through)
@@ -118,12 +120,16 @@ def build(template, res=None, splits=None, **more):
     Vs, Ts, Cs, n = [V], [T], list(cols), len(V)
     for item in hard:   # (a part, its colour, and maybe its role: dress.py tags its gold and pearls)
         (hv, ht), col = item[0], item[1]
-        Vs.append(np.array(hv)); Ts.append(np.array(ht) + n); Cs += [tuple(col)] * len(ht); n += len(hv)
+        Vs.append(np.array(hv)); Ts.append(np.array(ht) + n); Cs += [tuple(col)] * len(ht)
+        n += len(hv)
     VB, TB = np.vstack(Vs), np.vstack(Ts)
     vn = vnormals(VB, TB); mesh_n = vn[:len(V)].copy()
     vn[:len(V)] = _true_normals(V, vn[:len(V)], shapes)
     m = Mesh(VB, TB, Cs)
-    if face_of is None:
+    if wild:     # (a wild animal's own eyes, drawn on this very skin: gaze.py)
+        soft = np.array(TB[(TB < len(V)).all(1)])
+        lines(m, VB, soft, strokes); eyes = look(m, VB, soft, wild)
+    elif face_of is None:
         decal.PROJ = None
         EYES.clear()
         face(m, VB, TB, Cs, np.concatenate([wh, np.zeros(len(VB) - len(wh))]), **opt)
@@ -135,9 +141,33 @@ def build(template, res=None, splits=None, **more):
         m.add(face_of["V"][a0:], face_of["T"][face_of["nbody"]:] - a0, None)
         m.C[-1] = list(face_of["C"][face_of["nbody"]:])
         eyes = [(e0 + shift, e1 + shift, p, up) for e0, e1, p, up in face_of["eyes"]]
+    if tris or splits is None:   # (not on the grid skin the phone's face is drawn on: they lie on the finished one)
+        _lay_spots(m, V, T, spots)
     Vf, Tf, C2 = m.done()
     return dict(V=Vf, T=Tf, C=C2, vn=np.vstack([vn, np.zeros((len(Vf) - len(vn), 3))]), shapes=shapes, wh=wh, eyes=eyes,
                 nsoft=len(V), nvb=len(VB), nbody=len(TB), tris=len(TB), res=res, mesh_n=mesh_n)
+
+
+SPOT_SIDES = 6
+SPOT_LIFT = 0.014
+
+
+def _lay_spots(m, V, T, spots):
+    """Small round marks laid on the skin as drawings, as the eyes are: (a point near the skin, the way it faces, its two
+    half sizes, colour, layer) each. Painted into the skin they came out in shards: a phone's triangles are bigger."""
+    for at, out, size, col, layer in spots:
+        out = np.array(out, float); out /= np.linalg.norm(out); p, n, _k = cast(V, T, np.array(at, float) + out * 1.5, -out)
+        if p is None or n @ out < 0.35:
+            continue
+        along = np.array([0.0, 0.0, 1.0]) - n * n[2]; along /= np.linalg.norm(along); up = np.cross(n, along); rim = []
+        for i in range(SPOT_SIDES):
+            a = 2 * np.pi * (i + 0.5 * (layer % 2)) / SPOT_SIDES
+            q, qn, _k = cast(V, T, p + along * np.cos(a) * size[0] + up * np.sin(a) * size[1] + n * 0.4, -n)
+            if q is None or np.linalg.norm(q - p) > 1.6 * max(size):
+                rim = []; break
+            rim.append(q + qn * SPOT_LIFT * (1 + layer * 0.7))
+        if rim:
+            m.add([p + n * SPOT_LIFT * (1 + layer * 0.7)] + rim, [[0, 1 + i, 1 + (i + 1) % SPOT_SIDES] for i in range(SPOT_SIDES)], col)
 
 
 def pieces(model):

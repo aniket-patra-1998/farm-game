@@ -52,7 +52,7 @@ const SPECIAL_TABS := {                # a building's own extras (catalog `speci
 	"lambs": "SHEET_TAB_BABIES", "nursery": "SHEET_TAB_BABIES", "beehive": "SHEET_TAB_BEES",
 	"truffles": "SHEET_TAB_TRUFFLES",
 	"garage": "SHEET_TAB_VEHICLES", "garden_shed": "SHEET_TAB_BLOOMS", "saplings": "SHEET_TAB_SAPLINGS",
-	"finds_home": "SHEET_TAB_FINDS",
+	"finds_home": "SHEET_TAB_FINDS", "zoo": "SHEET_TAB_ZOO",
 }
 const ADDS := [["gold_vane", "ADDS_VANE"], ["crown_tower", "ADDS_VANE"], ["third", "ADDS_THIRD"],
 	["upper", "ADDS_FLOOR"], ["hut", "ADDS_HUT"],

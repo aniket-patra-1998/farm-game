@@ -155,6 +155,13 @@ func add_building_special_info(content: VBoxContainer, o: Dictionary) -> void:
 		"truffles":
 			add_babies_info(content, o, "boar", "piglet")
 			add_pig_pen_info(content, o)
+		"zoo":
+			content.add_child(BookPanel.text(tr("ZOO_COMES_ODDS") % maxi(1,
+				roundi(1.0 / maxf(Balance.f("specials.zoo_chance"), 0.01))), UiTheme.HEADING))
+			var whole: bool = Game.level_of(o) >= Game.max_level(str(o["id"]))
+			content.add_child(BookPanel.text(tr("ZOO_CATS_ALL" if whole else "ZOO_CATS_COME"), UiTheme.HEADING,
+				BookPanel.SOFT))
+			content.add_child(BookPanel.text(tr("ZOO_TO_BARN"), UiTheme.HEADING, BookPanel.SOFT))
 		"garage":
 			add_garage_info(content)
 		"garden_shed":
