@@ -12,7 +12,7 @@ from .families.wild import WILD
 
 
 from . import limited
-from .paint import repaint
+from .paint import repaint, star_dots
 
 MADE = {"rabbit": (rabbit, 0.29), "turtle": (turtle, 0.34), "bee": (bee, 0.2),
         }
@@ -141,6 +141,8 @@ def _made(fn, row):
     """A limited animal's maker: the family's template on its row, then the pattern and tufts the row asks for."""
     def make():
         shapes, hard, face = fn(row)
+        if (row.get("paint") or {}).get("dots"):
+            face = dict(face, spots=list(face.get("spots", ())) + star_dots(shapes[0], row["paint"]))
         return repaint(shapes, row), hard, face
     return make
 
@@ -168,6 +170,11 @@ for _n, _b in GOPHERS.items():
     MADE[_n] = (_made((lambda row: gopher(row["coat"], row["pale"])), _b), 0.22)
 for _n, _b in limited.RABBITS.items():
     MADE[_n] = (_made((lambda row: rabbit(row["coat"], row["pale"])), _b), 0.29)
+    LIMITED[_n] = _b
+
+
+for _n, _b in limited.WILDS.items():
+    MADE[_n] = (_made(WILD[_b["plain"]][0], _b), _b["rel"])
     LIMITED[_n] = _b
 
 
@@ -238,6 +245,7 @@ GAIT = {"cow": "cow", "ox": "cow", "horse": "horse", "donkey": "donkey", "sheep"
 WILD_GAIT = {"lion": "lion", "fox": "fox", "wolf": "wolf", "moose": "moose", "brown bear": "bear", "raccoon": "raccoon", "fawn": "young",
              **dict.fromkeys(("tiger", "lioness", "leopard", "black panther"), "cat"),
              **dict.fromkeys(("stag", "doe", "spotted stag", "spotted doe"), "deer")}
+WILD_GAIT.update({_n: WILD_GAIT[_b["plain"]] for _n, _b in limited.WILDS.items() if _b["plain"] in WILD_GAIT})
 
 
 
