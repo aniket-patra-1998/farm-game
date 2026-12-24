@@ -70,7 +70,14 @@ const KEEP := &"keep_unbaked"  # meta on a part that moves on its own: bake leav
 
 ## Tessellation: enough to read round at farm zoom on a phone, no more (each ball is ~170 triangles,
 ## each cylinder ~48, before the shadow pass draws them again).
-const GLASS_GLOW := 3.4      # how bright lit windows are at night (emission energy at full dark)
+const GLASS_DAY := Color("#9cc7da")
+const GLASS_LIT := Color("#8a6a3a")           # a window at night: its glass..
+const LAMPLIGHT := Color(1.0, 0.62, 0.22)     # ..and the light in it (owner's pick B, 25 Dec: golden, not lemon-white)
+const POOL_GAIN := 1.5                        # how bright the middle of a pool of light is..
+const SPILL_GAIN := 0.6                       # ..and of the wide light a home or a lamp spills round it,
+const SPILL_FALLOFF := 1.7                    # which fades this fast
+const HALO_SHADER := "res://shaders/halo3d.gdshader"
+const GLASS_GLOW := 1.7      # how bright lit windows are at night (emission energy at full dark)
 const GOLD_SHINE := 1.0   # paint's shine at its very top is gold (no other paint shines past 0.9: finish_gold)
 const GLOW_SHADER := "res://shaders/glow3d.gdshader"   # the pools of light on the ground (windows, lamps, fire)
 const GOLD := Color("#e2b23a")        # gold, when a part names no shade of its own
@@ -485,11 +492,11 @@ static func surface(col: Color, style: String, ao := 0.45, scale := 1.0) -> Shad
 static func glass() -> StandardMaterial3D:
 	if not _materials.has("glass"):
 		var m := StandardMaterial3D.new()
-		m.albedo_color = Color("#9cc7da")
+		m.albedo_color = GLASS_DAY
 		m.roughness = 0.15
 		m.metallic_specular = 0.9
 		m.emission_enabled = true
-		m.emission = Color(1.0, 0.78, 0.42)
+		m.emission = LAMPLIGHT
 		m.emission_energy_multiplier = 0.0
 		m.resource_name = LIVE_GLASS
 		_materials["glass"] = m
@@ -504,6 +511,9 @@ static func pools_show(glow: float) -> bool:
 
 static func set_window_glow(glow: float) -> void:
 	glass().emission_energy_multiplier = glow * GLASS_GLOW
+	glass().albedo_color = GLASS_DAY.lerp(GLASS_LIT, glow)
+	spill_material().set_shader_parameter("strength", glow)
+	halo_material().set_shader_parameter("strength", glow)
 	glow_material().set_shader_parameter("strength", glow)
 	fire_glow_material().set_shader_parameter("strength", glow)
 	ShaderGlobals.set_value(&"dark", glow)  # butterflies and fireflies read it too
@@ -628,9 +638,31 @@ static func glow_material() -> ShaderMaterial:
 	if not _materials.has("glow"):
 		var m := ShaderMaterial.new()
 		m.shader = load(GLOW_SHADER)
+		m.set_shader_parameter("gain", POOL_GAIN)
 		m.resource_name = LIVE_GLOW
 		_materials["glow"] = m
 	return _materials["glow"]
+
+
+## The wide soft light a home's door and windows, or a lamp, spill on the ground round them (LightPools).
+static func spill_material() -> ShaderMaterial:
+	if not _materials.has("spill"):
+		var m := ShaderMaterial.new()
+		m.shader = load(GLOW_SHADER)
+		m.set_shader_parameter("falloff", SPILL_FALLOFF)
+		m.set_shader_parameter("tint", Color(1.0, 0.65, 0.28))
+		m.set_shader_parameter("gain", SPILL_GAIN)
+		_materials["spill"] = m
+	return _materials["spill"]
+
+
+## The glow in the air round a lamp and before a lit door (LightPools; shaders/halo3d).
+static func halo_material() -> ShaderMaterial:
+	if not _materials.has("halo"):
+		var m := ShaderMaterial.new()
+		m.shader = load(HALO_SHADER)
+		_materials["halo"] = m
+	return _materials["halo"]
 
 
 ## The pools of light a fire throws (a bonfire, a torch): the windows' pools, warmer and wavering as flames do

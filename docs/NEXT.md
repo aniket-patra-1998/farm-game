@@ -5,6 +5,15 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Night glow (25 Dec, branch night-glow; owner's pick B of three)
+- Windows are golden at night (`ModelKit.GLASS_LIT`, `LAMPLIGHT`). Homes and lamps spill wide warm light on the ground and
+  hang a soft glow in the air (`LightPools._lay_glow`, shaders/halo3d): two more batches for the whole farm, night only.
+- A home is a building with a body (`LightPools.homes_of`), or a decoration with catalog `light: {"home": true}` (the
+  farmhouse and the cabins). The pond, beehive and gopher patch no longer count as lit windows.
+- The owner said no to dimming the ready signs at night, and took B without the fireflies of C. The night stays as deep.
+- Seen on mid and low; not on a phone. Seen on the way, not from this: the showcase on low takes about 6 GB in the
+  software renderer here and is killed (mid is not).
+
 ## A first look by day; no snow on animals; the postcard (24 Dec, branches first-look and postcard)
 - A new farm's first sitting is lit as day whatever the clock says (`Game.first_sitting`, `DayCycle.FIRST_LOOK`). It ends
   after half an hour away or when the game is opened again, but not while the guided start is on (`goals.guiding()`).
