@@ -25,7 +25,8 @@ const SPLIT_OWNERS := ["Ground3D"]   # not-ui (owners whose GPU time is told par
 const SCENE_FRAMES := 30         # frames each scene plays on a phone (about 3 seconds on the A05s)
 const PANEL_FRAMES := 5          # frames each panel stays open
 const PART_MARK := "BENCH_PART "   # not-ui (a part of the report on a line of its own: _tell)
-const PARTS := ["gpu", "tries", "scenes", "filled", "filled_play", "filled_tries", "filled_scenes", "start",
+const PARTS := ["gpu", "tries", "scenes", "filled", "filled_play", "filled_unhinted", "filled_tries",
+	"filled_scenes", "start",
 	"pipelines"]
 const LINE_MOST := 900           # a part longer than this goes a line for each of its own parts (a phone's log cut
                                   # lines at about 1000 characters: the GPU split of 12 Dec came back unreadable)
@@ -106,6 +107,9 @@ func _run() -> void:
 		ShowcaseFarm.fill(Game))
 	await _clear_view()
 	report["filled_play"] = await _play()
+	PhoneSpeed.hinting = false   # (what telling Android each frame's work is worth)
+	report["filled_unhinted"] = await _play()
+	PhoneSpeed.hinting = true
 	report["filled_gpu"] = await _gpu_by_owner(FILLED_OWNERS)
 	report["filled_tries"] = await _tries()
 	_tell(report)
@@ -305,7 +309,8 @@ func _play() -> Dictionary:
 	return {"avg_ms": snappedf(sum / maxf(times.size(), 1.0), 0.1),
 		"p95_ms": snappedf(times[int(times.size() * 0.95)] if not times.is_empty() else 0.0, 0.1),
 		"longest_ms": snappedf(times[-1] if not times.is_empty() else 0.0, 0.1), "draws": draws, "triangles": tris,
-		"quality": Quality.level(), "max_fps": Engine.max_fps,   # (the level played at: AutoQuality may have moved it)
+		# (the level played at: AutoQuality may have moved it)
+		"screen_hz": DisplayServer.screen_get_refresh_rate(), "quality": Quality.level(), "max_fps": Engine.max_fps,
 		"quality_start": quality_start, "split": medians(samples)}
 
 

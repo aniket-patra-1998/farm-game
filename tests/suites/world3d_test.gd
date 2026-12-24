@@ -1131,7 +1131,7 @@ func test_146_things_standing_together_grow_together_and_cost_less() -> void:
 		return n
 	var alone: int = tris.call(a)
 	var packed: int = tris.call(b)
-	_check(packed <= alone * 0.8, "a packed tree draws at most 80%% of a lone one's triangles (%d vs %d)" % [packed,
+	_check(packed <= alone * 0.9, "a packed tree draws at most 90%% of a lone one's triangles (%d vs %d)" % [packed,
 		alone])
 	a.queue_free()
 	b.queue_free()

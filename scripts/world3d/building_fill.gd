@@ -1212,7 +1212,7 @@ func _process(delta: float) -> void:
 			_roof.step(delta, get_parent() as Node3D)
 	_idle += delta
 	if not seen:
-		if (Engine.get_process_frames() + get_instance_id()) % OFFSCREEN_STRIDE != 0:
+		if (Engine.get_process_frames() + get_instance_id()) % (OFFSCREEN_STRIDE * Animal3D.pace) != 0:
 			return
 		for a in residents:
 			a.behaviour.update(_idle)
@@ -1220,7 +1220,7 @@ func _process(delta: float) -> void:
 		return
 	# One hidden by the zoom (see _set_lod) thinks a few times a second, like a yard out of sight: nobody sees it.
 	_idle_hidden += delta
-	var think_hidden := (Engine.get_process_frames() + get_instance_id()) % OFFSCREEN_STRIDE == 0
+	var think_hidden := (Engine.get_process_frames() + get_instance_id()) % (OFFSCREEN_STRIDE * Animal3D.pace) == 0
 	for a in residents:
 		if a.visible:
 			a.animate(_idle, cam, true)

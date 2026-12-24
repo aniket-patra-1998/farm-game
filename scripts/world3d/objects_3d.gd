@@ -774,6 +774,7 @@ func _process(delta: float) -> void:
 		_rust_marks.follow(cam.size)
 	_ready_marks.follow_animals()
 	pt = PerfReadout.start()
+	Animal3D.keep_pace()
 	_find_near(cam)
 	var n := _near.size()
 	var first := Engine.get_process_frames() % maxi(n, 1)   # (a new first each frame: a crowded frame's waiters go
@@ -1539,6 +1540,7 @@ static func pine(parent: Node3D, base: Vector3, size: float) -> void:
 		ModelKit.cylinder(root, Vector3(0, y, 0), r * PINE_UNDER, tall, ModelKit.paint(PINE.darkened(0.3)), 0.0, 8)
 		LeafClumps.over_cone(clumps, Vector3(0, y, 0), r, tall, PINE_CLUMP * size,
 			ModelKit.scaled(int(lerpf(PINE_CLUMPS.x, PINE_CLUMPS.y, up)), 8), PINE_LEAF, rng, Vector2(up * 0.8, up * 0.8 + 0.2))
+	LeafCull.seen(clumps, PaintedCrops.facing().z, PINE_CLUMP * size)
 	LeafClumps.end(root, clumps)
 	ModelKit.sway_all(root, TreeSpec.SWAY, false)  # its leaves lean in the wind like every tree's; its trunk stands
 
