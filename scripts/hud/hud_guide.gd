@@ -5,7 +5,8 @@ extends RefCounted
 ## her line; a tap on it is Show me), the arrow points by itself at what to do and comes back while the step is
 ## open (HudGoals.point_only), only the step's own goal face shows (HudGoals.faces), and the buttons a step needs
 ## appear as it asks for them (HudReveal). A step done opens a "Well done" card with what it taught (`learn`) and
-## its reward; Next collects it and the next step begins. The last one opens "Your farm is ready", and the rest
+## its reward; Next collects it and the next step begins. The last one brings Maple's postcard (FarmPostcard), and
+## the rest
 ## of the game (the neighbours' goals, today's jobs, the ads) takes over. A farm from before never sees it.
 
 const KEY := "chain:welcome"         # not-ui (the guided chain's goal key)
@@ -15,10 +16,10 @@ const BUBBLE_Z := 101                # above the spotlight (GuideArrow: z 100)
 const WATCH_EVERY := 0.25            # seconds between looks for a panel or sheet opening or closing
 const ROW_REACH := 3.2   # a taught drag reaches this many guide_swipe lengths along the row at most
 const DONE_PANEL := "GuideDone"      # not-ui (node names: tests find them)
-const READY_PANEL := "GuideReady"    # not-ui
 
 var hud: FarmHud
 var strip: PanelContainer
+var postcard: FarmPostcard   # the end of it, while it is up
 var _face: Control
 var _count: Label
 var _say: Label
@@ -37,6 +38,14 @@ func _init(owner: FarmHud) -> void:
 ## Whether the guided start is on: its chain open on this farm.
 static func guiding() -> bool:
 	return Game.goals.guiding()
+
+
+## Back (HUD.go_back): the postcard goes, if it is up.
+func back() -> bool:
+	if postcard == null or not is_instance_valid(postcard) or not postcard.is_open():
+		return false
+	postcard.close()
+	return true
 
 
 func build(root: Control, _y: float) -> void:
@@ -118,7 +127,7 @@ func build(root: Control, _y: float) -> void:
 	refresh.call_deferred()
 
 
-## The strip shows the step now; a step done opens its card; the end opens the farm-ready card.
+## The strip shows the step now; a step done opens its card; the end brings the postcard.
 func refresh() -> void:
 	if strip == null or not is_instance_valid(strip):
 		return
@@ -286,17 +295,16 @@ func _show_done(step: int) -> void:
 		content.add_child(foot), BookPanel.Shape.LIST, true)
 
 
-## "Your farm is ready": the guided start is over and everything is open.
+## The guided start is over and everything is open: Maple's postcard, once nothing else is up (the last step's
+## level-up).
 func _show_ready() -> void:
-	hud.book.open_panel(tr("GUIDE_READY_TITLE"), func(content: VBoxContainer) -> void:
-		content.name = READY_PANEL
-		content.add_child(BookPanel.text(tr("GUIDE_READY_SAYS"), UiTheme.BODY))
-		var go := hud.panel_button(tr("GUIDE_READY_GO"))
-		go.name = "GuideGo"   # not-ui (a node's name)
-		go.size_flags_horizontal = Control.SIZE_SHRINK_END
-		go.pressed.connect(func() -> void: hud.book.close_panel())
-		content.add_child(go), BookPanel.Shape.LIST, true)
+	while is_instance_valid(hud) and hud.is_inside_tree() and (Game.modal_open or hud.moments.big_up() or _busy()):
+		await hud.get_tree().create_timer(HudMoments.WAIT).timeout
+	if not is_instance_valid(hud) or not hud.is_inside_tree():
+		return
+	_clear_arrows()
 	hud.ads.refresh()
+	postcard = FarmPostcard.show_over(hud)
 
 
 ## A panel up: the spotlight on the farm goes that moment, not a watch later (the book is made after the guide).
