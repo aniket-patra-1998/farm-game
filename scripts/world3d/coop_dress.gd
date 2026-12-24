@@ -13,8 +13,7 @@ const NEST_OUT := 0.15        # how far the nests stand out from the wall
 const NEST_TALL := 0.13       # how high they are inside
 const NEST_BOARD := 0.012     # half a board's thickness
 const LID_TILT := 0.42        # the lid's slope (radians)
-const EGG := Vector3(0.02, 0.026, 0.02)
-const EGGS: Array[Color] = [Color("#fbf3e4"), Color("#e2b98f"), Color("#bfd9d6")]   # cream, brown and blue
+const EGG_TALL := 0.075       # an egg in a nest: one or two of them, large enough to be seen
 const STRAW := Color("#e6c25a")
 const FRAME := 0.02            # how wide and how deep a frame round an opening is
 const LOFT_DOOR := 0.13
@@ -62,9 +61,10 @@ static func _nests(ctx: Dictionary, count: int) -> void:
 	for k in count:
 		var mid := Vector3(hi.x + NEST_OUT * 0.55, y + 0.02, z0 + wide * (k + 0.5))
 		BuildingDress.bead(root, mid, 0.05, straw, Vector3(1.2, 0.7, wide / 0.11))
-		for n in 1 + (k + 1) % 3:
-			var at := mid + Vector3(0.022 - 0.016 * (n % 2), 0.042, (n - (k + 1) % 3 / 2.0) * 0.036)
-			BuildingDress.bead(root, at, EGG.x, ModelKit.paint(EGGS[(k + n) % EGGS.size()]), EGG / EGG.x)
+		var laid := 1 + k % 2
+		for n in laid:
+			var at := mid + Vector3(0.018, 0.02, (n - (laid - 1) / 2.0) * EGG_TALL * 0.8)
+			GoodsKit.egg(root, at, EGG_TALL, k + n)
 		# (a few straws hanging out over the front)
 		for n in 3:
 			ModelKit.box(root, Vector3(out + 0.012, y + 0.004, mid.z + (n - 1) * 0.028 - 0.004),

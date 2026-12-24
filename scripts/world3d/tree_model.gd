@@ -38,12 +38,8 @@ const TRUNK_TAPER := 0.75     # a trunk is a thin straight pole: its top is this
 const TRUNK_LEAN := 0.03      # and it leans no more than this (radians)
 const META_SHARE := &"trunk_share"   # on a built tree: the share of its height that is bare trunk
 const META_REACH := &"crown_reach"   # and how far its crown reaches from the trunk, of the tree's size
-const META_FAR := TreeSpec.META_FAR   # and what its far look needs (TreeSpec)
 const ORCHARD_UNDER := 0.5       # an orchard tree's lowest clumps are this much less lit than its top ones
 const HANGS := 2.0               # added to a clump's own beat: it hangs (crown3d draws it long, not turned)
-const FAR_LIGHT := Vector3(0.56, 0.7, 0.9)   # how lit a far crown's shaded lumps, its big shape and its top lump are
-const FAR_BALL := Vector2i(10, 5)             # a far crown's round shapes: segments round and rings
-const FAR_LUMPS := 3            # a tree seen from far: its crown is this many soft lumps round the main one
 const LEAF_HUE_VARY := 0.04   # how far a tree's leaf colour may drift round its kind's, in hue
 const SEEN_FROM := Vector3(0.7071, 0, 0.7071)   # the side of a tree the farm's camera sees
 const FRUIT_BEHIND := -0.35   # a crown's fruit facing further from the camera than this (a cosine) is hidden by it..
@@ -138,7 +134,7 @@ const CROWN_FRUIT := 0.62     # fruit on a leafy crown is this much of FRUIT_R: 
 const FRUIT_SIDES := 5        # a crown's fruit is dealt out over this many sides of it
 # A leaf colour's five tones, deepest shade first (each a share of the colour's value and saturation and a drift
 # of its hue). A crown is painted in the middle one (CLUMP_TONE) and its shader makes its sunlit and shaded tones
-# (shaders/crown3d.gdshader); the far look and the fronds use the others.
+# (shaders/crown3d.gdshader); the fronds use the others.
 const TONE_VALUE: Array[float] = [0.7, 0.86, 1.0, 1.15, 1.3]
 const TONE_SATURATION: Array[float] = [1.08, 1.05, 1.0, 0.86, 0.66]
 const TONE_HUE: Array[float] = [0.02, 0.01, 0.0, -0.015, -0.03]
@@ -261,52 +257,6 @@ static func build_at(parent: Node3D, base: Vector3, it: Dictionary, size := 1.0,
 	return root
 
 
-# ---------------------------------------------------------------- far away
-
-
-## The same tree seen from far away (an orchard zoomed out): its own trunk, as long and as thin, and its crown
-## as a few smooth lumps of its own size and colours, lit and shaded like the real one, in a few hundred
-## triangles instead of thousands. Palms and bananas, which have no leafy crown, are their own tree at low detail.
-static func far_model(it: Dictionary, size: float, seed_value: int) -> Node3D:
-	var whole := Node3D.new()
-	var tree := build_at(whole, Vector3.ZERO, it, size, false, seed_value, false)
-	var far: Array = tree.get_meta(META_FAR, [])
-	whole.free()
-	return far_from(far, it, size, seed_value)
-
-
-## The far look from a built tree's own measurements (its META_FAR), without building the tree again; with none
-## (a palm or a banana, which have no leafy crown) the tree itself at low detail.
-static func far_from(far: Array, it: Dictionary, size: float, seed_value: int) -> Node3D:
-	var out := Node3D.new()
-	if far.size() < 6:
-		var detail := ModelKit.detail
-		ModelKit.detail = 0.4
-		build_at(out, Vector3.ZERO, it, size, false, seed_value, false)
-		ModelKit.detail = detail
-		return ModelKit.bake(out)
-	var trunk_h := float(far[0])
-	var low := float(far[1])
-	var high := float(far[2])
-	var reach := float(far[3])
-	var leaf: Color = far[5]
-	ModelKit.cylinder(out, Vector3.ZERO, float(far[4]), trunk_h, ModelKit.paint(TRUNK_BARK),
-		float(far[4]) * TRUNK_TAPER, 5)
-	var mid := Vector3(0, (low + high) * 0.5, 0)
-	var half := (high - low) * 0.5
-	# Its crown: plain round shapes drawn by the crown's own shader in the crown's own tones (the big one in the
-	# middle tone, one lump on top in full sun, the others in shade), so a tree does not change colour as it
-	# turns into its far look.
-	var middle := leaf   # (already the crown's middle tone: `_far_leaf`)
-	_far_ball(out, mid, Vector3(reach * 0.8, half, reach * 0.8), middle, FAR_LIGHT.y)
-	for i in FAR_LUMPS:
-		var a := TAU * i / FAR_LUMPS
-		var at := mid + Vector3(cos(a) * reach * 0.38, half * (0.25 if i == 0 else -0.1), sin(a) * reach * 0.38)
-		_far_ball(out, at, Vector3(reach * 0.55, half * 0.7, reach * 0.55), middle,
-			FAR_LIGHT.z if i == 0 else FAR_LIGHT.x)
-	return ModelKit.bake(out)
-
-
 # ---------------------------------------------------------------- trunks
 
 
@@ -351,8 +301,6 @@ static func _crown_on_trunk(t: Dictionary) -> Vector3:
 	_trunk(t)
 	root.set_meta(META_SHARE, (h + low) / (h + high))
 	root.set_meta(META_REACH, float(t["reach"]) * shrink / k)
-	root.set_meta(META_FAR, [h, h + low, h + high, float(t["reach"]) * shrink, float(sh["crown_r"]) * k * TRUNK_STOUT,
-		_far_leaf(t)])
 	return centre * shrink + top
 
 
@@ -414,45 +362,6 @@ static func tones(leaf: Color, deep := 0.0, pale := MIN_LEAF_SATURATION) -> Arra
 			minf(v * TONE_VALUE[i], 1.0)).darkened(deep * DEEP_SHARE))
 	return out
 
-
-## The colour a tree's far look is in: its crown's own middle tone (the first of its hues, as `_sprayed` paints it).
-static func _far_leaf(t: Dictionary) -> Color:
-	var hues: Array[Color] = t["hues"]
-	return tones(t["leaf"] if hues.is_empty() else hues[0], float(t["deep"]), float(t["pale"]))[CLUMP_TONE]
-
-
-## One plain round shape of a far crown, in `leaf` and lit `light` (0..1, as a clump's: crown3d.gdshader).
-static func _far_ball(out: Node3D, at: Vector3, radii: Vector3, leaf: Color, light: float) -> void:
-	var ball := SphereMesh.new()
-	ball.radius = 1.0
-	ball.height = 2.0
-	ball.radial_segments = FAR_BALL.x
-	ball.rings = FAR_BALL.y
-	var arrays := ball.get_mesh_arrays()
-	var count := (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
-	var cols := PackedColorArray()
-	cols.resize(count)
-	cols.fill(Color(leaf.r, leaf.g, leaf.b, light))
-	var uv2s := PackedVector2Array()
-	uv2s.resize(count)   # (all zero: a plain shape, not a clump)
-	arrays[Mesh.ARRAY_COLOR] = cols
-	arrays[Mesh.ARRAY_TEX_UV2] = uv2s
-	arrays[Mesh.ARRAY_TANGENT] = null
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	var mi := MeshInstance3D.new()
-	mi.mesh = mesh
-	mi.position = at
-	mi.scale = radii
-	mi.material_override = ModelKit.sprays()
-	out.add_child(mi)
-
-
-## A crown tone as a plain paint must be given it to look the same (the crown's own shader deepens what it is
-## given: ModelKit.SPRAY_DEPTH): for the same tree seen from far, which is plain shapes.
-static func as_paint(c: Color) -> Color:
-	var k := pow(ModelKit.SPRAY_DEPTH, 1.0 / ModelKit.SPRAY_CURVE)
-	return Color(c.r * k, c.g * k, c.b * k)
 
 
 ## The leafy crown: one rounded mass of its kind's width and height with smaller puffs round it, covered in

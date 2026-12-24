@@ -57,7 +57,7 @@ func test_95_every_thing_on_the_farm_has_a_3d_model() -> void:
 		"skep", "hut", "climb", "vip_badge", "gate_sign", "whirligig", "birds", "crown_tower", "lanterns", "court",
 		"feathers", "deck", "gold_vane", "bell", "duck_lodge", "bee_shelter", "hive_boxes", "bowls", "lookout"]
 	known.append_array(BuildingModel.SIGNATURES)
-	known.append_array(BuildingDress.FEATURES)   # (the dressing's own: sacks, a windmill, an oven...)
+	known.append_array(ShopKit.FEATURES + HomesteadKit.FEATURES + BuildingDress.FEATURES)   # (the dressings')
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(BuildingModel.PATH))
 	for id in data["buildings"]:
 		for f: Dictionary in (data["buildings"][id] as Dictionary).get("features", []):
@@ -122,7 +122,7 @@ func test_384_a_mill_shows_its_work_and_grows_with_its_level() -> void:
 	var first := BuildingModel.build(it, fp, 1, true)
 	_eq(_turning(idle), 0, "an idle mill's sails stand still")
 	_check(_turning(busy) == 1 and _turning(second) == 1, "a working mill's sails turn, from level 2 up")
-	_eq(_shaded(busy, DecorMotion.SPRAY_SHADER), 1, "and grain runs down the maxed mill's chute")
+	_eq(_shaded(busy, DecorMotion.SPRAY_SHADER), 2, "and grain slides down the maxed mill's chute and drops off it")
 	_eq(_turning(first), 0, "the level 1 mill's broken sails never turn")
 	_check(_bounds(idle).size.y > _bounds(first).size.y * 1.3, "the maxed mill stands well over the first one")
 	for n: Node3D in [idle, busy, second, first]:
@@ -2421,8 +2421,8 @@ func test_584_the_tree_builders_compile_when_a_look_is_built() -> void:
 		var code := RegEx.create_from_string("#.*").sub(FileAccess.get_file_as_string(path), "", true)
 		_check(not RegEx.create_from_string("\\bTreeModel\\b").search(code), "%s does not name the builders" % path)
 	_eq(TreeSpec.builder().resource_path, TreeSpec.BUILDER, "the builders come from their own file")
-	_eq([TreeModel.SWAY, TreeModel.BARK, TreeModel.UNSET, TreeModel.META_FAR],
-		[TreeSpec.SWAY, TreeSpec.BARK, TreeSpec.UNSET, TreeSpec.META_FAR], "one set of numbers, asked either way")
+	_eq([TreeModel.SWAY, TreeModel.BARK, TreeModel.UNSET],
+		[TreeSpec.SWAY, TreeSpec.BARK, TreeSpec.UNSET], "one set of numbers, asked either way")
 	for id: String in ["apple_tree", "palm_tree", "willow"]:
 		_eq(TreeSpec.shape_of({"id": id}), TreeModel.shape_of({"id": id}), "%s: one shape, asked either way" % id)
 	var holder := Node3D.new()

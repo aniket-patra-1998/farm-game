@@ -879,3 +879,56 @@ func _ground(model: Node3D, xf: Transform3D) -> Rect2:
 		first = false
 	box = xf * box
 	return Rect2(box.position.x, box.position.z, box.size.x, box.size.z)
+
+
+func test_895_the_feed_mill_turns_and_feeds_until_it_is_full() -> void:
+	# (owner, 23 Dec: "slowly rotate when the mill is not full and also feed should flow through the chute in the box")
+	Game.saving_enabled = false
+	Game.reset_game()
+	var objects := Objects3D.new()
+	var top := Game.max_level("feed_mill")
+	var mill := {"uid": 940, "id": "feed_mill", "row": 0, "col": 0, "level": top, "slots": [], "t": Game.now()}
+	var recipe: String = Game.crafting.recipes_of("feed_mill")[0].id
+	_check(objects._at_work(mill), "it turns with nothing in it: there is room")
+	for k in Game.crafting.slot_count(mill):
+		_check(objects._at_work(mill), "it turns with %d done" % k)
+		(mill["slots"] as Array).append({"r": recipe, "done": Game.now() - 5, "took": 60})
+	_check(not objects._at_work(mill), "full, it stands still")
+	var bakery := {"uid": 941, "id": "bakery", "row": 0, "col": 0, "level": 1, "slots": [], "t": Game.now()}
+	_check(not objects._at_work(bakery), "the others work only while they craft")
+	objects.free()
+	var model := BuildingModel.build(Game.item_data("feed_mill"), Game.footprint("feed_mill"), top, true)
+	var moving := {}
+	for n in model.find_children("*", "Node3D", true, false):   # not-ui (a class)
+		moving[String(n.name).split("_")[0]] = true
+	_check(moving.has("spin") and moving.has("slide") and moving.has("grain"),
+		"its sails turn, feed slides down the chute and drops")
+	model.free()
+	# (a building's own name must not read as an effect's: the mill's file once came out empty)
+	for id: String in Game.item_order:
+		_check(not DecorMotion.EFFECTS.has(id.split("_")[0]), "%s is not named as an effect" % id)
+	Game.reset_game()
+
+
+func test_896_pots_of_one_flower_are_one_batch_and_light() -> void:
+	# (owner, 23 Dec: "use our existing flowers and just place them on a clay vessel... way cheaper and lighter")
+	var one := FarmParts.pot_part("sunflower", Vector3.ZERO)
+	var other := FarmParts.pot_part("sunflower", Vector3(3, 0, 2))
+	_eq(FarmParts.key_of(one), FarmParts.key_of(other), "two pots of sunflowers are one batch")
+	_check(FarmParts.key_of(one) != FarmParts.key_of(FarmParts.pot_part("daisy", Vector3.ZERO)), "daisies are another")
+	for family in PaintedBloom.families():
+		var pot := FarmParts.model_of(FarmParts.pot_part(str(family), Vector3.ZERO))
+		_check(AssetRegistry.triangles(pot) <= 110, "a pot of %s is light (%d)" % [family, AssetRegistry.triangles(pot)])
+		_check(AssetRegistry.draws(pot) <= 2, "and its clay and its flowers are a draw each")
+		pot.free()
+
+
+func test_899_the_farmhouse_grows_with_the_farmer() -> void:
+	# (its rebuild on 23 Dec had dropped the parts it gains at Balance `feel.farmhouse_levels`)
+	var fp := Game.footprint("farmhouse")
+	var seen := {}
+	for stage in range(1, Balance.a("feel.farmhouse_levels").size() + 2):
+		var model := ModelKit.bake(BuildingModel.build(Game.item_data("farmhouse"), fp, stage))
+		seen[AssetRegistry.triangles(model)] = true
+		model.free()
+	_eq(seen.size(), Balance.a("feel.farmhouse_levels").size() + 1, "each of its stages is a look of its own")

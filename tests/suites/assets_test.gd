@@ -4,6 +4,7 @@ extends TestSuite
 ## the right parts; plain materials become the master material.
 
 const TEST_FILE := "user://test_asset.scn"
+const GOOD_TRIANGLES := 420   # the most one of the goods on a shelf may take
 const FIXTURE := "res://tests/fixtures/asset_fixture.glb"   # made by tools/make_asset_fixture.gd
 
 
@@ -228,7 +229,8 @@ func test_388_crafting_buildings_are_gltf_files_that_follow_the_art_rules() -> v
 	var objects := Objects3D.new()
 	var shared: Array = [ModelKit.glass(), ModelKit.glow_material(), ModelKit.shade_material(), ModelKit.water(),
 		ModelKit.yard_material(),
-		ModelKit.frame_material()]
+		ModelKit.frame_material(),
+		ModelKit.sprays()]
 	for id: String in ["bakery", "winery", "spa", "feed_mill"]:
 		_check(AssetRegistry.has_model(id), "%s is made as a file" % id)
 		for level in range(1, 5):
@@ -269,12 +271,13 @@ func test_388_crafting_buildings_are_gltf_files_that_follow_the_art_rules() -> v
 		full["slots"].append({"r": "animal_feed_sacks", "done": Game.now() - 5, "took": 600})
 	_eq(objects._key(busy), objects._key(mill), "starting a craft doesn't build it again")
 	_eq(objects._key(full), objects._key(mill), "nor does filling up")
-	_eq(objects.state_of(mill)["working"], false, "an empty mill is idle")
+	_eq(objects.state_of(mill)["working"], true, "an empty mill turns: it has room (owner, 23 Dec)")
+	_eq(objects.state_of(full)["working"], false, "a full one stands still")
 	_eq(objects.state_of(busy)["working"], true, "one with something in a slot is at work")
 	_eq(objects.state_of(full)["fill"], BuildingDress.FULL, "one with every slot finished is full")
 	var node := AssetRegistry.instance("feed_mill", objects.state_of(mill))
-	var built := ModelKit.bake(BuildingModel.build(Game.item_data("feed_mill"), Game.footprint("feed_mill"), 4, false))
-	_eq(AssetRegistry.triangles(node), AssetRegistry.triangles(built), "idle, the file shows what the builder makes")
+	var built := ModelKit.bake(BuildingModel.build(Game.item_data("feed_mill"), Game.footprint("feed_mill"), 4, true))
+	_eq(AssetRegistry.triangles(node), AssetRegistry.triangles(built), "empty, the file shows what the builder makes")
 	for state: Dictionary in [objects.state_of(busy), objects.state_of(full)]:
 		AssetRegistry.apply_state(node, state)
 		BuildingModel.show_state(built, state["working"], state["fill"])
@@ -314,7 +317,8 @@ func test_389_harvesting_buildings_follow_their_rules() -> void:
 	var shared: Array = [ModelKit.glass(), ModelKit.glow_material(), ModelKit.shade_material(), ModelKit.water(),
 		ModelKit.yard_material(),
 		ModelKit.frame_material(),
-		ModelKit.pond_water()]
+		ModelKit.pond_water(),
+		ModelKit.sprays()]
 	for id: String in harvesting:
 		var fp := Game.footprint(id)
 		_check(AssetRegistry.has_model(id), "%s is made as a file" % id)
@@ -497,7 +501,8 @@ func test_390_storing_buildings_are_gltf_files_too() -> void:
 	var shared: Array = [ModelKit.glass(), ModelKit.glow_material(), ModelKit.shade_material(), ModelKit.water(),
 		ModelKit.yard_material(),
 		ModelKit.frame_material(),
-		ModelKit.shine_material()]
+		ModelKit.shine_material(),
+		ModelKit.sprays()]
 	var storing: Array[String] = []
 	for id: String in Game.item_order:
 		if Game.building_type(id) == "storing":
@@ -849,3 +854,59 @@ func test_780_no_shipped_file_ends_in_gz_android_would_rename_it() -> void:
 	_eq(found, [] as Array[String], "no shipped file ends in .gz")
 	_check(FileAccess.file_exists(PaintedCrops.ART % "strawberries_ripe"), "the painted crops are where the game asks")
 	_check(PaintedCrops.paint_at(PaintedCrops.ART % "strawberries_ripe") != null, "and they still paint")
+
+
+func test_897_goods_on_the_shelves_are_known_kinds_and_light() -> void:
+	# Fewer goods and larger, each its own shape (owner, 23 Dec: eggs and bread "very small and poorly drawn").
+	var models: Dictionary = BuildingSpec._data["buildings"]
+	for id: String in models:
+		for kind: String in _goods_in(models[id]):
+			_check(GoodsKit.SIZE.has(kind), "%s sells %s, which GoodsKit draws" % [id, kind])
+	for kind: String in GoodsKit.SIZE:
+		var root := Node3D.new()
+		GoodsKit.put(root, Vector3.ZERO, kind, 0, Vector2(0.2, 0.2))
+		var triangles := 0
+		var box := AABB()
+		for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):   # not-ui (a class)
+			for k in mi.mesh.get_surface_count():
+				var arrays := mi.mesh.surface_get_arrays(k)
+				var at: Variant = arrays[Mesh.ARRAY_INDEX]
+				triangles += ((at as PackedInt32Array).size() if at != null else
+					(arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()) / 3
+			box = box.merge(ModelKit.relative(root, mi) * mi.mesh.get_aabb())
+		_check(triangles <= GOOD_TRIANGLES, "%s is light (%d triangles)" % [kind, triangles])
+		_check(box.size.y <= 0.22 and box.position.y > -0.02, "%s keeps to the room on its shelf (%s)" % [kind, box])
+		root.free()
+
+
+## Every kind of goods a building's record names, at any size.
+func _goods_in(record: Variant) -> Array[String]:
+	var out: Array[String] = []
+	if record is Dictionary:
+		for key: String in record:
+			if key == "goods" and record[key] is String:
+				out.append(record[key])
+			else:
+				out.append_array(_goods_in(record[key]))
+	elif record is Array:
+		for part: Variant in record:
+			out.append_array(_goods_in(part))
+	return out
+
+
+func test_898_a_buildings_leaves_come_back_from_its_file() -> void:
+	# (the first Bakery with plants stood on the farm with bare balls for bushes: its file could not carry leaves)
+	var plain := StandardMaterial3D.new()
+	plain.resource_name = ModelKit.file_name_of(ModelKit.sprays())
+	_check(ModelKit.live(plain) == ModelKit.sprays(), "leaves by the name a file gives them are the kit's own")
+	for level in range(1, 5):
+		var model := AssetRegistry.instance("bakery", {"level": level})
+		_check(model != null, "the Bakery at %d has its file" % level)
+		if model == null:
+			continue
+		var leafy := false
+		for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):   # not-ui (a class)
+			for k in mi.mesh.get_surface_count():
+				leafy = leafy or mi.get_active_material(k) == ModelKit.sprays()
+		_check(leafy, "the Bakery at %d has its plants" % level)
+		model.free()

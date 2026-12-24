@@ -35,7 +35,7 @@ const GOLDEN := 2.39996
 ## Every feature this dressing builds (`feature`); BuildingModel builds the rest.
 const FEATURES: Array[String] = ["sacks", "crates", "cask", "oven", "emblem", "crown", "sails", "chute",
 	"press", "pour", "boiler", "jet", "rack", "hay_rack",
-	"milk_cans", "perch", "feeder", "bench", "woodpile"]
+	"milk_cans", "perch", "feeder", "bench", "woodpile", "greens"]
 const GOLD := Color("#f2c14e")
 const SHOE_IRON := Color("#7d8388")   # a horseshoe's worn iron
 const SHOE_R := 0.032                 # its toe's half width, and how far back its heels run
@@ -47,12 +47,15 @@ const ANIMATED := "animated"  # a feature's `part`: it moves while the building 
 const STORAGE := "storage"    # a feature's `part`: it shows how full the building is, in FILLS looks
 const FILLS := 4              # empty, a quarter, half and full
 const FULL := 3
-const CHUTE_LONG := 0.7       # a grain chute: how long its spout is..
-const CHUTE_TILT := 0.55       # ..how steeply it runs down (radians)..
-const CHUTE_HIGH := 0.42       # ..and how high its mouth is over the ground
+const CHUTE_FROM := 0.76      # a grain chute: how high its hatch is in the mill's wall..
+const CHUTE_HIGH := 0.34      # ..and how high its mouth is over the bin
 const TABLE := Vector3(0.22, 0.2, 0.11)   # a table of goods: half its length, its height and half its width
 const RACK_WIDE := 0.4
 const RACK_TALL := 0.52
+# how tall a thing on a rack's shelf may be: clear of the shelf above and the roof
+const SHELF_ROOM := 0.185
+const TABLE_ROOM := Vector2(0.21, 0.2)   # the room one of the goods has on a table: how wide, how tall
+const BESIDE_ROOM := Vector2(0.2, 0.2)     # and the one more standing beside a full one
 const GAUGE_WIDE := 0.11
 const GRAPE := Color("#6a3a8f")
 const STAR_R := 0.24          # a maxed building's star: its radius when its numbers give none
@@ -64,7 +67,8 @@ const TOWER_SIDES := 14       # a round tower's sides
 const TOWER_TAPER := 0.7      # how wide its top is, as a share of its foot
 const CAP_SIDES := 18         # a tower cap's dome: how round it is
 const CAP_EAVE := 0.05        # and the dark eave under it
-const SAIL_SPEED := 0.55      # how fast a windmill's sails turn (radians a second)
+const FEED_RUN := 0.77        # how far DecorMotion.FEED_SLIDE carries its grain, tiles
+const SAIL_SPEED := 0.3       # how fast a windmill's sails turn (radians a second)
 const SAIL_WIDE := 0.27       # a windmill sail's width, as a share of its length
 
 
@@ -323,15 +327,29 @@ static func feature(ctx: Dictionary, f: Dictionary) -> bool:
 			var boards := ModelKit.surface(WOOD, "boards", 0.2)
 			ModelKit.tub(root, at + Vector3(-0.17, 0, -0.17), at + Vector3(0.17, 0.2, 0.17), 0.02, boards,
 				ModelKit.paint(GRAIN))
+			# (a trough: a floor and two sides, from a hatch in the mill's own wall down to over the bin, on a prop)
 			var toward := Vector3(c.x - at.x, 0, c.z - at.z).normalized()
-			# (a trough: a floor and two sides, running down from the mill's wall to over the bin)
-			var run := Vector3(0, sin(CHUTE_TILT), 0) + toward * cos(CHUTE_TILT)
-			for part: Array in [[-0.08, 0.08, -0.02, 0.02], [-0.1, -0.07, -0.02, 0.07], [0.07, 0.1, -0.02, 0.07]]:
-				var board := ModelKit.box(root, Vector3(part[0], part[2], -CHUTE_LONG / 2.0), Vector3(part[1], part[3],
-					CHUTE_LONG / 2.0), boards)
-				board.rotation = Vector3(-CHUTE_TILT, atan2(toward.x, toward.z), 0)
-				board.position = at + Vector3(0, CHUTE_HIGH, 0) + run * CHUTE_LONG / 2.0 + board.basis * Vector3(
-					(float(part[0]) + float(part[1])) / 2.0, (float(part[2]) + float(part[3])) / 2.0, 0)
+			var mouth := at + Vector3(0, CHUTE_HIGH, 0)
+			var hatch := c - toward * (HomesteadKit._tower_r(ctx, CHUTE_FROM) - 0.02) + Vector3(0, CHUTE_FROM, 0)
+			var long := mouth.distance_to(hatch)
+			var lie := Transform3D(Basis.looking_at(mouth - hatch, Vector3.UP), hatch)
+			for part: Array in [[-0.08, 0.08, -0.02, 0.012], [-0.1, -0.075, -0.02, 0.07], [0.075, 0.1, -0.02, 0.07]]:
+				var board := ModelKit.box(root, Vector3(part[0], part[2], -long), Vector3(part[1], part[3], 0.0), boards)
+				board.transform = lie * board.transform
+			var house := Transform3D(Basis.looking_at(toward, Vector3.UP), hatch)
+			for piece: Array in [[Vector3(-0.13, -0.07, -0.05), Vector3(0.13, 0.2, 0.05), ModelKit.paint(DARK_WOOD)],
+					[Vector3(-0.09, -0.02, 0.05), Vector3(0.09, 0.15, 0.054), ModelKit.paint(Color("#2a1c14"))],
+					[Vector3(-0.17, 0.2, -0.05), Vector3(0.17, 0.225, 0.12), ModelKit.paint(WOOD)]]:
+				var bit := ModelKit.box(root, piece[0], piece[1], piece[2])
+				bit.transform = house * bit.transform
+			var knee := hatch.lerp(mouth, 0.62)
+			for side: float in [-0.07, 0.07]:
+				var foot := knee + toward.cross(Vector3.UP) * side
+				TimberKit.beam(root, Vector3(foot.x, 0, foot.z), foot - Vector3(0, 0.02, 0), 0.03, ModelKit.paint(DARK_WOOD))
+			# (feed slides down it all its length, then drops into the bin)
+			var slide := DecorMotion.effect(when(ctx, "working", true), "slide", hatch + Vector3(0, 0.035, 0))
+			slide.basis = Basis(Quaternion(Vector3.DOWN,
+				(mouth - hatch).normalized())) * Basis.from_scale(Vector3(1, long / FEED_RUN, 1))
 			DecorMotion.effect(when(ctx, "working", true), "grain", at + Vector3(0, CHUTE_HIGH, 0))
 		"press":
 			# A wine press: a slatted tub on a stone bed, a screw up its middle, and the bar that turns it while
@@ -359,7 +377,7 @@ static func feature(ctx: Dictionary, f: Dictionary) -> bool:
 			DecorMotion.effect(when(ctx, "working", true), "pour", at + Vector3(0, 0.29, 0.21))
 		"rack":
 			# A stall of goods by the building, facing you, under a little roof in the building's colour: a
-			# storage part. Its three shelves fill from the bottom as the building fills, and a full one has a
+			# storage part. Its two shelves fill from the bottom as the building fills, and a full one has a
 			# crate more on the ground beside it.
 			var goods := str(f.get("goods", "loaves"))
 			var boards := ModelKit.surface(WOOD.lightened(0.25), "boards", 0.2)
@@ -373,19 +391,20 @@ static func feature(ctx: Dictionary, f: Dictionary) -> bool:
 				0.012, 0.15), ModelKit.paint(Color.html(str(f.get("color", "#c0392b")))))
 			roof.position = at + Vector3(0, RACK_TALL + 0.03, 0.02)
 			roof.rotation.x = 0.3
-			for k in 3:
-				var shelf := at + Vector3(0, 0.07 + k * RACK_TALL * 0.3, 0)
+			for k in FULL - 1:
+				var shelf := at + Vector3(0, 0.06 + k * (SHELF_ROOM + 0.05), 0)
 				ModelKit.box(root, shelf + Vector3(-RACK_WIDE / 2.0, 0, -0.08), shelf + Vector3(RACK_WIDE / 2.0, 0.02,
 					0.08), boards)
 				for held in range(k + 1, FILLS):
-					for n in 3:
-						_good(when(ctx, "fill", held), shelf + Vector3((n - 1) * RACK_WIDE * 0.3, 0.02, 0.01), goods, n + k)
+					var abreast := GoodsKit.abreast(goods)
+					var room := Vector2(RACK_WIDE * 0.98 / abreast, SHELF_ROOM)
+					for n in abreast:
+						GoodsKit.put(when(ctx, "fill", held), shelf + Vector3((n - (abreast - 1) / 2.0) * room.x, 0.02, 0.015),
+							goods, n + k, room)
 			var crate := at + Vector3(RACK_WIDE / 2.0 + 0.16, 0, 0.1)
 			ModelKit.box(when(ctx, "fill", FULL), crate + Vector3(-0.11, 0, -0.08), crate + Vector3(0.11, 0.08, 0.08),
 				ModelKit.paint(WOOD.lightened(0.1)))
-			for n in 4:
-				_good(when(ctx, "fill", FULL), crate + Vector3(-0.05 + 0.1 * (n % 2), 0.08, -0.03 + 0.06 * (n / 2)),
-					goods, n)
+			GoodsKit.put(when(ctx, "fill", FULL), crate + Vector3(0, 0.08, 0), goods, 1, BESIDE_ROOM)
 		"oven":
 			_oven(ctx, f)
 		"hay_rack":
@@ -607,6 +626,10 @@ static func sails(root: Node3D, hub: Vector3, out: Vector3, reach: float, turnin
 		ModelKit.box(arm, Vector3(0.03, -0.014, -0.016), Vector3(reach, 0.014, 0.016), ModelKit.paint(DARK_WOOD))
 		ModelKit.box(arm, Vector3(reach * 0.22, -0.006, 0.016), Vector3(reach * 0.98, 0.006, 0.016 + wide),
 			ModelKit.paint(stripe if k % 2 == 0 else CREAM))
+		for lath in 6:   # (the laths its cloth is laced to)
+			var x := reach * lerpf(0.24, 0.965, lath / 5.0)
+			ModelKit.plain_box(arm, Vector3(x - 0.008, -0.012, 0.0), Vector3(x + 0.008, 0.012, 0.016 + wide), ModelKit.paint(
+				DARK_WOOD.lightened(0.12)), false)
 		ModelKit.box(arm, Vector3(reach * 0.22, -0.011, 0.016 + wide - 0.012), Vector3(reach * 0.98, 0.011,
 			0.016 + wide + 0.012), ModelKit.paint(DARK_WOOD.lightened(0.12)))
 	if turning:
@@ -661,75 +684,11 @@ static func _table(ctx: Dictionary, at: Vector3, goods: String, boards: Material
 		ModelKit.box(root, leg + Vector3(-0.016, 0, -0.016), leg + Vector3(0.016, TABLE.y, 0.016), boards)
 	ModelKit.box(root, at + Vector3(-TABLE.x, TABLE.y, -TABLE.z), at + Vector3(TABLE.x, TABLE.y + 0.022, TABLE.z),
 		boards)
-	for row in 3:
+	for row in FULL - 1:
 		for held in range(row + 1, FILLS):
-			for n in 2:
-				_good(when(ctx, "fill", held), at + Vector3((row - 1) * TABLE.x * 0.62, TABLE.y + 0.022,
-					(n - 0.5) * TABLE.z * 0.9), goods, n + row)
-	_good(when(ctx, "fill", FULL), at + Vector3(TABLE.x + 0.09, 0, TABLE.z * 0.4), goods, 1)
-
-
-## One of the goods on a rack: a loaf, a bottle, a tray of eggs, a milk can, a pot of honey, a bundle of wool, a
-## basket of truffles, a sack of oats, a crate of fruit, a basket of flowers or a stack of horseshoes.
-static func _good(root: Node3D, at: Vector3, kind: String, n: int) -> void:
-	if kind == "wool":
-		# A bundle of fleece tied round the middle.
-		for puff in 3:
-			bead(root, at + Vector3((puff - 1) * 0.03, 0.04 + 0.012 * (puff % 2), 0), 0.04, ModelKit.paint(CREAM))
-		ModelKit.box(root, at + Vector3(-0.006, 0, -0.045), at + Vector3(0.006, 0.085, 0.045), ModelKit.paint(BURLAP))
-	elif kind in ["truffles", "crates", "baskets"]:
-		# A little crate or basket, heaped with what was gathered.
-		var basket := kind != "crates"
-		ModelKit.box(root, at + Vector3(-0.055, 0, -0.045), at + Vector3(0.055, 0.05, 0.045),
-			ModelKit.paint(BURLAP.darkened(0.15) if basket else WOOD.lightened(0.15)))
-		var heap: Array[Color] = [Color("#4a3426"), Color("#5c4332"), Color("#3a281d")]
-		if kind == "crates":
-			heap = [Color("#d8402f"), Color("#e8b93c"), Color("#7fb23a")]
-		elif kind == "baskets":
-			heap = [Color("#ff7aa8"), Color("#ffd23f"), Color("#b388ff")]
-		for k in 4:
-			bead(root, at + Vector3(-0.026 + 0.052 * (k % 2), 0.066, -0.02 + 0.04 * (k / 2)), 0.026,
-				ModelKit.paint(heap[(k + n) % heap.size()]))
-	elif kind == "sacks":
-		bead(root, at + Vector3(0, 0.055, 0), 0.055, ModelKit.paint(BURLAP.darkened(0.05 * (n % 2))), Vector3(0.9, 1.0,
-			0.8))
-		bead(root, at + Vector3(0, 0.115, 0), 0.018, ModelKit.paint(BURLAP.darkened(0.2)))
-	elif kind == "eggs":
-		# A straw tray with three eggs in it.
-		ModelKit.box(root, at + Vector3(-0.055, 0, -0.04), at + Vector3(0.055, 0.02, 0.04), ModelKit.paint(HAY))
-		for egg in 3:
-			bead(root, at + Vector3((egg - 1) * 0.036, 0.04, 0.0), 0.022, ModelKit.paint(
-				Color("#fbf3e0") if (egg + n) % 3 != 0 else Color("#d9a877")), Vector3(1.0, 1.3, 1.0))
-	elif kind == "cans":
-		var tin := ModelKit.paint(Color("#c5ccd1").darkened(0.06 * (n % 2)), 0.6)
-		ModelKit.cylinder(root, at, 0.05, 0.15, tin, 0.044, 8)   # (its shoulder and its lid: two shapes a can, not three)
-		ModelKit.cylinder(root, at + Vector3(0, 0.15, 0), 0.03, 0.033, tin, 0.04, 6)
-	elif kind == "pots":
-		ModelKit.cylinder(root, at, 0.042, 0.085, ModelKit.paint(Color("#e9a11b"), 0.7), 0.05, 8)
-		ModelKit.cylinder(root, at + Vector3(0, 0.085, 0), 0.054, 0.022, ModelKit.paint(CREAM), 0.054, 8)
-	elif kind == "horseshoes":
-		# A little stack of horseshoes lying flat, each turned a little on the one under it (owner, 16 Dec: a
-		# stable's goods). A shoe: its round toe of three short bars, a heel bar back from each end.
-		var iron := ModelKit.paint(SHOE_IRON.lightened(0.08 * (n % 2)), 0.5)
-		for k in 3:
-			var turn := (k - 1) * 0.4 + n * 0.3
-			var y := 0.008 + k * 0.014
-			var bend: Array[Vector3] = []
-			for p in 4:   # (the toe's curve, from one side round to the other)
-				var a := PI * p / 3.0
-				bend.append(Vector3(cos(a) * SHOE_R, y, sin(a) * SHOE_R))
-			bend.push_front(bend[0] + Vector3(0, 0, -SHOE_HEEL))
-			bend.push_back(bend[bend.size() - 1] + Vector3(0, 0, -SHOE_HEEL))
-			for p in bend.size() - 1:
-				TimberKit.beam(root, at + bend[p].rotated(Vector3.UP, turn), at + bend[p + 1].rotated(Vector3.UP, turn),
-					0.012, iron)
-	elif kind == "bottles":
-		var glass: Color = [Color("#3b9bb8"), Color("#e58fb0"), Color("#f3eee2")][n % 3]
-		ModelKit.cylinder(root, at, 0.035, 0.09, ModelKit.paint(glass), 0.03, 6)
-		bead(root, at + Vector3(0, 0.105, 0), 0.02, ModelKit.paint(DARK_WOOD))
-	else:
-		bead(root, at + Vector3(0, 0.04, 0), 0.06, ModelKit.paint(BAKED.darkened(0.08 * (n % 2))), Vector3(1.0, 0.7,
-			0.8))
+			GoodsKit.put(when(ctx, "fill", held), at + Vector3((row - 0.5) * TABLE.x, TABLE.y + 0.022, 0.0), goods, row,
+				TABLE_ROOM)
+	GoodsKit.put(when(ctx, "fill", FULL), at + Vector3(TABLE.x + 0.12, 0, TABLE.z * 0.4), goods, 1, BESIDE_ROOM)
 
 
 ## Puts `part` at `at`, turning about its own upright (a `spin` part) while `moving`, still otherwise.

@@ -12,6 +12,7 @@ extends RefCounted
 
 enum State { IDLE, WALK, GRAZE, LOOK, FLAP, DISPLAY, FROLIC, SLEEP, REST }
 
+const FRAME_MOST := 0.1          # seconds one frame of its life is at most
 const TURN_SPEED := 7.0          # facing changes through 0: the body narrows, then widens the other way
 const STRIDE_EASE := 7.0         # how fast the legs blend between standing and walking
 const HEAD_DOWN_EASE := 3.2      # lowering the head to graze
@@ -130,6 +131,7 @@ var roost_in_rain := false        ## its roost is under a roof (a duck lodge): i
 var called_in := false            ## its home has it in for now (YardLife: the time of day)
 var indoors := false             ## it has gone in out of the rain: its body is not shown until it comes out
 var stride_tiles := 0.0          ## the ground one cycle of its legs covers, in tiles (its body says: Animal3D)
+var thought_at := 0.0            ## when it last thought, on the farm's clock (catch_up)
 var going := Vector2.ZERO        ## the way it is walking, in px (a direction; zero while it stays where it is)
 var showy := false               ## it shows off when tapped (a limited animal: its body says, Animal3D)
 var shakes := false              ## its coat has a shake of its own (a long coat: its body says), shown if one starts
@@ -205,8 +207,19 @@ func is_bird() -> bool:
 	return rig.type == "bird"
 
 
-func update(delta: float) -> void:
-	delta = minf(delta, 0.1)  # a long frame (a hitch, the app resuming) doesn't fling animals across the farm
+## It thinks up to `now` (seconds on the farm's own clock, FarmLife.now), all the time since it last did in one step:
+## called just before it is drawn, and every now and then while nobody sees it. A step of a second is safe: a walk
+## never passes its goal, and everything eased stops at where it was going.
+func catch_up(now: float) -> void:
+	var since := now - thought_at
+	if since > 0.0:
+		thought_at = now
+		update(since, since)
+
+
+## A frame of its life. A long one (a hitch, the app resuming) is cut to `most`, so it isn't flung across the farm.
+func update(delta: float, most := FRAME_MOST) -> void:
+	delta = minf(delta, most)
 	pose.time += delta
 	_left -= delta
 	if flying:

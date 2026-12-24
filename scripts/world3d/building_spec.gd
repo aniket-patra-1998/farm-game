@@ -14,6 +14,7 @@ const MODEL := "res://scripts/world3d/building_model.gd"   # the builders, loade
 const FOOT_OUT := 0.085      # a building's stone footing is this much wider than its walls (BuildingModel.PLINTH)
 const WINDOWS := &"window_spots"   # meta on a marker child: the windows animals can look out of ([{at, size}])
 const DOOR := &"door_swing"   # meta on a door's hinge: which way it swings open
+const SLIDE_SHARE := 0.85   # ..of its own height, that is
 const SLIDE := "slide"   # not-ui (a meta on a door that rolls up: how far)
 const PLAN := "plan"         # not-ui (the state of the part that shows what is still to be built: `_plan`)
 const BALE := Vector3(0.13, 0.15, 0.09)   # a hay bale's half length, its height and half width, in tiles
@@ -203,6 +204,11 @@ static func taken(s: Dictionary, fp: Vector2i) -> Array[Rect2]:
 				var spot := yard_spot(f, fw, fd)
 				var room := SKEP_R * SKEP_ROOM * float(f.get("scale", 1.0))
 				out.append(Rect2(spot.x - room, spot.y - room, room * 2.0, room * 2.0 + 0.08))
+			"greens" when "arbour" in f.get("with", []):
+				out.append(Rect2(hi.x, lo.y, minf(0.6, fw - hi.x), bd))
+			"stall":
+				var spot := yard_spot(f, fw, fd)
+				out.append(Rect2(spot.x - 0.36, spot.y - 0.16, 0.72, 0.5))
 			"lean_to", "terrace", "barrels", "hay_bales":
 				out.append(Rect2(hi.x, lo.y, minf(0.5, fw - hi.x), bd))
 			"porch", "stall_doors":

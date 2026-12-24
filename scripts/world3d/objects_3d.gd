@@ -66,6 +66,10 @@ const HARVESTING := "harvesting"   # not-ui (a building type: Game.building_type
 const WINDOW_SIZE := 0.22       # a `window_*` part's size at scale 1 (how big a head looking out of it is)
 const BUILD_STAGES := 10       # a construction site made as files has this many stages, a file each, as it goes up
 const SCENERY_Y := -Ground3D.SLAB
+## The farm in squares this many tiles across, for looking only at what is near the view. The first farm is two of them
+## across, a farm of 30 five and one of 60 ten; and the closest play is some 17 of them, not half the farm (24 Dec).
+const BLOCK := 6
+const NEAR := 3.0             # tiles past the view's edge that still count as near it (as far as a young one's mother)
 const SCENERY_CELL := 14.0    # woods are baked in squares this many tiles across
 const GROVE_MASK := 0xff       # woods stand shoulder to shoulder: their trees are drawn crowded on every side
 
@@ -109,6 +113,9 @@ var _views := {}   # uid -> {"node": Node3D, "key": String}
 var _waters := {}   # uid -> true: what has still water (still_waters)
 var _yards := {}        # a building's uid -> its yard's parts in the DecorLayer (`_stand_yard`)
 var _animals: Array[Animal3D] = []
+var _herds := {}               # block (BLOCK) -> the animals at large that live there
+var _near: Array[Animal3D] = []   # those of the blocks in view or just past its edge: the only ones looked at a frame
+var _near_from := []           # the view `_near` was found for ([]: it has to be found again)
 var _synced_once := false   # the farm's first sync places everything quietly; later ones drop new things in
 var _ghost: Node3D
 var _ghost_tint := ""
@@ -275,10 +282,7 @@ func _sync_some() -> void:
 			signs = signs or _wears_signs(uid)
 	_mark_ready(_ready_of, signs)
 	if built:
-		_animals.clear()
-		for v in _views.values():
-			if v["node"] is Animal3D:
-				_animals.append(v["node"])
+		_list_animals()
 
 
 ## The graphics level changed: every tree's crown as that level draws it (CrownPictures).
@@ -287,12 +291,18 @@ func _show_crowns() -> void:
 	if not pictures:
 		_crowns.stop()
 	for uid: int in _views:
-		if not _views[uid].has("crown"):
-			continue
-		if pictures:
-			_crowns.dress(_views[uid]["node"])
-		else:
-			_crowns.undress(_views[uid]["node"])
+		var fill := _views[uid].get("fill") as BuildingFill
+		var trees: Node3D = _views[uid]["node"] if _views[uid].has("crown") else (fill.orchard() if fill != null else null)
+		if trees != null and pictures:
+			_crowns.dress(trees)
+		elif trees != null:
+			_crowns.undress(trees)
+
+
+## An orchard has new trees (BuildingFill.planted): their crowns as the graphics level draws them.
+func _show_orchard(plants: Node3D) -> void:
+	if plants != null and CrownPictures.wanted():
+		_crowns.dress(plants)
 
 
 ## When `o` still looks as it is drawn (its key), shows what changed in place (ready, at work, who's in) and says
@@ -352,7 +362,11 @@ func _rebuild(o: Dictionary) -> void:
 	if o.has("row"):   # (where it stands: a change that moves or takes it away looks at its old neighbours too)
 		var fp := Game.footprint(str(o["id"]))
 		_views[uid]["rect"] = Rect2i(int(o["col"]), int(o["row"]), fp.x, fp.y)
-	_views[uid]["fill"] = fill_of(uid)
+	var fill := fill_of(uid)
+	_views[uid]["fill"] = fill
+	if fill != null and not fill.planted.is_connected(_show_orchard):
+		fill.planted.connect(_show_orchard)
+		_show_orchard(fill.orchard())   # (those that stood before)
 	_ground(node, o, _views[uid]["box"])
 	_dress_water(uid, o)
 	if Game.catalog.get_def(str(o["id"])) is TreeDef:
@@ -440,10 +454,7 @@ func sync_timed() -> void:
 		_synced_once = true   # (until the whole farm stands, nothing drops in: it is being laid out, not bought)
 	if light and built == 0:
 		return
-	_animals.clear()
-	for v in _views.values():
-		if v["node"] is Animal3D:
-			_animals.append(v["node"])
+	_list_animals()
 
 
 ## Looks only at what a change touched (`_changed`) and at what stands, or stood, beside it (its neighbours'
@@ -482,10 +493,7 @@ func _sync_changed() -> void:
 			signs = signs or _wears_signs(uid)
 	_mark_ready(_ready_of, signs)
 	if built:
-		_animals.clear()
-		for v in _views.values():
-			if v["node"] is Animal3D:
-				_animals.append(v["node"])
+		_list_animals()
 
 
 ## Adds the uids of what stands on the ring of tiles round `rect` (columns x, rows y) to `into`.
@@ -546,10 +554,7 @@ func _build_todo() -> void:
 		_synced_once = true
 	if built > 0:
 		_mark_ready()
-		_animals.clear()
-		for v in _views.values():
-			if v["node"] is Animal3D:
-				_animals.append(v["node"])
+		_list_animals()
 
 
 ## FarmVille's one ready sign over everything that has something to collect: a building or its finished
@@ -769,16 +774,51 @@ func _process(delta: float) -> void:
 		_rust_marks.follow(cam.size)
 	_ready_marks.follow_animals()
 	pt = PerfReadout.start()
-	var n := _animals.size()
+	_find_near(cam)
+	var n := _near.size()
 	var first := Engine.get_process_frames() % maxi(n, 1)   # (a new first each frame: a crowded frame's waiters go
 	for k in n:                                              # early in a coming one: Animal3D.POSES_MOST)
-		var a := _animals[(first + k) % n]
+		var a := _near[(first + k) % n]
 		if not is_instance_valid(a):
 			continue
 		if a.behaviour == null:
 			a.behaviour = _mind_of(a)
-		a.animate(delta, cam)
+		a.animate(delta, cam, false, life.now if life != null else -1.0)
 	PerfReadout.stop("animals_pose", pt)
+
+
+## The animals at large as they stand now, by the block each lives in.
+func _list_animals() -> void:
+	_animals.clear()
+	_herds.clear()
+	_near_from = []
+	for v: Dictionary in _views.values():
+		var a := v["node"] as Animal3D
+		if a == null:
+			continue
+		_animals.append(a)
+		var block := Vector2i(floori(a.home.x / BLOCK), floori(a.home.z / BLOCK))
+		if not _herds.has(block):
+			_herds[block] = [] as Array[Animal3D]
+		(_herds[block] as Array[Animal3D]).append(a)
+
+
+## Which of them the camera sees, or would with its next move (`_near`): found again only when the view has changed.
+func _find_near(cam: Camera3D) -> void:
+	var at := [cam.global_transform, cam.size, cam.get_viewport().get_visible_rect().size] if cam != null else [null]
+	if at == _near_from:
+		return
+	_near_from = at
+	if cam == null or cam.projection != Camera3D.PROJECTION_ORTHOGONAL:
+		_near = _animals.duplicate()
+		return
+	_near.clear()
+	Animal3D.look_from(cam)   # (this frame may have been measured before the view changed)
+	var middle := Vector3(BLOCK / 2.0, 0.0, BLOCK / 2.0)
+	for block: Vector2i in _herds:
+		if Animal3D.sees(cam, Vector3(block.x, 0.0, block.y) * BLOCK + middle, middle.length() + NEAR,
+				sin(IsoProjection.PITCH)):
+			_near.append_array(_herds[block])
 
 
 func _mind_of(a: Animal3D) -> AnimalBehaviour:
@@ -911,6 +951,8 @@ func _queue_changed(uid: int) -> void:
 func _at_work(o: Dictionary) -> bool:
 	if not Game.crafting.is_crafting(o):
 		return true
+	if str(BuildingSpec.spec(str(o["id"]), Game.look_level(o)).get("runs", "")) == "until_full":
+		return store_fill(o) < FILL_FROM.size()   # (a mill turns and its feed runs while it has room: owner, 23 Dec)
 	return Game.crafting.crafts_done(o) < (o.get("slots", []) as Array).size()
 
 

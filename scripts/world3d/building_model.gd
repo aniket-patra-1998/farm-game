@@ -782,7 +782,9 @@ static func _body(ctx: Dictionary) -> void:
 		ModelKit.box(root, lo - Vector3(0.045, 0, 0.045), Vector3(hi.x + 0.045, PLINTH, hi.z + 0.045),
 			ModelKit.surface(STONE, "stone", 0.3))
 	var wall_mat := ModelKit.surface(ctx["wall"], walls)
-	if TimberKit.covers(s):
+	if (s["body"] as Dictionary).has("room"):
+		HomesteadKit.room(ctx, lo, hi, wall_mat)   # (hollow behind its door)
+	elif TimberKit.covers(s):
 		ModelKit.plain_box(root, Vector3(lo.x, maxf(lo.y, PLINTH * 0.5), lo.z), hi, wall_mat)
 	else:
 		ModelKit.box(root, Vector3(lo.x, maxf(lo.y, PLINTH * 0.5), lo.z), hi, wall_mat)
@@ -958,12 +960,12 @@ static func _door(ctx: Dictionary, trim: Color) -> void:
 		1.5) if style == "barn" else 1.0)
 	if style == "barn":
 		h = minf(h, hi.y - lo.y - DOOR_HEAD)
-	var x := (lo.x + hi.x) / 2.0
+	var x := (lo.x + hi.x) / 2.0 + float(d.get("shift", 0.0)) * bw   # (a shop's stands beside its window)
 	var z := hi.z
 	var y0 := lo.y + (PLINTH if lo.y <= 0.0 else 0.0)
 	# A dark doorway behind the door itself, which hangs on hinges (kept whole when the building is baked)
 	# so it can swing open when you collect.
-	if style != "mesh":
+	if style != "mesh" and not ((ctx["spec"] as Dictionary)["body"] as Dictionary).has("room"):
 		ModelKit.box(root, Vector3(x - w / 2, y0, z), Vector3(x + w / 2, y0 + h, z + 0.004), ModelKit.paint(DARK))
 	match style:
 		"barn":
@@ -995,7 +997,7 @@ static func _door(ctx: Dictionary, trim: Color) -> void:
 					y0 + h, z + 0.05), ModelKit.paint(trim))
 		"roller":
 			var shutter := _hinge(root, Vector3(x, y0, z), 0.0)
-			shutter.get_parent().set_meta(SLIDE, h * 0.85)
+			shutter.get_parent().set_meta(SLIDE, h * BuildingSpec.SLIDE_SHARE)
 			ModelKit.box(shutter, Vector3(x - w / 2, y0, z + 0.004), Vector3(x + w / 2, y0 + h, z + 0.024),
 				ModelKit.surface(Color("#c9ced2"), "metal"))
 		"mesh", "hatch":
@@ -1019,6 +1021,19 @@ static func _door(ctx: Dictionary, trim: Color) -> void:
 			var door := _hinge(root, Vector3(x - w / 2, y0, z), -1.0)
 			ModelKit.box(door, Vector3(x - w / 2, y0, z + 0.006), Vector3(x + w / 2, y0 + h, z + 0.026),
 				ModelKit.paint(door_col))
+			if d.has("panes"):
+				# (a shop's door: its boards, a brace, and a square of panes at eye height)
+				var bar := ModelKit.paint(door_col.lightened(0.16))
+				for k in range(1, 4):
+					ModelKit.box(door, Vector3(x - w / 2 + w * k / 4.0 - 0.004, y0, z + 0.026), Vector3(x - w / 2 + w * k / 4.0
+						+ 0.004, y0 + h * 0.5, z + 0.029), ModelKit.paint(door_col.darkened(0.3)), false)
+				ModelKit.box(door, Vector3(x - w / 2, y0 + h * 0.5, z + 0.026), Vector3(x + w / 2, y0 + h * 0.56, z + 0.036), bar)
+				ModelKit.box(door, Vector3(x - w * 0.34, y0 + h * 0.62, z + 0.026), Vector3(x + w * 0.34, y0 + h * 1.06, z + 0.032),
+					bar)
+				ModelKit.box(door, Vector3(x - w * 0.28, y0 + h * 0.66, z + 0.032), Vector3(x + w * 0.28, y0 + h * 1.02, z + 0.035),
+					ModelKit.glass())
+				ModelKit.box(door, Vector3(x - 0.006, y0 + h * 0.66, z + 0.035), Vector3(x + 0.006, y0 + h * 1.02, z + 0.039),
+					bar, false)
 			ModelKit.ball(door, Vector3(x + w / 2 - 0.04, y0 + h * 0.5, z + 0.03), 0.012,
 				ModelKit.paint(Color("#d4b04a"), 0.7))
 			if style == "arch":
@@ -1028,8 +1043,8 @@ static func _door(ctx: Dictionary, trim: Color) -> void:
 					var arch := ModelKit.cylinder(root, Vector3.ZERO, disc[0], 0.008, ModelKit.paint(disc[2]))
 					arch.rotation.x = PI / 2.0
 					arch.position = Vector3(x, y0 + h, disc[1] + 0.004)
-	# Two broad steps up to the door.
-	if lo.y <= 0.0:
+	# Two broad steps up to the door (a ramp to one that vehicles use: HomesteadKit.room).
+	if lo.y <= 0.0 and not ((ctx["spec"] as Dictionary)["body"] as Dictionary).has("room"):
 		ModelKit.box(root, Vector3(x - w / 2 - 0.1, 0, z), Vector3(x + w / 2 + 0.1, PLINTH * 0.45, z + 0.2),
 			ModelKit.surface(STONE.lightened(0.06), "stone", 0.2))
 		ModelKit.box(root, Vector3(x - w / 2 - 0.06, 0, z), Vector3(x + w / 2 + 0.06, PLINTH * 0.9, z + 0.11),
@@ -1072,9 +1087,13 @@ static func _window_row(ctx: Dictionary, count: int, trim: Color, share: float, 
 	var hi: Vector3 = ctx["hi"]
 	var y := lo.y + (hi.y - lo.y) * share
 	var spots: Array = ctx.get("window_at", [])
+	# (where along the wall, clear of what stands there)
+	var given: Array = (ctx["spec"] as Dictionary).get("window_z", [])
 	ctx["window_at"] = spots
 	for k in count:
 		var z := lerpf(lo.z, hi.z, (k + 1.0) / (count + 1.0))
+		if given.size() > k:
+			z = lerpf(lo.z, hi.z, float(given[k]))
 		spots.append({"at": Vector3(hi.x, y, z), "size": size})
 		var frame := 0.03 * BuildingSpec.look_of("trim")
 		# A thick frame standing proud of the wall, the glass set back in it behind a cross of bars.
@@ -1137,7 +1156,7 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 	var c: Vector3 = ctx["centre"]
 	var lo: Vector3 = ctx.get("lo", c)
 	var hi: Vector3 = ctx.get("hi", c)
-	if BuildingDress.feature(ctx, f):
+	if BuildingDress.feature(ctx, f) or ShopKit.feature(ctx, f) or HomesteadKit.feature(ctx, f):
 		return
 	match str(f.get("type", "")):
 		"stilts":
@@ -1177,7 +1196,8 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 			var plain := bool(f.get("plain", false))
 			var sides := 12 if plain else 20
 			ModelKit.cylinder(root, base, r + 0.03, 0.08, ModelKit.surface(STONE, "stone", 0.2), -1.0, sides)
-			ModelKit.cylinder(root, base, r, h, ModelKit.surface(Color("#d9dcde"), "metal", 0.35), -1.0, sides)
+			ModelKit.cylinder(root, base, r, h, ModelKit.surface(Color("#b5793f"), "boards", 0.25) if f.has("wood")
+				else ModelKit.surface(Color("#d9dcde"), "metal", 0.35), -1.0, sides)
 			for k in 3:
 				ModelKit.cylinder(root, base + Vector3(0, h * (0.3 + 0.25 * k), 0), r + 0.008, 0.025,
 					ModelKit.paint(Color("#9aa2a8"), 0.5), -1.0, sides)
@@ -1448,6 +1468,8 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 			_hut(ctx, f)
 		"climb":
 			_climb(ctx, f)
+		"greens":
+			BuildingGreens.plant(ctx, f)
 		"hay_bales":
 			# (the hay bale you can place, itself)
 			var room := FarmParts.BALE_ROOM
@@ -1631,6 +1653,9 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 		"gate_sign":
 			# The post at the gate that the home's signboard hangs from (GateSign: the board itself, with the
 			# animal's Market picture, is hung in the game), turned to the camera, a lantern on its top.
+			if str(f.get("on", "")) == "gable":
+				HomesteadKit.gable_mark(ctx, str(f["animal"]))
+				return
 			var post := Vector3(minf(hi.x + SIGN_OUT, fw - SIGN_IN), 0, fd - SIGN_IN)
 			var wood := ModelKit.paint(WOOD)
 			var t := SIGN_POST / 2.0
