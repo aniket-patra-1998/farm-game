@@ -21,6 +21,7 @@ const AUTO_RULES: Array[String] = ["warmup", "frames", "max_frame_ms", "hold_ms"
 const COMPUTER_ONLY: Array[String] = ["ultra"]
 const MSAA := [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X]
 
+static var _tried := {}         # a setting tried apart from its level (try_value)
 static var _data := {}
 static var _level := ""   # the level in use, read from the settings file once
 static var notifier := Signals.new()
@@ -129,8 +130,21 @@ static func _kept(key: String) -> String:
 	return v if LEVELS.has(v) else ""
 
 
+## One setting of the level in use tried at another value (the phone test's LookTries; `untry` puts the level's back).
+static func try_value(key: String, v: Variant) -> void:
+	_tried = {key: v}
+	notifier.emitted.emit()
+
+
+static func untry() -> void:
+	_tried = {}
+	notifier.emitted.emit()
+
+
 ## One setting of the level in use (or of `name`).
 static func value(key: String, name := "") -> Variant:
+	if name == "" and _tried.has(key):
+		return _tried[key]
 	var levels: Dictionary = _load().get("levels", {})
 	var lv: Dictionary = levels.get(name if name != "" else level(), levels.get("mid", {}))
 	return lv.get(key)

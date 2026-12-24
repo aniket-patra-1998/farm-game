@@ -66,6 +66,9 @@ const MAX_STRIDE := 4
 const POSES_MOST := FULL_RATE * 2
 const REST_TURNS := 3             # ..and one standing about in a yard seen from afar is posed one turn in this many
 const THINK_UNSEEN := 6           # frames between two thoughts of a yard's animal off the screen's edge
+const POSED_A_SECOND := 60.0
+const PACE_EARLY := 0.3           # ..a screen a little short of twice that counts as twice
+const PACE_MOST := 4
 const SLOTS := 64                 # turns an animal's slot is taken from (strides up to this space them evenly)
 const PENDING_MOST := 0.5         # seconds a late pose catches up at most (never a jump of seconds at once)
 const STRIDES := "res://data/animal_strides.json"   # every kind's file_stride, kept (tools/animal_strides)
@@ -95,6 +98,9 @@ const PICK_MIN := 0.14           # the least half-width of a tap box (a chick is
 
 ## Animals are posed at least this many frames apart (the graphics quality's `pose_every`, Quality).
 static var min_stride := 1
+## Frames in one sixtieth of a second: at 120 frames a second an animal is still posed 60 times (half of them in one
+## frame, half in the next), as it was at 60. Nobody sees more, and the farm glides under it at 120 all the same.
+static var pace := 1
 ## Whether animals are posed at all: off, each stands as it is, still drawn (the phone benchmark turns it off for a
 ## moment to say what posing them costs the GPU: LoadBenchmark's `animals_posing`).
 static var posing := true
@@ -770,10 +776,10 @@ func animate(delta: float, cam: Camera3D, think := false, now := -1.0) -> void:
 	_in_view = cam == null or sees(cam, global_position, _r.x + _r.y * BODY_TALL)
 	if not _in_view:
 		_pending = _pending + delta if think else 0.0
-		if think and (f + _slot) % THINK_UNSEEN == 0:
+		if think and (f + _slot) % (THINK_UNSEEN * pace) == 0:
 			behaviour.update(_pending)
 			_pending = 0.0
-		elif now >= 0.0 and behaviour != null and (f + _slot) % THINK_UNSEEN == 0:
+		elif now >= 0.0 and behaviour != null and (f + _slot) % (THINK_UNSEEN * pace) == 0:
 			behaviour.catch_up(now)
 			_stand()
 		return
@@ -792,7 +798,7 @@ func animate(delta: float, cam: Camera3D, think := false, now := -1.0) -> void:
 		turn *= REST_TURNS_LYING
 	if (f + _slot) % turn != 0 and not _owed:
 		return
-	if _posed >= POSES_MOST:
+	if _posed >= ceili(float(POSES_MOST) / pace):
 		_owed = true   # (its turn came in a crowded frame: posed in a coming one, before its next turn)
 		return
 	_posed += 1
@@ -849,10 +855,23 @@ func take_stroke() -> bool:
 
 ## How many frames apart each animal is posed when `seen` are on screen: every frame for up to FULL_RATE, then
 ## spaced to MAX_STRIDE; past that (a crowd of more than POSES_MOST * MAX_STRIDE) further still, so a frame is
-## never asked to pose more than POSES_MOST (a cap alone left the end of the list unposed in a big herd).
+## never asked to pose more than POSES_MOST (a cap alone left the end of the list unposed in a big herd). Those are
+## frames of a sixtieth of a second: on a faster screen as many more go between (`pace`).
 static func stride_for(seen: int) -> int:
 	var most := maxi(MAX_STRIDE, ceili(float(seen) / POSES_MOST))
-	return clampi(maxi(ceili(float(seen) / FULL_RATE), min_stride), 1, mini(most, SLOTS))
+	return clampi(maxi(ceili(float(seen) / FULL_RATE), min_stride), 1, mini(most, SLOTS)) * pace
+
+
+## Takes the pace of the screen (`pace`): asked each frame by what poses them.
+static func keep_pace() -> void:
+	if DisplayServer.get_name() != "headless":   # (nothing is shown: tests and probes run frames as fast as they go)
+		pace = pace_at(Engine.get_frames_per_second())
+
+
+## How many frames of a farm drawn `fps` times a second make one of an animal's (POSED_A_SECOND): 1 up to 100 or so, 2
+## at 120 and 144.
+static func pace_at(fps: float) -> int:
+	return clampi(floori(fps / POSED_A_SECOND + PACE_EARLY), 1, PACE_MOST)
 
 
 

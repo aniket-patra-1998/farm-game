@@ -10,6 +10,8 @@ const BY_CORNER := "vertex_lighting"       # not-ui
 const SCALES: Array[float] = [0.6, 0.5]    # shares of the screen's resolution the 3D is drawn at
 const LOWEST := "low"
 const LIGHT_WAIT := 600                    # frames a level's light may take to change over (EasyLight.tick)
+const EACH := {"shadows": false, "msaa": 0, "water_mirror": false, "finish_grain": false, "ground_grain": false,
+	"snow_patches": false, "night_lights": 0, "shadow_size": 1024}   # not-ui (one Quality field at a time)
 const COARSER := 24.0                      # Quality `lod_pixels`
 
 var _bench: Node
@@ -55,6 +57,12 @@ func run() -> Dictionary:
 		await _at(LOWEST)
 		out["as_low"] = await _measure.call()
 		await _at(level)
+		for key: String in EACH:   # (and what each of its own effects costs it)
+			Quality.try_value(key, EACH[key])
+			await _bench.get_tree().process_frame
+			out["%s_%s" % [key, EACH[key]]] = await _measure.call()
+		Quality.untry()
+		await _bench.get_tree().process_frame
 	out["now_again"] = await _measure.call()   # (a phone warms up over the sweep: how far to trust it)
 	return out
 
