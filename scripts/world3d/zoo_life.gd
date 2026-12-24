@@ -12,6 +12,7 @@ extends RefCounted
 ## (`ends`, `lane`, `water` of the zoo_wood record in data/building_models.json).
 
 const POSE_STEP := 1.0 / 31.0 # seconds between two poses of one in a room: it moves slowly, and there are eight
+const LOOK_EVERY := 0.5       # seconds between two looks for someone for an empty room
 const GONE := 0.02           # a room's animal this little out is not there
 const COME := 0.7            # how fast one comes on or steps back (its whole way a second)
 const COME_FROM := 0.75      # ..and how far back, in tiles
@@ -57,6 +58,9 @@ var _cats_out := false               # whose turn outside it is, or was last
 var _wait := 2.0                     # seconds to the next outing
 var _swap := 10.0                    # ..and to the next change of who looks out
 var _began := false
+var _look_in := 0.0                  # seconds to the next look for someone for an empty room
+var _settled := 0                    # out of sight it has settled for the day (1) or the night (2); 0: it has not
+var _cats := {}                      # the plain kinds of every outing with `cats` (data/zoo.json)
 
 
 ## The life of `yard`'s Zoo, null for any other building.
@@ -69,6 +73,10 @@ static func of(yard: BuildingFill) -> ZooLife:
 	life._data = Game.zoo.data.get("life", {})
 	life._wood = ZooKit.of(yard.spec(), "zoo_wood")
 	life._rng.seed = yard.uid * 7 + 3
+	for row: Dictionary in (life._data.get("outings", {}) as Dictionary).values():
+		if row.get("cats", false):
+			for kind: String in row["kinds"]:
+				life._cats[kind] = true
 	for second: bool in [false, true]:
 		for k in rooms.size():
 			var place := rooms[k].duplicate()
@@ -83,6 +91,8 @@ static func of(yard: BuildingFill) -> ZooLife:
 ## Who lives there now ({id: how many}): whoever has left steps back, and a new one is shown soon.
 func live_here(inside: Dictionary) -> void:
 	var was := _owned
+	_settled = 0
+	_look_in = 0.0
 	_owned = {}
 	for id: String in inside:
 		if int(inside[id]) > 0:
@@ -103,12 +113,17 @@ func live_here(inside: Dictionary) -> void:
 ## Each frame: `seen` the yard is in view and near enough to tell its animals.
 func step(delta: float, seen: bool, cam: Camera3D) -> void:
 	if not seen:
+		var settled := 2 if AnimalBehaviour.night else 1
+		if _settled == settled:
+			return   # (nobody sees it and nothing has changed: nothing to work out)
+		_settled = settled
 		_finish(false)
 		if AnimalBehaviour.night:
 			_rooms.map(_empty)
 		else:
 			_fill_rooms(true)
 		return
+	_settled = 0
 	_step_rooms(delta)
 	_step_outing(delta, cam)
 
@@ -158,9 +173,12 @@ func _step_rooms(delta: float) -> void:
 	if _swap <= 0.0:
 		_swap = _between("swap")
 		var up := _rooms.filter(func(room: Dictionary) -> bool: return room["id"] != "" and room["want"] > 0.0)
-		if up.size() < _living():   # (someone else to look out)
+		if not up.is_empty() and up.size() < _living():   # (someone else to look out)
 			up[_rng.randi() % up.size()]["want"] = 0.0
-	_fill_rooms(false)
+	_look_in -= delta
+	if _look_in <= 0.0:
+		_look_in = LOOK_EVERY
+		_fill_rooms(false)
 
 
 ## Every empty room gets one of those who live there and are not out, as many rooms as the graphics level draws;
@@ -252,7 +270,7 @@ func _put(room: Dictionary, id: String, at_once: bool) -> void:
 	var lies: bool = room["loft"] and _lies(id)
 	var sits: bool = not room["loft"] and _short(id)
 	if lies:
-		at.z -= Animal3D.chest_of(id, LYING_CHEST) * a._size - LIES_AHEAD
+		at.z -= Animal3D.chest_of(id, LYING_CHEST) * a.drawn_size() - LIES_AHEAD
 		at.y += float(room["leaf"]) - LYING_DROP
 	elif sits:
 		if not is_instance_valid(room["room"].get("bale")):   # (one for the two of them, in the room's middle)
@@ -265,7 +283,7 @@ func _put(room: Dictionary, id: String, at_once: bool) -> void:
 		at.x = float(room["at"].x) + BALE_IN + (BALE_SIDE if room["second"] else -BALE_SIDE)
 		at += Vector3(0, BALE_TOP, -BALE_BACK)
 	else:
-		at.z -= Animal3D.chest_of(id, STANDING_CHEST / a._size) * a._size + STANDS_BACK
+		at.z -= Animal3D.chest_of(id, STANDING_CHEST / a.drawn_size()) * a.drawn_size() + STANDS_BACK
 	_yard.add_child(a)
 	room.merge({"id": id, "a": a, "stand": at, "from": from, "lies": lies, "sits": sits, "want": 1.0, "z": 0.0,
 		"out": 1.0 if at_once else 0.0}, true)
@@ -517,7 +535,7 @@ func _living() -> int:
 
 
 func _is_cat(id: String) -> bool:
-	return _kind(id) in (_data["outings"]["cat"]["kinds"] as Array)
+	return _cats.has(_kind(id))
 
 
 func _lies(id: String) -> bool:

@@ -1204,7 +1204,8 @@ func _goal_item(what: String) -> String:
 	for id: String in game.items:
 		var it: Dictionary = game.items[id]
 		var cost := int(game.buildings.price_of(id).get("coins", 0))
-		if str(it.get("kind", "")) == what and cost > 0 and cost < best_cost and game.buildings.can_buy(id).ok():
+		if str(it.get("kind", "")) == what and cost > 0 and cost < best_cost and Release.has(id) \
+				and game.buildings.can_buy(id).ok():
 			best = id
 			best_cost = cost
 	return best
@@ -1352,6 +1353,8 @@ func _buy_building(reserve: int) -> void:
 		# (every item has a status, "in_game" or "planned": the bot never bought a building here, it skipped them all)
 		if game.building_def(id) == null or str(it.get("status", "")) == "planned" or id == "barn":
 			continue
+		if not Release.has(id):   # (the Market does not show it: the robot bought a Zoo, 24 Dec)
+			continue
 		var price := game.buildings.price_of(id)
 		var cost := int(price.get("coins", 0))
 		if price.has("gems"):
@@ -1455,7 +1458,7 @@ func _spend() -> void:
 		var it: Dictionary = game.items[id]
 		if not str(it.get("kind", "")) in ["tree", "animal"] or int(it.get("cost", 0)) <= 0:
 			continue
-		if it.get("stray_only", false):
+		if it.get("stray_only", false) or not Release.has(id):
 			continue
 		if game.level() < int(it.get("unlock_level", 1)) or int(it["cost"]) + reserve > game.coins:
 			continue

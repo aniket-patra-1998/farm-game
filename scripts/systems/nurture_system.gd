@@ -301,14 +301,14 @@ func from_home(home: Dictionary) -> Array[String]:
 		add_supply("animal_feed", Balance.i("nurture.nursery_feed"))
 		out.append(tr("ANIMAL_FEED_N") % Balance.i("nurture.nursery_feed"))
 		return out
-	if game.special_of(home) == "zoo":
-		return out   # (its own animals come their own way: ZooSystem)
 	var becomes := _pick_animal(game.limited.ordinary(home))   # (a limited animal comes only by its own chance, below)
 	if becomes == "":
 		return out
 	if game.rolls.roll("home_feed", Balance.f("nurture.home_feed_chance")):
 		add_supply("animal_feed", 1)
 		out.append(tr("ANIMAL_FEED_N") % 1)
+	if game.special_of(home) == "zoo":
+		return out   # (no Mystery Baby: its new animals come their own way, ZooSystem)
 	if game.rolls.roll("mystery_baby", Balance.f("nurture.mystery_baby_chance") * game.feeds.rare_boost):
 		# Now and then the baby is a rare one, and now and then it is one of the home's limited animals.
 		var rare := game.limited.rare_find()

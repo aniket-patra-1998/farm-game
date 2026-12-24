@@ -217,3 +217,42 @@ func test_914_two_look_out_of_a_window_when_they_get_on_and_fit() -> void:
 			fill.queue_free()
 	_eq(most, 8, "a full Huge Zoo has two in every window")
 	_check(ZooLife._kind("galaxy_tiger") == "tiger", "a Galaxy Tiger goes about as a tiger does")
+
+
+func test_917_a_zoo_of_one_animal_changes_who_looks_out_and_an_unseen_one_rests() -> void:
+	# (review of PR 212: with its one tiger out, the change of rooms divided by none)
+	var fill := _fill(1, {"tiger": 1})
+	var life := fill.zoo()
+	for swaps in 3:
+		life.start("cat")
+		for k in 60:   # (its room is empty by now: it is outside)
+			life.step(0.05, true, null)
+		_eq(life.looking_out(), [] as Array[String], "the one tiger is out, so nobody looks out")
+		life._swap = 0.0
+		life.step(0.05, true, null)
+		_check(life._swap > 0.0, "the change of rooms came and went")
+		life._finish(false)
+		for k in 60:
+			life.step(0.05, true, null)
+		_eq(life.looking_out(), ["tiger"] as Array[String], "home again, it looks out again")
+	# Out of sight it settles once, and then nothing is worked out until something changes.
+	life.step(0.05, false, null)
+	life._rooms.map(life._empty)
+	life.step(0.05, false, null)
+	_eq(life.looking_out(), [] as Array[String], "unseen and settled, it does nothing")
+	life.live_here({"tiger": 1, "lion": 1})
+	life.step(0.05, false, null)
+	_check(not life.looking_out().is_empty(), "someone moved in: it settles again")
+	fill.queue_free()
+
+
+func test_918_a_zoos_odds_are_the_rolls_and_its_harvest_gives_feed() -> void:
+	var g := _zoo_farm()
+	_eq(g.zoo.odds(), g.rolls.odds("zoo", Balance.f("specials.zoo_chance")), "said as they are rolled, VIP and all")
+	var b := _build(g)
+	b["inside"] = {"doe": 5}
+	g.nurture.supplies["animal_feed"] = 0
+	for k in 200:
+		g.nurture.from_home(b)
+	_check(int(g.nurture.supplies["animal_feed"]) > 0, "Animal Feed now and then, as every home's harvest")
+	_done(g)

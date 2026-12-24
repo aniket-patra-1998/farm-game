@@ -57,7 +57,7 @@ step; where FarmVille asked for neighbours we ask for a level and stars (our own
 | Nursery Barn | 20, 30, 40 | 10 each of bricks, nails, boards, bottles, blankets |
 | Pig Pen | 20, 30, 40 | 12, then 20 each of bricks, nails, boards |
 | Dairy Farm, Sheep Pen, Goat Pen, Rabbit Hutch, Duck Pond | 20, Big 30, Huge 40 | 15, then 20 each |
-| Zoo (not in the first release) | 20, Big 30, Huge 40 | 20, then 25 each |
+| Zoo (our own sizes and odds; not in the first release) | 20, Big 30, Huge 40 | 20, then 25 each |
 
 From the 3rd size the stars count every animal (an animal earns three, and most homes have one or two kinds a
 farm of that level can buy for coins: a test holds that every step's stars can be earned so). Finer steps to the
