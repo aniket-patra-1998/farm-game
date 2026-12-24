@@ -166,7 +166,7 @@ func _start_line(m: String) -> bool:
 	var young_id := str(_row.get("young", ""))
 	var count := _rng.randi_range(int(_row["count"][0]), int(_row["count"][1])) if _row.has("count") else 0
 	# (as big as the yard draws its own: Animal3D.create takes the size before its kind's own scale)
-	var base := model._size / maxf(ScaleGuide.animal_scale(model.item_id()), 0.001)
+	var base := model.drawn_size() / maxf(ScaleGuide.animal_scale(model.item_id()), 0.001)
 	_kind = {"lead": model.item_id(), "young": young_id, "size": base,
 		"young_size": base * float(ScaleGuide._animal_sizes().get("young", 0.72))
 			* ScaleGuide.animal_scale(model.item_id()) / maxf(ScaleGuide.animal_scale(young_id), 0.001)}

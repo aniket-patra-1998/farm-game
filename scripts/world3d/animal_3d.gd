@@ -768,6 +768,11 @@ func _shape(move: String, weight: float) -> void:
 
 
 
+## How big it is drawn, its kind's own scale counted in (what a height in its file is multiplied by).
+func drawn_size() -> float:
+	return _size
+
+
 ## Poses it this frame if it's on screen and its turn has come (the animation budget, FULL_RATE): owners
 ## call this every frame instead of update(). `think`: its mind takes its step then too (a yard's animals: what one
 ## decides between two poses nobody sees, and a full home has a dozen).

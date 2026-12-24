@@ -39,6 +39,11 @@ func cats(level: int) -> Array:
 	return (data.get("grown", {}) as Dictionary).get(str(level), [])
 
 
+## The odds that a harvest brings an animal, as they are rolled (VIP counted).
+func odds() -> float:
+	return game.rolls.odds("zoo", Balance.f(CHANCE))
+
+
 ## Zoo `b` was collected: now and then an animal comes.
 func collected(b: Dictionary) -> void:
 	if not game.drops_enabled or not game.rolls.roll("zoo", Balance.f(CHANCE)):
@@ -54,6 +59,8 @@ func _grew(b: Dictionary) -> void:
 	if game.special_of(b) != SPECIAL:
 		return
 	while grown < game.level_of(b):
+		if not cats(grown + 1).all(func(id: String) -> bool: return game.rewards.allowed(id, SOURCE)):
+			return   # (one that may not come yet, by the release: not counted as come)
 		grown += 1
 		for id: String in cats(grown):
 			_come(b, id)
