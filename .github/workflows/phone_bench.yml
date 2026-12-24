@@ -160,6 +160,10 @@ jobs:
             # (where in the engine it crashed: read the addresses with Godot's native debug symbols of this version)
             echo "--- $name: the crash's own trace"
             grep -E " [EF] (DEBUG|libc|crash_dump(32|64)?) *:" logcat.txt | grep -vE "memory near|^.{0,60}: +[0-9a-f]{16} [0-9a-f]{16}" | head -90 || true
+            echo "--- $name: what the game asked of the phone (PhoneSpeed), what went wrong, and its clocks and heat"
+            grep -E "PHONE_SPEED|SCRIPT ERROR|USER ERROR|JavaClass|createHintSession|Surface.*[fF]rameRate|Swappy" logcat.txt | head -40 || true
+            grep -E " [EW] godot *:" logcat.txt | cut -c1-240 | sort -k7 -u | head -20 || true
+            grep -iE "thermal|throttl|cooling|gamemanager|game_mode|gos " logcat.txt | cut -c1-220 | head -30 || true
             echo "--- $name: the game's log lines (the last 40)"
             gcloud storage cat "$log" | grep -iE "godot|BENCH|FATAL|AndroidRuntime" | tail -40 || true
             # (why the app closed early: the A05s run of 18 Nov was closed ~4 s after the start, the Robo script's
