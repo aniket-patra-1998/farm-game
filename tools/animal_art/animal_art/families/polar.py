@@ -62,8 +62,8 @@ def penguin(b):
 # (measured on the owner's animal pack: a trunk 1.35 times as deep as wide, legs .42 of its height, feet hardly wider
 # than the leg, a long neck and a small head)
 BEARS = {
-    "polar bear": dict(rx=0.6, ry=0.66, rz=1.52, legs=1.0, leg_r=0.2, head=1.12, up=0.5, out=0.66, short=1.0, coat="f1e7d0", pale="f8f0de", dark="b39f7c", low="c9b68f", rel=1.3),
-    "polar cub": dict(rx=0.46, ry=0.47, rz=0.8, legs=0.68, leg_r=0.155, head=1.04, up=0.5, out=0.32, short=0.82, coat="f6eddb", pale="fbf5e8", dark="bfac8a", low="d3c29f", rel=0.3),
+    "polar bear": dict(rx=0.6, ry=0.66, rz=1.52, legs=1.0, leg_r=0.2, head=1.12, up=0.5, out=0.66, short=1.0, coat="ecdcb6", pale="f6ead0", dark="9c8558", low="b9a071", rel=1.3),
+    "polar cub": dict(rx=0.46, ry=0.47, rz=0.8, legs=0.68, leg_r=0.155, head=1.04, up=0.5, out=0.32, short=0.82, coat="f2e5c6", pale="f9f0dc", dark="ab9468", low="c7b184", rel=0.3),
 }
 
 

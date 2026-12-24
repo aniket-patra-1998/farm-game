@@ -357,6 +357,24 @@ BELLY = {"seal": dict(rear=0.2, hump=0.16, surge=0.1), "seal pup": dict(rear=0.2
          "walrus": dict(rear=0.13, hump=0.09, surge=0.08)}
 
 
+# A flipper (a penguin's, a seal's, the walrus's) turns about its shoulder (owner, 25 Dec: the ice's animals moved "very
+# primitive"): how far it is held out as it walks and how far it swings (radians), and whether it pushes (sweeps fore and aft).
+FLIPPERS = {"penguin": dict(out=0.42, swing=0.16), "penguin chick": dict(out=0.5, swing=0.24), "seal": dict(out=0.1, swing=0.42, push=True),
+            "seal pup": dict(out=0.12, swing=0.5, push=True), "walrus": dict(out=0.08, swing=0.3, push=True)}
+FLIPPER_BEAT = {"wing_flap": 1.25, "wing_down": 0.85, "wing_low": 0.2, "wing_lift": 0.75}     # (a penguin shaking them: its angle at each of WingBeat's moves)
+
+
+def flipper(way, side, p):
+    """The turn of the flipper on `side` (-1, 1) in pose `p`: (axis, radians), or None as it stands."""
+    st = p.get("stride", 0.0)
+    if not st:
+        return None
+    s = math.sin(p.get("gait", 0.0) * math.tau)
+    if way.get("push"):
+        return (0, 1, 0), side * way["swing"] * s * st
+    return (0, 0, 1), side * (way["out"] + way["swing"] * s * side) * st
+
+
 def crawl(rig, p):
     """One move per bone (body, neck, head, tail) for an animal on its belly: hitching along, looking about, head down."""
     way, c = rig["belly"], np.array(rig["body"], float); rz = rig["r"][2]; g, st = p.get("gait", 0.0) * math.tau, p.get("stride", 0.0)

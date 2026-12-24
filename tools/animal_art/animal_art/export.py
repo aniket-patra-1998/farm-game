@@ -33,7 +33,7 @@ import struct
 import numpy as np
 
 from .build import lightest
-from .motion import LIMBS, deform, paws, pose
+from .motion import FLIPPER_BEAT, LIMBS, deform, flipper, paws, pose
 from .geometry import hx
 from .paint import coat_colours
 from .registry import COATED, LIMITED, MADE, row_of
@@ -91,7 +91,8 @@ def export(name, path):
     rig, W = rig_of(a, name)
     if weave_of(name):
         a, W = _with_locks(a, W, rig, name)
-    a, W = spread(a, W, rig, _owner(a))
+    if not rig.get("flippers"):
+        a, W = spread(a, W, rig, _owner(a))
     V0, N0 = deform(a, W, pose(rig, _rest()), _rest(), rig)
     T = a["T"]; cols = np.array(a["C"], np.float32); bake = a["bake"]
     # one vertex per (point, colour): neighbouring triangles of different colours keep their own edge
@@ -386,7 +387,7 @@ def _part_moves(a, rig, V0):
     head = np.array(rig["head"], float); body = np.array(rig["body"], float)
     for part, name in (("ear", "ear_flick"), ("wing", "wing_flap")):
         idx = np.where(parts == part)[0]
-        if len(idx) < 10:
+        if len(idx) < 10 or (part == "wing" and rig.get("flippers")):
             continue
         for side in (-1.0, 1.0):
             one = idx[np.sign(V0[idx, 0]) == side]
@@ -427,6 +428,15 @@ def _own_moves(a, rig):
             for k, (_idx, A) in enumerate(paws(rig, pose(rig, p), p)):
                 turned[k][name] = A
         out += [(np.asarray(paw[1]), t, None) for paw, t in zip(rig["paws"], turned)]
+    for idx, at, side in rig.get("flippers") or []:
+        turned = {}
+        for name, p in moves():
+            t = flipper(rig["flipper"], side, p)
+            if t is not None:
+                turned[name] = _about(at, *t)
+        if not rig["flipper"].get("push"):
+            turned.update({m: _about(at, (0, 0, 1), side * a) for m, a in FLIPPER_BEAT.items()})
+        out.append((np.asarray(idx), turned, None))
     if rig.get("ears") and rig.get("sleep") in EARS_BACK:
         for idx, at in rig["ears"]:
             out.append((np.asarray(idx), {"sleep": _about(at, (1, 0, 0), -EARS_BACK[rig["sleep"]])}, None))
@@ -487,6 +497,8 @@ def _rigged(a, rig, W, V0):
         made.append((mname, p))
     if rig.get("wings"):          # a bee: its wings at the top of a beat (the builder's motion beats them by time)
         p = _rest(); p["time"] = BEE_BEAT; made.append(("wing_flap", p))
+    if rig.get("flippers") and not rig["flipper"].get("push"):   # (a penguin shakes its flippers out: _own_moves)
+        made += [(m, _rest()) for m in FLIPPER_BEAT]
     out = []
     for mname, p in made:
         M = pose(rig, p)

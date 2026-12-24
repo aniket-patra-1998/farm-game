@@ -1,7 +1,7 @@
 """Joints and weights, measured from the finished model, so any animal can be animated with no joint list written by hand."""
 import numpy as np
 import math
-from .motion import BELLY, sstep
+from .motion import BELLY, FLIPPERS, sstep
 from .shapes import sdf
 
 
@@ -211,6 +211,14 @@ def rig_of(a, name=""):
     hd = np.where(W[:, 2] > 0.6)[0]
     if len(hd) > 20:
         z = a["V"][hd, 2]; rig["nose"] = a["V"][hd[z >= np.percentile(z, 99.3)]].mean(0) * np.array([0.0, 1.0, 1.0])
+    rig["flipper"] = FLIPPERS.get(name); rig["flippers"] = []
+    if rig["flipper"]:                   # (each from its shoulder: its highest, foremost end)
+        own = np.argmin(np.stack([sdf(a["V"][:a["nsoft"]], s) for s in a["shapes"]], 1), 1)
+        part = np.array([s.get("part") == "wing" for s in a["shapes"]])[own]
+        for side in (-1.0, 1.0):
+            idx = np.where(part & (a["V"][:a["nsoft"], 0] * side > 0))[0]
+            if len(idx) > 5:
+                P = a["V"][idx]; top = P[P[:, 1] > np.percentile(P[:, 1], 88)]; rig["flippers"].append((idx, top.mean(0) * np.array([0.92, 1, 1]), side))
     rig["shuffles"] = "penguin" in name
     if rig["shuffles"]:                  # (its feet are whole and their own; all the rest of it is body)
         at = np.arange(len(W)); foot = (at >= a["nsoft"]) & (at < a["nvb"]) & (a["V"][:, 1] < 0.13)
