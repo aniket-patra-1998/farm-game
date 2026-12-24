@@ -6,11 +6,24 @@
 
 global uniform float wind;
 global uniform vec2 gust_front;
+// A finger on the farm (TapReactions): where over the ground, and how far what grows there is pushed over now (it swings
+// back and forth and dies away; 0: nobody has tapped).
+global uniform vec3 tap_wave;
 
 const vec2 GUST_WAY = vec2(0.7071, -0.7071);   // the way the wind blows, over the ground: across the screen
 const float GUST_DIES = 0.2;     // how quickly it dies away behind the front, a tile
 const float GUST_SPRING = 0.62;  // how quickly what it bent swings back, radians a tile
+const float TAP_NEAR = 1.3;      // how close to the finger a thing stands to feel it (more: closer)
 const float GUST_LEAN = 2.2;    // how far it leans a thing, of how far the wind rocks it
+
+// How far a tap has what grows at `at` pushed over now: crops, flowers and grass (a tree has its own shake).
+float tap_here(vec2 at) {
+	if (tap_wave.z == 0.0) {
+		return 0.0;
+	}
+	vec2 off = at - tap_wave.xy;
+	return tap_wave.z * exp(-dot(off, off) * TAP_NEAR);
+}
 
 // Over the ground at `at`: how hard the gust blows here (x), and how far it has a thing leaning (y: below 0, back).
 vec2 gust_here(vec2 at) {

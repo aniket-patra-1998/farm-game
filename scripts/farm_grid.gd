@@ -16,6 +16,7 @@ signal seeds_wanted(plot: int)   # a plowed plot tapped by hand: the Market's se
 
 signal placing_changed(text: String)  # "" when placement ends
 signal tool_changed(tool: String)     # the tool in hand changed here, not from the tool panel (a vehicle tapped)
+signal plot_poked(i: int)           # a growing plot was tapped: its plants bend away
 signal object_poked(uid: int)         # something on the farm was tapped: it reacts (bounce, an animal looks round)
 signal object_fed(uid: int)           # an animal or home was fed: its animals eat (AnimalBehaviour.eat)
 signal plants_popped(index: int, crop_id: String)  # a plot was harvested: its plants pop off
@@ -1677,6 +1678,7 @@ func _try_clear(i: int) -> void:
 
 
 func _explain(i: int, ph: GameState.Phase) -> void:
+	plot_poked.emit(i)
 	match ph:
 		GameState.Phase.GRASS:
 			info.emit(tr("PLOW_THIS_PLOT_FIRST"))

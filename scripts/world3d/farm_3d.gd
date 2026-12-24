@@ -37,6 +37,7 @@ var grid: FarmGrid
 var camera_2d: Camera2D
 
 var camera: Camera3D
+var taps: TapReactions   # how each kind of thing answers a finger
 var lightning: Lightning3D   # a storm's bolts and their flash (WeatherEvents.struck)
 var rain_fall: RainFall      # the rain falling in 3D
 var sun: DirectionalLight3D
@@ -194,6 +195,12 @@ func _ready() -> void:
 		grid.outliner = func(uid: int) -> PackedVector2Array: return objects.outline_of(uid)
 		grid.silhouettes = true   # (the homes that fit are lit here: _show_fitting_homes)
 		grid.object_poked.connect(_poked)
+		taps = TapReactions.new()
+		taps.objects = objects
+		taps.trees = trees
+		taps.sparkle = func(at: Vector3) -> void: grid.world_fx.burst("sparkle", IsoProjection.grid_of(at))
+		add_child(taps)
+		grid.plot_poked.connect(func(i: int) -> void: taps.rustle(IsoProjection.ground_of(grid.center_of(i))))
 		grid.object_fed.connect(_fed)
 		grid.plants_popped.connect(crops.pop)
 		grid.collected.connect(objects.celebrate)
@@ -223,7 +230,11 @@ func _transformed(at: Vector3, _grand: bool) -> void:
 
 ## Something was tapped: it bounces, and an animal looks round at you.
 func _poked(uid: int) -> void:
-	objects.bounce(uid)
+	var o := Game.object_by_uid(uid)
+	if TapReactions.kind_of(o) == "":
+		objects.bounce(uid)
+	else:
+		taps.react(o, IsoProjection.ground_of(grid.last_tap_at))
 	objects.splash(uid, IsoProjection.ground_of(grid.last_tap_at))   # (its water, if it has any, splashes)
 	var mind := grid.life.mind(uid)
 	if mind != null:

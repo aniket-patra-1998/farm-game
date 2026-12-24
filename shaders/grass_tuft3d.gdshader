@@ -56,7 +56,7 @@ void vertex() {
 		* (feet_in_mesh ? UV2.x / max(dot(MODEL_MATRIX[0].xyz, MODEL_MATRIX[0].xyz), 0.0001) : 1.0);
 	// (turned to the eye through the model's own matrix, a card is sized twice by the thing's scale: a decoration
 	// fitted to its tile keeps its tufts the lawn's size)
-	vec2 blown = gust_here(at.xz);   // (it lies down before a gust, across the view, and shivers in it)
+	vec2 blown = gust_here(at.xz) + vec2(0.0, tap_here(at.xz) * 0.4);   // (it lies down before a gust, across the view, and shivers in it)
 	corner.x += (sin(beat) * flutter * (0.5 + wind + blown.x * 0.5) * breath + blown.y * flutter * TUFT_LEANS) * up * up;
 	// (turned to the eye at its own scale: each one's size, Ground3D `_tile_tufts`, makes no two alike)
 	VERTEX = foot + (vec4(corner, 0.0, 0.0) * MODELVIEW_MATRIX).xyz;

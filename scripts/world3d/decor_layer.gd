@@ -17,6 +17,11 @@ const DROP_HEIGHT := 1.4       # tiles above the ground a new thing falls from (
 const DROP_TIME := 0.32
 const SETTLE_TIME := 0.5
 const SQUASH := 0.2            # how far a landing thing squashes
+const ROCK := 0.13             # ..or rocks on its foot this far (radians) and settles (TapReactions)..
+const ROCK_PACE := 17.0        # ..this fast..
+const ROCK_DIES := 5.5         # ..dying away this quickly
+const ROCK_TIME := 0.8
+const ROCK_ABOUT := Vector3(0.7071, 0, 0.7071)   # it leans across the screen
 const TAP_POP := 0.05          # a tapped thing grows this much and back, whole (no squash: "jelly", owner 3 Dec)
 const TAP_TIME := 0.18
 
@@ -72,9 +77,9 @@ func set_hidden(id: int, hidden: bool) -> void:
 
 
 ## Thing `id` reacts: it squashes and springs back (tapped), or falls in from above first (`drop`: just placed).
-func pulse(id: int, drop := false) -> void:
+func pulse(id: int, drop := false, rock := false) -> void:
 	if _slot.has(id):
-		_pulses[id] = {"age": 0.0, "drop": drop}
+		_pulses[id] = {"age": 0.0, "drop": drop, "rock": rock}
 		_write(id)
 
 
@@ -115,7 +120,7 @@ func _process(delta: float) -> void:
 	for id: int in _pulses.keys():
 		var p: Dictionary = _pulses[id]
 		p["age"] = float(p["age"]) + delta
-		if float(p["age"]) >= (DROP_TIME if p["drop"] else 0.0) + SETTLE_TIME or not _slot.has(id):
+		if float(p["age"]) >= (DROP_TIME if p["drop"] else 0.0) + maxf(SETTLE_TIME, ROCK_TIME if p["rock"] else 0.0) or not _slot.has(id):
 			_pulses.erase(id)
 		if _slot.has(id):
 			_write(id)
@@ -210,6 +215,11 @@ static func tap_scale(t: float) -> float:
 	return 1.0 + TAP_POP * sin(PI * t / TAP_TIME)
 
 
+## How far a tapped thing leans `t` seconds on: to and fro on its foot, dying away (radians).
+static func rock_lean(t: float) -> float:
+	return ROCK * exp(-t * ROCK_DIES) * sin(t * ROCK_PACE) if t > 0.0 and t < ROCK_TIME else 0.0
+
+
 ## Where a thing stands this moment: at rest, collapsed to nothing in hand, or part way through a reaction (falling
 ## in, then a squash that springs back about its base).
 func _shown(id: int) -> Transform3D:
@@ -221,6 +231,9 @@ func _shown(id: int) -> Transform3D:
 	if p.is_empty():
 		return xf
 	var t := float(p["age"])
+	if p["rock"]:
+		return Transform3D(Basis(ROCK_ABOUT, rock_lean(t)), slot["foot"]) \
+			* Transform3D(Basis.IDENTITY, -(slot["foot"] as Vector3)) * xf
 	if not p["drop"]:
 		return Transform3D(Basis.from_scale(Vector3.ONE * tap_scale(t)), slot["foot"]) \
 			* Transform3D(Basis.IDENTITY, -(slot["foot"] as Vector3)) * xf

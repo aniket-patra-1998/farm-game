@@ -1,0 +1,37 @@
+{
+  "_doc": "What a decoration does when it is tapped, by its catalog shape (scripts/world3d/tap_reactions.gd): leaves fly off a leafy one, straw off a straw one, a hard shiny one glints; every other one rocks on its foot.",
+  "shapes": {
+    "leaves": [
+      "hedge",
+      "topiary",
+      "shadetree",
+      "flowerbed",
+      "arbor",
+      "arch",
+      "urn"
+    ],
+    "straw": [
+      "haybale",
+      "haystack",
+      "scarecrow"
+    ],
+    "glint": [
+      "statue",
+      "fountain",
+      "sundial",
+      "mastery",
+      "well",
+      "birdbath",
+      "pillar",
+      "wall",
+      "lamp"
+    ],
+    "still": [
+      "path",
+      "pond",
+      "bridge",
+      "cabin",
+      "gazebo"
+    ]
+  }
+}
