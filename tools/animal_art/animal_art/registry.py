@@ -239,7 +239,7 @@ WILD_GAIT = {"lion": "lion", "fox": "fox", "wolf": "wolf", "moose": "moose", "br
 
 
 # The moves of motion.WILD_MOVES each has (its trick asks for them: data/animal_tricks.json).
-WILD_OWN = {"wolf": ("howl",), "brown bear": ("upright",), **dict.fromkeys(("lion", "stag", "doe", "spotted stag", "spotted doe", "moose"), ("nose_up",)),
+WILD_OWN = {"wolf": ("howl",), **dict.fromkeys(("lion", "stag", "doe", "spotted stag", "spotted doe", "moose"), ("nose_up",)),
             **dict.fromkeys(("tiger", "lioness", "leopard", "black panther"), ("stretch",))}
 
 

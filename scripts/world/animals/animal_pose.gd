@@ -29,7 +29,6 @@ var hind := 0.0      ## its hind legs drawn up under it
 var maw := 0.0       ## its mouth wide open (a roar, a howl, a yawn: the wild ones)
 var nose_up := 0.0   ## its nose lifted to the sky (the wild ones)
 var howl := 0.0      ## sat down, chest up, its muzzle to the sky (a wolf)
-var upright := 0.0   ## sat up on its rump like a teddy (a bear)
 var stretch := 0.0   ## a cat's long bow: chest down, forepaws out, rump up (the wild ones)
 var kick := 0.0      ## its hind legs kicked out behind
 var lift := 0.0      ## off the ground, in its own heights

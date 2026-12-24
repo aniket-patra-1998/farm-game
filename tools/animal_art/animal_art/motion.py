@@ -274,9 +274,8 @@ def sat(rig):
 # so it looks weird"): each is one move any trick blends in. Where a leg goes is said by the ways its upper and lower
 # part point (y up, z forward), so it keeps its length.
 LIMBS = ("crouch", "fore", "hind", "kick", "reared", "bucked")
-WILD_MOVES = ("nose_up", "stretch", "howl", "upright")  # ..and what only some wild ones have (registry.WILD_OWN): the nose lifted, a cat's long bow, a wolf sat down to howl
+WILD_MOVES = ("nose_up", "stretch", "howl")  # ..and what only some wild ones have (registry.WILD_OWN): the nose lifted, a cat's long bow, a wolf sat down to howl
 NOSE_UP, NECK_UP = 0.95, 0.4         # radians the head tips back, and the neck
-UPRIGHT, SEAT = 1.0, 0.45              # radians a bear sits up by, and how high its hips are then, of its leg
 HOWL_DROP, HOWL_NECK, HOWL_HEAD = 0.62, 0.42, 0.5     # how far its rump sits down, of the leg; its neck and head tipped back
 PAW_TOES = 0.3                       # how much of the shin's turn a paw takes as it walks (lying, sitting and stretching it is flat)
 BOW, BOW_REACH, BOW_HEAD = 0.54, 0.8, 0.5   # how far the chest comes down and the forepaws go out, of the leg; its head kept up
@@ -295,16 +294,15 @@ def _ankle(rig, leg):
 def paws(rig, M, p):
     """[(a paw's points, the 4x4 they are turned by before their shin moves them)], so a paw stays flat on the ground however
     its shin leans (it was the shin's own end, and a lying or stretching cat showed a bare stump: owner, 24 Dec)."""
-    flat = any(p.get(q, 0.0) > 0 for q in ("rest", "sleep", "stretch", "howl", "crouch", "upright")); out = []
+    flat = any(p.get(q, 0.0) > 0 for q in ("rest", "sleep", "stretch", "howl", "crouch")); out = []
     if any(p.get(q, 0.0) > 0 for q in ("fore", "hind", "kick", "hop")):
         return out                                       # (off the ground: it hangs as its shin does)
     for k, idx, ankle in rig.get("paws") or []:
         L = M[5 + 2 * k]; v = L[:3, :3] @ np.array([0.0, -1.0, 0.0]); turn = math.atan2(-v[2], -v[1])
         to = (L @ np.append(ankle, 1))[:3]
-        droop = 0.0 if p.get("upright", 0.0) <= 0 else 0.7 if rig["legs"][k]["fore"] else -0.95     # (sat up: forepaws hang, hind toes up)
-        if flat and not droop:
+        if flat:
             to[1] = ankle[1]
-        out.append((idx, np.linalg.inv(L) @ T4(to) @ R4(rot((1, 0, 0), droop if flat else PAW_TOES * turn)) @ T4(-ankle)))
+        out.append((idx, np.linalg.inv(L) @ T4(to) @ R4(rot((1, 0, 0), 0.0 if flat else PAW_TOES * turn)) @ T4(-ankle)))
     return out
 
 
@@ -315,19 +313,6 @@ def limbs(rig, move):
     if move == "nose_up":
         at = chest + rot((1, 0, 0), -NECK_UP) @ (piv - chest)
         return [I, seg(chest, piv, chest, at), T4(at) @ R4(rot((1, 0, 0), -NOSE_UP)) @ T4(-piv), I] + [I] * (2 * len(rig["legs"]))
-    if move == "upright":                                # sat up on its rump like a teddy bear: hind paws out in front, forepaws on its belly
-        hind = next(l for l in rig["legs"] if not l["fore"]); h = np.array(hind["hip"], float) * [0, 1, 1]; seat = SEAT * leg
-        B = T4([0, seat, h[2] - 0.1 * leg]) @ R4(rot((1, 0, 0), -UPRIGHT)) @ T4(-h)
-        at = chest + rot((1, 0, 0), 0.45) @ (piv - chest); out = [B, B @ seg(chest, piv, chest, at), B @ T4(at) @ R4(rot((1, 0, 0), UPRIGHT * 0.94)) @ T4(-piv), B]
-        for l in rig["legs"]:
-            H, K, F = (np.array(l[q], float) for q in ("hip", "knee", "foot")); w = (B @ np.append(H, 1))[:3]; side = np.sign(H[0])
-            F = F if _ankle(rig, l) is None else _ankle(rig, l); a_, b_ = np.linalg.norm(K - H), np.linalg.norm(F - K)
-            if l["fore"]:
-                knee = w + a_ * np.array([side * 0.3, -0.86, 0.41]); foot = knee + 0.72 * b_ * np.array([-side * 0.55, -0.12, 0.82])
-            else:
-                knee = np.array([w[0] + side * 0.3 * leg, seat * 0.86, w[2] + 0.34 * leg]); foot = np.array([w[0] + side * 0.36 * leg, 0.24 * leg, w[2] + 0.86 * leg])
-            out += [seg(H, K, w, knee), seg(K, F, knee, foot)]
-        return out
     if move == "howl":                                   # sat down, its chest up on straight forelegs, its muzzle to the sky
         fore = next(l for l in rig["legs"] if l["fore"]); h = np.array(fore["hip"], float) * [0, 1, 1]
         hz = next(l for l in rig["legs"] if not l["fore"])["hip"][2]; tip = math.asin(HOWL_DROP * leg / (h[2] - hz))
