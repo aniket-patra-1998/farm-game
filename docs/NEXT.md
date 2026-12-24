@@ -5,6 +5,18 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## 24 Dec: the Zoo, a home for wild animals (branch forest-animals)
+- Sixteen wild animals (family `wild`: art tool `families/wild.py`, `gaze.py`; `icon_art/wild.py`) and the Zoo (special `zoo`):
+  5x5, level 24, 60,000 coins, three sizes (20, 30, 40). All off in the first release (not in data/v1.json). The owner
+  picked the look, the sizes and the rules (project doc claude/wild-habitats-design-2026-12-24).
+- `ZooKit` its house (stalls and lofts are real rooms), lake, bushes, wood; `ZooLife` who looks out and who comes out of the
+  wood (data/zoo.json `life`; the ways are `ends`, `lane`, `water` of the record's zoo_wood). `ZooSystem`: a harvest brings a
+  wolf, moose or bear (specials.zoo_chance, one a day), each size its big cats (`grown`, once a farm).
+- Trees, flowers and tufts stand at run time (`ZooKit.growing`, `BuildingFill._plant_wood`): a model file drops cards that are
+  points until drawn. A body with `own_size` is not shrunk for its yard.
+- Low, this PC's software renderer: about 1.5 times a full Stable's share of a frame (2.8 times its land). Not on a phone yet.
+- To make: the squirrel's hop, the owl turning its head, voices (`quiet` in sounds.json). Tests 903-908.
+
 ## 24 Dec: orchards keep their trees zoomed out (branch orchard-far, on scale-farm)
 - Zoomed out, orchards turned into plain coloured balls, already in the view the game opens with (owner: "the orchards").
   The far look is gone (TreeModel.far_from, BuildingFill's plant lod); an orchard's trees are the same at every zoom.
