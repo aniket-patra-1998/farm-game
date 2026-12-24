@@ -122,6 +122,8 @@ func _ready() -> void:
 	add_child(glints)
 	objects = Objects3D.new()
 	objects.life = grid.life if grid != null else null
+	if grid != null:
+		grid.life.drawn = true   # (each animal thinks as it is posed)
 	objects.grid = grid
 	if AssetPacks.shared != null:
 		# Files that were not in the app are drawn from their own files as they arrive (docs/PACKS.md): once the

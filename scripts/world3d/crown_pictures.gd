@@ -5,6 +5,8 @@ extends Node
 ## farm (an A05s: 60 of a frame's 163 ms, 122 of 268 on a full farm). The farm's camera never turns, so a crown is
 ## drawn once, whole and at its best, into a picture (crown3d with CROWN_PICTURE), and from then on one card
 ## shows it (crown_card3d), as the crops' pictures do. Its trunk, fruit and stars stay as they are, in the same mesh.
+## A tree is a part of its own (MeshInstance3D) or a batch of an orchard's (MultiMeshInstance3D): the same mesh, the
+## same picture (`_mesh_of`).
 ##
 ## `dress` shows a tree so as soon as its picture is taken (its own leaves until then), `undress` gives it its leaves
 ## back (the player picked a higher level). Its fruit are turned to the camera as discs at the same time (fruit_card3d):
@@ -50,15 +52,16 @@ func dress(tree: Node) -> void:
 	for mi in _parts(tree):
 		if mi.has_meta(FULL):
 			continue
-		if _has_card(mi.mesh):
-			_show(mi, mi.mesh)
-		elif not _crown_of(mi.mesh).is_empty():
-			if not _waiting.has(mi.mesh):
-				_waiting[mi.mesh] = []
-			(_waiting[mi.mesh] as Array).append(weakref(mi))
+		var mesh := _mesh_of(mi)
+		if _has_card(mesh):
+			_show(mi, mesh)
+		elif not _crown_of(mesh).is_empty():
+			if not _waiting.has(mesh):
+				_waiting[mesh] = []
+			(_waiting[mesh] as Array).append(weakref(mi))
 		else:
-			_keep(mi.mesh, _with_discs(mi.mesh as ArrayMesh, mi.mesh as ArrayMesh))   # (a palm: no crown, but nuts)
-			_show(mi, mi.mesh)
+			_keep(mesh, _with_discs(mesh, mesh))   # (a palm: no crown, but nuts)
+			_show(mi, mesh)
 
 
 ## Gives every crown under `tree` its own leaves back.
@@ -89,12 +92,20 @@ func stop() -> void:
 	_waiting.clear()
 
 
-static func _parts(tree: Node) -> Array[MeshInstance3D]:
-	var out: Array[MeshInstance3D] = []
-	for n: Node in tree.find_children("*", "MeshInstance3D", true, false) + [tree]:   # not-ui
-		if n is MeshInstance3D and (n as MeshInstance3D).mesh is ArrayMesh:
+static func _parts(tree: Node) -> Array[GeometryInstance3D]:
+	var out: Array[GeometryInstance3D] = []
+	for n: Node in tree.find_children("*", "GeometryInstance3D", true, false) + [tree]:   # not-ui
+		if _mesh_of(n) != null:
 			out.append(n)
 	return out
+
+
+## The mesh `part` draws, once or in a batch (null: neither, or a plain shape).
+static func _mesh_of(part: Node) -> ArrayMesh:
+	if part is MeshInstance3D:
+		return (part as MeshInstance3D).mesh as ArrayMesh
+	var batch := part as MultiMeshInstance3D
+	return batch.multimesh.mesh as ArrayMesh if batch != null and batch.multimesh != null else null
 
 
 ## Which surfaces of `mesh` are a crown's leaves.
@@ -194,7 +205,7 @@ static func _with_discs(look: ArrayMesh, full: ArrayMesh) -> ArrayMesh:
 	return out
 
 
-func _show(mi: MeshInstance3D, full: Mesh) -> void:
+func _show(mi: GeometryInstance3D, full: Mesh) -> void:
 	var card: Mesh = _cards[full.get_instance_id()][1]
 	if card == null:
 		return
@@ -202,8 +213,12 @@ func _show(mi: MeshInstance3D, full: Mesh) -> void:
 	_swap(mi, full, card)
 
 
-## `mi`, one of the two looks of `full`, shows `to`: its crown's own material there, ripening as it was.
-static func _swap(mi: MeshInstance3D, full: Mesh, to: Mesh) -> void:
+## `part`, one of the two looks of `full`, shows `to`: its crown's own material there, ripening as it was.
+static func _swap(part: GeometryInstance3D, full: Mesh, to: Mesh) -> void:
+	if part is MultiMeshInstance3D:
+		(part as MultiMeshInstance3D).multimesh.mesh = to   # (a batch has no materials of its own over its mesh's)
+		return
+	var mi := part as MeshInstance3D
 	var kept: Dictionary = mi.get_meta(Objects3D.CLOCKED, {})
 	var was := {}
 	for k in _crown_of(full) + _fruit_of(full):
@@ -333,8 +348,8 @@ func _taken(image: Image) -> void:
 		var mesh: ArrayMesh = taken[i]["mesh"]
 		_keep(mesh, _with_card(taken[i], Rect2(Vector2(i % _across, i / _across) / _across, Vector2.ONE / _across), m))
 		for part: WeakRef in _waiting.get(mesh, []):
-			var mi := part.get_ref() as MeshInstance3D
-			if mi != null and mi.mesh == mesh:
+			var mi := part.get_ref() as GeometryInstance3D
+			if mi != null and _mesh_of(mi) == mesh:
 				_show(mi, mesh)
 		_waiting.erase(mesh)
 

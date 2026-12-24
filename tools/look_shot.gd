@@ -79,7 +79,7 @@ func _ready() -> void:
 	var orchard := _centre_of(func(o: Dictionary) -> bool: return str(o["id"]) == "orchard")
 	if orchard.x >= 0:
 		views.append(["orchard", orchard.x, orchard.y, 1.5])
-		views.append(["orchard_far", orchard.x, orchard.y, 0.3])   # far enough for its trees' far look
+		views.append(["orchard_far", orchard.x, orchard.y, 0.3])   # far out: its trees as they are up close
 	var garden := _centre_of(func(o: Dictionary) -> bool: return str(o["id"]) == "bloom_garden")
 	if garden.x >= 0:
 		views.append(["garden", garden.x, garden.y, 1.5])

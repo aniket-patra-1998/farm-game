@@ -125,6 +125,9 @@ static func _one_body(n: Node) -> void:
 	var tools := {}
 	var first: MeshInstance3D = null
 	for c in n.get_children():
+		if c is MeshInstance3D and c.get_child_count() == 0:
+			_leaves_apart(n, c as MeshInstance3D)
+	for c in n.get_children():
 		if not c is MeshInstance3D or c.get_child_count() > 0:
 			if not DecorMotion.is_part(c):
 				_one_body(c)
@@ -157,6 +160,27 @@ static func _one_body(n: Node) -> void:
 	first.transform = Transform3D.IDENTITY
 	first.mesh = mesh
 	first.name = "body"
+
+
+## Takes a merged mesh's leaves (its plants': their own material) out into a mesh beside it, so what is left joins the
+## building's one body: two draws fewer than a second body for their sake.
+static func _leaves_apart(n: Node, mi: MeshInstance3D) -> void:
+	var count := mi.mesh.get_surface_count()
+	var rest := ArrayMesh.new()
+	var leaves := ArrayMesh.new()
+	for k in count:
+		var mat := mi.mesh.surface_get_material(k)
+		var into := leaves if str(mat.resource_name) == ModelKit.LIVE_LEAVES else rest
+		into.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, mi.mesh.surface_get_arrays(k))
+		into.surface_set_material(into.get_surface_count() - 1, mat)
+	if leaves.get_surface_count() == 0 or rest.get_surface_count() == 0:
+		return
+	mi.mesh = rest
+	var plants := MeshInstance3D.new()
+	plants.name = "leaves"
+	plants.mesh = leaves
+	plants.transform = mi.transform
+	n.add_child(plants)
 
 
 ## Makes `n` and all under it what a glTF file can carry: a named part keeps its name and place and loses the

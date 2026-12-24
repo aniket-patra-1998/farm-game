@@ -58,7 +58,7 @@ const SUN_WIDTH := 0.95                         # its sun shade's width, of its 
 
 ## The animation budget: this many animals on screen are posed every frame; past it, each is posed every
 ## 2nd, 3rd or 4th frame in turn (round-robin, so the work is spread evenly), holding its pose between.
-## The usual mobile budget is 10-20 fully animated characters; the minds still think every frame.
+## The usual mobile budget is 10-20 fully animated characters; a mind thinks as its body is posed.
 const FULL_RATE := 16
 const MAX_STRIDE := 4
 ## Animals posed in one frame at most: a pan that brings a crowd into view at once (the stride is set by the frame
@@ -113,6 +113,10 @@ static var _kept := {}            # animal id -> {"file": fingerprint, "stride":
 static var _seen_last := 0       # and last frame, which sets this frame's stride
 static var in_water := true     # swimmers show in the water (Quality `water_mirror`)
 static var _hair_seen := true    # the camera is near enough for loose hair to be seen moving (HAIR_PPU)
+static var _eye_of: Camera3D      # the camera `sees` last measured, in which frame, from where and half its view
+static var _eye_frame := -1
+static var _eye := Transform3D()
+static var _eye_half := Vector2.ZERO
 static var _posed := 0           # animals posed so far this frame (at most POSES_MOST)
 
 
@@ -759,16 +763,19 @@ func _shape(move: String, weight: float) -> void:
 ## Poses it this frame if it's on screen and its turn has come (the animation budget, FULL_RATE): owners
 ## call this every frame instead of update(). `think`: its mind takes its step then too (a yard's animals: what one
 ## decides between two poses nobody sees, and a full home has a dozen).
-func animate(delta: float, cam: Camera3D, think := false) -> void:
+func animate(delta: float, cam: Camera3D, think := false, now := -1.0) -> void:
 	if not posing:
 		return
 	var f := Engine.get_process_frames()
-	_in_view = cam == null or cam.is_position_in_frustum(global_position)
+	_in_view = cam == null or sees(cam, global_position, _r.x + _r.y * BODY_TALL)
 	if not _in_view:
 		_pending = _pending + delta if think else 0.0
 		if think and (f + _slot) % THINK_UNSEEN == 0:
 			behaviour.update(_pending)
 			_pending = 0.0
+		elif now >= 0.0 and behaviour != null and (f + _slot) % THINK_UNSEEN == 0:
+			behaviour.catch_up(now)
+			_stand()
 		return
 	if f != _frame:
 		_frame = f
@@ -792,8 +799,44 @@ func animate(delta: float, cam: Camera3D, think := false) -> void:
 	_owed = false
 	if think:
 		behaviour.update(_pending)
+	elif now >= 0.0 and behaviour != null:
+		behaviour.catch_up(now)
 	update(minf(_pending, PENDING_MOST))
 	_pending = 0.0
+
+
+## Just past the view's edge: it stands where its mind has it and faces its way, unposed, so that scrolling to it never
+## finds it a step behind, hopping into place.
+func _stand() -> void:
+	if afloat:
+		return
+	position = home + IsoProjection.ground_of(behaviour.offset) + Vector3(0, drop + perch, 0)
+	_last = position
+	var way := IsoProjection.ground_of(behaviour.going)
+	if way.length() > 0.0:
+		heading = atan2(-way.z, way.x)
+		behaviour.turned(0.0, 0.0)
+
+
+## Measures `cam`'s view for `sees`: asked again in a frame whose view has changed since it was measured.
+static func look_from(cam: Camera3D) -> void:
+	_eye_of = cam
+	_eye_frame = Engine.get_process_frames()
+	_eye = cam.get_camera_transform().affine_inverse()
+	var view := cam.get_viewport().get_visible_rect().size
+	_eye_half = Vector2(cam.size * view.x / maxf(view.y, 1.0), cam.size) / 2.0
+
+
+## Whether `cam` sees anything of what stands at `at` and reaches `reach` tiles about it (the middle of a cow just off
+## the screen leaves half of her on it); `tall`: how much of that reach shows up the screen (ground lies at a slant:
+## IsoProjection.PITCH). Measured against the view itself, once a frame for all that ask.
+static func sees(cam: Camera3D, at: Vector3, reach: float, tall := 1.0) -> bool:
+	if cam.projection != Camera3D.PROJECTION_ORTHOGONAL:
+		return cam.is_position_in_frustum(at)
+	if _eye_of != cam or _eye_frame != Engine.get_process_frames():
+		look_from(cam)
+	var p := _eye * at
+	return absf(p.x) <= _eye_half.x + reach and absf(p.y) <= _eye_half.y + reach * tall
 
 
 ## Whether its wings struck the water since this was last asked, where it can be seen (BuildingFill: a splash). Told

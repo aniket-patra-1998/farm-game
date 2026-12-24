@@ -285,7 +285,7 @@ func test_163_a_garage_doorway_holds_two_vehicles_side_by_side_at_their_own_size
 	var widths := 0.0
 	for id in ["combine", "tractor"]:
 		widths += VehicleModel.width_of(Game.item_data(id))
-	var door := BuildingStock.DOOR_SHARE * 3.0
+	var door := BuildingStock.doorway(Game.footprint("garage"))
 	var fit := minf(BuildingStock.VEHICLE_SCALE, door * BuildingStock.DOOR_FILL / widths)
 	_check(widths * fit <= door, "a Combine and a Tractor fit a three tile door (%.2f of %.2f)" % [widths * fit, door])
 	_check(fit > 0.5, "without shrinking to nothing (%.2f)" % fit)

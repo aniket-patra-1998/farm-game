@@ -32,6 +32,8 @@ const LIVE_SHINE := "kit_shine"
 const LIVE_FIRE_GLOW := "kit_fire_glow"
 const LIVE_FRAME := "kit_frame"
 const LIVE_YARD := "kit_yard"
+const LIVE_LEAVES := "kit_leaves"   # a building's beds and bushes (BuildingGreens): the trees' own leaves
+const LEAF_REACH := 0.2             # how far such a leaf may reach past its mesh's box, tiles
 const LIVE_TUFTS := "kit_tufts"     # (Tufts: a thing's grass)
 const LIVE_BLOOM := "kit_bloom:"    # ..and a painted flower's card, by its picture (PaintedBloom.card_material)
 const SHADE_STRENGTH := 0.5   # how dark the soft shade round a building's foot is at its middle
@@ -374,6 +376,8 @@ static func sprays(shine := 0.0, sway := 0.0) -> ShaderMaterial:
 		m.set_shader_parameter("depth", SPRAY_DEPTH)
 		if sway > 0.0:
 			m.set_shader_parameter("sway", sway)
+		elif shine == 0.0:
+			m.resource_name = LIVE_LEAVES
 		_materials[key] = m
 	return _materials[key]
 
@@ -487,6 +491,10 @@ static func file_name_of(mat: Material) -> String:
 		return LIVE_FRAME
 	if mat == yard_material():
 		return LIVE_YARD
+	if mat != null and mat.resource_name.begins_with(LIVE_BLOOM):
+		return mat.resource_name
+	if mat != null and mat.resource_name == LIVE_LEAVES:   # (or its white twin, which a merged part wears)
+		return LIVE_LEAVES
 	if mat in paint_like:
 		return FILE_PAINT
 	return ""
@@ -510,6 +518,8 @@ static func adopt(node: Node) -> void:
 				frame_material()]
 		if live:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if mi.mesh != null and mi.mesh.get_surface_count() > 0 and mi.get_active_material(0) == sprays():
+			mi.extra_cull_margin = LEAF_REACH
 		if mi.mesh != null and mi.mesh.get_surface_count() > 0 and mi.get_active_material(0) in [glow_material(),
 				fire_glow_material()]:
 			mi.layers = NIGHT_LAYER
@@ -1367,6 +1377,8 @@ static func _live(m: Material) -> Material:
 			return frame_material()
 		LIVE_YARD:
 			return yard_material()
+		LIVE_LEAVES:
+			return sprays()
 		LIVE_TUFTS:
 			return Tufts.grass_material()
 	if m.resource_name.begins_with(LIVE_BLOOM):

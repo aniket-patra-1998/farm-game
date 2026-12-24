@@ -9,6 +9,9 @@ extends Node3D
 ## Lives under a building's model (the footprint's back corner is its origin), so it turns with it. What
 ## to show comes from the building's description (data/building_models.json "fill").
 
+## Trees of an orchard stand in `plants` that did not before (Objects3D shows their crowns as the level draws them).
+signal planted(plants: Node3D)
+
 const COMPANY_TURN := -0.6   # how a vehicle of a store's company is turned where it stands, in radians
 const SWIM_WITHIN := 0.9     # an animal this far out from a pond's middle (1: its shore) or less is on the water
 const SPOT := &"home_spot"   # meta: where an animal in a yard stands at home (its offsets are from there)
@@ -45,6 +48,9 @@ const SLEEP_OUT := 0.3        # ..and this far out in front of it: a "z z z" fac
                               # they lean back toward the wall, which hid them when they started at the door
 const PRODUCE_STEPS := 6      # piles grow in this many steps as collection nears
 const PRODUCE_SCALE := 1.5    # and are drawn this much bigger than life: they must read from across the farm
+const PRODUCE_GOODS := {"honey": "pots", "milk": "cans"}   # what a pile is called and the good it is (GoodsKit)
+const PRODUCE_SPOTS: Array[Vector3] = [Vector3(-0.08, 0, 0), Vector3(0.08, 0, 0), Vector3(0.0, 0, 0.13)]
+const PRODUCE_ROOM := Vector2(0.15, 0.17)
 const DOOR_STEP := 0.1        # tiles before a home's door where an animal going in from the rain is last seen
 const PEEKERS := 4            # the most animals looking out of a home's windows at once
 const PEEK_OUT := 0.1         # tiles a head sticks out past the wall
@@ -61,7 +67,6 @@ const BIRD_HEAD_SHARE := 0.45  # a bird's head: the front share of its length..
 const BIRD_HEAD_ABOVE := 0.62  # ..above this share of its height
 const FULL_FLAG := Color("#d8402f")   # the pennant a full home flies
 const PLANT_KINDS := ["tree", "bloom"]   # what grows in a garden-like building (shown by _show_plants)
-const PLANT_LOD_EVERY := 10       # frames between looks at the zoom for an orchard's far blobs
 const TREE_FILL := 0.9            # an orchard tree's size against the space between rows: a row's crowns run together
 # in one band, and the row behind shows over it
 const ORCHARD_SMALLEST := 0.6    # an orchard tree is drawn between these sizes (against a lone tree at 1.0)
@@ -111,9 +116,7 @@ var _lod := -1                # 0 all, 1 half, 2 a few: how much of the yard is 
 var _idle := 0.0               # time not yet given to the residents' minds
 var _stock: Node3D               # a Garage's parked vehicles, a shed's pots, a barn's goods
 var _stock_sig := ""
-var _near_trees: Array[MultiMeshInstance3D] = []   # an orchard's trees, and the blobs drawn far out instead
-var _far_trees: Array[MultiMeshInstance3D] = []
-var _plants_far := false
+var _trees: Array[MultiMeshInstance3D] = []   # an orchard's trees, a batch for each look of a kind
 var _planting := false
 var _to_plant: Array = []        # kinds of tree an orchard still has to stand (a few each frame)
 var _plant_stand := {}
@@ -825,7 +828,7 @@ func _ripen_plants(o: Dictionary) -> void:
 	if cycle == _plants_cycle:
 		return
 	_plants_cycle = cycle
-	for tree in _near_trees:
+	for tree in _trees:
 		Objects3D.ripen(tree, cycle[0], cycle[1])
 	if not _plants_are_trees and _plants != null:
 		Objects3D.ripen(_plants, cycle[0], cycle[1])   # (blooms in a garden never wither)
@@ -835,8 +838,7 @@ func _show_plants(o: Dictionary, slots: int) -> void:
 	_plants_cycle = [float(o.get("t", 0)), float(Game.cycle_of(o))]
 	if _plants != null:
 		_plants.queue_free()
-	_near_trees.clear()
-	_far_trees.clear()
+	_trees.clear()
 	var holder := Node3D.new()
 	var inside: Dictionary = o.get("inside", {})
 	var first := ""
@@ -969,14 +971,13 @@ func _stand_plants(plants: Node3D) -> void:
 	add_child(_plants)
 	if not _plants_are_trees:
 		Objects3D.ripen(_plants, _plants_cycle[0], _plants_cycle[1])
-	_apply_plant_lod()
 
 
 ## Stands the trees of an orchard: a few different trees of each kind (ORCHARD_VARIANTS, never more than there are
 ## trees of it) are built once and kept; every tree standing is a copy of one of them, turned and sized a little
-## differently, drawn as one batch per variant (Instancer). Zoomed far out each is drawn as its far look instead
-## (`TreeModel.far_from`, made from the near tree's own measurements, `_plant_lod`). Building new kinds takes
-## at most PLANT_BUDGET_MS a frame: a big orchard stands over a few frames instead of freezing the game.
+## differently, drawn as one batch per variant (Instancer). They are the same trees at every zoom (owner, 24 Dec: far
+## out they turned into plain balls). Building new kinds takes at most PLANT_BUDGET_MS a frame: a big orchard stands
+## over a few frames instead of freezing the game.
 func _plant_trees(holder: Node3D, stand: Dictionary) -> void:
 	_plant_rng = RandomNumberGenerator.new()
 	_plant_rng.seed = uid
@@ -999,7 +1000,6 @@ func _plant_some() -> void:
 			_to_plant.clear()
 			break
 		_plant_kind(str(_to_plant.pop_front()))
-		_apply_plant_lod()
 	_set_planting(false)
 
 
@@ -1016,26 +1016,24 @@ func _plant_kind(id: String) -> void:
 		for k in range(v, spots.size(), variants):
 			here.append(Transform3D(Basis.IDENTITY, spots[k]))   # (every tree of a row alike: a straight, even band)
 		var key := Instancer.key_of(["orchard_tree", id, size, detail, v])
-		var measured := {}   # what the near tree measured, for its far look
-		var near := Instancer.place(holder, Instancer.parts_of(key, func() -> Node3D:
+		var stood := Instancer.place(holder, Instancer.parts_of(key, func() -> Node3D:
 			var tree := Node3D.new()
 			var was := ModelKit.detail
 			ModelKit.detail = detail
 			# (the same tree as one standing on the farm, only taller: its crown clears the row in front)
-			var built: Node3D = TreeSpec.builder().build_at(tree, Vector3.ZERO, it, size, true, v * 977 + 1, true,
+			TreeSpec.builder().build_at(tree, Vector3.ZERO, it, size, true, v * 977 + 1, true,
 				TreeSpec.UNSET, 0, true)
 			ModelKit.detail = was
-			measured["far"] = built.get_meta(TreeSpec.META_FAR, [])
 			return ModelKit.bake(tree)), here)
-		for tree in near:
+		for tree in stood:
 			Objects3D.ripen(tree, _plants_cycle[0], _plants_cycle[1])   # (their fruit grows by the orchard's cycle)
-		_near_trees.append_array(near)
-		var blob := Instancer.parts_of(Instancer.key_of([key, LOD_FAR_PPU]), func() -> Node3D:
-			return TreeSpec.builder().far_from(measured.get("far", []), it, size, v * 977 + 1))
-		var far := Instancer.place(holder, blob, here)
-		for node in far:
-			node.visible = false
-		_far_trees.append_array(far)
+		_trees.append_array(stood)
+	planted.emit(holder)
+
+
+## What an orchard's trees stand in (null for a home, a store, a garden of blooms).
+func orchard() -> Node3D:
+	return _plants if _plants != null and _plants_are_trees else null
 
 
 ## Counts this orchard in or out of those still planting (once each way, also if it is freed part-way).
@@ -1048,25 +1046,6 @@ func _set_planting(on: bool) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
 		_set_planting(false)
-
-
-## Zoomed far out the orchard's trees are blobs; in close, trees.
-func _plant_lod(cam: Camera3D) -> void:
-	var ppu := get_viewport().get_visible_rect().size.y / maxf(cam.size, 0.001)
-	var far := ppu < LOD_FAR_PPU if not _plants_far else ppu < LOD_FAR_PPU * LOD_MARGIN
-	if far == _plants_far:
-		return
-	_plants_far = far
-	_apply_plant_lod()
-
-
-func _apply_plant_lod() -> void:
-	for n in _near_trees:
-		if is_instance_valid(n):
-			n.visible = not _plants_far
-	for n in _far_trees:
-		if is_instance_valid(n):
-			n.visible = _plants_far
 
 
 ## Whatever a Garage, shed or barn keeps (BuildingStock), rebuilt only when it changes. A Dog House keeps its
@@ -1096,12 +1075,23 @@ func _open_shutter(open: bool) -> void:
 			continue
 		if not hinge.has_meta("rest_y"):
 			hinge.set_meta("rest_y", hinge.position.y)
-		var y := float(hinge.get_meta("rest_y")) + (float(hinge.get_meta(BuildingSpec.SLIDE)) if open else 0.0)
+		var up := float(hinge.get_meta(BuildingSpec.SLIDE)) if open else 0.0
 		if not is_inside_tree() or not is_visible_in_tree():
-			hinge.position.y = y                         # not on screen yet: just be there
+			_roll(up, hinge)                              # not on screen yet: just be there
 			continue
 		var tw := create_tween()                          # owned by this node, so it ends with it
-		tw.tween_property(hinge, "position:y", y, 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_method(_roll.bind(hinge), hinge.position.y - float(hinge.get_meta("rest_y")), up, 0.5) \
+			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+## A shutter `up` this far: what has gone up is rolled in under its lintel, so its top stays where it is (slid up
+## whole it stood out through a gabled garage's roof).
+static func _roll(up: float, hinge: Node3D) -> void:
+	if not is_instance_valid(hinge):
+		return
+	var tall := float(hinge.get_meta(BuildingSpec.SLIDE)) / BuildingSpec.SLIDE_SHARE
+	hinge.position.y = float(hinge.get_meta("rest_y")) + up
+	hinge.scale.y = maxf(1.0 - up / tall, 0.02)
 
 
 # ---------------------------------------------------------------- produce
@@ -1149,44 +1139,11 @@ func _show_produce(kind: String, step: int, at: Array, o: Dictionary) -> void:
 	var p := Vector3(float(at[0]) * _fp.x, 0, float(at[1]) * _fp.y)
 	var n := step
 	match kind:
-		"eggs":
-			_basket(root, p, Color("#f6ecd2"), n * 2, 0.022, Vector3(1, 1.3, 1))
-		"crates":
-			# Crates of fruit stacking up by the gate.
-			for k in mini(n, 4):
-				var c := p + Vector3((k % 2) * 0.14 - 0.07, int(k / 2.0) * 0.09, 0)
-				ModelKit.box(root, c + Vector3(-0.06, 0, -0.05), c + Vector3(0.06, 0.08, 0.05),
-					ModelKit.surface(BuildingSpec.WOOD, "boards", 0.2))
-				ModelKit.ball(root, c + Vector3(0, 0.08, 0), 0.05, ModelKit.paint(Color("#d93b30")), Vector3(1, 0.35, 0.8))
-		"baskets":
-			# Baskets of cut flowers.
-			for k in mini(n, 3):
-				var c := p + Vector3(k * 0.13 - 0.13, 0, (k % 2) * 0.04)
-				ModelKit.cylinder(root, c, 0.05, 0.06, ModelKit.paint(Color("#b8894f")), 0.06, 10)
-				for f in 4:
-					var fa := TAU * f / 4.0
-					ModelKit.ball(root, c + Vector3(cos(fa) * 0.025, 0.075, sin(fa) * 0.025), 0.022,
-						ModelKit.paint([Color("#d6304a"), Color("#f5c518"), Color("#f7b5c8")][(k + f) % 3]))
-		"truffles":
-			_basket(root, p, Color("#4a3426"), n * 2, 0.02, Vector3(1, 0.85, 1))
-		"milk":
-			for k in mini(n, 4):
-				var c := p + Vector3(k * 0.1 - 0.15, 0, (k % 2) * 0.05)
-				ModelKit.cylinder(root, c, 0.04, 0.13, ModelKit.paint(Color("#c9ced2"), 0.6), 0.03, 10)
-				ModelKit.cylinder(root, c + Vector3(0, 0.13, 0), 0.022, 0.03, ModelKit.paint(Color("#9aa2a8"), 0.6), -1.0, 8)
-		"wool":
-			for k in n:
-				var c := p + Vector3((k % 3) * 0.1 - 0.1, int(k / 3.0) * 0.07, int(k / 3.0) * 0.03)
-				ModelKit.ball(root, c + Vector3(0, 0.04, 0), 0.05, ModelKit.paint(Color("#f4f1ea")), Vector3(1.2, 0.8, 1))
-		"honey":
-			var shelf := ModelKit.paint(BuildingSpec.WOOD)
-			ModelKit.box(root, p + Vector3(-0.18, 0.08, -0.05), p + Vector3(0.18, 0.1, 0.05), shelf)
-			for x: float in [-0.15, 0.15]:
-				ModelKit.box(root, p + Vector3(x - 0.015, 0, -0.04), p + Vector3(x + 0.015, 0.08, 0.04), shelf)
-			for k in mini(n, 5):
-				var c := p + Vector3(-0.13 + k * 0.065, 0.1, 0)
-				ModelKit.cylinder(root, c, 0.022, 0.05, ModelKit.paint(Color("#e8a822"), 0.7), -1.0, 8)
-				ModelKit.cylinder(root, c + Vector3(0, 0.05, 0), 0.024, 0.012, ModelKit.paint(Color("#f1ece0")), -1.0, 8)
+		"eggs", "truffles", "wool", "crates", "baskets", "honey", "milk":
+			# (the goods themselves: one, then two, then a third before them)
+			var good := str(PRODUCE_GOODS.get(kind, kind))
+			for k in clampi(ceili(n / 2.0), 1, PRODUCE_SPOTS.size()):
+				GoodsKit.put(root, p + PRODUCE_SPOTS[k], good, k, PRODUCE_ROOM)
 		"hay":
 			for k in mini(n, 4):
 				var c := p + Vector3((k % 2) * 0.2 - 0.1, int(k / 2.0) * 0.12, 0)
@@ -1205,19 +1162,6 @@ func _show_produce(kind: String, step: int, at: Array, o: Dictionary) -> void:
 	_produce.scale = Vector3.ONE * PRODUCE_SCALE
 	_produce.position = p * (1.0 - PRODUCE_SCALE)
 	add_child(_produce)
-
-
-## A wicker basket heaped with `count` round things.
-static func _basket(root: Node3D, p: Vector3, col: Color, count: int, r: float, shape: Vector3) -> void:
-	ModelKit.cylinder(root, p, 0.08, 0.06, ModelKit.surface(Color("#b8894e"), "logs", 0.0), 0.095, 12)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = count
-	for k in count:
-		var a := k * 2.4
-		var ring := 0.05 * sqrt(float(k % 6) / 6.0)
-		var c := p + Vector3(cos(a) * ring, 0.06 + r + int(k / 6.0) * r * 1.4, sin(a) * ring)
-		ModelKit.ball(root, c, r * rng.randf_range(0.9, 1.1), ModelKit.paint(col.darkened(rng.randf_range(0.0, 0.1)), 0.3),
-			shape)
 
 
 ## A pennant on a pole at the yard's front corner while the building is full (FarmVille's "full" had to be
@@ -1248,10 +1192,6 @@ func _process(delta: float) -> void:
 		var pt := PerfReadout.start()
 		_plant_some()
 		PerfReadout.stop("yard_planting", pt)
-	if not _far_trees.is_empty() and Engine.get_process_frames() % PLANT_LOD_EVERY == 0:
-		var eye := get_viewport().get_camera_3d()
-		if eye != null:
-			_plant_lod(eye)
 	if int(_shut()) != _night_doors:
 		_night_doors = int(_shut())
 		_rest_doors()
@@ -1586,12 +1526,14 @@ func celebrate() -> void:
 		var swing := float(hinge.get_meta(BuildingSpec.DOOR))
 		var tw := _door_tween(hinge)
 		if hinge.has_meta(BuildingSpec.SLIDE):
-			var up := float(hinge.get_meta(BuildingSpec.SLIDE))
-			tw.tween_property(hinge, "position:y", hinge.position.y + up, 0.3).set_trans(Tween.TRANS_QUAD) \
-				.set_ease(Tween.EASE_OUT)
+			if not hinge.has_meta("rest_y"):
+				hinge.set_meta("rest_y", hinge.position.y)
+			var from := hinge.position.y - float(hinge.get_meta("rest_y"))
+			tw.tween_method(_roll.bind(hinge), from, float(hinge.get_meta(BuildingSpec.SLIDE)), 0.3) \
+				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 			tw.tween_interval(DOOR_HOLD)
-			tw.tween_property(hinge, "position:y", hinge.position.y, 0.4).set_trans(Tween.TRANS_BOUNCE) \
-				.set_ease(Tween.EASE_OUT)
+			tw.tween_method(_roll.bind(hinge), float(hinge.get_meta(BuildingSpec.SLIDE)), from, 0.4) \
+				.set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 		else:
 			tw.tween_property(hinge, "rotation:y", swing * DOOR_OPEN, 0.32).set_trans(Tween.TRANS_BACK) \
 				.set_ease(Tween.EASE_OUT)
