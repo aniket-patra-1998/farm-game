@@ -247,11 +247,18 @@ static func place_of(i: int) -> Vector3:
 func update(indices: Array = []) -> void:
 	if indices.is_empty():
 		indices = CropClock.all_plots()
-		indices.append_array(_shown.keys())
+		indices.append_array(_shown.keys().filter(func(i: int) -> bool: return not Game.on_farm(i)))
 		_due = -1
 	var dirty := {}
 	for i: int in indices:
-		var now := _look_of(i) if Game.on_farm(i) else []
+		var planted := Game.on_farm(i) and Game.field.crop_at(i) != ""
+		if not planted and not _shown.has(i):
+			continue   # (most of a farm: nothing grew there and nothing does)
+		var stage := CropClock.stage_and_next(i) if planted else ["", -1]
+		var t := int(stage[1])
+		if t >= 0 and (_due < 0 or t < _due):
+			_due = t
+		var now := _look_of(i, str(stage[0]))
 		var was: Array = _shown.get(i, [])
 		if was == now:
 			continue
@@ -265,18 +272,14 @@ func update(indices: Array = []) -> void:
 			dirty[now[0]] = true
 	for name: String in dirty:
 		_lay_out(name)
-	for i: int in indices:
-		var t := CropClock.next_change(i) if Game.on_farm(i) and Game.field.crop_at(i) != "" else -1
-		if t >= 0 and (_due < 0 or t < _due):
-			_due = t
 
 
-## What plot `i` shows: [picture name, its card's data (withered, fertilised, mastered)], or [] for nothing.
-func _look_of(i: int) -> Array:
+## What plot `i`, its crop at `stage`, shows: [picture name, its card's data (withered, fertilised, mastered)], or []
+## for nothing.
+func _look_of(i: int, stage: String) -> Array:
 	var crop_id := Game.field.crop_at(i)
-	if crop_id == "" or not Game.crops.has(crop_id):
+	if stage == "" or crop_id == "" or not Game.crops.has(crop_id):
 		return []
-	var stage := CropClock.stage_of(i)
 	var name := picture_of(crop_id, stage)
 	if name == "" or not _has_art(name):
 		return []

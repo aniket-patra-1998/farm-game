@@ -30,28 +30,33 @@ static func now() -> float:
 
 ## The look of plot `i`'s crop: "seeds", "sprout", "young", "ripe" or "withered"; "" for none.
 static func stage_of(i: int) -> String:
-	match Game.field.phase(i):
-		GameState.Phase.RIPE:
-			return "ripe"
-		GameState.Phase.WITHERED:
-			return "withered"
-		GameState.Phase.GROWING:
-			var g := Game.field.growth(i)
-			return "seeds" if g < SPROUT_FROM else ("sprout" if g < YOUNG_FROM else "young")
-	return ""
+	return str(stage_and_next(i)[0])
 
 
 ## When plot `i`'s crop next changes look on its own (Game.now), or -1: a growing crop's next look, a ripe one's
 ## withering.
 static func next_change(i: int) -> int:
-	if Game.field.phase(i) == GameState.Phase.GROWING:
-		var plot: Dictionary = Game.plots[i]
-		var grow := float(Game.crops[plot["crop"]]["grow_seconds"])
-		for share: float in [SPROUT_FROM, YOUNG_FROM]:
-			var t := int(plot["planted_at"]) + ceili(share * grow)
-			if t > Game.now():
-				return t
-	return Game.field.next_phase_at(i)
+	return int(stage_and_next(i)[1])
+
+
+## Both at once, worked out together: a field's redraw asks them of every crop in it (24 Dec: asked apart, each worked
+## out when the crop ripens and withers again, 9 ms of a harvest's longest frame).
+static func stage_and_next(i: int) -> Array:
+	var plot: Dictionary = Game.plots[i]
+	if plot.get("state") != "planted":
+		return ["", -1]
+	var crop: Dictionary = Game.crops[plot["crop"]]
+	var planted := int(plot["planted_at"])
+	var ripe := planted + int(crop["grow_seconds"])
+	var at := Game.now()
+	if at < ripe:
+		var grow := float(crop["grow_seconds"])
+		var grown := (at - planted) / grow
+		if grown < SPROUT_FROM:
+			return ["seeds", planted + ceili(SPROUT_FROM * grow)]
+		return ["sprout", planted + ceili(YOUNG_FROM * grow)] if grown < YOUNG_FROM else ["young", ripe]
+	var withers := Game.field.withers_at(i, ripe, crop)
+	return ["ripe", withers] if at < withers else ["withered", -1]
 
 
 ## How far a crop is mastered, 0..1 (its stars of all it can earn): its plots take a golden cast in the field.

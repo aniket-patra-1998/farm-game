@@ -5,6 +5,17 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## 24 Dec: more frames on fast phones (branch fast-phones)
+- Owner: "boost the performance and fps", "forget the cheap phones": the phone test now runs on a Galaxy S26, S24 and Nothing (4a).
+- `PhoneSpeed`: Android 15 starts a game at 60 Hz unless it asks, and the engine reads the screen's rate once. It asks for the
+  rate the frame setting wants, has the engine look again, and tells Android's performance hints each frame's work.
+- `LeafCull`: a crown is made without the leaves nobody can see (60% of its cards); mid draws all that are left.
+- An animal is posed 60 times a second on any screen (`Animal3D.pace`). A crop's stage and next change are worked out once
+  (`CropClock.stage_and_next`): a whole field told 9.5 -> 2.7 ms.
+- S26 on mid before this: showcase 120 a second, full farm 60 to 70. The same view swings 6 to 15 ms with the chip's clocks, so
+  judge a cut by counts or by runs side by side (`filled_play` against `filled_unhinted`), never by one GPU time.
+- Tests 903-905.
+
 ## 24 Dec: orchards keep their trees zoomed out (branch orchard-far, on scale-farm)
 - Zoomed out, orchards turned into plain coloured balls, already in the view the game opens with (owner: "the orchards").
   The far look is gone (TreeModel.far_from, BuildingFill's plant lod); an orchard's trees are the same at every zoom.
