@@ -30,7 +30,9 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   big cats 75), `limited.WILD_TYPES`; a type goes about as its plain animal does (`ZooLife._kind`).
 - Medium, showcase view on this PC: 26 draws and 48k triangles more than bare lawn; a Stable 17 and 24k, an Orchard 24 and 36k.
   Not on a phone yet. Found, not changed: a cherry's and a peach's trunk have 912 triangles, other trees' 72.
-- To make: the squirrel's hop, the owl turning its head, voices (`quiet` in sounds.json). Tests 908-914.
+- To make: the squirrel's hop, the owl turning its head, voices (`quiet` in sounds.json). Tests 908-914, 917, 918.
+- Review of PR 212 fixed (branch audit-release): a Zoo of one animal divided by none when its rooms changed; an unseen Zoo
+  settles once and rests; its odds as rolled; Animal Feed from its harvest. The economy audit's robot buys only what is on sale.
 
 ## 24 Dec: a farm's memory (branch still-blocks)
 - Owner: "why memory is so large?". A copied animal carried its file's whole list of moves and an idle skeleton, 219 KB; now

@@ -7,7 +7,6 @@ extends GameSystem
 const DATA := "res://data/zoo.json"
 const SOURCE := "zoo"     # not-ui (its row in data/rewards.json)
 const SPECIAL := "zoo"    # not-ui (the catalog's `special`)
-const CHANCE := "specials.zoo_chance"
 
 var data := {}
 var grown := 0   # the biggest size whose cats have come
@@ -39,9 +38,14 @@ func cats(level: int) -> Array:
 	return (data.get("grown", {}) as Dictionary).get(str(level), [])
 
 
+## The odds that a harvest brings an animal, as they are rolled (VIP counted).
+func odds() -> float:
+	return game.rolls.odds("zoo", Balance.f("specials.zoo_chance"))
+
+
 ## Zoo `b` was collected: now and then an animal comes.
 func collected(b: Dictionary) -> void:
-	if not game.drops_enabled or not game.rolls.roll("zoo", Balance.f(CHANCE)):
+	if not game.drops_enabled or not game.rolls.roll("zoo", Balance.f("specials.zoo_chance")):
 		return
 	var kinds: Dictionary = data.get("comes", {})
 	var k := RollSystem.weighted_index(game.rng, kinds.values())
@@ -54,6 +58,8 @@ func _grew(b: Dictionary) -> void:
 	if game.special_of(b) != SPECIAL:
 		return
 	while grown < game.level_of(b):
+		if not cats(grown + 1).all(func(id: String) -> bool: return game.rewards.allowed(id, SOURCE)):
+			return   # (one that may not come yet, by the release: not counted as come)
 		grown += 1
 		for id: String in cats(grown):
 			_come(b, id)
