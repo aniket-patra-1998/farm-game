@@ -21,7 +21,16 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   big cats 75), `limited.WILD_TYPES`; a type goes about as its plain animal does (`ZooLife._kind`).
 - Medium, showcase view on this PC: 26 draws and 48k triangles more than bare lawn; a Stable 17 and 24k, an Orchard 24 and 36k.
   Not on a phone yet. Found, not changed: a cherry's and a peach's trunk have 912 triangles, other trees' 72.
-- To make: the squirrel's hop, the owl turning its head, voices (`quiet` in sounds.json). Tests 906-912.
+- To make: the squirrel's hop, the owl turning its head, voices (`quiet` in sounds.json). Tests 908-914.
+
+## 24 Dec: a farm's memory (branch still-blocks)
+- Owner: "why memory is so large?". A copied animal carried its file's whole list of moves and an idle skeleton, 219 KB; now
+  27 (`AnimalBones.lighten`). A tree kept all four looks of its file; now the one it wears (`AssetRegistry` FOR_LIFE).
+- Full 60 x 60 farm on a PC, the engine's own count, no graphics memory: 838 -> 508 MB, 34,200 -> 21,600 nodes. A new player's
+  farm is about 170 MB, the showcase about 380 before this.
+- Fences and decorations were joined by region already (LinkLayer, DecorLayer): nothing to gain there. What is still drawn one
+  by one is the trees (3 draws each): joining them needs their fruit's time per instance in the crown and fruit shaders.
+- Tests 906, 907.
 
 ## 24 Dec: more frames on fast phones (branch fast-phones)
 - Owner: "boost the performance and fps", "forget the cheap phones": the phone test now runs on a Galaxy S26, S24 and Nothing (4a).

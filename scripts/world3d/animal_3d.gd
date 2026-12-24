@@ -337,6 +337,7 @@ func _build_file() -> bool:
 	add_child(_body)
 	model.scale = Vector3.ONE * _size
 	_body.add_child(model)
+	model.scene_file_path = ""   # (else a copy is made from the file again, with all that is let go of below)
 	_file_mesh = mi
 	CoatTouch.dress(mi, Game.item_data(_id))
 	if BreedId.is_bred(_id):
@@ -357,6 +358,7 @@ func _build_file() -> bool:
 	_r = box.size * 0.5 * _size
 	_leg = box.size.y * _size * LEG_SHARE
 	_r.y = box.size.y * _size * 0.35
+	AnimalBones.lighten(mi)   # (before it is copied: _from_template)
 	_casting = mi
 	_apply_shadow()
 	_build_contact()

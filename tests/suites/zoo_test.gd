@@ -31,7 +31,7 @@ func _barn_has(g: GameState, id: String) -> int:
 		+ g.social.inbox.filter(func(o: Dictionary) -> bool: return str(o["give"].get("id", "")) == id).size()
 
 
-func test_906_a_zoo_grows_to_forty_and_each_size_brings_its_big_cats_once() -> void:
+func test_908_a_zoo_grows_to_forty_and_each_size_brings_its_big_cats_once() -> void:
 	var g := _zoo_farm()
 	_eq(_barn_has(g, "tiger"), 0, "no tiger while its Zoo is a frame")
 	var b := _build(g)
@@ -54,7 +54,7 @@ func test_906_a_zoo_grows_to_forty_and_each_size_brings_its_big_cats_once() -> v
 	_done(g)
 
 
-func test_907_a_zoos_harvest_now_and_then_brings_an_animal_that_is_never_sold() -> void:
+func test_909_a_zoos_harvest_now_and_then_brings_an_animal_that_is_never_sold() -> void:
 	var g := _zoo_farm()
 	var b := _build(g)
 	var kinds: Dictionary = g.zoo.data["comes"]
@@ -74,7 +74,7 @@ func test_907_a_zoos_harvest_now_and_then_brings_an_animal_that_is_never_sold() 
 	_done(g)
 
 
-func test_908_the_zoo_waits_for_its_own_release() -> void:
+func test_910_the_zoo_waits_for_its_own_release() -> void:
 	# (owner, 24 Dec: switched off for the first release)
 	Release.whole = false
 	var out := Release.has(ZOO) or Release.has("tiger") or Release.has("doe")
@@ -93,7 +93,7 @@ func _fill(level: int, inside: Dictionary) -> BuildingFill:
 	return fill
 
 
-func test_909_a_zoos_animals_look_out_of_its_rooms_never_more_than_live_there() -> void:
+func test_911_a_zoos_animals_look_out_of_its_rooms_never_more_than_live_there() -> void:
 	for level in [1, 2, 3]:
 		var rooms := ZooKit.rooms(BuildingSpec.spec(ZOO, level), FP)
 		_eq(rooms.size(), 4 if level == 3 else 2, "size %d: %d rooms" % [level, rooms.size()])
@@ -116,7 +116,7 @@ func test_909_a_zoos_animals_look_out_of_its_rooms_never_more_than_live_there() 
 	full.queue_free()
 
 
-func test_910_they_come_out_of_the_wood_and_go_in_on_the_other_side() -> void:
+func test_912_they_come_out_of_the_wood_and_go_in_on_the_other_side() -> void:
 	for level in [1, 2, 3]:
 		var fill := _fill(level, {"stag": 1, "doe": 3, "tiger": 1, "lion": 1, "wolf": 1, "fox": 1, "brown_bear": 1})
 		var taken := BuildingFill.kept_clear(BuildingSpec.spec(ZOO, level), FP)
@@ -151,7 +151,7 @@ func test_910_they_come_out_of_the_wood_and_go_in_on_the_other_side() -> void:
 		fill.queue_free()
 
 
-func test_911_when_big_cats_are_out_the_others_look_out_and_at_night_nobody_does() -> void:
+func test_913_when_big_cats_are_out_the_others_look_out_and_at_night_nobody_does() -> void:
 	var fill := _fill(3, {"tiger": 1, "lion": 1, "leopard": 2, "lioness": 2, "wolf": 2, "moose": 2, "raccoon": 2,
 		"fox": 2})
 	var life := fill.zoo()
@@ -191,7 +191,7 @@ func _rooms_used(fill: BuildingFill) -> int:
 	return used.size()
 
 
-func test_912_two_look_out_of_a_window_when_they_get_on_and_fit() -> void:
+func test_914_two_look_out_of_a_window_when_they_get_on_and_fit() -> void:
 	# (owner, 24 Dec: "one animal per window is too light")
 	var most := 0
 	for level in [1, 3]:

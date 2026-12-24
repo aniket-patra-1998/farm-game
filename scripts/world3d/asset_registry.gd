@@ -17,6 +17,7 @@ const DATA := "res://data/assets.json"
 const MASTER := preload("res://shaders/master_solid.gdshader")
 const COAT_GRAIN := preload("res://art/textures/coat_grain.png")   # hair, wool, feathers (tools/make_coat_grain.py)
 const STATE := "when_"
+const FOR_LIFE: Array[String] = ["look"]   # states a thing keeps as long as it stands (moved, it is built again)
 const LEVEL := "{level}"   # not-ui (in a model path: the level's number goes here, a file for each level)
 const STAGE := "{stage}"   # not-ui (in a site's path: the construction stage's number)
 ## The master's parameters for the materials a builder's file names (ModelKit.FILE_PAINT, FILE_WALL): painted
@@ -86,7 +87,21 @@ static func instance(id: String, state := {}) -> Node3D:
 		if String(c.name).begins_with(STATE + "fill"):
 			ModelKit.no_shadows(c)   # (a storage look is small things: no shadow pass of its own)
 	apply_state(node, state)
+	for key: String in FOR_LIFE:
+		if state.has(key):
+			_drop_others(node, STATE + key)
 	return node
+
+
+## Lets go of the parts of `node` for a state (`when`) it will never be in: a tree's file holds its four looks, and a
+## farm's every tree kept the three it does not wear (24 Dec: 14 nodes a tree, and their fruit told the time, for 5).
+static func _drop_others(node: Node, when: String) -> void:
+	for c in node.get_children():
+		if String(c.name).begins_with(when) and c is Node3D and not (c as Node3D).visible:
+			node.remove_child(c)
+			c.free()
+		else:
+			_drop_others(c, when)
 
 
 ## The file entry `e` is drawn from in `state`. A model path with `{level}` in it is a file for each level
