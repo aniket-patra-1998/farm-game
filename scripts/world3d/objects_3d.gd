@@ -291,12 +291,18 @@ func _show_crowns() -> void:
 	if not pictures:
 		_crowns.stop()
 	for uid: int in _views:
-		if not _views[uid].has("crown"):
-			continue
-		if pictures:
-			_crowns.dress(_views[uid]["node"])
-		else:
-			_crowns.undress(_views[uid]["node"])
+		var fill := _views[uid].get("fill") as BuildingFill
+		var trees: Node3D = _views[uid]["node"] if _views[uid].has("crown") else (fill.orchard() if fill != null else null)
+		if trees != null and pictures:
+			_crowns.dress(trees)
+		elif trees != null:
+			_crowns.undress(trees)
+
+
+## An orchard has new trees (BuildingFill.planted): their crowns as the graphics level draws them.
+func _show_orchard(plants: Node3D) -> void:
+	if plants != null and CrownPictures.wanted():
+		_crowns.dress(plants)
 
 
 ## When `o` still looks as it is drawn (its key), shows what changed in place (ready, at work, who's in) and says
@@ -356,7 +362,11 @@ func _rebuild(o: Dictionary) -> void:
 	if o.has("row"):   # (where it stands: a change that moves or takes it away looks at its old neighbours too)
 		var fp := Game.footprint(str(o["id"]))
 		_views[uid]["rect"] = Rect2i(int(o["col"]), int(o["row"]), fp.x, fp.y)
-	_views[uid]["fill"] = fill_of(uid)
+	var fill := fill_of(uid)
+	_views[uid]["fill"] = fill
+	if fill != null and not fill.planted.is_connected(_show_orchard):
+		fill.planted.connect(_show_orchard)
+		_show_orchard(fill.orchard())   # (those that stood before)
 	_ground(node, o, _views[uid]["box"])
 	_dress_water(uid, o)
 	if Game.catalog.get_def(str(o["id"])) is TreeDef:

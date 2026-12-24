@@ -9,6 +9,9 @@ extends Node3D
 ## Lives under a building's model (the footprint's back corner is its origin), so it turns with it. What
 ## to show comes from the building's description (data/building_models.json "fill").
 
+## Trees of an orchard stand in `plants` that did not before (Objects3D shows their crowns as the level draws them).
+signal planted(plants: Node3D)
+
 const COMPANY_TURN := -0.6   # how a vehicle of a store's company is turned where it stands, in radians
 const SWIM_WITHIN := 0.9     # an animal this far out from a pond's middle (1: its shore) or less is on the water
 const SPOT := &"home_spot"   # meta: where an animal in a yard stands at home (its offsets are from there)
@@ -64,7 +67,6 @@ const BIRD_HEAD_SHARE := 0.45  # a bird's head: the front share of its length..
 const BIRD_HEAD_ABOVE := 0.62  # ..above this share of its height
 const FULL_FLAG := Color("#d8402f")   # the pennant a full home flies
 const PLANT_KINDS := ["tree", "bloom"]   # what grows in a garden-like building (shown by _show_plants)
-const PLANT_LOD_EVERY := 10       # frames between looks at the zoom for an orchard's far blobs
 const TREE_FILL := 0.9            # an orchard tree's size against the space between rows: a row's crowns run together
 # in one band, and the row behind shows over it
 const ORCHARD_SMALLEST := 0.6    # an orchard tree is drawn between these sizes (against a lone tree at 1.0)
@@ -114,9 +116,7 @@ var _lod := -1                # 0 all, 1 half, 2 a few: how much of the yard is 
 var _idle := 0.0               # time not yet given to the residents' minds
 var _stock: Node3D               # a Garage's parked vehicles, a shed's pots, a barn's goods
 var _stock_sig := ""
-var _near_trees: Array[MultiMeshInstance3D] = []   # an orchard's trees, and the blobs drawn far out instead
-var _far_trees: Array[MultiMeshInstance3D] = []
-var _plants_far := false
+var _trees: Array[MultiMeshInstance3D] = []   # an orchard's trees, a batch for each look of a kind
 var _planting := false
 var _to_plant: Array = []        # kinds of tree an orchard still has to stand (a few each frame)
 var _plant_stand := {}
@@ -828,7 +828,7 @@ func _ripen_plants(o: Dictionary) -> void:
 	if cycle == _plants_cycle:
 		return
 	_plants_cycle = cycle
-	for tree in _near_trees:
+	for tree in _trees:
 		Objects3D.ripen(tree, cycle[0], cycle[1])
 	if not _plants_are_trees and _plants != null:
 		Objects3D.ripen(_plants, cycle[0], cycle[1])   # (blooms in a garden never wither)
@@ -838,8 +838,7 @@ func _show_plants(o: Dictionary, slots: int) -> void:
 	_plants_cycle = [float(o.get("t", 0)), float(Game.cycle_of(o))]
 	if _plants != null:
 		_plants.queue_free()
-	_near_trees.clear()
-	_far_trees.clear()
+	_trees.clear()
 	var holder := Node3D.new()
 	var inside: Dictionary = o.get("inside", {})
 	var first := ""
@@ -972,14 +971,13 @@ func _stand_plants(plants: Node3D) -> void:
 	add_child(_plants)
 	if not _plants_are_trees:
 		Objects3D.ripen(_plants, _plants_cycle[0], _plants_cycle[1])
-	_apply_plant_lod()
 
 
 ## Stands the trees of an orchard: a few different trees of each kind (ORCHARD_VARIANTS, never more than there are
 ## trees of it) are built once and kept; every tree standing is a copy of one of them, turned and sized a little
-## differently, drawn as one batch per variant (Instancer). Zoomed far out each is drawn as its far look instead
-## (`TreeModel.far_from`, made from the near tree's own measurements, `_plant_lod`). Building new kinds takes
-## at most PLANT_BUDGET_MS a frame: a big orchard stands over a few frames instead of freezing the game.
+## differently, drawn as one batch per variant (Instancer). They are the same trees at every zoom (owner, 24 Dec: far
+## out they turned into plain balls). Building new kinds takes at most PLANT_BUDGET_MS a frame: a big orchard stands
+## over a few frames instead of freezing the game.
 func _plant_trees(holder: Node3D, stand: Dictionary) -> void:
 	_plant_rng = RandomNumberGenerator.new()
 	_plant_rng.seed = uid
@@ -1002,7 +1000,6 @@ func _plant_some() -> void:
 			_to_plant.clear()
 			break
 		_plant_kind(str(_to_plant.pop_front()))
-		_apply_plant_lod()
 	_set_planting(false)
 
 
@@ -1019,26 +1016,24 @@ func _plant_kind(id: String) -> void:
 		for k in range(v, spots.size(), variants):
 			here.append(Transform3D(Basis.IDENTITY, spots[k]))   # (every tree of a row alike: a straight, even band)
 		var key := Instancer.key_of(["orchard_tree", id, size, detail, v])
-		var measured := {}   # what the near tree measured, for its far look
-		var near := Instancer.place(holder, Instancer.parts_of(key, func() -> Node3D:
+		var stood := Instancer.place(holder, Instancer.parts_of(key, func() -> Node3D:
 			var tree := Node3D.new()
 			var was := ModelKit.detail
 			ModelKit.detail = detail
 			# (the same tree as one standing on the farm, only taller: its crown clears the row in front)
-			var built: Node3D = TreeSpec.builder().build_at(tree, Vector3.ZERO, it, size, true, v * 977 + 1, true,
+			TreeSpec.builder().build_at(tree, Vector3.ZERO, it, size, true, v * 977 + 1, true,
 				TreeSpec.UNSET, 0, true)
 			ModelKit.detail = was
-			measured["far"] = built.get_meta(TreeSpec.META_FAR, [])
 			return ModelKit.bake(tree)), here)
-		for tree in near:
+		for tree in stood:
 			Objects3D.ripen(tree, _plants_cycle[0], _plants_cycle[1])   # (their fruit grows by the orchard's cycle)
-		_near_trees.append_array(near)
-		var blob := Instancer.parts_of(Instancer.key_of([key, LOD_FAR_PPU]), func() -> Node3D:
-			return TreeSpec.builder().far_from(measured.get("far", []), it, size, v * 977 + 1))
-		var far := Instancer.place(holder, blob, here)
-		for node in far:
-			node.visible = false
-		_far_trees.append_array(far)
+		_trees.append_array(stood)
+	planted.emit(holder)
+
+
+## What an orchard's trees stand in (null for a home, a store, a garden of blooms).
+func orchard() -> Node3D:
+	return _plants if _plants != null and _plants_are_trees else null
 
 
 ## Counts this orchard in or out of those still planting (once each way, also if it is freed part-way).
@@ -1051,25 +1046,6 @@ func _set_planting(on: bool) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE:
 		_set_planting(false)
-
-
-## Zoomed far out the orchard's trees are blobs; in close, trees.
-func _plant_lod(cam: Camera3D) -> void:
-	var ppu := get_viewport().get_visible_rect().size.y / maxf(cam.size, 0.001)
-	var far := ppu < LOD_FAR_PPU if not _plants_far else ppu < LOD_FAR_PPU * LOD_MARGIN
-	if far == _plants_far:
-		return
-	_plants_far = far
-	_apply_plant_lod()
-
-
-func _apply_plant_lod() -> void:
-	for n in _near_trees:
-		if is_instance_valid(n):
-			n.visible = not _plants_far
-	for n in _far_trees:
-		if is_instance_valid(n):
-			n.visible = _plants_far
 
 
 ## Whatever a Garage, shed or barn keeps (BuildingStock), rebuilt only when it changes. A Dog House keeps its
@@ -1216,10 +1192,6 @@ func _process(delta: float) -> void:
 		var pt := PerfReadout.start()
 		_plant_some()
 		PerfReadout.stop("yard_planting", pt)
-	if not _far_trees.is_empty() and Engine.get_process_frames() % PLANT_LOD_EVERY == 0:
-		var eye := get_viewport().get_camera_3d()
-		if eye != null:
-			_plant_lod(eye)
 	if int(_shut()) != _night_doors:
 		_night_doors = int(_shut())
 		_rest_doors()

@@ -12,7 +12,6 @@ const PATH := "res://data/tree_shapes.json"
 const BUILDER := "res://scripts/world3d/tree_model.gd"
 const BARK := Color("#8a6238")
 const UNSET := Color(0, 0, 0, 0)
-const META_FAR := &"far_look"   # on a built tree: what its far look needs (trunk height, crown bottom and top, ...)
 
 static var _data := {}
 
@@ -44,6 +43,6 @@ static func shape_of(it: Dictionary) -> Dictionary:
 	return out
 
 
-## The builders that grow a tree (TreeModel: build_at, far_from), loaded when first asked.
+## The builders that grow a tree (TreeModel: build_at), loaded when first asked.
 static func builder() -> GDScript:
 	return load(BUILDER)

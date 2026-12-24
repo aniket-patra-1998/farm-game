@@ -602,9 +602,9 @@ func test_795_leaf_clumps_lay_what_they_say() -> void:
 	root.free()
 
 
-func test_796_a_crowns_clumps_are_cards_and_its_far_look_is_in_their_tone() -> void:
+func test_796_a_crowns_clumps_are_cards() -> void:
 	var it := Game.item_data("apple_tree")
-	var tree := Node3D.new()   # (built as its far look measures it: the same tree, the same leaf colour)
+	var tree := Node3D.new()
 	TreeModel.build_at(tree, Vector3.ZERO, it, 1.0, false, 0, false)
 	var crowns := _crown_arrays(tree)
 	_check(not crowns.is_empty(), "an apple tree has a crown")
@@ -622,25 +622,7 @@ func test_796_a_crowns_clumps_are_cards_and_its_far_look_is_in_their_tone() -> v
 				odd += 1
 		_eq(odd, 0, "every vertex of a crown is a clump's (its size as minus) or the plain shape's (none)")
 		_eq(cards % LeafClumps.CORNERS.size(), 0, "a clump is four corners")
-	# (its clumps' most common colour: a kind with leaf hues paints some clumps in others; a tie keeps the colour
-	# seen first, as a Dictionary keeps its keys in the order they came)
-	var counts := {}
-	var arrays: Array = crowns[0]
-	for k in (arrays[Mesh.ARRAY_TEX_UV2] as PackedVector2Array).size():
-		if arrays[Mesh.ARRAY_TEX_UV2][k].x < 0.0:
-			var c: Color = arrays[Mesh.ARRAY_COLOR][k]
-			var key := Color(c.r, c.g, c.b).to_html(false)
-			counts[key] = int(counts.get(key, 0)) + 1
-	var near_tone := Color.html(counts.keys().reduce(func(a: String, b: String) -> String:
-		return a if int(counts[a]) >= int(counts[b]) else b))
 	tree.free()
-	var far := TreeModel.far_model(it, 1.0, 0)
-	var far_crowns := _crown_arrays(far)
-	_check(not far_crowns.is_empty(), "its far look is drawn by the crown's own shader")
-	var far_tone: Color = far_crowns[0][Mesh.ARRAY_COLOR][0]
-	_check(Vector3(far_tone.r, far_tone.g, far_tone.b).distance_to(Vector3(near_tone.r, near_tone.g, near_tone.b)) < 0.01,
-		"in the crown's own middle tone, so a tree keeps its colour as it goes far (%s, %s)" % [far_tone, near_tone])
-	far.free()
 
 
 func test_797_an_orchard_stands_in_rows_of_one_kind() -> void:
@@ -746,7 +728,7 @@ func test_833_crowns_are_crisp_and_bold() -> void:
 ## every other part whole and in its place, and a tree shown so ripens on its own times and gets its leaves back.
 func test_872_a_crown_can_be_one_card_in_the_same_mesh() -> void:
 	var tree := Objects3D.tree_look("apple_tree", 0, 1)
-	var mi := CrownPictures._parts(tree)[0]
+	var mi := CrownPictures._parts(tree)[0] as MeshInstance3D
 	var full := mi.mesh as ArrayMesh
 	var crown := CrownPictures._crown_of(full)
 	_eq(crown.size(), 1, "one surface of leaves")
@@ -857,7 +839,7 @@ func test_880_a_trees_picture_goes_with_the_last_tree_that_has_it() -> void:
 ## colour and on its turn, for a tenth of the triangles; a fruit that is no ball stays as it is.
 func test_891_a_round_fruit_can_be_a_disc_turned_to_the_camera() -> void:
 	var tree := Objects3D.tree_look("apple_tree", 0, 1)
-	var mi := CrownPictures._parts(tree)[0]
+	var mi := CrownPictures._parts(tree)[0] as MeshInstance3D
 	var full := mi.mesh as ArrayMesh
 	var fruit := CrownPictures._fruit_of(full)
 	_eq(fruit.size(), 1, "an apple tree's apples are balls")
@@ -987,3 +969,29 @@ func test_894_a_gust_can_be_put_anywhere_on_its_way() -> void:
 	_check(life.front >= TreeLife.along(Vector3(Game.farm_size, 0, 0)), "and past it")
 	_check(ScenePlayer.SCENES.has("gust") and LoadBenchmark.FILLED_SCENES.has("gust"), "timed on both farms")
 	life.free()
+
+
+## Owner, 24 Dec: zoomed out, an orchard turned into plain balls ("the orchards", of what looks bad from far). Its trees
+## are the farm's own at every zoom, and on low their crowns are pictures like any other tree's.
+func test_902_an_orchards_trees_are_drawn_as_the_farms_own_at_every_zoom() -> void:
+	var place := Node3D.new()
+	var it := Game.item_data("apple_tree")
+	var batch := Instancer.place(place, Instancer.parts_of("test_902", func() -> Node3D:
+		var tree := Node3D.new()
+		TreeModel.build_at(tree, Vector3.ZERO, it, 1.0, false, 0, false)
+		return ModelKit.bake(tree)), [Transform3D(), Transform3D(Basis(), Vector3.RIGHT)] as Array[Transform3D])
+	var parts := CrownPictures._parts(place)
+	_eq(parts.size(), batch.size(), "a batch of trees is shown as its picture as a tree is")
+	var full: ArrayMesh = batch[0].multimesh.mesh
+	_check(not CrownPictures._crown_of(full).is_empty(), "and has leaves to take one of")
+	var pictures := CrownPictures.new()
+	pictures.dress(place)
+	_eq(pictures.pending(), 1, "one picture for the whole batch")
+	var card := ArrayMesh.new()
+	pictures._keep(full, card)
+	pictures._show(batch[0], full)
+	_check(batch[0].multimesh.mesh == card, "it shows the picture")
+	pictures.undress(place)
+	_check(batch[0].multimesh.mesh == full, "and its own leaves again when the level goes up")
+	place.free()
+	pictures.free()

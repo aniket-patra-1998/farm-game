@@ -2421,8 +2421,8 @@ func test_584_the_tree_builders_compile_when_a_look_is_built() -> void:
 		var code := RegEx.create_from_string("#.*").sub(FileAccess.get_file_as_string(path), "", true)
 		_check(not RegEx.create_from_string("\\bTreeModel\\b").search(code), "%s does not name the builders" % path)
 	_eq(TreeSpec.builder().resource_path, TreeSpec.BUILDER, "the builders come from their own file")
-	_eq([TreeModel.SWAY, TreeModel.BARK, TreeModel.UNSET, TreeModel.META_FAR],
-		[TreeSpec.SWAY, TreeSpec.BARK, TreeSpec.UNSET, TreeSpec.META_FAR], "one set of numbers, asked either way")
+	_eq([TreeModel.SWAY, TreeModel.BARK, TreeModel.UNSET],
+		[TreeSpec.SWAY, TreeSpec.BARK, TreeSpec.UNSET], "one set of numbers, asked either way")
 	for id: String in ["apple_tree", "palm_tree", "willow"]:
 		_eq(TreeSpec.shape_of({"id": id}), TreeModel.shape_of({"id": id}), "%s: one shape, asked either way" % id)
 	var holder := Node3D.new()

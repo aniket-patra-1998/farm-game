@@ -5,6 +5,14 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## 24 Dec: orchards keep their trees zoomed out (branch orchard-far, on scale-farm)
+- Zoomed out, orchards turned into plain coloured balls, already in the view the game opens with (owner: "the orchards").
+  The far look is gone (TreeModel.far_from, BuildingFill's plant lod); an orchard's trees are the same at every zoom.
+- On low their crowns are pictures like any other tree's (CrownPictures takes batches; `BuildingFill.planted`); they had
+  been left out, and drew every leaf. Showcase, opening view: low 247k -> 223k triangles, mid 667k -> 704k, draws the same.
+- The owner agreed (24 Dec): a bigger farm never zooms out past today's furthest plot size, and there is no simple far look.
+- Found, not fixed: `Objects3D.ripen` passes over batches, so an orchard's trees look ripe all the time. Test 902.
+
 ## 24 Dec: animals nobody sees rest (branch scale-farm; step 1 of a farm of 60 x 60)
 - An animal thinks as it is posed (`AnimalBehaviour.catch_up`, `FarmLife.now`); the rest take turns, each within half a second
   (`UNSEEN_STEP`), so night and rain find them on time. Only the blocks of 6 x 6 tiles near the view are looked at a frame
