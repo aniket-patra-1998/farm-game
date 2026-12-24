@@ -565,8 +565,7 @@ func _pose_file(p: AnimalPose) -> void:
 	_lay = p.lie
 	if p.in_trick or _tricked:
 		_tricked = p.in_trick   # (once more after its trick, to put its legs back)
-		for part: String in ["crouch", "fore", "hind", "kick", "maw", "nose_up", "stretch",
-				"howl"]:
+		for part: String in ["crouch", "fore", "hind", "kick", "maw", "nose_up"]:
 			_shape(part, float(p.get(part)))
 		_shape("reared", maxf(p.rear, 0.0) / REARED)   # (tipped back or forward, the legs it stands on stay upright)
 		_shape("bucked", maxf(-p.rear, 0.0) / BUCKED)

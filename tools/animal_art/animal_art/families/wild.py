@@ -169,7 +169,8 @@ def cat(b):
         s += _mane(b, at, h, hy, hz, yb, rx, ry, rz, neck0, neck1)
     nose = [(sphere(at(0, -0.045, 0.81), (0.135 * h * jaw, 0.08 * h, 0.07 * h), None, 6), hx(b["nose"]))]
     nose += _toes(lx, (zf, zh - 0.12), lr * 1.06, tuple(np.minimum(1, coat * 0.86 + pale * 0.14)))
-    nose += _maw(at, h, (0, -0.24, 0.12), (0, -0.3, 0.72), 0.2 * jaw, tuple(pale))
+    if b.get("mane"):          # (only he roars)
+        nose += _maw(at, h, (0, -0.24, 0.12), (0, -0.3, 0.72), 0.2 * jaw, tuple(pale))
     ink = tuple(dark) if not black else (0.02, 0.02, 0.02)
     mouth = [([at(0, y, 1) for y in (-0.12, -0.18, -0.25)], (0, 0, 1), 0.016 * h, ink)]
     mouth += [([at(sx * x, y, 1) for x, y in ((0.0, -0.25), (0.08, -0.29), (0.17, -0.29), (0.25, -0.24))], (sx * 0.25, 0, 1), 0.016 * h, ink) for sx in (-1, 1)]
@@ -245,7 +246,6 @@ def canid(b):
     s += _run(pts, [fat * 0.5, fat * 0.86, fat * 1.12, fat * 0.98, fat * 0.22], _by(lambda P: (P - pts[0]) @ along > cut, tip, coat), k=0.1)
     end = at(0, -0.13, 0.34 + mz * 0.6); nose = [(sphere((0, end[1] + 0.05 * h, end[2] + 0.11 * h * slim), (0.075 * h, 0.058 * h, 0.06 * h), None, 6), NOSE)]
     nose += _toes(lx, (zf, zh - 0.11), lr * 1.2, tuple(np.minimum(1, np.array(paw) * 1.12 + 0.02)))
-    nose += _maw(at, h, (0, -0.16, 0.3), (0, -0.235, 0.8), 0.1 * slim, tuple(pale), deep=0.15)
     mouth = [([at(sx * x, y, z) for x, y, z in ((0.03, -0.2, 0.74), (0.09, -0.22, 0.6), (0.16, -0.2, 0.45), (0.22, -0.15, 0.32))], (sx, -0.25, 0.35), 0.012 * h, LINE) for sx in (-1, 1)]
     eye = dict(kind=b["eye"], at=at(0.17 * w, 0.075, 0.26), dir=(0.72, 0.26, 1.0), size=h, iris=hx(b["iris"]))
     return s, nose, fine(res=60, light=50, most=1300, gaze=eye, strokes=mouth)
@@ -413,7 +413,7 @@ def bear(b):
     s.append(E((0, yb + ry * 0.42, -rz * 1.02), (0.13, 0.13, 0.12), body, k=0.06))
     mouth = [([at(sx * x, y, z) for x, y, z in ((0.02, -0.24, 0.96), (0.1, -0.27, 0.8), (0.18, -0.25, 0.6))], (sx, -0.1, 0.6), 0.013 * h, (0.1, 0.05, 0.03)) for sx in (-1, 1)]
     eye = dict(kind="bear", at=at(0.2, 0.08, 0.4), dir=(0.52, 0.14, 1.0), size=h * 0.96, iris=hx("6a3c16"), ring=tuple(coat * 0.62))
-    hard = [(sphere(at(0, -0.09, 0.94), (0.115 * h, 0.08 * h, 0.075 * h), None, 6), NOSE)] + _toes(lx, (zf, zh - 0.06), lr * 1.1, tuple(coat * 0.7 + dark * 0.3), long=1.7) + _maw(at, h, (0, -0.22, 0.24), (0, -0.27, 0.8), 0.15, tuple(pale))
+    hard = [(sphere(at(0, -0.09, 0.94), (0.115 * h, 0.08 * h, 0.075 * h), None, 6), NOSE)] + _toes(lx, (zf, zh - 0.06), lr * 1.1, tuple(coat * 0.7 + dark * 0.3), long=1.7)
     return s, hard, fine(res=56, light=46, most=1300, gaze=eye, strokes=mouth)
 
 

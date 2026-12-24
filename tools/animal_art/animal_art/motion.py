@@ -274,11 +274,9 @@ def sat(rig):
 # so it looks weird"): each is one move any trick blends in. Where a leg goes is said by the ways its upper and lower
 # part point (y up, z forward), so it keeps its length.
 LIMBS = ("crouch", "fore", "hind", "kick", "reared", "bucked")
-WILD_MOVES = ("nose_up", "stretch", "howl")  # ..and what only some wild ones have (registry.WILD_OWN): the nose lifted, a cat's long bow, a wolf sat down to howl
+WILD_MOVES = ("nose_up",)             # ..and what only a lion has (registry.WILD_OWN): his nose lifted, for his roar
 NOSE_UP, NECK_UP = 0.95, 0.4         # radians the head tips back, and the neck
-HOWL_DROP, HOWL_NECK, HOWL_HEAD = 0.62, 0.42, 0.5     # how far its rump sits down, of the leg; its neck and head tipped back
-PAW_TOES = 0.3                       # how much of the shin's turn a paw takes as it walks (lying, sitting and stretching it is flat)
-BOW, BOW_REACH, BOW_HEAD = 0.54, 0.8, 0.5   # how far the chest comes down and the forepaws go out, of the leg; its head kept up
+PAW_TOES = 0.3                       # how much of the shin's turn a paw takes as it walks (lying it is flat)
 CROUCH = 0.34                        # how far the body comes down in a crouch, of its leg, the feet where they were
 CURLED = ((-0.45, 0.89), (-0.72, -0.69))      # a foreleg curled up: the knee forward, the hoof back under it
 TUCKED = ((-0.80, -0.35), (-0.40, 0.92))      # a hind leg drawn up: the hock back, the hoof forward under the belly
@@ -294,7 +292,7 @@ def _ankle(rig, leg):
 def paws(rig, M, p):
     """[(a paw's points, the 4x4 they are turned by before their shin moves them)], so a paw stays flat on the ground however
     its shin leans (it was the shin's own end, and a lying or stretching cat showed a bare stump: owner, 24 Dec)."""
-    flat = any(p.get(q, 0.0) > 0 for q in ("rest", "sleep", "stretch", "howl", "crouch")); out = []
+    flat = any(p.get(q, 0.0) > 0 for q in ("rest", "sleep", "crouch")); out = []
     if any(p.get(q, 0.0) > 0 for q in ("fore", "hind", "kick", "hop")):
         return out                                       # (off the ground: it hangs as its shin does)
     for k, idx, ankle in rig.get("paws") or []:
@@ -313,37 +311,6 @@ def limbs(rig, move):
     if move == "nose_up":
         at = chest + rot((1, 0, 0), -NECK_UP) @ (piv - chest)
         return [I, seg(chest, piv, chest, at), T4(at) @ R4(rot((1, 0, 0), -NOSE_UP)) @ T4(-piv), I] + [I] * (2 * len(rig["legs"]))
-    if move == "howl":                                   # sat down, its chest up on straight forelegs, its muzzle to the sky
-        fore = next(l for l in rig["legs"] if l["fore"]); h = np.array(fore["hip"], float) * [0, 1, 1]
-        hz = next(l for l in rig["legs"] if not l["fore"])["hip"][2]; tip = math.asin(HOWL_DROP * leg / (h[2] - hz))
-        B = T4(h) @ R4(rot((1, 0, 0), -tip)) @ T4(-h); at = chest + rot((1, 0, 0), -HOWL_NECK) @ (piv - chest); root = np.array(rig["tail"][0], float)
-        out = [B, B @ seg(chest, piv, chest, at), B @ T4(at) @ R4(rot((1, 0, 0), -HOWL_HEAD)) @ T4(-piv), B @ T4(root) @ R4(rot((1, 0, 0), 0.5)) @ T4(-root)]
-        Bi = np.linalg.inv(B)
-        for l in rig["legs"]:
-            H, K, F = (np.array(l[q], float) for q in ("hip", "knee", "foot")); w = (B @ np.append(H, 1))[:3]
-            F = F if _ankle(rig, l) is None else _ankle(rig, l)
-            if l["fore"]:
-                foot = (Bi @ np.append(F, 1))[:3]; a_, b_ = np.linalg.norm(K - H), np.linalg.norm(F - K)
-                j = joint(np.array([H[2], H[1]]), np.array([foot[2], foot[1]]), a_, b_, -1.0); knee = np.array([H[0], j[1], j[0]])
-                out += [B @ seg(H, K, H, knee), B @ seg(K, F, knee, foot)]
-            else:                                        # its hock on the grass under its rump, the paw forward beside it
-                hock, foot = np.array([w[0] * 1.12, 0.22 * leg, w[2] + 0.0 * leg]), np.array([w[0] * 1.2, F[1], w[2] + 0.42 * leg])
-                out += [seg(H, K, w, hock), seg(K, F, hock, foot)]
-        return out
-    if move == "stretch":                                # its hind legs stay up, its chest goes down and its forepaws out
-        hinds = [l for l in rig["legs"] if not l["fore"]]; h = np.array(hinds[0]["hip"], float) * [0, 1, 1]
-        fore = next(l for l in rig["legs"] if l["fore"]); tip = math.asin(BOW * leg / (fore["hip"][2] - h[2]))
-        B = T4(h) @ R4(rot((1, 0, 0), tip)) @ T4(-h); Bi = np.linalg.inv(B)
-        at = chest + rot((1, 0, 0), -tip - 0.3) @ (piv - chest)
-        out = [B, B @ seg(chest, piv, chest, at), B @ T4(at) @ R4(rot((1, 0, 0), -tip - BOW_HEAD * 0.4)) @ T4(-piv), B]
-        for l in rig["legs"]:
-            H, K, F = (np.array(l[q], float) for q in ("hip", "knee", "foot"))
-            F = F if _ankle(rig, l) is None else _ankle(rig, l)
-            foot = (Bi @ np.append(F + ([0, 0, BOW_REACH * leg] if l["fore"] else [0, 0, 0]), 1))[:3]; a_, b_ = np.linalg.norm(K - H), np.linalg.norm(F - K)
-            j = joint(np.array([H[2], H[1]]), np.array([foot[2], foot[1]]), a_, b_, -1.0 if l["fore"] else 1.0); knee = np.array([H[0], j[1], j[0]])
-            low = seg(K, F, knee, foot)
-            out += [B @ seg(H, K, H, knee), B @ low]
-        return out
     B = T4([0, -CROUCH * leg, 0]) if move == "crouch" else I
     Bi = np.linalg.inv(B); out = [B, B, B, B]
     for l in rig["legs"]:
