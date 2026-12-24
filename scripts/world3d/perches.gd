@@ -73,6 +73,8 @@ func _tick() -> void:
 		if away or near or Game.now() > int(bird["until"]) or Game.object_by_uid(int(bird["uid"])).is_empty():
 			_birds.erase(bird)
 			_fly_off(node)
+	if not away and _sung_out():
+		Feedback.moment("bird_sings")   # not-ui (a moment's name)
 	if away or _birds.size() >= int(rules["birds"]) or _rng.randf() > 1.0 / float(rules["every"]):
 		return
 	var taken: Array = _birds.map(func(b: Dictionary) -> int: return int(b["uid"]))
@@ -87,6 +89,15 @@ func _tick() -> void:
 	var stay: Array = rules["stay"]
 	var until := Game.now() + _rng.randi_range(int(stay[0]), int(stay[1]))
 	_birds.append({"node": _fly_in(at), "uid": int(o["uid"]), "until": until})
+
+
+## Whether one of the birds sitting sings now: one in view does, about once each `sing_every` seconds.
+func _sung_out() -> bool:
+	if _birds.is_empty() or _rng.randf() > 1.0 / float(SmallLife.data()["perches"]["sing_every"]):
+		return false
+	var cam := get_viewport().get_camera_3d()
+	var node: Node3D = _birds[_rng.randi() % _birds.size()]["node"]
+	return cam != null and is_instance_valid(node) and cam.is_position_in_frustum(node.global_position)
 
 
 ## A wild bird (WildBird) facing +X: its folded look ("rest") and its wings-up look ("up"), swapped as it beats.

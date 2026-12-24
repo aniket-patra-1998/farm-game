@@ -544,8 +544,7 @@ func _lies(id: String) -> bool:
 
 ## The plain animal `id` is a type of (a Galaxy Tiger goes about as a tiger does), or itself.
 static func _kind(id: String) -> String:
-	var variety := str(Game.item_data(id).get("variety", ""))
-	return id.trim_prefix(variety + "_") if variety != "" else id
+	return Game.limited.kind_of(id)
 
 
 func _between(key: String) -> float:

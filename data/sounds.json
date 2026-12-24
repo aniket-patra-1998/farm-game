@@ -1,5 +1,5 @@
 {
-  "_doc": "Every sound the game makes, as a synthesis recipe (autoload/sound.gd builds each once, the first time it plays). A sound is a list of layers mixed together; each layer: wave (sine, square, saw, triangle, noise), freq and freq_end in Hz (a glide), dur and delay in seconds, attack and release (seconds of fade in and out), gain, lowpass (Hz, softens saw, square and noise), vibrato [rate Hz, depth as a share of pitch], tremolo [rate Hz, depth 0..1], repeat [count, gap seconds]. A real recording can replace any recipe later: give the event a \"file\" (res://...) instead of layers (a \"loop\" one loops; \"bus\" puts a loop on another bus, Ambience for the farm's sounds; \"always\": never refused by the cap on loops, the weather's own). pitch_jitter varies the pitch a little each time so repeats don't sound mechanical. An effect is under 2 s; one marked \"long\" (thunder rolling) may run 5 s. A recording can also come in takes: \"files\" (a list); each play picks one, never the same twice running. Recordings are cut from CC0 downloads by tools/sound_cuts/make_sounds.py, or made from scratch by make_generated.py (art/sound/SOURCES.md). voices: each animal family's call; young_voices: a baby's own call (a family without one uses the adult's, higher: Sound.YOUNG_PITCH); voice_pitch: a family's (or an item's) call played lower or higher.",
+  "_doc": "Every sound the game makes, as a synthesis recipe (autoload/sound.gd builds each once, the first time it plays). A sound is a list of layers mixed together; each layer: wave (sine, square, saw, triangle, noise), freq and freq_end in Hz (a glide), dur and delay in seconds, attack and release (seconds of fade in and out), gain, lowpass (Hz, softens saw, square and noise), vibrato [rate Hz, depth as a share of pitch], tremolo [rate Hz, depth 0..1], repeat [count, gap seconds]. A real recording can replace any recipe later: give the event a \"file\" (res://...) instead of layers (a \"loop\" one loops; \"bus\" puts a loop on another bus, Ambience for the farm's sounds; \"always\": never refused by the cap on loops, the weather's own). pitch_jitter varies the pitch a little each time so repeats don't sound mechanical. An effect is under 2 s; one marked \"long\" (thunder rolling) may run 5 s. A recording can also come in takes: \"files\" (a list); each play picks one, never the same twice running. Recordings are cut from CC0 downloads by tools/sound_cuts/make_sounds.py, or made from scratch by make_generated.py (art/sound/SOURCES.md). voices: each animal family's call; own_voices: an animal kind's own call, where its family has none in common (the Zoo's; its limited types call as it does); quiet: the kinds of such a family still without a call. licensed: recordings that may be in the game but not in this public repository (art/sound/SOURCES.md), played in place of the rest of the recipe where they are; young_voices: a baby's own call (a family without one uses the adult's, higher: Sound.YOUNG_PITCH); voice_pitch: a family's (or an item's) call played lower or higher.",
   "volume_db": -6.0,
   "sounds": {
     "tap": {"pitch_jitter": 0.06, "layers": [
@@ -75,7 +75,18 @@
     "moo": {"pitch_jitter": 0.05, "files": ["res://art/sound/voices/cow_1.ogg"]},
     "baa": {"pitch_jitter": 0.05, "files": ["res://art/sound/voices/sheep_1.ogg", "res://art/sound/voices/sheep_2.ogg"]},
     "oink": {"pitch_jitter": 0.05, "files": ["res://art/sound/voices/pig_1.ogg"]},
-    "neigh": {"pitch_jitter": 0.05, "files": ["res://art/sound/voices/horse_1.ogg", "res://art/sound/voices/horse_2.ogg", "res://art/sound/voices/horse_3.ogg"]},
+    "neigh": {"pitch_jitter": 0.05, "files": ["res://art/sound/voices/horse_1.ogg", "res://art/sound/voices/horse_2.ogg", "res://art/sound/voices/horse_3.ogg"], "licensed": ["res://art/licensed/horse_1.ogg", "res://art/licensed/horse_2.ogg"]},
+    "tiger_chuff": {"pitch_jitter": 0.05, "licensed": ["res://art/licensed/tiger_1.ogg", "res://art/licensed/tiger_2.ogg", "res://art/licensed/tiger_3.ogg"]},
+    "leopard_chuff": {"pitch_jitter": 0.05, "licensed": ["res://art/licensed/tiger_1.ogg", "res://art/licensed/tiger_3.ogg"]},
+    "panther_chuff": {"pitch_jitter": 0.05, "licensed": ["res://art/licensed/tiger_2.ogg", "res://art/licensed/tiger_1.ogg"]},
+    "lion_growl": {"pitch_jitter": 0.05, "licensed": ["res://art/licensed/lion_1.ogg", "res://art/licensed/lion_2.ogg"]},
+    "lioness_growl": {"pitch_jitter": 0.05, "licensed": ["res://art/licensed/lioness_1.ogg", "res://art/licensed/lioness_2.ogg"]},
+    "howl": {"pitch_jitter": 0.05, "licensed": ["res://art/licensed/wolf_a_1.ogg", "res://art/licensed/wolf_b_1.ogg"]},
+    "bear_growl": {"pitch_jitter": 0.05, "licensed": ["res://art/licensed/bear_1.ogg"]},
+    "stag_roar": {"pitch_jitter": 0.05, "licensed": ["res://art/licensed/stag_1.ogg", "res://art/licensed/stag_2.ogg"]},
+    "moose_call": {"pitch_jitter": 0.05, "licensed": ["res://art/licensed/moose_1.ogg"]},
+    "squirrel_chirp": {"pitch_jitter": 0.05, "licensed": ["res://art/licensed/squirrel_1.ogg", "res://art/licensed/squirrel_2.ogg"]},
+    "songbird": {"pitch_jitter": 0.06, "licensed": ["res://art/licensed/songbird_1.ogg", "res://art/licensed/songbird_2.ogg", "res://art/licensed/songbird_3.ogg"]},
     "cluck": {"pitch_jitter": 0.05, "files": ["res://art/sound/voices/hen_1.ogg", "res://art/sound/voices/hen_2.ogg", "res://art/sound/voices/hen_3.ogg", "res://art/sound/voices/hen_4.ogg", "res://art/sound/voices/hen_5.ogg"]},
     "crow": {"pitch_jitter": 0.05, "files": ["res://art/sound/voices/rooster_1.ogg"]},
     "gobble": {"pitch_jitter": 0.05, "files": ["res://art/sound/voices/turkey_1.ogg"]},
@@ -98,7 +109,8 @@
     "bleat_young": {"pitch_jitter": 0.05, "files": ["res://art/sound/voices/kid_1.ogg", "res://art/sound/voices/kid_2.ogg", "res://art/sound/voices/kid_3.ogg", "res://art/sound/voices/kid_4.ogg"]}
   },
   "voices": {"cow": "moo", "ox": "moo", "sheep": "baa", "pig": "oink", "horse": "neigh", "donkey": "bray", "camelid": "hum", "goat": "bleat", "chicken": "cluck", "turkey": "gobble", "duck": "quack", "goose": "honk", "rabbit": "squeak", "turtle": "squeak", "bee": "buzz", "dog": "bark"},
-  "quiet": ["wild"],
+  "own_voices": {"tiger": "tiger_chuff", "leopard": "leopard_chuff", "black_panther": "panther_chuff", "lion": "lion_growl", "lioness": "lioness_growl", "wolf": "howl", "brown_bear": "bear_growl", "stag": "stag_roar", "spotted_stag": "stag_roar", "moose": "moose_call", "squirrel": "squirrel_chirp"},
+  "quiet": ["fox", "raccoon", "barn_owl", "doe", "spotted_doe"],
   "young_voices": {"cow": "moo_young", "ox": "moo_young", "sheep": "baa_young", "goat": "bleat_young"},
-  "voice_pitch": {"ox": 0.82}
+  "voice_pitch": {"ox": 0.82, "lioness": 1.12, "leopard": 1.25, "black_panther": 0.86, "moose": 0.76}
 }

@@ -12,6 +12,7 @@
     "tap": {"sound": "tap", "buzz": 8},
     "touch": {"buzz": 8},
     "place": {"sound": "place", "buzz": 24},
+    "bird_sings": {"sound": "songbird", "gain_db": -9.0},
     "thunder_near": {"sound": "thunder_near", "buzz": 30},
     "thunder_mid": {"sound": "thunder_mid"},
     "thunder_far": {"sound": "thunder_far"},
