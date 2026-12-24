@@ -21,6 +21,7 @@ const AUTO_RULES: Array[String] = ["warmup", "frames", "max_frame_ms", "hold_ms"
 const COMPUTER_ONLY: Array[String] = ["ultra"]
 const MSAA := [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X]
 
+static var _tried := {}         # a setting tried apart from its level (try_value)
 static var _data := {}
 static var _level := ""   # the level in use, read from the settings file once
 static var notifier := Signals.new()
@@ -129,8 +130,21 @@ static func _kept(key: String) -> String:
 	return v if LEVELS.has(v) else ""
 
 
+## One setting of the level in use tried at another value (the phone test's LookTries; `untry` puts the level's back).
+static func try_value(key: String, v: Variant) -> void:
+	_tried = {key: v}
+	notifier.emitted.emit()
+
+
+static func untry() -> void:
+	_tried = {}
+	notifier.emitted.emit()
+
+
 ## One setting of the level in use (or of `name`).
 static func value(key: String, name := "") -> Variant:
+	if name == "" and _tried.has(key):
+		return _tried[key]
 	var levels: Dictionary = _load().get("levels", {})
 	var lv: Dictionary = levels.get(name if name != "" else level(), levels.get("mid", {}))
 	return lv.get(key)
@@ -166,9 +180,11 @@ static func apply(sun: DirectionalLight3D, env: Environment, viewport: Viewport)
 static func apply_frame_cap() -> void:
 	if fps_choice() > 0:   # (the player's own pick in Settings wins: smoother, or cooler and longer on battery)
 		Engine.max_fps = fps_choice()
+		PhoneSpeed.ask_again()
 		return
 	var caps := [int(value("max_fps")), measured_cap()].filter(func(c: int) -> bool: return c > 0)
 	Engine.max_fps = caps.min() if not caps.is_empty() else 0
+	PhoneSpeed.ask_again()
 
 
 ## The frame rate the player picked (Settings, apart from the graphics level, as big mobile games offer it): 0 for
@@ -181,7 +197,7 @@ static func fps_choice() -> int:
 ## -1, offers them all.)
 static func fps_choices(screen_hz := -1.0) -> Array[int]:
 	if screen_hz < 0.0:
-		screen_hz = DisplayServer.screen_get_refresh_rate()
+		screen_hz = maxf(DisplayServer.screen_get_refresh_rate(), PhoneSpeed.best_hz)   # (it may be asked to run slower)
 	var out: Array[int] = []
 	for f: Variant in _load().get("fps_choices", [0, 30, 60]):
 		if screen_hz <= 0.0 or int(f) <= 60 or float(f) <= screen_hz * SCREEN_SLACK:

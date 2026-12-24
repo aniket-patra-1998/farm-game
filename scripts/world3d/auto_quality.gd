@@ -77,7 +77,7 @@ func _process(delta: float) -> void:
 ## The player picked a level: nothing to watch any more.
 func _on_level() -> void:
 	if Quality.chosen_by_player():
-		RenderingServer.viewport_set_measure_render_time(_viewport, false)
+		RenderingServer.viewport_set_measure_render_time(_viewport, PhoneSpeed.reads_times())
 		queue_free()
 
 

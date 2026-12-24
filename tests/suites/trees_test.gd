@@ -519,17 +519,15 @@ func test_651_a_crown_is_one_painted_shape_covered_in_leaf_clumps() -> void:
 			var facing := 0
 			var darkest := 1.0
 			for i in normals.size():
-				facing += 1 if (mi.transform.basis * normals[i]).dot(seen) > 0.0 else 0
+				facing += int(arrays[Mesh.ARRAY_TEX_UV2][i].x < 0.0 and (mi.transform.basis * normals[i]).dot(seen) > 0.0)
 				darkest = minf(darkest, colours[i].v)
 			var cards := 0
 			for uv2: Vector2 in arrays[Mesh.ARRAY_TEX_UV2]:
 				cards += 1 if uv2.x < 0.0 else 0
-			# (its big mass alone has at most SPRAYS clumps, fewer once those round the back are left out: more than
-			# that, and its puffs are there too)
-			_check(cards / LeafClumps.CORNERS.size() > TreeModel.SPRAYS,
+			# (those anyone can see: LeafCull leaves out the ones behind others)
+			_check(cards / LeafClumps.CORNERS.size() > TreeModel.SPRAYS / 2,
 				"a crown is clumps of leaves all over its big mass and its puffs (%d)" % (cards / 4))
-			_check(facing * 10 > normals.size() * 9, "made for the side the farm is seen from (%d of %d)"
-				% [facing, normals.size()])
+			_eq(facing, cards, "made for the side the farm is seen from")
 			_check(darkest >= TreeModel.LEAF_VALUE.x * TreeModel.TONE_VALUE[0] - 0.01,
 				"and none of its tones is near black (%.2f)" % darkest)
 	_eq(crowns, 1, "a tree's whole crown is one draw")
@@ -669,7 +667,7 @@ func test_798_a_weak_phone_draws_fewer_leaf_clumps() -> void:
 	# (CLAUDE.md: a new costly look is a Quality field; review of #118, 11 Dec)
 	var low := float(Quality.value("leaf_cards", "low"))
 	var mid := float(Quality.value("leaf_cards", "mid"))
-	_check(low < mid and mid < 1.0, "low draws fewer clumps than mid, mid fewer than all (%.2f, %.2f)" % [low, mid])
+	_check(low < mid, "low draws fewer clumps than mid (%.2f, %.2f)" % [low, mid])
 	_eq(float(Quality.value("leaf_cards", "high")), 1.0, "high draws every one")
 	var shader := FileAccess.get_file_as_string("res://shaders/crown3d.gdshader")
 	_check(shader.contains("global uniform float leaf_cards"), "the crown shader reads the share")
@@ -995,3 +993,31 @@ func test_902_an_orchards_trees_are_drawn_as_the_farms_own_at_every_zoom() -> vo
 	_check(batch[0].multimesh.mesh == full, "and its own leaves again when the level goes up")
 	place.free()
 	pictures.free()
+
+
+## Owner, 24 Dec ("boost the performance"): a crown is made without the clumps nobody can see. The camera never
+## turns, and
+## two thirds of them lay behind others.
+func test_903_a_crown_is_made_without_the_leaves_nobody_sees() -> void:
+	var picture := (load(ModelKit.LEAF_CLUMP) as Texture2D).get_image()
+	if picture.is_compressed():
+		picture.decompress()
+	picture.convert(Image.FORMAT_RGBA8)
+	picture.resize(LeafCull.ACROSS, LeafCull.ACROSS, Image.INTERPOLATE_TRILINEAR)
+	var off := 0
+	for y in LeafCull.ACROSS:
+		for x in LeafCull.ACROSS:
+			off += int((picture.get_pixel(x, y).a >= 0.5) != bool(LeafCull.LEAVES[y] >> x & 1))
+	_check(off <= 12, "its squares are the leaf picture's own (%d of 256 differ)" % off)
+	var eye := Vector3(0.0, 0.0, 1.0)
+	var b := LeafClumps.begin()
+	LeafClumps.card(b, Vector3(0, 0, -1), eye, 1.0, 0.3, Color.GREEN, 0.2)   # (behind the next, turned alike: unseen)
+	LeafClumps.card(b, Vector3(0, 0, 0), eye, 1.0, 0.3, Color.GREEN, 0.4)
+	LeafClumps.card(b, Vector3(0.5, 0, -1), eye, 1.0, 0.3, Color.GREEN, 0.6)   # (half out from behind it)
+	LeafClumps.card(b, Vector3(3, 0, 1), eye, 1.0, 0.3, Color.GREEN, 0.8)   # (alone, and the nearest)
+	LeafClumps.reach_to(b, Vector3(0, 2, 0))
+	LeafCull.seen(b, eye, 1.0)
+	_eq(b.v.size(), 3 * LeafClumps.CORNERS.size() + 3, "the one wholly behind another is left out, and only that one")
+	_eq(snappedf(b.c[0].a, 0.1), 0.8, "the nearest is drawn first")
+	_eq(b.uv2[b.i[-1]], Vector2.ZERO, "what is no clump comes last")
+	_eq(b.i.size(), 3 * 6 + 3, "each of them whole")

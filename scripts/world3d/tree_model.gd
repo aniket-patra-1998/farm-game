@@ -482,6 +482,7 @@ static func _sprayed(t: Dictionary, at: Vector3, radii: Vector3, count: int, lea
 			Vector3(-radii.x * CLUMP_WIDEST, 0, 0), Vector3(0, 0, radii.z * CLUMP_WIDEST),
 			Vector3(0, 0, -radii.z * CLUMP_WIDEST)]:
 		LeafClumps.reach_to(b, end)
+	LeafCull.seen(b, seen, leaf_len * CLUMP_CARD)
 	var mesh := LeafClumps.mesh_of(b)
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh

@@ -1746,3 +1746,16 @@ func test_901_only_the_animals_near_the_view_are_looked_at() -> void:
 		a.free()
 	objects.free()
 	cam.free()
+
+
+## Owner, 24 Dec (120 frames a second): a faster screen asks no more of the animals.
+func test_904_an_animal_is_posed_as_often_on_a_faster_screen() -> void:
+	for at: Array in [[30.0, 1], [60.0, 1], [90.0, 1], [120.0, 2], [144.0, 2], [240.0, 4]]:
+		_eq(Animal3D.pace_at(at[0]), at[1], "at %d frames a second" % int(at[0]))
+	var was := Animal3D.pace
+	for seen: int in [1, 16, 40, 200]:
+		Animal3D.pace = 1
+		var plain := Animal3D.stride_for(seen)
+		Animal3D.pace = 2
+		_eq(Animal3D.stride_for(seen), plain * 2, "%d on screen: twice the frames, the same time" % seen)
+	Animal3D.pace = was

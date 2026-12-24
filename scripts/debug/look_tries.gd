@@ -1,15 +1,18 @@
 class_name LookTries
 extends RefCounted
 ## What each way of drawing the farm more cheaply saves on the phone it runs on (LoadBenchmark's "tries": owner,
-## 23 Dec: "making low even lighter"): the same view timed as it is, then with one thing changed at a time, then with
-## the likely ones together, everything put back after. GPU milliseconds a frame, so a cut is kept for what a phone
+## 23 Dec: "making low even lighter"): the same view timed as it is and with one thing changed, turn about, everything
+## put back after. GPU milliseconds a frame, so a cut is kept for what a phone
 ## saves by it and not for what it should save.
 
 const UNLIT := "unshaded"                  # not-ui (shader render modes)
 const BY_CORNER := "vertex_lighting"       # not-ui
 const SCALES: Array[float] = [0.6, 0.5]    # shares of the screen's resolution the 3D is drawn at
 const LOWEST := "low"
+const ROUNDS := 5              # a change is timed against the view without it this many times
 const LIGHT_WAIT := 600                    # frames a level's light may take to change over (EasyLight.tick)
+const EACH := {"shadows": false, "msaa": 0, "water_mirror": false, "finish_grain": false, "ground_grain": false,
+	"snow_patches": false, "night_lights": 0, "shadow_size": 1024}   # not-ui (one Quality field at a time)
 const COARSER := 24.0                      # Quality `lod_pixels`
 
 var _bench: Node
@@ -21,42 +24,52 @@ func _init(bench: Node, measure: Callable) -> void:
 	_measure = measure
 
 
+## What each try saves (ms a frame; below nothing: it costs), and the view's own time first and last.
 func run() -> Dictionary:
 	var vp := _bench.get_viewport()
 	var out := {"now": await _measure.call(), "scale_now": snappedf(vp.scaling_3d_scale, 0.01)}
 	var lowest := Quality.level() == LOWEST   # (it is unlit and has no leaf cards already: nothing to try)
 	for mode: String in ([] if lowest else [BY_CORNER, UNLIT]):
-		var was := _light_all(mode)
-		out[mode] = await _measure.call()
-		_put_back(was)
+		var was := {}
+		out[mode] = await _saves(func() -> void: was.merge(_light_all(mode), true), func() -> void: _put_back(was))
 	var scale := vp.scaling_3d_scale
 	for s in SCALES:
-		vp.scaling_3d_scale = s
-		out["scale_%d" % roundi(s * 100.0)] = await _measure.call()
-	vp.scaling_3d_scale = scale
+		out["scale_%d" % roundi(s * 100.0)] = await _saves(func() -> void: vp.scaling_3d_scale = s,
+			func() -> void: vp.scaling_3d_scale = scale)
 	var lod := vp.mesh_lod_threshold
-	vp.mesh_lod_threshold = COARSER
-	out["lod_%d" % roundi(COARSER)] = await _measure.call()
-	vp.mesh_lod_threshold = lod
+	out["lod_%d" % roundi(COARSER)] = await _saves(func() -> void: vp.mesh_lod_threshold = COARSER,
+		func() -> void: vp.mesh_lod_threshold = lod)
 	for name: StringName in ([&"snow_cover"] if lowest else [&"leaf_cards", &"grass_tufts", &"snow_cover"]):
 		var kept: Variant = ShaderGlobals.value(name)
-		ShaderGlobals.set_value(name, 0.0)
-		out["no_" + name] = await _measure.call()
-		ShaderGlobals.set_value(name, kept)
-	var lit := _light_all(BY_CORNER)
-	vp.scaling_3d_scale = SCALES[-1]
-	vp.mesh_lod_threshold = COARSER
-	out["together"] = await _measure.call()
-	vp.scaling_3d_scale = scale
-	vp.mesh_lod_threshold = lod
-	_put_back(lit)
-	if not lowest:   # (what a better phone would gain by the low level as it is)
+		out["no_" + name] = await _saves(func() -> void: ShaderGlobals.set_value(name, 0.0),
+			func() -> void: ShaderGlobals.set_value(name, kept))
+	if not lowest:   # (what each of its own effects costs, and what a better phone would gain by the low level as it is)
+		for key: String in EACH:
+			out["%s_%s" % [key, EACH[key]]] = await _saves(func() -> void: Quality.try_value(key, EACH[key]), Quality.untry)
 		var level := Quality.level()
+		var before: float = await _measure.call()
 		await _at(LOWEST)
-		out["as_low"] = await _measure.call()
+		out["as_low"] = snappedf(before - float(await _measure.call()), 0.1)
 		await _at(level)
-	out["now_again"] = await _measure.call()   # (a phone warms up over the sweep: how far to trust it)
+	out["now_again"] = await _measure.call()
 	return out
+
+
+## How much less the view takes with a change made (`on`) than without (`off` puts it back): ROUNDS times one after the
+## other, the middle one told. A phone's clocks move by half within a second (24 Dec: a Galaxy S26's same view
+## took 6 ms,
+## then 11), so one reading against another long before it says nothing.
+func _saves(on: Callable, off: Callable) -> float:
+	var out: Array[float] = []
+	for k in ROUNDS:
+		var plain: float = await _measure.call()
+		on.call()
+		await _bench.get_tree().process_frame
+		out.append(plain - float(await _measure.call()))
+		off.call()
+		await _bench.get_tree().process_frame
+	out.sort()
+	return snappedf(out[ROUNDS / 2], 0.1)
 
 
 ## The farm at graphics level `name`, once everything on it is drawn so.

@@ -642,3 +642,19 @@ func test_800_a_weak_phone_draws_fewer_grass_tufts() -> void:
 	_eq(float(ShaderGlobals.value(&"grass_tufts")), low, "and the level sets it")
 	Quality.use(was)
 	Farm3D.apply_quality_finish()
+
+
+## Owner, 24 Dec ("boost the performance and fps"): Android 15 starts a game at 60 Hz unless it asks for more.
+func test_905_a_phone_is_asked_for_the_rate_the_game_wants() -> void:
+	var modes := [60.0, 90.0, 120.0, 144.0]
+	_eq(PhoneSpeed.rate_for(modes, 0), 144.0, "on Auto, the screen's best")
+	_eq(PhoneSpeed.rate_for(modes, 120), 120.0, "the player's 120")
+	_eq(PhoneSpeed.rate_for(modes, 60), 60.0, "no faster than the player asked: it saves the battery")
+	_eq(PhoneSpeed.rate_for(modes, 30), 60.0, "an even 30 is shown at 60")
+	_eq(PhoneSpeed.rate_for([60.0], 120), 60.0, "a screen with nothing faster")
+	_eq(PhoneSpeed.rate_for([59.94, 119.88], 120), 119.88, "a rate a hair under what it is called")
+	_eq(PhoneSpeed.rate_for([], 0), 0.0, "and one that says nothing is not asked")
+	var was := PhoneSpeed.best_hz
+	PhoneSpeed.best_hz = 0.0
+	_check(not Quality.fps_choices(60.0).has(120), "120 is not offered on a 60 Hz screen")
+	PhoneSpeed.best_hz = was
