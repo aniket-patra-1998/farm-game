@@ -28,7 +28,7 @@ const FRUIT_LOOK: Array[StringName] = [&"albedo", &"unripe", &"edge", &"span", &
 	&"swing_pace"]
 const DISC_SIDES := 10       # a fruit's disc: with this many sides and a round shade it is round on a phone's screen..
 const DISC_OVER := 1.03      # ..made this much wider, to cover as much as the round it stands for
-const BALL_OFF := 0.12       # a fruit's points lie this near a ball's (of its radius), or it is no ball
+const BALL_OFF := 0.2       # a fruit's points lie this near a ball's (of its radius), or it is no ball
 
 var _cards := {}      # a tree's mesh (its id) -> [it (WeakRef), its look with a card for a crown or null (none)]
 var _waiting := {}    # a tree's mesh whose picture is to come -> the parts to show it on (WeakRef)

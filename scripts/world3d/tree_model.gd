@@ -144,6 +144,7 @@ const DEEP_SHARE := 0.4                  # how much of a variety's `darken` its 
 const LEAF_SATURATION_MAX := 0.82        # ..and no more saturated than this
 const INSIDE_SEGMENTS := 14   # the plain shape under the clumps: its grid round..
 const INSIDE_RINGS := 8       # ..and up
+const INSIDE_UNSEEN := -0.2    # its faces turned from the camera by more than this (a cosine) are not made
 const TILE_FILL := 1.15     # a tree is one tile on the farm and its crown a little wider, so neighbours overlap
 
 ## Whether a tree of this kind stands within the tree height range by itself (TreeSpec, kept here for the tools).
@@ -438,7 +439,8 @@ static func _sprayed(t: Dictionary, at: Vector3, radii: Vector3, count: int, lea
 		for i in seg:
 			var a := j * (seg + 1) + i
 			var below := a + seg + 1
-			b.i.append_array(PackedInt32Array([a, a + 1, below, a + 1, below + 1, below]))
+			if b.n[a].dot(seen) > INSIDE_UNSEEN or b.n[below + 1].dot(seen) > INSIDE_UNSEEN:   # (its back never shows)
+				b.i.append_array(PackedInt32Array([a, a + 1, below, a + 1, below + 1, below]))
 	# The crown's big mass, and smaller puffs round its middle: each is covered in clumps, lit as much by the puff
 	# they are on as by the crown as a whole, so the crown reads as soft round puffs.
 	var masses: Array = [[Vector3.ZERO, Vector3.ONE, 1.0]]
@@ -533,8 +535,8 @@ static func _stars(t: Dictionary, centre: Vector3, col: Color) -> void:
 			var blob: Array = blobs[i % blobs.size()]
 			dir.y *= float(blob[3])   # (a clump is flatter than it is wide)
 			p = (blob[0] as Vector3) + dir * float(blob[1])
-		var star := ModelKit.ball(root, p, rng.randf_range(STAR_R.x, STAR_R.y) * k, mat)
-		ModelKit.mark_fruit(star, rng.randf())
+		var r := Vector3.ONE * rng.randf_range(STAR_R.x, STAR_R.y) * k
+		ModelKit.front_ball(root, p, r, mat, ModelKit.STAR_SIDES, rng.randf(), true)
 
 
 ## A fruit's colour in the sun: brighter and a little warmer, never washed toward pink or white
@@ -713,15 +715,15 @@ static func _fruit(t: Dictionary, centre: Vector3, col: Color) -> void:
 					var p := at + Vector3(cos(ring) * wide, -0.06 - 0.025 * int(i / 3.0), sin(ring) * wide) * k * size
 					var turn := fposmod((b * 8 + i) * TURN_STEP, 1.0)
 					if shape == "long":
-						ModelKit.mark_fruit(ModelKit.ball(root, p, BANANA_R * k * size, mat, Vector3(1, 2.6, 1)), turn)
+						ModelKit.front_ball(root, p, Vector3(1, 2.6, 1) * BANANA_R * k * size, mat, ModelKit.FRUIT_SIDES, turn)
 					else:
-						ModelKit.mark_fruit(ModelKit.ball(root, p, 0.016 * k * size, mat), turn)
+						ModelKit.front_ball(root, p, Vector3.ONE * 0.016 * k * size, mat, ModelKit.BERRY_SIDES, turn)
 		"big":
 			# Huge fruit growing straight off the trunk and the lowest limbs.
 			for i in 4:
 				var a := TAU * i / 4.0 + rng.randf() * 0.4
 				var p := Vector3(cos(a) * 0.09 * k, centre.y * rng.randf_range(0.35, 0.7), sin(a) * 0.09 * k)
-				ModelKit.mark_fruit(ModelKit.ball(root, p, 0.06 * k * size, mat, Vector3(0.85, 1.25, 0.85)), i / 4.0)
+				ModelKit.front_ball(root, p, Vector3(0.85, 1.25, 0.85) * 0.06 * k * size, mat, ModelKit.BIG_SIDES, i / 4.0)
 		_:
 			var n := count * (3 if shape == "small" else 1)
 			var r := (FRUIT_SMALL_R if shape == "small" else FRUIT_R) * k * size

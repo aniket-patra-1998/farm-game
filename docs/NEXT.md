@@ -5,6 +5,16 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Trees: only the half that is seen (24 Dec)
+- Measured first: joining trees of a kind saves no draws (339 surfaces to 316), so it was not done. Trees were a third of
+  all triangles and never get simpler with distance (WHOLE_SHADERS).
+- `ModelKit.front_ball`: fruit and stars are the half of a ball that faces the farm's camera (30 triangles for 80; its inner
+  ring as many-sided as its edge, or fruit half sunk in a leaf shows as a diamond: test 919). The
+  crown's inside shape leaves out the faces turned away (`INSIDE_UNSEEN`). The 46 tree files: 95k triangles to 56k; the
+  showcase farm in view: 13 to 19% fewer at every zoom. Looks and shadows (low sun from both sides) compared: the same.
+- A tree is never turned on the farm; one that is must be built with its turn (as `SEEN_FROM` already asks).
+- Not checked: a real phone. Next for the zoomed-out view: about 700 draws are neither trees, animals nor buildings.
+
 ## 24 Dec: the Zoo, a home for wild animals (branch forest-animals)
 - Sixteen wild animals (family `wild`: art tool `families/wild.py`, `gaze.py`; `icon_art/wild.py`) and the Zoo (special `zoo`):
   5x5, level 24, 60,000 coins, three sizes (20, 30, 40). All off in the first release (not in data/v1.json). The owner
@@ -161,7 +171,6 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   says nothing): two pictures take turns now. It came out dark and grey there, too; docs/WATER.md says how to see it.
   **All our pictures are the tools' renderer's: wood, grass and more are paler on phones as well. Not looked into.**
 - Test 879, and 849 for the two pictures. Not checked: a real phone.
-
 
 ## The low level made light: tree pictures, its own light, half the pixels, 23 Dec (branch lighter-low)
 - Owner: "making low even lighter and easier", then "Yes" to the before and after sheet. Timed on an A05s first
@@ -599,7 +608,6 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - A trap found: a change to any code-built look changes ArtVersion's "built", so every item picture is stale and
   is drawn again while the tests and the session probe run (test world3d 315 and perf targets then miss, a different
   scene each run). Bake them first: `xvfb-run godot --rendering-method gl_compatibility --path . res://tools/bake_icons.tscn`.
-
 
 ## The next land on the farm's edge, 12 Dec (branch expand-border)
 - The owner's pick B (of three sample sheets): FarmVille 3's dashed border. The land the next step adds (the strip
@@ -1055,12 +1063,6 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   went (each changing the width, so the height, so the bar) froze the game in one frame; that scroll now has no
   bar (dragged), BuildingSheet's heights whole pixels.
 
-
-
-
-
-
-
 ## Quest swaps for an ad or gems; strays only unlocked coin animals (4 Dec, branch quest-swap; owner)
 - Daily jobs: the day's free swap stays; after it each swap costs an ad (ads.swap_per_day, 3) or gems
   (goals.swap_gems, 5); each swap draws a new job (the seed counts the swaps). HudGoals.swaps gives both lists'
@@ -1460,8 +1462,6 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   That run found and fixed: Place's own tap dropping the chicken back (Placement waits for a press of its own),
   Place pushed off the inbox's edge, plow's arrow on grass behind the Hay Bale (FarmGrid.nearest_tappable).
 - Open: steps 11-13 complete at once for a player who already did them (credit from `recent`); the last screen.
-
-
 
 ## 28 Nov: the owner's fixes batch
 - Goal faces open on the tap's release (they shut again at once); backdrop ignores the opening tap's twin.
