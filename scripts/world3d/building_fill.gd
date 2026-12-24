@@ -1056,8 +1056,7 @@ func _plant_wood() -> void:
 			if tree.has("whole"):
 				add_child(Instancer.copy_of(str(tree["key"]), tree["build"]))
 				return
-			var at: Array[Transform3D] = [Transform3D(Basis.IDENTITY, tree["at"])]
-			Instancer.place(_wood, Instancer.parts_of(str(tree["key"]), tree["build"]), at)
+			Instancer.place(_wood, Instancer.parts_of(str(tree["key"]), tree["build"]), tree["at"])
 			planted.emit(_wood))
 	_set_planting(true)
 	_plant_some()

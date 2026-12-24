@@ -10,7 +10,7 @@ extends RefCounted
 ##               to the door; without it a path of flat stones
 ##   zoo_plants  round bushes of the hedge's leaves (`bushes`: [x, z, half width, bloom]) and drifts of flowers
 ##               (`drifts`: [x, z, bloom, how many])
-##   zoo_wood    the trees on both sides (`trees`: [x, z, leaf, size]) and the ways its animals take (ZooLife)
+##   zoo_wood    the trees on both sides (`trees`: [x, z, which look of the record's `wood`], a look one batch) and the ways its animals take (ZooLife)
 ## The trees, the flowers and the longer grass are stood by the yard (`growing`), not by the building: trees are drawn
 ## and cheapened as the farm's are, and a flower's or a tuft's card is a point until it is drawn, which no model file
 ## keeps.
@@ -54,7 +54,7 @@ const BRIDGE_ARCH := 0.2
 const BRIDGE_OFF := 0.1      # its ends stand this far off the water
 const BUSH_CLUMPS := 34
 const GOLDEN := 2.39996      # radians: each clump this far round from the last, so they spread evenly
-const WOOD_KINDS := ["pecan_tree", "cherry_tree", "pecan_tree", "maple_tree"]
+const FRUIT := {"fruit_shape": "round", "fruit_size": 1.15, "fruit_alts": []}   # (big enough to see from the farm)
 const WOOD_DETAIL := 0.8
 const FOOT_TUFTS := 3
 
@@ -119,21 +119,22 @@ static func _measures(s: Dictionary, fp: Vector2i, f: Dictionary) -> Dictionary:
 		"front": (float(at[1]) + float(body["d"]) / 2.0) * fp.y, "half": float(f.get("half", 0.4))}
 
 
-## What the yard stands: the wood's trees, each the farm's own kind at its own size and leaf, then every flower and
-## tuft as one: {"at", "key", "build" (its model, for Instancer) and "whole" (stood as it is, not in a batch: its cards
-## have their material over them)}. None for another building.
+## What the yard stands: the wood's trees, one batch for each look, then every flower and tuft as one: {"at" (where each
+## tree of the look stands), "key", "build" (its model, for Instancer) and "whole" (stood as it is, not in a batch: its
+## cards have their material over them)}. None for another building.
 static func growing(s: Dictionary, fp: Vector2i) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if of(s, "zoo_wood").is_empty():
 		return out
-	var trees: Array = of(s, "zoo_wood").get("trees", [])
-	for n in trees.size():
-		var row: Array = trees[n]
-		var kind: String = WOOD_KINDS[n % WOOD_KINDS.size()]
-		out.append({"at": Vector3(float(row[0]), 0.0, float(row[1])),
-			"key": Instancer.key_of(["zoo_tree", kind, n, str(row[2]), float(row[3])]),
-			"build": _tree.bind(kind, n + 3, Color.html(str(row[2])), float(row[3]))})
-	out.append({"at": Vector3.ZERO, "key": Instancer.key_of(["zoo_flowers", s["features"]]),
+	var places := {}   # look -> where its trees stand
+	for row: Array in of(s, "zoo_wood")["trees"]:
+		if not places.has(row[2]):
+			places[row[2]] = [] as Array[Transform3D]
+		(places[row[2]] as Array[Transform3D]).append(Transform3D(Basis.IDENTITY, Vector3(float(row[0]), 0.0, float(row[1]))))
+	for look: String in places:
+		var how: Dictionary = s["wood"][look]
+		out.append({"at": places[look], "key": Instancer.key_of(["zoo_tree", how]), "build": _tree.bind(how)})
+	out.append({"key": Instancer.key_of(["zoo_flowers", s["features"]]),
 		"build": _flowers.bind(s, fp), "whole": true})
 	return out
 
@@ -147,11 +148,16 @@ static func _flowers(s: Dictionary, fp: Vector2i) -> Node3D:
 	return ModelKit.bake(made)
 
 
-static func _tree(kind: String, turn: int, leaf: Color, size: float) -> Node3D:
+## A tree of the look `how` (the record's `wood`): one of the farm's kinds, its leaf and its fruit this wood's own.
+static func _tree(how: Dictionary) -> Node3D:
 	var made := Node3D.new()
+	var it := Game.item_data(str(how["kind"])).duplicate()
+	it["color"] = str(how["fruit"])
+	it["bears"] = FRUIT
 	var was := ModelKit.detail
 	ModelKit.detail = WOOD_DETAIL
-	TreeSpec.builder().build_at(made, Vector3.ZERO, Game.item_data(kind), size, false, turn, false, leaf, 0, true)
+	TreeSpec.builder().build_at(made, Vector3.ZERO, it, float(how["size"]), true, int(how["turn"]), true,
+		Color.html(str(how["leaf"])), 0, true)
 	ModelKit.detail = was
 	return ModelKit.bake(made)
 

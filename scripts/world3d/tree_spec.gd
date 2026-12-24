@@ -39,6 +39,7 @@ static func shape_of(it: Dictionary) -> Dictionary:
 	var form := str(own.get("form", "round"))
 	var out: Dictionary = ((d.get("forms", {}) as Dictionary).get(form, {}) as Dictionary).duplicate()
 	out.merge(own, true)
+	out.merge(it.get("bears", {}), true)   # (one tree that bears unlike its kind: a Zoo's wood)
 	out["form"] = form
 	return out
 
