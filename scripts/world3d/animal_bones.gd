@@ -133,6 +133,27 @@ static func moves_of(mi: MeshInstance3D) -> Moves:
 	return kind
 
 
+## Lets `mi` go from what its file came with once its moves are read (its mesh keeps those: `moves_of`): the file's own
+## list of them, and the Skeleton3D it hangs under, both idle. A copy of an animal copied both: some 180 KB each, 300 MB
+## on a farm of fifteen hundred (24 Dec).
+static func lighten(mi: MeshInstance3D) -> void:
+	if moves_of(mi) == null:
+		return
+	if mi.has_meta(EXTRAS):
+		mi.remove_meta(EXTRAS)
+	var idle := mi.get_parent() as Skeleton3D
+	if idle == null or idle.get_parent() == null:
+		return
+	var under := idle.get_parent()
+	var stands := idle.transform * mi.transform
+	mi.owner = null
+	idle.remove_child(mi)
+	under.remove_child(idle)
+	idle.free()
+	under.add_child(mi)
+	mi.transform = stands
+
+
 ## The box of the animal drawn by `mi` as it stands: its file's own word when it has bones (a mesh's box is of
 ## its points as built, before its bones stand it up), else the mesh's.
 static func box_of(mi: MeshInstance3D) -> AABB:

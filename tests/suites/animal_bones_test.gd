@@ -193,3 +193,36 @@ func test_868_hair_swings_only_where_it_can_be_seen() -> void:
 	bones.pose(cow._file_mesh, Transform3D(Basis(), Vector3(0.35, 0, 0)), 0.03, false)
 	_check(bones.hair_at_rest(), "from far off it hangs still, at no cost")
 	cow.free()
+
+
+## 24 Dec (owner: "why memory is so large?"): each copy of an animal had its file's whole list of moves copied
+## with it, and
+## the idle skeleton it came under: 219 KB an animal, 329 MB on a farm of fifteen hundred.
+func test_906_a_copied_animal_carries_nothing_it_does_not_use() -> void:
+	for id: String in ["cow", "chicken", "horse"]:
+		var it := Game.item_data(id)
+		Animal3D.create(it, null, Vector3.ZERO).free()   # (the one the others are copied from)
+		var before := OS.get_static_memory_usage()
+		var copies: Array[Animal3D] = []
+		for k in 20:
+			copies.append(Animal3D.create(it, null, Vector3(k, 0, 0)))
+		var each := (OS.get_static_memory_usage() - before) / 1024.0 / copies.size()
+		_check(each < 60.0, "%s: a copy takes little (%.0f KB)" % [id, each])
+		var one := copies[7]
+		_check(one.find_children("*", "Skeleton3D", true, false).is_empty(), "no skeleton that nothing moves")
+		var drawn := one.find_children("*", "MeshInstance3D", true, false)
+		_eq(drawn.size(), 1, "and it is drawn once")
+		_check(not drawn[0].has_meta(AnimalBones.EXTRAS), "its moves are its kind's, not its own")
+		_check(one._file_bones.moves == copies[3]._file_bones.moves, "the same ones for them all")
+		for a in copies:
+			a.free()
+
+
+func test_907_a_tree_keeps_only_the_look_it_wears() -> void:
+	var tree := AssetRegistry.instance("apple_tree", {"look": 1})
+	var looks := 0
+	for n: Node in tree.find_children("*", "Node3D", true, false):
+		looks += int(String(n.name).begins_with(AssetRegistry.STATE + "look"))
+	_eq(looks, 1, "of the four in its file")
+	_check(AssetRegistry.draws(tree) > 0, "and that one shows")
+	tree.free()
