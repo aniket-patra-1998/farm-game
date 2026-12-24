@@ -47,6 +47,7 @@ const WRECK := "wreck"   # not-ui: on the old Tractor a new farm starts with, br
 const WRECK_ID := "tractor"   # not-ui (the old Tractor's item id)
 const WRECK_PROJECT := "tractor"   # not-ui (the project that rebuilds it, data/goals.json "projects")
 const WRECK_SPOT := Vector2i(2, 6)
+const FIRST_SITTING_AWAY := 1800   # seconds away from the game that end a new farm's first sitting
 const STARTER_ROW := 6       # ripe Strawberries in a row on a new farm (the guided start's first drag)
 const STARTER_PLOWED := 4    # plowed plots under them, for the Starter Seeds
 const STARTER_TREE := Vector2i(4, 9)   # the Apple Tree full of fruit   # in the yard between the farmhouse and the barn
@@ -121,6 +122,8 @@ var rescued := false   # a rescue was given and no harvest since: the next waits
 var unwither_day := -1  # the day the last free Unwither was given (_daily_unwither)
 var rescued_day := -1  # the day of the last rescue: a farm still stuck the next day is rescued again (never locked)
 var keep_clock := false   # a new game keeps debug_time_offset (the play bot starts every farm on one date)
+# a new farm's first sitting, or its guided start still on: its light is the day's (DayCycle)
+var first_sitting := false
 var born_day := -1     # the day this farm began (a young farm's daily help counts from it)
 var helped_day := -1   # the last day a young farm was helped to plant (once a day)
 var fertilize_alls := 0            # fertilize every growing crop at once
@@ -214,6 +217,7 @@ var tiles_revision := 0            # goes up only when which tile holds what has
 ## changed, and a listener looks at everything. Placing one thing then costs one thing, not the whole farm.
 var changed_uids: Array[int] = []
 var layout_revision := 0           # goes up whenever which tiles are covered may have changed (walking grid, etc.)
+var _left_at := 0            # when the app left the screen
 var _closing := false   # a computer's close button was pressed: going (_close)
 var _touched := {}                 # uid -> true: joined, left or moved since the farm was last told
 var _touched_all := false          # the whole list was replaced (set_objects): nothing narrower is known
@@ -391,6 +395,7 @@ func _show_absence() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_left_at = now()
 		save_game()
 		clock.paused()   # (comes back to this moment until the internet's time says otherwise)
 		if cloud != null and what == NOTIFICATION_APPLICATION_PAUSED:
@@ -401,6 +406,8 @@ func _notification(what: int) -> void:
 		PhoneNotices.schedule(self)   # (the phone tells the player while the game is closed)
 	if what == NOTIFICATION_APPLICATION_RESUMED:
 		clock.resumed()
+		if now() - _left_at > FIRST_SITTING_AWAY:
+			first_sitting = first_sitting and goals.guiding()
 		if self == get_node_or_null(^"/root/Game"):   # not-ui (the game's own, not a test's)
 			CrashWatch.in_front()
 		PhoneNotices.cancel_all()
@@ -1668,6 +1675,7 @@ func _new_game() -> void:
 		debug_time_offset = 0
 	skipped = 0
 	born_day = day_number()
+	first_sitting = starter_scenery
 	helped_day = born_day   # (the first day is the starting coins' and the Welcome chain's)
 	clear_until = now() + Balance.i("economy.fresh_farm_clear_seconds")
 	# The Welcome chain teaches a new farm (GoalSystem); the three-step tutorial stays for farms without goals.

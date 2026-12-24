@@ -23,13 +23,15 @@ const STAGE := "{stage}"   # not-ui (in a site's path: the construction stage's 
 ## The master's parameters for the materials a builder's file names (ModelKit.FILE_PAINT, FILE_WALL): painted
 ## parts carry their shine in their vertex alpha and are lit as the builders' paint is; patterned surfaces carry
 ## their pattern there.
-## An animal's file names the fine coat it wears (tools/animal_art, weave_of).
+## An animal's file (and the farmer's) names the fine coat it wears (tools/animal_art, weave_of). No snow lies on it
+## (owner, 15 Dec: only on trees and buildings): white backs hid every coat for the whole winter.
 const NAMED := {
 	"paint": {"alpha_holds": 1, "ground_ao": 0.32, "edge": 0.4},
 	"wall": {"alpha_holds": 2},
-	"coat_hair": {"weave": Vector4(1, 0, 0, 1.1), "weave_deep": 0.7, "coat_grain": COAT_GRAIN},
-	"coat_wool": {"weave": Vector4(0, 1, 0, 0.85), "weave_deep": 0.5, "coat_grain": COAT_GRAIN},
-	"coat_feathers": {"weave": Vector4(0, 0, 1, 0.95), "weave_deep": 0.75, "coat_grain": COAT_GRAIN},
+	"coat": {"snow_keep": 0.0},
+	"coat_hair": {"weave": Vector4(1, 0, 0, 1.1), "weave_deep": 0.7, "coat_grain": COAT_GRAIN, "snow_keep": 0.0},
+	"coat_wool": {"weave": Vector4(0, 1, 0, 0.85), "weave_deep": 0.5, "coat_grain": COAT_GRAIN, "snow_keep": 0.0},
+	"coat_feathers": {"weave": Vector4(0, 0, 1, 0.95), "weave_deep": 0.75, "coat_grain": COAT_GRAIN, "snow_keep": 0.0},
 }
 
 ## Whether files load on worker threads (preload_files). Not without a screen (tests, tools): the stand-in renderer

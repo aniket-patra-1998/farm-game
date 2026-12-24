@@ -209,6 +209,7 @@ func load_save() -> bool:
 	var skew := maxi(0, int(data.get("saved_at", game.now())) - game.now())
 	for system in game.systems:
 		system.load_from(data)
+	game.first_sitting = game.starter_scenery and game.goals.guiding()   # (still new: by day)
 	game.set_objects([])
 	for o in data.get("objects", []):
 		var obj: Dictionary = o
