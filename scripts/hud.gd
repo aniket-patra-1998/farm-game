@@ -870,7 +870,7 @@ func scroll_panels_to_top() -> void:
 ## tool goes back to the hand. On the bare farm: "Press Back again to leave" (Android games' way). Whether
 ## something was closed (false: nothing was up).
 func go_back() -> bool:
-	if sell_check.back() or moments.back() or login.back():
+	if sell_check.back() or moments.back() or login.back() or (guide != null and guide.back()):
 		return true
 	if _away != null and is_instance_valid(_away) and (_away as Control).visible:
 		_away.close()

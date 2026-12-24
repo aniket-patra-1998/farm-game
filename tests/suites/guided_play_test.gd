@@ -85,6 +85,7 @@ func test_669_a_player_who_only_follows_the_arrow_finishes_the_guided_start() ->
 			target = (arrows[0] as GuideArrow).target.call()
 		var pops := get_tree().root.find_children("*", "LevelUpPopup", true, false)
 		pops.append_array(get_tree().root.find_children("*", "RevealCard", true, false))
+		pops.append_array(get_tree().root.find_children("*", "FarmPostcard", true, false))
 		pops = pops.filter(func(pp: Node) -> bool: return (pp as Control).is_visible_in_tree() and UiFx.is_open(pp))
 		for card: Node in _cards():   # (a moment's card or the login board: its button, as a player)
 			pops.append(card)
@@ -458,6 +459,7 @@ func _cards() -> Array[Node]:
 func _close_popups(hud: FarmHud, view: Rect2) -> bool:
 	var pops := get_tree().root.find_children("*", "LevelUpPopup", true, false)
 	pops.append_array(get_tree().root.find_children("*", "RevealCard", true, false))
+	pops.append_array(get_tree().root.find_children("*", "FarmPostcard", true, false))
 	pops = pops.filter(func(pp: Node) -> bool: return (pp as Control).is_visible_in_tree() and UiFx.is_open(pp))
 	for card: Node in _cards():   # (a moment's card or the login board: its button, as a player)
 		pops.append(card)

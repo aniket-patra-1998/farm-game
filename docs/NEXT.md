@@ -17,11 +17,24 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   downloaded by him. Tests 921-923. Not checked: a real phone, and the mix by ear in the game.
 
 ## A first look by day; no snow on animals (24 Dec, branch first-look, on joined-trees)
+
+## Night glow (25 Dec, branch night-glow; owner's pick B of three)
+- Windows are golden at night (`ModelKit.GLASS_LIT`, `LAMPLIGHT`). Homes and lamps spill wide warm light on the ground and
+  hang a soft glow in the air (`LightPools._lay_glow`, shaders/halo3d): two more batches for the whole farm, night only.
+- A home is a building with a body (`LightPools.homes_of`), or a decoration with catalog `light: {"home": true}` (the
+  farmhouse and the cabins). The pond, beehive and gopher patch no longer count as lit windows.
+- The owner said no to dimming the ready signs at night, and took B without the fireflies of C. The night stays as deep.
+- Seen on mid and low; not on a phone. Seen on the way, not from this: the showcase on low takes about 6 GB in the
+  software renderer here and is killed (mid is not).
+
+## A first look by day; no snow on animals; the postcard (24 Dec, branches first-look and postcard)
 - A new farm's first sitting is lit as day whatever the clock says (`Game.first_sitting`, `DayCycle.FIRST_LOOK`). It ends
   after half an hour away or when the game is opened again, but not while the guided start is on (`goals.guiding()`).
 - No snow lies on animals or the farmer (`snow_keep` 0 in `AssetRegistry.NAMED`; the owner's rule of 15 Dec: only on
   trees and buildings). A stand-in animal built without a file still takes it.
-- Waiting for the owner's pick: the celebration when the guided start ends (three drafts shown; none wired in).
+- The guided start ends with Maple's postcard (owner's pick C): `FarmPostcard`, over everything once a level-up is out of
+  the way; it gives nothing. Its picture is `FarmPhoto`: the farm's own world seen by a second camera for four frames,
+  then kept, so the player's view never moves. `Confetti` is the level-up's, now shared (none with Reduce motion).
 
 ## Trees: only the half that is seen (24 Dec)
 - Measured first: joining trees of a kind saves no draws (339 surfaces to 316), so it was not done. Trees were a third of
