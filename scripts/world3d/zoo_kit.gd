@@ -10,7 +10,8 @@ extends RefCounted
 ##               to the door; without it a path of flat stones
 ##   zoo_plants  round bushes of the hedge's leaves (`bushes`: [x, z, half width, bloom]) and drifts of flowers
 ##               (`drifts`: [x, z, bloom, how many])
-##   zoo_wood    the trees on both sides (`trees`: [x, z, which look of the record's `wood`], a look one batch) and the ways its animals take (ZooLife)
+##   zoo_wood    the trees on both sides (`trees`: [x, z, which look of the record's `wood`], a look one batch) and the
+##               ways its animals take (ZooLife)
 ## The trees, the flowers and the longer grass are stood by the yard (`growing`), not by the building: trees are drawn
 ## and cheapened as the farm's are, and a flower's or a tuft's card is a point until it is drawn, which no model file
 ## keeps.
@@ -53,6 +54,7 @@ const BRIDGE_WIDE := 0.52
 const BRIDGE_ARCH := 0.2
 const BRIDGE_OFF := 0.1      # its ends stand this far off the water
 const BUSH_CLUMPS := 34
+const LEAF_CARD := 0.16       # a bush's or climber's usual leaf card
 const GOLDEN := 2.39996      # radians: each clump this far round from the last, so they spread evenly
 const FRUIT := {"fruit_shape": "round", "fruit_size": 1.15, "fruit_alts": []}   # (big enough to see from the farm)
 const WOOD_DETAIL := 0.8
@@ -83,7 +85,8 @@ static func of(s: Dictionary, type: String) -> Dictionary:
 
 
 ## The rooms of the Zoo of record `s` on a plot of `fp`: {"at": the middle of its open front, on its floor, "leaf": its
-## half door's height, "loft": bool}: the left stall, the right one, then the lofts. None for another building.
+## half door's height, "loft": bool, "wide": from side to side}: the left stall, the right one, then the lofts. None for
+## another building.
 static func rooms(s: Dictionary, fp: Vector2i) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var f := of(s, "zoo_front")
@@ -94,13 +97,12 @@ static func rooms(s: Dictionary, fp: Vector2i) -> Array[Dictionary]:
 	for side: float in [-1.0, 1.0]:
 		var end: float = m["left"] if side < 0.0 else m["right"]
 		var post: float = float(m["mid"]) + side * float(m["half"])
-		# (on the left a little away from the entrance, whose climbers would hide who looks out)
-		var x := (end + post) / 2.0 - (float(f.get("aside", 0.0)) if side < 0.0 else 0.0)
-		out.append({"at": Vector3(x, floor_y, float(m["front"]) + DEEP), "leaf": STALL_LEAF, "loft": false})
+		out.append({"at": Vector3((end + post) / 2.0, floor_y, float(m["front"]) + DEEP), "leaf": STALL_LEAF, "loft": false,
+			"wide": absf(end - post)})
 	if f.get("lofts", false):
 		for side: float in [-1.0, 1.0]:
 			out.append({"at": Vector3(float(m["mid"]) + side * LOFT_ALONG, float(m["eave"]) + LOFT_UP + FLOOR,
-				float(m["front"]) + LOFT_DEEP), "leaf": LOFT_LEAF, "loft": true})
+				float(m["front"]) + LOFT_DEEP), "leaf": LOFT_LEAF, "loft": true, "wide": LOFT_HALF * 2.0})
 	return out
 
 
@@ -215,12 +217,13 @@ static func _wall() -> Material:
 ## high with the kit's cross before it, posts and a beam in the trim.
 static func _room(root: Node3D, lo: Vector3, hi: Vector3, leaf: float, trim: Material) -> void:
 	var inside := ModelKit.surface(INSIDE, "boards")
-	ModelKit.box(root, lo, Vector3(hi.x, lo.y + FLOOR, hi.z), ModelKit.paint(STRAW), false)
-	ModelKit.box(root, lo, Vector3(hi.x, hi.y, lo.z + 0.02), inside)
+	ModelKit.plain_box(root, lo, Vector3(hi.x, lo.y + FLOOR, hi.z), ModelKit.paint(STRAW), false)
+	# (square: every edge of these is covered by a post, the floor or the beam)
+	ModelKit.plain_box(root, lo, Vector3(hi.x, hi.y, lo.z + 0.02), inside)
 	for x: float in [lo.x, hi.x - POST]:
-		ModelKit.box(root, Vector3(x, lo.y - 0.06, lo.z), Vector3(x + POST, hi.y, hi.z), _wall())
+		ModelKit.plain_box(root, Vector3(x, lo.y - 0.06, lo.z), Vector3(x + POST, hi.y, hi.z), _wall())
 	for x: float in [lo.x + POST, hi.x - 0.05]:
-		ModelKit.box(root, Vector3(x, lo.y, lo.z), Vector3(x + 0.005, hi.y, hi.z - 0.05), inside)
+		ModelKit.plain_box(root, Vector3(x, lo.y, lo.z), Vector3(x + 0.005, hi.y, hi.z - 0.05), inside)
 	var a := lo.x + 0.05
 	var b := hi.x - 0.05
 	ModelKit.box(root, Vector3(a, lo.y, hi.z - 0.035), Vector3(b, lo.y + leaf, hi.z), ModelKit.surface(BOARD, "boards"))
@@ -231,7 +234,7 @@ static func _room(root: Node3D, lo: Vector3, hi: Vector3, leaf: float, trim: Mat
 		ModelKit.box(root, Vector3(x - POST_TRIM, lo.y - 0.05, hi.z - POST), Vector3(x + POST_TRIM, hi.y, hi.z + 0.03), trim)
 	ModelKit.box(root, Vector3(lo.x - POST, hi.y, hi.z - 0.05), Vector3(hi.x + POST, hi.y + 0.08, hi.z + 0.035), trim)
 	for q in STRAWS:
-		var straw := ModelKit.box(root, Vector3(-0.06, 0, -0.005), Vector3(0.06, 0.006, 0.005),
+		var straw := ModelKit.plain_box(root, Vector3(-0.06, 0, -0.005), Vector3(0.06, 0.006, 0.005),
 			ModelKit.paint(STRAW.lightened(0.2)), false)
 		straw.position = Vector3(lerpf(lo.x + 0.1, hi.x - 0.1, fposmod(q * 0.37, 1.0)), lo.y + FLOOR + 0.002,
 			lerpf(lo.z + 0.08, hi.z - 0.1, fposmod(q * 0.61, 1.0)))
@@ -375,6 +378,7 @@ static func _climbers(root: Node3D, m: Dictionary, flowers: bool) -> void:
 	if flowers:
 		PaintedBloom.end(root, blooms)
 	else:
+		LeafCull.seen(leaves, PaintedCrops.facing().z, LEAF_CARD)   # (not those behind others: owner, 24 Dec)
 		LeafClumps.end(root, leaves)
 
 
@@ -429,4 +433,5 @@ static func _plants(root: Node3D, f: Dictionary, flowers: bool) -> void:
 	if flowers:
 		PaintedBloom.end(root, blooms)
 	else:
+		LeafCull.seen(leaves, PaintedCrops.facing().z, LEAF_CARD)   # (not those behind others: owner, 24 Dec)
 		LeafClumps.end(root, leaves)

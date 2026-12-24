@@ -61,6 +61,7 @@ func test_585_a_limited_animal_does_all_its_plain_kind_does() -> void:
 		g.collect(int(home["uid"]))
 		_check(g.coins > coins, "%s is collected from with its home" % id)
 		home["inside"] = {}
+		g.wear.worn.erase(str(home["uid"]))   # (a home collected from for eighty days would have worn out)
 	# Every limited baby is raised in the Nursery into its own limited animal.
 	var nursery := _built(g, "nursery_barn")
 	var raised := 0

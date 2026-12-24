@@ -1,5 +1,5 @@
 """The wild animals (the Zoo's), each facing us as the farm's animals do: a big head, a small body, its own coat and marks."""
-from .kit import circ, ell, leaf, poly, rrect, shade, tint
+from .kit import circ, ell, leaf, poly, rrect, shade, star, tint
 
 PINK = "#f6b7b3"
 NOSE = "#3a2a24"
@@ -152,9 +152,10 @@ def bear(p, c, pale):
     p.eyes(186, (200, 312), 13)
 
 
-def cat(p, c, pale, kind):
-    dark = "#2e1c14"
-    mane = {"lion": "#7a3f1c"}.get(kind)
+def cat(p, c, pale, kind, of_type=None):
+    dark = of_type[1] if of_type else "#2e1c14"
+    mane = (of_type[2] if of_type else "#7a3f1c") if kind == "lion" else None
+    black = kind == "black_panther" and not of_type
     p.line("M366 420 C440 420 470 372 446 318", c, 24)
     p.part(circ(446, 312, 18), mane or (dark if kind == "tiger" else shade(c, 0.7)), line=0.8)
     marks, face = [], []
@@ -169,21 +170,21 @@ def cat(p, c, pale, kind):
         marks = [(circ(x, y, 11), dark, 1, 7) for x, y in spots]
         face = [(circ(x, y, 7), dark) for x, y in ((226, 116), (256, 106), (286, 116), (240, 140), (272, 140), (158, 200), (150, 234),
                                                    (354, 200), (362, 234), (190, 134), (322, 134))]
-    belly = tint(c, 0.12) if kind == "black_panther" else pale
+    belly = tint(c, 0.12) if black else pale
     _body(p, c, belly, marks, 122, 94)
-    _legs(p, c, tint(c, 0.16) if kind == "black_panther" else pale, (186, 270), 402, 54)
+    _legs(p, c, tint(c, 0.16) if black else pale, (186, 270), 402, 54)
     if mane:   # (locks all round, the darker ones behind)
         import math
         ring = [(256 + 150 * math.cos(k * math.pi / 8), 206 + 142 * math.sin(k * math.pi / 8)) for k in range(16)]
         p.part([circ(x, y, 46) for x, y in ring] + [circ(256, 206, 130)], mane, light=[circ(x, y, 18) for x, y in ring[9:13]])
     for tf in SIDES:
-        p.part(circ(158, 122, 36), c, inside=[(circ(160, 126, 19), belly if kind != "black_panther" else shade(c, 0.6))], tf=tf)
+        p.part(circ(158, 122, 36), c, inside=[(circ(160, 126, 19), belly if not black else shade(c, 0.6))], tf=tf)
     p.part("M256 90 C328 90 380 136 382 204 C384 270 330 320 256 320 C182 320 128 270 130 204 C132 136 184 90 256 90 Z", c,
-           inside=face + ([] if kind == "black_panther" else [(ell(204, 172, 30, 18, -10), pale), (ell(308, 172, 30, 18, 10), pale),
+           inside=face + ([] if black else [(ell(204, 172, 30, 18, -10), pale), (ell(308, 172, 30, 18, 10), pale),
                                                               (ell(256, 312, 90, 36), pale)]),
            dark=[ell(256, 338, 130, 40)], light=[ell(204, 128, 46, 20, -20)])
-    muzzle = tint(c, 0.22) if kind == "black_panther" else pale
-    _muzzle(p, 260, muzzle, "#1c1615" if kind == "black_panther" else "#c06a5c", 58, 40, 20)
+    muzzle = tint(c, 0.22) if black else pale
+    _muzzle(p, 260, muzzle, "#1c1615" if black else "#c06a5c", 58, 40, 20)
     for x in (204, 308):   # (a cat's eye: its colour, a dark slit's pupil)
         p.part(ell(x, 200, 23, 24), "#f2c033" if kind != "tiger" else "#e9c63a", line=0.7,
                inside=[(ell(x, 202, 10, 19), "#241814"), (circ(x - 6, 192, 6), "#ffffff")])
@@ -206,8 +207,18 @@ def owl(p, c, pale):
     p.eyes(182, (208, 304), 20, white=False)
 
 
+# A special type's colours in its picture: [its pale parts, its dark marks, a lion's mane] (tools/animal_art limited.py
+# WILD_TYPES, as they show on the farm)
+TYPES = {"galaxy": ("#c9b8e8", "#8a5ad8", "#5a3aa8"), "rainbow": ("#fff6e0", "#7a4ac0", "#9ac8f0"), "golden": ("#fff0c0", "#a8661a", "#d9861c"),
+         "sunset": ("#fbe6c8", "#8a3a6a", "#c0508a"), "cotton_candy": ("#fdf0f5", "#7ab8ec", "#9ad4f5")}
+
+
 def animal(p, it):
     c, pale, i = it["color"], it["accent"], it["id"]
+    kind = it.get("variety")
+    if kind:   # (it is drawn as its plain animal, in its type's colours, with the type's own mark)
+        i = i[len(kind) + 1:]
+        pale = TYPES[kind][0]
     if i in DEER:
         deer(p, c, pale, i)
     elif i == "moose":
@@ -219,4 +230,13 @@ def animal(p, it):
     elif i == "barn_owl":
         owl(p, c, pale)
     else:
-        cat(p, c, CREAM, i)
+        cat(p, c, pale if kind else CREAM, i, TYPES.get(kind))
+    if kind == "galaxy":
+        for x, y, r in ((180, 118, 13), (330, 150, 10), (146, 356, 12), (352, 392, 10), (300, 104, 8)):
+            p.part(star(x, y, r * 1.5, r * 0.6), "#ffe9a8", line=0.35)
+    elif kind == "rainbow":
+        for r, hue in ((52, "#ff7a90"), (42, "#fbe56a"), (32, "#7cdc86"), (22, "#6ab4fa")):
+            p.line("M%d 414 A%d %d 0 0 1 %d 414" % (256 - r, r, r, 256 + r), hue, 11, edge=False)
+    elif kind == "golden":
+        for x, y, r in ((150, 90, 20), (384, 330, 14)):
+            p.part(star(x, y, r * 1.6, r * 0.45, 4), "#fffbe6", line=0.45)

@@ -10,7 +10,7 @@ Every item in the game, generated from `data/catalog/` by `tools/make_catalog.py
 | Crops | 10 | 77 | 0 |
 | Materials | 2 | 16 | 0 |
 | Trees | 32 | 204 | 0 |
-| Animals | 16 | 169 | 0 |
+| Animals | 16 | 249 | 0 |
 | Buildings | 6 | 22 | 6 |
 | Vehicles | 4 | 4 | 0 |
 | Decorations | 11 | 106 | 0 |
@@ -19,7 +19,7 @@ Every item in the game, generated from `data/catalog/` by `tools/make_catalog.py
 | blooms | 6 | 12 | 0 |
 | Ingredients | 3 | 22 | 0 |
 | Collectibles | 22 sets | 110 | 0 |
-| **All** | **119** | **802** | **43** |
+| **All** | **119** | **882** | **43** |
 
 ## Adding an item
 
@@ -1191,6 +1191,86 @@ Shared: `product` = "Zoo Tickets", `cycle_seconds` = 86400, `farmville_seconds` 
 | ✅ | Black Panther (our own touch: never sold; the Zoo brings it (data/zoo.json)) | `black_panther` | never sold | free | Zoo Tickets | 1 day | 850 |  |
 | ✅ | Lion (our own touch: never sold; the Zoo brings it (data/zoo.json)) | `lion` | never sold | free | Zoo Tickets | 1 day | 950 |  |
 | ✅ | Tiger (our own touch: never sold; the Zoo brings it (data/zoo.json)) | `tiger` | never sold | free | Zoo Tickets | 1 day | 900 |  |
+| ✅ | Galaxy Tiger (a limited coat: values estimated in FarmVille's style) | `galaxy_tiger` | 24 | 75 gems | Zoo Tickets | 1 day | 1350 |  |
+| ✅ | Rainbow Tiger (a limited coat: values estimated in FarmVille's style) | `rainbow_tiger` | 24 | 75 gems | Zoo Tickets | 1 day | 1350 |  |
+| ✅ | Golden Tiger (a limited coat: values estimated in FarmVille's style) | `golden_tiger` | 24 | 75 gems | Zoo Tickets | 1 day | 1350 |  |
+| ✅ | Sunset Tiger (a limited coat: values estimated in FarmVille's style) | `sunset_tiger` | 24 | 75 gems | Zoo Tickets | 1 day | 1350 |  |
+| ✅ | Cotton Candy Tiger (a limited coat: values estimated in FarmVille's style) | `cotton_candy_tiger` | 24 | 75 gems | Zoo Tickets | 1 day | 1350 |  |
+| ✅ | Galaxy Lion (a limited coat: values estimated in FarmVille's style) | `galaxy_lion` | 24 | 75 gems | Zoo Tickets | 1 day | 1425 |  |
+| ✅ | Rainbow Lion (a limited coat: values estimated in FarmVille's style) | `rainbow_lion` | 24 | 75 gems | Zoo Tickets | 1 day | 1425 |  |
+| ✅ | Golden Lion (a limited coat: values estimated in FarmVille's style) | `golden_lion` | 24 | 75 gems | Zoo Tickets | 1 day | 1425 |  |
+| ✅ | Sunset Lion (a limited coat: values estimated in FarmVille's style) | `sunset_lion` | 24 | 75 gems | Zoo Tickets | 1 day | 1425 |  |
+| ✅ | Cotton Candy Lion (a limited coat: values estimated in FarmVille's style) | `cotton_candy_lion` | 24 | 75 gems | Zoo Tickets | 1 day | 1425 |  |
+| ✅ | Galaxy Lioness (a limited coat: values estimated in FarmVille's style) | `galaxy_lioness` | 24 | 75 gems | Zoo Tickets | 1 day | 1125 |  |
+| ✅ | Rainbow Lioness (a limited coat: values estimated in FarmVille's style) | `rainbow_lioness` | 24 | 75 gems | Zoo Tickets | 1 day | 1125 |  |
+| ✅ | Golden Lioness (a limited coat: values estimated in FarmVille's style) | `golden_lioness` | 24 | 75 gems | Zoo Tickets | 1 day | 1125 |  |
+| ✅ | Sunset Lioness (a limited coat: values estimated in FarmVille's style) | `sunset_lioness` | 24 | 75 gems | Zoo Tickets | 1 day | 1125 |  |
+| ✅ | Cotton Candy Lioness (a limited coat: values estimated in FarmVille's style) | `cotton_candy_lioness` | 24 | 75 gems | Zoo Tickets | 1 day | 1125 |  |
+| ✅ | Galaxy Leopard (a limited coat: values estimated in FarmVille's style) | `galaxy_leopard` | 24 | 75 gems | Zoo Tickets | 1 day | 1200 |  |
+| ✅ | Rainbow Leopard (a limited coat: values estimated in FarmVille's style) | `rainbow_leopard` | 24 | 75 gems | Zoo Tickets | 1 day | 1200 |  |
+| ✅ | Golden Leopard (a limited coat: values estimated in FarmVille's style) | `golden_leopard` | 24 | 75 gems | Zoo Tickets | 1 day | 1200 |  |
+| ✅ | Sunset Leopard (a limited coat: values estimated in FarmVille's style) | `sunset_leopard` | 24 | 75 gems | Zoo Tickets | 1 day | 1200 |  |
+| ✅ | Cotton Candy Leopard (a limited coat: values estimated in FarmVille's style) | `cotton_candy_leopard` | 24 | 75 gems | Zoo Tickets | 1 day | 1200 |  |
+| ✅ | Galaxy Black Panther (a limited coat: values estimated in FarmVille's style) | `galaxy_black_panther` | 24 | 75 gems | Zoo Tickets | 1 day | 1275 |  |
+| ✅ | Rainbow Black Panther (a limited coat: values estimated in FarmVille's style) | `rainbow_black_panther` | 24 | 75 gems | Zoo Tickets | 1 day | 1275 |  |
+| ✅ | Golden Black Panther (a limited coat: values estimated in FarmVille's style) | `golden_black_panther` | 24 | 75 gems | Zoo Tickets | 1 day | 1275 |  |
+| ✅ | Sunset Black Panther (a limited coat: values estimated in FarmVille's style) | `sunset_black_panther` | 24 | 75 gems | Zoo Tickets | 1 day | 1275 |  |
+| ✅ | Cotton Candy Black Panther (a limited coat: values estimated in FarmVille's style) | `cotton_candy_black_panther` | 24 | 75 gems | Zoo Tickets | 1 day | 1275 |  |
+| ✅ | Galaxy Fox (a limited coat: values estimated in FarmVille's style) | `galaxy_fox` | 26 | 35 gems | Zoo Tickets | 1 day | 510 |  |
+| ✅ | Rainbow Fox (a limited coat: values estimated in FarmVille's style) | `rainbow_fox` | 26 | 35 gems | Zoo Tickets | 1 day | 510 |  |
+| ✅ | Golden Fox (a limited coat: values estimated in FarmVille's style) | `golden_fox` | 26 | 35 gems | Zoo Tickets | 1 day | 510 |  |
+| ✅ | Sunset Fox (a limited coat: values estimated in FarmVille's style) | `sunset_fox` | 26 | 35 gems | Zoo Tickets | 1 day | 510 |  |
+| ✅ | Cotton Candy Fox (a limited coat: values estimated in FarmVille's style) | `cotton_candy_fox` | 26 | 35 gems | Zoo Tickets | 1 day | 510 |  |
+| ✅ | Galaxy Wolf (a limited coat: values estimated in FarmVille's style) | `galaxy_wolf` | 24 | 50 gems | Zoo Tickets | 1 day | 750 |  |
+| ✅ | Rainbow Wolf (a limited coat: values estimated in FarmVille's style) | `rainbow_wolf` | 24 | 50 gems | Zoo Tickets | 1 day | 750 |  |
+| ✅ | Golden Wolf (a limited coat: values estimated in FarmVille's style) | `golden_wolf` | 24 | 50 gems | Zoo Tickets | 1 day | 750 |  |
+| ✅ | Sunset Wolf (a limited coat: values estimated in FarmVille's style) | `sunset_wolf` | 24 | 50 gems | Zoo Tickets | 1 day | 750 |  |
+| ✅ | Cotton Candy Wolf (a limited coat: values estimated in FarmVille's style) | `cotton_candy_wolf` | 24 | 50 gems | Zoo Tickets | 1 day | 750 |  |
+| ✅ | Galaxy Stag (a limited coat: values estimated in FarmVille's style) | `galaxy_stag` | 25 | 50 gems | Zoo Tickets | 1 day | 540 |  |
+| ✅ | Rainbow Stag (a limited coat: values estimated in FarmVille's style) | `rainbow_stag` | 25 | 50 gems | Zoo Tickets | 1 day | 540 |  |
+| ✅ | Golden Stag (a limited coat: values estimated in FarmVille's style) | `golden_stag` | 25 | 50 gems | Zoo Tickets | 1 day | 540 |  |
+| ✅ | Sunset Stag (a limited coat: values estimated in FarmVille's style) | `sunset_stag` | 25 | 50 gems | Zoo Tickets | 1 day | 540 |  |
+| ✅ | Cotton Candy Stag (a limited coat: values estimated in FarmVille's style) | `cotton_candy_stag` | 25 | 50 gems | Zoo Tickets | 1 day | 540 |  |
+| ✅ | Galaxy Doe (a limited coat: values estimated in FarmVille's style) | `galaxy_doe` | 24 | 50 gems | Zoo Tickets | 1 day | 450 |  |
+| ✅ | Rainbow Doe (a limited coat: values estimated in FarmVille's style) | `rainbow_doe` | 24 | 50 gems | Zoo Tickets | 1 day | 450 |  |
+| ✅ | Golden Doe (a limited coat: values estimated in FarmVille's style) | `golden_doe` | 24 | 50 gems | Zoo Tickets | 1 day | 450 |  |
+| ✅ | Sunset Doe (a limited coat: values estimated in FarmVille's style) | `sunset_doe` | 24 | 50 gems | Zoo Tickets | 1 day | 450 |  |
+| ✅ | Cotton Candy Doe (a limited coat: values estimated in FarmVille's style) | `cotton_candy_doe` | 24 | 50 gems | Zoo Tickets | 1 day | 450 |  |
+| ✅ | Galaxy Spotted Stag (a limited coat: values estimated in FarmVille's style) | `galaxy_spotted_stag` | 30 | 50 gems | Zoo Tickets | 1 day | 720 |  |
+| ✅ | Rainbow Spotted Stag (a limited coat: values estimated in FarmVille's style) | `rainbow_spotted_stag` | 30 | 50 gems | Zoo Tickets | 1 day | 720 |  |
+| ✅ | Golden Spotted Stag (a limited coat: values estimated in FarmVille's style) | `golden_spotted_stag` | 30 | 50 gems | Zoo Tickets | 1 day | 720 |  |
+| ✅ | Sunset Spotted Stag (a limited coat: values estimated in FarmVille's style) | `sunset_spotted_stag` | 30 | 50 gems | Zoo Tickets | 1 day | 720 |  |
+| ✅ | Cotton Candy Spotted Stag (a limited coat: values estimated in FarmVille's style) | `cotton_candy_spotted_stag` | 30 | 50 gems | Zoo Tickets | 1 day | 720 |  |
+| ✅ | Galaxy Spotted Doe (a limited coat: values estimated in FarmVille's style) | `galaxy_spotted_doe` | 29 | 50 gems | Zoo Tickets | 1 day | 630 |  |
+| ✅ | Rainbow Spotted Doe (a limited coat: values estimated in FarmVille's style) | `rainbow_spotted_doe` | 29 | 50 gems | Zoo Tickets | 1 day | 630 |  |
+| ✅ | Golden Spotted Doe (a limited coat: values estimated in FarmVille's style) | `golden_spotted_doe` | 29 | 50 gems | Zoo Tickets | 1 day | 630 |  |
+| ✅ | Sunset Spotted Doe (a limited coat: values estimated in FarmVille's style) | `sunset_spotted_doe` | 29 | 50 gems | Zoo Tickets | 1 day | 630 |  |
+| ✅ | Cotton Candy Spotted Doe (a limited coat: values estimated in FarmVille's style) | `cotton_candy_spotted_doe` | 29 | 50 gems | Zoo Tickets | 1 day | 630 |  |
+| ✅ | Galaxy Moose (a limited coat: values estimated in FarmVille's style) | `galaxy_moose` | 24 | 50 gems | Zoo Tickets | 1 day | 825 |  |
+| ✅ | Rainbow Moose (a limited coat: values estimated in FarmVille's style) | `rainbow_moose` | 24 | 50 gems | Zoo Tickets | 1 day | 825 |  |
+| ✅ | Golden Moose (a limited coat: values estimated in FarmVille's style) | `golden_moose` | 24 | 50 gems | Zoo Tickets | 1 day | 825 |  |
+| ✅ | Sunset Moose (a limited coat: values estimated in FarmVille's style) | `sunset_moose` | 24 | 50 gems | Zoo Tickets | 1 day | 825 |  |
+| ✅ | Cotton Candy Moose (a limited coat: values estimated in FarmVille's style) | `cotton_candy_moose` | 24 | 50 gems | Zoo Tickets | 1 day | 825 |  |
+| ✅ | Galaxy Raccoon (a limited coat: values estimated in FarmVille's style) | `galaxy_raccoon` | 27 | 35 gems | Zoo Tickets | 1 day | 480 |  |
+| ✅ | Rainbow Raccoon (a limited coat: values estimated in FarmVille's style) | `rainbow_raccoon` | 27 | 35 gems | Zoo Tickets | 1 day | 480 |  |
+| ✅ | Golden Raccoon (a limited coat: values estimated in FarmVille's style) | `golden_raccoon` | 27 | 35 gems | Zoo Tickets | 1 day | 480 |  |
+| ✅ | Sunset Raccoon (a limited coat: values estimated in FarmVille's style) | `sunset_raccoon` | 27 | 35 gems | Zoo Tickets | 1 day | 480 |  |
+| ✅ | Cotton Candy Raccoon (a limited coat: values estimated in FarmVille's style) | `cotton_candy_raccoon` | 27 | 35 gems | Zoo Tickets | 1 day | 480 |  |
+| ✅ | Galaxy Brown Bear (a limited coat: values estimated in FarmVille's style) | `galaxy_brown_bear` | 24 | 50 gems | Zoo Tickets | 1 day | 900 |  |
+| ✅ | Rainbow Brown Bear (a limited coat: values estimated in FarmVille's style) | `rainbow_brown_bear` | 24 | 50 gems | Zoo Tickets | 1 day | 900 |  |
+| ✅ | Golden Brown Bear (a limited coat: values estimated in FarmVille's style) | `golden_brown_bear` | 24 | 50 gems | Zoo Tickets | 1 day | 900 |  |
+| ✅ | Sunset Brown Bear (a limited coat: values estimated in FarmVille's style) | `sunset_brown_bear` | 24 | 50 gems | Zoo Tickets | 1 day | 900 |  |
+| ✅ | Cotton Candy Brown Bear (a limited coat: values estimated in FarmVille's style) | `cotton_candy_brown_bear` | 24 | 50 gems | Zoo Tickets | 1 day | 900 |  |
+| ✅ | Galaxy Squirrel (a limited coat: values estimated in FarmVille's style) | `galaxy_squirrel` | 24 | 20 gems | Zoo Tickets | 1 day | 195 |  |
+| ✅ | Rainbow Squirrel (a limited coat: values estimated in FarmVille's style) | `rainbow_squirrel` | 24 | 20 gems | Zoo Tickets | 1 day | 195 |  |
+| ✅ | Golden Squirrel (a limited coat: values estimated in FarmVille's style) | `golden_squirrel` | 24 | 20 gems | Zoo Tickets | 1 day | 195 |  |
+| ✅ | Sunset Squirrel (a limited coat: values estimated in FarmVille's style) | `sunset_squirrel` | 24 | 20 gems | Zoo Tickets | 1 day | 195 |  |
+| ✅ | Cotton Candy Squirrel (a limited coat: values estimated in FarmVille's style) | `cotton_candy_squirrel` | 24 | 20 gems | Zoo Tickets | 1 day | 195 |  |
+| ✅ | Galaxy Barn Owl (a limited coat: values estimated in FarmVille's style) | `galaxy_barn_owl` | 28 | 20 gems | Zoo Tickets | 1 day | 420 |  |
+| ✅ | Rainbow Barn Owl (a limited coat: values estimated in FarmVille's style) | `rainbow_barn_owl` | 28 | 20 gems | Zoo Tickets | 1 day | 420 |  |
+| ✅ | Golden Barn Owl (a limited coat: values estimated in FarmVille's style) | `golden_barn_owl` | 28 | 20 gems | Zoo Tickets | 1 day | 420 |  |
+| ✅ | Sunset Barn Owl (a limited coat: values estimated in FarmVille's style) | `sunset_barn_owl` | 28 | 20 gems | Zoo Tickets | 1 day | 420 |  |
+| ✅ | Cotton Candy Barn Owl (a limited coat: values estimated in FarmVille's style) | `cotton_candy_barn_owl` | 28 | 20 gems | Zoo Tickets | 1 day | 420 |  |
 
 ## Buildings
 

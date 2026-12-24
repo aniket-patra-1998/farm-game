@@ -14,8 +14,14 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   wolf, moose or bear (specials.zoo_chance, one a day), each size its big cats (`grown`, once a farm).
 - Trees, flowers and tufts stand at run time (`ZooKit.growing`, `BuildingFill._plant_wood`): a model file drops cards that are
   points until drawn. A body with `own_size` is not shrunk for its yard.
-- Low, this PC's software renderer: about 1.5 times a full Stable's share of a frame (2.8 times its land). Not on a phone yet.
-- To make: the squirrel's hop, the owl turning its head, voices (`quiet` in sounds.json). Tests 906-911.
+- Two look out of a window where they get on and fit (`ZooLife._fits`: no cat beside a deer), up to eight in all, posed 31
+  times a second. Its trees bear fruit and stand in three batches (`wood` of its record); its bushes and climbers go through
+  `LeafCull`; its file leaves out the faces that look away from every eye (`ExportBuildings._leave_out_backs`).
+- The five types (galaxy, rainbow, golden, sunset, cotton candy) of all sixteen: 80 limited animals, gems only (20, 35, 50;
+  big cats 75), `limited.WILD_TYPES`; a type goes about as its plain animal does (`ZooLife._kind`).
+- Medium, showcase view on this PC: 26 draws and 48k triangles more than bare lawn; a Stable 17 and 24k, an Orchard 24 and 36k.
+  Not on a phone yet. Found, not changed: a cherry's and a peach's trunk have 912 triangles, other trees' 72.
+- To make: the squirrel's hop, the owl turning its head, voices (`quiet` in sounds.json). Tests 906-912.
 
 ## 24 Dec: more frames on fast phones (branch fast-phones)
 - Owner: "boost the performance and fps", "forget the cheap phones": the phone test now runs on a Galaxy S26, S24 and Nothing (4a).

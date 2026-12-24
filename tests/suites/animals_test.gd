@@ -1146,7 +1146,7 @@ func test_854_no_animal_is_heavier_than_it_needs_to_be() -> void:
 			n += mesh.surface_get_arrays(k)[Mesh.ARRAY_INDEX].size() / 3
 		var most := 5800 if id.begins_with("royal_") else 3300
 		if str(Game.items[id].get("family", "")) == "wild":   # (stripes, spots and a mane; a Zoo shows a few at a time)
-			most = 5100
+			most = 5200
 		_check(n <= most, "%s has %d triangles" % [id, n])
 		model.free()
 

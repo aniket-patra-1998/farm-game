@@ -13253,6 +13253,966 @@
    "subject": "a tiger, a farm animal, full body, standing calmly"
   },
   {
+   "id": "galaxy_tiger",
+   "item": "galaxy_tiger",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/galaxy_tiger.png"
+   ],
+   "subject": "a galaxy tiger, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "rainbow_tiger",
+   "item": "rainbow_tiger",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/rainbow_tiger.png"
+   ],
+   "subject": "a rainbow tiger, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "golden_tiger",
+   "item": "golden_tiger",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/golden_tiger.png"
+   ],
+   "subject": "a golden tiger, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "sunset_tiger",
+   "item": "sunset_tiger",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/sunset_tiger.png"
+   ],
+   "subject": "a sunset tiger, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "cotton_candy_tiger",
+   "item": "cotton_candy_tiger",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/cotton_candy_tiger.png"
+   ],
+   "subject": "a cotton candy tiger, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "galaxy_lion",
+   "item": "galaxy_lion",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/galaxy_lion.png"
+   ],
+   "subject": "a galaxy lion, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "rainbow_lion",
+   "item": "rainbow_lion",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/rainbow_lion.png"
+   ],
+   "subject": "a rainbow lion, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "golden_lion",
+   "item": "golden_lion",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/golden_lion.png"
+   ],
+   "subject": "a golden lion, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "sunset_lion",
+   "item": "sunset_lion",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/sunset_lion.png"
+   ],
+   "subject": "a sunset lion, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "cotton_candy_lion",
+   "item": "cotton_candy_lion",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/cotton_candy_lion.png"
+   ],
+   "subject": "a cotton candy lion, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "galaxy_lioness",
+   "item": "galaxy_lioness",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/galaxy_lioness.png"
+   ],
+   "subject": "a galaxy lioness, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "rainbow_lioness",
+   "item": "rainbow_lioness",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/rainbow_lioness.png"
+   ],
+   "subject": "a rainbow lioness, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "golden_lioness",
+   "item": "golden_lioness",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/golden_lioness.png"
+   ],
+   "subject": "a golden lioness, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "sunset_lioness",
+   "item": "sunset_lioness",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/sunset_lioness.png"
+   ],
+   "subject": "a sunset lioness, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "cotton_candy_lioness",
+   "item": "cotton_candy_lioness",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/cotton_candy_lioness.png"
+   ],
+   "subject": "a cotton candy lioness, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "galaxy_leopard",
+   "item": "galaxy_leopard",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/galaxy_leopard.png"
+   ],
+   "subject": "a galaxy leopard, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "rainbow_leopard",
+   "item": "rainbow_leopard",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/rainbow_leopard.png"
+   ],
+   "subject": "a rainbow leopard, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "golden_leopard",
+   "item": "golden_leopard",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/golden_leopard.png"
+   ],
+   "subject": "a golden leopard, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "sunset_leopard",
+   "item": "sunset_leopard",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/sunset_leopard.png"
+   ],
+   "subject": "a sunset leopard, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "cotton_candy_leopard",
+   "item": "cotton_candy_leopard",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/cotton_candy_leopard.png"
+   ],
+   "subject": "a cotton candy leopard, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "galaxy_black_panther",
+   "item": "galaxy_black_panther",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/galaxy_black_panther.png"
+   ],
+   "subject": "a galaxy black panther, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "rainbow_black_panther",
+   "item": "rainbow_black_panther",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/rainbow_black_panther.png"
+   ],
+   "subject": "a rainbow black panther, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "golden_black_panther",
+   "item": "golden_black_panther",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/golden_black_panther.png"
+   ],
+   "subject": "a golden black panther, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "sunset_black_panther",
+   "item": "sunset_black_panther",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/sunset_black_panther.png"
+   ],
+   "subject": "a sunset black panther, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "cotton_candy_black_panther",
+   "item": "cotton_candy_black_panther",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/cotton_candy_black_panther.png"
+   ],
+   "subject": "a cotton candy black panther, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "galaxy_fox",
+   "item": "galaxy_fox",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/galaxy_fox.png"
+   ],
+   "subject": "a galaxy fox, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "rainbow_fox",
+   "item": "rainbow_fox",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/rainbow_fox.png"
+   ],
+   "subject": "a rainbow fox, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "golden_fox",
+   "item": "golden_fox",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/golden_fox.png"
+   ],
+   "subject": "a golden fox, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "sunset_fox",
+   "item": "sunset_fox",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/sunset_fox.png"
+   ],
+   "subject": "a sunset fox, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "cotton_candy_fox",
+   "item": "cotton_candy_fox",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/cotton_candy_fox.png"
+   ],
+   "subject": "a cotton candy fox, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "galaxy_wolf",
+   "item": "galaxy_wolf",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/galaxy_wolf.png"
+   ],
+   "subject": "a galaxy wolf, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "rainbow_wolf",
+   "item": "rainbow_wolf",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/rainbow_wolf.png"
+   ],
+   "subject": "a rainbow wolf, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "golden_wolf",
+   "item": "golden_wolf",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/golden_wolf.png"
+   ],
+   "subject": "a golden wolf, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "sunset_wolf",
+   "item": "sunset_wolf",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/sunset_wolf.png"
+   ],
+   "subject": "a sunset wolf, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "cotton_candy_wolf",
+   "item": "cotton_candy_wolf",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/cotton_candy_wolf.png"
+   ],
+   "subject": "a cotton candy wolf, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "galaxy_stag",
+   "item": "galaxy_stag",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/galaxy_stag.png"
+   ],
+   "subject": "a galaxy stag, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "rainbow_stag",
+   "item": "rainbow_stag",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/rainbow_stag.png"
+   ],
+   "subject": "a rainbow stag, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "golden_stag",
+   "item": "golden_stag",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/golden_stag.png"
+   ],
+   "subject": "a golden stag, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "sunset_stag",
+   "item": "sunset_stag",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/sunset_stag.png"
+   ],
+   "subject": "a sunset stag, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "cotton_candy_stag",
+   "item": "cotton_candy_stag",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/cotton_candy_stag.png"
+   ],
+   "subject": "a cotton candy stag, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "galaxy_doe",
+   "item": "galaxy_doe",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/galaxy_doe.png"
+   ],
+   "subject": "a galaxy doe, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "rainbow_doe",
+   "item": "rainbow_doe",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/rainbow_doe.png"
+   ],
+   "subject": "a rainbow doe, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "golden_doe",
+   "item": "golden_doe",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/golden_doe.png"
+   ],
+   "subject": "a golden doe, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "sunset_doe",
+   "item": "sunset_doe",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/sunset_doe.png"
+   ],
+   "subject": "a sunset doe, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "cotton_candy_doe",
+   "item": "cotton_candy_doe",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/cotton_candy_doe.png"
+   ],
+   "subject": "a cotton candy doe, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "galaxy_spotted_stag",
+   "item": "galaxy_spotted_stag",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/galaxy_spotted_stag.png"
+   ],
+   "subject": "a galaxy spotted stag, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "rainbow_spotted_stag",
+   "item": "rainbow_spotted_stag",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/rainbow_spotted_stag.png"
+   ],
+   "subject": "a rainbow spotted stag, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "golden_spotted_stag",
+   "item": "golden_spotted_stag",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/golden_spotted_stag.png"
+   ],
+   "subject": "a golden spotted stag, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "sunset_spotted_stag",
+   "item": "sunset_spotted_stag",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/sunset_spotted_stag.png"
+   ],
+   "subject": "a sunset spotted stag, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "cotton_candy_spotted_stag",
+   "item": "cotton_candy_spotted_stag",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/cotton_candy_spotted_stag.png"
+   ],
+   "subject": "a cotton candy spotted stag, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "galaxy_spotted_doe",
+   "item": "galaxy_spotted_doe",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/galaxy_spotted_doe.png"
+   ],
+   "subject": "a galaxy spotted doe, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "rainbow_spotted_doe",
+   "item": "rainbow_spotted_doe",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/rainbow_spotted_doe.png"
+   ],
+   "subject": "a rainbow spotted doe, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "golden_spotted_doe",
+   "item": "golden_spotted_doe",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/golden_spotted_doe.png"
+   ],
+   "subject": "a golden spotted doe, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "sunset_spotted_doe",
+   "item": "sunset_spotted_doe",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/sunset_spotted_doe.png"
+   ],
+   "subject": "a sunset spotted doe, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "cotton_candy_spotted_doe",
+   "item": "cotton_candy_spotted_doe",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/cotton_candy_spotted_doe.png"
+   ],
+   "subject": "a cotton candy spotted doe, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "galaxy_moose",
+   "item": "galaxy_moose",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/galaxy_moose.png"
+   ],
+   "subject": "a galaxy moose, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "rainbow_moose",
+   "item": "rainbow_moose",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/rainbow_moose.png"
+   ],
+   "subject": "a rainbow moose, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "golden_moose",
+   "item": "golden_moose",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/golden_moose.png"
+   ],
+   "subject": "a golden moose, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "sunset_moose",
+   "item": "sunset_moose",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/sunset_moose.png"
+   ],
+   "subject": "a sunset moose, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "cotton_candy_moose",
+   "item": "cotton_candy_moose",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/cotton_candy_moose.png"
+   ],
+   "subject": "a cotton candy moose, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "galaxy_raccoon",
+   "item": "galaxy_raccoon",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/galaxy_raccoon.png"
+   ],
+   "subject": "a galaxy raccoon, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "rainbow_raccoon",
+   "item": "rainbow_raccoon",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/rainbow_raccoon.png"
+   ],
+   "subject": "a rainbow raccoon, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "golden_raccoon",
+   "item": "golden_raccoon",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/golden_raccoon.png"
+   ],
+   "subject": "a golden raccoon, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "sunset_raccoon",
+   "item": "sunset_raccoon",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/sunset_raccoon.png"
+   ],
+   "subject": "a sunset raccoon, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "cotton_candy_raccoon",
+   "item": "cotton_candy_raccoon",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/cotton_candy_raccoon.png"
+   ],
+   "subject": "a cotton candy raccoon, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "galaxy_brown_bear",
+   "item": "galaxy_brown_bear",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/galaxy_brown_bear.png"
+   ],
+   "subject": "a galaxy brown bear, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "rainbow_brown_bear",
+   "item": "rainbow_brown_bear",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/rainbow_brown_bear.png"
+   ],
+   "subject": "a rainbow brown bear, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "golden_brown_bear",
+   "item": "golden_brown_bear",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/golden_brown_bear.png"
+   ],
+   "subject": "a golden brown bear, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "sunset_brown_bear",
+   "item": "sunset_brown_bear",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/sunset_brown_bear.png"
+   ],
+   "subject": "a sunset brown bear, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "cotton_candy_brown_bear",
+   "item": "cotton_candy_brown_bear",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/cotton_candy_brown_bear.png"
+   ],
+   "subject": "a cotton candy brown bear, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "galaxy_squirrel",
+   "item": "galaxy_squirrel",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/galaxy_squirrel.png"
+   ],
+   "subject": "a galaxy squirrel, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "rainbow_squirrel",
+   "item": "rainbow_squirrel",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/rainbow_squirrel.png"
+   ],
+   "subject": "a rainbow squirrel, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "golden_squirrel",
+   "item": "golden_squirrel",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/golden_squirrel.png"
+   ],
+   "subject": "a golden squirrel, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "sunset_squirrel",
+   "item": "sunset_squirrel",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/sunset_squirrel.png"
+   ],
+   "subject": "a sunset squirrel, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "cotton_candy_squirrel",
+   "item": "cotton_candy_squirrel",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/cotton_candy_squirrel.png"
+   ],
+   "subject": "a cotton candy squirrel, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "galaxy_barn_owl",
+   "item": "galaxy_barn_owl",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/galaxy_barn_owl.png"
+   ],
+   "subject": "a galaxy barn owl, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "rainbow_barn_owl",
+   "item": "rainbow_barn_owl",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/rainbow_barn_owl.png"
+   ],
+   "subject": "a rainbow barn owl, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "golden_barn_owl",
+   "item": "golden_barn_owl",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/golden_barn_owl.png"
+   ],
+   "subject": "a golden barn owl, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "sunset_barn_owl",
+   "item": "sunset_barn_owl",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/sunset_barn_owl.png"
+   ],
+   "subject": "a sunset barn owl, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "cotton_candy_barn_owl",
+   "item": "cotton_candy_barn_owl",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/cotton_candy_barn_owl.png"
+   ],
+   "subject": "a cotton candy barn owl, a farm animal, full body, standing calmly"
+  },
+  {
    "id": "chicken_coop_size1",
    "item": "chicken_coop",
    "class": "Building",

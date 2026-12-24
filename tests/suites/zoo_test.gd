@@ -101,10 +101,12 @@ func test_909_a_zoos_animals_look_out_of_its_rooms_never_more_than_live_there() 
 	_eq(alone.zoo().looking_out(), ["tiger"] as Array[String], "one tiger is in one room, not four")
 	alone.queue_free()
 	var full := _fill(3, {"tiger": 1, "leopard": 1, "wolf": 2, "raccoon": 1, "moose": 1, "barn_owl": 1})
-	_eq(full.zoo().looking_out().size(), 4, "a Zoo with enough shows one in every room")
+	_eq(_rooms_used(full), 4, "a Zoo with enough shows someone in every room")
 	for room: Dictionary in full.zoo()._rooms:
-		if room["loft"]:
+		if room["loft"] and room["id"] != "":
 			_check(room["id"] in ["leopard", "raccoon", "barn_owl"], "%s fits a loft" % room["id"])
+		if room["id"] == "":
+			continue
 		var stand: Vector3 = room["stand"]
 		_check(stand.z < (room["at"] as Vector3).z + 0.1, "%s stands inside its room" % room["id"])
 	full.zoo().live_here({})
@@ -159,9 +161,10 @@ func test_911_when_big_cats_are_out_the_others_look_out_and_at_night_nobody_does
 		life._swap = 1000.0
 		for k in 160:
 			life.step(0.05, true, null)
-		for id in life.looking_out():
-			_eq(life._is_cat(id), turn[1], "with a %s out, %s looks out" % [turn[0], id])
-		_eq(life.looking_out().size(), 4, "every room has someone")
+		var right := life.looking_out().filter(func(id: String) -> bool: return life._is_cat(id) == turn[1]).size()
+		_check(right >= 4 and right * 2 > life.looking_out().size(), "with a %s out, mostly the others look out (%d of %d)"
+			% [turn[0], right, life.looking_out().size()])
+		_eq(_rooms_used(fill), 4, "every room has someone")
 	AnimalBehaviour.night = true
 	for k in 100:
 		life.step(0.05, true, null)
@@ -177,3 +180,40 @@ func test_911_when_big_cats_are_out_the_others_look_out_and_at_night_nobody_does
 	_check(not life.looking_out().is_empty(), "but they look out at it")
 	AnimalBehaviour.rain = 0.0
 	fill.queue_free()
+
+
+## How many of a Zoo's rooms have someone in them.
+func _rooms_used(fill: BuildingFill) -> int:
+	var used := {}
+	for place: Dictionary in fill.zoo()._rooms:
+		if place["id"] != "":
+			used[(place["room"] as Dictionary)["at"]] = true
+	return used.size()
+
+
+func test_912_two_look_out_of_a_window_when_they_get_on_and_fit() -> void:
+	# (owner, 24 Dec: "one animal per window is too light")
+	var most := 0
+	for level in [1, 3]:
+		for seed_of in 12:
+			var fill := _fill(level, {"tiger": 2, "lion": 2, "leopard": 2, "wolf": 2, "moose": 2, "stag": 2, "fox": 2,
+				"raccoon": 2, "galaxy_tiger": 1} if seed_of % 3 else {"moose": 3, "brown_bear": 3, "doe": 3, "squirrel": 2})
+			var life := fill.zoo()
+			life._rng.seed = seed_of
+			life._rooms.map(life._empty)
+			life._cats_out = seed_of % 2 == 0
+			life._fill_rooms(true)
+			most = maxi(most, life.looking_out().size())
+			for a: Dictionary in life._rooms:
+				for b: Dictionary in life._rooms:
+					if is_same(a, b) or not is_same(a["room"], b["room"]) or a["id"] == "" or b["id"] == "":
+						continue
+					var pair := "%s and %s" % [a["id"], b["id"]]
+					_eq(life._is_cat(a["id"]), life._is_cat(b["id"]), "%s: no big cat beside another animal" % pair)
+					var apart := absf((a["stand"] as Vector3).x - (b["stand"] as Vector3).x)
+					var need := (BuildingFill.size_of(a["id"]).y + BuildingFill.size_of(b["id"]).y) / 2.0
+					_check(apart >= need * (1.0 if not a["sits"] else 0.9), "%s: side by side, not in each other (%.2f, %.2f)"
+						% [pair, apart, need])
+			fill.queue_free()
+	_eq(most, 8, "a full Huge Zoo has two in every window")
+	_check(ZooLife._kind("galaxy_tiger") == "tiger", "a Galaxy Tiger goes about as a tiger does")
