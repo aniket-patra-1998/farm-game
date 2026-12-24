@@ -536,7 +536,7 @@ static func _stars(t: Dictionary, centre: Vector3, col: Color) -> void:
 			dir.y *= float(blob[3])   # (a clump is flatter than it is wide)
 			p = (blob[0] as Vector3) + dir * float(blob[1])
 		var r := Vector3.ONE * rng.randf_range(STAR_R.x, STAR_R.y) * k
-		ModelKit.front_ball(root, p, r, mat, ModelKit.STAR_SIDES, rng.randf())
+		ModelKit.front_ball(root, p, r, mat, ModelKit.STAR_SIDES, rng.randf(), true)
 
 
 ## A fruit's colour in the sun: brighter and a little warmer, never washed toward pink or white
