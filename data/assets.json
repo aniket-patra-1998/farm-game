@@ -1086,6 +1086,11 @@
     "fawn": {
       "model": "res://art/models/animals/fawn.glb",
       "budget": "animal"
+    },
+    "zoo": {
+      "model": "res://art/models/buildings/zoo_{level}.glb",
+      "site": "res://art/models/buildings/zoo_site_{stage}.glb",
+      "budget": "building"
     }
   }
 }

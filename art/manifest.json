@@ -13061,6 +13061,198 @@
    "subject": "a friendly box turtle with a domed green and tan shell, a farm animal, full body, standing calmly"
   },
   {
+   "id": "squirrel",
+   "item": "squirrel",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/squirrel.png"
+   ],
+   "subject": "a red squirrel, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "doe",
+   "item": "doe",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/doe.png"
+   ],
+   "subject": "a doe, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "stag",
+   "item": "stag",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/stag.png"
+   ],
+   "subject": "a stag, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "fox",
+   "item": "fox",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/fox.png"
+   ],
+   "subject": "a fox, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "raccoon",
+   "item": "raccoon",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/raccoon.png"
+   ],
+   "subject": "a raccoon, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "barn_owl",
+   "item": "barn_owl",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/barn_owl.png"
+   ],
+   "subject": "a barn owl, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "spotted_doe",
+   "item": "spotted_doe",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/spotted_doe.png"
+   ],
+   "subject": "a spotted doe, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "spotted_stag",
+   "item": "spotted_stag",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/spotted_stag.png"
+   ],
+   "subject": "a spotted stag, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "wolf",
+   "item": "wolf",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/wolf.png"
+   ],
+   "subject": "a wolf, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "moose",
+   "item": "moose",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/moose.png"
+   ],
+   "subject": "a moose, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "brown_bear",
+   "item": "brown_bear",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/brown_bear.png"
+   ],
+   "subject": "a brown bear, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "lioness",
+   "item": "lioness",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/lioness.png"
+   ],
+   "subject": "a lioness, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "leopard",
+   "item": "leopard",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/leopard.png"
+   ],
+   "subject": "a leopard, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "black_panther",
+   "item": "black_panther",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/black_panther.png"
+   ],
+   "subject": "a black panther, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "lion",
+   "item": "lion",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/lion.png"
+   ],
+   "subject": "a lion, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "tiger",
+   "item": "tiger",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/tiger.png"
+   ],
+   "subject": "a tiger, a farm animal, full body, standing calmly"
+  },
+  {
    "id": "chicken_coop_size1",
    "item": "chicken_coop",
    "class": "Building",
@@ -13395,6 +13587,42 @@
     "refs/horse_stable_size5.png"
    ],
    "subject": "a long low wooden horse stable under a green roof with a row of half-doors, a hanging sign with a horse on it at the gate and hay bales in front; at its biggest a hay loft over its middle and a cupola with a weathervane. Size 5 of 5: the largest, most luxurious version"
+  },
+  {
+   "id": "zoo_size1",
+   "item": "zoo",
+   "class": "Building",
+   "stage": "1",
+   "tiles": 5,
+   "fill": 0.96,
+   "refs": [
+    "refs/zoo_size1.png"
+   ],
+   "subject": "a cream wooden zoo house under a green roof, an open stall each side of its door with a wild animal looking out, a lake with an arched bridge before it and a wood on both sides; at its biggest two lofts above with a big cat lying in each. Size 1 of 3: the small starter size"
+  },
+  {
+   "id": "zoo_size2",
+   "item": "zoo",
+   "class": "Building",
+   "stage": "2",
+   "tiles": 5,
+   "fill": 0.96,
+   "refs": [
+    "refs/zoo_size2.png"
+   ],
+   "subject": "a cream wooden zoo house under a green roof, an open stall each side of its door with a wild animal looking out, a lake with an arched bridge before it and a wood on both sides; at its biggest two lofts above with a big cat lying in each. Size 2 of 3: a bigger, grander version with more detail"
+  },
+  {
+   "id": "zoo_size3",
+   "item": "zoo",
+   "class": "Building",
+   "stage": "3",
+   "tiles": 5,
+   "fill": 0.96,
+   "refs": [
+    "refs/zoo_size3.png"
+   ],
+   "subject": "a cream wooden zoo house under a green roof, an open stall each side of its door with a wild animal looking out, a lake with an arched bridge before it and a wood on both sides; at its biggest two lofts above with a big cat lying in each. Size 3 of 3: the biggest, grandest version, with extra decoration and flourishes"
   },
   {
    "id": "nursery_barn_size1",

@@ -688,7 +688,8 @@
                 }
               }
             }
-          ]
+          ],
+          "type": "harvesting"
         }
       ],
       "defaults": {

@@ -10,8 +10,10 @@ extends RefCounted
 ##               to the door; without it a path of flat stones
 ##   zoo_plants  round bushes of the hedge's leaves (`bushes`: [x, z, half width, bloom]) and drifts of flowers
 ##               (`drifts`: [x, z, bloom, how many])
-##   zoo_wood    the trees on both sides (`trees`: [x, z, leaf, size]): the farm's own, stood by the yard (`wood`), so
-##               they are drawn and cheapened as the farm's trees are
+##   zoo_wood    the trees on both sides (`trees`: [x, z, leaf, size]) and the ways its animals take (ZooLife)
+## The trees, the flowers and the longer grass are stood by the yard (`growing`), not by the building: trees are drawn
+## and cheapened as the farm's are, and a flower's or a tuft's card is a point until it is drawn, which no model file
+## keeps.
 ## Places are in tiles from the plot's back left corner.
 
 const FEATURES := ["zoo_front", "zoo_lake", "zoo_plants", "zoo_wood"]   # not-ui (record keys)
@@ -64,9 +66,9 @@ static func feature(ctx: Dictionary, f: Dictionary) -> bool:
 		"zoo_lake":
 			_lake(ctx, f)
 		"zoo_plants":
-			_plants(ctx, f)
+			_plants(ctx["root"], f, false)
 		"zoo_wood":
-			_undergrowth(ctx["root"], f)   # (the trees themselves are stood by the yard: `wood`)
+			pass   # (stood by the yard: `growing`)
 		_:
 			return false
 	return true
@@ -117,10 +119,13 @@ static func _measures(s: Dictionary, fp: Vector2i, f: Dictionary) -> Dictionary:
 		"front": (float(at[1]) + float(body["d"]) / 2.0) * fp.y, "half": float(f.get("half", 0.4))}
 
 
-## The wood's trees, each the farm's own kind at its own size and leaf: {"at", "key" and "build" (its model, for
-## Instancer)}.
-static func wood(s: Dictionary) -> Array[Dictionary]:
+## What the yard stands: the wood's trees, each the farm's own kind at its own size and leaf, then every flower and
+## tuft as one: {"at", "key", "build" (its model, for Instancer) and "whole" (stood as it is, not in a batch: its cards
+## have their material over them)}. None for another building.
+static func growing(s: Dictionary, fp: Vector2i) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	if of(s, "zoo_wood").is_empty():
+		return out
 	var trees: Array = of(s, "zoo_wood").get("trees", [])
 	for n in trees.size():
 		var row: Array = trees[n]
@@ -128,7 +133,18 @@ static func wood(s: Dictionary) -> Array[Dictionary]:
 		out.append({"at": Vector3(float(row[0]), 0.0, float(row[1])),
 			"key": Instancer.key_of(["zoo_tree", kind, n, str(row[2]), float(row[3])]),
 			"build": _tree.bind(kind, n + 3, Color.html(str(row[2])), float(row[3]))})
+	out.append({"at": Vector3.ZERO, "key": Instancer.key_of(["zoo_flowers", s["features"]]),
+		"build": _flowers.bind(s, fp), "whole": true})
 	return out
+
+
+static func _flowers(s: Dictionary, fp: Vector2i) -> Node3D:
+	var made := Node3D.new()
+	var m := _measures(s, fp, of(s, "zoo_front"))
+	_climbers(made, m, true)
+	_plants(made, of(s, "zoo_plants"), true)
+	_undergrowth(made, of(s, "zoo_wood"))
+	return ModelKit.bake(made)
 
 
 static func _tree(kind: String, turn: int, leaf: Color, size: float) -> Node3D:
@@ -178,7 +194,7 @@ static func _front(ctx: Dictionary, f: Dictionary) -> void:
 	if f.get("lofts", false):
 		for side: float in [-1.0, 1.0]:
 			_loft(root, Vector3(mid + side * LOFT_ALONG, float(m["eave"]) + LOFT_UP, z0), trim, roof)
-	_climbers(root, mid, half, z1 + ENTRY_OUT + 0.05)
+	_climbers(root, m, false)
 
 
 static func _stone() -> Material:
@@ -332,8 +348,11 @@ static func _name_board(root: Node3D, at: Vector3, trim: Material) -> void:
 		root.add_child(letter)
 
 
-## Leaves with white flowers up the entrance's two posts.
-static func _climbers(root: Node3D, mid: float, half: float, z: float) -> void:
+## Leaves with white flowers up the entrance's two posts: the leaves, or (`flowers`) the flowers among them.
+static func _climbers(root: Node3D, m: Dictionary, flowers: bool) -> void:
+	var mid: float = m["mid"]
+	var half: float = m["half"]
+	var z := float(m["front"]) + DEEP + ENTRY_OUT + 0.05
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9
 	var leaves := LeafClumps.begin()
@@ -347,8 +366,10 @@ static func _climbers(root: Node3D, mid: float, half: float, z: float) -> void:
 				0.2 + 0.5 * rng.randf(), CLIMBER, rng)
 			if k % 9 == 3:
 				PaintedBloom.add_head(blooms, p + Vector3(0, 0.02, 0.05), CREAM_BLOOM, 0.19)
-	LeafClumps.end(root, leaves)
-	PaintedBloom.end(root, blooms)
+	if flowers:
+		PaintedBloom.end(root, blooms)
+	else:
+		LeafClumps.end(root, leaves)
 
 
 # ---------------------------------------------------------------- before the house
@@ -378,8 +399,8 @@ static func _lake(ctx: Dictionary, f: Dictionary) -> void:
 		BuildingModel.BRIDGE_WOOD, BuildingModel.BRIDGE_DECK)
 
 
-static func _plants(ctx: Dictionary, f: Dictionary) -> void:
-	var root: Node3D = ctx["root"]
+## The bushes, or (`flowers`) the flowers on and between them.
+static func _plants(root: Node3D, f: Dictionary, flowers: bool) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	var leaves := LeafClumps.begin()
@@ -399,5 +420,7 @@ static func _plants(ctx: Dictionary, f: Dictionary) -> void:
 		for k in int(row[3]):
 			PaintedBloom.add(blooms, Vector3(float(row[0]) + rng.randf_range(-0.15, 0.15), 0.0,
 				float(row[1]) + rng.randf_range(-0.08, 0.08)), Color.html(str(row[2])), rng.randf_range(0.26, 0.34))
-	LeafClumps.end(root, leaves)
-	PaintedBloom.end(root, blooms)
+	if flowers:
+		PaintedBloom.end(root, blooms)
+	else:
+		LeafClumps.end(root, leaves)

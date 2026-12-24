@@ -382,6 +382,19 @@
    "files": [
     "res://art/models/animals/doe.glb",
     "res://art/models/animals/squirrel.glb",
+    "res://art/models/buildings/zoo_1.glb",
+    "res://art/models/buildings/zoo_2.glb",
+    "res://art/models/buildings/zoo_3.glb",
+    "res://art/models/buildings/zoo_site_0.glb",
+    "res://art/models/buildings/zoo_site_1.glb",
+    "res://art/models/buildings/zoo_site_2.glb",
+    "res://art/models/buildings/zoo_site_3.glb",
+    "res://art/models/buildings/zoo_site_4.glb",
+    "res://art/models/buildings/zoo_site_5.glb",
+    "res://art/models/buildings/zoo_site_6.glb",
+    "res://art/models/buildings/zoo_site_7.glb",
+    "res://art/models/buildings/zoo_site_8.glb",
+    "res://art/models/buildings/zoo_site_9.glb",
     "res://art/models/trees/mandarin_tree.scn"
    ]
   },

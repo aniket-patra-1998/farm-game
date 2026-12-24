@@ -584,7 +584,8 @@ func go_on() -> void:
 	_left = 0.0
 
 
-## Its time passes and nothing more: it stands where it is, awake, and whoever runs it says how (ZooLife, one in a room).
+## Its time passes and nothing more: it stands where it is, awake, and whoever runs it says how (ZooLife: one in a
+## room).
 func stand_still(delta: float) -> void:
 	state = State.IDLE
 	_left = STILL_FOR

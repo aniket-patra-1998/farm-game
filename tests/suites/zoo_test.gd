@@ -28,7 +28,7 @@ func _build(g: GameState) -> Dictionary:
 
 func _barn_has(g: GameState, id: String) -> int:
 	return g.storage.stored.filter(func(o: Dictionary) -> bool: return o["id"] == id).size() \
-		+ g.social.inbox.filter(func(o: Dictionary) -> bool: return str((o.get("give", {}) as Dictionary).get("id", "")) == id).size()
+		+ g.social.inbox.filter(func(o: Dictionary) -> bool: return str(o["give"].get("id", "")) == id).size()
 
 
 func test_903_a_zoo_grows_to_forty_and_each_size_brings_its_big_cats_once() -> void:
@@ -149,7 +149,8 @@ func test_907_they_come_out_of_the_wood_and_go_in_on_the_other_side() -> void:
 
 
 func test_908_when_big_cats_are_out_the_others_look_out_and_at_night_nobody_does() -> void:
-	var fill := _fill(3, {"tiger": 1, "lion": 1, "leopard": 2, "lioness": 2, "wolf": 2, "moose": 2, "raccoon": 2, "fox": 2})
+	var fill := _fill(3, {"tiger": 1, "lion": 1, "leopard": 2, "lioness": 2, "wolf": 2, "moose": 2, "raccoon": 2,
+		"fox": 2})
 	var life := fill.zoo()
 	for turn: Array in [["cat", false], ["wolf", true]]:
 		life._finish(false)

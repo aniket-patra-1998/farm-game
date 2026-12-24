@@ -1045,7 +1045,7 @@ func _plant_kind(id: String) -> void:
 
 ## Stands the wood round a Zoo (ZooKit), a tree at a time as an orchard's kinds are.
 func _plant_wood() -> void:
-	var trees := ZooKit.wood(_spec)
+	var trees := ZooKit.growing(_spec, _fp)
 	if trees.is_empty():
 		return
 	_wood = Node3D.new()
@@ -1053,6 +1053,9 @@ func _plant_wood() -> void:
 	_plant_into = _wood
 	for tree: Dictionary in trees:
 		_to_plant.append(func() -> void:
+			if tree.has("whole"):
+				add_child(Instancer.copy_of(str(tree["key"]), tree["build"]))
+				return
 			var at: Array[Transform3D] = [Transform3D(Basis.IDENTITY, tree["at"])]
 			Instancer.place(_wood, Instancer.parts_of(str(tree["key"]), tree["build"]), at)
 			planted.emit(_wood))
