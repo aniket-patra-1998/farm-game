@@ -219,7 +219,7 @@ func test_914_two_look_out_of_a_window_when_they_get_on_and_fit() -> void:
 	_check(ZooLife._kind("galaxy_tiger") == "tiger", "a Galaxy Tiger goes about as a tiger does")
 
 
-func test_915_a_zoo_of_one_animal_changes_who_looks_out_and_an_unseen_one_rests() -> void:
+func test_917_a_zoo_of_one_animal_changes_who_looks_out_and_an_unseen_one_rests() -> void:
 	# (review of PR 212: with its one tiger out, the change of rooms divided by none)
 	var fill := _fill(1, {"tiger": 1})
 	var life := fill.zoo()
@@ -246,7 +246,7 @@ func test_915_a_zoo_of_one_animal_changes_who_looks_out_and_an_unseen_one_rests(
 	fill.queue_free()
 
 
-func test_916_a_zoos_odds_are_the_rolls_and_its_harvest_gives_feed() -> void:
+func test_918_a_zoos_odds_are_the_rolls_and_its_harvest_gives_feed() -> void:
 	var g := _zoo_farm()
 	_eq(g.zoo.odds(), g.rolls.odds("zoo", Balance.f("specials.zoo_chance")), "said as they are rolled, VIP and all")
 	var b := _build(g)
