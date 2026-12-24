@@ -866,6 +866,12 @@ func shows(button: String) -> bool:
 	return false
 
 
+## Whether the guided start is on: a chain that is played so (`guided`) open on this farm.
+func guiding() -> bool:
+	return active() and not game.player.guide_skipped and chain_step.keys().any(func(id: String) -> bool:
+		return bool(chain_of(id).get("guided", false)))
+
+
 ## Whether the farm is past the chains that teach it (reveal.json `after`): then every button shows.
 func past_welcome() -> bool:
 	for id: Variant in reveal_data.get("after", []):

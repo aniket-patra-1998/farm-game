@@ -17,6 +17,7 @@ uniform float sway = 0.0;         // bends in the wind by height (foliage parts)
 // What each part's vertex alpha carries, for a model merged into one surface of mixed finishes:
 // 0 nothing; 1 its shine (ModelKit.paint); 2 its surface pattern and ground shade (ModelKit.wall_pack).
 uniform int alpha_holds = 0;
+uniform float snow_keep = 1.0;    // how much of the snow it keeps (an animal: none, AssetRegistry.NAMED)
 global uniform float wetness;
 #include "res://shaders/gust.gdshaderinc"
 
@@ -79,7 +80,7 @@ void vertex() {
 #include "res://shaders/easy_light.gdshaderinc"
 void fragment() {
 	float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
-	float snow_amt = snow_lying(world_pos, up, snow_hold(height));
+	float snow_amt = snow_keep * snow_lying(world_pos, up, snow_hold(height));
 	if (alpha_holds == 2) {
 		// A patterned surface (walls, roofs, stone): the pattern and the shade at its foot ride in the alpha.
 		int k = int(round(COLOR.a * 255.0));

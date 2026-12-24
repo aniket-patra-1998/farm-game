@@ -6,6 +6,7 @@ extends RefCounted
 const SEASON := "Summer"  # not-ui: a season id (ODDS key); shown as tr("SEASON_SUMMER")
 const SUNRISE := 5.5   # hours, local time (summer)
 const SUNSET := 18.75
+const FIRST_LOOK := Vector2(7.0, 16.5)   # the light a new farm's first sitting stays in, whatever the clock says
 const SETTINGS := "graphics"
 const ALWAYS_DAY_KEY := "always_day"
 
@@ -41,8 +42,11 @@ static func set_always_day(on: bool) -> void:
 
 
 ## The hour the farm is lit for: the real one, or with "always daytime" held inside the day's light (the evening
-## stays at its golden end until midnight, and the morning starts at its bright one).
+## stays at its golden end until midnight, and the morning starts at its bright one). A new farm's first sitting is by
+## day too (owner, 24 Dec): someone who installs the game at 9 in the evening does not meet it in the dark.
 static func lit_hour(real_hour: float) -> float:
+	if Game.first_sitting:
+		return clampf(fposmod(real_hour, 24.0), FIRST_LOOK.x, FIRST_LOOK.y)
 	if not always_day():
 		return real_hour
 	var h := fposmod(real_hour, 24.0)

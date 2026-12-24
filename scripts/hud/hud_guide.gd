@@ -36,8 +36,7 @@ func _init(owner: FarmHud) -> void:
 
 ## Whether the guided start is on: its chain open on this farm.
 static func guiding() -> bool:
-	return Game.goals.active() and Game.goals.chain_step.has(CHAIN) and not Game.player.guide_skipped and \
-		bool(Game.goals.chain_of(CHAIN).get("guided", false))
+	return Game.goals.guiding()
 
 
 func build(root: Control, _y: float) -> void:

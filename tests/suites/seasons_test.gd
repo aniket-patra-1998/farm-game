@@ -287,3 +287,35 @@ func test_659_a_storm_spoils_an_open_bloom_and_tulips_take_the_frost() -> void:
 	_check(not g.is_withered(rose), "and the real weather is back")
 	_done(g)
 	Season.active = false
+
+
+## A new farm's first sitting is by day whatever the clock says (owner, 24 Dec), and so is its guided start while it is
+## still on; a farm past it, and the showcase, keep the clock's light.
+func test_919_a_new_farm_is_met_by_day() -> void:
+	Game.starter_scenery = true
+	Game.reset_game()
+	Game.starter_scenery = false
+	for hour: float in [0.0, 3.0, 6.0, 12.0, 18.0, 21.0]:
+		var lit := DayCycle.lit_hour(hour)
+		_eq(DayCycle.darkness(lit), 0.0, "never dark at %.0f" % hour)
+		_check(DayCycle.sample(lit)["light"].get_luminance() > 0.8, "bright at %.0f" % hour)
+	_eq(DayCycle.lit_hour(12.0), 12.0, "by day the clock's own hour")
+	Game._left_at = Game.now()
+	Game.notification(NOTIFICATION_APPLICATION_RESUMED)
+	_check(Game.first_sitting, "a look at a message does not end it")
+	Game.goals.chain_step.clear()   # (the guided start over)
+	Game._left_at = Game.now() - GameState.FIRST_SITTING_AWAY - 1
+	Game.notification(NOTIFICATION_APPLICATION_RESUMED)
+	_eq(DayCycle.lit_hour(21.0), 21.0, "come back later: the clock's own hour")
+	Game.reset_game()
+	_check(not Game.first_sitting, "rule tests' open farm is lit by the clock")
+
+
+## No snow lies on an animal or the farmer (owner, 15 Dec: only on trees and buildings).
+func test_920_no_snow_on_animals() -> void:
+	for id: String in ["cow", "sheep", "chicken", "pig"]:
+		var model := AssetRegistry.instance(id)
+		for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+			for k in mi.mesh.get_surface_count():
+				_eq((mi.get_active_material(k) as ShaderMaterial).get_shader_parameter("snow_keep"), 0.0, "%s's coat" % id)
+		model.free()

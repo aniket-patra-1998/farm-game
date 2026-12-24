@@ -5,6 +5,13 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## A first look by day; no snow on animals (24 Dec, branch first-look, on joined-trees)
+- A new farm's first sitting is lit as day whatever the clock says (`Game.first_sitting`, `DayCycle.FIRST_LOOK`). It ends
+  after half an hour away or when the game is opened again, but not while the guided start is on (`goals.guiding()`).
+- No snow lies on animals or the farmer (`snow_keep` 0 in `AssetRegistry.NAMED`; the owner's rule of 15 Dec: only on
+  trees and buildings). A stand-in animal built without a file still takes it.
+- Waiting for the owner's pick: the celebration when the guided start ends (three drafts shown; none wired in).
+
 ## Trees: only the half that is seen (24 Dec)
 - Measured first: joining trees of a kind saves no draws (339 surfaces to 316), so it was not done. Trees were a third of
   all triangles and never get simpler with distance (WHOLE_SHADERS).
