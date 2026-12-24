@@ -55,6 +55,8 @@ GAITS = {
     "bear": dict(phase=WALK4, reach=0.76, lift=0.24, rise=0.03, roll=0.07, twist=0.06, nod=0.02, bob=0.07, sway=0.12, wag=0.0, hold=-0.06, flex=0.13, blade=0.12, wave=0.0, droop=0.7),
     # a hunched bustle, its ringed tail swishing
     "raccoon": dict(phase=PACE, reach=0.7, lift=0.4, rise=0.1, roll=0.09, twist=0.1, nod=0.06, bob=0.06, sway=0.08, wag=0.5, hold=-0.05, flex=0.16, blade=0.05, wave=0.45, droop=0.8),
+    # tiny shuffling steps on feet set right under it: the sway is all in its body (WADDLE_ROLL)
+    "penguin": dict(reach=0.5, lift=0.34, rise=0.08, bob=0.0, thrust=0.1, wag=0.2),
     # a strut: high feet, the head held still and thrust forward at each step
     "chicken": dict(reach=0.95, lift=0.95, rise=0.16, roll=0.09, twist=0.10, nod=0.14, bob=0.0, thrust=0.85, wag=0.2),
     # a slow swagger, its great fan swinging
@@ -348,9 +350,33 @@ def hindquarters(rig, p, way):
     return T4(at) @ R4(rot((0, 1, 0), -w * math.cos(a)) @ rot((0, 0, 1), -0.5 * w * math.sin(a)) @ rot((1, 0, 0), 0.16 * w * math.sin(2 * a))) @ T4(-at)
 
 
+# The ice's animals that lie on their bellies (seals, the walrus): how each hitches itself along (owner, 25 Dec). No legs
+# to plant: the chest heaves up and forward, then the back end is drawn up after it. rear: how far the front comes up;
+# hump: how far the back end does (radians); surge: how far ahead of an even pace the heave carries it (of its half length).
+BELLY = {"seal": dict(rear=0.2, hump=0.16, surge=0.1), "seal pup": dict(rear=0.24, hump=0.2, surge=0.12),
+         "walrus": dict(rear=0.13, hump=0.09, surge=0.08)}
+
+
+def crawl(rig, p):
+    """One move per bone (body, neck, head, tail) for an animal on its belly: hitching along, looking about, head down."""
+    way, c = rig["belly"], np.array(rig["body"], float); rz = rig["r"][2]; g, st = p.get("gait", 0.0) * math.tau, p.get("stride", 0.0)
+    lies = max(p.get("sleep", 0.0), 0.5 * p.get("rest", 0.0)); down = min(1.0, float(sstep(0, 1, p.get("head", 0.0))) + lies)
+    heave, draw = max(0.0, math.sin(g)) * st, max(0.0, -math.sin(g)) * st; breath = 1 + p.get("breath", 0.0) * 0.02
+    back, fore = np.array([0.0, 0.0, c[2] - 0.7 * rz]), np.array([0.0, 0.0, c[2] + 0.75 * rz])
+    about = lambda at, a: T4(at) @ R4(rot((1, 0, 0), a)) @ T4(-at)
+    B = T4([0.0, 0.0, way["surge"] * rz * math.sin(g) * st]) @ about(back, -way["rear"] * heave) @ about(fore, way["hump"] * draw) @ np.diag([breath, breath, 1.0, 1.0])
+    chest, piv = np.array(rig["chest"], float), np.array(rig["head"], float); look = p.get("look", 0.0)
+    ang = 0.6 * way["rear"] * heave - 0.7 * way["hump"] * draw + 0.42 * down; at = piv + np.array([0.12 * rz * look * 0.5, -0.24 * piv[1] * down, 0.05 * rz * down])
+    root = np.array(rig["tail"][0], float)
+    return [B, B @ seg(chest, piv, chest, at), B @ T4(at) @ R4(rot((0, 1, 0), look * 0.62) @ rot((1, 0, 0), ang)) @ T4(-piv),
+            B @ T4(root) @ R4(rot((1, 0, 0), 0.5 * way["rear"] * heave + 0.9 * way["hump"] * draw) @ rot((0, 1, 0), p.get("tail", 0.0) * 0.5)) @ T4(-root)]
+
+
 def pose(rig, p):
     """One 4x4 move per bone (_pose), and for a wild animal its extra ones after them (rig._flexed): its hindquarters, the
     middle and the end of its tail, each swinging after the one before."""
+    if rig.get("belly"):
+        return crawl(rig, p)
     M = _pose(rig, p); f = rig.get("flex")
     if not f:
         return M
@@ -461,6 +487,8 @@ def _pose(rig, p):
             H1[1] += way["blade"] * leg * st * math.cos(math.tau * ((g + ph) % 1.0 - STANCE / 2))
         hg = (Bl @ np.append(H, 1))[:3]
         foot_w = np.array([hg[0], F[1] + up + hop * leg * 0.4, hg[2] + (F[2] - H[2]) + fwd])
+        if rig.get("shuffles"):                          # (a penguin's: no leg shows, only a foot kept flat)
+            S = T4(foot_w - F); M += [Bl, S]; continue
         foot = (Bli @ np.append(foot_w, 1))[:3]
         a_, b_ = np.linalg.norm(K - H), np.linalg.norm(F - K)
         j = joint(np.array([H1[2], H1[1]]), np.array([foot[2], foot[1]]), a_, b_, -1.0 if l["fore"] else 1.0)

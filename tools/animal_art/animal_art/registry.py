@@ -255,6 +255,8 @@ def gait_of(name):
     """The walk `name` has of its own (a row of motion.GAITS), or None; the four-legged young all trot alike."""
     if name in WILD_GAIT:
         return WILD_GAIT[name]
+    if "penguin" in name:
+        return "penguin"
     if any(word in name for word in ("calf", "piglet", "lamb", "foal")):
         return "young"
     return next((GAIT.get(family) for family, names in GAME.items() if name in names), None)
