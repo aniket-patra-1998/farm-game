@@ -5,6 +5,14 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Taps answered in kind (25 Dec, branch tap-reactions; the owner liked the clip)
+- `TapReactions` (Farm3D `taps`): a tree sheds leaves, a building's doors swing (`BuildingFill.knock`), a vehicle shudders
+  and puffs, straw or leaves fly, a statue glints, other decorations rock on their feet (`DecorLayer` `rock`). Which
+  decoration does what: data/taps.json, by shape; one not named rocks.
+- Crops, flowers and grass bend away from the finger: global `tap_wave` (gust.gdshaderinc `tap_here`).
+- What is being gathered keeps its harvest's own show (`object_poked` `gathered`); Reduce motion keeps the small swell.
+- No sounds of their own yet (a rustle, a creak): the next step, free-licence ones only. Not seen on a phone.
+
 ## Night glow (25 Dec, branch night-glow; owner's pick B of three)
 - Windows are golden at night (`ModelKit.GLASS_LIT`, `LAMPLIGHT`). Homes and lamps spill wide warm light on the ground and
   hang a soft glow in the air (`LightPools._lay_glow`, shaders/halo3d): two more batches for the whole farm, night only.

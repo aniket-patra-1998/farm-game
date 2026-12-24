@@ -228,10 +228,12 @@ func _transformed(at: Vector3, _grand: bool) -> void:
 	Feedback.moment("building_grew")
 
 
-## Something was tapped: it bounces, and an animal looks round at you.
-func _poked(uid: int) -> void:
+## Something was tapped: it answers in its own way (TapReactions), and an animal looks round at you. One being
+## `gathered`
+## from only hops: the rest is its harvest's.
+func _poked(uid: int, gathered := false) -> void:
 	var o := Game.object_by_uid(uid)
-	if TapReactions.kind_of(o) == "":
+	if gathered or TapReactions.kind_of(o) == "":
 		objects.bounce(uid)
 	else:
 		taps.react(o, IsoProjection.ground_of(grid.last_tap_at))

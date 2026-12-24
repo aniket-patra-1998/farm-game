@@ -1607,7 +1607,8 @@ func celebrate() -> void:
 	_stage = ""  # the pile is redrawn from the building as it is after collecting
 
 
-## Tapped: someone has knocked. Its doors swing wide a moment and back to where they rest, and those in the yard look up.
+## Tapped: someone has knocked. Its doors swing wide a moment and back to where they rest, and those in the yard
+## look up.
 func knock() -> void:
 	if _shut() and AnimalBehaviour.night:   # (asleep: the doors stay shut)
 		return
@@ -1618,8 +1619,7 @@ func knock() -> void:
 		var tw := _door_tween(hinge)
 		tw.tween_property(hinge, "rotation:y", swing * (_door_rest() + KNOCK), 0.22).set_trans(Tween.TRANS_BACK) \
 			.set_ease(Tween.EASE_OUT)
-		tw.tween_property(hinge, "rotation:y", swing * _door_rest(), 0.7).set_trans(Tween.TRANS_ELASTIC) \
-			.set_ease(Tween.EASE_OUT)
+		UiFx.settle(tw, hinge, "rotation:y", swing * _door_rest())
 	for a in residents:
 		if not a.behaviour.indoors:
 			a.behaviour.poke()

@@ -120,7 +120,8 @@ func _process(delta: float) -> void:
 	for id: int in _pulses.keys():
 		var p: Dictionary = _pulses[id]
 		p["age"] = float(p["age"]) + delta
-		if float(p["age"]) >= (DROP_TIME if p["drop"] else 0.0) + maxf(SETTLE_TIME, ROCK_TIME if p["rock"] else 0.0) or not _slot.has(id):
+		if float(p["age"]) >= (DROP_TIME if p["drop"] else 0.0) + maxf(SETTLE_TIME,
+				ROCK_TIME if p["rock"] else 0.0) or not _slot.has(id):
 			_pulses.erase(id)
 		if _slot.has(id):
 			_write(id)

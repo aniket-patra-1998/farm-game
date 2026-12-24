@@ -479,7 +479,7 @@ class Farm extends Objects3D:
 	func height_of(_uid: int) -> float:
 		return TALL
 
-	func shake(_uid: int) -> void:
+	func shake(_uid: int, _share := 1.0) -> void:
 		pass
 
 
