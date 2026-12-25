@@ -23,6 +23,7 @@ const FLOE_BOB := 0.004
 const STEP_MOST := 0.034     # seconds a floe is moved on by at once
 const FRAME_MOST := 0.05
 const OUT_SHARE := 0.7       # of those that live there, how many may be out at once
+const ROOMS_LEAST := 2.0      # as many in its rooms at the least, whatever the graphics level
 const STAGGER := 0.35        # seconds between the first shows, one after another: none is a hitch
 const LINE_GAP := 0.4        # seconds between two of a file going in
 const DROPS := 9
@@ -37,7 +38,7 @@ var _clock := 0.0
 
 
 func _floes_of(model: Node3D) -> void:
-	for part: Node3D in model.find_children(IceKit.FLOE + "_*", "Node3D", true, false):
+	for part: Node3D in model.find_children(IceKit.FLOE + "_*", "Node3D", true, false):   # not-ui (a node class)
 		var words := String(part.name).split("_")
 		_floes.append({"node": part, "at": part.position, "r": int(words[2]) / 100.0, "y": 0.0, "vy": 0.0,
 			"tilt": Vector2.ZERO, "vt": Vector2.ZERO, "number": int(words[1])})
@@ -45,7 +46,7 @@ func _floes_of(model: Node3D) -> void:
 
 
 func _rooms_share() -> float:
-	return ROOMS_SHARE / 2.0   # (more of them are out than of a Zoo's)
+	return maxf(ROOMS_SHARE / 2.0, ROOMS_LEAST / float(Quality.value("yard_most")))   # (more are out than of a Zoo's)
 
 
 ## The shows playing now, by name (tests, and the picture tools).

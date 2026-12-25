@@ -21,6 +21,7 @@ const TYPES: Array[String] = ["harvesting", "storing"]   # ..and the types (Game
 
 const GROUNDS := "grounds"   # not-ui (a budget of data/assets.json)
 const BACK := -0.02          # a face turned this far from every eye that looks at it is left out
+const APART: Array[String] = [ModelKit.LIVE_LEAVES, ModelKit.LIVE_POWDER, ModelKit.LIVE_ICE_FOOT]
 const WINDOW := "window"   # not-ui (a part's name)
 const MOVED_WHOLE := [DecorMotion.SPIN, DecorMotion.ORBIT]   # named parts that keep what is under them
 
@@ -228,15 +229,16 @@ static func _one_body(n: Node) -> void:
 	first.name = "body"
 
 
-## Takes a merged mesh's leaves (its plants': their own material) out into a mesh beside it, so what is left joins the
-## building's one body: two draws fewer than a second body for their sake.
+## Takes a merged mesh's leaves (its plants': their own material), or the powder and the glow round the ice of a home of
+## the ice's, out into a mesh beside it, so what is left joins the building's one body: fewer draws than a second body
+## for their sake.
 static func _leaves_apart(n: Node, mi: MeshInstance3D) -> void:
 	var count := mi.mesh.get_surface_count()
 	var rest := ArrayMesh.new()
 	var leaves := ArrayMesh.new()
 	for k in count:
 		var mat := mi.mesh.surface_get_material(k)
-		var into := leaves if str(mat.resource_name) == ModelKit.LIVE_LEAVES else rest
+		var into := leaves if str(mat.resource_name) in APART else rest
 		into.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, mi.mesh.surface_get_arrays(k))
 		into.surface_set_material(into.get_surface_count() - 1, mat)
 	if leaves.get_surface_count() == 0 or rest.get_surface_count() == 0:

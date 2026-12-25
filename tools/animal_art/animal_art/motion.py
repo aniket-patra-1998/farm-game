@@ -390,11 +390,17 @@ def crawl(rig, p):
             B @ T4(root) @ R4(rot((1, 0, 0), 0.5 * way["rear"] * heave + 0.9 * way["hump"] * draw) @ rot((0, 1, 0), p.get("tail", 0.0) * 0.5)) @ T4(-root)]
 
 
+# how much of a bird's way down to the ground the head of one without a neck goes
+BOWS = {"penguin": 0.36, "owl": 0.2}
+
+
 def pose(rig, p):
     """One 4x4 move per bone (_pose), and for a wild animal its extra ones after them (rig._flexed): its hindquarters, the
     middle and the end of its tail, each swinging after the one before."""
     if rig.get("belly"):
         return crawl(rig, p)
+    if rig.get("bows") and p.get("head", 0.0) > 0:         # (a penguin or an owl has no neck to peck the ground with)
+        p = dict(p, head=rig["bows"] * p["head"])
     M = _pose(rig, p); f = rig.get("flex")
     if not f:
         return M

@@ -169,7 +169,7 @@ def _flat(M):
 def _sleeping_nose(rig, place):
     """Where the animal's nose is when it sleeps, in the game's frame (tiles from its middle on the ground, facing +X):
     its little "z z z" rises from there (data/animal_sleep.json). None for one with no sleeping pose (a bee)."""
-    if not (rig["legs"] or rig.get("shell")):
+    if not (rig["legs"] or rig.get("shell") or rig.get("belly")):
         return None
     p = _rest(); p["sleep"] = 1.0
     at = (pose(rig, p)[2] @ np.append(np.array(rig["nose"], float), 1.0))[:3]
@@ -491,7 +491,7 @@ def _rigged(a, rig, W, V0):
             continue   # (only a hopper hops)
         if mname == "rest" and (not rig["legs"] or rig.get("shell")):   # (no legs to fold; a turtle is always lying)
             continue
-        if mname == "sleep" and not (rig["legs"] or rig.get("shell")):
+        if mname == "sleep" and not (rig["legs"] or rig.get("shell") or rig.get("belly")):
             continue   # (a bee has no pose of its own to sleep in)
         if mname == "sit" and rig.get("sleep") != "side":
             continue   # (only pigs sit: in the mud trough, HomeEvents)

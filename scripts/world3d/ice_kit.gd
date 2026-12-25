@@ -19,7 +19,7 @@ const FLOE_SITS := 0.02      # a floe's foot over the ground
 const ICICLE := Color("#bfe3f4")
 const PINE_LOW := Color("#2c7468")
 const PINE_HIGH := Color("#3a8a72")
-const PINE_UNDER := Color("#1f4a48")
+const PINE_UNDER := Color("#2a5f52")
 const PINE_SNOW := Color("#dcebfa")
 const SNOW_IN := 0.76        # a skirt's snow, against its leaves: how wide, how tall, how high up it, how big, how many
 const SNOW_TALL := 0.74
@@ -49,22 +49,35 @@ static func coat_named(named: String) -> ShaderMaterial:
 
 
 ## Every painted and patterned part under `root` wears snow whatever the weather (`how`: SNOWY, or SWEPT for one people
-## walk on). What already does keeps its own.
-static func wear_snow(root: Node, how := SNOWY) -> void:
-	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+## walk on). What already does keeps its own. `deep`: its colours as deep as its paints name them (the owner's pick was
+## drawn so, unmerged: a merged part's colour comes out paler), else as pale as the farm's other things.
+static func wear_snow(root: Node, how := SNOWY, deep := true) -> void:
+	var parts := root.find_children("*", "MeshInstance3D", true, false)   # not-ui (a node class)
+	if root is MeshInstance3D:
+		parts.append(root)
+	for mi: MeshInstance3D in parts:
 		if mi.mesh == null:
 			continue
 		if mi.material_override != null:
-			mi.material_override = _snowed(mi.material_override, how)
+			mi.material_override = _snowed(mi.material_override, how, deep)
 			continue
 		for k in mi.mesh.get_surface_count():
 			var was := mi.get_active_material(k)
-			var now := _snowed(was, how)
+			var now := _snowed(was, how, deep)
 			if now != was:
 				mi.set_surface_override_material(k, now)
 
 
-static func _snowed(mat: Material, how: String) -> Material:
+## A building of the ice, once built: it wears snow, and has no soft shade round its foot (the powder lies over it).
+static func settle(root: Node3D) -> void:
+	for c in root.get_children():
+		if c is MeshInstance3D and (c as MeshInstance3D).material_override == ModelKit.shade_material():
+			root.remove_child(c)
+			c.free()
+	wear_snow(root)
+
+
+static func _snowed(mat: Material, how: String, deep: bool) -> Material:
 	var sm := mat as ShaderMaterial
 	if sm == null or sm.shader == null or sm.has_meta(COAT):
 		return mat
@@ -75,10 +88,13 @@ static func _snowed(mat: Material, how: String) -> Material:
 		named = "snowy_paint"   # not-ui
 	if named == "":
 		return mat
-	var key := "%d|%s" % [sm.get_instance_id(), named]
+	var key := "%d|%s|%s" % [sm.get_instance_id(), named, deep]
 	if not _worn.has(key):
 		var m := sm.duplicate() as ShaderMaterial
 		m.set_meta(COAT, named)
+		if deep:
+			var param: String = ModelKit.TINT_PARAMS[sm.shader.resource_path]
+			m.set_shader_parameter(param, (sm.get_shader_parameter(param) as Color).srgb_to_linear())
 		_worn[key] = m
 	return _worn[key]
 
@@ -258,23 +274,23 @@ static func pine() -> Node3D:
 			PINE_LOW.lerp(PINE_HIGH, rng.randf()), rng, Vector2(up * 0.8, up * 0.8 + 0.2))
 		LeafClumps.over_cone(snow, Vector3(0, y + tall * SNOW_UP, 0), r * SNOW_IN, tall * SNOW_TALL,
 			Objects3D.PINE_CLUMP * SNOW_CLUMP, int(clumps * SNOW_CLUMPS), PINE_SNOW, rng, Vector2(0.8, 1.0))
-	wear_snow(made)
+	# (no snow on the cones: a weak phone draws a share of the leaves, and between them it read as bare white)
+	wear_snow(made.get_child(0))
 	LeafCull.seen(leaves, PaintedCrops.facing().z, Objects3D.PINE_CLUMP)
 	LeafCull.seen(snow, PaintedCrops.facing().z, Objects3D.PINE_CLUMP)
-	LeafClumps.end(made, leaves)
-	var white := LeafClumps.end(made, snow)
-	white.material_override = _white_leaves(white.get_active_material(0) as ShaderMaterial)
-	ModelKit.sway_all(made, TreeSpec.SWAY, false)
+	for b: Array in [[LeafClumps.end(made, leaves), false], [LeafClumps.end(made, snow), true]]:
+		(b[0] as MeshInstance3D).material_override = _leaves(b[1])
 	return ModelKit.bake(made)
 
 
-## `leaves`, all snow.
-static func _white_leaves(leaves: ShaderMaterial) -> ShaderMaterial:
-	if not _coats.has("leaves"):
-		var m := leaves.duplicate() as ShaderMaterial
-		m.resource_name = ""
+## The farm's leaves, swaying, that always wear snow as a tree does in winter, or (`white`) are all snow.
+static func _leaves(white: bool) -> ShaderMaterial:
+	var key := "leaves %s" % white   # not-ui
+	if not _coats.has(key):
+		var m := ModelKit.sprays(0.0, TreeSpec.SWAY).duplicate() as ShaderMaterial
 		m.set_shader_parameter("snow_own", (AssetRegistry.NAMED["snowy_paint"] as Dictionary)["snow_own"])
-		m.set_shader_parameter("snow_from", -2.0)
-		m.set_shader_parameter("snow_leaf", -1.0)
-		_coats["leaves"] = m
-	return _coats["leaves"]
+		if white:
+			m.set_shader_parameter("snow_from", -2.0)
+			m.set_shader_parameter("snow_leaf", -1.0)
+		_coats[key] = m
+	return _coats[key]

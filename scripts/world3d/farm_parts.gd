@@ -119,7 +119,8 @@ static func _pot(family: String) -> Node3D:
 static func key_of(part: Dictionary) -> String:
 	if part["kind"] == DECOR:
 		return Objects3D.decor_key(str(part["id"]), 0, "")
-	return Instancer.key_of(["yard", part["kind"], part["style"], (part["col"] as Color).to_html(false)])
+	return Instancer.key_of(["yard", part["kind"], part["style"], (part["col"] as Color).to_html(false)]
+		+ (["snowy"] if part.get("snowy", false) else []))
 
 
 ## A part's model, where the part itself stands (its `xf` is laid over it).
@@ -139,6 +140,8 @@ static func model_of(part: Dictionary) -> Node3D:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(style)
 	fence_arm(arm, POST_EVERY, POST_HALF, style, col, rng)
+	if part.get("snowy", false):   # (a home of the ice's: IceKit)
+		IceKit.wear_snow(root, IceKit.SNOWY, false)
 	return ModelKit.bake(root)
 
 

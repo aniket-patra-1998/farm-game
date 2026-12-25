@@ -10,8 +10,8 @@ Every item in the game, generated from `data/catalog/` by `tools/make_catalog.py
 | Crops | 10 | 77 | 0 |
 | Materials | 2 | 16 | 0 |
 | Trees | 32 | 204 | 0 |
-| Animals | 16 | 249 | 0 |
-| Buildings | 6 | 22 | 6 |
+| Animals | 17 | 291 | 0 |
+| Buildings | 6 | 23 | 6 |
 | Vehicles | 4 | 4 | 0 |
 | Decorations | 11 | 106 | 0 |
 | recipes | 4 | 55 | 37 |
@@ -19,7 +19,7 @@ Every item in the game, generated from `data/catalog/` by `tools/make_catalog.py
 | blooms | 6 | 12 | 0 |
 | Ingredients | 3 | 22 | 0 |
 | Collectibles | 22 sets | 110 | 0 |
-| **All** | **119** | **882** | **43** |
+| **All** | **120** | **925** | **43** |
 
 ## Adding an item
 
@@ -1272,6 +1272,57 @@ Shared: `product` = "Zoo Tickets", `cycle_seconds` = 86400, `farmville_seconds` 
 | ✅ | Sunset Barn Owl (a limited coat: values estimated in FarmVille's style) | `sunset_barn_owl` | 28 | 20 gems | Zoo Tickets | 1 day | 420 |  |
 | ✅ | Cotton Candy Barn Owl (a limited coat: values estimated in FarmVille's style) | `cotton_candy_barn_owl` | 28 | 20 gems | Zoo Tickets | 1 day | 420 |  |
 
+### Polar Animals
+
+Live in the Polar Lodge (our own touch, after the Zoo). Five are sold; the walrus and the polar bear come now and then when it is collected, and as it grows.
+
+Shared: `product` = "Lodge Tickets", `cycle_seconds` = 86400, `farmville_seconds` = 86400, `xp` = 5
+
+| | Item | id | Unlock | Cost | Gives | Every | Pays | Notes |
+|---|---|---|---|---|---|---|---|---|
+| ✅ | Penguin | `penguin` | 30 | 2,600 | Lodge Tickets | 1 day | 320 |  |
+| ✅ | Arctic Fox | `arctic_fox` | 31 | 3,400 | Lodge Tickets | 1 day | 400 |  |
+| ✅ | Snowy Owl | `snowy_owl` | 32 | 2,800 | Lodge Tickets | 1 day | 340 |  |
+| ✅ | Seal | `seal` | 33 | 4,000 | Lodge Tickets | 1 day | 460 |  |
+| ✅ | Reindeer | `reindeer` | 34 | 4,600 | Lodge Tickets | 1 day | 520 |  |
+| ✅ | Walrus (our own touch: never sold; the Polar Lodge brings it (data/zoo.json)) | `walrus` | never sold | free | Lodge Tickets | 1 day | 700 |  |
+| ✅ | Polar Bear (our own touch: never sold; the Polar Lodge brings it (data/zoo.json)) | `polar_bear` | never sold | free | Lodge Tickets | 1 day | 850 |  |
+| ✅ | Galaxy Penguin (a limited coat: values estimated in FarmVille's style) | `galaxy_penguin` | 30 | 20 gems | Lodge Tickets | 1 day | 480 |  |
+| ✅ | Rainbow Penguin (a limited coat: values estimated in FarmVille's style) | `rainbow_penguin` | 30 | 20 gems | Lodge Tickets | 1 day | 480 |  |
+| ✅ | Golden Penguin (a limited coat: values estimated in FarmVille's style) | `golden_penguin` | 30 | 20 gems | Lodge Tickets | 1 day | 480 |  |
+| ✅ | Sunset Penguin (a limited coat: values estimated in FarmVille's style) | `sunset_penguin` | 30 | 20 gems | Lodge Tickets | 1 day | 480 |  |
+| ✅ | Cotton Candy Penguin (a limited coat: values estimated in FarmVille's style) | `cotton_candy_penguin` | 30 | 20 gems | Lodge Tickets | 1 day | 480 |  |
+| ✅ | Galaxy Polar Bear (a limited coat: values estimated in FarmVille's style) | `galaxy_polar_bear` | 30 | 75 gems | Lodge Tickets | 1 day | 1275 |  |
+| ✅ | Rainbow Polar Bear (a limited coat: values estimated in FarmVille's style) | `rainbow_polar_bear` | 30 | 75 gems | Lodge Tickets | 1 day | 1275 |  |
+| ✅ | Golden Polar Bear (a limited coat: values estimated in FarmVille's style) | `golden_polar_bear` | 30 | 75 gems | Lodge Tickets | 1 day | 1275 |  |
+| ✅ | Sunset Polar Bear (a limited coat: values estimated in FarmVille's style) | `sunset_polar_bear` | 30 | 75 gems | Lodge Tickets | 1 day | 1275 |  |
+| ✅ | Cotton Candy Polar Bear (a limited coat: values estimated in FarmVille's style) | `cotton_candy_polar_bear` | 30 | 75 gems | Lodge Tickets | 1 day | 1275 |  |
+| ✅ | Galaxy Seal (a limited coat: values estimated in FarmVille's style) | `galaxy_seal` | 33 | 35 gems | Lodge Tickets | 1 day | 690 |  |
+| ✅ | Rainbow Seal (a limited coat: values estimated in FarmVille's style) | `rainbow_seal` | 33 | 35 gems | Lodge Tickets | 1 day | 690 |  |
+| ✅ | Golden Seal (a limited coat: values estimated in FarmVille's style) | `golden_seal` | 33 | 35 gems | Lodge Tickets | 1 day | 690 |  |
+| ✅ | Sunset Seal (a limited coat: values estimated in FarmVille's style) | `sunset_seal` | 33 | 35 gems | Lodge Tickets | 1 day | 690 |  |
+| ✅ | Cotton Candy Seal (a limited coat: values estimated in FarmVille's style) | `cotton_candy_seal` | 33 | 35 gems | Lodge Tickets | 1 day | 690 |  |
+| ✅ | Galaxy Walrus (a limited coat: values estimated in FarmVille's style) | `galaxy_walrus` | 30 | 50 gems | Lodge Tickets | 1 day | 1050 |  |
+| ✅ | Rainbow Walrus (a limited coat: values estimated in FarmVille's style) | `rainbow_walrus` | 30 | 50 gems | Lodge Tickets | 1 day | 1050 |  |
+| ✅ | Golden Walrus (a limited coat: values estimated in FarmVille's style) | `golden_walrus` | 30 | 50 gems | Lodge Tickets | 1 day | 1050 |  |
+| ✅ | Sunset Walrus (a limited coat: values estimated in FarmVille's style) | `sunset_walrus` | 30 | 50 gems | Lodge Tickets | 1 day | 1050 |  |
+| ✅ | Cotton Candy Walrus (a limited coat: values estimated in FarmVille's style) | `cotton_candy_walrus` | 30 | 50 gems | Lodge Tickets | 1 day | 1050 |  |
+| ✅ | Galaxy Arctic Fox (a limited coat: values estimated in FarmVille's style) | `galaxy_arctic_fox` | 31 | 35 gems | Lodge Tickets | 1 day | 600 |  |
+| ✅ | Rainbow Arctic Fox (a limited coat: values estimated in FarmVille's style) | `rainbow_arctic_fox` | 31 | 35 gems | Lodge Tickets | 1 day | 600 |  |
+| ✅ | Golden Arctic Fox (a limited coat: values estimated in FarmVille's style) | `golden_arctic_fox` | 31 | 35 gems | Lodge Tickets | 1 day | 600 |  |
+| ✅ | Sunset Arctic Fox (a limited coat: values estimated in FarmVille's style) | `sunset_arctic_fox` | 31 | 35 gems | Lodge Tickets | 1 day | 600 |  |
+| ✅ | Cotton Candy Arctic Fox (a limited coat: values estimated in FarmVille's style) | `cotton_candy_arctic_fox` | 31 | 35 gems | Lodge Tickets | 1 day | 600 |  |
+| ✅ | Galaxy Reindeer (a limited coat: values estimated in FarmVille's style) | `galaxy_reindeer` | 34 | 50 gems | Lodge Tickets | 1 day | 780 |  |
+| ✅ | Rainbow Reindeer (a limited coat: values estimated in FarmVille's style) | `rainbow_reindeer` | 34 | 50 gems | Lodge Tickets | 1 day | 780 |  |
+| ✅ | Golden Reindeer (a limited coat: values estimated in FarmVille's style) | `golden_reindeer` | 34 | 50 gems | Lodge Tickets | 1 day | 780 |  |
+| ✅ | Sunset Reindeer (a limited coat: values estimated in FarmVille's style) | `sunset_reindeer` | 34 | 50 gems | Lodge Tickets | 1 day | 780 |  |
+| ✅ | Cotton Candy Reindeer (a limited coat: values estimated in FarmVille's style) | `cotton_candy_reindeer` | 34 | 50 gems | Lodge Tickets | 1 day | 780 |  |
+| ✅ | Galaxy Snowy Owl (a limited coat: values estimated in FarmVille's style) | `galaxy_snowy_owl` | 32 | 20 gems | Lodge Tickets | 1 day | 510 |  |
+| ✅ | Rainbow Snowy Owl (a limited coat: values estimated in FarmVille's style) | `rainbow_snowy_owl` | 32 | 20 gems | Lodge Tickets | 1 day | 510 |  |
+| ✅ | Golden Snowy Owl (a limited coat: values estimated in FarmVille's style) | `golden_snowy_owl` | 32 | 20 gems | Lodge Tickets | 1 day | 510 |  |
+| ✅ | Sunset Snowy Owl (a limited coat: values estimated in FarmVille's style) | `sunset_snowy_owl` | 32 | 20 gems | Lodge Tickets | 1 day | 510 |  |
+| ✅ | Cotton Candy Snowy Owl (a limited coat: values estimated in FarmVille's style) | `cotton_candy_snowy_owl` | 32 | 20 gems | Lodge Tickets | 1 day | 510 |  |
+
 ## Buildings
 
 Buildings: animal homes, storage, crafting. sizes = one record per size, smallest first: what it holds (capacity), its name, and what it takes to reach it from the size before (materials; for a crafting building's stars, coins and recipe stars, or gems instead). Frames (build_materials) are finished with materials first. tab = its Market tab; limit = how many one farm may have (limit_group + group_limit: a shared limit, e.g. 3 crafting buildings in all).
@@ -1293,6 +1344,7 @@ Shared: `tab` = "animal"
 | ✅ | Pig Pen | `pig_pen` | 16 | 8,000 | 3x3 | 20 / 30 / 40 | animal | 2 | frame | truffles |
 | ✅ | Horse Stable | `horse_stable` | 12 | 8,000 | 3x3 | 20 / 25 / 30 / 35 / 40 | animal | 2 | frame | foals |
 | ✅ | Zoo | `zoo` | 24 | 60,000 | 5x5 | 20 / 30 / 40 | animal | 2 | frame | zoo |
+| ✅ | Polar Lodge | `polar_lodge` | 30 | 90,000 | 5x5 | 20 / 30 / 40 | animal | 2 | frame | zoo |
 
 ### Nursery
 

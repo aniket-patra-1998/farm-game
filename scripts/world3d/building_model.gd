@@ -408,7 +408,9 @@ static func _assemble(it: Dictionary, fp: Vector2i, level: int, active: bool, br
 	if broken and ctx.has("lo"):
 		_broken(ctx)
 	if s.get("snowy", false):
-		IceKit.wear_snow(root)
+		IceKit.settle(root)
+		for part: Dictionary in ctx["yard"]:
+			part["snowy"] = true
 	FarmParts.stand(root, ctx["yard"])
 	if str(it.get("kind", "")) == "crafting" or str(it.get("type", "")) == STORING:
 		# Nobody goes in and out of a crafting building or a store: its door is part of the walls, not a thing

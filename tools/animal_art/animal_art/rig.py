@@ -2,7 +2,7 @@
 import numpy as np
 import math
 from .limited import of_the_ice
-from .motion import BELLY, FLIPPERS, sstep
+from .motion import BELLY, BOWS, FLIPPERS, sstep
 from .shapes import sdf
 
 
@@ -220,7 +220,7 @@ def rig_of(a, name=""):
             idx = np.where(part & (a["V"][:a["nsoft"], 0] * side > 0))[0]
             if len(idx) > 5:
                 P = a["V"][idx]; top = P[P[:, 1] > np.percentile(P[:, 1], 88)]; rig["flippers"].append((idx, top.mean(0) * np.array([0.92, 1, 1]), side))
-    rig["shuffles"] = "penguin" in name
+    rig["shuffles"] = "penguin" in name; rig["bows"] = next((v for k, v in BOWS.items() if k in name), 0.0)
     if rig["shuffles"]:                  # (its feet are whole and their own; all the rest of it is body)
         at = np.arange(len(W)); foot = (at >= a["nsoft"]) & (at < a["nvb"]) & (a["V"][:, 1] < 0.13)
         W[:, 0] += W[:, 4:].sum(1); W[:, 4:] = 0.0; W[foot] = 0.0

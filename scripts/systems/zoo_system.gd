@@ -10,6 +10,13 @@ const DATA := "res://data/zoo.json"
 const SOURCE := "zoo"     # not-ui (its row in data/rewards.json)
 const SPECIAL := "zoo"    # not-ui (the catalog's `special` of such a home)
 
+## What each home says: one has come, the odds of a harvest, more come as it grows, all have come.
+const WORDS := {
+	"zoo": {"came": "CAME_TO_ZOO", "odds": "ZOO_COMES_ODDS", "more": "ZOO_CATS_COME", "all": "ZOO_CATS_ALL"},
+	"polar_lodge": {"came": "CAME_TO_LODGE", "odds": "LODGE_COMES_ODDS", "more": "LODGE_MORE_COME",
+		"all": "LODGE_ALL_CAME"},
+}
+
 var data := {}
 var grown := {}   # a home's id -> the biggest size whose animals have come
 
@@ -47,9 +54,9 @@ func of(id: String) -> Dictionary:
 	return data.get(id, {}) as Dictionary
 
 
-## What home `id` says (`which` of data/zoo.json `words`): a key of locale/strings.csv.
+## What home `id` says (`which` of WORDS): a key of locale/strings.csv.
 func words(id: String, which: String) -> String:
-	return str((of(id)["words"] as Dictionary)[which])
+	return str((WORDS[id] as Dictionary)[which])
 
 
 ## The animals that come when home `id` reaches size `level` ([] for none).

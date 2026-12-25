@@ -52,6 +52,7 @@ const BOARDS := ["#a5744a", "#97683f", "#b08052"]   # not-ui
 const BEAM := Color("#6d4527")
 const POST := Color("#8a5f3a")
 const ROPE := Color("#d9c08c")
+const CAP := Color("#eef5fb")         # the snow on a post's head
 const IRON := Color("#2b3a44")
 const ROCK := Color("#8396a6")
 const SNOW_EDGE := 0.26      # the snow keeps this far in from the plot's edge
@@ -118,8 +119,8 @@ static func bridge(s: Dictionary, fp: Vector2i) -> Dictionary:
 static func growing(s: Dictionary) -> Array[Dictionary]:
 	var at: Array[Transform3D] = []
 	for row: Array in ZooKit.of(s, "polar_wood").get("trees", []):
-		var turned := Basis(Vector3.UP, float(row[0]) * 7.0 + float(row[1]) * 3.0).scaled(Vector3.ONE * float(row[2]))
-		at.append(Transform3D(turned, Vector3(float(row[0]), 0.03, float(row[1]))))
+		# (none turned: its leaves nobody can see are left out, for the farm's one view: LeafCull)
+		at.append(Transform3D(Basis.from_scale(Vector3.ONE * float(row[2])), Vector3(float(row[0]), 0.03, float(row[1]))))
 	var out: Array[Dictionary] = []
 	if not at.is_empty():
 		out.append({"at": at, "key": "snowy_pine", "build": IceKit.pine})
@@ -223,7 +224,9 @@ static func _lake(ctx: Dictionary, f: Dictionary) -> void:
 	var root: Node3D = ctx["root"]
 	var c := Vector3(float(f["at"][0]), 0.0, float(f["at"][1]))
 	var half := Vector2(float(f["rx"]), float(f["rz"]))
-	root.add_child(PondModel.still(c, half))
+	var water := PondModel.still(c, half)
+	water.set_meta(ModelKit.KEEP, true)   # (its own: the ground beside it joins the building)
+	root.add_child(water)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = LAKE_SEED
 	var n := int(f["plates"])
@@ -272,7 +275,7 @@ static func _bridge(root: Node3D, over: Dictionary, lamps: bool) -> void:
 			var z := lerpf(a + 0.05, b - 0.05, float(k) / (BRIDGE_POSTS - 1))
 			ModelKit.cylinder(made, Vector3(x, -0.02, z), 0.036, POST_TALL, ModelKit.surface(POST, "logs"), 0.033, 9)
 			if not lamps or k in [1, 2, 3]:
-				ModelKit.ball(made, Vector3(x, POST_TALL - 0.015, z), 0.05, SnowDrifts.lasting(), Vector3(1, 0.62, 1))
+				ModelKit.ball(made, Vector3(x, POST_TALL - 0.015, z), 0.05, ModelKit.paint(CAP), Vector3(1, 0.62, 1))
 			else:
 				_lantern(made, Vector3(x, POST_TALL - 0.02, z))
 			var tip := Vector3(x, POST_TALL - 0.09, z)
