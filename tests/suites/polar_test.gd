@@ -179,7 +179,7 @@ func test_930_never_more_out_than_live_there_and_none_at_night_or_unseen() -> vo
 		most = maxi(most, life._out_now())
 	_eq(most, int(Quality.value("yard_most")) - 1, "on a weak phone a few")
 	_check(not life.playing().is_empty(), "some are out")
-	var held := weakref(life)
+	var held: WeakRef = weakref(life)
 	life = null
 	weak.free()
 	_check(held.get_ref() == null, "sold while they are out, nothing of it is left behind in memory")
