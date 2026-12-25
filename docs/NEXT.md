@@ -5,6 +5,15 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## The Savanna Habitat, what the review of its merge found (25 Dec, branch savanna-fixes)
+- The hour's visitors leave the rooms while we watch (`SavannaLife._turn_the_hour`, test 949): they stayed in until unseen.
+- All who shower at once share the drops of the pool (`IceActor.DROPS_MOST`, test 950): some vanished in mid-air.
+- The stones' height is measured once; the posts are made anew only when who stands there changed.
+- test_374 (the card list) counts its work instead of timing it: it had turned main red on a slow runner.
+- Next, before a fourth habitat: one list of habitats and their kits instead of a branch in each function (`ZooKit.rooms`,
+  `doorstep`, `growing`, `life_of`), the shows' engine out of `IceLife`, `ZooSystem.WORDS` into data/zoo.json, and the
+  tests' own lists of wild homes read from the data.
+
 ## The Savanna Habitat (25 Dec, branch savanna-habitat; owner approved the look and the movement from a film)
 - Owner: "the entire habitat itself I believe can be made way simpler and better. Including animals, animations"; then "Good".
   One idea: the lake is the stage, one kind visits at a time (giraffe, elephants, zebras; the hippo at night).

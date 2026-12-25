@@ -206,7 +206,7 @@ func _play(show: Dictionary, dt: float) -> void:
 ## Those of its cast whose time it is come out (`after`: this many seconds into the show): the actors, then those who
 ## walk behind one of them.
 func _enter(show: Dictionary) -> void:
-	var all: Array[Animal3D] = []
+	var all: Array = show.get_or_add("all", [])   # (who has come out so far)
 	for one: Dictionary in (show["to_come"] as Array).duplicate():
 		var part: Dictionary = one["part"]
 		if float(part.get("after", 0.0)) > float(show["in"]):
@@ -216,7 +216,7 @@ func _enter(show: Dictionary) -> void:
 		var a := _stand_out(one["id"], place(part["at"]), face, float(part.get("high", _ground())),
 			float(part.get("size", 1.0)))
 		if part.has("behind"):
-			var ahead := all[int(part["behind"])] if int(part["behind"]) < all.size() else all[-1]
+			var ahead: Animal3D = all[int(part["behind"])] if int(part["behind"]) < all.size() else all[-1]
 			var mind := a.behaviour
 			mind.leader = ahead.behaviour
 			mind.gap = IsoProjection.grid_of(Vector3(float(part["gap"]), 0, 0)).length()
@@ -382,8 +382,21 @@ func splash(at: Vector3, big: float) -> void:
 ## One drop of an elephant's shower, out of its trunk at `at` by `way`; `tall` is how tall it stands.
 func spray(at: Vector3, way: Vector3, tall: float) -> void:
 	var off := Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-0.6, 0.6), _rng.randf_range(-1, 1)) * 0.17 * sqrt(tall)
-	_throw(at, way + off, _rng.randf_range(0.045, 0.1) * tall, 2.4 * way.y / IceActor.GRAVITY + 0.1,
+	_throw(at, way + off, _rng.randf_range(0.045, 0.1) * tall, drop_lasts(way.y),
 		SHOWER if _rng.randf() < 0.6 else DROP, 1.0)
+
+
+## The seconds a shower's drop is in the air, thrown up at `up` tiles a second.
+static func drop_lasts(up: float) -> float:
+	return 2.4 * up / IceActor.GRAVITY + 0.1
+
+
+## How many shower now (they share the drops there are).
+func showering() -> int:
+	var n := 0
+	for show in _shows:
+		n += (show["actors"] as Array).filter(func(one: IceActor) -> bool: return one.showers()).size()
+	return n
 
 
 ## A little snow thrown up at `at`.

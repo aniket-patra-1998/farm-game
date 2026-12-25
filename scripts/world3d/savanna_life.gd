@@ -1,9 +1,9 @@
 class_name SavannaLife
 extends IceLife
-## The animals of the Savanna Habitat (owner, 25 Dec; claude/savanna-habitat-design-2026-12-25): its lake is the stage,
-## and one kind of animal visits it at a time, by the hour of the day. A visit (data/zoo.json, its `shows`) is always
-## the same: in along one straight line, side-on to us, one thing done, and out again. Round it some only stand
-## (HourPosts, its `posts`): the flock on one leg, the lookouts on their stones, by night the hippo in the water.
+## The animals of the Savanna Habitat (our own touch; owner, 25 Dec; claude/savanna-habitat-design-2026-12-25): its lake
+## is the stage, and one kind of animal visits it at a time, by the hour of the day. A visit (data/zoo.json, its
+## `shows`) is always the same: in along one straight line, side-on to us, one thing done, and out again. Round it some
+## only stand (HourPosts, its `posts`): the flock on one leg, the lookouts on their stones, by night the hippo.
 ## In its rooms they are as a Zoo's are (ZooLife); who may be out, the rests and "never more than live there" are
 ## IceLife's. Nothing runs while the yard is not seen.
 
@@ -20,6 +20,8 @@ var _posts: HourPosts
 var _tufts: Node3D
 var _held := {}              # animal id -> how many of it stand at posts by day: not in the rooms, nor on a visit
 var _ring_in := {}
+var _rows: Array[Dictionary] = []   # what its posts were made from
+var _hour_of := ""           # the visit whose hour it was when last looked
 
 
 func _floes_of(_model: Node3D) -> void:
@@ -54,18 +56,43 @@ func _man_posts(inside: Dictionary) -> void:
 				_held[id] = int(_held.get(id, 0)) + 1
 			break
 	if _posts != null:
+		if rows == _rows and _posts.whole:   # (the same ones at the same places: another animal came or went)
+			return
 		_posts.queue_free()
+	_rows = rows
 	_posts = HourPosts.of(rows, AnimalBehaviour.hour)
 	_yard.add_child(_posts)
 
 
 ## Those whose hour it is to visit the lake do not stand in a room instead.
 func _fits_well(places: Array[Dictionary], k: int, id: String, n: int) -> float:
-	for row: Dictionary in (_data["shows"] as Dictionary).values():
-		if HourPosts.on(row, AnimalBehaviour.hour) \
-				and row["cast"].any(func(part: Dictionary) -> bool: return _kind(id) in part["kinds"]):
-			return 0.0
-	return super(places, k, id, n)
+	return 0.0 if _its_hour(id) else super(places, k, id, n)
+
+
+## Whether it is `id`'s hour to visit the lake.
+func _its_hour(id: String) -> bool:
+	var row: Dictionary = _data["shows"].get(_visit_now(), {"cast": []})
+	return row["cast"].any(func(part: Dictionary) -> bool: return _kind(id) in part["kinds"])
+
+
+## The visit whose hour it is ("" for none).
+func _visit_now() -> String:
+	for which: String in _data["shows"]:
+		if HourPosts.on(_data["shows"][which], AnimalBehaviour.hour):
+			return which
+	return ""
+
+
+## The hour of another visit has come while we watch: its animals step back from the rooms, and others take their place.
+func _turn_the_hour() -> void:
+	var now := _visit_now()
+	if now == _hour_of:
+		return
+	_hour_of = now
+	for group in _groups.duplicate():
+		if _its_hour(group["id"]):
+			_leave_room(group, true)
+	_fill_rooms()
 
 
 ## Those who stand at a post are out, whatever the hour.
@@ -102,6 +129,7 @@ func _able(row: Dictionary) -> Array:
 
 
 func _step_outing(delta: float, cam: Camera3D) -> void:
+	_turn_the_hour()
 	super(delta, cam)
 	for show in _shows:
 		for one: IceActor in show["actors"]:

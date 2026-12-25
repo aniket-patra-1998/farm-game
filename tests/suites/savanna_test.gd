@@ -250,6 +250,42 @@ func test_948_who_stands_in_a_room_fits_under_its_roof() -> void:
 		fill.queue_free()
 
 
+func test_949_the_hours_visitors_leave_the_rooms_while_we_watch() -> void:
+	var fill := _fill(1, {"zebra": 2, "meerkat": 3}, 15.4)
+	var life := _life(fill)
+	_eq(life.looking_out(), ["zebra", "zebra"] as Array[String], "before their hour the zebras stand in a room")
+	life._wait = 1000.0
+	life.step(DT, true, null)
+	AnimalBehaviour.hour = 15.6
+	life._wait = 0.0
+	for k in 30:
+		life.step(DT, true, null)
+	_eq(life.looking_out().count("zebra"), 0, "seen all along, they leave it as their hour comes")
+	_eq(life.playing(), ["pair"], "and come to the lake")
+	fill.queue_free()
+
+
+func test_950_a_family_showers_without_a_drop_vanishing_in_the_air() -> void:
+	var fill := _fill(3, FULL)
+	var life := _life(fill)
+	_empty_rooms(life)
+	_check(life.start("bath"), "the bath begins")
+	var most := 0
+	var together := 0
+	for k in 1500:
+		life._wait = 1000.0
+		life._step_outing(DT, null)
+		together = maxi(together, life.outside().filter(func(a: Animal3D) -> bool:
+			return a.behaviour.pose.display >= 1.0).size())
+		if life._spray != null:
+			life._spray.advance(DT)
+			most = maxi(most, life._spray._live)
+	_check(together >= 2, "%d shower at once" % together)
+	_check(most > DustPuffs.CAPACITY / 3 and most < DustPuffs.CAPACITY, "%d drops in the air, of %d there can be"
+		% [most, DustPuffs.CAPACITY])
+	fill.queue_free()
+
+
 func test_946_never_more_are_seen_than_live_there_and_an_unseen_home_rests() -> void:
 	var inside := {"meerkat": 3, "flamingo": 4, "zebra": 2, "elephant": 2, "ring_tailed_lemur": 1}
 	var fill := _fill(3, inside)
