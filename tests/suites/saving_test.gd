@@ -745,3 +745,22 @@ func test_705_cloud_save_packs_whole_and_asks_before_a_newer_farm_is_replaced() 
 	var future := {"version": 9, "saved_at": 5000, "xp": 900, "objects": []}
 	_eq(CloudSave.decide(local, future, 4), CloudSave.Choice.TOO_NEW, "a newer app's save is never loaded")
 	_eq(CloudSave.decide(local, {"xp": 3}, 4), CloudSave.Choice.BAD, "a broken one is not a farm")
+
+
+## The farm found in the cloud is offered with its own level and day (25 Dec: the level was never checked, and it is
+## what the player chooses by), and the answer of a phone with a broken or empty cloud loses nothing.
+func test_933_the_clouds_farm_is_offered_with_its_own_level() -> void:
+	var g := _farm()
+	var cloud := CloudSave.new()
+	cloud._game = g
+	for level: int in [1, 2, 7, 30]:
+		var xp := g.xp_for_level(level)
+		_eq(cloud.level_of(xp), level, "just at level %d" % level)
+		_eq(cloud.level_of(g.xp_for_level(level + 1) - 1), level, "and one XP short of the next")
+	var cards: Array[Dictionary] = []
+	g.moment.connect(func(card: Dictionary) -> void: cards.append(card))
+	cloud._ask({"xp": g.xp_for_level(7), "saved_at": 1798156800, "objects": []})   # (25 Dec 2026)
+	_eq(cards.size(), 1, "asked once")
+	_eq(str(cards[0]["words"]), tr("CLOUD_FOUND") % [7, 25, 12, 2026], "its level and its day")
+	cloud.free()
+	_done(g)

@@ -43,12 +43,20 @@ func _ready() -> void:
 	add_child(http)
 	http.request_completed.connect(func(result: int, code: int, _h: PackedStringArray, body: PackedByteArray) -> void:
 		http.queue_free()
-		if result != HTTPRequest.RESULT_SUCCESS or code != 200:
-			return
-		var latest: Variant = JSON.parse_string(body.get_string_from_utf8())
-		if typeof(latest) == TYPE_DICTIONARY and is_newer(int((latest as Dictionary).get("build", 0)), build):
+		if is_newer(build_in(result, code, body), build):
 			newer.emit(apk_url()))
 	http.request(RELEASE + VERSION_FILE)
+
+
+## The build number the release's answer names (0: the download failed, or the answer is not what CI writes).
+static func build_in(result: int, code: int, body: PackedByteArray) -> int:
+	if result != HTTPRequest.RESULT_SUCCESS or code != HTTPClient.RESPONSE_OK:
+		return 0
+	var json := JSON.new()   # (not parse_string: it logs an error, and a sign-in page's answer is not the game's fault)
+	if json.parse(body.get_string_from_utf8()) != OK or not json.data is Dictionary:
+		return 0
+	var named: Variant = (json.data as Dictionary).get("build", 0)
+	return int(named) if named is float or named is int or named is String else 0
 
 
 ## Whether `latest` is a newer build than `mine`.

@@ -37,6 +37,7 @@ const HALO := 0.5            # a HUD button's paper disc under a finger (its alp
 const HALO_ON := 0.85        # ..and round the tool in hand
 const HALO_RING := 1.6       # the tool in hand's green ring, against a button's edge
 const FLOAT_ICON := 0.94     # a floating button's icon, of its size (no disc round it to leave room for)
+const LAID_OUT := 10   # frames a panel just filled may take to find its sizes (a sheet of recipes took four)
 
 static var _places := {}   # keep_place: where each kept scroll box was last scrolled to, by its key
 static var _paper_theme: Theme
@@ -58,6 +59,22 @@ static func scroll_parent(node: Node) -> ScrollContainer:
 	while up != null and not up is ScrollContainer:
 		up = up.get_parent()
 	return up as ScrollContainer
+
+
+## Scrolls `scroll` so `c` shows whole: at once, and again each time `c` is moved in it while a panel just filled
+## finds its sizes (scrolled only at once, a craft's Stop button was left far above the view, 25 Dec). The
+## player's own scrolling moves nothing in it, so it is never fought.
+static func bring_into_view(scroll: ScrollContainer, c: Control) -> void:
+	scroll.ensure_control_visible.call_deferred(c)
+	var was := Vector2.INF
+	for k in LAID_OUT:
+		await (Engine.get_main_loop() as SceneTree).process_frame
+		if not is_instance_valid(scroll) or not is_instance_valid(c) or not scroll.is_ancestor_of(c):
+			return
+		var at := c.global_position - scroll.global_position + Vector2(scroll.scroll_horizontal, scroll.scroll_vertical)
+		if not at.is_equal_approx(was):
+			was = at
+			scroll.ensure_control_visible(c)
 
 
 ## Gives a plain button its fingertip's reach on a phone (FingerButton): its tap lands on `touch_rect`, not only

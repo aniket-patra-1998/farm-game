@@ -673,3 +673,98 @@ func _bytes(n: int) -> PackedByteArray:
 	var out := PackedByteArray()
 	out.resize(n)
 	return out
+
+
+## Every reward an ad gives counts once toward the day's ads and its own cap, stops at both, and starts again the
+## next day (25 Dec: a reward that forgot to count itself would have been free without end, and no test noticed).
+func test_928_every_ads_reward_counts_once_and_stops_at_the_days_caps() -> void:
+	var day := Balance.i("ads.per_day")
+	var ready := _ad_rewards()
+	for kind: String in ready:
+		var g := _farm()
+		g.coins = 10000000
+		g.gems = 100000
+		g.xp = g.xp_for_level(60)
+		var make_ready: Callable = ready[kind][0]
+		var give: Callable = ready[kind][1]
+		var cap: int = ready[kind][2]
+		make_ready.call(g)
+		give.call(g)
+		_eq(g.offers.watched, 1, "%s: one ad counted" % kind)
+		for k in day + 2:
+			make_ready.call(g)
+			give.call(g)
+		_eq(g.offers.watched, mini(cap, day), "%s: stops at its day's cap" % kind)
+		g.debug_time_offset += 86400
+		make_ready.call(g)
+		give.call(g)
+		_eq(g.offers.watched, 1, "%s: and starts again the next day" % kind)
+		g.debug_time_offset += 86400
+		g.offers._roll_day()
+		g.offers.watched = day
+		make_ready.call(g)
+		give.call(g)
+		_eq([g.offers.watched, g.offers.rares, g.offers.kinds], [day, 0, {}], "%s: none past the day's ads" % kind)
+		_done(g)
+	var names := (load("res://scripts/systems/ad_offers.gd") as Script).get_script_constant_map()
+	for n: String in names:   # (a kind is a constant named as its word; a Mystery Box is a prize, not an ad)
+		if names[n] is String and str(names[n]) == n.to_lower():
+			_check(ready.has(names[n]), "the %s ad is held here too" % names[n])
+
+
+## Each ad's reward -> [what makes the farm ready for it, how it is given, how many a day].
+func _ad_rewards() -> Dictionary:
+	var crop := func(g: GameState, ago: int) -> void:
+		g.plots[g.index_of(8, 8)] = {"state": "planted", "crop": "wheat", "planted_at": g.now() - ago}
+	var home := func(g: GameState) -> Dictionary:
+		if g.object_by_uid(9001).is_empty():
+			g.add_object({"uid": 9001, "id": "sheep_pen", "row": 2, "col": 2, "level": 1, "inside": {}, "t": g.now()})
+		return g.object_by_uid(9001)
+	return {
+		AdOffers.GIFT: [func(_g: GameState) -> void: pass,
+			func(g: GameState) -> void: g.offers.give_gift(), Balance.i("ads.per_day")],
+		AdOffers.COINS: [func(_g: GameState) -> void: pass,
+			func(g: GameState) -> void: g.offers.give_coins(50), Balance.i("ads.per_day")],
+		AdOffers.RESCUE: [func(g: GameState) -> void: crop.call(g, 100 * int(g.crops["wheat"]["grow_seconds"])),
+			func(g: GameState) -> void: g.offers.give_rescue(), Balance.i("ads.rares_per_day")],
+		AdOffers.SPEED: [func(g: GameState) -> void: crop.call(g, 0),
+			func(g: GameState) -> void: g.offers.give_speed(-2 - g.index_of(8, 8)), Balance.i("ads.speed_per_day")],
+		AdOffers.DOUBLE: [func(_g: GameState) -> void: pass,
+			func(g: GameState) -> void: g.offers.give_double({"coins": 5}), Balance.i("ads.double_per_day")],
+		AdOffers.FUEL: [func(g: GameState) -> void: _empty_tank(g),
+			func(g: GameState) -> void: g.offers.give_fuel(), Balance.i("ads.fuel_per_day")],
+		AdOffers.BUILD: [func(g: GameState) -> void:
+				home.call(g)["construction"] = {"until": g.now() + 9000, "total": 9000, "ads": 0},
+			func(g: GameState) -> void: g.offers.give_build(9001), Balance.i("ads.build_per_day")],
+		AdOffers.BREED: [func(g: GameState) -> void: home.call(g)["stalls"] = [{"end": g.now() + 9000, "wait": 9000}],
+			func(g: GameState) -> void: g.offers.give_breed(9001, 0), Balance.i("ads.breed_per_day")],
+		AdOffers.POTION: [func(_g: GameState) -> void: pass,
+			func(g: GameState) -> void: g.offers.give_potion(), Balance.i("ads.potion_per_day")],
+		AdOffers.MATERIAL: [func(g: GameState) -> void: _site(g),
+			func(g: GameState) -> void: g.offers.give_material(), Balance.i("ads.material_per_day")],
+		AdOffers.ORDER: [func(g: GameState) -> void: g.orders.slots = [{OrderSystem.NEXT: g.now() + 1000}],
+			func(g: GameState) -> void: g.offers.give_order(), Balance.i("ads.order_per_day")],
+		AdOffers.SWAP: [func(g: GameState) -> void: g.goals.refresh(),
+			func(g: GameState) -> void: g.offers.give_swap(0), Balance.i("ads.swap_per_day")],
+	}
+
+
+func _empty_tank(g: GameState) -> void:
+	g.vehicles.fuel_unlocked = true
+	g.vehicles.fuel = 0
+	g.vehicles.fuel_t = g.now()
+
+
+## A castle's site on `g`, once.
+func _site(g: GameState) -> void:
+	if g.landmarks.wanted() == "":
+		var spot := g.free_spot_for("stone_castle")
+		g.buy_and_place("stone_castle", spot.x, spot.y)
+
+
+## A download that failed, or came as a "not found" page, is never taken for the file.
+func test_929_only_a_whole_download_counts_as_one() -> void:
+	_check(HttpPackSource.arrived(HTTPRequest.RESULT_SUCCESS, 200), "a whole one")
+	_check(not HttpPackSource.arrived(HTTPRequest.RESULT_SUCCESS, 404), "a page that is not there is not a pack")
+	_check(not HttpPackSource.arrived(HTTPRequest.RESULT_SUCCESS, 500), "nor a server's error")
+	_check(not HttpPackSource.arrived(HTTPRequest.RESULT_TIMEOUT, 200), "nor one cut off on the way")

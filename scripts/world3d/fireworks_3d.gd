@@ -76,7 +76,7 @@ func _init() -> void:
 		arr.resize(CAPACITY)
 	for i in CAPACITY:
 		_hide(i)
-	set_process(false)
+	_wake(false)
 
 
 func _process(delta: float) -> void:
@@ -95,7 +95,7 @@ func launch(box: AABB, occasion := Occasion.GREW) -> void:
 	var low := box.position
 	for foot: Vector3 in [Vector3(low.x, low.y, box.end.z), Vector3(box.end.x, low.y, low.z)]:
 		_fountains.append({"at": foot, "left": float(FOUNTAIN["time"]), "owed": 0.0})
-	set_process(true)
+	_wake(true)
 
 
 ## One burst at `at`: sparks of `colours` flying out every way, as `kind` says (BIG).
@@ -154,7 +154,7 @@ func advance(delta: float) -> void:
 		_pos[i] += _vel[i] * delta
 		_draw(i)
 	if _live <= 0 and _rockets.is_empty() and _fountains.is_empty():
-		set_process(false)
+		_wake(false)
 
 
 ## A fountain plays on: the sparks it owes for `delta` seconds go up, and it stops when its time is over.
@@ -169,6 +169,12 @@ func _play(f: Dictionary, delta: float) -> void:
 			float(FOUNTAIN["life"]) * _rng.randf_range(0.75, 1.0), GOLD[_rng.randi() % GOLD.size()])
 	if float(f["left"]) <= 0.0:
 		_fountains.erase(f)
+
+
+## Wakes it, or puts it to sleep: asleep it is not drawn either (an empty batch still cost the farm one draw).
+func _wake(on: bool) -> void:
+	visible = on
+	set_process(on)
 
 
 ## How many sparks are in the air, and how many rockets are waiting or on their way up.
@@ -194,7 +200,7 @@ func _spark(at: Vector3, velocity: Vector3, size: float, life: float, tint: Colo
 	_paper[i] = paper
 	_phase[i] = _rng.randf()
 	_draw(i)
-	set_process(true)
+	_wake(true)
 
 
 func _draw(i: int) -> void:

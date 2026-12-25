@@ -16,6 +16,9 @@ Everything runs through `tools/dev.sh` (run it bare for the list). Check the sma
 3. `tools/dev.sh full`, then `tools/dev.sh status 540` once, when the change is finished: the whole pre-push
    check in the background. Do not edit, render or run other suites while it runs: the probe times frames, and
    a tree that changed during the run is not stamped.
+   It leaves the 8 slow tests (tests/test_runner.gd `SLOW`) to CI, which runs every test on the pull request. A
+   change to panels, screen sizes, text size, the guided start, the save's fields or what farm actions pay: run
+   `tools/dev.sh slow` here first (about 4 minutes), after the full run, not beside it.
 4. Passed: the tree is stamped and `git push` goes straight through the hook. Never `--no-verify`.
 
 ## Which checks a change needs, beyond its suites

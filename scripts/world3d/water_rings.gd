@@ -38,7 +38,7 @@ func _init() -> void:
 		arr.resize(CAPACITY)
 	for i in CAPACITY:
 		_hide(i)
-	set_process(false)
+	_wake(false)
 
 
 ## The rings' one material: they carry what the water mirrors (WaterMirror tells it, as it tells the water).
@@ -67,7 +67,7 @@ func ring(at: Vector3, from: float, to: float, life: float, wait := 0.0) -> void
 	_from[i] = from
 	_to[i] = to
 	_draw(i)
-	set_process(true)
+	_wake(true)
 
 
 ## A splash at `at`: a few rings one inside another, `size` times the usual.
@@ -89,7 +89,13 @@ func advance(delta: float) -> void:
 			continue
 		_draw(i)
 	if _live <= 0:
-		set_process(false)
+		_wake(false)
+
+
+## Wakes it, or puts it to sleep: asleep it is not drawn either (an empty batch still cost the farm one draw).
+func _wake(on: bool) -> void:
+	visible = on
+	set_process(on)
 
 
 ## How many rings are on the water.
