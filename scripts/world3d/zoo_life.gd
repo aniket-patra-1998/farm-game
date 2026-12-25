@@ -1,40 +1,38 @@
 class_name ZooLife
 extends RefCounted
-## The animals of a Zoo (owner, 24 Dec; claude/wild-habitats-design-2026-12-24), run by its yard (BuildingFill). Those
-## that live there take turns: some stand in its rooms (ZooKit.rooms), two to a room where two get on and fit (owner,
-## 24 Dec: one "is too light"), looking out over the half door, stepping back and coming on again, cats lying in the
-## lofts; and now and then one, or a little herd of deer, comes out of the wood on one side, goes down to the water,
-## and on into the wood on the other. While big cats are out the others look out, and the other way round, and the
-## cats come out less often. Outings are only while the yard is seen, never at night nor begun in the rain; at night
-## the rooms are empty and the door has its "z z z".
+## The animals of a home with open rooms (ZooKit.rooms): the Zoo (owner, 24 Dec) and, with its own life outside, the
+## Polar Lodge (IceLife), run by its yard (BuildingFill).
+## In its rooms they stand in little groups, two or three of a kind close together, the middle one higher on the straw,
+## and hardly move: they blink and turn their heads (owner, 25 Dec: "very minimal animation like only blinking and head
+## tilting", "2 or 3 animals of the same type"); big cats lie in a loft with their chins over its rail. A group changes
+## only while nobody is looking.
+## Now and then one of the rest, or a little herd of deer, comes out of the wood on one side, goes down to the water,
+## and on into the wood on the other. Outings are only while the yard is seen, never at night nor begun in the rain; at
+## night the rooms are empty and the door has its "z z z".
 ## Nothing here is owned, saved or counted: it shows who lives there, never more of a kind than there are (but for a
 ## herd's fawn, which is for show). What goes out and how often is data/zoo.json `life`; the ways are the wood's own
 ## (`ends`, `lane`, `water` of the zoo_wood record in data/building_models.json).
 
-const POSE_STEP := 1.0 / 31.0 # seconds between two poses of one in a room: it moves slowly, and there are eight
-const LOOK_EVERY := 0.5       # seconds between two looks for someone for an empty room
-const GONE := 0.02           # a room's animal this little out is not there
-const COME := 0.7            # how fast one comes on or steps back (its whole way a second)
-const COME_FROM := 0.75      # ..and how far back, in tiles
-const PACES := 0.15          # one in a stall steps this far back now and then
-const LIES_AHEAD := 0.06     # one lying in a loft has its chin over the rail
-const STANDS_BACK := 0.05    # one standing has its chest this far behind the half door
 const LYING_CHEST := 9.0     # (a chest height over any animal's: its foremost point)
-const STANDING_CHEST := 0.11 # the half door meets its chest this high, in tiles
+const LIES_AHEAD := 0.06     # one lying in a loft has its chin this far over the rail
 const LYING_DROP := 0.03
-const SHORT := 0.35          # one no taller than this stands in a loft; in a stall it sits up on a bale of hay..
-const BALE_TOP := 0.35       # ..this high, the bale's middle this far behind the half door
-const BALE_BACK := 0.36
-const BALE_IN := 0.34        # ..and this far along the room, two on it this far each side of that
-const BALE_SIDE := 0.13
-const BALE := "hay_bale"     # not-ui (a decoration's id)
-const WALL_GAP := 0.06       # the first in a room stands this far from its left wall (the side the farm sees into)..
-const PAIR_GAP := 0.03       # ..the second this far from the first..
-const PAIR_FROM := 0.3       # ..who has at least this much of the room,
-const PAIR_BEHIND := 0.05    # ..and this far behind
-const ROOMS_SHARE := 0.8     # of the most animals a yard shows (Quality), how many may be in the rooms
-const TURN := 0.16           # how far one in a room turns with its look, and where it rests between
-const REST_TURN := -0.12
+const GROUP := 3              # as many of a kind in a room at most
+const GROUP_WEAK := 2         # ..and on a level that shows few animals (Quality yard_most)
+const APART := 0.02          # tiles between two of them; and off its left wall, the side the farm sees into
+const OFF_WALL := 0.05
+const SLIM := {"reindeer": 0.62}   # one wide by its antlers alone stands this much of its width from the next..
+const SET_BACK := 0.13       # ..who is this much further in, so both are seen
+const BIG := 0.3             # one taller than this stands on a low bed of straw, a smaller one on bales
+# how high their straw is, and how much higher the middle one's
+const BED := {"big": Vector2(0.1, 0.0), "small": Vector2(0.2, 0.1), "loft": Vector2(0.05, 0.06)}   # how high
+const BED_DEEP := 0.42
+const BED_BACK := 0.07       # their chests, and the straw, this far behind the half door
+const LOOK_FOR := Vector2(2.5, 7.0)   # seconds a head keeps the way it is turned..
+const LOOK_FAR := 0.55       # ..how far it turns, and how fast
+const LOOK_RATE := 0.8
+const HEAD_LOW := 0.07       # it tips down a little as it turns
+const LIVE_EVERY := 1.0 / 15.0
+const KEPT_OUT := 4          # as many are kept for the shows, or half of those who live there
 const JITTER := 0.05         # tiles: no two outings walk quite the same line
 const ARRIVED := 0.14        # tiles: this near its way's end, one goes into the wood
 const LEAST_WAIT := 1.6      # seconds between a room's animal stepping back and the same one coming out of the wood
@@ -45,28 +43,19 @@ const HERD_STOPS := [[1.6, 0.32], [2.02, 0.26], [3.08, 0.24], [3.54, 0.34], [2.6
 var _yard: BuildingFill
 var _data := {}
 var _wood := {}
-# The places in its rooms, two to each of ZooKit.rooms (every room's first, then every room's second), each with its
-# room's own ("at" moved to its side, "leaf", "loft", "wide"), "room" (what the two share: its bale) and who is there:
-# "id" (or ""), "a", "out", "want", "t", "z".
-var _rooms: Array[Dictionary] = []
+var _groups: Array[Dictionary] = []  # in its rooms: {"room" (its place in ZooKit.rooms), "id", "kin", "straw"}
 var _rng := RandomNumberGenerator.new()
 var _owned := {}
 var _cast: Array[Animal3D] = []      # out on the lawn now
 var _to_come: Array[Dictionary] = [] # ..and still to come out of the wood: {"id", "in" (seconds), "way", ...}
 var _outing := ""                    # the outing now, "" for none
-var _cats_out := false               # whose turn outside it is, or was last
 var _wait := 2.0                     # seconds to the next outing
-var _swap := 10.0                    # ..and to the next change of who looks out
-var _began := false
-var _look_in := 0.0                  # seconds to the next look for someone for an empty room
 var _settled := 0                    # out of sight it has settled for the day (1) or the night (2); 0: it has not
-var _cats := {}                      # the plain kinds of every outing with `cats` (data/zoo.json)
 
 
-## The life of `yard`'s Zoo, null for any other building.
+## The life of `yard`'s home (`life`: a home's own kind of it, else a Zoo's), null for a building without such rooms.
 static func of(yard: BuildingFill, model: Node3D, life: ZooLife = null) -> ZooLife:
-	var rooms := ZooKit.rooms(yard.spec(), yard.footprint())
-	if rooms.is_empty():
+	if ZooKit.rooms(yard.spec(), yard.footprint()).is_empty():
 		return null
 	if life == null:
 		life = ZooLife.new()
@@ -75,18 +64,6 @@ static func of(yard: BuildingFill, model: Node3D, life: ZooLife = null) -> ZooLi
 	life._data = Game.zoo.of(yard.building()).get("life", {})
 	life._wood = ZooKit.of(yard.spec(), "zoo_wood")
 	life._rng.seed = yard.uid * 7 + 3
-	for row: Dictionary in (life._data.get("outings", {}) as Dictionary).values():
-		if row.get("cats", false):
-			for kind: String in row["kinds"]:
-				life._cats[kind] = true
-	for second: bool in [false, true]:
-		for k in rooms.size():
-			var place := rooms[k].duplicate()
-			place["at"] -= Vector3(float(place["wide"]) / 2.0 - WALL_GAP, 0.0, PAIR_BEHIND if second else 0.0)
-			place["room"] = rooms[k]
-			place["second"] = second
-			place.merge({"id": "", "a": null, "out": 0.0, "want": 0.0, "t": life._rng.randf() * 9.0, "z": 0.0})
-			life._rooms.append(place)
 	return life
 
 
@@ -95,52 +72,46 @@ func _floes_of(_model: Node3D) -> void:
 	pass
 
 
-## Who lives there now ({id: how many}): whoever has left steps back, and a new one is shown soon.
+## Who lives there now ({id: how many}): whoever has left is gone, and an empty room gets a group.
 func live_here(inside: Dictionary) -> void:
-	var was := _owned
 	_settled = 0
-	_look_in = 0.0
 	_owned = {}
 	for id: String in inside:
 		if int(inside[id]) > 0:
 			_owned[id] = int(inside[id])
-	for room in _rooms:
-		if room["id"] != "" and _shown(room["id"]) > int(_owned.get(room["id"], 0)):
-			room["want"] = 0.0
-	if _began and not AnimalBehaviour.night:
-		for id: String in _owned:
-			if not was.has(id) and _shown(id) == 0:
-				_ask_in(id)
-				break
-	_began = true
-	if _rooms.all(func(room: Dictionary) -> bool: return room["id"] == "") and not AnimalBehaviour.night:
-		_fill_rooms(was.is_empty())
+	for group in _groups.duplicate():
+		if _shown(group["id"]) > int(_owned.get(group["id"], 0)):
+			_leave_room(group, true)
+	if not AnimalBehaviour.night:
+		_fill_rooms()
 
 
 ## Each frame: `seen` the yard is in view and near enough to tell its animals.
 func step(delta: float, seen: bool, cam: Camera3D) -> void:
-	if not seen:
-		var settled := 2 if AnimalBehaviour.night else 1
-		if _settled == settled:
-			return   # (nobody sees it and nothing has changed: nothing to work out)
-		_settled = settled
-		_finish(false)
-		if AnimalBehaviour.night:
-			_rooms.map(_empty)
-		else:
-			_fill_rooms(true)
+	if seen and not AnimalBehaviour.night:
+		if _settled != 0 or _groups.is_empty():
+			_settled = 0
+			_fill_rooms()
+		_step_rooms(delta)
+		_step_outing(delta, cam)
 		return
-	_settled = 0
-	_step_rooms(delta)
-	_step_outing(delta, cam)
+	var settled := 2 if AnimalBehaviour.night else 1
+	if _settled == settled:
+		return   # (nobody sees it, or all are asleep: nothing to work out)
+	_settled = settled
+	_finish(seen)
+	for group in _groups.duplicate():
+		_leave_room(group, seen)
+	if not AnimalBehaviour.night:
+		_fill_rooms()   # (others look out when it is seen again)
 
 
-## Who stands in its rooms now, and who is out on the lawn (tests, and the picture tools).
+## Who stands in its rooms now, and who is out (tests, and the picture tools).
 func looking_out() -> Array[String]:
 	var out: Array[String] = []
-	for room in _rooms:
-		if room["id"] != "":
-			out.append(room["id"])
+	for group in _groups:
+		for k in (group["kin"] as Array).size():
+			out.append(group["id"])
 	return out
 
 
@@ -152,7 +123,7 @@ func outing() -> String:
 	return _outing
 
 
-## Everyone out or looking out does what a poked animal does (a harvest, a tap).
+## Everyone out does what a poked animal does (a harvest, a tap).
 func cheer() -> void:
 	for a in _cast:
 		a.behaviour.poke()
@@ -161,200 +132,143 @@ func cheer() -> void:
 # ---------------------------------------------------------------- the rooms
 
 
+## Every empty room gets a group of one kind, as long as enough are left for the shows.
+func _fill_rooms() -> void:
+	var places := ZooKit.rooms(_yard.spec(), _yard.footprint())
+	for k in places.size():
+		if _groups.any(func(group: Dictionary) -> bool: return group["room"] == k):
+			continue
+		var living := _living()
+		var room := living - mini(KEPT_OUT, _kept_out(living)) - looking_out().size()
+		var ids: Array[String] = []
+		var many: Array[int] = []
+		var weights: Array[float] = []
+		for id: String in _owned:
+			var n := mini(mini(_slots(places[k], id), int(_owned[id]) - _shown(id)), room)
+			if n > 0:
+				ids.append(id)
+				many.append(n)
+				weights.append(_fits_well(places, k, id, n))
+		var which := RollSystem.weighted_index(_rng, weights)
+		if which >= 0:
+			_groups.append(_group(k, places[k], ids[which], many[which]))
+
+
+## How many of `living` are left for outside: one alone looks out of a Zoo's window.
+func _kept_out(living: int) -> int:
+	return floori(living / 2.0)
+
+
+## How well `n` of `id` suit room `k`: two or three better than one, a kind not in another room, the small ones up in a
+## loft.
+func _fits_well(places: Array[Dictionary], k: int, id: String, n: int) -> float:
+	var out := 1.0 if n > 1 else 0.01
+	if _groups.any(func(group: Dictionary) -> bool: return _kind(group["id"]) == _kind(id)):
+		out *= 0.05
+	if not places[k]["loft"] and places[-1]["loft"] and (_lies(id) or BuildingFill.height_of(id) < BIG):
+		out *= 0.2
+	return out
+
+
+## How many of `id` stand side by side in `place` (0: too big for it).
+func _slots(place: Dictionary, id: String) -> int:
+	if place["loft"] and not _lies(id) and BuildingFill.height_of(id) >= BIG:
+		return 0
+	var most := GROUP if int(Quality.value("yard_most")) > KEPT_OUT else GROUP_WEAK
+	return mini(most, int((float(place["wide"]) - OFF_WALL * 2.0) / BuildingFill.size_of(id).y))
+
+
+func _group(k: int, place: Dictionary, id: String, n: int) -> Dictionary:
+	var wide := BuildingFill.size_of(id).y * float(SLIM.get(_kind(id), 1.0))
+	var back := SET_BACK if SLIM.has(_kind(id)) else 0.0
+	var each := minf((float(place["wide"]) - OFF_WALL * 2.0) / n, wide + APART)
+	var left := OFF_WALL + each / 2.0 - float(place["wide"]) / 2.0
+	var bed: Vector2 = BED["loft" if place["loft"] else ("big" if BuildingFill.height_of(id) >= BIG else "small")]
+	var at: Vector3 = place["at"] - Vector3(0, 0, BED_BACK)
+	var lies: bool = place["loft"] and _lies(id)
+	if lies:   # (on the boards, their chins over the rail)
+		bed = Vector2(float(place["leaf"]) - LYING_DROP, 0.0)
+		at.z += BED_BACK + LIES_AHEAD
+	var straw := Node3D.new() if lies else Instancer.copy_of(Instancer.key_of(["room_straw", n, each, bed]),
+		_straw.bind(n, each, bed))
+	straw.position = at + Vector3(left, 0, 0)
+	_yard.add_child(straw)
+	var kin: Array[Dictionary] = []
+	for i in n:
+		var mind := AnimalBehaviour.new(AnimalRig.of(Game.item_data(id)), _rng.randi(), Vector2.ZERO)
+		var a := Animal3D.create(Game.item_data(id), mind, at, 1.0)
+		mind.face = YardLife.TOWARD
+		mind.keep_facing = true
+		mind.posted = true
+		a.heading = YardLife.TOWARD
+		a.housed = true
+		a.home = at + Vector3(left + i * each, _straw_high(i, n, bed),
+			-Animal3D.chest_of(id, LYING_CHEST) * a.drawn_size() - back * i)
+		_yard.add_child(a)
+		mind.pose.lie = float(lies)
+		a.update(0.0)
+		kin.append({"a": a, "look": 0.0, "to": 0.0, "in": _rng.randf_range(0.5, LOOK_FOR.y),
+			"due": _rng.randf() * LIVE_EVERY})
+	return {"room": k, "id": id, "kin": kin, "straw": straw, "lies": lies}
+
+
+static func _straw_high(i: int, n: int, bed: Vector2) -> float:
+	return bed.x + (bed.y if n > 1 and i == 1 else 0.0)
+
+
+## The straw `n` of them stand on, each on its own block, the first's front in the middle of it at the origin.
+static func _straw(n: int, each: float, bed: Vector2) -> Node3D:
+	var made := Node3D.new()
+	for i in n:
+		var x := (i - 0.5) * each
+		ModelKit.box(made, Vector3(x + 0.004, 0, -BED_DEEP), Vector3(x + each - 0.004, _straw_high(i, n, bed), 0),
+			ModelKit.paint(ZooKit.STRAW.darkened(0.06 * (i % 2))))
+	return ModelKit.bake(made)
+
+
+## They stand still, blink, and now and then turn their heads: one that does neither is not posed at all.
 func _step_rooms(delta: float) -> void:
-	var every := POSE_STEP * maxi(int(Quality.value("pose_every")), 1)
-	for room in _rooms:
-		if room["a"] == null:
-			continue
-		if AnimalBehaviour.night:
-			room["want"] = 0.0
-		room["due"] = float(room.get("due", _rng.randf() * every)) + delta   # (each at its own moment)
-		if room["due"] >= every:
-			_live(room, minf(room["due"], 0.1))
-			room["due"] = 0.0
-		if room["out"] <= GONE and room["want"] <= 0.0:
-			_empty(room)
-	if AnimalBehaviour.night:
-		return
-	_swap -= delta
-	if _swap <= 0.0:
-		_swap = _between("swap")
-		var up := _rooms.filter(func(room: Dictionary) -> bool: return room["id"] != "" and room["want"] > 0.0)
-		if not up.is_empty() and up.size() < _living():   # (someone else to look out)
-			up[_rng.randi() % up.size()]["want"] = 0.0
-	_look_in -= delta
-	if _look_in <= 0.0:
-		_look_in = LOOK_EVERY
-		_fill_rooms(false)
+	for group in _groups:
+		for one: Dictionary in group["kin"]:
+			one["due"] += delta
+			if one["due"] < LIVE_EVERY:
+				continue
+			var dt: float = minf(one["due"], 0.1)
+			one["due"] = 0.0
+			one["in"] -= dt
+			if one["in"] <= 0.0:
+				one["in"] = _rng.randf_range(LOOK_FOR.x, LOOK_FOR.y)
+				one["to"] = [0.0, -LOOK_FAR, LOOK_FAR][_rng.randi() % 3]
+			var a: Animal3D = one["a"]
+			var pose := a.behaviour.pose
+			var shut := pose.blink
+			a.behaviour.stand_still(dt)
+			var was: float = one["look"]
+			one["look"] = move_toward(was, one["to"], LOOK_RATE * dt)
+			var turned := smoothstep(0.0, LOOK_FAR, absf(one["look"]))
+			pose.look = signf(one["look"]) * LOOK_FAR * turned
+			pose.head = HEAD_LOW * turned
+			pose.lie = float(group["lies"])
+			pose.tail = 0.0
+			pose.stride = 0.0
+			if was != one["look"] or shut != pose.blink:
+				a.update(dt)
 
 
-## Every empty room gets one of those who live there and are not out, as many rooms as the graphics level draws;
-## `at_once`: they stand there already.
-func _fill_rooms(at_once: bool) -> void:
-	var most := mini(_rooms.size(), int(float(Quality.value("yard_most")) * _rooms_share()))
-	for room in _rooms.slice(0, most):
-		if room["id"] == "":
-			var id := _pick(room)
-			if id != "":
-				_put(room, id, at_once)
-
-
-func _rooms_share() -> float:
-	return ROOMS_SHARE
-
-
-## Who comes to `room` next: more likely one of those whose turn it is to look out, and a kind not shown yet.
-func _pick(room: Dictionary) -> String:
-	var ids: Array[String] = []
-	var weights: Array[float] = []
-	for id: String in _owned:
-		if _shown(id) >= int(_owned[id]) or not _fits(room, id):
-			continue
-		ids.append(id)
-		weights.append((1.0 if _is_cat(id) != _cats_out else 0.02) * (0.1 if _shown(id) > 0 else 1.0)
-			* (0.05 if not room["loft"] and _rooms[-1]["loft"] and (_lies(id) or _short(id)) else 1.0))   # (left for a loft)
-	var k := RollSystem.weighted_index(_rng, weights)
-	return ids[k] if k >= 0 else ""
-
-
-func _fits(room: Dictionary, id: String) -> bool:
-	if room["loft"] and not _lies(id) and not _short(id):
-		return false
-	var mate := _mate(room)
-	if not mate.is_empty() and (_is_cat(id) != _is_cat(mate["id"]) or _short(id) != _short(mate["id"])):
-		return false
-	if _short(id) and not room["loft"]:
-		return true   # (up on the bale together)
-	var ends := _start_of(room) + BuildingFill.size_of(id).y
-	if room["second"] or mate.is_empty():
-		return ends <= float(room["wide"]) - WALL_GAP
-	return ends <= float(mate["from"])
-
-
-## Where one coming to `place` stands from, along its room from WALL_GAP off its left wall.
-func _start_of(place: Dictionary) -> float:
-	if not place["second"]:
-		return 0.0
-	var mate := _mate(place)
-	return maxf(PAIR_FROM, BuildingFill.size_of(mate["id"]).y if not mate.is_empty() else 0.0) + PAIR_GAP
-
-
-func _short(id: String) -> bool:
-	return BuildingFill.height_of(id) < SHORT
-
-
-## The other place of `place`'s room, when someone is there to stay ({} for nobody).
-func _mate(place: Dictionary) -> Dictionary:
-	for other in _rooms:
-		if other["second"] != place["second"] and is_same(other["room"], place["room"]) and other["id"] != "" \
-				and other["want"] > 0.0:
-			return other
-	return {}
-
-
-## New here: the first room it fits is made free for it.
-func _ask_in(id: String) -> void:
-	for room in _rooms:
-		if _fits(room, id):
-			if room["id"] == "":
-				_put(room, id, false)
-			else:
-				room["want"] = 0.0
-				room["next"] = id
-			return
-
-
-func _put(room: Dictionary, id: String, at_once: bool) -> void:
-	var next := str(room.get("next", ""))
-	room.erase("next")
-	if next != "" and _shown(next) < int(_owned.get(next, 0)):
-		id = next
-	var from := _start_of(room)
-	var at: Vector3 = room["at"] + Vector3(from + BuildingFill.size_of(id).y / 2.0, 0.0, 0.0)
-	var mind := AnimalBehaviour.new(AnimalRig.of(Game.item_data(id)), _rng.randi(), Vector2.ZERO)
-	var a := Animal3D.create(Game.item_data(id), mind, at, 1.0)
-	mind.face = YardLife.TOWARD
-	mind.keep_facing = true
-	mind.posted = true
-	a.heading = YardLife.TOWARD
-	a.housed = true
-	var lies: bool = room["loft"] and _lies(id)
-	var sits: bool = not room["loft"] and _short(id)
-	if lies:
-		at.z -= Animal3D.chest_of(id, LYING_CHEST) * a.drawn_size() - LIES_AHEAD
-		at.y += float(room["leaf"]) - LYING_DROP
-	elif sits:
-		if not is_instance_valid(room["room"].get("bale")):   # (one for the two of them, in the room's middle)
-			var bale := FarmParts.decor_part(BALE, (room["at"] as Vector3) * Vector3(1, 1, 0)
-				+ Vector3(BALE_IN, 0.0, (room["room"]["at"] as Vector3).z - BALE_BACK))
-			var stood := FarmParts.model_of(bale)
-			stood.transform = bale["xf"] as Transform3D * stood.transform
-			_yard.add_child(stood)
-			room["room"]["bale"] = stood
-		at.x = float(room["at"].x) + BALE_IN + (BALE_SIDE if room["second"] else -BALE_SIDE)
-		at += Vector3(0, BALE_TOP, -BALE_BACK)
-	else:
-		at.z -= Animal3D.chest_of(id, STANDING_CHEST / a.drawn_size()) * a.drawn_size() + STANDS_BACK
-	_yard.add_child(a)
-	room.merge({"id": id, "a": a, "stand": at, "from": from, "lies": lies, "sits": sits, "want": 1.0, "z": 0.0,
-		"out": 1.0 if at_once else 0.0}, true)
-	_live(room, 0.0)
-
-
-func _empty(room: Dictionary) -> void:
-	if is_instance_valid(room["a"]):
-		(room["a"] as Node).queue_free()
-	room["a"] = null
-	room["id"] = ""
-	var shared: Dictionary = room["room"]
-	if is_instance_valid(shared.get("bale")) and not _rooms.any(func(other: Dictionary) -> bool:
-			return is_same(other["room"], shared) and other["id"] != "" and other.get("sits", false)):
-		(shared["bale"] as Node).queue_free()
-		shared.erase("bale")
-	room["out"] = 0.0
-	room["want"] = 0.0
-
-
-## One in a room lives there: it steps back a little and comes on again, looks left and right in its own time, lowers
-## its head now and then, waves its tail; coming or going, it walks.
-func _live(room: Dictionary, dt: float) -> void:
-	var a: Animal3D = room["a"]
-	var pose := a.behaviour.pose
-	var still: bool = room["lies"] or room["sits"]
-	room["t"] += dt
-	var t: float = room["t"]
-	room["out"] = move_toward(room["out"], room["want"], dt * COME)
-	var z := -COME_FROM * (1.0 - smoothstep(0.0, 1.0, room["out"]))
-	if not still:
-		z -= PACES * smoothstep(0.35, 0.75, 0.5 + 0.5 * sin(t * 0.62))
-	var moved: float = z - room["z"]
-	room["z"] = z
-	a.home = (room["stand"] as Vector3) + Vector3(0, 0, z)
-	a.visible = room["out"] > GONE
-	if room["sits"]:   # (up on its bale it does not walk: it is there, or it is not)
-		a.home = room["stand"]
-	a.behaviour.stand_still(dt)
-	if room["lies"]:
-		pose.lie = 1.0
-	elif not room["sits"] and dt > 0.0:
-		pose.stride = move_toward(pose.stride, clampf(absf(moved) / dt * 7.0, 0.0, 0.8), dt * 3.0)
-		pose.gait = fposmod(pose.gait + moved * 2.6, 1.0)
-	var look := smoothstep(-0.35, 0.35, sin(t * 0.9)) * 2.0 - 1.0
-	pose.look = lerpf(pose.look, look * (0.95 if sin(t * 0.37) > -0.3 else 0.1), clampf(dt * 3.5, 0.0, 1.0))
-	pose.head = 0.0 if still else lerpf(pose.head, 0.16 * smoothstep(0.7, 0.95, sin(t * 0.5 + 1.0)),
-		clampf(dt * 3.0, 0.0, 1.0))
-	pose.tail = sin(t * 1.7) * 0.6
-	a.update(dt)
-	a.heading = YardLife.TOWARD + REST_TURN + (TURN / 3.0 if still else TURN) * look
+func _leave_room(group: Dictionary, softly: bool) -> void:
+	for one: Dictionary in group["kin"]:
+		if softly:
+			_go(one["a"])
+		else:
+			(one["a"] as Node).queue_free()
+	(group["straw"] as Node).queue_free()
+	_groups.erase(group)
 
 
 # ---------------------------------------------------------------- the outings
 
 
 func _step_outing(delta: float, cam: Camera3D) -> void:
-	if AnimalBehaviour.night:
-		_finish(true)
-		return
 	for one in _to_come.duplicate():
 		one["in"] -= delta
 		if one["in"] <= 0.0:
@@ -382,7 +296,7 @@ func _step_outing(delta: float, cam: Camera3D) -> void:
 
 
 ## An outing begins now: `which` of data/zoo.json `life.outings`, or one by their weights of those whose animals live
-## here. Whoever of them is looking out steps back first, and the rooms go over to the others. Whether one did.
+## here and are not in a room. Whether one did.
 func start(which := "") -> bool:
 	var rows: Dictionary = _data.get("outings", {})
 	if _outing != "":
@@ -398,17 +312,11 @@ func start(which := "") -> bool:
 	if who.is_empty():
 		return false
 	_outing = which
-	_cats_out = bool(row.get("cats", false))
 	var from := _rng.randi() % 2
 	for k in who.size():
 		var way := _herd_way(k, from) if who.size() > 1 else _lone_way(from)
-		_to_come.append({"id": who[k], "in": LEAST_WAIT + k * HERD_APART, "way": way, "pace": float(row["pace"])
+		_to_come.append({"id": who[k], "in": k * HERD_APART, "way": way, "pace": float(row["pace"])
 			* (1.0 if not AnimalRig.of(BuildingFill.item_of(who[k])).young else 1.1)})
-	# (never more of a kind than live here; and those whose turn it was to look out go in, one by one)
-	for room in _rooms:
-		if room["id"] != "" and (_shown(room["id"]) > int(_owned.get(room["id"], 0)) or _is_cat(room["id"]) == _cats_out
-				and _others(_cats_out)):
-			room["want"] = 0.0
 	return true
 
 
@@ -417,8 +325,8 @@ func _members(row: Dictionary) -> Array[String]:
 	var left := {}
 	for kind: String in row["kinds"]:
 		for id: String in _owned:
-			if _kind(id) == kind:
-				left[id] = int(_owned[id])
+			if _kind(id) == kind and int(_owned[id]) > _shown(id):
+				left[id] = int(_owned[id]) - _shown(id)
 	var out: Array[String] = []
 	var most := mini(int(row.get("most", 1)), maxi(int(Quality.value("yard_most")) / 2, 1))
 	var young := str(row.get("young", ""))
@@ -437,11 +345,6 @@ func _members(row: Dictionary) -> Array[String]:
 	elif not left.is_empty():
 		out.append(left.keys()[_rng.randi() % left.size()])
 	return out
-
-
-## Whether anyone else lives here but cats (`cats`) or but the others.
-func _others(cats: bool) -> bool:
-	return _owned.keys().any(func(id: String) -> bool: return _is_cat(id) != cats)
 
 
 ## The way of one alone: out of the wood, a look about, down to the water, on across, another look, into the wood.
@@ -528,9 +431,7 @@ func _finish(softly: bool) -> void:
 
 ## How many of `id` are to be seen now, or on their way.
 func _shown(id: String) -> int:
-	var n := 0
-	for room in _rooms:
-		n += int(room["id"] == id)
+	var n := looking_out().count(id)
 	for a in _cast:
 		n += int(a.item_id() == id)
 	for one in _to_come:
@@ -545,12 +446,8 @@ func _living() -> int:
 	return n
 
 
-func _is_cat(id: String) -> bool:
-	return _cats.has(_kind(id))
-
-
 func _lies(id: String) -> bool:
-	return _kind(id) in (_data["lies"] as Array)
+	return _kind(id) in (_data.get("lies", []) as Array)
 
 
 ## The plain animal `id` is a type of (a Galaxy Tiger goes about as a tiger does), or itself.

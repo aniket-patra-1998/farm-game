@@ -93,7 +93,7 @@ the hard rules and a short map; open the part of this file for the area you chan
 - `scripts/hud.gd`: the heads-up display on the kit (`scripts/ui/`, data/ui_theme.json; docs/UI.md): `HudTop` (coins, cash, farm plaque, XP star), `HudTools` (seven tools; Select in hand by default, a press and hold lifts anything to move it), `HudSide` (the menu, Next ready and the whole-farm view; sound is in Settings, the interface rests on an idle farm, pinching zooms), messages and the placing bar; its panels live in `scripts/hud/` (`HudMarket`, `HudSeeds`, `HudCrafting`, `HudBuildings`, `HudBarn` (with the boosts), `HudBooks`, `HudSettings`, each reached as `hud.market` etc.). `scripts/placeholder_art.gd`: code-drawn art until painted art
   (`art/final`, via `SpriteBank`) replaces it.
 - `tests/suites/*_test.gd`: rule tests, one `TestSuite` per area (helpers in `tests/test_suite.gd`), run by
-  `tests/test_runner.gd` headless in CI. `tests/shots.gd`: screenshots, drawn by the Screenshots workflow (pushes to main, or on demand; apart from Tests, which the review waits on).
+  `tests/test_runner.gd` headless; `tools/run_tests.sh` puts them side by side: all of them in CI, all but the few slow ones (`SLOW`) before a push. `tests/shots.gd`: screenshots, drawn by the Screenshots workflow (pushes to main, or on demand; apart from Tests, which the review waits on).
 - Tools to look before and after a change: `tools/perf_probe.tscn` (frame cost, draw calls, what each system
   costs, on the showcase farm), `tools/contact_sheet.tscn` (every model in a labelled grid, to spot broken
   pieces) and `tools/state_sheet.tscn` (every building as a frame, empty, half full and full and ready); all

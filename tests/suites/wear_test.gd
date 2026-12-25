@@ -363,3 +363,20 @@ func test_857_everything_worn_is_repaired_at_once_the_most_worn_first() -> void:
 	g.wear.finish_repairs()
 	_eq(g.wear.level_of(pen), 0, "and they come out like new")
 	_done(g)
+
+
+## Every size's price, not only that it rises (25 Dec: the growth from size to size could be turned round unnoticed).
+func test_930_each_size_costs_its_step_more_than_the_one_before() -> void:
+	var g := _grown_farm()
+	for id: String in ["chicken_coop", "sheep_pen", "horse_stable"]:
+		var b := _place(g, id, 4, 4)
+		var at := g.wear.farm_price(int(g.item_data(id)["cost"])) * Balance.f("upgrade.size_coins")
+		for size in range(1, g.max_level(id)):
+			b["level"] = size
+			_check(not g.land.expansion_needs(b).is_empty(), "%s size %d can grow" % [id, size])
+			_eq(g.land.expansion_coins(b), roundi(at * g.land.price_climb()), "%s, from size %d" % [id, size])
+			at *= Balance.f("upgrade.step_growth")
+		b["level"] = g.max_level(id)
+		_eq(g.land.expansion_coins(b), 0, "%s at full size costs nothing more" % id)
+		g.remove_object(b)
+	_done(g)

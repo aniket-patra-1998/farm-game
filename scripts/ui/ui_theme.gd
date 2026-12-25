@@ -276,6 +276,8 @@ static func touch() -> float:
 ## Works the scale out again (the window was resized or the phone turned).
 static func rescale() -> void:
 	_scale = 0.0
+	_least = MIN_FONT   # (without a screen, as in the tests, nothing works these out again)
+	_touch = 0.0
 
 
 ## Draws the interface as a given screen would (`ui_scale`, smallest text `least`): tools picture a phone with it.

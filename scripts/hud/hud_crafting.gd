@@ -347,7 +347,7 @@ func _stop_row(about: VBoxContainer, uid: int, o: Dictionary) -> void:
 		_scrolled_to = _picked.duplicate()
 		var scroll := UiKit.scroll_parent(about)
 		if scroll != null:
-			scroll.ensure_control_visible.call_deferred(row)
+			UiKit.bring_into_view(scroll, row)
 			if scroll != _watched:   # (the sheet is kept between opens: heard once)
 				_watched = scroll
 				scroll.visibility_changed.connect(_forget_scroll)

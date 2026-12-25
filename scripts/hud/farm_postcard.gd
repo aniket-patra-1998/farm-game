@@ -8,8 +8,10 @@ const WIDE := 700.0        # the photograph across, at most..
 const ASPECT := 1.95       # ..and its width for its height
 const ROUND_IT := 0.86     # the card takes this much of the screen's height, at most
 const TILT := -0.03        # it lies a little askew (radians), as if put down on a table
+const WORDS_WIDE := 16.0 / 9.0   # the words as on a screen this wide at most: wider, the photograph is a strip
 const DIM := 0.5           # how dark the farm goes behind it
 const OPENS := 34.0        # the pictures of what is open now, across
+const OPENS_FIRST := 2     # of what is open now, on the first line when it takes two: its words and one thing
 
 var _dim: ColorRect
 var _hold: Control         # what moves as it opens; the card lies on it, turned about its own middle
@@ -92,7 +94,8 @@ func _from_maple() -> Control:
 	for line: Label in words.get_children():   # (a line each: wrapped, they ask for the height of a narrow column)
 		line.autowrap_mode = TextServer.AUTOWRAP_OFF
 	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS   # (a long name never widens the card)
-	var opens := HBoxContainer.new()
+	var opens := VBoxContainer.new()
+	opens.add_theme_constant_override("separation", 0)
 	opens.name = "GuideOpens"   # not-ui (a node's name)
 	words.add_child(opens)
 	var go := Button.new()
@@ -149,6 +152,7 @@ func _fit() -> void:
 	if not is_inside_tree():
 		return
 	var view := get_viewport_rect().size
+	_break_opens(minf(view.x, view.y * WORDS_WIDE) * ROUND_IT)
 	var high := view.y * ROUND_IT - (_card.get_combined_minimum_size().y - _shown.custom_minimum_size.y)
 	var wide := minf(WIDE, minf(high * ASPECT, view.x * ROUND_IT))
 	_shown.custom_minimum_size = Vector2.ZERO
@@ -157,6 +161,21 @@ func _fit() -> void:
 	_shown.custom_minimum_size = Vector2(wide, minf(wide / ASPECT, high)).floor()
 	_card.reset_size()
 	_lie()
+
+
+## What is open now goes on a second line where one line would make the card wider than `room` (a sharp phone's
+## text at its largest: it ran off both sides of the screen, 25 Dec).
+func _break_opens(room: float) -> void:
+	var opens := find_child("GuideOpens", true, false) as Control   # not-ui
+	var row := opens.get_child(0) as Control
+	_shown.custom_minimum_size = Vector2.ZERO
+	if opens.get_child_count() > 1 or _card.get_combined_minimum_size().x <= room:
+		return
+	var second := HBoxContainer.new()
+	second.add_theme_constant_override("separation", int(UiTheme.size("row_gap")))
+	opens.add_child(second)
+	while row.get_child_count() > OPENS_FIRST:
+		row.get_child(OPENS_FIRST).reparent(second)
 
 
 func _lie() -> void:

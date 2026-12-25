@@ -28,7 +28,7 @@ func _barn_has(g: GameState, id: String) -> int:
 		+ g.social.inbox.filter(func(o: Dictionary) -> bool: return str(o["give"].get("id", "")) == id).size()
 
 
-func test_927_a_polar_lodge_grows_to_forty_and_brings_its_big_ones_once() -> void:
+func test_934_a_polar_lodge_grows_to_forty_and_brings_its_big_ones_once() -> void:
 	var g := _lodge_farm()
 	var b := _build(g)
 	_check(not g.under_construction(b), "built")
@@ -52,7 +52,7 @@ func test_927_a_polar_lodge_grows_to_forty_and_brings_its_big_ones_once() -> voi
 	_done(g)
 
 
-func test_928_its_harvest_now_and_then_brings_one_that_is_never_sold_and_its_price_is_soon_earned() -> void:
+func test_935_its_harvest_now_and_then_brings_one_that_is_never_sold_and_its_price_is_soon_earned() -> void:
 	var g := _lodge_farm()
 	var b := _build(g)
 	var before := _barn_has(g, "walrus") + _barn_has(g, "polar_bear")
@@ -91,7 +91,7 @@ func _fill(level: int, inside: Dictionary, quality := "high") -> BuildingFill:  
 	return fill
 
 
-func test_929_every_show_on_the_ice_plays_to_its_end_in_its_own_place() -> void:
+func test_936_every_show_on_the_ice_plays_to_its_end_in_its_own_place() -> void:
 	for level in [1, 3]:
 		var fill := _fill(level, FULL)
 		var life := fill.zoo() as IceLife
@@ -138,7 +138,7 @@ func test_929_every_show_on_the_ice_plays_to_its_end_in_its_own_place() -> void:
 		fill.queue_free()
 
 
-func test_930_never_more_out_than_live_there_and_none_at_night_or_unseen() -> void:
+func test_937_never_more_out_than_live_there_and_none_at_night_or_unseen() -> void:
 	var inside := {"penguin": 3, "seal": 1, "galaxy_penguin": 1, "arctic_fox": 1, "rainbow_seal": 1}
 	var fill := _fill(3, inside)
 	var life := fill.zoo() as IceLife
@@ -188,7 +188,7 @@ func test_930_never_more_out_than_live_there_and_none_at_night_or_unseen() -> vo
 	Quality._level = "high"   # not-ui
 
 
-func test_932_in_its_rooms_they_stand_in_groups_of_a_kind_and_only_blink_and_look() -> void:
+func test_938_in_its_rooms_they_stand_in_groups_of_a_kind_and_only_blink_and_look() -> void:
 	# (owner, 25 Dec: "very minimal animation like only blinking and head tilting", "2 or 3 animals of the same type")
 	for level in [1, 3]:
 		var fill := _fill(level, FULL)
@@ -220,7 +220,7 @@ func test_932_in_its_rooms_they_stand_in_groups_of_a_kind_and_only_blink_and_loo
 		fill.queue_free()
 
 
-func test_931_its_snow_and_ice_lie_whatever_the_weather_and_show_the_sky_as_its_water_does() -> void:
+func test_939_its_snow_and_ice_lie_whatever_the_weather_and_show_the_sky_as_its_water_does() -> void:
 	for level in [1, 2, 3]:
 		var model := AssetRegistry.instance(LODGE, {"level": level})
 		var ice := 0

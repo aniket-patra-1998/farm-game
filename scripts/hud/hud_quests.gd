@@ -171,7 +171,7 @@ func _shrink() -> void:
 	_box.size = _box.get_combined_minimum_size()
 	var shown := _list.find_child("Quest_" + lit.replace(":", "_"), false, false) as Control   # not-ui (a node's name)
 	if lit != "" and shown != null:
-		_scroll.ensure_control_visible.call_deferred(shown)
+		UiKit.bring_into_view(_scroll, shown)
 
 
 ## One quest in one row: picture, what to do (the first task not done, and how many more), a thin bar and count,

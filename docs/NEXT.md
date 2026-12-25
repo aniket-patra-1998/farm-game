@@ -12,7 +12,19 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - Its look: `PolarKit`, `IceKit` (ice, floes, `snow_own`: snow whatever the weather); its shows: data/zoo.json `shows`, played
   by `IceLife` and `IceActor`. A merged part comes out paler than its paint names; `IceKit.wear_snow` keeps the picked depth.
 - 12 draws a size (15,000 to 18,000 triangles), its pines 3 more; 0.17 ms a frame. In its rooms groups of two or three only blink and look; outside one lively and one calm show at a time.
-- Tests 927-931 (tests/suites/polar_test.gd). Not checked: a real phone; the animals have no recordings yet (`quiet`).
+- Tests 934-939 (tests/suites/polar_test.gd). Not checked: a real phone; the animals have no recordings yet (`quiet`).
+
+## The tests: gaps closed, and a third of the time (25 Dec, branch test-gaps)
+- Owner asked whether the tests are enough. 32 random mistakes were put in the rules: 19 caught, 13 not. The ones that
+  mattered now have a test (927-933, and in 159, 166, 673): each ad reward's count, prices size by size, selling a full
+  home, a failed download or update answer, the cloud farm's level, a Rich feed's share, the Zoo's arrivals.
+- `tools/run_tests.sh` runs the tests in pieces side by side. `test_runner.gd` `SLOW`: 8 tests that take over half the
+  time run in CI on every pull request, not before a push (`tools/dev.sh slow` runs them here).
+- Resting dust, water rings and fireworks are hidden (three draws fewer on a still farm).
+- Found by it: the postcard ran off a sharp phone's screen at the largest text (`FarmPostcard._break_opens`), and
+  `UiTheme.rescale` left a pretended phone's text size behind for every later test. That had hidden that a panel scrolled
+  to a thing before it was laid out (a craft's Stop button out of view): `UiKit.bring_into_view`, all four places.
+- Tap sounds: the owner said no for now. Not done: the mistake check as a tool to run now and then.
 
 ## Taps answered in kind (25 Dec, branch tap-reactions; the owner liked the clip)
 - `TapReactions` (Farm3D `taps`): a tree sheds leaves, a building's doors swing (`BuildingFill.knock`), a vehicle shudders
@@ -20,7 +32,7 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   decoration does what: data/taps.json, by shape; one not named rocks.
 - Crops, flowers and grass bend away from the finger: global `tap_wave` (gust.gdshaderinc `tap_here`).
 - What is being gathered keeps its harvest's own show (`object_poked` `gathered`); Reduce motion keeps the small swell.
-- No sounds of their own yet (a rustle, a creak): the next step, free-licence ones only. Not seen on a phone.
+- No sounds of their own: too much for the game, the owner said (25 Dec). Not seen on a phone.
 
 ## 24 Dec: the Zoo and the homes are heard (branch zoo-sounds)
 - Owner picked all of them on a listening page: tiger, leopard, black panther, lion, lioness, wolf, bear, stags, moose,
@@ -32,8 +44,6 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   and then one in view calls by itself. `Soundscape.near`: a place's own sound (the Zoo's wood, by day).
 - Still quiet (`quiet`): fox, raccoon, barn owl, does; the owner likes Freesound 173208, 717839, 558397, 351113 (CC0), to be
   downloaded by him. Tests 921-923. Not checked: a real phone, and the mix by ear in the game.
-
-## A first look by day; no snow on animals (24 Dec, branch first-look, on joined-trees)
 
 ## Night glow (25 Dec, branch night-glow; owner's pick B of three)
 - Windows are golden at night (`ModelKit.GLASS_LIT`, `LAMPLIGHT`). Homes and lamps spill wide warm light on the ground and

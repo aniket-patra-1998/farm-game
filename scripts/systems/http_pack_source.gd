@@ -21,7 +21,12 @@ func fetch(name: String, to: String, done: Callable) -> void:
 	request.request_completed.connect(
 		func(result: int, code: int, _headers: PackedStringArray, _body: PackedByteArray) -> void:
 			request.queue_free()
-			done.call(result == HTTPRequest.RESULT_SUCCESS and code == HTTPClient.RESPONSE_OK))
+			done.call(arrived(result, code)))
 	if request.request("%s/%s" % [base, name]) != OK:
 		request.queue_free()
 		done.call(false)
+
+
+## Whether a download came whole (a page saying "not found" also downloads: only the code tells it apart).
+static func arrived(result: int, code: int) -> bool:
+	return result == HTTPRequest.RESULT_SUCCESS and code == HTTPClient.RESPONSE_OK

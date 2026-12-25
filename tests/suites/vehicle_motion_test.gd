@@ -128,15 +128,33 @@ func test_158_weight_shows_in_how_a_vehicle_drives() -> void:
 func test_159_dust_puffs_rise_fade_and_the_ring_never_grows() -> void:
 	var d := DustPuffs.new()
 	_eq(d.live(), 0, "no dust to start with")
+	_check(not d.visible, "and nothing drawn for it")
 	for k in DustPuffs.CAPACITY + 20:
 		d.emit(Vector3(k * 0.1, 0, 0), Vector3(0, 0.3, 0), 0.2, 1.0, Color(0.5, 0.4, 0.3, 0.5))
 	_eq(d.live(), DustPuffs.CAPACITY, "a full ring replaces its oldest puffs")
+	_check(d.visible and d.is_processing(), "drawn and moving")
 	d.advance(0.5)
 	_eq(d.live(), DustPuffs.CAPACITY, "half way through their life they are all still there")
 	d.advance(0.6)
 	_eq(d.live(), 0, "past their life they are gone")
-	_check(not d.is_processing(), "and with none left it sleeps")
+	_check(not d.is_processing() and not d.visible, "and with none left it sleeps, not drawn")
 	d.free()
+	var rings := WaterRings.new()
+	_check(not rings.visible, "still water draws no rings")
+	rings.splash(Vector3.ZERO)
+	_check(rings.visible and rings.is_processing(), "a splash does")
+	for k in 60:
+		rings.advance(0.1)
+	_check(not rings.visible and not rings.is_processing(), "till the last has gone")
+	rings.free()
+	var works := Fireworks3D.new()
+	_check(not works.visible, "no fireworks, none drawn")
+	works.launch(AABB(Vector3.ZERO, Vector3.ONE))
+	_check(works.visible and works.is_processing(), "a show is")
+	for k in 400:
+		works.advance(0.05)
+	_check(not works.visible and not works.is_processing(), "till its last spark")
+	works.free()
 
 
 ## A farm with a Garage, a Tractor in it, fuel, and the farm's own clock stopped (Game._process isn't running

@@ -76,7 +76,7 @@ static func _into_view(c: Control) -> void:
 	var p := c.get_parent()
 	while p != null:
 		if p is ScrollContainer:
-			(p as ScrollContainer).ensure_control_visible.call_deferred(c)
+			UiKit.bring_into_view(p as ScrollContainer, c)
 		p = p.get_parent()
 
 
