@@ -33,7 +33,7 @@ A **Rare Mystery Baby** and a **Rare Mystery Egg** are the same finds, rarer: 1 
 The Zoo's sixteen come in the trees' five types (owner, 24 Dec), 80 animals, not counted below: `WILD_TYPES` in limited.py is a
 set of colours laid over an animal's own row; gems by size (`WILD_GEMS` in make_limited.py: 20, 35, 50, the big cats 75).
 
-The Polar Lodge's seven come in the same five types (owner, 25 Dec), 35 animals: `POLARS` in limited.py; 20 gems (penguin, snowy
+Winter Habitat's seven come in the same five types (owner, 25 Dec), 35 animals: `POLARS` in limited.py; 20 gems (penguin, snowy
 owl), 35 (arctic fox, seal), 50 (reindeer, walrus), 75 (polar bear).
 
 56 limited animals (five for each kind, six cows) and 21 babies (calves, foals, lambs, piglets: the homes

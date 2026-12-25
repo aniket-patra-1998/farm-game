@@ -184,7 +184,7 @@
   },
   "zoo_chance": {
    "v": 0.2,
-   "note": "Zoo harvest: a wild animal that is never sold comes; a Polar Lodge's too (which: data/zoo.json `comes`)"
+   "note": "Zoo harvest: a wild animal that is never sold comes; Winter Habitat's too (which: data/zoo.json `comes`)"
   },
   "piglet_chance": {
    "v": 0.25,

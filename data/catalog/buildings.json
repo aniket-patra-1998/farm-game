@@ -773,7 +773,7 @@
         },
         {
           "id": "polar_lodge",
-          "name": "Polar Lodge",
+          "name": "Winter Habitat",
           "unlock_level": 30,
           "cost": 90000,
           "w": 5,
@@ -837,11 +837,11 @@
           "sizes": [
             {
               "capacity": 20,
-              "name": "Polar Lodge"
+              "name": "Winter Habitat"
             },
             {
               "capacity": 30,
-              "name": "Big Polar Lodge",
+              "name": "Big Winter Habitat",
               "materials": {
                 "bricks": 25,
                 "nails": 25,
@@ -856,7 +856,7 @@
             },
             {
               "capacity": 40,
-              "name": "Huge Polar Lodge",
+              "name": "Huge Winter Habitat",
               "materials": {
                 "bricks": 30,
                 "nails": 30,

@@ -1,5 +1,5 @@
 {
-	"_doc": "What new content is held to (docs/PIPELINE.md; tools/ready.py reads it, tools/dev.sh lint runs it). Every number is one the owner has already agreed for the Zoo and the Polar Lodge: change it here, on purpose, never for one item. `strict_families`: the wild animals' families, held to the money rules too; the farm's own animals keep FarmVille's numbers and are held to the files only.",
+	"_doc": "What new content is held to (docs/PIPELINE.md; tools/ready.py reads it, tools/dev.sh lint runs it). Every number is one the owner has already agreed for the Zoo and Winter Habitat: change it here, on purpose, never for one item. `strict_families`: the wild animals' families, held to the money rules too; the farm's own animals keep FarmVille's numbers and are held to the files only.",
 	"strict_families": ["wild", "polar"],
 	"animal": {
 		"payback_days": [6.5, 9.5],
