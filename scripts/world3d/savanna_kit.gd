@@ -56,6 +56,7 @@ const TUFTS := 46            # dry grass standing along its fence: how many, how
 const TUFT := 0.75
 
 static var _tufts: ShaderMaterial
+static var _tops := {}       # a pile and a place on it -> how high it is there
 
 
 static func feature(ctx: Dictionary, f: Dictionary) -> bool:
@@ -291,6 +292,13 @@ static func _rocks(root: Node3D, f: Dictionary) -> void:
 
 ## How high the pile `f` stands at `x`, `z`: where one on it has its feet.
 static func top_of(f: Dictionary, x: float, z: float) -> float:
+	var key := [f["rocks"], x, z]
+	if not _tops.has(key):
+		_tops[key] = _measured_top(f, x, z)
+	return _tops[key]
+
+
+static func _measured_top(f: Dictionary, x: float, z: float) -> float:
 	var holder := Node3D.new()
 	_rocks(holder, f)
 	var points := (holder.get_child(0) as MeshInstance3D).mesh.get_faces()

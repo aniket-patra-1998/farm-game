@@ -820,14 +820,13 @@ func test_373_no_text_in_the_interface_is_under_the_smallest_size() -> void:
 
 
 ## A menu of cards scales to any number of items (scaling report: menus build only what's visible): a list of
-## 5,000 made-up items keeps only the cards in view, opens, scrolls and refreshes within a budget, and a refresh
-## reads only the faces on screen.
+## 5,000 made-up items keeps only the cards in view, and opening, scrolling and refreshing it read only the faces
+## there. (Its work is counted, not timed: a shared runner once took ten times as long for the same work, 25 Dec. The
+## panels' real times are tools/session_probe's, held by data/perf_targets.json.)
 func test_374_a_card_list_of_thousands_keeps_only_the_cards_in_view() -> void:
 	const ITEMS := 5000
 	const MOST_CARDS := 90       # cards that may exist at once, whatever the count (a screen and a spare row each way)
-	const OPEN_MS := 20.0        # budgets on a desktop CI runner (a phone is a few times slower); about 2 ms now
-	const SCROLL_MS := 20.0
-	const REFRESH_MS := 10.0
+	const STOPS := 10
 	var ids: Array[String] = []
 	for k in ITEMS:
 		ids.append("fake_%d" % k)
@@ -843,42 +842,26 @@ func test_374_a_card_list_of_thousands_keeps_only_the_cards_in_view() -> void:
 	var page := VBoxContainer.new()
 	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(page)
-	# (Only the list's own work is timed: making it, then laying out its first screen. The frames between are the
-	# engine's and the whole test scene's, not the list's, and timing them made the budget flaky.)
-	var started := Time.get_ticks_usec()
 	var list := CardList.make(ids, face, func(id: String) -> void: tapped.append(id), 1200.0,
 		func(_id: String) -> Texture2D: return picture)
 	page.add_child(list)
-	var open_ms := (Time.get_ticks_usec() - started) / 1000.0
 	await get_tree().process_frame
 	await get_tree().process_frame
-	for card: CardFace in list.shown():   # (the first screen again, from nothing, now the list has its size)
-		card.queue_free()
-	list._shown.clear()
-	list._spare.clear()
-	await get_tree().process_frame
-	open_ms += _fastest_ms(func() -> void:   # (the first screen laid out from nothing, each try)
-		for card: CardFace in list.shown():
-			card.free()
-		list._shown.clear()
-		list._spare.clear()
-		list._lay_out())
+	_check(asked[0] <= MOST_CARDS * 2, "opening it reads the faces of a screen or two (%d of %d)" % [asked[0], ITEMS])
 	_check(list.get_child_count() <= MOST_CARDS and not list.shown().is_empty(),
 		"only the cards in view are made (%d of %d)" % [list.get_child_count(), ITEMS])
 	_check(list.custom_minimum_size.y > scroll.size.y * 10.0, "but the list is as tall as all its rows")
-	_check(open_ms < OPEN_MS, "it opens within budget (%.1f ms)" % open_ms)
-	var scroll_ms := _fastest_ms(func() -> void:
-		for k in 10:
-			scroll.scroll_vertical = int(list.custom_minimum_size.y * k / 10.0)
-			list._lay_out())
-	_check(scroll_ms < SCROLL_MS, "scrolling the whole list is within budget (%.1f ms)" % scroll_ms)
+	asked[0] = 0
+	for k in STOPS:
+		scroll.scroll_vertical = int(list.custom_minimum_size.y * k / STOPS)
+		list._lay_out()
+	_check(asked[0] <= MOST_CARDS * STOPS, "scrolling the whole list reads a screen's faces a stop (%d)" % asked[0])
 	_check(list.get_child_count() <= MOST_CARDS, "and the cards are reused, not made again (%d)" % list.get_child_count())
 	var last: CardFace = list.shown()[0]
 	_check(int(last.id.trim_prefix("fake_")) > ITEMS / 2, "the cards show the items scrolled to")
 	asked[0] = 0
-	var refresh_ms := _fastest_ms(func() -> void: list.refresh())
-	_check(asked[0] == list.shown().size() * TIMING_TRIES, "a refresh reads only the faces on screen")
-	_check(refresh_ms < REFRESH_MS, "within budget (%.1f ms)" % refresh_ms)
+	list.refresh()
+	_eq(asked[0], list.shown().size(), "a refresh reads only the faces on screen")
 	list.press("fake_4999")
 	_eq(tapped, ["fake_4999"], "a card's item can be pressed whether it is on screen or not")
 	scroll.free()

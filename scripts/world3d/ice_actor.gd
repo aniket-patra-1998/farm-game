@@ -40,6 +40,7 @@ const TRUNK_RATE := 1.7      # how fast a trunk goes up, of its way a second..
 const TRUNK_TIP := Vector2(0.57, 1.17)   # ..where its end is then: ahead of the middle and up, of the animal's height..
 const SHOWER_EVERY := 0.011  # ..the seconds between two drops out of it, and how fast they go: back and up
 const SHOWER_WAY := Vector2(-1.75, 2.15)
+const DROPS_MOST := 0.85     # all who shower at once have this share of the pool's drops in the air between them
 
 var animal: Animal3D
 var id := ""
@@ -92,6 +93,10 @@ static func faces(degrees: float) -> float:
 ## How tall it stands (tiles), and whether it is walking now.
 func tall() -> float:
 	return _tall
+
+
+func showers() -> bool:
+	return _trunk >= 1.0
 
 
 func walks() -> bool:
@@ -234,7 +239,8 @@ func _shower(dt: float, seconds: float) -> void:
 	var ahead := Vector3(cos(_yaw), 0.0, -sin(_yaw))
 	_drop_in -= dt
 	while _drop_in <= 0.0:
-		_drop_in += SHOWER_EVERY
+		_drop_in += maxf(SHOWER_EVERY, IceLife.drop_lasts(SHOWER_WAY.y * sqrt(_tall)) * _life.showering()
+			/ (DustPuffs.CAPACITY * DROPS_MOST))
 		_life.spray(at + ahead * TRUNK_TIP.x * _tall + Vector3(0, TRUNK_TIP.y * _tall, 0),
 			(ahead * SHOWER_WAY.x + Vector3(0, SHOWER_WAY.y, 0)) * sqrt(_tall), _tall)
 	_wake -= dt

@@ -1,9 +1,9 @@
 class_name HourPosts
 extends Node3D
-## Who stands about a home at which hour (owner, 25 Dec: "it should vary with day time... to make it less heavy"): still
-## models at their posts, each kind one batch however many stand there, so a flock costs what one bird does. They
-## live by moving whole: a bird sways on its one leg, a lookout turns its head's way in quick starts and now and then
-## drops out of sight, one in the water rises and sinks. They come and go softly. Nothing runs while nobody looks.
+## Who stands about a home at which hour (our own touch; owner, 25 Dec: "it should vary with day time... to make it less
+## heavy"): still models at their posts, each kind one batch however many stand there, so a flock costs what one bird
+## does. They live by moving whole: a bird sways on its one leg, a lookout turns its head's way in quick starts and now
+## and then drops out of sight, one in the water rises and sinks. They come and go softly. Nothing runs while unseen.
 ## Who may stand there is its home's to say (SavannaLife: only those who live there).
 ## A row: {"id": the model, "at": [x, y, z] in tiles, "face": degrees, "size", "hours": [from, to] (over midnight when
 ## from is the later), "does": "sway", "watch" or "float" (in the water: not there while it is frozen)}.
@@ -23,6 +23,7 @@ const GONE := Vector2(0.9, 2.2)
 const DUCK_RATE := 7.0
 const DUCK_DEEP := 0.42           # how far down into its rock, of its size: out of sight, whole
 
+var whole := true                # every model was there to be drawn
 var _posts: Array[Dictionary] = []
 var _batches := {}               # model id -> its MultiMesh
 var _rng := RandomNumberGenerator.new()
@@ -63,6 +64,7 @@ func here() -> int:
 func _batch(id: String, n: int) -> void:
 	var model := AssetRegistry.instance(id)
 	if model == null:   # (its pack is still to come)
+		whole = false
 		return
 	for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):   # not-ui (a node class)
 		var many := MultiMesh.new()
