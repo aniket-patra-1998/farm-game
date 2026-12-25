@@ -110,7 +110,7 @@
   },
   "voices": {"cow": "moo", "ox": "moo", "sheep": "baa", "pig": "oink", "horse": "neigh", "donkey": "bray", "camelid": "hum", "goat": "bleat", "chicken": "cluck", "turkey": "gobble", "duck": "quack", "goose": "honk", "rabbit": "squeak", "turtle": "squeak", "bee": "buzz", "dog": "bark"},
   "own_voices": {"tiger": "tiger_chuff", "leopard": "leopard_chuff", "black_panther": "panther_chuff", "lion": "lion_growl", "lioness": "lioness_growl", "wolf": "howl", "brown_bear": "bear_growl", "stag": "stag_roar", "spotted_stag": "stag_roar", "moose": "moose_call", "squirrel": "squirrel_chirp"},
-  "quiet": ["fox", "raccoon", "barn_owl", "doe", "spotted_doe"],
+  "quiet": ["fox", "raccoon", "barn_owl", "doe", "spotted_doe", "penguin", "arctic_fox", "snowy_owl", "seal", "reindeer", "walrus", "polar_bear"],
   "young_voices": {"cow": "moo_young", "ox": "moo_young", "sheep": "baa_young", "goat": "bleat_young"},
   "voice_pitch": {"ox": 0.82, "lioness": 1.12, "leopard": 1.25, "black_panther": 0.86, "moose": 0.76}
 }

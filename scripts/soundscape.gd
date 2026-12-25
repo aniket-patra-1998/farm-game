@@ -118,6 +118,11 @@ func near(name: String, share: float) -> void:
 	_near = {"name": name, "share": share, "at": _since}
 
 
+## Whether a place of this name has a sound (a home without one leaves its neighbour's to be heard).
+func has_place(name: String) -> bool:
+	return (_data.get("places", {}) as Dictionary).has(name)
+
+
 ## The sound of the place on screen: in while it is there by day, out when it is not (or its recording is not in this
 ## build, or there is nothing to hear it with).
 func _look_near(phase: String) -> void:

@@ -251,6 +251,32 @@ def _zoo(p, c, r, world):
         p.line(circ(x, 270, 14), "#6b3a1c", 10, edge=False)
 
 
+def _polar_lodge(p, c, r, world):
+    """The lodge in the snow: a penguin and a seal in its two rooms, a lifebuoy over the door, a snowy pine each side."""
+    snow = "#f4f9fd"
+    for x, s in ((52, 1.0), (460, 0.86)):
+        p.part(rrect(x - 8, 420, x + 8, 456, 4), DARK_WOOD)
+        for k in range(3):
+            y, w = 236 + k * 62, (34 + k * 13) * s
+            p.part(poly((x, y - 58), (x + w, y + 34), (x - w, y + 34)), "#2f8f74",
+                   inside=[(poly((x, y - 62), (x + w * 0.55, y - 8), (x - w * 0.55, y - 8)), snow)], line=0.9)
+    walls(p, 104, 230, 408, 452, c)
+    for x, who in ((112, "penguin"), (312, "seal")):
+        p.part(rrect(x, 268, x + 88, 452, 4), "#5a3a26", line=0.9)
+        world.inset(p, who, x + 44, 346, 104)
+        p.part(rrect(x, 384, x + 88, 452, 4), DARK_WOOD, line=0.9,
+               inside=[("M%d 388 L%d 448 M%d 388 L%d 448" % (x + 4, x + 84, x + 84, x + 4), WHITE, 1, 9)])
+    roof(p, 104, 408, 262, 104, r)
+    p.part(poly((150, 176), (362, 176), (394, 236), (118, 236)), snow, line=0.7)
+    p.part(rrect(206, 236, 306, 452, 4), c)
+    door(p, 220, 334, 292, 452, DARK_WOOD, "arch")
+    p.part(poly((256, 150), (334, 250), (178, 250)), r)
+    p.part(poly((256, 150), (334, 250), (300, 250), (256, 192), (212, 250), (178, 250)), snow, line=0.7)
+    p.line(circ(256, 284, 24), WHITE, 15)
+    p.line("M256 260 A24 24 0 0 1 280 284 M256 308 A24 24 0 0 1 232 284", "#d8402f", 13, edge=False)
+    p.part(ell(256, 466, 214, 22), snow, line=0.8)
+
+
 def building(p, it, world):
     i = it["id"]
     c, r = it.get("color", "#b5492f"), it.get("roof", "#8a3a2a")
@@ -273,6 +299,8 @@ def building(p, it, world):
         world.inset(p, "duck", 280, 290, 180)
     elif i == "zoo":
         _zoo(p, wall, r, world)
+    elif i == "polar_lodge":
+        _polar_lodge(p, wall, r, world)
     elif i == "greenhouse":
         _greenhouse(p)
     elif i in ("windmill", "feed_mill"):

@@ -178,6 +178,18 @@ static func _ground(c: Vector3, rx: float, rz: float, shore: PackedFloat32Array,
 	return mi
 
 
+## Water alone, its shore something else's (a frozen lake's ice: PolarKit).
+static func still(c: Vector3, half: Vector2) -> MeshInstance3D:
+	var shore := PackedFloat32Array()
+	shore.resize(SHORE_POINTS)
+	shore.fill(1.0)
+	var mi := MeshInstance3D.new()
+	mi.mesh = _surface(c, half.x, half.y, shore)
+	mi.material_override = ModelKit.pond_water()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
 ## The water's surface: a fan just under the ground, its UV.x the way out from the middle (0) to the shore (1)
 ## for the shader's shallows.
 static func _surface(c: Vector3, rx: float, rz: float, shore: PackedFloat32Array) -> ArrayMesh:

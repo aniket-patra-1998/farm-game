@@ -5,6 +5,16 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## The Polar Lodge (25 Dec, branch polar-lodge; owner picked the look, the movement and the ice "B")
+- A home for seven ice animals: level 30, 90,000 coins, 20 / 30 / 40 animals, off in the first release as the Zoo is. Five are
+  sold (2,600 to 4,600, paid back in 8 to 9 days); the walrus and the polar bear come by harvests and as it grows. 35 gem types.
+- `ZooSystem` serves both homes: data/zoo.json by building id. A new such home is a row there, a kit and its record.
+- Its look: `PolarKit`, `IceKit` (ice, floes, `snow_own`: snow whatever the weather); its shows: data/zoo.json `shows`, played
+  by `IceLife` and `IceActor`. A merged part comes out paler than its paint names; `IceKit.wear_snow` keeps the picked depth.
+- 12 draws a size (15,000 to 18,000 triangles), its pines 3 more; 0.17 ms a frame. Outside one lively and one calm show at a time.
+- The rooms of both homes are `ZooLife`'s: two or three of a kind, calm, blinking and looking; the Zoo's changed with it.
+- Tests 934-939 (tests/suites/polar_test.gd). Not checked: a real phone; the animals have no recordings yet (`quiet`).
+
 ## The tests: gaps closed, and a third of the time (25 Dec, branch test-gaps)
 - Owner asked whether the tests are enough. 32 random mistakes were put in the rules: 19 caught, 13 not. The ones that
   mattered now have a test (927-933, and in 159, 166, 673): each ad reward's count, prices size by size, selling a full

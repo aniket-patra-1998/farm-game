@@ -86,11 +86,11 @@ def _dog_head(p, c, pale, ear, mask=None, lift=0):
         p.eyes(206, (206, 306), 13)
 
 
-def fox(p, c, pale):
+def fox(p, c, pale, legs=("#3f2c24", "#33231d")):
     p.part("M352 420 C440 428 486 366 462 290 C420 304 366 340 344 392 Z", c,
            inside=[("M486 366 C480 330 474 306 462 280 C440 290 424 300 414 312 C430 330 446 350 452 380 Z", pale)])
     _body(p, c, pale, (), 104, 90)
-    _legs(p, "#3f2c24", "#33231d", (202, 270), 404, 40)
+    _legs(p, *legs, (202, 270), 404, 40)
     _dog_head(p, c, pale, (128, 40))
 
 
@@ -231,6 +231,11 @@ def animal(p, it):
         owl(p, c, pale)
     else:
         cat(p, c, pale if kind else CREAM, i, TYPES.get(kind))
+    mark(p, kind)
+
+
+def mark(p, kind):
+    """A special type's own mark in its picture, over whichever animal it is (a plain one has none)."""
     if kind == "galaxy":
         for x, y, r in ((180, 118, 13), (330, 150, 10), (146, 356, 12), (352, 392, 10), (300, 104, 8)):
             p.part(star(x, y, r * 1.5, r * 0.6), "#ffe9a8", line=0.35)

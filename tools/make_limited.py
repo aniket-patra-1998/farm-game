@@ -42,13 +42,13 @@ FAMILIES = {
     "duck": dict(plain="duck", home="duck_pond", gems=20),
     "goose": dict(plain="goose", home="duck_pond", gems=20),
     "rabbit": dict(plain="rabbit", home="rabbit_hutch", gems=20),
-    "wild": dict(home="zoo"),   # (each row names its own plain animal; its gems below)
+    "wild": dict(home="zoo", level=24),          # (each row names its own plain animal; its gems below; `level`: the
+    "polar": dict(home="polar_lodge", level=30),  # home's own, that of one whose plain animal is never sold)
 }
-# The Zoo's in gems: the farm's three prices by how big the animal is, and the big cats above them.
+# The wild ones' in gems: the farm's three prices by how big the animal is, and the biggest hunters above them.
 WILD_GEMS = {"squirrel": 20, "barn owl": 20, "fox": 35, "raccoon": 35, "tiger": 75, "lion": 75, "lioness": 75, "leopard": 75,
-             "black panther": 75}
-WILD_GEMS_ELSE = 50   # deer, wolf, moose, bear
-WILD_LEVEL = 24       # the Zoo's own: the level of one whose plain animal is never sold
+             "black panther": 75, "penguin": 20, "snowy owl": 20, "arctic fox": 35, "seal": 35, "polar bear": 75}
+WILD_GEMS_ELSE = 50   # deer, wolf, moose, bear, walrus
 PAY = 1.5        # a limited animal pays this many times its family's plain animal..
 PAY_STEP = 5     # ..rounded to this many coins
 TREE_OWN = ["cycle_seconds", "farmville_seconds"]   # a plain tree's own fields that its limited varieties keep
@@ -106,12 +106,12 @@ def tree_entries(trees, varieties):
 def entries(family, name, row, by_id):
     """The catalog entries a row asks for: [its own, its baby's (if its family has births)]."""
     rule = FAMILIES[family]
-    wild = row.get("plain") if family == "wild" else None
+    wild = row.get("plain") if "level" in rule else None
     plain = by_id[item_id(wild)] if wild else by_id["llama" if "llama" in name else rule["plain"]]
     gems = WILD_GEMS.get(wild, WILD_GEMS_ELSE) if wild else rule["gems"]
     level = plain.get("unlock_level", 1)
     if wild and level >= BABY_LEVEL:
-        level = WILD_LEVEL
+        level = rule["level"]
     coat, accent = colours(row)
     own = {"id": item_id(name), "name": title(name)}
     if plain.get("product"):

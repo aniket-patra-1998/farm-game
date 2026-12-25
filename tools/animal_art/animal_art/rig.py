@@ -1,7 +1,8 @@
 """Joints and weights, measured from the finished model, so any animal can be animated with no joint list written by hand."""
 import numpy as np
 import math
-from .motion import sstep
+from .limited import of_the_ice
+from .motion import BELLY, BOWS, FLIPPERS, sstep
 from .shapes import sdf
 
 
@@ -196,7 +197,10 @@ def _flexed(a, rig, W):
 
 def rig_of(a, name=""):
     """The whole binding for one animal: joints measured, weights worked out, hard parts stiffened, nose found."""
-    rig = measure_joints(a); rig["shell"] = any(s.get("part") == "stub" for s in a["shapes"])
+    rig = measure_joints(a); rig["belly"] = BELLY.get(of_the_ice(name))
+    if rig["belly"]:                     # (its flippers touch the ground, but they are not legs)
+        rig.update(kind="belly", legs=[])
+    rig["shell"] = any(s.get("part") == "stub" for s in a["shapes"])
     _set_knees(rig)
     from .registry import WILD_GAIT
     rig["clear_legs"] = name in WILD_GAIT
@@ -208,7 +212,21 @@ def rig_of(a, name=""):
     hd = np.where(W[:, 2] > 0.6)[0]
     if len(hd) > 20:
         z = a["V"][hd, 2]; rig["nose"] = a["V"][hd[z >= np.percentile(z, 99.3)]].mean(0) * np.array([0.0, 1.0, 1.0])
-    rig["waddle"] = any(k in name for k in ("duck", "goose", "swan"))
+    rig["flipper"] = FLIPPERS.get(of_the_ice(name)); rig["flippers"] = []
+    if rig["flipper"]:                   # (each from its shoulder: its highest, foremost end)
+        own = np.argmin(np.stack([sdf(a["V"][:a["nsoft"]], s) for s in a["shapes"]], 1), 1)
+        part = np.array([s.get("part") == "wing" for s in a["shapes"]])[own]
+        for side in (-1.0, 1.0):
+            idx = np.where(part & (a["V"][:a["nsoft"], 0] * side > 0))[0]
+            if len(idx) > 5:
+                P = a["V"][idx]; top = P[P[:, 1] > np.percentile(P[:, 1], 88)]; rig["flippers"].append((idx, top.mean(0) * np.array([0.92, 1, 1]), side))
+    rig["shuffles"] = "penguin" in name; rig["bows"] = next((v for k, v in BOWS.items() if k in name), 0.0)
+    if rig["shuffles"]:                  # (its feet are whole and their own; all the rest of it is body)
+        at = np.arange(len(W)); foot = (at >= a["nsoft"]) & (at < a["nvb"]) & (a["V"][:, 1] < 0.13)
+        W[:, 0] += W[:, 4:].sum(1); W[:, 4:] = 0.0; W[foot] = 0.0
+        for k, l in enumerate(rig["legs"]):
+            W[foot & (a["V"][:, 0] * l["foot"][0] > 0), 5 + 2 * k] = 1.0
+    rig["waddle"] = any(k in name for k in ("duck", "goose", "swan", "penguin"))
     from .registry import gait_of, sleep_of
     rig["gait"] = gait_of(name)
     rig["sleep"] = sleep_of(name, rig)

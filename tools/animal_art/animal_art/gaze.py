@@ -21,6 +21,9 @@ KINDS = {
     "wolf": dict(wide=0.145, high=0.122, tilt=0.14, iris=1.0, pupil=0.58, lid=0.18, inward=0.08),
     "bear": dict(wide=0.115, high=0.108, tilt=0.06, iris=0.98, pupil=0.7, lid=0.14, inward=0.06),
     "bead": dict(wide=0.125, high=0.124, tilt=0.04, iris=1.0, pupil=0.74, lid=0.1, inward=0.04),
+    "polar": dict(wide=0.112, high=0.118, tilt=0.0, iris=1.0, pupil=0.72, lid=0.08, inward=0.02),
+    "seal": dict(wide=0.15, high=0.155, tilt=0.0, iris=1.02, pupil=0.8, lid=0.07, inward=0.0),
+    "penguin": dict(wide=0.115, high=0.135, tilt=0.0, iris=1.0, pupil=0.74, lid=0.03, inward=0.02),
     "deer": dict(wide=0.17, high=0.15, tilt=0.05, iris=1.04, pupil=0.74, lid=0.16, inward=0.0),
     "owl": dict(wide=0.15, high=0.145, tilt=-0.1, iris=1.0, pupil=0.8, lid=0.12, inward=0.04),
 }

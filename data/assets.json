@@ -1416,6 +1416,194 @@
     "cotton_candy_barn_owl": {
       "model": "res://art/models/limited/cotton_candy_barn_owl.glb",
       "budget": "animal"
+    },
+    "galaxy_penguin": {
+      "model": "res://art/models/limited/galaxy_penguin.glb",
+      "budget": "animal"
+    },
+    "rainbow_penguin": {
+      "model": "res://art/models/limited/rainbow_penguin.glb",
+      "budget": "animal"
+    },
+    "golden_penguin": {
+      "model": "res://art/models/limited/golden_penguin.glb",
+      "budget": "animal"
+    },
+    "sunset_penguin": {
+      "model": "res://art/models/limited/sunset_penguin.glb",
+      "budget": "animal"
+    },
+    "cotton_candy_penguin": {
+      "model": "res://art/models/limited/cotton_candy_penguin.glb",
+      "budget": "animal"
+    },
+    "galaxy_polar_bear": {
+      "model": "res://art/models/limited/galaxy_polar_bear.glb",
+      "budget": "animal"
+    },
+    "rainbow_polar_bear": {
+      "model": "res://art/models/limited/rainbow_polar_bear.glb",
+      "budget": "animal"
+    },
+    "golden_polar_bear": {
+      "model": "res://art/models/limited/golden_polar_bear.glb",
+      "budget": "animal"
+    },
+    "sunset_polar_bear": {
+      "model": "res://art/models/limited/sunset_polar_bear.glb",
+      "budget": "animal"
+    },
+    "cotton_candy_polar_bear": {
+      "model": "res://art/models/limited/cotton_candy_polar_bear.glb",
+      "budget": "animal"
+    },
+    "galaxy_seal": {
+      "model": "res://art/models/limited/galaxy_seal.glb",
+      "budget": "animal"
+    },
+    "rainbow_seal": {
+      "model": "res://art/models/limited/rainbow_seal.glb",
+      "budget": "animal"
+    },
+    "golden_seal": {
+      "model": "res://art/models/limited/golden_seal.glb",
+      "budget": "animal"
+    },
+    "sunset_seal": {
+      "model": "res://art/models/limited/sunset_seal.glb",
+      "budget": "animal"
+    },
+    "cotton_candy_seal": {
+      "model": "res://art/models/limited/cotton_candy_seal.glb",
+      "budget": "animal"
+    },
+    "galaxy_walrus": {
+      "model": "res://art/models/limited/galaxy_walrus.glb",
+      "budget": "animal"
+    },
+    "rainbow_walrus": {
+      "model": "res://art/models/limited/rainbow_walrus.glb",
+      "budget": "animal"
+    },
+    "golden_walrus": {
+      "model": "res://art/models/limited/golden_walrus.glb",
+      "budget": "animal"
+    },
+    "sunset_walrus": {
+      "model": "res://art/models/limited/sunset_walrus.glb",
+      "budget": "animal"
+    },
+    "cotton_candy_walrus": {
+      "model": "res://art/models/limited/cotton_candy_walrus.glb",
+      "budget": "animal"
+    },
+    "galaxy_arctic_fox": {
+      "model": "res://art/models/limited/galaxy_arctic_fox.glb",
+      "budget": "animal"
+    },
+    "rainbow_arctic_fox": {
+      "model": "res://art/models/limited/rainbow_arctic_fox.glb",
+      "budget": "animal"
+    },
+    "golden_arctic_fox": {
+      "model": "res://art/models/limited/golden_arctic_fox.glb",
+      "budget": "animal"
+    },
+    "sunset_arctic_fox": {
+      "model": "res://art/models/limited/sunset_arctic_fox.glb",
+      "budget": "animal"
+    },
+    "cotton_candy_arctic_fox": {
+      "model": "res://art/models/limited/cotton_candy_arctic_fox.glb",
+      "budget": "animal"
+    },
+    "galaxy_reindeer": {
+      "model": "res://art/models/limited/galaxy_reindeer.glb",
+      "budget": "animal"
+    },
+    "rainbow_reindeer": {
+      "model": "res://art/models/limited/rainbow_reindeer.glb",
+      "budget": "animal"
+    },
+    "golden_reindeer": {
+      "model": "res://art/models/limited/golden_reindeer.glb",
+      "budget": "animal"
+    },
+    "sunset_reindeer": {
+      "model": "res://art/models/limited/sunset_reindeer.glb",
+      "budget": "animal"
+    },
+    "cotton_candy_reindeer": {
+      "model": "res://art/models/limited/cotton_candy_reindeer.glb",
+      "budget": "animal"
+    },
+    "galaxy_snowy_owl": {
+      "model": "res://art/models/limited/galaxy_snowy_owl.glb",
+      "budget": "animal"
+    },
+    "rainbow_snowy_owl": {
+      "model": "res://art/models/limited/rainbow_snowy_owl.glb",
+      "budget": "animal"
+    },
+    "golden_snowy_owl": {
+      "model": "res://art/models/limited/golden_snowy_owl.glb",
+      "budget": "animal"
+    },
+    "sunset_snowy_owl": {
+      "model": "res://art/models/limited/sunset_snowy_owl.glb",
+      "budget": "animal"
+    },
+    "cotton_candy_snowy_owl": {
+      "model": "res://art/models/limited/cotton_candy_snowy_owl.glb",
+      "budget": "animal"
+    },
+    "penguin": {
+      "model": "res://art/models/animals/penguin.glb",
+      "budget": "animal"
+    },
+    "arctic_fox": {
+      "model": "res://art/models/animals/arctic_fox.glb",
+      "budget": "animal"
+    },
+    "snowy_owl": {
+      "model": "res://art/models/animals/snowy_owl.glb",
+      "budget": "animal"
+    },
+    "seal": {
+      "model": "res://art/models/animals/seal.glb",
+      "budget": "animal"
+    },
+    "reindeer": {
+      "model": "res://art/models/animals/reindeer.glb",
+      "budget": "animal"
+    },
+    "walrus": {
+      "model": "res://art/models/animals/walrus.glb",
+      "budget": "animal"
+    },
+    "polar_bear": {
+      "model": "res://art/models/animals/polar_bear.glb",
+      "budget": "animal"
+    },
+    "penguin_chick": {
+      "model": "res://art/models/animals/penguin_chick.glb",
+      "budget": "animal",
+      "in_app": true
+    },
+    "seal_pup": {
+      "model": "res://art/models/animals/seal_pup.glb",
+      "budget": "animal",
+      "in_app": true
+    },
+    "polar_cub": {
+      "model": "res://art/models/animals/polar_cub.glb",
+      "budget": "animal",
+      "in_app": true
+    },
+    "polar_lodge": {
+      "model": "res://art/models/buildings/polar_lodge_{level}.glb",
+      "site": "res://art/models/buildings/polar_lodge_site_{stage}.glb",
+      "budget": "grounds"
     }
   }
 }

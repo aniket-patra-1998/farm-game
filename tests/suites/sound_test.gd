@@ -63,17 +63,17 @@ func test_98_every_sound_builds_clean_and_every_animal_has_a_voice() -> void:
 		_check(absi(wav.data.decode_s16((samples - 1) * 2)) < 2000, "%s ends quietly" % event)
 	# The same recipe always builds the same sound (noise is seeded), so tests and players hear one thing.
 	_eq(Sound.synthesize(sounds["plow"]).data, Sound.synthesize(sounds["plow"]).data, "a sound builds the same each time")
-	# Every animal family in the game has a voice, and the voice is a sound that exists; in the Zoo's each kind has its
-	# own, or is one still waiting for a recording.
+	# Every animal family in the game has a voice, and the voice is a sound that exists; in the Zoo's and
+	# the Lodge's each kind has its own, or is one still waiting for a recording.
 	var voices: Dictionary = data["voices"]
 	var own: Dictionary = data["own_voices"]
 	var quiet: Array = data["quiet"]
 	for id: String in Game.item_order:
-		if str(Game.items[id].get("family", "")) == "wild" and not Game.limited.is_limited(id):
+		if str(Game.items[id].get("family", "")) in ["wild", "polar"] and not Game.limited.is_limited(id):
 			_check(own.has(id) != (id in quiet), "the %s has its own call, or is known to be quiet" % id)
 			_check(not own.has(id) or sounds.has(str(own[id])), "the %s's call is a real sound" % id)
 	for family in AnimalRig.families():
-		if family == "wild":
+		if family in ["wild", "polar"]:
 			continue
 		_check(voices.has(family), "the %s has a voice" % family)
 		_check(sounds.has(str(voices.get(family, ""))), "the %s's voice is a real sound" % family)
