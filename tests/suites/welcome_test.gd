@@ -7,6 +7,7 @@ extends TestSuite
 
 const WELCOME := "welcome"
 const TRACTOR := "project:tractor"
+const PHONE_LEAST := 28   # a dense phone's smallest text (hud_test)
 
 
 func test_500_a_new_farm_opens_on_the_welcome_chain_and_an_older_farm_skips_it() -> void:
@@ -358,22 +359,32 @@ func test_921_the_farms_photograph_holds_the_whole_farm() -> void:
 ## The postcard stays on the screen with the largest words, a long farm name and the free gift among what is open.
 func test_922_the_postcard_fits_with_large_words() -> void:
 	var was := UiTheme.text_size()
+	var root := get_tree().root
+	var window := root.size
 	UiTheme.choose_text_size(UiTheme.text_sizes()[-1])
+	UiTheme.pretend(1.0, PHONE_LEAST)   # (a phone's larger text, made larger still)
 	Game.reset_game()
 	Game.player.set_farm_name("W".repeat(PlayerSystem.NAME_MAX))
 	AdOffers.ads_ready = func() -> bool: return true
 	var hud := FarmHud.new()
 	add_child(hud)
-	var card := FarmPostcard.show_over(hud)
-	await get_tree().process_frame
-	await get_tree().process_frame
-	_check(Rect2(Vector2.ZERO, card.size).encloses(card._card.get_rect()), "%s in %s" % [card._card.get_rect(), card.size])
-	var photo := card._shown.size
-	_check(photo.x / photo.y < 3.0, "its photograph still a photograph (%s of %s)" % [photo, card.size])
-	_eq(card._shown.custom_minimum_size, photo, "and taken in the shape it is shown in")
-	card.close()
+	for shape: Vector2i in [Vector2i(1280, 720), Vector2i(1600, 720), Vector2i(1024, 768)]:
+		root.size = shape
+		await get_tree().process_frame
+		var card := FarmPostcard.show_over(hud)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var at := card._card.get_rect()
+		_check(Rect2(Vector2.ZERO, card.size).encloses(at), "%s: %s in %s" % [shape, at, card.size])
+		var photo := card._shown.size
+		_check(photo.x / photo.y < 3.0, "%s: its photograph still a photograph (%s of %s)" % [shape, photo, card.size])
+		_eq(card._shown.custom_minimum_size, photo, "%s: and taken in the shape it is shown in" % shape)
+		card.close()
+		await get_tree().process_frame
 	AdOffers.ads_ready = Callable()
 	hud.queue_free()
 	await get_tree().process_frame
+	root.size = window
+	UiTheme.rescale()
 	UiTheme.choose_text_size(was)
 	Game.player.set_farm_name("")

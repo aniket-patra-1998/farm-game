@@ -5,7 +5,8 @@
 #   tools/dev.sh sync                fetches, and says how far main has moved past this branch
 #   tools/dev.sh lint                the checks that need no engine (seconds): lint, generated files, strings
 #   tools/dev.sh test <part>[,..]    the suites whose file names contain a part (tests/suites/<part>*_test.gd)
-#   tools/dev.sh full                the whole pre-push check, started in the background (7 to 9 minutes)
+#   tools/dev.sh full                the whole pre-push check, started in the background (about 5 minutes)
+#   tools/dev.sh slow                the few slow tests the full check leaves to CI (about 4 minutes)
 #   tools/dev.sh status [seconds]    how that run stands; with a number, waits up to that long for its end
 #   tools/dev.sh probe               the session probe alone, twice (a slow machine or a slow game?)
 #   tools/dev.sh shot <scene> [..]   a tool scene that needs a renderer, under xvfb; lists the pictures made
@@ -95,6 +96,13 @@ test)
 	grep -E "^FAIL|^  - |checks,|SCRIPT ERROR|Parse Error|Compile Error|Failed to load|TESTS STOPPED" <<<"$out" \
 		| head -40
 	grep -qE "checks, 0 failed" <<<"$out" ;;
+slow)
+	G="$(find_godot)" || exit 1
+	fresh_import "$G"
+	out="$(tools/run_tests.sh "$G" slow)"
+	rc=$?
+	grep -E "^FAIL|^  - |^all pieces|SCRIPT ERROR|Parse Error" <<<"$out" | head -40
+	exit $rc ;;
 full)
 	G="$(find_godot)" || exit 1
 	if [ -f "$LOG" ] && ! grep -q "^PRECHECK EXIT" "$LOG" && pgrep -f "tools/precheck.sh" >/dev/null; then
@@ -103,7 +111,7 @@ full)
 	: >"$LOG"
 	(nohup bash -c "tools/precheck.sh '$G' >>'$LOG' 2>&1; echo \"PRECHECK EXIT \$?\" >>'$LOG'" \
 		>/dev/null 2>&1 &)
-	echo "started (7 to 9 minutes; lint fails within one). Don't render or edit meanwhile: tools/dev.sh status 540" ;;
+	echo "started (about 5 minutes; lint fails within one). Don't render or edit meanwhile: tools/dev.sh status 540" ;;
 status)
 	[ -f "$LOG" ] || { echo "no full run yet: tools/dev.sh full"; exit 1; }
 	left="${1:-0}"

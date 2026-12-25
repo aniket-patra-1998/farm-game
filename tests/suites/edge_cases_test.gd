@@ -158,3 +158,38 @@ func test_438_a_rescue_spent_elsewhere_waits_for_a_harvest() -> void:
 	_check(again.rescued, "reopening the game does not forget a rescue (the loop it closes)")
 	_done(again)
 	_done(g)
+
+
+## Selling a home moves what is inside onto open grass, or is refused whole: nothing inside is ever lost (25 Dec).
+func test_931_selling_a_full_home_loses_nothing_inside() -> void:
+	var full := {"chicken_coop": {"chicken": 14, "rooster": 3}, "orchard": {"apple_tree": 14},
+		"garage": {"tractor": 1, "seeder": 1, "harvester": 1, "combine": 1}}   # (one of each vehicle a farm)
+	for home: String in full:
+		var inside: Dictionary = full[home]
+		var held := 0
+		for id: String in inside:
+			held += int(inside[id])
+		for spare: int in [-1, 0, 1]:
+			var g := _farm()
+			_bare(g)
+			g.add_object({"uid": 9001, "id": home, "row": 4, "col": 4, "level": 1,
+				"inside": inside.duplicate(), "t": g.now()})
+			var fp := g.footprint(home)
+			var ground := Rect2i(4, 4, fp.x, fp.y)   # (its own ground is free once it is sold)
+			var left := held + spare - ground.get_area()
+			for i in g.plots.size():
+				if not ground.has_point(Vector2i(g.col_of(i), g.row_of(i))) and g.on_farm(i):
+					g.plots[i] = {"state": "grass" if left > 0 else "plowed"}
+					left -= 1
+			var coins := g.coins
+			var sold := g.sell_object(9001)
+			var what := "%s, %d inside, %d tiles to spare" % [home, held, spare]
+			for id: String in inside:
+				_eq(g.buildings.owned(id), int(inside[id]), "%s: every %s is still there" % [what, id])
+			if spare >= 0:
+				_check(sold, "%s: sold, there is just room" % what)
+			elif held > ground.get_area():
+				_check(not sold, "%s: refused" % what)
+			_eq(g.object_by_uid(9001).is_empty(), sold, "%s: it stays when it is refused" % what)
+			_eq(g.coins > coins, sold, "%s: paid only when it is sold" % what)
+			_done(g)

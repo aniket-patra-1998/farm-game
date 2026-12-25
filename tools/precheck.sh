@@ -85,11 +85,12 @@ if [ "${2:-}" = "--fast" ]; then echo "precheck --fast: static checks ok (tests 
 if [ "${PRECHECK_STOP:-}" = lint ]; then exit 0; fi   # (tools/dev.sh lint: the checks that need no engine)
 log="$(mktemp)"
 "$GODOT" --headless --path . --import >/dev/null 2>&1 || true
-rc=0
-"$GODOT" --headless --path . res://tests/run_tests.tscn >"$log" 2>&1 || rc=$?
-if grep -E "Parse Error|Compile Error|Failed to load script" "$log"; then echo "A script didn't load"; exit 1; fi
-grep -E "checks, 0 failed" "$log" || { grep -E "^FAIL|^  - " "$log"; echo "Tests didn't all pass"; exit 1; }
-if [ "$rc" != 0 ]; then echo "The tests passed but the engine crashed on quit (exit $rc)"; exit 1; fi
+# (All but the few slow tests, in two halves at once; CI runs every one: tools/run_tests.sh.)
+if ! tools/run_tests.sh "$GODOT" quick >"$log" 2>&1; then
+	grep -E "Parse Error|Compile Error|Failed to load script|^FAIL|^  - |^all pieces" "$log"
+	echo "Tests didn't all pass"; exit 1
+fi
+grep "^all pieces" "$log"
 python3 tools/check_godot_log.py "$log"
 # The game played as a player plays it, held to data/perf_targets.json (tools/session_probe; CI runs it too).
 plog="$(mktemp)"

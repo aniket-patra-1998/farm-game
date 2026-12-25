@@ -320,7 +320,7 @@ func card_of(id: String) -> Control:
 	if card != null:
 		scroll = card.get_parent().get_parent() as ScrollContainer
 	if scroll != null:
-		scroll.ensure_control_visible.call_deferred(card)
+		UiKit.bring_into_view(scroll, card)
 	return card
 
 

@@ -256,3 +256,17 @@ func test_918_a_zoos_odds_are_the_rolls_and_its_harvest_gives_feed() -> void:
 		g.nurture.from_home(b)
 	_check(int(g.nurture.supplies["animal_feed"]) > 0, "Animal Feed now and then, as every home's harvest")
 	_done(g)
+
+
+## An animal that comes to the Zoo is told in words and shown over it, once (25 Dec: it could come unsaid).
+func test_932_an_animal_that_comes_to_the_zoo_is_announced() -> void:
+	var g := _zoo_farm()
+	var said: Array[String] = []
+	var shown: Array = []
+	g.message.connect(func(t: String) -> void: said.append(t))
+	g.found_on.connect(func(uid: int, words: String, _rarity: String) -> void: shown.append([uid, words]))
+	var b := _build(g)
+	var tiger := str(g.item_data("tiger")["name"])
+	_eq(shown, [[int(b["uid"]), tiger]], "the tiger's name over its Zoo")
+	_eq(said.filter(func(t: String) -> bool: return t.begins_with(tr("CAME_TO_ZOO") % tiger)).size(), 1, "and said once")
+	_done(g)

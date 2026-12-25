@@ -1517,6 +1517,12 @@ func test_673_testers_are_offered_a_newer_build_never_an_older_or_unknown_one() 
 	_check(UpdateCheck.is_newer(120, 118), "a newer build is offered")
 	_check(not UpdateCheck.is_newer(118, 118) and not UpdateCheck.is_newer(117, 118), "never the same or older")
 	_check(not UpdateCheck.is_newer(120, 0), "never from a build of unknown number (made outside CI)")
+	var ok := HTTPRequest.RESULT_SUCCESS
+	_eq(UpdateCheck.build_in(ok, 200, '{"build": 120}'.to_utf8_buffer()), 120, "the build the release names")
+	_eq(UpdateCheck.build_in(ok, 404, '{"build": 120}'.to_utf8_buffer()), 0, "nothing from an answer that failed")
+	_eq(UpdateCheck.build_in(HTTPRequest.RESULT_CANT_CONNECT, 0, PackedByteArray()), 0, "nor with no internet")
+	for odd: String in ["", "<html>", "[1]", "7", "{}", '{"build": null}', '{"build": [9]}']:
+		_eq(UpdateCheck.build_in(ok, 200, odd.to_utf8_buffer()), 0, "nor from '%s'" % odd)
 	_eq(UpdateCheck.begin(self), null, "nothing off Android (and in Play's copy: installed_by_play)")
 	_check(UpdateCheck.installed_by_play(), "where the installer can't be read, treated as Play's: no offer")
 	var hud := FarmHud.new()
@@ -2397,7 +2403,7 @@ func test_789_a_craft_under_way_stops_from_its_slot_with_a_second_tap() -> void:
 	slot["took"] = int(slot["done"]) - Game.now() + Balance.i("crafting.stop_free_seconds") * 2   # (run a while)
 	var before := (o["slots"] as Array).size()
 	hud.crafting.set("_picked", [str(slot["r"]), int(slot["done"])])
-	hud.open_on(int(o["uid"]), str(slot["r"]))
+	hud.show_building(int(o["uid"]))   # (not open_on: it lights the recipe, up the list)
 	await _settled(hud)
 	var stop := hud.sheet.find_child("CraftStop", true, false) as Button
 	_check(stop != null and stop.is_visible_in_tree(), "the picked craft shows Stop")
@@ -2410,7 +2416,7 @@ func test_789_a_craft_under_way_stops_from_its_slot_with_a_second_tap() -> void:
 	_eq(hud.crafting.get("_scrolled_to"), [], "the sheet put away forgets what it scrolled to (review, 10 Dec)")
 	var pick := [str(slot["r"]), int(slot["done"])]
 	hud.crafting.set("_picked", pick)
-	hud.open_on(int(o["uid"]), str(slot["r"]))
+	hud.show_building(int(o["uid"]))   # (not open_on: it lights the recipe, up the list)
 	await _settled(hud)
 	_eq(hud.crafting.get("_scrolled_to"), pick, "so the same craft picked after reopening is scrolled to again")
 	stop = hud.sheet.find_child("CraftStop", true, false) as Button

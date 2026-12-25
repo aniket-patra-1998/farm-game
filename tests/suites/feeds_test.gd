@@ -125,6 +125,9 @@ func test_166_a_fed_animal_pays_more_a_hungry_one_less_and_the_effect_ends_with_
 	var rich := g.feeds.power(1.0, true)
 	_eq(float(rich["power"]), float(g.feeds.power(1.0, false)["power"]), "Rich gives the same coins..")
 	_check(absf(float(rich["rare"]) - (Balance.f("feeds.rare_multiplier") - 1.0)) < 0.0001, "..and rarer finds")
+	var share := Balance.f("feeds.accepted_share")   # (at 1.0 alone, a share multiplied and divided look the same)
+	_check(absf(float(g.feeds.power(share, true)["rare"]) - float(rich["rare"]) * share) < 0.0001,
+		"an accepted Rich feed: its share of the rarer finds")
 	g.feeds.add("greens", true)
 	_eq(g.feeds.problem(o, "greens", true), "", "a Rich feed is still worth giving to one fed plain")
 	_eq(g.feeds.problem(o, "greens"), "ALREADY_WELL_FED", "a second plain one is not")

@@ -2,7 +2,7 @@ class_name DustPuffs
 extends MultiMeshInstance3D
 ## Dust kicked up by wheels and smoke from exhausts: soft round puffs that drift, swell and thin out. One
 ## MultiMesh holds them all as a ring (the oldest is replaced by the newest), so any amount of dust is one draw,
-## and nothing runs while there is none (the node sleeps until the first puff).
+## and nothing runs or is drawn while there is none (the node sleeps, hidden, until the first puff).
 
 const CAPACITY := 96
 const DRAG := 1.6              # how fast a puff's drift slows (per second)
@@ -40,7 +40,7 @@ func _init() -> void:
 		arr.resize(CAPACITY)
 	for i in CAPACITY:
 		_hide(i)
-	set_process(false)
+	_wake(false)
 
 
 func _process(delta: float) -> void:
@@ -62,7 +62,7 @@ func emit(at: Vector3, velocity: Vector3, size: float, life: float, tint: Color,
 	_grow[i] = grow
 	_tint[i] = tint
 	_draw(i)
-	set_process(true)
+	_wake(true)
 
 
 ## Time passes: puffs drift, swell and thin; one that has lived its life is gone.
@@ -80,7 +80,13 @@ func advance(delta: float) -> void:
 		_pos[i] += _vel[i] * delta
 		_draw(i)
 	if _live <= 0:
-		set_process(false)
+		_wake(false)
+
+
+## Wakes it, or puts it to sleep: asleep it is not drawn either (an empty batch still cost the farm one draw).
+func _wake(on: bool) -> void:
+	visible = on
+	set_process(on)
 
 
 ## How many puffs are in the air.
