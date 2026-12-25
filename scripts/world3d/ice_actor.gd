@@ -43,7 +43,7 @@ var at := Vector3.ZERO       # where its feet are
 var on := -1                 # the floe it stands on (-1: none)
 var over := false            # it has gone
 var softly := false          # ..and is still to be seen going
-var _life: IceLife
+var _life: IceLife           # whose ice it is on, while it takes a step (kept, the two would hold each other for good)
 var _plan: Array = []
 var _k := -1
 var _t := 0.0
@@ -65,9 +65,8 @@ var _path: Curve3D
 var _run := 0.0
 
 
-static func create(life: IceLife, who: Animal3D, plan: Array, face: float, weighs: float) -> IceActor:
+static func create(who: Animal3D, plan: Array, face: float, weighs: float) -> IceActor:
 	var one := IceActor.new()
-	one._life = life
 	one.animal = who
 	one.id = who.item_id()
 	one._plan = plan
@@ -83,7 +82,14 @@ static func faces(degrees: float) -> float:
 	return deg_to_rad(degrees)
 
 
-func step(dt: float) -> void:
+## Its next `dt` seconds, on the ice of `life`.
+func step(life: IceLife, dt: float) -> void:
+	_life = life
+	_step(dt)
+	_life = null
+
+
+func _step(dt: float) -> void:
 	if _k < 0:
 		_next()
 	if over:

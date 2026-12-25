@@ -193,7 +193,7 @@ func _play(show: Dictionary, dt: float) -> void:
 	var over := true
 	for one: IceActor in show["actors"]:
 		if not one.over:
-			one.step(dt)
+			one.step(self, dt)
 			if one.over:
 				_leave(one.animal, one.softly)
 		over = over and one.over
@@ -230,7 +230,7 @@ func _enter(show: Dictionary) -> void:
 			mind.pace = 1.0
 			(show["line"] as Array).append({"a": a, "ahead": ahead, "place": (show["line"] as Array).size() + 1})
 		else:
-			var actor := IceActor.create(self, a, part["plan"], face, float(part.get("heavy", 0.12)))
+			var actor := IceActor.create(a, part["plan"], face, float(part.get("heavy", 0.12)))
 			actor.on = floe_at(a.home)
 			(show["actors"] as Array).append(actor)
 		all.append(a)

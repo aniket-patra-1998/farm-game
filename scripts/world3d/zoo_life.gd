@@ -64,12 +64,12 @@ var _cats := {}                      # the plain kinds of every outing with `cat
 
 
 ## The life of `yard`'s Zoo, null for any other building.
-static func of(yard: BuildingFill, model: Node3D) -> ZooLife:
+static func of(yard: BuildingFill, model: Node3D, life: ZooLife = null) -> ZooLife:
 	var rooms := ZooKit.rooms(yard.spec(), yard.footprint())
 	if rooms.is_empty():
 		return null
-	var on_ice := not ZooKit.of(yard.spec(), "ice_lake").is_empty()
-	var life: ZooLife = IceLife.new() if on_ice else ZooLife.new()
+	if life == null:
+		life = ZooLife.new()
 	life._yard = yard
 	life._floes_of(model)
 	life._data = Game.zoo.of(yard.building()).get("life", {})
