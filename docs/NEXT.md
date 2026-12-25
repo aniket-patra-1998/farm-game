@@ -5,6 +5,14 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## One way for new content (25 Dec, branch pipeline, on top of polar-lodge)
+- Owner: "make all the steps/processes standardized for production like a production pipeline". docs/PIPELINE.md (six steps, each
+  with its gate), the skill `new-content`, the numbers in tools/content_rules.json.
+- `tools/dev.sh ready [id]` (tools/ready.py): what an animal or a wild home still lacks; lint runs it over everything.
+- `tools/dev.sh animals "<a>,<b>"`: an animal's file and every list made from it, in the right order.
+- `tools/dev.sh show --animals=... | --home=...` (tools/show.gd): one picture or a film as a phone draws it.
+- Farm animals are held to the file rules only (their prices are FarmVille's). Decorations have no rules in it yet.
+
 ## The Polar Lodge (25 Dec, branch polar-lodge; owner picked the look, the movement and the ice "B")
 - A home for seven ice animals: level 30, 90,000 coins, 20 / 30 / 40 animals, off in the first release as the Zoo is. Five are
   sold (2,600 to 4,600, paid back in 8 to 9 days); the walrus and the polar bear come by harvests and as it grows. 35 gem types.

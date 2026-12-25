@@ -6,6 +6,7 @@ the hard rules and a short map; open the part of this file for the area you chan
 ## Docs (open only the one for what you touch)
 - The line and the plan: V1.md (what the first release holds), AUDIT.md (every system against FarmVille, the
   order of work), OPEN_ITEMS.md (open and parked), NEXT.md (handoff, newest first; older: NEXT_ARCHIVE.md).
+- New content: PIPELINE.md (an animal, a home or a decoration from idea to pull request; the numbers it is held to).
 - Art and looks: ASSETS.md (how art is made and loaded), ART_BIBLE.md, ART_POLISH.md (what may be refined
   directly), WORLD.md (the rules every thing obeys: weather, night, weight; painted crops), STORE.md (the store
   listing's pictures, the app icon).
