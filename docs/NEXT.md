@@ -11,7 +11,7 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - `ZooSystem` serves both homes: data/zoo.json by building id. A new such home is a row there, a kit and its record.
 - Its look: `PolarKit`, `IceKit` (ice, floes, `snow_own`: snow whatever the weather); its shows: data/zoo.json `shows`, played
   by `IceLife` and `IceActor`. A merged part comes out paler than its paint names; `IceKit.wear_snow` keeps the picked depth.
-- 12 draws a size (15,000 to 18,000 triangles), its pines 3 more; 0.65 ms a frame with eight animals out (the Zoo's 0.43).
+- 12 draws a size (15,000 to 18,000 triangles), its pines 3 more; 0.17 ms a frame. In its rooms groups of two or three only blink and look; outside one lively and one calm show at a time.
 - Tests 927-931 (tests/suites/polar_test.gd). Not checked: a real phone; the animals have no recordings yet (`quiet`).
 
 ## Taps answered in kind (25 Dec, branch tap-reactions; the owner liked the clip)

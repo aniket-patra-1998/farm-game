@@ -101,6 +101,8 @@ func test_929_every_show_on_the_ice_plays_to_its_end_in_its_own_place() -> void:
 		var lake := ZooKit.of(spec, "ice_lake")
 		for which: String in life._data["shows"]:
 			life._finish(false)
+			for group in life._groups.duplicate():   # (all of them free to go)
+				life._leave_room(group, false)
 			_check(life.start(which), "size %d: %s plays" % [level, which])
 			_check(not life.start(which), "%s: its places are taken" % which)
 			var bad := ""
@@ -148,12 +150,12 @@ func test_930_never_more_out_than_live_there_and_none_at_night_or_unseen() -> vo
 		for name: String in life.playing():
 			seen[name] = true
 		for id: String in inside:
-			var n := life._outside(id)
+			var n := life._shown(id)
 			if n > int(inside[id]):
-				_check(false, "%d of %s are out and %d live there" % [n, id, inside[id]])
+				_check(false, "%d of %s are seen and %d live there" % [n, id, inside[id]])
 				return
 	_check(most <= ceili(7 * IceLife.OUT_SHARE), "some always stay in (%d out at most)" % most)
-	_check(seen.size() >= 4, "and it is never the same: %s" % [seen.keys()])
+	_check(seen.size() >= 3, "and it is never the same: %s" % [seen.keys()])
 	_check(life.looking_out().size() > 0, "someone is in the rooms")
 	life.live_here({"seal": 1})
 	for k in 60:
@@ -164,7 +166,7 @@ func test_930_never_more_out_than_live_there_and_none_at_night_or_unseen() -> vo
 	life.live_here(FULL)
 	for k in 90:
 		life.step(DT, true, null)
-	_check(life.outside().size() > 3, "seen again, they are out in a moment")
+	_check(not life.outside().is_empty() and life.playing().size() <= 2, "seen again: one lively show and one calm")
 	AnimalBehaviour.night = true
 	for k in 60:
 		life.step(DT, true, null)
@@ -177,13 +179,45 @@ func test_930_never_more_out_than_live_there_and_none_at_night_or_unseen() -> vo
 	for k in 600:
 		life.step(DT, true, null)
 		most = maxi(most, life._out_now())
-	_eq(most, int(Quality.value("yard_most")) - 1, "on a weak phone a few")
+	_check(most > 0 and most < int(Quality.value("yard_most")), "on a weak phone a few (%d)" % most)
 	_check(not life.playing().is_empty(), "some are out")
 	var held: WeakRef = weakref(life)
 	life = null
 	weak.free()
 	_check(held.get_ref() == null, "sold while they are out, nothing of it is left behind in memory")
 	Quality._level = "high"   # not-ui
+
+
+func test_932_in_its_rooms_they_stand_in_groups_of_a_kind_and_only_blink_and_look() -> void:
+	# (owner, 25 Dec: "very minimal animation like only blinking and head tilting", "2 or 3 animals of the same type")
+	for level in [1, 3]:
+		var fill := _fill(level, FULL)
+		var life := fill.zoo() as IceLife
+		_eq(life._groups.size(), 4 if level == 3 else 2, "size %d: someone in every room" % level)
+		var stood := {}
+		var several := 0
+		for group in life._groups:
+			var kin: Array = group["kin"]
+			several += int(kin.size() > 1)
+			_check(kin.size() <= 3, "three at most")
+			for one: Dictionary in kin:
+				stood[one["a"]] = (one["a"] as Animal3D).transform
+			for k in kin.size() - 1:
+				var apart := absf((kin[k]["a"] as Animal3D).position.x - (kin[k + 1]["a"] as Animal3D).position.x)
+				var least := BuildingFill.size_of(group["id"]).y * 0.99 * float(IceLife.SLIM.get(group["id"], 1.0))
+				_check(apart >= least, "%s: side by side, not in each other" % group["id"])
+		_check(several >= 2, "size %d: mostly two or three together (%d)" % [level, several])
+		var looked := 0.0
+		for k in 900:
+			life.step(DT, true, null)
+			for a: Animal3D in stood:
+				looked = maxf(looked, absf(a.behaviour.pose.look))
+		var moved := 0
+		for a: Animal3D in stood:
+			moved += int(not is_instance_valid(a) or not a.transform.is_equal_approx(stood[a]))
+		_eq(moved, 0, "size %d: in thirty seconds none has stirred from its place" % level)
+		_check(looked > 0.3, "but they turn their heads")
+		fill.queue_free()
 
 
 func test_931_its_snow_and_ice_lie_whatever_the_weather_and_show_the_sky_as_its_water_does() -> void:
