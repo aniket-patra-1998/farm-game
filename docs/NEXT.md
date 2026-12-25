@@ -10,6 +10,8 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - All who shower at once share the drops of the pool (`IceActor.DROPS_MOST`, test 950): some vanished in mid-air.
 - The stones' height is measured once; the posts are made anew only when who stands there changed.
 - test_374 (the card list) counts its work instead of timing it: it had turned main red on a slow runner.
+- Each test begins dry, by day, at noon (tests/test_runner.gd): one that runs the whole game left its weather of the moment, and
+  test_839 (a duck that shelters from rain) failed when it rained.
 - Next, before a fourth habitat: one list of habitats and their kits instead of a branch in each function (`ZooKit.rooms`,
   `doorstep`, `growing`, `life_of`), the shows' engine out of `IceLife`, `ZooSystem.WORDS` into data/zoo.json, and the
   tests' own lists of wild homes read from the data.

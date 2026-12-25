@@ -69,6 +69,11 @@ func _ready() -> void:
 				continue
 			suite.current = n
 			var before := suite.failures.size()
+			# (each begins dry, by day, at noon: a test that runs the whole game leaves its weather of that moment, and a
+			# duck that shelters from the rain then failed now and then)
+			AnimalBehaviour.night = false
+			AnimalBehaviour.rain = 0.0
+			AnimalBehaviour.hour = 12.0
 			await suite.call(n)
 			var ok := suite.failures.size() == before
 			tests += 1
