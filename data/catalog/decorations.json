@@ -12,6 +12,7 @@
       "variants": [
         {
           "id": "farmhouse",
+          "light": {"home": true},
           "name": "Farmhouse",
           "unlock_level": 99,
           "cost": 0,
@@ -760,6 +761,7 @@
         },
         {
           "id": "log_cabin",
+          "light": {"home": true},
           "name": "Log Cabin",
           "unlock_level": 20,
           "cost": 250000,
@@ -772,6 +774,7 @@
         },
         {
           "id": "porch_cottage",
+          "light": {"home": true},
           "name": "Porch Cottage",
           "unlock_level": 20,
           "cost": 250000,
@@ -786,6 +789,7 @@
         },
         {
           "id": "dormer_farmhouse",
+          "light": {"home": true},
           "name": "Dormer Farmhouse",
           "unlock_level": 24,
           "cost": 350000,

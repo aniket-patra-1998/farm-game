@@ -55,6 +55,12 @@ func ordinary(home: Dictionary) -> Dictionary:
 	return out
 
 
+## The kind a limited type is of ("galaxy_lion": "lion"); any other item is its own kind.
+func kind_of(id: String) -> String:
+	var variety := str(game.item_data(id).get("variety", "")) if id != "" else ""
+	return id.trim_prefix(variety + "_") if variety != "" else id
+
+
 ## The plain animal that limited animal `id` is a coat of, among those home `home_id` takes: the first grown one
 ## of its family there (a Rainbow Goose's is the Goose, though it lives on the Duck Pond), else the first grown
 ## one of any. "" when the home takes none this release has.

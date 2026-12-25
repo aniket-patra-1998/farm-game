@@ -76,7 +76,7 @@ func test_715_light_pools_lie_round_what_gives_light_turned_with_it_and_a_yards_
 	_check(LightPools.pools_of(shed).size() >= 2, "at its top size its yard's lantern posts light the ground")
 
 
-func test_716_the_farms_pools_are_two_batches_on_the_nights_layer() -> void:
+func test_716_the_farms_pools_are_a_few_batches_on_the_nights_layer() -> void:
 	_fresh()
 	var pools := LightPools.new()
 	add_child(pools)
@@ -85,7 +85,7 @@ func test_716_the_farms_pools_are_two_batches_on_the_nights_layer() -> void:
 	_put("lamp_post", 6, 2)
 	pools.rebuild()
 	var batches := pools.find_children("*", "MultiMeshInstance3D", false, false)
-	_eq(batches.size(), 2, "lamps and fires: two batches for the whole farm")
+	_eq(batches.size(), 4, "lamps, fires, what lamps and homes spill, and the glow in the air: for the whole farm")
 	var counts := {}
 	for b: MultiMeshInstance3D in batches:
 		counts[b.material_override] = b.multimesh.instance_count
@@ -93,6 +93,8 @@ func test_716_the_farms_pools_are_two_batches_on_the_nights_layer() -> void:
 		_eq(b.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "light casts no shadow")
 	_eq(counts.get(ModelKit.fire_glow_material(), -1), 2, "two fires")
 	_eq(counts.get(ModelKit.glow_material(), -1), 1, "one lamp")
+	_eq(counts.get(ModelKit.spill_material(), -1), 1, "its wide light (a fire's own pool is wide already)")
+	_eq(counts.get(ModelKit.halo_material(), -1), 1, "and the glow round it")
 	pools.free()
 
 
@@ -239,3 +241,23 @@ func test_840_a_duck_lodge_takes_half_the_ducks_in_on_its_floor_and_its_ramp_cli
 	_eq(BuildingFill.lodge_goers(6), [0, 2, 4], "half of a pond's ducks go in, every other one")
 	_eq(BuildingFill.lodge_goers(1), [0], "one alone goes in")
 	_check(BuildingSpec.lodge_of(BuildingSpec.spec("chicken_coop", 1), Vector2i(3, 3)).is_empty(), "a coop has none")
+
+
+## Light spills from homes (owner's pick B, 25 Dec): before the door and the windows of every building with a
+## house and of
+## the farmhouse and the cabins; never from a pond, a beehive or bare soil, nor from a frame going up.
+func test_923_homes_spill_warm_light_at_night() -> void:
+	_fresh()
+	for id: String in ["cow_shed", "bakery", "farmhouse", "log_cabin", "porch_cottage", "dormer_farmhouse"]:
+		_eq(LightPools.homes_of({"uid": 1, "id": id, "row": 4, "col": 4, "level": 1}).size(), 2, "%s: door and windows" % id)
+	for id: String in ["duck_pond", "beehive", "gopher_garden", "hay_bale", "lamp_post"]:
+		_eq(LightPools.homes_of({"uid": 1, "id": id, "row": 4, "col": 4, "level": 1}).size(), 0, "%s: no house" % id)
+	_eq(LightPools.homes_of({"uid": 1, "id": "bakery", "row": 4, "col": 4, "level": 1, "construction": {}}).size(), 0,
+		"a frame going up is dark")
+	ModelKit.set_window_glow(0.0)
+	_eq(ModelKit.glass().albedo_color, ModelKit.GLASS_DAY, "by day a window is glass")
+	_eq(float(ModelKit.halo_material().get_shader_parameter("strength")), 0.0, "and nothing glows")
+	ModelKit.set_window_glow(1.0)
+	_check(ModelKit.glass().albedo_color.is_equal_approx(ModelKit.GLASS_LIT), "at night it is golden")
+	_eq(float(ModelKit.halo_material().get_shader_parameter("strength")), 1.0, "and the air by it glows")
+	ModelKit.set_window_glow(0.0)

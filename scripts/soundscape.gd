@@ -7,6 +7,8 @@ extends Node
 ## - the weather: under rain, storm, snow or fog the bed and the music step back (`bed_db`, `music_db`), so in a
 ##   shower the rain itself is what is heard (WeatherEvents' loop, as loud as it falls, on the Ambience bus);
 ## - music: tracks played one at a time with a long rest between them, so the farm is heard most of the time.
+## - a place: the sound of one spot of the farm, laid softly over the bed while it is on screen (`near`, asked for by
+##   what stands there: a Zoo's wood), by day only.
 ## Every change cross-fades. It looks again every `check_every` seconds (not each frame). Beds play on the
 ## "Ambience" bus, music on "Music", each with the player's own volume (Sound), muted with everything else.
 ## Owned by Sound; `look()` makes it look now (tests).
@@ -14,6 +16,8 @@ extends Node
 const DATA := "res://data/soundscape.json"
 const SILENT_DB := -60.0
 const DAY_SECONDS := 86400
+const NEAR_HELD := 0.5     # seconds since a place was last on screen that it still counts as there
+const NEAR_LEAST := 0.1    # ..and the least share of it worth playing
 
 var bed_name := ""        # the bed playing (or fading in) now; "" for none
 var track := ""           # the music playing now; "" while resting
@@ -23,6 +27,8 @@ var _data := {}
 var _streams := {}                            # path -> AudioStream, each loaded once
 var _bed: Array[AudioStreamPlayer] = []       # two, cross-fading
 var _music: AudioStreamPlayer
+var _place: AudioStreamPlayer
+var _near := {}                               # {"name", "share", "at"}: the place on screen last, and when
 var _bed_db := 0.0
 var _music_db := 0.0                          # the music's level now: its gain, less what the weather takes
 var _aimed := {}                              # player -> the level it is fading towards (no fade begun twice)
@@ -36,6 +42,7 @@ func _ready() -> void:
 	for k in 2:
 		_bed.append(_player(Sound.AMBIENCE_BUS))
 	_music = _player(Sound.MUSIC_BUS)
+	_place = _player(Sound.AMBIENCE_BUS)
 	_music.finished.connect(_on_track_done)
 	_rest_until = float(_music_data().get("first_after", 20.0))
 
@@ -54,7 +61,7 @@ func release() -> void:
 			t.kill()
 	_tweens.clear()
 	_aimed.clear()
-	for p in _bed + [_music]:
+	for p in _bed + [_music, _place]:
 		if p != null:
 			p.stop()
 			p.stream = null
@@ -90,6 +97,7 @@ func look() -> void:
 	if Sound.ambience_volume <= 0.0:
 		wanted = ""   # nothing to hear: nothing playing, nothing decoding
 	_set_bed(wanted)
+	_look_near(DayCycle.phase_name(hour))
 	_look_music()
 
 
@@ -102,6 +110,36 @@ func bed_for(phase: String, season: String, day: int) -> String:
 		if not seasons.has(name) or (seasons[name] as Array).has(season):
 			allowed.append(name)
 	return "" if allowed.is_empty() else str(allowed[posmod(day, allowed.size())])
+
+
+## What stands at a spot with a sound of its own (`places`, by name) is on screen now, `share` (0..1) of it heard.
+## Asked each frame it is so; unasked, it fades away.
+func near(name: String, share: float) -> void:
+	_near = {"name": name, "share": share, "at": _since}
+
+
+## The sound of the place on screen: in while it is there by day, out when it is not (or its recording is not in this
+## build, or there is nothing to hear it with).
+func _look_near(phase: String) -> void:
+	var place: Dictionary = (_data.get("places", {}) as Dictionary).get(str(_near.get("name", "")), {})
+	var share := float(_near.get("share", 0.0))
+	if place.is_empty() or _since - float(_near["at"]) > NEAR_HELD or share < NEAR_LEAST \
+			or not phase in (place["phases"] as Array) or Sound.ambience_volume <= 0.0 \
+			or not ResourceLoader.exists(str(place["file"])):
+		if place_playing():
+			_fade(_place, SILENT_DB, true)
+		return
+	if not _place.playing:
+		_place.stream = _stream(str(place["file"]), true)
+		_place.volume_db = SILENT_DB
+		_aimed.erase(_place)
+		_place.play(randf() * maxf(_place.stream.get_length() - 1.0, 0.0))
+	_fade(_place, _bed_db + float(place.get("gain_db", 0.0)) + linear_to_db(share))
+
+
+## Whether a place is heard now (or fading in).
+func place_playing() -> bool:
+	return _place.playing and float(_aimed.get(_place, SILENT_DB)) > SILENT_DB
 
 
 func has_music() -> bool:

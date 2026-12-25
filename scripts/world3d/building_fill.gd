@@ -22,6 +22,8 @@ const WAKE_TURNS := 6        # ..one swimmer in this many at each look (a ring e
 							# each swimmer sat in a ring that never left)
 const FLAP_SPLASH := 1.2     # the rings where a swimmer's wings strike the water, of a tap's splash
 const WAKE := Vector3(0.16, 0.5, 2.2)   # a swimmer's ring: tiles across at first and at last, and the seconds it lasts
+const HEARD_FULL := 0.2     # its wood is heard in full this near the screen's middle (shares of the screen)..
+const HEARD_LEAST := 0.6   # ..and not at all this far from it
 const OFFSCREEN_STRIDE := 6      # a yard out of sight thinks one frame in this many
 const LOD_MID_PPU := 64.0     # screen pixels per world unit below which only half the yard's animals are drawn
 const LOD_FAR_PPU := 40.0     # ...and below which only a few are (a cow is then a speck)
@@ -40,6 +42,7 @@ const LODGE_ROW := 0.1   # (both rows on the duck house's porch, in front of the
 const LODGE_RAMP_SLACK := 0.04   # ..and one this far off its ramp's edge is still on it
 const DOOR_OPEN := 1.75       # radians a door swings open
 const DOOR_HOLD := 1.2        # seconds it stays open
+const KNOCK := 0.7   # how much wider its doors swing when it is tapped (radians)
 const DOOR_DAY := 1.4         # radians a home's doors stand open by day (shut at night: owner, 15 Dec)
 const DOOR_EASE := 0.9        # seconds they take to open in the morning or shut at dusk
 const PEEKING := false        # whether full homes show heads at their windows
@@ -94,6 +97,7 @@ var _roof: RoofPerch             # who sits on the roof
 var _idle_hidden := 0.0   # seconds since the residents hidden by the zoom last thought
 
 var _id := ""
+var _calls: HomeCalls          # its animals heard now and then (HomeCalls)
 var _events: HomeEvents        # its rare moments (a mother leading her young: HomeEvents), or null
 var _spots: Array = []         # where its animals stand at home (the yard's open ground), as last stood
 var _fp := Vector2i.ONE
@@ -157,6 +161,7 @@ static func create(o: Dictionary, model: Node3D) -> BuildingFill:
 			c.set_meta("rest_y", (c as Node3D).position.y)
 	f._roof = RoofPerch.of(f, f._id, Game.look_level(o))
 	f._zoo = ZooLife.of(f)
+	f._calls = HomeCalls.of(f.uid)
 	f.refresh(o)
 	f._plant_wood()
 	return f
@@ -1241,6 +1246,7 @@ func _process(delta: float) -> void:
 		_set_lod(cam)
 	if _events != null:   # (its moments: only while it is seen near enough to tell; else one ends at once)
 		_events.step(delta, seen and _lod < 2)
+	_calls.step(delta, seen and _lod < 2)
 	if seen and _life != null and _lod < 2:
 		_life.step(delta)
 		if _roof != null:
@@ -1285,6 +1291,16 @@ func _run_zoo(delta: float) -> void:
 	if seen and cam != null:
 		_set_lod(cam)
 	_zoo.step(delta, seen and _lod < 2, cam)
+	_calls.step(delta, seen and _lod < 2)
+	if seen and _lod < 2 and cam != null:
+		_heard_near(cam)
+
+
+## Its wood is heard (Soundscape.near): in full with the Zoo in the middle of the screen, not at all at its edge.
+func _heard_near(cam: Camera3D) -> void:
+	var screen := get_viewport().get_visible_rect().size
+	var at := cam.unproject_position(to_global(Vector3(_fp.x, 0.0, _fp.y) / 2.0)) / screen - Vector2(0.5, 0.5)
+	Sound.soundscape.near("zoo", 1.0 - smoothstep(HEARD_FULL, HEARD_LEAST, at.length()))   # not-ui (data/soundscape.json)
 
 
 ## How the animals of a Zoo live (null for any other home).
@@ -1604,6 +1620,24 @@ func celebrate() -> void:
 	for a in residents:
 		a.behaviour.poke()
 	_stage = ""  # the pile is redrawn from the building as it is after collecting
+
+
+## Tapped: someone has knocked. Its doors swing wide a moment and back to where they rest, and those in the yard
+## look up.
+func knock() -> void:
+	if _shut() and AnimalBehaviour.night:   # (asleep: the doors stay shut)
+		return
+	for hinge in _doors:
+		if hinge.has_meta(BuildingSpec.SLIDE):
+			continue
+		var swing := float(hinge.get_meta(BuildingSpec.DOOR))
+		var tw := _door_tween(hinge)
+		tw.tween_property(hinge, "rotation:y", swing * (_door_rest() + KNOCK), 0.22).set_trans(Tween.TRANS_BACK) \
+			.set_ease(Tween.EASE_OUT)
+		UiFx.settle(tw, hinge, "rotation:y", swing * _door_rest())
+	for a in residents:
+		if not a.behaviour.indoors:
+			a.behaviour.poke()
 
 
 ## Whether any door is open right now (tests).

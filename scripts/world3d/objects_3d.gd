@@ -2049,15 +2049,20 @@ func _bounds(node: Node3D, o: Dictionary) -> AABB:
 
 ## Tapped: it grows a touch, whole, and back (DecorLayer.TAP_POP; the squash and spring-back read as jelly, owner
 ## 3 Dec). Scaled from its base, so it stays on the ground.
-func bounce(uid: int) -> void:
+func bounce(uid: int, rock := false) -> void:
 	if _links.has_piece(uid):
 		_links.pulse(uid)
 		return
 	if decor.has_piece(uid):
-		decor.pulse(uid)
+		decor.pulse(uid, false, rock)
 		return
 	var node := _node(uid)
 	if node == null:
+		return
+	if rock:
+		var lean := _tween(node, SWAYS)
+		lean.tween_method(func(t: float) -> void: node.basis = Basis(DecorLayer.ROCK_ABOUT, DecorLayer.rock_lean(t)), 0.0,
+			DecorLayer.ROCK_TIME, DecorLayer.ROCK_TIME)
 		return
 	var tw := _tween(node)
 	tw.tween_property(node, "scale", Vector3.ONE * (1.0 + DecorLayer.TAP_POP), DecorLayer.TAP_TIME / 2.0) \
@@ -2166,13 +2171,19 @@ func height_of(uid: int) -> float:
 	return (v["box"] as AABB).end.y if v.has("box") else 0.0
 
 
-func shake(uid: int) -> void:
+## The box round object `uid` as it stands, in the farm's space (none when it is not shown).
+func box_of(uid: int) -> AABB:
+	var v: Dictionary = _views.get(uid, {})
+	return v["box"] if v.has("box") else AABB()
+
+
+func shake(uid: int, share := 1.0) -> void:
 	var node := _node(uid)
 	if node == null:
 		return
 	var tw := _tween(node, SWAYS)
 	for lean: float in SHAKE_LEANS:
-		tw.tween_property(node, "rotation:z", lean, SHAKE_BEAT).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(node, "rotation:z", lean * share, SHAKE_BEAT).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(node, "rotation", Vector3.ZERO, SHAKE_BEAT)   # (upright again, if it was brushed past just before)
 
 

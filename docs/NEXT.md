@@ -5,6 +5,36 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Taps answered in kind (25 Dec, branch tap-reactions; the owner liked the clip)
+- `TapReactions` (Farm3D `taps`): a tree sheds leaves, a building's doors swing (`BuildingFill.knock`), a vehicle shudders
+  and puffs, straw or leaves fly, a statue glints, other decorations rock on their feet (`DecorLayer` `rock`). Which
+  decoration does what: data/taps.json, by shape; one not named rocks.
+- Crops, flowers and grass bend away from the finger: global `tap_wave` (gust.gdshaderinc `tap_here`).
+- What is being gathered keeps its harvest's own show (`object_poked` `gathered`); Reduce motion keeps the small swell.
+- No sounds of their own yet (a rustle, a creak): the next step, free-licence ones only. Not seen on a phone.
+
+## 24 Dec: the Zoo and the homes are heard (branch zoo-sounds)
+- Owner picked all of them on a listening page: tiger, leopard, black panther, lion, lioness, wolf, bear, stags, moose,
+  squirrel; a new horse in place of ours; a bulbul for the songbirds that perch; a forest by the Zoo.
+- From Pixabay, so not in this public repository: `farm-game-licensed` holds the .ogg files, the phone build brings them
+  into art/licensed/ (apk.yml), a recipe's `licensed` in data/sounds.json plays them where they are. Recipe of the cuts:
+  tools/sound_cuts/make_licensed.py; art/sound/SOURCES.md, "Not in this repository".
+- `Sound.voice` knows a kind's own call (`own_voices`). `HomeCalls`: a tapped home calls with one of its animals, and now
+  and then one in view calls by itself. `Soundscape.near`: a place's own sound (the Zoo's wood, by day).
+- Still quiet (`quiet`): fox, raccoon, barn owl, does; the owner likes Freesound 173208, 717839, 558397, 351113 (CC0), to be
+  downloaded by him. Tests 921-923. Not checked: a real phone, and the mix by ear in the game.
+
+## A first look by day; no snow on animals (24 Dec, branch first-look, on joined-trees)
+
+## Night glow (25 Dec, branch night-glow; owner's pick B of three)
+- Windows are golden at night (`ModelKit.GLASS_LIT`, `LAMPLIGHT`). Homes and lamps spill wide warm light on the ground and
+  hang a soft glow in the air (`LightPools._lay_glow`, shaders/halo3d): two more batches for the whole farm, night only.
+- A home is a building with a body (`LightPools.homes_of`), or a decoration with catalog `light: {"home": true}` (the
+  farmhouse and the cabins). The pond, beehive and gopher patch no longer count as lit windows.
+- The owner said no to dimming the ready signs at night, and took B without the fireflies of C. The night stays as deep.
+- Seen on mid and low; not on a phone. Seen on the way, not from this: the showcase on low takes about 6 GB in the
+  software renderer here and is killed (mid is not).
+
 ## A first look by day; no snow on animals; the postcard (24 Dec, branches first-look and postcard)
 - A new farm's first sitting is lit as day whatever the clock says (`Game.first_sitting`, `DayCycle.FIRST_LOOK`). It ends
   after half an hour away or when the game is opened again, but not while the guided start is on (`goals.guiding()`).
