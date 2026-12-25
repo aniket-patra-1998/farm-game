@@ -407,6 +407,8 @@ static func _assemble(it: Dictionary, fp: Vector2i, level: int, active: bool, br
 	ModelKit.roof_trim = ModelKit.RAKE_COLOUR
 	if broken and ctx.has("lo"):
 		_broken(ctx)
+	if s.get("snowy", false):
+		IceKit.wear_snow(root)
 	FarmParts.stand(root, ctx["yard"])
 	if str(it.get("kind", "")) == "crafting" or str(it.get("type", "")) == STORING:
 		# Nobody goes in and out of a crafting building or a store: its door is part of the walls, not a thing
@@ -1157,7 +1159,7 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 	var lo: Vector3 = ctx.get("lo", c)
 	var hi: Vector3 = ctx.get("hi", c)
 	if BuildingDress.feature(ctx, f) or ShopKit.feature(ctx, f) or HomesteadKit.feature(ctx, f) \
-			or ZooKit.feature(ctx, f):
+			or ZooKit.feature(ctx, f) or PolarKit.feature(ctx, f):
 		return
 	match str(f.get("type", "")):
 		"stilts":

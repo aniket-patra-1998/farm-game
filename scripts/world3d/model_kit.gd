@@ -34,6 +34,9 @@ const LIVE_FRAME := "kit_frame"
 const LIVE_YARD := "kit_yard"
 const LIVE_LEAVES := "kit_leaves"   # a building's beds and bushes (BuildingGreens): the trees' own leaves
 const LEAF_REACH := 0.2             # how far such a leaf may reach past its mesh's box, tiles
+const LIVE_ICE := "kit_ice"         # (IceKit: ice, its foot in the water, and snow that lies whatever the weather)
+const LIVE_ICE_FOOT := "kit_ice_foot"
+const LIVE_POWDER := "kit_powder"
 const LIVE_TUFTS := "kit_tufts"     # (Tufts: a thing's grass)
 const LIVE_BLOOM := "kit_bloom:"    # ..and a painted flower's card, by its picture (PaintedBloom.card_material)
 const SHADE_STRENGTH := 0.5   # how dark the soft shade round a building's foot is at its middle
@@ -555,6 +558,10 @@ static func file_name_of(mat: Material) -> String:
 		return LIVE_YARD
 	if mat != null and mat.resource_name.begins_with(LIVE_BLOOM):
 		return mat.resource_name
+	if mat != null and mat.resource_name in [LIVE_ICE, LIVE_ICE_FOOT, LIVE_POWDER]:
+		return mat.resource_name
+	if mat != null and IceKit.SOLID.has(mat.resource_name):
+		return mat.resource_name
 	if mat != null and mat.resource_name == LIVE_LEAVES:   # (or its white twin, which a merged part wears)
 		return LIVE_LEAVES
 	if mat in paint_like:
@@ -577,7 +584,7 @@ static func adopt(node: Node) -> void:
 			if over != mi.get_surface_override_material(k):
 				mi.set_surface_override_material(k, over)
 			live = live or mi.get_active_material(k) in [glow_material(), shade_material(), water(), pond_water(),
-				frame_material()]
+				frame_material(), DecorMotion.ice_foot(), SnowDrifts.lasting()]
 		if live:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if mi.mesh != null and mi.mesh.get_surface_count() > 0 and mi.get_active_material(0) == sprays():
@@ -1465,6 +1472,12 @@ static func _live(m: Material) -> Material:
 			return sprays()
 		LIVE_TUFTS:
 			return Tufts.grass_material()
+		LIVE_ICE:
+			return DecorMotion.ice()
+		LIVE_ICE_FOOT:
+			return DecorMotion.ice_foot()
+		LIVE_POWDER:
+			return SnowDrifts.lasting()
 	if m.resource_name.begins_with(LIVE_BLOOM):
 		return PaintedBloom.material_named(m.resource_name)
 	return m
@@ -1628,10 +1641,10 @@ static func tinted(mat: Material) -> Array:
 	# Painted parts of every finish, and walls of every pattern, share one material each: what set them apart
 	# rides in the vertex alpha (shine; pattern and ground shade), so a building is a few draws, not one a finish.
 	if is_coatable(sm):
-		_white[id] = [coat(), Color(colour.r, colour.g, colour.b, shine_of(sm))]
+		_white[id] = [_coat_of(sm, coat()), Color(colour.r, colour.g, colour.b, shine_of(sm))]
 		return _white[id]
 	if sm.shader.resource_path == WALL_SHADER:
-		_white[id] = [wall_coat(), Color(colour.r, colour.g, colour.b,
+		_white[id] = [_coat_of(sm, wall_coat()), Color(colour.r, colour.g, colour.b,
 			wall_pack(int(sm.get_shader_parameter("style")), float(sm.get_shader_parameter("ground_ao"))))]
 		return _white[id]
 	# Twins are shared by everything with the same shader and other settings.
@@ -1649,6 +1662,12 @@ static func tinted(mat: Material) -> Array:
 	return _white[id]
 
 
+
+
+## The shared material a part of `sm` merges into: `usual`, or its snowy like for a thing that always wears snow
+## (IceKit).
+static func _coat_of(sm: ShaderMaterial, usual: ShaderMaterial) -> ShaderMaterial:
+	return IceKit.coat_named(str(sm.get_meta(IceKit.COAT))) if sm.has_meta(IceKit.COAT) else usual
 
 
 ## A surface's arrays with every vertex coloured `col` and indexed (no UVs or tangents: the tinting shaders

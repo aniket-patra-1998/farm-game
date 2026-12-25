@@ -36,6 +36,8 @@ const FLAME_SHADER := "res://shaders/flame3d.gdshader"
 const WATER_SHADER := "res://shaders/water3d.gdshader"
 const SWIMMER_SHADER := "res://shaders/swimmer3d.gdshader"
 const IMAGE_LIFT := 0.003   # how far over the water a swimmer's image lies
+const ICE_SHADER := "res://shaders/ice3d.gdshader"
+const ICE_FOOT_SHADER := "res://shaders/ice_foot3d.gdshader"
 const RIPPLES := "res://art/textures/water_ripples.png"   # the water's ripples (tools/make_water_ripples.py)
 const ORBIT_SHADER := "res://shaders/orbit3d.gdshader"
 const FALLS_SHADER := "res://shaders/falls3d.gdshader"
@@ -342,6 +344,19 @@ static func water() -> ShaderMaterial:
 ## A pond's water: the same ripples, clear over its shallows (PondModel; shaders/water3d `shore_fade`).
 static func pond_water() -> ShaderMaterial:
 	return _material(WATER_SHADER, {"ripples": load(RIPPLES), "shore_fade": 1.0})
+
+
+## The ice of the Polar Lodge's lake (IceKit), and its foot in the water: they show the sky the water shows.
+static func ice() -> ShaderMaterial:
+	var m := _material(ICE_SHADER, {"ripples": load(RIPPLES)})
+	m.resource_name = ModelKit.LIVE_ICE
+	return m
+
+
+static func ice_foot() -> ShaderMaterial:
+	var m := _material(ICE_FOOT_SHADER, {"ripples": load(RIPPLES)})
+	m.resource_name = ModelKit.LIVE_ICE_FOOT
+	return m
 
 
 ## A swimmer's image in the water it is on: drawn over its own mesh while it is afloat (shaders/swimmer3d).

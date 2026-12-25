@@ -91,7 +91,7 @@ static func rooms(s: Dictionary, fp: Vector2i) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var f := of(s, "zoo_front")
 	if f.is_empty():
-		return out
+		return PolarKit.rooms(s, fp)   # (the Polar Lodge has the same rooms)
 	var m := _measures(s, fp, f)
 	var floor_y := BuildingSpec.PLINTH + FLOOR
 	for side: float in [-1.0, 1.0]:
@@ -108,6 +108,8 @@ static func rooms(s: Dictionary, fp: Vector2i) -> Array[Dictionary]:
 
 ## Before the entrance's steps: where the home's "z z z" rises at night.
 static func doorstep(s: Dictionary, fp: Vector2i) -> Vector3:
+	if of(s, "zoo_front").is_empty():
+		return PolarKit.doorstep(s, fp)
 	var m := _measures(s, fp, of(s, "zoo_front"))
 	return Vector3(m["mid"], 0.0, float(m["front"]) + DEEP + ENTRY_OUT + float(STEPS[1][2]))
 
@@ -127,7 +129,7 @@ static func _measures(s: Dictionary, fp: Vector2i, f: Dictionary) -> Dictionary:
 static func growing(s: Dictionary, fp: Vector2i) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if of(s, "zoo_wood").is_empty():
-		return out
+		return PolarKit.growing(s)
 	var places := {}   # look -> where its trees stand
 	for row: Array in of(s, "zoo_wood")["trees"]:
 		if not places.has(row[2]):
@@ -195,8 +197,8 @@ static func _front(ctx: Dictionary, f: Dictionary) -> void:
 	var mid: float = m["mid"]
 	var half: float = m["half"]
 	ModelKit.box(root, Vector3(left - EDGE, 0, z0), Vector3(right + EDGE, y0, z1 + 0.05), _stone())
-	_room(root, Vector3(left, y0, z0), Vector3(mid - half, y0 + STALL_TALL, z1), STALL_LEAF, trim)
-	_room(root, Vector3(mid + half, y0, z0), Vector3(right, y0 + STALL_TALL, z1), STALL_LEAF, trim)
+	room(root, Vector3(left, y0, z0), Vector3(mid - half, y0 + STALL_TALL, z1), STALL_LEAF, trim)
+	room(root, Vector3(mid + half, y0, z0), Vector3(right, y0 + STALL_TALL, z1), STALL_LEAF, trim)
 	_pent(root, left, right, y0 + STALL_TALL + 0.1, z0, roof, gold)
 	_entrance(root, Vector3(mid, y0, z1), z0, half, trim, roof)
 	if f.get("lofts", false):
@@ -215,13 +217,14 @@ static func _wall() -> Material:
 
 ## An open room from `lo` to `hi` (its front is `hi`'s z): a straw floor, boarded sides and back, a half door `leaf`
 ## high with the kit's cross before it, posts and a beam in the trim.
-static func _room(root: Node3D, lo: Vector3, hi: Vector3, leaf: float, trim: Material) -> void:
-	var inside := ModelKit.surface(INSIDE, "boards")
+static func room(root: Node3D, lo: Vector3, hi: Vector3, leaf: float, trim: Material,
+		wall := _wall(), lining := INSIDE) -> void:
+	var inside := ModelKit.surface(lining, "boards")
 	ModelKit.plain_box(root, lo, Vector3(hi.x, lo.y + FLOOR, hi.z), ModelKit.paint(STRAW), false)
 	# (square: every edge of these is covered by a post, the floor or the beam)
 	ModelKit.plain_box(root, lo, Vector3(hi.x, hi.y, lo.z + 0.02), inside)
 	for x: float in [lo.x, hi.x - POST]:
-		ModelKit.plain_box(root, Vector3(x, lo.y - 0.06, lo.z), Vector3(x + POST, hi.y, hi.z), _wall())
+		ModelKit.plain_box(root, Vector3(x, lo.y - 0.06, lo.z), Vector3(x + POST, hi.y, hi.z), wall)
 	for x: float in [lo.x + POST, hi.x - 0.05]:
 		ModelKit.plain_box(root, Vector3(x, lo.y, lo.z), Vector3(x + 0.005, hi.y, hi.z - 0.05), inside)
 	var a := lo.x + 0.05
@@ -268,15 +271,15 @@ static func _entrance(root: Node3D, at: Vector3, back: float, half: float, trim:
 		var x := at.x + side * half
 		ModelKit.box(root, Vector3(x - 0.05, y0 * 0.6, z - 0.05), Vector3(x + 0.05, top, z + 0.035), trim)
 	ModelKit.box(root, Vector3(at.x - half - 0.03, top - 0.09, z - 0.05), Vector3(at.x + half + 0.03, top, z + 0.04), trim)
-	_doors(root, Vector3(at.x, y0, z))
+	doors(root, Vector3(at.x, y0, z))
 	for step: Array in STEPS:
 		ModelKit.box(root, Vector3(at.x - float(step[0]), 0, z), Vector3(at.x + float(step[0]), step[1], z + float(step[2])),
 			_stone())
-	_gabled(root, Vector3(at.x - half, top, back - 0.45), Vector3(at.x + half, top, z), 0.42, 0.09, roof)
+	gabled(root, Vector3(at.x - half, top, back - 0.45), Vector3(at.x + half, top, z), 0.42, 0.09, roof)
 	_name_board(root, Vector3(at.x, top + 0.1, z + 0.12), trim)
 
 
-static func _doors(root: Node3D, at: Vector3) -> void:
+static func doors(root: Node3D, at: Vector3) -> void:
 	var pale := ModelKit.paint(PALE)
 	var y := at.y
 	var z := at.z
@@ -303,13 +306,13 @@ static func _loft(root: Node3D, at: Vector3, trim: Material, roof: Color) -> voi
 	var top := at.y + LOFT_TALL + 0.08
 	ModelKit.box(root, Vector3(at.x - LOFT_HALF - 0.03, at.y - 0.14, at.z),
 		Vector3(at.x + LOFT_HALF + 0.03, at.y, z + 0.03), _wall())
-	_room(root, Vector3(at.x - LOFT_HALF, at.y, at.z), Vector3(at.x + LOFT_HALF, at.y + LOFT_TALL, z), LOFT_LEAF, trim)
-	_gabled(root, Vector3(at.x - LOFT_HALF, top, at.z - 0.5), Vector3(at.x + LOFT_HALF, top, z), 0.26, 0.08, roof)
+	room(root, Vector3(at.x - LOFT_HALF, at.y, at.z), Vector3(at.x + LOFT_HALF, at.y + LOFT_TALL, z), LOFT_LEAF, trim)
+	gabled(root, Vector3(at.x - LOFT_HALF, top, at.z - 0.5), Vector3(at.x + LOFT_HALF, top, z), 0.26, 0.08, roof)
 
 
 ## A gabled plank roof whose ridge runs from the house to the front (the kit's runs along the longer side, so it is made
 ## lying the other way and turned), its front boarded.
-static func _gabled(root: Node3D, lo: Vector3, hi: Vector3, rise: float, over: float, col: Color) -> void:
+static func gabled(root: Node3D, lo: Vector3, hi: Vector3, rise: float, over: float, col: Color) -> void:
 	var turned := Node3D.new()
 	root.add_child(turned)
 	turned.rotation.y = PI / 2.0

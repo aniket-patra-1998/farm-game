@@ -64,13 +64,15 @@ var _cats := {}                      # the plain kinds of every outing with `cat
 
 
 ## The life of `yard`'s Zoo, null for any other building.
-static func of(yard: BuildingFill) -> ZooLife:
+static func of(yard: BuildingFill, model: Node3D) -> ZooLife:
 	var rooms := ZooKit.rooms(yard.spec(), yard.footprint())
 	if rooms.is_empty():
 		return null
-	var life := ZooLife.new()
+	var on_ice := not ZooKit.of(yard.spec(), "ice_lake").is_empty()
+	var life: ZooLife = IceLife.new() if on_ice else ZooLife.new()
 	life._yard = yard
-	life._data = Game.zoo.data.get("life", {})
+	life._floes_of(model)
+	life._data = Game.zoo.of(yard.building()).get("life", {})
 	life._wood = ZooKit.of(yard.spec(), "zoo_wood")
 	life._rng.seed = yard.uid * 7 + 3
 	for row: Dictionary in (life._data.get("outings", {}) as Dictionary).values():
@@ -86,6 +88,11 @@ static func of(yard: BuildingFill) -> ZooLife:
 			place.merge({"id": "", "a": null, "out": 0.0, "want": 0.0, "t": life._rng.randf() * 9.0, "z": 0.0})
 			life._rooms.append(place)
 	return life
+
+
+## The floes of its lake's ice, which its animals stand on (IceLife).
+func _floes_of(_model: Node3D) -> void:
+	pass
 
 
 ## Who lives there now ({id: how many}): whoever has left steps back, and a new one is shown soon.
@@ -184,12 +191,16 @@ func _step_rooms(delta: float) -> void:
 ## Every empty room gets one of those who live there and are not out, as many rooms as the graphics level draws;
 ## `at_once`: they stand there already.
 func _fill_rooms(at_once: bool) -> void:
-	var most := mini(_rooms.size(), int(float(Quality.value("yard_most")) * ROOMS_SHARE))
+	var most := mini(_rooms.size(), int(float(Quality.value("yard_most")) * _rooms_share()))
 	for room in _rooms.slice(0, most):
 		if room["id"] == "":
 			var id := _pick(room)
 			if id != "":
 				_put(room, id, at_once)
+
+
+func _rooms_share() -> float:
+	return ROOMS_SHARE
 
 
 ## Who comes to `room` next: more likely one of those whose turn it is to look out, and a kind not shown yet.

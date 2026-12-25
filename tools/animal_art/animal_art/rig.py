@@ -1,6 +1,7 @@
 """Joints and weights, measured from the finished model, so any animal can be animated with no joint list written by hand."""
 import numpy as np
 import math
+from .limited import of_the_ice
 from .motion import BELLY, FLIPPERS, sstep
 from .shapes import sdf
 
@@ -196,7 +197,7 @@ def _flexed(a, rig, W):
 
 def rig_of(a, name=""):
     """The whole binding for one animal: joints measured, weights worked out, hard parts stiffened, nose found."""
-    rig = measure_joints(a); rig["belly"] = BELLY.get(name)
+    rig = measure_joints(a); rig["belly"] = BELLY.get(of_the_ice(name))
     if rig["belly"]:                     # (its flippers touch the ground, but they are not legs)
         rig.update(kind="belly", legs=[])
     rig["shell"] = any(s.get("part") == "stub" for s in a["shapes"])
@@ -211,7 +212,7 @@ def rig_of(a, name=""):
     hd = np.where(W[:, 2] > 0.6)[0]
     if len(hd) > 20:
         z = a["V"][hd, 2]; rig["nose"] = a["V"][hd[z >= np.percentile(z, 99.3)]].mean(0) * np.array([0.0, 1.0, 1.0])
-    rig["flipper"] = FLIPPERS.get(name); rig["flippers"] = []
+    rig["flipper"] = FLIPPERS.get(of_the_ice(name)); rig["flippers"] = []
     if rig["flipper"]:                   # (each from its shoulder: its highest, foremost end)
         own = np.argmin(np.stack([sdf(a["V"][:a["nsoft"]], s) for s in a["shapes"]], 1), 1)
         part = np.array([s.get("part") == "wing" for s in a["shapes"]])[own]

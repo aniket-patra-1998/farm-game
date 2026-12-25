@@ -64,7 +64,17 @@
    "spotted_dog": 0.62,
    "black_lab": 0.66,
    "golden_retriever": 0.66,
-   "fawn": 0.71
+   "fawn": 0.71,
+   "polar_bear": 0.6,
+   "polar_cub": 0.66,
+   "walrus": 0.56,
+   "reindeer": 0.7,
+   "arctic_fox": 0.62,
+   "seal": 0.8,
+   "seal_pup": 0.8,
+   "penguin": 0.46,
+   "penguin_chick": 0.5,
+   "snowy_owl": 0.46
   },
   "families": {
    "cow": 1.22,
@@ -80,7 +90,8 @@
    "goat": 0.81,
    "pig": 0.828,
    "camelid": 0.85,
-   "wild": 0.85
+   "wild": 0.85,
+   "polar": 0.85
   },
   "young": 0.72,
   "yard": 0.9,

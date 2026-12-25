@@ -770,6 +770,107 @@
             }
           ],
           "type": "harvesting"
+        },
+        {
+          "id": "polar_lodge",
+          "name": "Polar Lodge",
+          "unlock_level": 30,
+          "cost": 90000,
+          "w": 5,
+          "h": 5,
+          "cycle_seconds": 86400,
+          "farmville_seconds": 86400,
+          "holds": [
+            "penguin",
+            "arctic_fox",
+            "snowy_owl",
+            "seal",
+            "reindeer",
+            "walrus",
+            "polar_bear",
+            "galaxy_penguin",
+            "rainbow_penguin",
+            "golden_penguin",
+            "sunset_penguin",
+            "cotton_candy_penguin",
+            "galaxy_polar_bear",
+            "rainbow_polar_bear",
+            "golden_polar_bear",
+            "sunset_polar_bear",
+            "cotton_candy_polar_bear",
+            "galaxy_seal",
+            "rainbow_seal",
+            "golden_seal",
+            "sunset_seal",
+            "cotton_candy_seal",
+            "galaxy_walrus",
+            "rainbow_walrus",
+            "golden_walrus",
+            "sunset_walrus",
+            "cotton_candy_walrus",
+            "galaxy_arctic_fox",
+            "rainbow_arctic_fox",
+            "golden_arctic_fox",
+            "sunset_arctic_fox",
+            "cotton_candy_arctic_fox",
+            "galaxy_reindeer",
+            "rainbow_reindeer",
+            "golden_reindeer",
+            "sunset_reindeer",
+            "cotton_candy_reindeer",
+            "galaxy_snowy_owl",
+            "rainbow_snowy_owl",
+            "golden_snowy_owl",
+            "sunset_snowy_owl",
+            "cotton_candy_snowy_owl"
+          ],
+          "color": "#7fb2cf",
+          "roof": "#2d5a78",
+          "one_when_full": true,
+          "special": "zoo",
+          "look": "a blue timber lodge under a dark blue roof hung with icicles, an open room each side of its door, snow and pines round it and a wooden bridge over a lake edged with ice; at its biggest a second storey with two gabled rooms and lanterns on the bridge",
+          "build_materials": {
+            "bricks": 20,
+            "nails": 20,
+            "boards": 20
+          },
+          "sizes": [
+            {
+              "capacity": 20,
+              "name": "Polar Lodge"
+            },
+            {
+              "capacity": 30,
+              "name": "Big Polar Lodge",
+              "materials": {
+                "bricks": 25,
+                "nails": 25,
+                "boards": 25
+              },
+              "requires": {
+                "level": 34,
+                "stars": {
+                  "polar_lodge": 3
+                }
+              }
+            },
+            {
+              "capacity": 40,
+              "name": "Huge Polar Lodge",
+              "materials": {
+                "bricks": 30,
+                "nails": 30,
+                "boards": 30
+              },
+              "requires": {
+                "level": 38,
+                "stars": {
+                  "animals": 24
+                }
+              }
+            }
+          ],
+          "type": "harvesting"
         }
       ],
       "defaults": {

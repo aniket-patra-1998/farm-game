@@ -129,6 +129,9 @@ static func _build(it: Dictionary) -> AnimalRig:
 	var v: Dictionary = family.duplicate(true)
 	var own: Dictionary = (_data.get("variants", {}) as Dictionary).get(r.id, {})
 	v.merge(own, true)
+	# (a family of many builds, the ice's: each kind's, which its special types share)
+	v.erase("kinds")
+	v.merge((family.get("kinds", {}) as Dictionary).get(r.id.trim_prefix(str(it.get("variety", "")) + "_"), {}), true)
 	r.young = bool(it.get("young", false))
 	# How big the kind is (a chicken against a cow) times how big this breed is among its kind (a pony), times
 	# how big every animal is drawn (data's `all_scale`).

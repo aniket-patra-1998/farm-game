@@ -174,8 +174,8 @@ for _n, _b in limited.RABBITS.items():
     LIMITED[_n] = _b
 
 
-for _n, _b in limited.WILDS.items():
-    MADE[_n] = (_made(WILD[_b["plain"]][0], _b), _b["rel"])
+for _n, _b in {**limited.WILDS, **limited.POLARS}.items():
+    MADE[_n] = (_made({**WILD, **POLAR}[_b["plain"]][0], _b), _b["rel"])
     LIMITED[_n] = _b
 
 
@@ -225,6 +225,7 @@ GAME = {
     "bee": ["bee"],
     "wild": ["fox", "wolf", "stag", "doe", "spotted stag", "spotted doe", "fawn", "moose", "raccoon", "barn owl", "tiger", "lion", "lioness",
              "leopard", "black panther", "brown bear", "squirrel"],   # (the Zoo's)
+    "polar": ["penguin", "penguin chick", "arctic fox", "snowy owl", "seal", "seal pup", "reindeer", "walrus", "polar bear", "polar cub"],   # (the Polar Lodge's)
 }
 for _k, _names in limited.GAME.items():
     GAME[_k] = GAME[_k] + _names
@@ -247,7 +248,7 @@ WILD_GAIT = {"lion": "lion", "fox": "fox", "wolf": "wolf", "moose": "moose", "br
              "polar bear": "bear", "polar cub": "young", "arctic fox": "fox", "reindeer": "deer",
              **dict.fromkeys(("tiger", "lioness", "leopard", "black panther"), "cat"),
              **dict.fromkeys(("stag", "doe", "spotted stag", "spotted doe"), "deer")}
-WILD_GAIT.update({_n: WILD_GAIT[_b["plain"]] for _n, _b in limited.WILDS.items() if _b["plain"] in WILD_GAIT})
+WILD_GAIT.update({_n: WILD_GAIT[_b["plain"]] for _n, _b in {**limited.WILDS, **limited.POLARS}.items() if _b["plain"] in WILD_GAIT})
 
 
 

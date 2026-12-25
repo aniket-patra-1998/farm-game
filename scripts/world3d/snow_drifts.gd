@@ -16,6 +16,9 @@ const LUMPS := 0.18            # how ragged a mound's foot is (of its width)
 const NOT_HEAPED := ["animal", "vehicle", "crop", "bloom", "bee", ""]   # not-ui (kinds no snow heaps against)
 const TREE := "tree"           # not-ui (a kind: its drifts ring its foot)
 
+const LASTING_SHADE := Vector3(0.66, 0.77, 0.93)   # the lasting powder in shade: a little lighter
+
+static var _lasting: ShaderMaterial
 static var _parts: Array = []  # the mound's mesh, made once: [{mesh, shadow}] (Instancer.place)
 
 var surface: SurfaceWeather    # how much snow lies (Farm3D)
@@ -24,6 +27,17 @@ var _laid := false             # laid out for the farm as it is
 var _tiles := {}               # tile index -> true: the tiles a drift stands on (plowing one lays them again)
 var _laid_for := -1            # the fingerprint of the things heaped against when last laid out (`_fingerprint`)
 var _wait := 0.0
+
+
+## The same powder, lying whatever the weather (the ground of a home of the ice: IceKit).
+static func lasting() -> ShaderMaterial:
+	if _lasting == null:
+		_lasting = ShaderMaterial.new()
+		_lasting.shader = load(SHADER)
+		_lasting.set_shader_parameter("always", 1.0)
+		_lasting.set_shader_parameter("shade", LASTING_SHADE)
+		_lasting.resource_name = ModelKit.LIVE_POWDER
+	return _lasting
 
 
 func _process(delta: float) -> void:

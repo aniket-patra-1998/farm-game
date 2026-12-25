@@ -7,6 +7,7 @@ extends MultiMeshInstance3D
 const CAPACITY := 96
 const DRAG := 1.6              # how fast a puff's drift slows (per second)
 
+var fall := 0.0                # tiles a second a second they fall by (0: dust hangs; drops of water, thrown snow)
 var _pos: Array[Vector3] = []
 var _vel: Array[Vector3] = []
 var _age := PackedFloat32Array()    # seconds lived
@@ -77,6 +78,7 @@ func advance(delta: float) -> void:
 			_hide(i)
 			continue
 		_vel[i] *= exp(-DRAG * delta)
+		_vel[i].y -= fall * delta
 		_pos[i] += _vel[i] * delta
 		_draw(i)
 	if _live <= 0:

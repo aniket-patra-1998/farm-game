@@ -908,7 +908,7 @@ func _push_shade() -> void:
 		_shade_strength = -1.0
 	# (flat whatever the animal does: a dabbling swan's shade tipped up with it, a dark streak over its pond)
 	var lies := _contact.global_transform
-	var shown := is_visible_in_tree()
+	var shown := _contact.is_visible_in_tree()
 	var strength := _contact_strength if shown else 0.0
 	var sun := ContactShades.sun_cast * ContactShades.sun_light
 	if lies == _shade_at and strength == _shade_strength and sun == _shade_sun:
@@ -1132,6 +1132,33 @@ func update(delta: float) -> void:
 	_settle_contact(p)
 
 
+
+
+## Stands it where something else carries it (IceActor: it leaps, slides, swims): at `at`, facing `yaw`, `over` what is
+## under it (`shaded`: with its shade there), its image in the water while it is `wet`; its pose is its mind's. `posed`
+## false: moved, and posed later.
+func carry(delta: float, at: Transform3D, yaw: float, over: float, wet: bool, shaded: bool, posed: bool) -> void:
+	var size := scale
+	transform = at
+	scale = size
+	heading = yaw
+	_faces = Vector3.INF
+	_last = position
+	drop = over
+	if wet != _mirrored and _file_mesh != null:
+		_mirrored = wet
+		_file_mesh.material_overlay = DecorMotion.swimmer() if wet and not small else null
+	motion.step(delta, 0.0, yaw, 0.0, 0.0)
+	_pending += delta
+	if posed:
+		_since = _pending
+		_pending = 0.0
+		if _file_mesh != null:
+			_pose_file(behaviour.pose)
+		else:
+			_pose_stand_in(behaviour.pose)
+	_contact.visible = shaded
+	_settle_contact(behaviour.pose)
 
 
 ## A ready animal calls (AnimalBehaviour.calling; posed only on screen, so only one in view is heard).

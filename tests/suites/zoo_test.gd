@@ -47,7 +47,7 @@ func test_908_a_zoo_grows_to_forty_and_each_size_brings_its_big_cats_once() -> v
 		_eq(_barn_has(g, id), 1, "one %s" % id)
 	var save := {}
 	g.zoo.save_to(save)
-	g.zoo.grown = 0
+	g.zoo.grown.clear()
 	g.zoo.load_from(save)
 	g.building_upgraded.emit(int(b["uid"]), 3)
 	_eq(_barn_has(g, "tiger"), 1, "and never a second time, also after a load")
@@ -57,7 +57,7 @@ func test_908_a_zoo_grows_to_forty_and_each_size_brings_its_big_cats_once() -> v
 func test_909_a_zoos_harvest_now_and_then_brings_an_animal_that_is_never_sold() -> void:
 	var g := _zoo_farm()
 	var b := _build(g)
-	var kinds: Dictionary = g.zoo.data["comes"]
+	var kinds: Dictionary = g.zoo.of(ZOO)["comes"]
 	var before := 0
 	for id: String in kinds:
 		_eq(int(g.item_data(id)["cost"]), 0, "%s is never sold" % id)
@@ -248,7 +248,7 @@ func test_917_a_zoo_of_one_animal_changes_who_looks_out_and_an_unseen_one_rests(
 
 func test_918_a_zoos_odds_are_the_rolls_and_its_harvest_gives_feed() -> void:
 	var g := _zoo_farm()
-	_eq(g.zoo.odds(), g.rolls.odds("zoo", Balance.f("specials.zoo_chance")), "said as they are rolled, VIP and all")
+	_eq(g.zoo.odds(ZOO), g.rolls.odds("zoo", Balance.f("specials.zoo_chance")), "said as they are rolled, VIP and all")
 	var b := _build(g)
 	b["inside"] = {"doe": 5}
 	g.nurture.supplies["animal_feed"] = 0

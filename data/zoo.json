@@ -1,15 +1,56 @@
 {
-  "_doc": "The Zoo (owner, 24 Dec; claude/wild-habitats-design-2026-12-24). `comes`: the animals a harvest may bring (balance specials.zoo_chance), each as likely as its number; `grown`: the big cats that come when it reaches a size, once each a farm (ZooSystem). `life` (ZooLife, looks only): `outings`, each with who may go (`kinds`, the leader first), how many together (`most`, with a `young` for show), how often against the others (`weight`), how brisk (`pace`); seconds between two (`every`) and between two changes in the rooms (`swap`); who `lies` in a loft.",
-  "comes": {"wolf": 2, "moose": 2, "brown_bear": 1},
-  "grown": {"1": ["tiger"], "2": ["lioness", "leopard"], "3": ["lion", "black_panther"]},
-  "life": {
-    "every": [6, 16], "swap": [14, 28], "lies": ["leopard", "black_panther", "lioness"],
-    "outings": {
-      "herd": {"kinds": ["stag", "doe", "spotted_doe", "spotted_stag"], "most": 5, "young": "fawn", "weight": 4, "pace": 3.5},
-      "bear": {"kinds": ["brown_bear", "moose"], "weight": 2, "pace": 1.35},
-      "wolf": {"kinds": ["wolf"], "weight": 2, "pace": 2.0},
-      "small": {"kinds": ["fox", "raccoon"], "weight": 3, "pace": 2.6},
-      "cat": {"kinds": ["tiger", "lioness", "leopard", "lion", "black_panther"], "cats": true, "weight": 1.5, "pace": 1.5}
+  "_doc": "The homes of wild animals, by building: the Zoo (owner, 24 Dec; claude/wild-habitats-design-2026-12-24) and the Polar Lodge (owner, 25 Dec; claude/polar-home-design-2026-12-25). `comes`: the animals a harvest may bring (balance specials.zoo_chance, by the row `roll` of data/rolls.json), each as likely as its number; `grown`: those that come when it reaches a size, once each a farm (ZooSystem; `saved` is the save's field for the biggest size they came for). `words`: what it says (locale/strings.csv): one has come, the odds, more come as it grows, all have come. `life` (ZooLife, IceLife; looks only): who `lies` in a loft and seconds between two changes in the rooms (`swap`). The Zoo's `outings`, each with who may go (`kinds`, the leader first), how many together (`most`, with a `young` for show), how often against the others (`weight`), how brisk (`pace`); seconds between two (`every`). The Lodge's `shows` (IceLife), each with how likely it is against the others (`weight`), the places it needs (`place`: two that share one never play at once) and its `cast`: who (one of `kinds` that lives there; or a `young` one, for show), where it begins (`at`, `high` over the ground, -1: under the water; `face` in degrees), how `heavy` it is on a floe, and its `plan` (IceActor's steps), or whom of the cast it walks `behind` (-1: whoever is last) and by what `gap`. `rest`: seconds from a show's end to the next; `most`: how many animals are out at each size.",
+  "zoo": {
+    "roll": "zoo", "saved": "zoo_grown",
+    "words": {"came": "CAME_TO_ZOO", "odds": "ZOO_COMES_ODDS", "more": "ZOO_CATS_COME", "all": "ZOO_CATS_ALL"},
+    "comes": {"wolf": 2, "moose": 2, "brown_bear": 1},
+    "grown": {"1": ["tiger"], "2": ["lioness", "leopard"], "3": ["lion", "black_panther"]},
+    "life": {
+      "every": [6, 16], "swap": [14, 28], "lies": ["leopard", "black_panther", "lioness"],
+      "outings": {
+        "herd": {"kinds": ["stag", "doe", "spotted_doe", "spotted_stag"], "most": 5, "young": "fawn", "weight": 4, "pace": 3.5},
+        "bear": {"kinds": ["brown_bear", "moose"], "weight": 2, "pace": 1.35},
+        "wolf": {"kinds": ["wolf"], "weight": 2, "pace": 2.0},
+        "small": {"kinds": ["fox", "raccoon"], "weight": 3, "pace": 2.6},
+        "cat": {"kinds": ["tiger", "lioness", "leopard", "lion", "black_panther"], "cats": true, "weight": 1.5, "pace": 1.5}
+      }
+    }
+  },
+  "polar_lodge": {
+    "roll": "polar", "saved": "polar_grown",
+    "words": {"came": "CAME_TO_LODGE", "odds": "LODGE_COMES_ODDS", "more": "LODGE_MORE_COME", "all": "LODGE_ALL_CAME"},
+    "comes": {"walrus": 2, "polar_bear": 1},
+    "grown": {"1": ["walrus"], "2": ["polar_bear"], "3": ["polar_bear", "walrus"]},
+    "life": {
+      "swap": [14, 28], "rest": [3, 9], "most": [7, 9, 9], "lies": [],
+      "shows": {
+        "slide": {"place": ["slope", "floe_0"], "weight": 4, "cast": [
+          {"kinds": ["penguin"], "at": [1.62, 2.2], "face": -90, "plan": [["stand", 0.5, -90, "look"], ["walk", [[1.62, 2.45]], 2.2], ["slide", [1.65, 2.9]], ["leap", [1.67, 3.1], 0.012, "dive"], ["under", [[1.88, 3.44], [1.84, 3.4]], 0.9], ["leap", [1.28, 3.38], 0.13, "dive"], ["under", [[1.1, 3.55], [1.08, 3.85], [1.2, 4.0]], 1.0], ["leap", [1.4, 3.73], 0.13, "land"], ["stand", 2.6, -79, "flap"], ["stand", 7, -101, "look"], ["stand", 0.5, 9], ["crouch"], ["leap", [1.94, 3.72], 0.1, "dive"], ["under", [[1.88, 4.05], [1.5, 4.2], [1.18, 3.98]], 0.85], ["leap", [1.4, 3.73], 0.13, "land"], ["stand", 9, -90, "look"], ["stand", 2.4, -76, "flap"], ["stand", 6, -90, "look"], ["stand", 0.4, -120], ["crouch"], ["leap", [1.16, 4.0], 0.1, "dive"], ["under", [[1.5, 4.2], [1.95, 3.95]], 0.85], ["gone"]]},
+          {"kinds": ["penguin"], "at": [1.76, 2.1], "face": -90, "plan": [["stand", 2.0, -90, "look"], ["walk", [[1.76, 2.45]], 2.2], ["slide", [1.79, 2.9]], ["leap", [1.81, 3.1], 0.012, "dive"], ["under", [[1.9, 3.46], [1.86, 3.4]], 0.9], ["leap", [1.28, 3.38], 0.13, "dive"], ["under", [[1.1, 3.55], [1.08, 3.85], [1.2, 4.0]], 1.0], ["leap", [1.6, 3.68], 0.13, "land"], ["stand", 2.6, -107, "flap"], ["stand", 9, -101, "look"], ["stand", 0.5, 9], ["crouch"], ["leap", [1.94, 3.62], 0.1, "dive"], ["under", [[1.88, 4.05], [1.5, 4.2], [1.18, 3.98]], 0.85], ["leap", [1.6, 3.68], 0.13, "land"], ["stand", 12, -90, "look"], ["stand", 0.4, -20], ["crouch"], ["leap", [1.94, 3.72], 0.1, "dive"], ["under", [[1.9, 4.1], [1.4, 4.2]], 0.85], ["gone"]]}]},
+        "file": {"place": ["bridge"], "weight": 3, "cast": [
+          {"kinds": ["penguin"], "at": [2.5, 2.5], "high": 0.18, "face": -90, "plan": [["walk", [[2.52, 4.3]], 2.1], ["stand", 3.0, -90, "look"], ["stand", 3.0, -65, "look"], ["walk", [[2.48, 2.6]], 2.1], ["stand", 1.5, 90], ["go"]]},
+          {"kinds": ["penguin"], "at": [2.5, 2.32], "high": 0.18, "face": -90, "behind": 0, "gap": 0.24},
+          {"kinds": ["penguin"], "at": [2.55, 2.28], "high": 0.18, "face": -90, "behind": 1, "gap": 0.24},
+          {"young": "penguin_chick", "at": [2.5, 2.24], "high": 0.18, "face": -90, "behind": -1, "gap": 0.24}]},
+        "talk": {"place": ["right"], "weight": 2, "cast": [
+          {"kinds": ["penguin"], "at": [3.12, 2.34], "face": -79, "plan": [["stand", 14, -79, "look"], ["stand", 2.4, -60, "flap"], ["stand", 16, -96, "look"], ["go"]]},
+          {"kinds": ["penguin"], "at": [3.42, 2.3], "face": -110, "plan": [["stand", 22, -110, "look"], ["stand", 11, -140, "look"], ["go"]]},
+          {"young": "penguin_chick", "at": [3.27, 2.46], "face": -101, "plan": [["stand", 8, -101, "look"], ["stand", 2.4, -101, "flap"], ["stand", 23, -70, "look"], ["go"]]}]},
+        "seal": {"place": ["floe_1"], "weight": 4, "cast": [
+          {"kinds": ["seal"], "at": [3.1, 4.12], "high": -1, "face": 90, "heavy": 0.13, "plan": [["under", [[3.0, 3.9], [3.1, 3.62]], 0.6], ["swim", [[3.2, 3.36], [3.48, 3.26], [3.78, 3.38]], 0.24], ["spy", 2.6], ["under", [[4.0, 3.75], [3.86, 4.12], [3.45, 4.22], [3.12, 4.02]], 0.8], ["leap", [3.39, 3.85], 0.09, "land"], ["stand", 1.0, 6, "hitch"], ["stand", 9, -30, "look"], ["stand", 14, -90, "look"], ["stand", 1.2, 190, "hitch"], ["leap", [3.0, 3.7], 0.05, "dive"], ["under", [[3.05, 4.0], [3.3, 4.2]], 0.7], ["gone"]]},
+          {"young": "seal_pup", "at": [3.65, 3.74], "high": 0.1, "face": -120, "heavy": 0.05, "plan": [["stand", 9, -120, "look"], ["stand", 1.6, -84, "hitch"], ["stand", 28, -84, "look"], ["go"]]}]},
+        "bear": {"place": ["shore"], "weight": 3, "cast": [
+          {"kinds": ["polar_bear"], "at": [0.72, 2.42], "face": -17, "heavy": 0.2, "plan": [["walk", [[1.08, 2.62]], 1.5], ["stand", 5, -40, "graze"], ["stand", 3, -90, "look"], ["walk", [[0.56, 2.86], [0.5, 3.2]], 1.5], ["stand", 12, -70, "look"], ["walk", [[0.6, 2.8], [0.72, 2.42]], 1.5], ["go"]]},
+          {"young": "polar_cub", "at": [0.5, 2.76], "face": -12, "behind": 0, "gap": 0.42}]},
+        "reindeer": {"place": ["shore"], "weight": 3, "cast": [
+          {"kinds": ["reindeer"], "at": [0.74, 2.44], "face": -10, "plan": [["walk", [[1.12, 2.56]], 1.7], ["stand", 6, -20, "graze"], ["stand", 3, -60, "look"], ["stand", 5, -20, "graze"], ["walk", [[0.6, 2.84]], 1.7], ["stand", 6, -90, "look"], ["walk", [[0.74, 2.44]], 1.7], ["go"]]}]},
+        "walrus": {"place": ["haul"], "weight": 4, "cast": [
+          {"kinds": ["walrus"], "at": [4.0, 2.86], "high": 0.085, "face": -113, "heavy": 0.25, "plan": [["stand", 9, -113, "look"], ["stand", 1.9, -96, "hitch"], ["stand", 16, -96, "look"], ["stand", 1.9, -120, "hitch"], ["stand", 20, -120, "look"], ["go"]]}]},
+        "fox": {"place": ["right"], "weight": 3, "cast": [
+          {"kinds": ["arctic_fox"], "at": [4.24, 1.7], "face": -90, "plan": [["walk", [[4.1, 2.24], [3.5, 2.34]], 2.4], ["stand", 3, -90, "look"], ["walk", [[3.12, 2.44]], 2.4], ["stand", 4, -110, "graze"], ["stand", 2.4, -90, "look"], ["walk", [[4.1, 2.24], [4.24, 1.7]], 2.6], ["go"]]}]},
+        "owl": {"place": ["roof"], "weight": 2, "cast": [
+          {"kinds": ["snowy_owl"], "at": [2.5, 2.1], "high": 1.86, "face": -73, "plan": [["stand", 18, -73, "look"], ["stand", 16, -110, "look"], ["stand", 14, -80, "look"], ["go"]]}]}
+      }
     }
   }
 }

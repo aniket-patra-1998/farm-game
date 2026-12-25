@@ -33,6 +33,7 @@ import struct
 import numpy as np
 
 from .build import lightest
+from .limited import of_the_ice
 from .motion import FLIPPER_BEAT, LIMBS, deform, flipper, paws, pose
 from .geometry import hx
 from .paint import coat_colours
@@ -211,6 +212,7 @@ WEAVE_HEAD = 0.55        # how much of its coat shows on the head, round the fac
 
 def weave_of(name):
     """Which fine coat an animal wears (owner, 22 Dec: "fine hairs" in place of lumps): hair, wool, feathers or none."""
+    name = of_the_ice(name)
     if name in WEAVE_ROWS:
         return WEAVE_ROWS[name]
     from .registry import GAME
@@ -230,6 +232,7 @@ LOCKS = {"shorn sheep": "sleek", "shorn lamb": "sleek", "highland cow": "shaggy"
 
 def locks_of(name):
     """Which locks its coat grows in (locks.KINDS): its weave's, or for hair sleek, or soft on young ones and rabbits."""
+    name = of_the_ice(name)
     if name in LOCKS:
         return LOCKS[name]
     return weave_of(name) if weave_of(name) != "hair" else "soft" if any(w in name for w in ("rabbit", "foal", "calf", "gopher")) else "sleek"

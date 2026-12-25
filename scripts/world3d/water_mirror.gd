@@ -138,7 +138,8 @@ static func _far(a: Color, b: Color) -> float:
 
 
 static func _materials() -> Array[ShaderMaterial]:
-	return [DecorMotion.water(), DecorMotion.pond_water(), WaterRings.material()]
+	return [DecorMotion.water(), DecorMotion.pond_water(), WaterRings.material(), DecorMotion.ice(),
+		DecorMotion.ice_foot()]
 
 
 func _on_farm_changed() -> void:

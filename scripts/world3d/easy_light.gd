@@ -12,7 +12,7 @@ const FROM := "res://shaders/%s.gdshader"
 const TWIN := "res://shaders/easy/%s.gdshader"
 ## The shaders the farm's things are lit by. (Not the water's: its shine is its look, and there is little of it.)
 const LIT: Array[String] = ["crown3d", "frame3d", "frond3d", "fruit3d", "grass_tuft3d", "ground3d", "ground3d_vertex",
-	"master_solid", "paint3d", "painted3d", "shine3d", "sign3d", "snow_drift3d", "soil3d", "statue3d", "tuft3d",
+	"ice3d", "master_solid", "paint3d", "painted3d", "shine3d", "sign3d", "snow_drift3d", "soil3d", "statue3d", "tuft3d",
 	"vane3d", "wall3d", "yard3d"]
 const QUIET := 3.0   # seconds a pipeline begun on a weak phone is given to be made
 const PICTURE := "crown_picture3d"   # crown3d as it is drawn for its own picture (CrownPictures): no light, no weather
