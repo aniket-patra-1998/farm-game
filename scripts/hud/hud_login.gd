@@ -35,8 +35,7 @@ var _pulse: Tween
 
 ## A card up as the interface goes (a test's, or the game quitting) lets the farm go with it.
 func _exit_tree() -> void:
-	if _dim.visible:
-		Game.modal_open = false
+	Game.cover(self, false)
 
 
 func _init(owner: FarmHud) -> void:
@@ -104,7 +103,7 @@ func _init(owner: FarmHud) -> void:
 	# One way out of the board (owner, 7 Dec): Claim while today's gift waits, the close when only looking.
 	_shut = UiKit.corner_close(_card, func() -> void:
 		if not UiFx.is_closing(_dim) and not Game.daily.gift_waiting:
-			Game.modal_open = false
+			Game.cover(self, false)
 			UiFx.close(_dim, func() -> void: _dim.visible = false))
 
 func _ready() -> void:
@@ -123,7 +122,7 @@ func back() -> bool:
 	if Game.daily.gift_waiting and not _claim.disabled:
 		claim()
 	elif not Game.daily.gift_waiting:
-		Game.modal_open = false
+		Game.cover(self, false)
 		UiFx.close(_dim, func() -> void: _dim.visible = false)
 	return true
 
@@ -143,7 +142,7 @@ func view() -> void:
 	_double.visible = false
 	if _pulse != null:
 		_pulse.kill()
-	Game.modal_open = true
+	Game.cover(self, true)
 	_dim.visible = true
 	UiFx.open(_dim, _card, null, true)
 
@@ -160,7 +159,7 @@ func open() -> void:
 		return
 	_fill()
 	_shut.visible = false
-	Game.modal_open = true
+	Game.cover(self, true)
 	_dim.visible = true
 	UiFx.open(_dim, _card, null, true)
 	Feedback.moment("level_up_soft")
@@ -325,5 +324,5 @@ func claim(doubled := false) -> void:
 		.set_ease(Tween.EASE_OUT)
 	Feedback.moment("collect")
 	get_tree().create_timer(CLOSE_AFTER).timeout.connect(func() -> void:
-		Game.modal_open = false
+		Game.cover(self, false)
 		UiFx.close(_dim, func() -> void: _dim.visible = false))

@@ -74,7 +74,7 @@ func play(what: String, title: String, prize: String, rarity: String) -> void:
 	_picture.queue_redraw()
 	_open = false
 	UiFx.open_with(self, UiFx.fade_look(self), true)   # (only fades: its dim covers the whole screen)
-	Game.modal_open = true
+	Game.cover(self, true)
 	if _tween != null:
 		_tween.kill()
 	_tween = create_tween()
@@ -103,12 +103,26 @@ func play(what: String, title: String, prize: String, rarity: String) -> void:
 	_tween.tween_callback(close)
 
 
+## Back on the reveal: it goes once it has opened (till then it is still shaking). Whether it was up.
+func back() -> bool:
+	if not UiFx.is_open(self):
+		return false
+	if _open:
+		close()
+	return true
+
+
+## The card goes with the interface (a test's, or the game quitting), and lets the farm go.
+func _exit_tree() -> void:
+	Game.cover(self, false)
+
+
 func close() -> void:
 	if not UiFx.is_open(self):
 		return
 	if _tween != null:
 		_tween.kill()
-	Game.modal_open = false
+	Game.cover(self, false)
 	UiFx.close(self)
 
 

@@ -36,8 +36,7 @@ func _init(owner: FarmHud) -> void:
 
 
 func _exit_tree() -> void:
-	if visible:
-		Game.modal_open = false
+	Game.cover(self, false)
 
 
 func is_open() -> bool:
@@ -49,7 +48,7 @@ func open() -> void:
 	if (plan["keys"] as Array).is_empty():
 		return
 	hud.close_panels()
-	Game.modal_open = true
+	Game.cover(self, true)
 	_fill(plan)
 	UiFx.open_with(self, UiFx.fade_look(self), true)
 	Feedback.moment("tap")
@@ -59,7 +58,7 @@ func open() -> void:
 func close() -> void:
 	if not visible:
 		return
-	Game.modal_open = false
+	Game.cover(self, false)
 	UiFx.close(self)
 
 

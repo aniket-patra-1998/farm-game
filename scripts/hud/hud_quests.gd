@@ -76,8 +76,7 @@ func _init(owner: FarmHud) -> void:
 
 
 func _exit_tree() -> void:
-	if visible:
-		Game.modal_open = false
+	Game.cover(self, false)
 
 
 func is_open() -> bool:
@@ -89,7 +88,7 @@ func open(to_kind := "daily", key := "") -> void:
 	kind = to_kind
 	lit = key
 	hud.close_panels()
-	Game.modal_open = true
+	Game.cover(self, true)
 	Game.goals.refresh()
 	_fill()
 	UiFx.open_with(self, UiFx.fade_look(self), true)
@@ -100,7 +99,7 @@ func open(to_kind := "daily", key := "") -> void:
 func close() -> void:
 	if not visible:
 		return
-	Game.modal_open = false
+	Game.cover(self, false)
 	UiFx.close(self)
 	_tell_guide()
 

@@ -62,8 +62,7 @@ var _home := -1                # where it sits among the interface's layers when
 
 ## A card up as the interface goes (a test's, or the game quitting) lets the farm go with it.
 func _exit_tree() -> void:
-	if _dim.visible:
-		Game.modal_open = false
+	Game.cover(self, false)
 
 
 func _init(owner: FarmHud) -> void:
@@ -277,7 +276,7 @@ func _show_big(card: Dictionary) -> void:
 	_later.visible = not act.is_empty()
 	var later: Dictionary = card.get("later", {})   # ({words, do}: what Later says and does, when not just later)
 	_later.text = str(later.get("words", tr("MOMENT_LATER")))
-	Game.modal_open = true
+	Game.cover(self, true)
 	_dim.visible = true
 	UiFx.open(_dim, _card, null, true)
 	_icon_holder.pivot_offset = _icon_holder.size / 2.0
@@ -308,7 +307,7 @@ func _later_big() -> void:
 
 
 func _close_big() -> void:
-	Game.modal_open = false
+	Game.cover(self, false)
 	UiFx.close(_dim, func() -> void:
 		_dim.visible = false
 		_showing = {}
