@@ -8,6 +8,7 @@ const BAR_BEVEL := 0.006       # how much a bar's long edges are taken off (Mode
 const BAR_MOST := 0.3          # of its thinner side
 const PAINT_SHADER := "res://shaders/paint3d.gdshader"
 const FROND_SHADER := "res://shaders/frond3d.gdshader"   # a palm's fronds, a banana tree's leaves (FrondMesh)
+const FROND_LEAVES := "res://art/textures/frond_leaves.png"   # tools/make_frond_leaves.py
 const STAR_SHADER := "res://shaders/star3d.gdshader"     # a Galaxy tree's stars
 const LEAF_SHADERS: Array[String] = [CROWN_SHADER, FROND_SHADER]   # what a tree's leaves are drawn by
 const LEAF_TOUCHES := {"rainbow": 2, "sunset": 3, "glint": 4}   # a tree's touch -> leaf_touch.gdshaderinc's number
@@ -58,9 +59,6 @@ const SPRIG_LEAF_WIDE := 1.7   # how broad each is, of the slim leaf they were (
 const SPRIG_LEAF_ROUND := 0.45  # ..and how round its ends are (1: pointed like a blade; less: blunter)
 # A tree's fruit is never made simpler with distance (bake keeps it whole: simplified, it turned into gems), so every
 # ripe tree in view draws all of its fruit, always: round enough to stay a fruit from the farm's distance, no more.
-const FRUIT_SIDES := 10         # (its outline, and a ring of as many inside it: front_ball)
-const BERRY_SIDES := 8          # a cherry or an olive: three times as many to a tree and a third the size
-const BIG_SIDES := 14           # a jackfruit: a few to a tree and three times the size
 const STAR_SIDES := 6           # a star on a Galaxy tree: a few pixels, so its inner ring has half as many
 const HALF_MIDDLE := 0.85       # radians from a half ball's middle to its inner ring..
 const HALF_EDGE := 1.7          # ..and to its edge (a quarter turn is 1.57: the edge lies just behind)
@@ -113,7 +111,8 @@ const TINT_PARAMS := {"res://shaders/paint3d.gdshader": "albedo", "res://shaders
 const WHITE_TWIN := &"white_twin"  # meta on a white twin
 const LOD_LEVELS := &"lod_levels"   # meta on a baked mesh: how many simpler levels it carries
 # A baked mesh this big or bigger gets simpler versions for when it is drawn small. (600 until 23 Dec: pickets, a
-# thing's flowers and a bale's straw, 200 or so each and drawn by the hundred, were a fifth of a full farm's triangles.)
+# thing's flowers and a bale's straw, 200 or so each and drawn by the hundred, were a fifth of a full farm's
+# triangles.)
 const LOD_MIN_TRIANGLES := 180
 const LOD_NORMAL_MERGE := 25.0     # degrees: faces this close in angle may merge when a level is made simpler
 const LOD_NORMAL_SPLIT := 60.0     # and faces this far apart keep a hard edge
@@ -197,6 +196,25 @@ static func paint(col: Color, shine := 0.0, sway := 0.0) -> ShaderMaterial:
 	return _materials[key]
 
 
+## Every painted part under `root` keeps its colours as they were painted when it is merged (paint3d `true_paint`,
+## paint_true.gdshaderinc): a tree's (owner, 26 Dec). The rest of the farm still comes out paler on phones.
+static func true_paint_all(root: Node) -> void:
+	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):   # not-ui (a class)
+		var m := mi.material_override as ShaderMaterial
+		if m == null or m.shader == null or m.shader.resource_path != PAINT_SHADER or is_true(m):
+			continue
+		var key := "true:%d" % m.get_instance_id()
+		if not _materials.has(key):
+			var own := m.duplicate() as ShaderMaterial
+			own.set_shader_parameter("true_paint", true)
+			_materials[key] = own
+		mi.material_override = _materials[key]
+
+
+static func is_true(m: ShaderMaterial) -> bool:
+	return m.get_shader_parameter("true_paint") == true
+
+
 ## A vehicle's paint: a machine's, keeping only VEHICLE_SNOW of winter's powder (owner, 14 Dec: the snow sheet's
 ## tractor came out spotted like a cow; a vehicle is driven, its snow shaken off).
 static func vehicle_paint(col: Color) -> ShaderMaterial:
@@ -225,30 +243,24 @@ static func machine(col: Color) -> ShaderMaterial:
 	return _materials[key]
 
 
-## `sway`: how far its tree bends in the wind (`sway_all` gives it the tree's own, so it rides its branch).
-static func fruit_paint(col: Color, sway := 0.0) -> ShaderMaterial:
-	var key := "fruit:%s:%.3f" % [col.to_html(), sway]
+## The material of every tree's fruit (FruitClumps: its colours are in its vertices); `sway`: how far its tree bends
+## in the wind (`sway_all` gives it the tree's own, so it rides its branch).
+static func fruits(sway := 0.0) -> ShaderMaterial:
+	var key := "fruits:%.3f" % sway
 	if not _materials.has(key):
 		var m := ShaderMaterial.new()
 		m.shader = load(FRUIT_SHADER)
-		m.set_shader_parameter("albedo", col)
+		m.set_shader_parameter("albedo", Color.WHITE)
+		m.set_shader_parameter("clump", load(FruitClumps.PICTURE))
 		m.set_shader_parameter("sway", sway)
 		_materials[key] = m
 	return _materials[key]
 
 
-## One fruit on a tree: a round ball (`small`: a cherry or an olive, many to a tree, so a plainer one), drawn
-## with `mat` (`fruit_paint`) and marked with its turn to grow.
-static func fruit_ball(parent: Node3D, centre: Vector3, r: float, mat: Material, scale: Vector3, small: bool,
-		turn: float) -> MeshInstance3D:
-	# (plainer in a crowd, as every ball is: an Orchard's trees are seen from further off)
-	return front_ball(parent, centre, scale * r, mat, scaled(BERRY_SIDES if small else FRUIT_SIDES, 6), turn)
-
-
-## A small round thing that is one of many on a tree and never turned (a fruit, a star), `radii` big, with `sides` to
-## its outline and marked with its turn: only the half of it that faces the farm's camera (the camera never turns, nor
-## does a tree), round and lit as the whole ball. A tree's fruit was two fifths of its triangles (24 Dec), a whole ball
-## of 80 for each apple where 30 show the same. `tiny`: too small to tell round from cornered, so plainer still.
+## A small round thing that is one of many on a tree and never turned (a star), `radii` big, with `sides` to its
+## outline and marked with its turn: only the half of it that faces the farm's camera (the camera never turns, nor
+## does a tree), round and lit as the whole ball. A tree's fruit was two fifths of its triangles (24 Dec), a whole
+## ball of 80 for each apple where 30 show the same. `tiny`: too small to tell round from cornered, so plainer still.
 static func front_ball(parent: Node3D, centre: Vector3, radii: Vector3, mat: Material, sides: int,
 		turn: float, tiny := false) -> MeshInstance3D:
 	var turned := parent.basis
@@ -328,15 +340,19 @@ static func fruit_arrays(arrays: Array, middle: Vector3, turn: float) -> Array:
 
 ## One white painted material that reads each part's shine from its vertex alpha (see `shine_arrays`), so parts of
 ## every finish can share a surface: a skinned animal is one draw instead of one per finish.
-static func coat() -> ShaderMaterial:
-	if not _materials.has("coat"):
+## `true_paint`: a tree's (true_paint_all).
+static func coat(true_paint := false) -> ShaderMaterial:
+	var key := "coat:%s" % true_paint
+	if not _materials.has(key):
 		var m := ShaderMaterial.new()
 		m.shader = load(PAINT_SHADER)
 		m.set_shader_parameter("albedo", Color.WHITE)
 		m.set_shader_parameter("shine_in_alpha", true)
+		if true_paint:
+			m.set_shader_parameter("true_paint", true)
 		m.set_meta(WHITE_TWIN, true)
-		_materials["coat"] = m
-	return _materials["coat"]
+		_materials[key] = m
+	return _materials[key]
 
 
 ## The one white wall material that reads each part's pattern and ground shade from its vertex alpha (`wall_pack`).
@@ -419,6 +435,7 @@ static func fronds(sway := 0.0) -> ShaderMaterial:
 	if not _materials.has(key):
 		var m := ShaderMaterial.new()
 		m.shader = load(FROND_SHADER)
+		m.set_shader_parameter("leaves", load(FROND_LEAVES))
 		m.set_shader_parameter("sway", sway)
 		_materials[key] = m
 	return _materials[key]
@@ -461,8 +478,7 @@ static func sway_all(root: Node, amount: float, solid := true) -> void:
 			var star = m.get_shader_parameter("albedo")
 			mi.material_override = star_paint(star if star is Color else Color(star.x, star.y, star.z), amount)
 		elif m != null and m.shader != null and m.shader.resource_path == FRUIT_SHADER:
-			var fruit = m.get_shader_parameter("albedo")
-			mi.material_override = fruit_paint(fruit if fruit is Color else Color(fruit.x, fruit.y, fruit.z), amount)
+			mi.material_override = fruits(amount)
 		elif solid and m != null and m.shader != null and m.shader.resource_path == PAINT_SHADER:
 			var rough := float(m.get_shader_parameter("roughness"))
 			var col = m.get_shader_parameter("albedo")
@@ -1641,7 +1657,7 @@ static func tinted(mat: Material) -> Array:
 	# Painted parts of every finish, and walls of every pattern, share one material each: what set them apart
 	# rides in the vertex alpha (shine; pattern and ground shade), so a building is a few draws, not one a finish.
 	if is_coatable(sm):
-		_white[id] = [_coat_of(sm, coat()), Color(colour.r, colour.g, colour.b, shine_of(sm))]
+		_white[id] = [_coat_of(sm, coat(is_true(sm))), Color(colour.r, colour.g, colour.b, shine_of(sm))]
 		return _white[id]
 	if sm.shader.resource_path == WALL_SHADER:
 		_white[id] = [_coat_of(sm, wall_coat()), Color(colour.r, colour.g, colour.b,

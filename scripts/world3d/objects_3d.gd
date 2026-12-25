@@ -14,7 +14,8 @@ const TIMED_KINDS := ["tree", "bloom", "building", "barn", "crafting", "young"] 
 const DECOR_MODEL := "res://scripts/world3d/decor_model.gd"
 const CLOCKED := &"clocked"  # on a part: surface -> its own material that ripens by the clock (`_clocked`)
 const TIMES: Array[StringName] = [&"ripe_from", &"ripe_len"]   # what `timed_material` sets..
-const CLOCKED_SHADERS: Array[String] = [ModelKit.FRUIT_SHADER, ModelKit.CROWN_SHADER]   # ..on parts drawn with these
+const CLOCKED_SHADERS: Array[String] = [ModelKit.FRUIT_SHADER, ModelKit.CROWN_SHADER,
+	ModelKit.FROND_SHADER]   # ..on parts drawn with these
 
 const TIMED_KEPT := 256      # timed materials kept before the ones nothing is drawn with are dropped
 const GROW_LOW := Vector3(1.08, 0.72, 1.08)    # a building that has just grown: crouched..
@@ -1543,6 +1544,7 @@ static func pine(parent: Node3D, base: Vector3, size: float) -> void:
 	LeafCull.seen(clumps, PaintedCrops.facing().z, PINE_CLUMP * size)
 	LeafClumps.end(root, clumps)
 	ModelKit.sway_all(root, TreeSpec.SWAY, false)  # its leaves lean in the wind like every tree's; its trunk stands
+	ModelKit.true_paint_all(root)   # (as every tree's, and so one draw with those it stands among)
 
 
 # ---------------------------------------------------------------- placing

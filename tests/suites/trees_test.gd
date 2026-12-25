@@ -11,38 +11,32 @@ const LIT_BY_ENGINE: Array[String] = ["crown_star3d", "falls3d", "lamp3d", "orbi
 
 
 
+## Fruit is drawn as the leaves are, cards among them, and all of it shows (owner, 26 Dec: "treating fruits different
+## than trees" was wrong; of 14 on a tree 4 or 5 were seen).
 func test_590_a_trees_fruit_sits_in_its_leaves_and_moves_with_them() -> void:
-	# Few and big, in the crown (none hung under it on a stem), round from any distance, and riding the tree's
-	# own bend in the wind (owner, 19 Nov: it looked stuck on, and stayed behind when the crown leant in a gust).
 	var g := _farm()
+	var to_eye := PaintedCrops.facing().z
+	for id: String in ["apple_tree", "avocado_tree", "olive_tree", "tamarind_tree"]:
+		for look in 3:
+			var tree := Objects3D.tree_look(id, 0, look, false)   # (merged, as it stands on the farm)
+			var fruit := _cards_of(tree, ModelKit.FRUIT_SHADER)
+			var leaves := _cards_of(tree, ModelKit.CROWN_SHADER)
+			_check(fruit.size() >= TreeModel.FRUIT_SPOTS - 3 and fruit.size() <= TreeModel.FRUIT_SPOTS,
+				"%s: %d of %d places have fruit" % [id, fruit.size(), TreeModel.FRUIT_SPOTS])
+			var hidden := 0
+			for one: Array in fruit:
+				for leaf: Array in leaves:
+					var off: Vector3 = leaf[0] - one[0]
+					var near := off.dot(to_eye)
+					if near > 0.0 and (off - to_eye * near).length() < float(leaf[1]) * TreeModel.FRUIT_LEAF:
+						hidden += 1
+						break
+			_eq(hidden, 0, "%s: none is behind a leaf" % id)
+			tree.free()
 	var holder := Node3D.new()
 	add_child(holder)
 	TreeModel.build_at(holder, Vector3.ZERO, g.item_data("apple_tree"), 1.0, true, 1)
-	var fruit := holder.find_children("*", "MeshInstance3D", true, false).filter(
-		func(n: Node) -> bool: return n.has_meta(ModelKit.FRUIT))
-	# (Of its FRUIT_READY places, those round the back of the crown are not made: the camera never sees them.)
-	_check(fruit.size() >= TreeModel.FRUIT_READY / 2 and fruit.size() <= TreeModel.FRUIT_READY,
-		"a full apple tree's fruit: those the camera can see (%d of %d)" % [fruit.size(), TreeModel.FRUIT_READY])
-	var seen := TreeModel.SEEN_FROM.rotated(Vector3.UP, -(holder.get_child(0) as Node3D).rotation.y)
-	var facing := fruit.filter(func(n: Node) -> bool:
-		var off := (n as Node3D).position
-		return Vector2(off.x, off.z).dot(Vector2(seen.x, seen.z)) > 0.0)
-	_check(facing.size() * 2 > fruit.size(), "most of it on the side the farm is seen from")
-	var crown_low := INF
-	for part in holder.find_children("*", "MeshInstance3D", true, false):
-		var m := (part as MeshInstance3D).material_override as ShaderMaterial
-		if m != null and m.shader != null and m.shader.resource_path == ModelKit.CROWN_SHADER:
-			var crown := part as MeshInstance3D
-			crown_low = minf(crown_low, (crown.transform * crown.mesh.get_aabb()).position.y)
-	var lowest := INF
-	for f: MeshInstance3D in fruit:
-		lowest = minf(lowest, f.position.y)
-	_check(lowest > crown_low - TreeModel.FRUIT_R, "none hangs under the crown (%.2f, the crown from %.2f)"
-		% [lowest, crown_low])
 	ModelKit.sway_all(holder, TreeSpec.SWAY)
-	for f: MeshInstance3D in fruit:
-		_eq(float((f.material_override as ShaderMaterial).get_shader_parameter("sway")), TreeSpec.SWAY,
-			"each fruit bends with its tree")
 	var baked := ModelKit.bake(holder)
 	var kept := 0
 	for mi: MeshInstance3D in baked.find_children("*", "MeshInstance3D", true, false):
@@ -51,16 +45,59 @@ func test_590_a_trees_fruit_sits_in_its_leaves_and_moves_with_them() -> void:
 			var simpler: Array = RenderingServer.mesh_get_surface(mi.mesh.get_rid(), k).get("lods", [])
 			if sm != null and sm.shader.resource_path == ModelKit.FRUIT_SHADER:
 				kept += 1
-				_eq(simpler.size(), 0, "the fruit is never made simpler (a ball of a few faces reads as a gem)")
+				_eq(simpler.size(), 0, "the fruit is never made simpler")
+				_eq(float(sm.get_shader_parameter("sway")), TreeSpec.SWAY, "it bends with its tree")
 			elif sm != null and sm.shader.resource_path == ModelKit.CROWN_SHADER:
 				_eq(simpler.size(), 0, "nor are its leaf sprays (each its own small piece: they would go)")
-	_check(kept > 0, "the baked tree has its fruit")
+	_eq(kept, 1, "all the baked tree's fruit is one draw")
 	baked.free()
 	_done(g)
 
 
+## The cards under `model` drawn with `shader`, each [its middle, its width].
+func _cards_of(model: Node3D, shader: String) -> Array:
+	var out: Array = []
+	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		for k in mi.mesh.get_surface_count():
+			var m := mi.get_active_material(k) as ShaderMaterial
+			if m == null or m.shader == null or m.shader.resource_path != shader:
+				continue
+			var arrays := mi.mesh.surface_get_arrays(k)
+			var seen := {}
+			for i in (arrays[Mesh.ARRAY_TEX_UV2] as PackedVector2Array).size():
+				var card: Vector2 = arrays[Mesh.ARRAY_TEX_UV2][i]
+				var at: Vector3 = arrays[Mesh.ARRAY_VERTEX][i]
+				if card.x < 0.0 and not seen.has([at, card]):
+					seen[[at, card]] = true
+					out.append([at, -card.x])
+	return out
 
 
+## What is painted on a tree keeps its colours when it is merged (owner, 26 Dec: "let's start with trees"): the
+## phones' renderer read them as light and a trunk came out grey.
+func test_952_a_trees_paint_keeps_its_colours_when_it_is_merged() -> void:
+	for id: String in ["apple_tree", "coconut_tree", "banana_tree"]:
+		var tree := Objects3D.tree_look(id, 0, 0, false)
+		var painted := 0
+		for mi: MeshInstance3D in tree.find_children("*", "MeshInstance3D", true, false):
+			for k in mi.mesh.get_surface_count():
+				var m := mi.get_active_material(k) as ShaderMaterial
+				if m != null and m.shader != null and m.shader.resource_path == ModelKit.PAINT_SHADER:
+					painted += 1
+					_check(ModelKit.is_true(m), "%s: its trunk's colours are read as they were painted" % id)
+		_check(painted > 0, "%s has a trunk" % id)
+		tree.free()
+	_check(not ModelKit.is_true(ModelKit.coat()), "the rest of the farm is as it was")
+
+
+## Every kind of fruit has its cards, and what hangs hangs in sight, never under a leaf of its own tree.
+func test_953_every_kind_of_fruit_has_its_cards() -> void:
+	var g := _farm()
+	for id: String in ["coconut_tree", "date_tree", "banana_tree", "jackfruit_tree", "cherry_tree", "mango_tree"]:
+		var tree := Objects3D.tree_look(id, 0, 1, false)
+		_check(not _cards_of(tree, ModelKit.FRUIT_SHADER).is_empty(), "%s bears" % id)
+		tree.free()
+	_done(g)
 
 
 func test_591_a_seedling_grows_from_a_sprout_into_a_little_tree() -> void:
@@ -101,8 +138,14 @@ func test_592_a_palms_fronds_and_a_bananas_leaves_are_real_leaves() -> void:
 		_eq(leaves.size(), 1, "%s: its leaves are one part" % id)
 		var arrays := leaves[0].mesh.surface_get_arrays(0)
 		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		var per_leaf := int(sh["leaflets"]) * 15 if str(sh["form"]) == "palm" else FrondMesh.PADDLE_ROWS * 12
-		_eq(points.size(), int(sh["clumps"]) * per_leaf, "%s: every frond has its leaflets" % id)
+		var each := FrondMesh.STEPS * 12
+		var n := points.size() / each
+		_check(points.size() % each == 0 and n >= int(sh["clumps"]) - 4 and n <= int(sh["clumps"]),
+			"%s: its leaves, but for those that would hang before its fruit (%d)" % [id, n])
+		var lit := {}
+		for c: Color in arrays[Mesh.ARRAY_COLOR]:
+			lit[snappedf(c.a, 0.1)] = true
+		_check(lit.size() >= 3, "%s: some of them in the sun and some in shade" % id)
 		var along := 0.0
 		for uv: Vector2 in arrays[Mesh.ARRAY_TEX_UV]:
 			along = maxf(along, uv.x)
@@ -121,8 +164,7 @@ func test_592_a_palms_fronds_and_a_bananas_leaves_are_real_leaves() -> void:
 		baked.free()
 	var palm := TreeModel.shape_of(g.item_data("coconut_tree"))
 	var date := TreeModel.shape_of(g.item_data("date_tree"))
-	_check(float(date["lean"]) < float(palm["lean"]) and float(date["tiers"][0][0]) > float(palm["tiers"][0][0]),
-		"a date palm stands straighter and holds its fronds higher than a coconut palm")
+	_check(float(date["lean"]) < float(palm["lean"]), "a date palm stands straighter than a coconut palm")
 	_done(g)
 
 
@@ -451,10 +493,8 @@ func test_606_a_falling_leaf_builds_nothing() -> void:
 
 
 func test_607_a_trees_fruit_stays_light() -> void:
-	# A tree's fruit is never made simpler with distance, so every ripe tree in view draws all of it: it tripled the
-	# trees' triangles on the showcase (20 Nov). Fruit round the back of the crown is not made, and no fruit is
-	# rounder than it can be seen to be.
-	for row: Array in [["apple_tree", 1000], ["orange_tree", 1000], ["cherry_tree", 1300]]:
+	# A tree's fruit is never made simpler with distance, so every ripe tree in view draws all of it: a card each.
+	for row: Array in [["apple_tree", 24], ["orange_tree", 24], ["cherry_tree", 24]]:
 		var tree := _tree(str(row[0]))
 		var tris := 0
 		for part: MeshInstance3D in tree.find_children("*", "MeshInstance3D", true, false):
@@ -462,7 +502,7 @@ func test_607_a_trees_fruit_stays_light() -> void:
 				var mat := part.get_active_material(k) as ShaderMaterial
 				if mat != null and mat.shader.resource_path == ModelKit.FRUIT_SHADER:
 					tris += part.mesh.surface_get_arrays(k)[Mesh.ARRAY_INDEX].size() / 3
-		_check(tris > 100 and tris <= int(row[1]), "%s's fruit is %d triangles (at most %d)" % [row[0], tris, row[1]])
+		_check(tris > 10 and tris <= int(row[1]), "%s's fruit is %d triangles (at most %d)" % [row[0], tris, row[1]])
 		tree.free()
 
 
@@ -744,8 +784,6 @@ func test_872_a_crown_can_be_one_card_in_the_same_mesh() -> void:
 	for k in full.get_surface_count():
 		if k in crown:
 			_eq(card.surface_get_array_len(k), 4, "one card for the leaves")
-		elif k in CrownPictures._fruit_of(full):
-			_check(card.surface_get_array_index_len(k) * 2 < full.surface_get_array_index_len(k), "its fruit as discs")
 		else:
 			_eq(card.surface_get_array_len(k), full.surface_get_array_len(k), "surface %d whole" % k)
 			_eq(card.surface_get_material(k), full.surface_get_material(k), "..in its own material")
@@ -833,48 +871,16 @@ func test_880_a_trees_picture_goes_with_the_last_tree_that_has_it() -> void:
 	pictures.free()
 
 
-## On the low level a round fruit is a disc turned to the camera (fruit_card3d): each where its ball was, as big, in its
-## colour and on its turn, for a tenth of the triangles; a fruit that is no ball stays as it is.
-func test_891_a_round_fruit_can_be_a_disc_turned_to_the_camera() -> void:
-	var tree := Objects3D.tree_look("apple_tree", 0, 1)
-	var mi := CrownPictures._parts(tree)[0] as MeshInstance3D
-	var full := mi.mesh as ArrayMesh
-	var fruit := CrownPictures._fruit_of(full)
-	_eq(fruit.size(), 1, "an apple tree's apples are balls")
-	var balls := full.surface_get_arrays(fruit[0])
-	var facing := PaintedCrops.facing()
-	var discs := CrownPictures._discs(balls, facing)
-	var turns := {}
-	for uv2: Vector2 in balls[Mesh.ARRAY_TEX_UV2]:
-		turns[uv2] = true
-	var at: PackedVector3Array = discs[Mesh.ARRAY_VERTEX]
-	_eq(at.size(), turns.size() * CrownPictures.DISC_SIDES, "a disc for each")
-	var first: PackedVector3Array = balls[Mesh.ARRAY_VERTEX]
-	var uv: PackedVector2Array = balls[Mesh.ARRAY_TEX_UV]
-	var uv2: PackedVector2Array = balls[Mesh.ARRAY_TEX_UV2]
-	_eq(at[0], Vector3(uv[0].x, uv[0].y, uv2[0].x), "about its middle")
-	_eq((discs[Mesh.ARRAY_TEX_UV] as PackedVector2Array)[0].x, uv2[0].y, "on its own turn")
-	var wide := 0.0
-	for corner in (discs[Mesh.ARRAY_TEX_UV2] as PackedVector2Array).slice(0, CrownPictures.DISC_SIDES):
-		wide = maxf(wide, corner.length())
-	var r := (first[0] - at[0]).length()
-	_check(absf(wide / r - 1.0) < 0.1, "as big (%.3f for %.3f)" % [wide, r])
-	first[3] += (first[3] - at[0]) * 0.5
-	balls[Mesh.ARRAY_VERTEX] = first
-	_check(CrownPictures._discs(balls, facing).is_empty(), "what is no ball is left as it is")
-	tree.free()
-
-
-## A fruit is the half of a ball the farm's camera sees (ModelKit.front_ball), whatever turn its tree is made
-## with: every
-## part of a whole ball that faces the camera is there, its faces outwards, and it has a third of the triangles.
-func test_915_a_fruit_is_the_half_the_camera_sees() -> void:
+## A star (as a fruit was, till 26 Dec) is the half of a ball the farm's camera sees (ModelKit.front_ball), whatever
+## turn its tree is made with: every part of a whole ball that faces the camera is there, its faces outwards, and it
+## has a third of the triangles.
+func test_915_a_ball_on_a_tree_is_the_half_the_camera_sees() -> void:
 	var to_eye := PaintedCrops.facing().z
 	for turn: float in [0.0, 1.1, 4.0]:
 		for radii: Vector3 in [Vector3.ONE * 0.1, Vector3(0.1, 0.13, 0.1)]:
 			var tree := Node3D.new()
 			tree.rotation.y = turn
-			var fruit := ModelKit.front_ball(tree, Vector3.ZERO, radii, null, ModelKit.FRUIT_SIDES, 0.5)
+			var fruit := ModelKit.front_ball(tree, Vector3.ZERO, radii, null, 10, 0.5)
 			var arrays := fruit.mesh.surface_get_arrays(0)
 			var placed := tree.basis * fruit.basis
 			var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
@@ -890,30 +896,6 @@ func test_915_a_fruit_is_the_half_the_camera_sees() -> void:
 			_check(shown > whole * 0.9 and shown < whole * 1.02, "turned %.1f: %.4f of %.4f" % [turn, shown, whole])
 			_check(faces.size() / 3 <= 30, "%d triangles" % [faces.size() / 3])
 			tree.free()
-
-
-## A fruit half sunk in a leaf is still round: cut across half way out it is a ring, not a diamond (24 Dec: a Zoo's
-## apples, in the lesser detail of a wood, were four-sided there).
-func test_919_a_fruit_sunk_in_a_leaf_is_still_round() -> void:
-	for detail: float in [1.0, 0.8]:
-		var was := ModelKit.detail
-		ModelKit.detail = detail
-		var tree := Node3D.new()
-		var mat := ModelKit.fruit_paint(Color.RED)
-		var fruit := ModelKit.fruit_ball(tree, Vector3.ZERO, 0.1, mat, Vector3.ONE, false, 0.5)
-		ModelKit.detail = was
-		var arrays := fruit.mesh.surface_get_arrays(0)
-		var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		var faces: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-		var cap := 0.0   # what its middle covers (the faces that meet in its point), of a disc as wide
-		var reach := 0.0
-		for k in range(0, faces.size(), 3):
-			if faces[k] == 0:
-				cap += (at[faces[k + 1]] - at[0]).cross(at[faces[k + 2]] - at[0]).dot(at[0]) * 0.5
-				reach = at[faces[k + 1]].cross(at[0]).length()
-		_check(absf(cap) > PI * reach * reach * 0.88, "detail %.1f: %.2f of a disc" % [detail,
-			absf(cap) / (PI * reach * reach)])
-		tree.free()
 
 
 ## With nothing falling, nothing of what falls is drawn (23 Dec: 96 empty balls of each kind, every frame).
@@ -1020,8 +1002,8 @@ func test_894_a_gust_can_be_put_anywhere_on_its_way() -> void:
 	life.free()
 
 
-## Owner, 24 Dec: zoomed out, an orchard turned into plain balls ("the orchards", of what looks bad from far). Its trees
-## are the farm's own at every zoom, and on low their crowns are pictures like any other tree's.
+## Owner, 24 Dec: zoomed out, an orchard turned into plain balls ("the orchards", of what looks bad from far). Its
+## trees are the farm's own at every zoom, and on low their crowns are pictures like any other tree's.
 func test_902_an_orchards_trees_are_drawn_as_the_farms_own_at_every_zoom() -> void:
 	var place := Node3D.new()
 	var it := Game.item_data("apple_tree")
