@@ -12,6 +12,7 @@ extends RefCounted
 
 enum State { IDLE, WALK, GRAZE, LOOK, FLAP, DISPLAY, FROLIC, SLEEP, REST }
 
+const HOLD_MOST := 2.4          # seconds it looks round or flaps on end while it is held (hold)
 const FRAME_MOST := 0.1          # seconds one frame of its life is at most
 const TURN_SPEED := 7.0          # facing changes through 0: the body narrows, then widens the other way
 const STRIDE_EASE := 7.0         # how fast the legs blend between standing and walking
@@ -591,6 +592,21 @@ func stand_still(delta: float) -> void:
 	_left = STILL_FOR
 	update(delta)
 	offset = Vector2.ZERO
+
+
+## It stays where it is for `seconds`, facing `way` (radians), and does `act` there: "look", "graze", "flap" or none
+## (IceActor: one that is carried between its walks).
+func hold(act: String, seconds: float, way: float) -> void:
+	posted = true
+	tour.clear()
+	face = way
+	match act:
+		"flap":
+			_enter(State.FLAP, minf(seconds, HOLD_MOST))
+		"look":
+			_enter(State.LOOK, minf(seconds, HOLD_MOST))
+		"graze":
+			_enter(State.GRAZE, seconds)
 
 
 ## Does its family's trick (AnimalTrick) now, where it stands: whether it has one and is free to (awake, standing

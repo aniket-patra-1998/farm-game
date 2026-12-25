@@ -33,7 +33,8 @@ import struct
 import numpy as np
 
 from .build import lightest
-from .motion import LIMBS, deform, paws, pose
+from .limited import of_the_ice
+from .motion import FLIPPER_BEAT, LIMBS, deform, flipper, paws, pose
 from .geometry import hx
 from .paint import coat_colours
 from .registry import COATED, LIMITED, MADE, row_of
@@ -91,7 +92,8 @@ def export(name, path):
     rig, W = rig_of(a, name)
     if weave_of(name):
         a, W = _with_locks(a, W, rig, name)
-    a, W = spread(a, W, rig, _owner(a))
+    if not rig.get("flippers"):
+        a, W = spread(a, W, rig, _owner(a))
     V0, N0 = deform(a, W, pose(rig, _rest()), _rest(), rig)
     T = a["T"]; cols = np.array(a["C"], np.float32); bake = a["bake"]
     # one vertex per (point, colour): neighbouring triangles of different colours keep their own edge
@@ -167,7 +169,7 @@ def _flat(M):
 def _sleeping_nose(rig, place):
     """Where the animal's nose is when it sleeps, in the game's frame (tiles from its middle on the ground, facing +X):
     its little "z z z" rises from there (data/animal_sleep.json). None for one with no sleeping pose (a bee)."""
-    if not (rig["legs"] or rig.get("shell")):
+    if not (rig["legs"] or rig.get("shell") or rig.get("belly")):
         return None
     p = _rest(); p["sleep"] = 1.0
     at = (pose(rig, p)[2] @ np.append(np.array(rig["nose"], float), 1.0))[:3]
@@ -204,12 +206,13 @@ WEAVES = {"sheep": "wool", "camelid": "wool", "chicken": "feathers", "turkey": "
           "songbird": ""}   # (the rest: hair)
 WEAVE_ROWS = {"woolly pig": "wool", "woolly piglet": "wool", "angora goat": "wool", "boar": "hair", "mouflon sheep": "hair", "llama": "hair",
               "rubber duck": "", "chick": "hair", "duckling": "hair", "baby turkey": "hair", "ugly duckling": "hair", "silkie chicken": "hair",
-              "barn owl": "hair"}
+              "barn owl": "hair", "snowy owl": "feathers"}
 WEAVE_HEAD = 0.55        # how much of its coat shows on the head, round the face
 
 
 def weave_of(name):
     """Which fine coat an animal wears (owner, 22 Dec: "fine hairs" in place of lumps): hair, wool, feathers or none."""
+    name = of_the_ice(name)
     if name in WEAVE_ROWS:
         return WEAVE_ROWS[name]
     from .registry import GAME
@@ -222,11 +225,14 @@ def weave_of(name):
 
 LOCKS = {"shorn sheep": "sleek", "shorn lamb": "sleek", "highland cow": "shaggy", "highland calf": "shaggy", "pony": "shaggy", "black pony": "shaggy", "boar": "shaggy", "mouflon sheep": "soft",
          "indie dog": "sleek", "chick": "down", "duckling": "down", "baby turkey": "down", "ugly duckling": "down", "silkie chicken": "down",
-         "fox": "soft", "raccoon": "soft", "squirrel": "soft", "fawn": "soft", "tiger": "short", "lion": "short", "lioness": "short", "leopard": "short", "black panther": "short", "wolf": "soft", "barn owl": "short", "brown bear": "shaggy", "moose": "shaggy"}
+         "fox": "soft", "raccoon": "soft", "squirrel": "soft", "fawn": "soft", "tiger": "short", "lion": "short", "lioness": "short", "leopard": "short", "black panther": "short", "wolf": "soft", "barn owl": "short", "brown bear": "shaggy", "moose": "shaggy",
+         "polar bear": "soft", "polar cub": "soft", "arctic fox": "soft", "reindeer": "soft", "penguin": "short", "penguin chick": "down", "snowy owl": "short", "seal": "short", "seal pup": "down",
+         "walrus": "short"}
 
 
 def locks_of(name):
     """Which locks its coat grows in (locks.KINDS): its weave's, or for hair sleek, or soft on young ones and rabbits."""
+    name = of_the_ice(name)
     if name in LOCKS:
         return LOCKS[name]
     return weave_of(name) if weave_of(name) != "hair" else "soft" if any(w in name for w in ("rabbit", "foal", "calf", "gopher")) else "sleek"
@@ -384,7 +390,7 @@ def _part_moves(a, rig, V0):
     head = np.array(rig["head"], float); body = np.array(rig["body"], float)
     for part, name in (("ear", "ear_flick"), ("wing", "wing_flap")):
         idx = np.where(parts == part)[0]
-        if len(idx) < 10:
+        if len(idx) < 10 or (part == "wing" and rig.get("flippers")):
             continue
         for side in (-1.0, 1.0):
             one = idx[np.sign(V0[idx, 0]) == side]
@@ -425,6 +431,15 @@ def _own_moves(a, rig):
             for k, (_idx, A) in enumerate(paws(rig, pose(rig, p), p)):
                 turned[k][name] = A
         out += [(np.asarray(paw[1]), t, None) for paw, t in zip(rig["paws"], turned)]
+    for idx, at, side in rig.get("flippers") or []:
+        turned = {}
+        for name, p in moves():
+            t = flipper(rig["flipper"], side, p)
+            if t is not None:
+                turned[name] = _about(at, *t)
+        if not rig["flipper"].get("push"):
+            turned.update({m: _about(at, (0, 0, 1), side * a) for m, a in FLIPPER_BEAT.items()})
+        out.append((np.asarray(idx), turned, None))
     if rig.get("ears") and rig.get("sleep") in EARS_BACK:
         for idx, at in rig["ears"]:
             out.append((np.asarray(idx), {"sleep": _about(at, (1, 0, 0), -EARS_BACK[rig["sleep"]])}, None))
@@ -476,7 +491,7 @@ def _rigged(a, rig, W, V0):
             continue   # (only a hopper hops)
         if mname == "rest" and (not rig["legs"] or rig.get("shell")):   # (no legs to fold; a turtle is always lying)
             continue
-        if mname == "sleep" and not (rig["legs"] or rig.get("shell")):
+        if mname == "sleep" and not (rig["legs"] or rig.get("shell") or rig.get("belly")):
             continue   # (a bee has no pose of its own to sleep in)
         if mname == "sit" and rig.get("sleep") != "side":
             continue   # (only pigs sit: in the mud trough, HomeEvents)
@@ -485,6 +500,8 @@ def _rigged(a, rig, W, V0):
         made.append((mname, p))
     if rig.get("wings"):          # a bee: its wings at the top of a beat (the builder's motion beats them by time)
         p = _rest(); p["time"] = BEE_BEAT; made.append(("wing_flap", p))
+    if rig.get("flippers") and not rig["flipper"].get("push"):   # (a penguin shakes its flippers out: _own_moves)
+        made += [(m, _rest()) for m in FLIPPER_BEAT]
     out = []
     for mname, p in made:
         M = pose(rig, p)

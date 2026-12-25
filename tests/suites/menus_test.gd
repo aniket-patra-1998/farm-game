@@ -116,6 +116,8 @@ func test_369_every_building_opens_as_the_sheet() -> void:
 				_check(b.text.strip_edges() != "", "%s's sheet: a button with no words" % id)
 		for part: String in ["_tabs", "_extras", "_page_scroll"]:   # (its pages, its own extras)
 			doing += 1 if (sheet.get(part) as Control).visible else 0
+		if not Game.is_ready(o) and (sheet.get("_ring") as Control).visible:
+			doing += 1   # (a full garden still growing, at its biggest: how far it is)
 		_check(doing > 0, "%s's sheet has something to do" % id)
 		if BuildingSheet.kind_of(o) == BuildingSheet.Kind.BUILD:
 			_check((sheet.get("_collect") as Button).visible, "%s's sheet has its big button" % id)
@@ -692,7 +694,7 @@ func test_858_the_time_savers_show_only_when_there_is_something_to_do() -> void:
 
 ## A level-up over an open panel, and Back on it (25 Dec: closing it said no panel was open, and Back said "press
 ## again to leave" with the card still up: a second press quit the game).
-func test_934_each_card_holds_the_farm_for_itself_and_back_closes_it() -> void:
+func test_940_each_card_holds_the_farm_for_itself_and_back_closes_it() -> void:
 	Game.saving_enabled = false
 	Game.reset_game()
 	Game.modal_open = false

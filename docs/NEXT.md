@@ -10,8 +10,26 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   closed, and the audit did not know it. It now lets cards go with Back, and names what holds the farm.
 - `Game.cover(self, on)`: each panel and card holds the farm for itself; `Game.modal_open` is whether any does. (One
   switch for all said "free" when a level-up over an open panel closed.)
-- Back closes a level-up and a reveal (it said "press again to leave", and a second press quit). Tests 934, 935.
+- Back closes a level-up and a reveal (it said "press again to leave", and a second press quit). Tests 940, 941.
 - The Play build already leaves the showcase's models out (since 12 Dec): 27.5 MB of game files. Not on a phone yet.
+
+## One way for new content (25 Dec, branch pipeline, on top of polar-lodge)
+- Owner: "make all the steps/processes standardized for production like a production pipeline". docs/PIPELINE.md (six steps, each
+  with its gate), the skill `new-content`, the numbers in tools/content_rules.json.
+- `tools/dev.sh ready [id]` (tools/ready.py): what an animal or a wild home still lacks; lint runs it over everything.
+- `tools/dev.sh animals "<a>,<b>"`: an animal's file and every list made from it, in the right order.
+- `tools/dev.sh show --animals=... | --home=...` (tools/show.gd): one picture or a film as a phone draws it.
+- Farm animals are held to the file rules only (their prices are FarmVille's). Decorations have no rules in it yet.
+
+## The Polar Lodge (25 Dec, branch polar-lodge; owner picked the look, the movement and the ice "B")
+- A home for seven ice animals: level 30, 90,000 coins, 20 / 30 / 40 animals, off in the first release as the Zoo is. Five are
+  sold (2,600 to 4,600, paid back in 8 to 9 days); the walrus and the polar bear come by harvests and as it grows. 35 gem types.
+- `ZooSystem` serves both homes: data/zoo.json by building id. A new such home is a row there, a kit and its record.
+- Its look: `PolarKit`, `IceKit` (ice, floes, `snow_own`: snow whatever the weather); its shows: data/zoo.json `shows`, played
+  by `IceLife` and `IceActor`. A merged part comes out paler than its paint names; `IceKit.wear_snow` keeps the picked depth.
+- 12 draws a size (15,000 to 18,000 triangles), its pines 3 more; 0.17 ms a frame. Outside one lively and one calm show at a time.
+- The rooms of both homes are `ZooLife`'s: two or three of a kind, calm, blinking and looking; the Zoo's changed with it.
+- Tests 934-939 (tests/suites/polar_test.gd). Not checked: a real phone; the animals have no recordings yet (`quiet`).
 
 ## The tests: gaps closed, and a third of the time (25 Dec, branch test-gaps)
 - Owner asked whether the tests are enough. 32 random mistakes were put in the rules: 19 caught, 13 not. The ones that

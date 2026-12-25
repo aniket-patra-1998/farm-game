@@ -87,6 +87,7 @@ static func decor_scale(id: String) -> float:
 static func animal_scale(id: String) -> float:
 	var sizes := _animal_sizes()
 	var own: Dictionary = sizes.get("ids", {})
+	id = Game.limited.kind_of(id)   # (a special type is as big as its plain animal)
 	if own.has(id):
 		return float(own[id])
 	var it := Game.item_data(id)

@@ -1,0 +1,24 @@
+{
+	"_doc": "What new content is held to (docs/PIPELINE.md; tools/ready.py reads it, tools/dev.sh lint runs it). Every number is one the owner has already agreed for the Zoo and the Polar Lodge: change it here, on purpose, never for one item. `strict_families`: the wild animals' families, held to the money rules too; the farm's own animals keep FarmVille's numbers and are held to the files only.",
+	"strict_families": ["wild", "polar"],
+	"animal": {
+		"payback_days": [6.5, 9.5],
+		"triangles": 5600,
+		"kilobytes": 640,
+		"gem_types": ["galaxy", "rainbow", "golden", "sunset", "cotton_candy"],
+		"gem_prices": [20, 35, 50, 75],
+		"gem_pays": 1.5,
+		"not_sold_level": 99
+	},
+	"habitat": {
+		"homes": ["zoo", "polar_lodge"],
+		"tiles": 5,
+		"capacity": [20, 30, 40],
+		"level_between_sizes": 4,
+		"materials": ["bricks", "nails", "boards"],
+		"materials_step": 5,
+		"triangles": 21500,
+		"sold_at_least": 5,
+		"building_steps": 10
+	}
+}

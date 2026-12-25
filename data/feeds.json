@@ -29,6 +29,7 @@
     "horse": {"favourite": ["grain"], "accepted": ["fruit", "roots"]},
     "donkey": {"favourite": ["grain"], "accepted": ["fruit", "roots"]},
     "wild": {"favourite": ["fruit"], "accepted": ["roots", "grain"]},
+    "polar": {"favourite": ["roots"], "accepted": ["fruit", "greens"]},
     "rabbit": {"favourite": ["greens"], "accepted": ["roots"]},
     "turtle": {"favourite": ["greens"], "accepted": ["fruit"]}
   }

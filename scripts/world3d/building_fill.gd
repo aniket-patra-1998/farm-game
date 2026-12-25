@@ -160,7 +160,7 @@ static func create(o: Dictionary, model: Node3D) -> BuildingFill:
 			f._doors.append(c)
 			c.set_meta("rest_y", (c as Node3D).position.y)
 	f._roof = RoofPerch.of(f, f._id, Game.look_level(o))
-	f._zoo = ZooLife.of(f)
+	f._zoo = ZooLife.of(f, model, null if ZooKit.of(f._spec, "ice_lake").is_empty() else IceLife.new())
 	f._calls = HomeCalls.of(f.uid)
 	f.refresh(o)
 	f._plant_wood()
@@ -1298,9 +1298,11 @@ func _run_zoo(delta: float) -> void:
 
 ## Its wood is heard (Soundscape.near): in full with the Zoo in the middle of the screen, not at all at its edge.
 func _heard_near(cam: Camera3D) -> void:
+	if not Sound.soundscape.has_place(_id):
+		return
 	var screen := get_viewport().get_visible_rect().size
 	var at := cam.unproject_position(to_global(Vector3(_fp.x, 0.0, _fp.y) / 2.0)) / screen - Vector2(0.5, 0.5)
-	Sound.soundscape.near("zoo", 1.0 - smoothstep(HEARD_FULL, HEARD_LEAST, at.length()))   # not-ui (data/soundscape.json)
+	Sound.soundscape.near(_id, 1.0 - smoothstep(HEARD_FULL, HEARD_LEAST, at.length()))   # not-ui (data/soundscape.json)
 
 
 ## How the animals of a Zoo live (null for any other home).
@@ -1335,6 +1337,11 @@ func set_water(at: Vector3, reach: Vector2, rings: WaterRings) -> void:
 	_keep_ways()
 
 
+## The rings on its water, the farm's own (null without water).
+func rings() -> WaterRings:
+	return _rings
+
+
 ## A ring on its pond's water at `p` (x and z), as a swimmer's splash: a show animal coming or going (HomeEvents).
 func splash(p: Vector2) -> void:
 	if _rings == null or _water.is_empty():
@@ -1357,6 +1364,10 @@ func spec() -> Dictionary:
 
 
 ## Its footprint, in tiles.
+func building() -> String:
+	return _id
+
+
 func footprint() -> Vector2i:
 	return _fp
 

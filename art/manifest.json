@@ -14213,6 +14213,510 @@
    "subject": "a cotton candy barn owl, a farm animal, full body, standing calmly"
   },
   {
+   "id": "penguin",
+   "item": "penguin",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/penguin.png"
+   ],
+   "subject": "a round upright penguin, white in front, with an orange beak and webbed feet, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "arctic_fox",
+   "item": "arctic_fox",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/arctic_fox.png"
+   ],
+   "subject": "a fox in its thick white winter coat with small ears and a full tail, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "snowy_owl",
+   "item": "snowy_owl",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/snowy_owl.png"
+   ],
+   "subject": "a white owl with golden eyes and a few dark bars, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "seal",
+   "item": "seal",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/seal.png"
+   ],
+   "subject": "a slim grey seal on its belly, a few darker spots on its back, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "reindeer",
+   "item": "reindeer",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/reindeer.png"
+   ],
+   "subject": "a sturdy brown reindeer with a pale mane and wide antlers, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "walrus",
+   "item": "walrus",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/walrus.png"
+   ],
+   "subject": "a big brown walrus with a whiskered muzzle and two long tusks, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "polar_bear",
+   "item": "polar_bear",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/polar_bear.png"
+   ],
+   "subject": "a long lean cream bear with a small head and round ears, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "galaxy_penguin",
+   "item": "galaxy_penguin",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/galaxy_penguin.png"
+   ],
+   "subject": "a galaxy penguin, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "rainbow_penguin",
+   "item": "rainbow_penguin",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/rainbow_penguin.png"
+   ],
+   "subject": "a rainbow penguin, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "golden_penguin",
+   "item": "golden_penguin",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/golden_penguin.png"
+   ],
+   "subject": "a golden penguin, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "sunset_penguin",
+   "item": "sunset_penguin",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/sunset_penguin.png"
+   ],
+   "subject": "a sunset penguin, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "cotton_candy_penguin",
+   "item": "cotton_candy_penguin",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/cotton_candy_penguin.png"
+   ],
+   "subject": "a cotton candy penguin, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "galaxy_polar_bear",
+   "item": "galaxy_polar_bear",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/galaxy_polar_bear.png"
+   ],
+   "subject": "a galaxy polar bear, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "rainbow_polar_bear",
+   "item": "rainbow_polar_bear",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/rainbow_polar_bear.png"
+   ],
+   "subject": "a rainbow polar bear, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "golden_polar_bear",
+   "item": "golden_polar_bear",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/golden_polar_bear.png"
+   ],
+   "subject": "a golden polar bear, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "sunset_polar_bear",
+   "item": "sunset_polar_bear",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/sunset_polar_bear.png"
+   ],
+   "subject": "a sunset polar bear, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "cotton_candy_polar_bear",
+   "item": "cotton_candy_polar_bear",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/cotton_candy_polar_bear.png"
+   ],
+   "subject": "a cotton candy polar bear, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "galaxy_seal",
+   "item": "galaxy_seal",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/galaxy_seal.png"
+   ],
+   "subject": "a galaxy seal, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "rainbow_seal",
+   "item": "rainbow_seal",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/rainbow_seal.png"
+   ],
+   "subject": "a rainbow seal, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "golden_seal",
+   "item": "golden_seal",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/golden_seal.png"
+   ],
+   "subject": "a golden seal, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "sunset_seal",
+   "item": "sunset_seal",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/sunset_seal.png"
+   ],
+   "subject": "a sunset seal, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "cotton_candy_seal",
+   "item": "cotton_candy_seal",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/cotton_candy_seal.png"
+   ],
+   "subject": "a cotton candy seal, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "galaxy_walrus",
+   "item": "galaxy_walrus",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/galaxy_walrus.png"
+   ],
+   "subject": "a galaxy walrus, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "rainbow_walrus",
+   "item": "rainbow_walrus",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/rainbow_walrus.png"
+   ],
+   "subject": "a rainbow walrus, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "golden_walrus",
+   "item": "golden_walrus",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/golden_walrus.png"
+   ],
+   "subject": "a golden walrus, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "sunset_walrus",
+   "item": "sunset_walrus",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/sunset_walrus.png"
+   ],
+   "subject": "a sunset walrus, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "cotton_candy_walrus",
+   "item": "cotton_candy_walrus",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/cotton_candy_walrus.png"
+   ],
+   "subject": "a cotton candy walrus, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "galaxy_arctic_fox",
+   "item": "galaxy_arctic_fox",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/galaxy_arctic_fox.png"
+   ],
+   "subject": "a galaxy arctic fox, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "rainbow_arctic_fox",
+   "item": "rainbow_arctic_fox",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/rainbow_arctic_fox.png"
+   ],
+   "subject": "a rainbow arctic fox, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "golden_arctic_fox",
+   "item": "golden_arctic_fox",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/golden_arctic_fox.png"
+   ],
+   "subject": "a golden arctic fox, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "sunset_arctic_fox",
+   "item": "sunset_arctic_fox",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/sunset_arctic_fox.png"
+   ],
+   "subject": "a sunset arctic fox, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "cotton_candy_arctic_fox",
+   "item": "cotton_candy_arctic_fox",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/cotton_candy_arctic_fox.png"
+   ],
+   "subject": "a cotton candy arctic fox, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "galaxy_reindeer",
+   "item": "galaxy_reindeer",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/galaxy_reindeer.png"
+   ],
+   "subject": "a galaxy reindeer, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "rainbow_reindeer",
+   "item": "rainbow_reindeer",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/rainbow_reindeer.png"
+   ],
+   "subject": "a rainbow reindeer, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "golden_reindeer",
+   "item": "golden_reindeer",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/golden_reindeer.png"
+   ],
+   "subject": "a golden reindeer, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "sunset_reindeer",
+   "item": "sunset_reindeer",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/sunset_reindeer.png"
+   ],
+   "subject": "a sunset reindeer, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "cotton_candy_reindeer",
+   "item": "cotton_candy_reindeer",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/cotton_candy_reindeer.png"
+   ],
+   "subject": "a cotton candy reindeer, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "galaxy_snowy_owl",
+   "item": "galaxy_snowy_owl",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/galaxy_snowy_owl.png"
+   ],
+   "subject": "a galaxy snowy owl, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "rainbow_snowy_owl",
+   "item": "rainbow_snowy_owl",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/rainbow_snowy_owl.png"
+   ],
+   "subject": "a rainbow snowy owl, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "golden_snowy_owl",
+   "item": "golden_snowy_owl",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/golden_snowy_owl.png"
+   ],
+   "subject": "a golden snowy owl, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "sunset_snowy_owl",
+   "item": "sunset_snowy_owl",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/sunset_snowy_owl.png"
+   ],
+   "subject": "a sunset snowy owl, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "cotton_candy_snowy_owl",
+   "item": "cotton_candy_snowy_owl",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/cotton_candy_snowy_owl.png"
+   ],
+   "subject": "a cotton candy snowy owl, a farm animal, full body, standing calmly"
+  },
+  {
    "id": "chicken_coop_size1",
    "item": "chicken_coop",
    "class": "Building",
@@ -14583,6 +15087,42 @@
     "refs/zoo_size3.png"
    ],
    "subject": "a cream wooden zoo house under a green roof, an open stall each side of its door with a wild animal looking out, a lake with an arched bridge before it and a wood on both sides; at its biggest two lofts above with a big cat lying in each. Size 3 of 3: the biggest, grandest version, with extra decoration and flourishes"
+  },
+  {
+   "id": "polar_lodge_size1",
+   "item": "polar_lodge",
+   "class": "Building",
+   "stage": "1",
+   "tiles": 5,
+   "fill": 0.96,
+   "refs": [
+    "refs/polar_lodge_size1.png"
+   ],
+   "subject": "a blue timber lodge under a dark blue roof hung with icicles, an open room each side of its door, snow and pines round it and a wooden bridge over a lake edged with ice; at its biggest a second storey with two gabled rooms and lanterns on the bridge. Size 1 of 3: the small starter size"
+  },
+  {
+   "id": "polar_lodge_size2",
+   "item": "polar_lodge",
+   "class": "Building",
+   "stage": "2",
+   "tiles": 5,
+   "fill": 0.96,
+   "refs": [
+    "refs/polar_lodge_size2.png"
+   ],
+   "subject": "a blue timber lodge under a dark blue roof hung with icicles, an open room each side of its door, snow and pines round it and a wooden bridge over a lake edged with ice; at its biggest a second storey with two gabled rooms and lanterns on the bridge. Size 2 of 3: a bigger, grander version with more detail"
+  },
+  {
+   "id": "polar_lodge_size3",
+   "item": "polar_lodge",
+   "class": "Building",
+   "stage": "3",
+   "tiles": 5,
+   "fill": 0.96,
+   "refs": [
+    "refs/polar_lodge_size3.png"
+   ],
+   "subject": "a blue timber lodge under a dark blue roof hung with icicles, an open room each side of its door, snow and pines round it and a wooden bridge over a lake edged with ice; at its biggest a second storey with two gabled rooms and lanterns on the bridge. Size 3 of 3: the biggest, grandest version, with extra decoration and flourishes"
   },
   {
    "id": "nursery_barn_size1",

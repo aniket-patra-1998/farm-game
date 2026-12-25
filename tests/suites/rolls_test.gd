@@ -20,6 +20,8 @@ func test_430_code_and_data_name_the_same_rolls() -> void:
 			used[m.get_string(1)] = true
 		_check(f == "roll_system.gd" or own.search(text) == null,
 			"%s rolls no chance of its own: Game.rolls.roll(id, base)" % f)
+	for home: String in g.zoo.homes():   # (each home of wild animals names its own: data/zoo.json)
+		used[str(g.zoo.of(home)["roll"])] = true
 	for id: String in used:
 		_check(g.rolls.ids().has(id), "roll '%s' is listed in data/rolls.json" % id)
 	for id: String in g.rolls.ids():

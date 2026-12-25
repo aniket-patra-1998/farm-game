@@ -8,6 +8,7 @@ from .families.horse import HORSES, horse
 from .families.pig import PIGS, pig
 from .families.sheep import SHEEP, sheep
 from .families.small import bee, gopher, rabbit, turtle
+from .families.polar import POLAR
 from .families.wild import WILD
 
 
@@ -131,7 +132,7 @@ for _n, _b in HORSES.items():
         MADE[_n + " foal"] = ((lambda bb=_y: horse(bb)), _y["rel"])
 
 
-for _n, (_fn, _b) in WILD.items():
+for _n, (_fn, _b) in {**WILD, **POLAR}.items():
     MADE[_n] = ((lambda bb=_b, fn=_fn: fn(bb)), _b["rel"])
 
 
@@ -173,8 +174,8 @@ for _n, _b in limited.RABBITS.items():
     LIMITED[_n] = _b
 
 
-for _n, _b in limited.WILDS.items():
-    MADE[_n] = (_made(WILD[_b["plain"]][0], _b), _b["rel"])
+for _n, _b in {**limited.WILDS, **limited.POLARS}.items():
+    MADE[_n] = (_made({**WILD, **POLAR}[_b["plain"]][0], _b), _b["rel"])
     LIMITED[_n] = _b
 
 
@@ -224,6 +225,7 @@ GAME = {
     "bee": ["bee"],
     "wild": ["fox", "wolf", "stag", "doe", "spotted stag", "spotted doe", "fawn", "moose", "raccoon", "barn owl", "tiger", "lion", "lioness",
              "leopard", "black panther", "brown bear", "squirrel"],   # (the Zoo's)
+    "polar": ["penguin", "penguin chick", "arctic fox", "snowy owl", "seal", "seal pup", "reindeer", "walrus", "polar bear", "polar cub"],   # (the Polar Lodge's)
 }
 for _k, _names in limited.GAME.items():
     GAME[_k] = GAME[_k] + _names
@@ -243,9 +245,10 @@ GAIT = {"cow": "cow", "ox": "cow", "horse": "horse", "donkey": "donkey", "sheep"
 
 
 WILD_GAIT = {"lion": "lion", "fox": "fox", "wolf": "wolf", "moose": "moose", "brown bear": "bear", "raccoon": "raccoon", "fawn": "young",
+             "polar bear": "bear", "polar cub": "young", "arctic fox": "fox", "reindeer": "deer",
              **dict.fromkeys(("tiger", "lioness", "leopard", "black panther"), "cat"),
              **dict.fromkeys(("stag", "doe", "spotted stag", "spotted doe"), "deer")}
-WILD_GAIT.update({_n: WILD_GAIT[_b["plain"]] for _n, _b in limited.WILDS.items() if _b["plain"] in WILD_GAIT})
+WILD_GAIT.update({_n: WILD_GAIT[_b["plain"]] for _n, _b in {**limited.WILDS, **limited.POLARS}.items() if _b["plain"] in WILD_GAIT})
 
 
 
@@ -253,6 +256,8 @@ def gait_of(name):
     """The walk `name` has of its own (a row of motion.GAITS), or None; the four-legged young all trot alike."""
     if name in WILD_GAIT:
         return WILD_GAIT[name]
+    if "penguin" in name:
+        return "penguin"
     if any(word in name for word in ("calf", "piglet", "lamb", "foal")):
         return "young"
     return next((GAIT.get(family) for family, names in GAME.items() if name in names), None)

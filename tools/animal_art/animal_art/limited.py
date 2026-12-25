@@ -6,6 +6,7 @@ from .families.camelid import CAMELIDS as _CAMELIDS
 from .families.cow import COWS as _COWS
 from .families.goat import GOATS as _GOATS
 from .families.horse import HORSES as _HORSES
+from .families.polar import POLAR as _POLAR
 from .families.pig import PIGS as _PIGS
 from .families.sheep import SHEEP as _SHEEP
 from .families.wild import WILD as _WILD
@@ -121,6 +122,17 @@ WILD_TYPES = {
 WILD_KINDS = [n for n in _WILD if n != "fawn"]   # (the fawn is a herd's, for show)
 WILDS = {"%s %s" % (t, n): dict(_WILD[n][1], plain=n, variety=t, **{k: v for k, v in how.items() if k in _WILD[n][1] or k in ("touch", "paint")})
          for n in WILD_KINDS for t, how in WILD_TYPES.items()}
+# The ice's (the Polar Lodge): the same five types; what is low on a coat or along a flank deepens with it.
+_LOW = {"galaxy": "1c1c50", "rainbow": "f8c86a", "golden": "c98a1e", "sunset": "c0508a", "cotton candy": "d98ab0"}
+POLAR_KINDS = [n for n in _POLAR if n not in ("penguin chick", "polar cub", "seal pup")]   # (the young are for show)
+POLARS = {"%s %s" % (t, n): dict(_POLAR[n][1], plain=n, variety=t, **{k: v for k, v in dict(how, low=_LOW[t], side=_LOW[t]).items()
+                                                                     if k in _POLAR[n][1] or k in ("touch", "paint")})
+          for n in POLAR_KINDS for t, how in WILD_TYPES.items()}
+
+
+def of_the_ice(name):
+    """The plain animal a type of the ice's is built, dressed and moved as ("galaxy seal": the seal); any other name as it is."""
+    return POLARS[name]["plain"] if name in POLARS else name
 
 
 def baby_name(name, word):
@@ -131,7 +143,7 @@ def baby_name(name, word):
 BABY_WORDS = {"cow": "calf", "horse": "foal", "pig": "piglet", "sheep": "lamb", "goat": "kid", "camelid": "cria"}
 IN_GAME_BABIES = ("cow", "horse", "pig", "sheep")   # the homes that have births in the game; the other babies are built, not shipped
 ROWS = {"cow": COWS, "horse": HORSES, "pig": PIGS, "sheep": SHEEP, "goat": GOATS, "camelid": CAMELIDS, "chicken": CHICKENS, "duck": DUCKS,
-        "turkey": TURKEYS, "goose": GEESE, "rabbit": RABBITS, "wild": WILDS}
+        "turkey": TURKEYS, "goose": GEESE, "rabbit": RABBITS, "wild": WILDS, "polar": POLARS}
 # every limited animal by the game's family, adults then babies (the registry adds these to its GAME lists)
 GAME = {k: list(rows) + [baby_name(n, BABY_WORDS[k]) for n in rows if k in IN_GAME_BABIES] for k, rows in ROWS.items()}
 

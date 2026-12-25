@@ -50,6 +50,7 @@
    "files": [
     "res://art/models/animals/pink_cow.glb",
     "res://art/models/animals/plain_gopher.glb",
+    "res://art/models/animals/polar_bear.glb",
     "res://art/models/animals/ram.glb",
     "res://art/models/animals/rooster.glb",
     "res://art/models/animals/spotted_dog.glb",
@@ -62,6 +63,7 @@
     "res://art/models/animals/tiger.glb",
     "res://art/models/animals/turtle.glb",
     "res://art/models/animals/ugly_duckling.glb",
+    "res://art/models/animals/walrus.glb",
     "res://art/models/animals/wild_turkey.glb",
     "res://art/models/animals/wolf.glb",
     "res://art/models/trees/alphonso_mango_tree.scn",
@@ -433,21 +435,49 @@
   "level_30": {
    "level": 30,
    "files": [
+    "res://art/models/animals/penguin.glb",
     "res://art/models/animals/red_calf.glb",
     "res://art/models/animals/red_cow.glb",
-    "res://art/models/animals/spotted_stag.glb"
+    "res://art/models/animals/spotted_stag.glb",
+    "res://art/models/buildings/polar_lodge_1.glb",
+    "res://art/models/buildings/polar_lodge_2.glb",
+    "res://art/models/buildings/polar_lodge_3.glb",
+    "res://art/models/buildings/polar_lodge_site_0.glb",
+    "res://art/models/buildings/polar_lodge_site_1.glb",
+    "res://art/models/buildings/polar_lodge_site_2.glb",
+    "res://art/models/buildings/polar_lodge_site_3.glb",
+    "res://art/models/buildings/polar_lodge_site_4.glb",
+    "res://art/models/buildings/polar_lodge_site_5.glb",
+    "res://art/models/buildings/polar_lodge_site_6.glb",
+    "res://art/models/buildings/polar_lodge_site_7.glb",
+    "res://art/models/buildings/polar_lodge_site_8.glb",
+    "res://art/models/buildings/polar_lodge_site_9.glb"
    ]
   },
   "level_31": {
    "level": 31,
    "files": [
+    "res://art/models/animals/arctic_fox.glb",
     "res://art/models/trees/starfruit_tree.scn"
+   ]
+  },
+  "level_32": {
+   "level": 32,
+   "files": [
+    "res://art/models/animals/snowy_owl.glb"
    ]
   },
   "level_33": {
    "level": 33,
    "files": [
+    "res://art/models/animals/seal.glb",
     "res://art/models/trees/passion_fruit_tree.scn"
+   ]
+  },
+  "level_34": {
+   "level": 34,
+   "files": [
+    "res://art/models/animals/reindeer.glb"
    ]
   },
   "level_35": {

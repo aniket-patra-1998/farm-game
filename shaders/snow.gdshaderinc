@@ -16,6 +16,11 @@ global uniform float snow_ground;   // the share the open ground keeps: things l
 global uniform float snow_tops;     // the share of the lying snow roofs, crowns and rails keep
 global uniform float snow_patches;  // 0: no patches (Quality `snow_patches`: they are worked out per pixel)
 
+// The snow a thing of the ice always wears, whatever falls (the Polar Lodge: AssetRegistry.NAMED, IceKit): how much of
+// it lies up to SNOW_OWN_HIGH tiles, and over that, on its roofs. 0: none of its own.
+uniform vec2 snow_own = vec2(0.0);
+const float SNOW_OWN_HIGH = 0.95;
+
 const float SNOW_TOP_HOLD = 1.5;    // roofs, crowns and rails hold this much more than the open ground
 // tiles up: below the first a surface lies on the ground and keeps the ground's share; above the second, a top's
 const vec2 SNOW_ON_GROUND = vec2(0.06, 0.16);
@@ -84,12 +89,13 @@ float snow_grain(vec2 p) {
 // How much snow lies on a surface (0..1): `up` how far it faces up (1: straight up), `at` where it is (world),
 // `hold` how much it keeps of the tops' share (1: a roof or a crown; less: a crop's leaves).
 float snow_lying(vec3 at, float up, float hold) {
-	if (snow_cover <= 0.001) {
+	float cover = max(snow_cover, at.y > SNOW_OWN_HIGH ? snow_own.y : snow_own.x);
+	if (cover <= 0.001) {
 		return 0.0;
 	}
 	// The steeper, the fewer patches hold, each still crisp (never a faded wash): a roof's pitch keeps some, a
 	// steep spire little, a wall none.
-	float c = snow_cover * snow_tops * snow_share_at(at.xz) * mix(1.0, SNOW_TOP_HOLD, hold) * 1.25 * smoothstep(0.15, 0.6, up);
+	float c = cover * snow_tops * snow_share_at(at.xz) * mix(1.0, SNOW_TOP_HOLD, hold) * 1.25 * smoothstep(0.15, 0.6, up);
 	c *= mix(snow_ground, 1.0, smoothstep(SNOW_ON_GROUND.x, SNOW_ON_GROUND.y, at.y));   // (owner, 15 Dec: none on the ground)
 	if (snow_patches <= 0.0) {
 		return smoothstep(0.0, 0.15, c - 0.15);   // (no noise per pixel: tops simply white)

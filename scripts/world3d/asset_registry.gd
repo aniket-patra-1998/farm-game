@@ -28,6 +28,9 @@ const STAGE := "{stage}"   # not-ui (in a site's path: the construction stage's 
 const NAMED := {
 	"paint": {"alpha_holds": 1, "ground_ao": 0.32, "edge": 0.4},
 	"wall": {"alpha_holds": 2},
+	"snowy_paint": {"alpha_holds": 1, "ground_ao": 0.32, "edge": 0.4, "snow_own": Vector2(0.46, 0.3)},
+	"snowy_wall": {"alpha_holds": 2, "snow_own": Vector2(0.46, 0.3)},
+	"swept_wall": {"alpha_holds": 2, "snow_own": Vector2(0.1, 0.1)},
 	"coat": {"snow_keep": 0.0},
 	"coat_hair": {"weave": Vector4(1, 0, 0, 1.1), "weave_deep": 0.7, "coat_grain": COAT_GRAIN, "snow_keep": 0.0},
 	"coat_wool": {"weave": Vector4(0, 1, 0, 0.85), "weave_deep": 0.5, "coat_grain": COAT_GRAIN, "snow_keep": 0.0},

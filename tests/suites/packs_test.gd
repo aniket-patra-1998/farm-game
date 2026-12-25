@@ -772,7 +772,7 @@ func test_929_only_a_whole_download_counts_as_one() -> void:
 
 ## The showcase farm is ours to look at the game with (owner, 25 Dec): no player's build carries its ready-made
 ## models (138 MB), and its door is shown in test builds only.
-func test_935_no_players_build_carries_the_showcase() -> void:
+func test_941_no_players_build_carries_the_showcase() -> void:
 	var presets := ConfigFile.new()
 	presets.load(PRESETS)
 	var players := 0
