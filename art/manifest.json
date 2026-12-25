@@ -14717,6 +14717,510 @@
    "subject": "a cotton candy snowy owl, a farm animal, full body, standing calmly"
   },
   {
+   "id": "meerkat",
+   "item": "meerkat",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/meerkat.png"
+   ],
+   "subject": "a slim sandy meerkat standing bolt upright, dark round its eyes, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "flamingo",
+   "item": "flamingo",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/flamingo.png"
+   ],
+   "subject": "a pink flamingo on long legs, its neck in an S and its bent bill dipped in black, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "ring_tailed_lemur",
+   "item": "ring_tailed_lemur",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/ring_tailed_lemur.png"
+   ],
+   "subject": "a grey lemur with a masked white face, its long tail in black and white rings, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "zebra",
+   "item": "zebra",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/zebra.png"
+   ],
+   "subject": "a round white zebra with a few broad black stripes and a stiff mane, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "giraffe",
+   "item": "giraffe",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/giraffe.png"
+   ],
+   "subject": "a golden giraffe with big clean patches and two knobbed horns, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "hippo",
+   "item": "hippo",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/hippo.png"
+   ],
+   "subject": "a great round grey hippo with a broad pink muzzle, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "elephant",
+   "item": "elephant",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/elephant.png"
+   ],
+   "subject": "a round grey elephant with wide pink-lined ears and short white tusks, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "galaxy_elephant",
+   "item": "galaxy_elephant",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/galaxy_elephant.png"
+   ],
+   "subject": "a galaxy elephant, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "rainbow_elephant",
+   "item": "rainbow_elephant",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/rainbow_elephant.png"
+   ],
+   "subject": "a rainbow elephant, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "golden_elephant",
+   "item": "golden_elephant",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/golden_elephant.png"
+   ],
+   "subject": "a golden elephant, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "sunset_elephant",
+   "item": "sunset_elephant",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/sunset_elephant.png"
+   ],
+   "subject": "a sunset elephant, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "cotton_candy_elephant",
+   "item": "cotton_candy_elephant",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/cotton_candy_elephant.png"
+   ],
+   "subject": "a cotton candy elephant, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "galaxy_giraffe",
+   "item": "galaxy_giraffe",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/galaxy_giraffe.png"
+   ],
+   "subject": "a galaxy giraffe, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "rainbow_giraffe",
+   "item": "rainbow_giraffe",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/rainbow_giraffe.png"
+   ],
+   "subject": "a rainbow giraffe, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "golden_giraffe",
+   "item": "golden_giraffe",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/golden_giraffe.png"
+   ],
+   "subject": "a golden giraffe, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "sunset_giraffe",
+   "item": "sunset_giraffe",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/sunset_giraffe.png"
+   ],
+   "subject": "a sunset giraffe, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "cotton_candy_giraffe",
+   "item": "cotton_candy_giraffe",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/cotton_candy_giraffe.png"
+   ],
+   "subject": "a cotton candy giraffe, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "galaxy_zebra",
+   "item": "galaxy_zebra",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/galaxy_zebra.png"
+   ],
+   "subject": "a galaxy zebra, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "rainbow_zebra",
+   "item": "rainbow_zebra",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/rainbow_zebra.png"
+   ],
+   "subject": "a rainbow zebra, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "golden_zebra",
+   "item": "golden_zebra",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/golden_zebra.png"
+   ],
+   "subject": "a golden zebra, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "sunset_zebra",
+   "item": "sunset_zebra",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/sunset_zebra.png"
+   ],
+   "subject": "a sunset zebra, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "cotton_candy_zebra",
+   "item": "cotton_candy_zebra",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/cotton_candy_zebra.png"
+   ],
+   "subject": "a cotton candy zebra, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "galaxy_hippo",
+   "item": "galaxy_hippo",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/galaxy_hippo.png"
+   ],
+   "subject": "a galaxy hippo, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "rainbow_hippo",
+   "item": "rainbow_hippo",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/rainbow_hippo.png"
+   ],
+   "subject": "a rainbow hippo, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "golden_hippo",
+   "item": "golden_hippo",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/golden_hippo.png"
+   ],
+   "subject": "a golden hippo, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "sunset_hippo",
+   "item": "sunset_hippo",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/sunset_hippo.png"
+   ],
+   "subject": "a sunset hippo, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "cotton_candy_hippo",
+   "item": "cotton_candy_hippo",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/cotton_candy_hippo.png"
+   ],
+   "subject": "a cotton candy hippo, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "galaxy_ring_tailed_lemur",
+   "item": "galaxy_ring_tailed_lemur",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/galaxy_ring_tailed_lemur.png"
+   ],
+   "subject": "a galaxy ring tailed lemur, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "rainbow_ring_tailed_lemur",
+   "item": "rainbow_ring_tailed_lemur",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/rainbow_ring_tailed_lemur.png"
+   ],
+   "subject": "a rainbow ring tailed lemur, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "golden_ring_tailed_lemur",
+   "item": "golden_ring_tailed_lemur",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/golden_ring_tailed_lemur.png"
+   ],
+   "subject": "a golden ring tailed lemur, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "sunset_ring_tailed_lemur",
+   "item": "sunset_ring_tailed_lemur",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/sunset_ring_tailed_lemur.png"
+   ],
+   "subject": "a sunset ring tailed lemur, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "cotton_candy_ring_tailed_lemur",
+   "item": "cotton_candy_ring_tailed_lemur",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/cotton_candy_ring_tailed_lemur.png"
+   ],
+   "subject": "a cotton candy ring tailed lemur, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "galaxy_meerkat",
+   "item": "galaxy_meerkat",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/galaxy_meerkat.png"
+   ],
+   "subject": "a galaxy meerkat, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "rainbow_meerkat",
+   "item": "rainbow_meerkat",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/rainbow_meerkat.png"
+   ],
+   "subject": "a rainbow meerkat, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "golden_meerkat",
+   "item": "golden_meerkat",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/golden_meerkat.png"
+   ],
+   "subject": "a golden meerkat, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "sunset_meerkat",
+   "item": "sunset_meerkat",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/sunset_meerkat.png"
+   ],
+   "subject": "a sunset meerkat, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "cotton_candy_meerkat",
+   "item": "cotton_candy_meerkat",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/cotton_candy_meerkat.png"
+   ],
+   "subject": "a cotton candy meerkat, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "galaxy_flamingo",
+   "item": "galaxy_flamingo",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/galaxy_flamingo.png"
+   ],
+   "subject": "a galaxy flamingo, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "rainbow_flamingo",
+   "item": "rainbow_flamingo",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/rainbow_flamingo.png"
+   ],
+   "subject": "a rainbow flamingo, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "golden_flamingo",
+   "item": "golden_flamingo",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/golden_flamingo.png"
+   ],
+   "subject": "a golden flamingo, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "sunset_flamingo",
+   "item": "sunset_flamingo",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/sunset_flamingo.png"
+   ],
+   "subject": "a sunset flamingo, a farm animal, full body, standing calmly"
+  },
+  {
+   "id": "cotton_candy_flamingo",
+   "item": "cotton_candy_flamingo",
+   "class": "Animal",
+   "stage": "adult",
+   "tiles": 1,
+   "fill": 0.62,
+   "refs": [
+    "refs/cotton_candy_flamingo.png"
+   ],
+   "subject": "a cotton candy flamingo, a farm animal, full body, standing calmly"
+  },
+  {
    "id": "chicken_coop_size1",
    "item": "chicken_coop",
    "class": "Building",
@@ -15123,6 +15627,42 @@
     "refs/polar_lodge_size3.png"
    ],
    "subject": "a blue timber lodge under a dark blue roof hung with icicles, an open room each side of its door, snow and pines round it and a wooden bridge over a lake edged with ice; at its biggest a second storey with two gabled rooms and lanterns on the bridge. Size 3 of 3: the biggest, grandest version, with extra decoration and flourishes"
+  },
+  {
+   "id": "savanna_habitat_size1",
+   "item": "savanna_habitat",
+   "class": "Building",
+   "stage": "1",
+   "tiles": 5,
+   "fill": 0.96,
+   "refs": [
+    "refs/savanna_habitat_size1.png"
+   ],
+   "subject": "a long plastered lodge under golden thatch with two open rooms, a round lake before it with its shore open on one side, dry golden ground, three boulders and the farm's trees along its fence; at its biggest a second storey with two more open rooms. Size 1 of 3: the small starter size"
+  },
+  {
+   "id": "savanna_habitat_size2",
+   "item": "savanna_habitat",
+   "class": "Building",
+   "stage": "2",
+   "tiles": 5,
+   "fill": 0.96,
+   "refs": [
+    "refs/savanna_habitat_size2.png"
+   ],
+   "subject": "a long plastered lodge under golden thatch with two open rooms, a round lake before it with its shore open on one side, dry golden ground, three boulders and the farm's trees along its fence; at its biggest a second storey with two more open rooms. Size 2 of 3: a bigger, grander version with more detail"
+  },
+  {
+   "id": "savanna_habitat_size3",
+   "item": "savanna_habitat",
+   "class": "Building",
+   "stage": "3",
+   "tiles": 5,
+   "fill": 0.96,
+   "refs": [
+    "refs/savanna_habitat_size3.png"
+   ],
+   "subject": "a long plastered lodge under golden thatch with two open rooms, a round lake before it with its shore open on one side, dry golden ground, three boulders and the farm's trees along its fence; at its biggest a second storey with two more open rooms. Size 3 of 3: the biggest, grandest version, with extra decoration and flourishes"
   },
   {
    "id": "nursery_barn_size1",

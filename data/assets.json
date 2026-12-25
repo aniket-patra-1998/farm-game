@@ -1604,6 +1604,184 @@
       "model": "res://art/models/buildings/polar_lodge_{level}.glb",
       "site": "res://art/models/buildings/polar_lodge_site_{stage}.glb",
       "budget": "grounds"
+    },
+    "meerkat": {
+      "model": "res://art/models/animals/meerkat.glb",
+      "budget": "animal"
+    },
+    "flamingo": {
+      "model": "res://art/models/animals/flamingo.glb",
+      "budget": "animal"
+    },
+    "ring_tailed_lemur": {
+      "model": "res://art/models/animals/ring_tailed_lemur.glb",
+      "budget": "animal"
+    },
+    "zebra": {
+      "model": "res://art/models/animals/zebra.glb",
+      "budget": "animal"
+    },
+    "giraffe": {
+      "model": "res://art/models/animals/giraffe.glb",
+      "budget": "animal"
+    },
+    "hippo": {
+      "model": "res://art/models/animals/hippo.glb",
+      "budget": "animal"
+    },
+    "elephant": {
+      "model": "res://art/models/animals/elephant.glb",
+      "budget": "animal"
+    },
+    "flamingo_one": {
+      "model": "res://art/models/animals/flamingo_one.glb",
+      "budget": "animal",
+      "in_app": true
+    },
+    "savanna_habitat": {
+      "model": "res://art/models/buildings/savanna_habitat_{level}.glb",
+      "site": "res://art/models/buildings/savanna_habitat_site_{stage}.glb",
+      "budget": "grounds"
+    },
+    "galaxy_elephant": {
+      "model": "res://art/models/limited/galaxy_elephant.glb",
+      "budget": "animal"
+    },
+    "rainbow_elephant": {
+      "model": "res://art/models/limited/rainbow_elephant.glb",
+      "budget": "animal"
+    },
+    "golden_elephant": {
+      "model": "res://art/models/limited/golden_elephant.glb",
+      "budget": "animal"
+    },
+    "sunset_elephant": {
+      "model": "res://art/models/limited/sunset_elephant.glb",
+      "budget": "animal"
+    },
+    "cotton_candy_elephant": {
+      "model": "res://art/models/limited/cotton_candy_elephant.glb",
+      "budget": "animal"
+    },
+    "galaxy_giraffe": {
+      "model": "res://art/models/limited/galaxy_giraffe.glb",
+      "budget": "animal"
+    },
+    "rainbow_giraffe": {
+      "model": "res://art/models/limited/rainbow_giraffe.glb",
+      "budget": "animal"
+    },
+    "golden_giraffe": {
+      "model": "res://art/models/limited/golden_giraffe.glb",
+      "budget": "animal"
+    },
+    "sunset_giraffe": {
+      "model": "res://art/models/limited/sunset_giraffe.glb",
+      "budget": "animal"
+    },
+    "cotton_candy_giraffe": {
+      "model": "res://art/models/limited/cotton_candy_giraffe.glb",
+      "budget": "animal"
+    },
+    "galaxy_zebra": {
+      "model": "res://art/models/limited/galaxy_zebra.glb",
+      "budget": "animal"
+    },
+    "rainbow_zebra": {
+      "model": "res://art/models/limited/rainbow_zebra.glb",
+      "budget": "animal"
+    },
+    "golden_zebra": {
+      "model": "res://art/models/limited/golden_zebra.glb",
+      "budget": "animal"
+    },
+    "sunset_zebra": {
+      "model": "res://art/models/limited/sunset_zebra.glb",
+      "budget": "animal"
+    },
+    "cotton_candy_zebra": {
+      "model": "res://art/models/limited/cotton_candy_zebra.glb",
+      "budget": "animal"
+    },
+    "galaxy_hippo": {
+      "model": "res://art/models/limited/galaxy_hippo.glb",
+      "budget": "animal"
+    },
+    "rainbow_hippo": {
+      "model": "res://art/models/limited/rainbow_hippo.glb",
+      "budget": "animal"
+    },
+    "golden_hippo": {
+      "model": "res://art/models/limited/golden_hippo.glb",
+      "budget": "animal"
+    },
+    "sunset_hippo": {
+      "model": "res://art/models/limited/sunset_hippo.glb",
+      "budget": "animal"
+    },
+    "cotton_candy_hippo": {
+      "model": "res://art/models/limited/cotton_candy_hippo.glb",
+      "budget": "animal"
+    },
+    "galaxy_ring_tailed_lemur": {
+      "model": "res://art/models/limited/galaxy_ring_tailed_lemur.glb",
+      "budget": "animal"
+    },
+    "rainbow_ring_tailed_lemur": {
+      "model": "res://art/models/limited/rainbow_ring_tailed_lemur.glb",
+      "budget": "animal"
+    },
+    "golden_ring_tailed_lemur": {
+      "model": "res://art/models/limited/golden_ring_tailed_lemur.glb",
+      "budget": "animal"
+    },
+    "sunset_ring_tailed_lemur": {
+      "model": "res://art/models/limited/sunset_ring_tailed_lemur.glb",
+      "budget": "animal"
+    },
+    "cotton_candy_ring_tailed_lemur": {
+      "model": "res://art/models/limited/cotton_candy_ring_tailed_lemur.glb",
+      "budget": "animal"
+    },
+    "galaxy_meerkat": {
+      "model": "res://art/models/limited/galaxy_meerkat.glb",
+      "budget": "animal"
+    },
+    "rainbow_meerkat": {
+      "model": "res://art/models/limited/rainbow_meerkat.glb",
+      "budget": "animal"
+    },
+    "golden_meerkat": {
+      "model": "res://art/models/limited/golden_meerkat.glb",
+      "budget": "animal"
+    },
+    "sunset_meerkat": {
+      "model": "res://art/models/limited/sunset_meerkat.glb",
+      "budget": "animal"
+    },
+    "cotton_candy_meerkat": {
+      "model": "res://art/models/limited/cotton_candy_meerkat.glb",
+      "budget": "animal"
+    },
+    "galaxy_flamingo": {
+      "model": "res://art/models/limited/galaxy_flamingo.glb",
+      "budget": "animal"
+    },
+    "rainbow_flamingo": {
+      "model": "res://art/models/limited/rainbow_flamingo.glb",
+      "budget": "animal"
+    },
+    "golden_flamingo": {
+      "model": "res://art/models/limited/golden_flamingo.glb",
+      "budget": "animal"
+    },
+    "sunset_flamingo": {
+      "model": "res://art/models/limited/sunset_flamingo.glb",
+      "budget": "animal"
+    },
+    "cotton_candy_flamingo": {
+      "model": "res://art/models/limited/cotton_candy_flamingo.glb",
+      "budget": "animal"
     }
   }
 }

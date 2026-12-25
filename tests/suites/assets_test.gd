@@ -312,7 +312,7 @@ func test_389_harvesting_buildings_follow_their_rules() -> void:
 			if Game.building_def(id).one_when_full():
 				sizes = 5 if id in ["chicken_coop", "horse_stable"] else 3
 			_eq(Game.max_level(id), sizes, "%s has its %d sizes" % [id, sizes])
-	_eq(harvesting.size(), 14, "the fourteen harvesting buildings")
+	_eq(harvesting.size(), 15, "the fifteen harvesting buildings")
 	var objects := Objects3D.new()
 	var shared: Array = [ModelKit.glass(), ModelKit.glow_material(), ModelKit.shade_material(), ModelKit.water(),
 		ModelKit.yard_material(),
@@ -355,7 +355,7 @@ func test_389_harvesting_buildings_follow_their_rules() -> void:
 			_check(AssetRegistry.draws(node) <= AssetRegistry.budget_of(id, "draws"),
 				"%s size %d: full, %d draws within %d" % [id, level, AssetRegistry.draws(node),
 				AssetRegistry.budget_of(id, "draws")])
-			if id in ["zoo", "polar_lodge"]:   # (the owner's own picks: a wood, a lake and nothing piled up)
+			if id in ["zoo", "polar_lodge", "savanna_habitat"]:   # (the owner's own picks: a wood, a lake and nothing piled up)
 				node.free()
 				continue
 			# Its states are parts of the one model: the looks of its ready part.
@@ -481,7 +481,7 @@ func test_696_a_home_at_its_biggest_wears_its_gold_vane_and_its_own_life() -> vo
 			"%s: only its biggest has the vane" % id)
 		first.free()
 		node.free()
-	_eq(homes, 11, "the eleven animal homes")
+	_eq(homes, 12, "the twelve animal homes")
 	_check(DecorMotion.ORBITS.has("tolling") and DecorMotion.ORBITS.has("circling")
 		and DecorMotion.EFFECTS.has("feathers"),
 		"the bell's toll, the circling birds and the feathers are ways the game knows")
@@ -610,7 +610,7 @@ func test_391_a_grander_barn_keeps_more_company_in_its_yard() -> void:
 	# start, a cow and a pig from VIP 6, a tractor from VIP 11. A broken Barn has none.
 	_eq(Game.footprint("barn"), Vector2i(4, 4), "the Barn stands on a 4 by 4 plot")
 	for id: String in Game.item_order:
-		if Game.is_building_item(id) and not id in ["barn", "zoo", "polar_lodge"]:   # (with a wood and a lake: owner, 24 Dec)
+		if Game.is_building_item(id) and not id in ["barn", "zoo", "polar_lodge", "savanna_habitat"]:   # (a wood, a lake)
 			_check(Game.footprint(id).x * Game.footprint(id).y < 16, "%s is smaller than the Barn" % id)
 	Game.saving_enabled = false
 	Game.reset_game()

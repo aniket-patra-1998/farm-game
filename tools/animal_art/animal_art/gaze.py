@@ -63,7 +63,7 @@ def look(m, V, T, spec):
         def onto(P, _o, o=out):
             q, _n, _i = cast(V, T, P + o * 0.8, -o)
             return q if q is not None and np.linalg.norm(q - P) < 0.35 else None
-        decal.PROJ = onto; e0 = m.n; w, h, r = k["wide"] * size, k["high"] * size, 0.02 * size
+        decal.PROJ = onto; decal.LIFT = spec.get("lift", 1.0); e0 = m.n; w, h, r = k["wide"] * size, k["high"] * size, 0.02 * size
         edge = lambda x, f=1.0: h * f * math.sqrt(max(0.0, 1 - (x / w) ** 2)) * (1 - 0.16 * (x / w) ** 2)
         mid = -k["inward"] * w; inside = lambda pts: [(max(-w * 0.97, min(w * 0.97, a)), max(k["tilt"] * a - edge(a), min(k["tilt"] * a + edge(a), b))) for a, b in pts]
         if spec.get("ring"):
@@ -83,18 +83,18 @@ def look(m, V, T, spec):
         decal.strip(m, p, u, up, out, top, [(x, fold(x)) for x in xs], 7, spec.get("lid", INK))
         thick = lambda x: r * (0.75 + 0.55 * max(0.0, x / A))
         decal.strip(m, p, u, up, out, [(x, fold(x) + thick(x)) for x in xs], [(x, fold(x) - thick(x)) for x in xs], 8, INK)
-        decal.PROJ = None; made.append((e0, m.n, p.copy(), up.copy()))
+        decal.PROJ = None; decal.LIFT = 1.0; made.append((e0, m.n, p.copy(), up.copy()))
     return made
 
 
 def lines(m, V, T, strokes):
     """Dark strokes on the face (a cat's mouth, a stripe down a nose): (points to pass over, the way they are looked at from,
-    half width, colour, and maybe True: thin at both ends) each, laid on the skin. The way may be one for each point."""
+    half width, colour, and maybe True: thin at both ends, and how near to look from: a ring round one leg of two) each, laid on the skin. The way may be one for each point."""
     for pts, look_from, wide, col, *both_ends in strokes:
         ways = np.array(look_from, float); ways = np.repeat(ways[None], len(pts), 0) if ways.ndim == 1 else ways
         ways = ways / np.linalg.norm(ways, axis=1, keepdims=True); on, d = [], []
         for q, w in zip(pts, ways):
-            p, n, _k = cast(V, T, np.array(q, float) + w * 2.0, -w)
+            p, n, _k = cast(V, T, np.array(q, float) + w * (both_ends[1] if len(both_ends) > 1 else 2.0), -w)
             if p is not None:
                 on.append(p + n * 0.016); d.append(w)
         if len(on) < 2:

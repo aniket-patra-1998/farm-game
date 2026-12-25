@@ -30,12 +30,13 @@ def frame(out, fwd_hint):
     return u, up
 
 
+LIFT = 1.0     # how far a drawing's layers stand off the skin (a narrow head's eye wants less: gaze.look)
 PROJ = None   # set by the builder: lays a point of a face drawing onto the animal's own surface
 
 
 def lay(c, u, up, out, a, b, layer):
     p = c + u * a + up * b
-    off = 0.012 + 0.008 * layer
+    off = (0.012 + 0.008 * layer) * LIFT
     if PROJ is not None:
         q = PROJ(p, out)
         if q is not None:

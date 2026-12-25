@@ -871,6 +871,107 @@
             }
           ],
           "type": "harvesting"
+        },
+        {
+          "id": "savanna_habitat",
+          "name": "Savanna Habitat",
+          "unlock_level": 36,
+          "cost": 130000,
+          "w": 5,
+          "h": 5,
+          "cycle_seconds": 86400,
+          "farmville_seconds": 86400,
+          "holds": [
+            "meerkat",
+            "flamingo",
+            "ring_tailed_lemur",
+            "zebra",
+            "giraffe",
+            "hippo",
+            "elephant",
+            "galaxy_elephant",
+            "rainbow_elephant",
+            "golden_elephant",
+            "sunset_elephant",
+            "cotton_candy_elephant",
+            "galaxy_giraffe",
+            "rainbow_giraffe",
+            "golden_giraffe",
+            "sunset_giraffe",
+            "cotton_candy_giraffe",
+            "galaxy_zebra",
+            "rainbow_zebra",
+            "golden_zebra",
+            "sunset_zebra",
+            "cotton_candy_zebra",
+            "galaxy_hippo",
+            "rainbow_hippo",
+            "golden_hippo",
+            "sunset_hippo",
+            "cotton_candy_hippo",
+            "galaxy_ring_tailed_lemur",
+            "rainbow_ring_tailed_lemur",
+            "golden_ring_tailed_lemur",
+            "sunset_ring_tailed_lemur",
+            "cotton_candy_ring_tailed_lemur",
+            "galaxy_meerkat",
+            "rainbow_meerkat",
+            "golden_meerkat",
+            "sunset_meerkat",
+            "cotton_candy_meerkat",
+            "galaxy_flamingo",
+            "rainbow_flamingo",
+            "golden_flamingo",
+            "sunset_flamingo",
+            "cotton_candy_flamingo"
+          ],
+          "color": "#bd6a26",
+          "roof": "#c98f34",
+          "one_when_full": true,
+          "special": "zoo",
+          "look": "a long plastered lodge under golden thatch with two open rooms, a round lake before it with its shore open on one side, dry golden ground, three boulders and the farm's trees along its fence; at its biggest a second storey with two more open rooms",
+          "build_materials": {
+            "bricks": 25,
+            "nails": 25,
+            "boards": 25
+          },
+          "sizes": [
+            {
+              "capacity": 20,
+              "name": "Savanna Habitat"
+            },
+            {
+              "capacity": 30,
+              "name": "Big Savanna Habitat",
+              "materials": {
+                "bricks": 30,
+                "nails": 30,
+                "boards": 30
+              },
+              "requires": {
+                "level": 40,
+                "stars": {
+                  "savanna_habitat": 3
+                }
+              }
+            },
+            {
+              "capacity": 40,
+              "name": "Huge Savanna Habitat",
+              "materials": {
+                "bricks": 35,
+                "nails": 35,
+                "boards": 35
+              },
+              "requires": {
+                "level": 44,
+                "stars": {
+                  "animals": 27
+                }
+              }
+            }
+          ],
+          "type": "harvesting"
         }
       ],
       "defaults": {

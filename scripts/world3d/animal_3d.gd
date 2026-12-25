@@ -1161,6 +1161,11 @@ func carry(delta: float, at: Transform3D, yaw: float, over: float, wet: bool, sh
 	_settle_contact(behaviour.pose)
 
 
+## Whether its soft shade lies under it (none on the water).
+func shade(shown: bool) -> void:
+	_contact.visible = shown
+
+
 ## A ready animal calls (AnimalBehaviour.calling; posed only on screen, so only one in view is heard).
 func _call() -> void:
 	call_out(_id)

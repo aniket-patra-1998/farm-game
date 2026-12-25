@@ -5,6 +5,16 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## The Savanna Habitat (25 Dec, branch savanna-habitat; owner approved the look and the movement from a film)
+- Owner: "the entire habitat itself I believe can be made way simpler and better. Including animals, animations"; then "Good".
+  One idea: the lake is the stage, one kind visits at a time (giraffe, elephants, zebras; the hippo at night).
+- Seven animals (tools/animal_art families/savanna.py), five gem types each. Sold: meerkat 36, flamingo 37, lemur 38, zebra 39,
+  giraffe 40. Never sold: hippo, elephant (one with the home, one more with each size: the bath becomes a family).
+- `SavannaLife` on `IceLife`; new in every home's shows: `after` and `size` in a cast. `HourPosts`: who only stands.
+- Tests 942 to 947; 944 walks every visit against the home as drawn. Phone draw budget 1850 to 1900 (reason in the file).
+- Dropped on the owner's word: flamingos flying off. Not done: a phone; recordings for all seven (data/sounds.json `quiet`).
+- Its bigger sizes (a second storey, then two more open rooms) were not in the film: shown with the pull request.
+
 ## The ice animals' home is called Winter Habitat (25 Dec, branch winter-haven)
 - Owner: the name "Polar Lodge" "needs to change"; then "let's name it winter habitat and Savanna Habitat" (the next home,
   for African animals).

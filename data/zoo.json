@@ -1,5 +1,5 @@
 {
-  "_doc": "The homes of wild animals, by building: the Zoo (owner, 24 Dec; claude/wild-habitats-design-2026-12-24) and Winter Habitat (owner, 25 Dec; claude/polar-home-design-2026-12-25). `comes`: the animals a harvest may bring (balance specials.zoo_chance, by the row `roll` of data/rolls.json), each as likely as its number; `grown`: those that come when it reaches a size, once each a farm (ZooSystem; `saved` is the save's field for the biggest size they came for). `life` (ZooLife, IceLife; looks only): who `lies` in a loft. The Zoo's `outings`, each with who may go (`kinds`, the leader first), how many together (`most`, with a `young` for show), how often against the others (`weight`), how brisk (`pace`); seconds between two (`every`). The Lodge's `shows` (IceLife), each with how likely it is against the others (`weight`), the places it needs (`place`: two that share one never play at once, so one `lively` and one `calm` at most) and its `cast`: who (one of `kinds` that lives there; or a `young` one, for show), where it begins (`at`, `high` over the ground, -1: under the water; `face` in degrees), how `heavy` it is on a floe, and its `plan` (IceActor's steps), or whom of the cast it walks `behind` (-1: whoever is last) and by what `gap`. `rest`: seconds from a show's end to the next.",
+  "_doc": "The homes of wild animals, by building: the Zoo (owner, 24 Dec; claude/wild-habitats-design-2026-12-24) and the Winter and Savanna Habitats (owner, 25 Dec; claude/polar-home-design-2026-12-25, claude/savanna-habitat-design-2026-12-25). `comes`: the animals a harvest may bring (balance specials.zoo_chance, by the row `roll` of data/rolls.json), each as likely as its number; `grown`: those that come when it reaches a size, once each a farm (ZooSystem; `saved` is the save's field for the biggest size they came for). `life` (ZooLife, IceLife; looks only): who `lies` in a loft. The Zoo's `outings`, each with who may go (`kinds`, the leader first), how many together (`most`, with a `young` for show), how often against the others (`weight`), how brisk (`pace`); seconds between two (`every`). The Lodge's `shows` (IceLife), each with how likely it is against the others (`weight`), the places it needs (`place`: two that share one never play at once, so one `lively` and one `calm` at most) and its `cast`: who (one of `kinds` that lives there; or a `young` one, for show), where it begins (`at`, `high` over the ground, -1: under the water; `face` in degrees), how `heavy` it is on a floe, and its `plan` (IceActor's steps), or whom of the cast it walks `behind` (-1: whoever is last) and by what `gap`. `rest`: seconds from a show's end to the next. The Savanna's (SavannaLife) also have `hours`, the part of the day whose visit it is (another's only when nobody of this hour's lives there), `wades` (not while the lake is frozen), and in the cast `size` (against its kind's) and `after` (seconds into the show); its `posts` are where some only stand (HourPosts): a `kind`, the `model` that stands for it, `hours`, and what it `does`.",
   "zoo": {
     "roll": "zoo", "saved": "zoo_grown",
     "comes": {"wolf": 2, "moose": 2, "brown_bear": 1},
@@ -48,6 +48,36 @@
           {"kinds": ["arctic_fox"], "at": [4.24, 1.7], "face": -90, "plan": [["walk", [[4.1, 2.24], [3.5, 2.34]], 2.4], ["stand", 3, -90, "look"], ["walk", [[3.12, 2.44]], 2.4], ["stand", 4, -110, "graze"], ["stand", 2.4, -90, "look"], ["walk", [[4.1, 2.24], [4.24, 1.7]], 2.6], ["go"]]}]},
         "owl": {"place": ["calm", "roof"], "weight": 2, "cast": [
           {"kinds": ["snowy_owl"], "at": [2.5, 2.1], "high": 1.86, "face": -73, "plan": [["stand", 18, -73, "look"], ["stand", 16, -110, "look"], ["stand", 14, -80, "look"], ["go"]]}]}
+      }
+    }
+  },
+  "savanna_habitat": {
+    "roll": "savanna", "saved": "savanna_grown",
+    "comes": {"hippo": 2, "elephant": 1},
+    "grown": {"1": ["elephant"], "2": ["elephant", "hippo"], "3": ["elephant", "hippo"]},
+    "life": {
+      "rest": [10, 25],
+      "posts": [
+        {"kind": "meerkat", "at": [0.68, 1.26], "stone": true, "face": -10, "size": 1.06, "hours": [6, 19], "does": "watch"},
+        {"kind": "meerkat", "at": [0.42, 1.52], "stone": true, "face": -55, "size": 0.94, "hours": [6, 19], "does": "watch"},
+        {"kind": "meerkat", "at": [0.94, 1.52], "stone": true, "face": 20, "size": 0.99, "hours": [6, 19], "does": "watch"},
+        {"kind": "flamingo", "model": "flamingo_one", "at": [1.5, -0.03, 2.42], "face": 40, "size": 1.0, "hours": [0, 24], "does": "sway"},
+        {"kind": "flamingo", "model": "flamingo_one", "at": [1.2, -0.03, 2.56], "face": 75, "size": 1.0, "hours": [0, 24], "does": "sway"},
+        {"kind": "flamingo", "model": "flamingo_one", "at": [0.96, -0.03, 2.8], "face": 15, "size": 1.0, "hours": [0, 24], "does": "sway"},
+        {"kind": "flamingo", "model": "flamingo_one", "at": [1.78, -0.03, 2.4], "face": 95, "size": 1.0, "hours": [15.5, 24], "does": "sway"},
+        {"kind": "flamingo", "model": "flamingo_one", "at": [1.36, -0.03, 2.72], "face": -10, "size": 1.0, "hours": [15.5, 24], "does": "sway"},
+        {"kind": "hippo", "at": [1.95, -0.25, 3.62], "face": -122, "size": 1.0, "hours": [19, 6], "does": "float"}
+      ],
+      "shows": {
+        "drink": {"hours": [6, 10], "place": ["lake"], "weight": 1, "cast": [
+          {"kinds": ["giraffe"], "at": [3.6, 2.5], "face": -135, "plan": [["stand", 0.4, -135], ["walk", [[2.86, 3.02]], 1.2], ["stand", 4.2, -135, "graze"], ["stand", 1.6, -135, "look"], ["stand", 3.4, -135, "graze"], ["stand", 1.2, -135, "look"], ["walk", [[3.6, 2.5]], 1.2], ["stand", 0.3, 45], ["go"]]}]},
+        "bath": {"hours": [10, 15.5], "wades": true, "place": ["lake"], "weight": 1, "cast": [
+          {"kinds": ["elephant"], "at": [3.25, 2.42], "face": -135, "plan": [["stand", 0.4, -135], ["walk", [[1.42, 3.72]], 1.9], ["stand", 0.6, -135], ["stand", 4.2, -135, "shower"], ["stand", 2.6, -135, "look"], ["walk", [[3.25, 2.42]], 1.9], ["stand", 0.3, 45], ["go"]]},
+          {"kinds": ["elephant"], "at": [3.5, 2.5], "face": -135, "size": 0.7, "after": 1.8, "plan": [["stand", 0.4, -135], ["walk", [[1.98, 3.16]], 1.9], ["stand", 0.3, -135], ["stand", 3.4, -135, "shower"], ["stand", 1.5, -135, "look"], ["walk", [[3.5, 2.5]], 1.9], ["stand", 0.3, 45], ["go"]]},
+          {"kinds": ["elephant"], "at": [3.7, 2.55], "face": -135, "size": 0.47, "after": 3.2, "plan": [["stand", 0.4, -135], ["walk", [[2.42, 2.76]], 2.4], ["stand", 0.3, -135], ["stand", 2.7, -135, "shower"], ["stand", 0.1, -135, "look"], ["walk", [[3.7, 2.55]], 2.4], ["stand", 0.3, 45], ["go"]]}]},
+        "pair": {"hours": [15.5, 19], "place": ["lake"], "weight": 1, "cast": [
+          {"kinds": ["zebra"], "at": [3.5, 2.45], "face": -135, "plan": [["stand", 0.4, -135], ["walk", [[2.62, 3.22]], 1.3], ["stand", 4.6, -135, "graze"], ["stand", 1.4, -135, "look"], ["stand", 3.0, -135, "graze"], ["stand", 0.8, -135, "look"], ["walk", [[3.5, 2.45]], 1.3], ["stand", 0.3, 45], ["go"]]},
+          {"kinds": ["zebra"], "at": [4.0, 2.5], "face": -135, "size": 0.92, "after": 0.7, "plan": [["stand", 0.4, -135], ["walk", [[3.16, 2.72]], 1.3], ["stand", 1.4, -135, "look"], ["stand", 4.6, -135, "graze"], ["stand", 1.6, -135, "look"], ["walk", [[4.0, 2.5]], 1.3], ["stand", 0.3, 45], ["go"]]}]}
       }
     }
   }

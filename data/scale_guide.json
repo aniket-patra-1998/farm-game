@@ -74,7 +74,14 @@
    "seal_pup": 0.8,
    "penguin": 0.46,
    "penguin_chick": 0.5,
-   "snowy_owl": 0.46
+   "snowy_owl": 0.46,
+   "elephant": 0.7,
+   "giraffe": 0.65,
+   "zebra": 0.62,
+   "hippo": 0.62,
+   "ring_tailed_lemur": 0.65,
+   "meerkat": 0.54,
+   "flamingo": 0.41
   },
   "families": {
    "cow": 1.22,
@@ -91,7 +98,8 @@
    "pig": 0.828,
    "camelid": 0.85,
    "wild": 0.85,
-   "polar": 0.85
+   "polar": 0.85,
+   "savanna": 0.85
   },
   "young": 0.72,
   "yard": 0.9,

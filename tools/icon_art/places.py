@@ -277,6 +277,24 @@ def _polar_lodge(p, c, r, world):
     p.part(ell(256, 466, 214, 22), snow, line=0.8)
 
 
+def _savanna_habitat(p, c, r, world):
+    """The lodge under thatch, a giraffe and a zebra in its two rooms, an elephant in the lake before it."""
+    gold = "#d6a044"
+    p.part(rrect(396, 214, 418, 400, 6), DARK_WOOD)
+    p.part([circ(388, 158, 56), circ(442, 176, 50), circ(412, 116, 48)], "#6f9a3c", light=[ell(384, 118, 34, 14, -14)])
+    walls(p, 74, 236, 376, 400, c)
+    for x, who in ((90, "giraffe"), (236, "zebra")):
+        p.part(rrect(x, 256, x + 124, 400, 4), "#4a2a18", line=0.9)
+        world.inset(p, who, x + 62, 316, 118)
+        p.part(rrect(x, 352, x + 124, 400, 4), DARK_WOOD, line=0.9)
+    p.part("M112 92 L338 92 L404 262 L46 262 Z", gold, inside=[("M%d 100 L%d 256" % (150 + k * 30, 104 + k * 48), shade(gold, 0.8), 1, 6) for k in range(7)],
+           light=[poly((112, 92), (338, 92), (344, 112), (104, 112))])
+    p.part(rrect(98, 78, 352, 104, 12), shade(gold, 0.84))
+    p.part(ell(262, 426, 214, 62), "#d9b660", line=0.9)
+    p.part(ell(250, 424, 172, 46), "#46bfe6", light=[ell(196, 406, 54, 8)])
+    world.inset(p, "elephant", 262, 384, 150)
+
+
 def building(p, it, world):
     i = it["id"]
     c, r = it.get("color", "#b5492f"), it.get("roof", "#8a3a2a")
@@ -301,6 +319,8 @@ def building(p, it, world):
         _zoo(p, wall, r, world)
     elif i == "polar_lodge":
         _polar_lodge(p, wall, r, world)
+    elif i == "savanna_habitat":
+        _savanna_habitat(p, wall, r, world)
     elif i == "greenhouse":
         _greenhouse(p)
     elif i in ("windmill", "feed_mill"):

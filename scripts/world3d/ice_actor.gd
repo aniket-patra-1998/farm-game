@@ -7,7 +7,8 @@ extends RefCounted
 ##
 ## A plan's steps (data/zoo.json, life.shows; places are [x, z] in tiles from the plot's back left corner, `face` in
 ## degrees: 0 to the right, -90 to the front):
-##   ["stand", seconds, face, act]   act: "look", "flap", "graze", "hitch" (it shuffles along on the spot) or none
+##   ["stand", seconds, face, act]   act: "look", "flap", "graze", "hitch" (it shuffles along on the spot),
+##                                   "shower" (its trunk up, water over its back: an elephant) or none
 ##   ["walk", [place, ...], pace]    through these places, a short look about at each but the last
 ##   ["crouch"]                      it gathers itself for a leap
 ##   ["leap", place, high, "dive" or "land"]   up over the higher of its two ends by `high` tiles
@@ -35,6 +36,10 @@ const NEAR := 0.07
 const CROUCHES := 0.2
 const PAUSE := 0.9           # seconds it looks about at a place on its way
 const POSE_STEP := 1.0 / 31.0
+const TRUNK_RATE := 1.7      # how fast a trunk goes up, of its way a second..
+const TRUNK_TIP := Vector2(0.57, 1.17)   # ..where its end is then: ahead of the middle and up, of the animal's height..
+const SHOWER_EVERY := 0.011  # ..the seconds between two drops out of it, and how fast they go: back and up
+const SHOWER_WAY := Vector2(-1.75, 2.15)
 
 var animal: Animal3D
 var id := ""
@@ -63,6 +68,8 @@ var _long := 0.0             # seconds the leap lasts
 var _speed := 0.0
 var _path: Curve3D
 var _run := 0.0
+var _trunk := 0.0            # how far up its trunk is
+var _drop_in := 0.0
 
 
 static func create(who: Animal3D, plan: Array, face: float, weighs: float) -> IceActor:
@@ -80,6 +87,15 @@ static func create(who: Animal3D, plan: Array, face: float, weighs: float) -> Ic
 ## Which way it faces, a step's `face` in degrees.
 static func faces(degrees: float) -> float:
 	return deg_to_rad(degrees)
+
+
+## How tall it stands (tiles), and whether it is walking now.
+func tall() -> float:
+	return _tall
+
+
+func walks() -> bool:
+	return _k >= 0 and _k < _plan.size() and _plan[_k][0] == "walk"
 
 
 ## Its next `dt` seconds, on the ice of `life`.
@@ -201,9 +217,30 @@ func _stand(dt: float, s: Array) -> void:
 		_gait += dt
 	animal.behaviour.update(dt)
 	animal.behaviour.offset = Vector2.ZERO
+	if s.size() > 3 and s[3] == "shower":
+		_shower(dt, float(s[1]))
 	_place(dt, 0.0, 10.0, stride)
 	if _t >= float(s[1]):
 		_next()
+
+
+## An elephant's bath (owner, 25 Dec): its trunk goes up over its head, water falls over its back in a fountain, rings
+## go out round it, and the trunk comes down again before its `seconds` are over.
+func _shower(dt: float, seconds: float) -> void:
+	_trunk = move_toward(_trunk, 1.0 if _t < seconds - 1.0 / TRUNK_RATE else 0.0, TRUNK_RATE * dt)
+	animal.behaviour.pose.display = smoothstep(0.0, 1.0, _trunk)
+	if _trunk < 1.0:
+		return
+	var ahead := Vector3(cos(_yaw), 0.0, -sin(_yaw))
+	_drop_in -= dt
+	while _drop_in <= 0.0:
+		_drop_in += SHOWER_EVERY
+		_life.spray(at + ahead * TRUNK_TIP.x * _tall + Vector3(0, TRUNK_TIP.y * _tall, 0),
+			(ahead * SHOWER_WAY.x + Vector3(0, SHOWER_WAY.y, 0)) * sqrt(_tall), _tall)
+	_wake -= dt
+	if _wake <= 0.0:
+		_wake = WAKE_EVERY * 0.5
+		_life.ring(at, _tall * 0.4, _tall * 1.1, 1.7)
 
 
 # ---------------------------------------------------------------- in the air, on its belly, in the water

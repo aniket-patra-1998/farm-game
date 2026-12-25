@@ -25,12 +25,14 @@
     "res://art/models/animals/chick.glb",
     "res://art/models/animals/cornish_chicken.glb",
     "res://art/models/animals/donkey.glb",
+    "res://art/models/animals/elephant.glb",
     "res://art/models/animals/foal.glb",
     "res://art/models/animals/golden_chicken.glb",
     "res://art/models/animals/golden_gopher.glb",
     "res://art/models/animals/golden_retriever.glb",
     "res://art/models/animals/gray_foal.glb",
     "res://art/models/animals/gray_horse.glb",
+    "res://art/models/animals/hippo.glb",
     "res://art/models/animals/indie_dog.glb",
     "res://art/models/animals/kunekune_pig.glb",
     "res://art/models/animals/lamb.glb",
@@ -41,13 +43,13 @@
     "res://art/models/animals/mouflon_sheep.glb",
     "res://art/models/animals/mustang.glb",
     "res://art/models/animals/mustang_foal.glb",
-    "res://art/models/animals/piglet.glb",
-    "res://art/models/animals/pink_calf.glb"
+    "res://art/models/animals/piglet.glb"
    ]
   },
   "extras_2": {
    "level": 0,
    "files": [
+    "res://art/models/animals/pink_calf.glb",
     "res://art/models/animals/pink_cow.glb",
     "res://art/models/animals/plain_gopher.glb",
     "res://art/models/animals/polar_bear.glb",
@@ -487,15 +489,42 @@
     "res://art/models/trees/jackfruit_tree.scn"
    ]
   },
+  "level_36": {
+   "level": 36,
+   "files": [
+    "res://art/models/animals/meerkat.glb",
+    "res://art/models/buildings/savanna_habitat_1.glb",
+    "res://art/models/buildings/savanna_habitat_2.glb",
+    "res://art/models/buildings/savanna_habitat_3.glb",
+    "res://art/models/buildings/savanna_habitat_site_0.glb",
+    "res://art/models/buildings/savanna_habitat_site_1.glb",
+    "res://art/models/buildings/savanna_habitat_site_2.glb",
+    "res://art/models/buildings/savanna_habitat_site_3.glb",
+    "res://art/models/buildings/savanna_habitat_site_4.glb",
+    "res://art/models/buildings/savanna_habitat_site_5.glb",
+    "res://art/models/buildings/savanna_habitat_site_6.glb",
+    "res://art/models/buildings/savanna_habitat_site_7.glb",
+    "res://art/models/buildings/savanna_habitat_site_8.glb",
+    "res://art/models/buildings/savanna_habitat_site_9.glb"
+   ]
+  },
   "level_37": {
    "level": 37,
    "files": [
+    "res://art/models/animals/flamingo.glb",
     "res://art/models/trees/asian_pear_tree.scn"
+   ]
+  },
+  "level_38": {
+   "level": 38,
+   "files": [
+    "res://art/models/animals/ring_tailed_lemur.glb"
    ]
   },
   "level_39": {
    "level": 39,
    "files": [
+    "res://art/models/animals/zebra.glb",
     "res://art/models/trees/tamarind_tree.scn"
    ]
   },
@@ -503,7 +532,8 @@
    "level": 40,
    "files": [
     "res://art/models/animals/belted_calf.glb",
-    "res://art/models/animals/belted_cow.glb"
+    "res://art/models/animals/belted_cow.glb",
+    "res://art/models/animals/giraffe.glb"
    ]
   },
   "level_55": {

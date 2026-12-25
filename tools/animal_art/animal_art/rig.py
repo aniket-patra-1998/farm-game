@@ -1,7 +1,7 @@
 """Joints and weights, measured from the finished model, so any animal can be animated with no joint list written by hand."""
 import numpy as np
 import math
-from .limited import of_the_ice
+from .limited import plain_of
 from .motion import BELLY, BOWS, FLIPPERS, sstep
 from .shapes import sdf
 
@@ -56,6 +56,8 @@ def weights(P, rig, a=None):
             inleg = (1 - tail) * limb * mine * sstep(H[1] + 0.1, H[1] - 0.42, P[:, 1])
             if leg["fore"]:              # (its hanging beard, a lion's mane and a low muzzle are not leg)
                 inleg = inleg * sstep(F[2] + 1.0 * R + 0.34, F[2] + 1.0 * R + 0.14, P[:, 2]) * sstep(0.02, 0.1, np.abs(P[:, 0]))
+        if rig.get("wader"):             # (long thin legs close together: each keeps to its own side, or a step webs them)
+            inleg = (np.hypot(P[:, 0] - axis[:, 0], P[:, 2] - axis[:, 2]) < 0.34) * (P[:, 0] * np.sign(F[0]) > 0) * sstep(H[1] + 0.02, H[1] - 0.12, P[:, 1])
         lo = sstep(kf - soft, kf + soft, f)
         W[:, 4 + 2 * k] = inleg * (1 - lo); W[:, 5 + 2 * k] = inleg * lo
     legsum = W[:, 4:].sum(1); over = np.maximum(legsum, 1.0); W[:, 4:] /= over[:, None]; legsum = W[:, 4:].sum(1)
@@ -197,13 +199,14 @@ def _flexed(a, rig, W):
 
 def rig_of(a, name=""):
     """The whole binding for one animal: joints measured, weights worked out, hard parts stiffened, nose found."""
-    rig = measure_joints(a); rig["belly"] = BELLY.get(of_the_ice(name))
+    rig = measure_joints(a); rig["belly"] = BELLY.get(plain_of(name))
     if rig["belly"]:                     # (its flippers touch the ground, but they are not legs)
         rig.update(kind="belly", legs=[])
     rig["shell"] = any(s.get("part") == "stub" for s in a["shapes"])
     _set_knees(rig)
-    from .registry import WILD_GAIT
+    from .registry import WADERS, WILD_GAIT
     rig["clear_legs"] = name in WILD_GAIT
+    rig["wader"] = plain_of(name) in WADERS
     W = stiffen(weights(a["V"], rig, a), a)
     rig["flex"] = _flexed(a, rig, W) if name in WILD_GAIT else None
     if rig["flex"]:
@@ -212,7 +215,7 @@ def rig_of(a, name=""):
     hd = np.where(W[:, 2] > 0.6)[0]
     if len(hd) > 20:
         z = a["V"][hd, 2]; rig["nose"] = a["V"][hd[z >= np.percentile(z, 99.3)]].mean(0) * np.array([0.0, 1.0, 1.0])
-    rig["flipper"] = FLIPPERS.get(of_the_ice(name)); rig["flippers"] = []
+    rig["flipper"] = FLIPPERS.get(plain_of(name)); rig["flippers"] = []
     if rig["flipper"]:                   # (each from its shoulder: its highest, foremost end)
         own = np.argmin(np.stack([sdf(a["V"][:a["nsoft"]], s) for s in a["shapes"]], 1), 1)
         part = np.array([s.get("part") == "wing" for s in a["shapes"]])[own]

@@ -160,9 +160,10 @@ def _lay_spots(m, V, T, spots):
         if p is None or n @ out < 0.35:
             continue
         along = np.array([0.0, 0.0, 1.0]) - n * n[2]; along /= np.linalg.norm(along); up = np.cross(n, along); rim = []
+        uneven = np.random.RandomState(int(abs(p[1] * 971 + p[2] * 613) * 10) % 9973) if len(size) > 2 else None   # (a third size: how uneven, as a giraffe's)
         for i in range(SPOT_SIDES):
-            a = 2 * np.pi * (i + 0.5 * (layer % 2)) / SPOT_SIDES
-            q, qn, _k = cast(V, T, p + along * np.cos(a) * size[0] + up * np.sin(a) * size[1] + n * 0.4, -n)
+            a = 2 * np.pi * (i + 0.5 * (layer % 2)) / SPOT_SIDES; far = 1.0 if uneven is None else uneven.uniform(1 - size[2], 1 + size[2])
+            q, qn, _k = cast(V, T, p + along * np.cos(a) * size[0] * far + up * np.sin(a) * size[1] * far + n * 0.4, -n)
             if q is None or np.linalg.norm(q - p) > 1.6 * max(size):
                 rim = []; break
             rim.append(q + qn * SPOT_LIFT * (1 + layer * 0.7))

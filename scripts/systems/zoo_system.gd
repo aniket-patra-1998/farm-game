@@ -1,10 +1,10 @@
 class_name ZooSystem
 extends GameSystem
 ## The animals that are never sold, of the homes of wild ones (data/zoo.json, by building): the Zoo (owner, 24 Dec)
-## and Winter Habitat (owner, 25 Dec). A harvest now and then brings a wolf, a moose or a bear, or on the ice a
-## walrus or a polar bear (the FarmVille Zoo's own chance of a new animal), and each size the home grows to brings
-## more, once a farm. They arrive in the Barn as a baby does (RewardRules), to be put in their home. Reached as
-## `Game.zoo`.
+## and the Winter and Savanna Habitats (owner, 25 Dec). A harvest now and then brings a wolf, a moose or a bear, on the
+## ice a walrus or a polar bear, on the savanna a hippo or an elephant (the FarmVille Zoo's own chance of a new
+## animal), and each size the home grows to brings more, once a farm. They arrive in the Barn as a baby does
+## (RewardRules), to be put in their home. Reached as `Game.zoo`.
 
 const DATA := "res://data/zoo.json"
 const SOURCE := "zoo"     # not-ui (its row in data/rewards.json)
@@ -15,6 +15,8 @@ const WORDS := {
 	"zoo": {"came": "CAME_TO_ZOO", "odds": "ZOO_COMES_ODDS", "more": "ZOO_CATS_COME", "all": "ZOO_CATS_ALL"},
 	"polar_lodge": {"came": "CAME_TO_LODGE", "odds": "LODGE_COMES_ODDS", "more": "LODGE_MORE_COME",
 		"all": "LODGE_ALL_CAME"},
+	"savanna_habitat": {"came": "CAME_TO_SAVANNA", "odds": "SAVANNA_COMES_ODDS", "more": "SAVANNA_MORE_COME",
+		"all": "SAVANNA_ALL_CAME"},
 }
 
 var data := {}

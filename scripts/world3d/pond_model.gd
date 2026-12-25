@@ -60,7 +60,8 @@ static var _pad := {}   # the pads' one material, once made
 ## `gate_wide` across (where animals walk in and out: claude/home-moments-staged-design-2026-12-17).
 static func build(root: Node3D, c: Vector3, rx: float, rz: float, seed_value: int, lilies := 4,
 		still := false, blooms := false, wall := false, gaps: Array[float] = [], gap_wide := 0.0,
-		wall_col := LinkModels.WALL_STONE, gates: Array[float] = [], gate_wide := 0.0) -> void:
+		wall_col := LinkModels.WALL_STONE, gates: Array[float] = [], gate_wide := 0.0,
+		lip := GRASS) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value * 7919 + 13
 	var phase := rng.randf() * TAU
@@ -81,7 +82,7 @@ static func build(root: Node3D, c: Vector3, rx: float, rz: float, seed_value: in
 			ways.append(g)
 			wides.append(gate_wide)
 		_wall(root, c, rx, rz, rng, ways, wides, wall_col)
-	root.add_child(_ground(c, rx, rz, shore, wall))
+	root.add_child(_ground(c, rx, rz, shore, wall, lip))
 	var water := MeshInstance3D.new()
 	water.mesh = _surface(c, rx, rz, shore)
 	water.material_override = ModelKit.pond_water()
@@ -144,10 +145,11 @@ static func _at(c: Vector3, rx: float, rz: float, shore: PackedFloat32Array, k: 
 
 ## The bank and the bed: rings from the grassy lip down past the shore into a bowl, coloured grass to mud to
 ## the dark bed, in one mesh (its own colours, so it is one draw).
-static func _ground(c: Vector3, rx: float, rz: float, shore: PackedFloat32Array, grassy := false) -> MeshInstance3D:
+static func _ground(c: Vector3, rx: float, rz: float, shore: PackedFloat32Array, grassy := false,
+		lip := GRASS) -> MeshInstance3D:
 	# Each ring: [out, height, colour]. A walled pond's bank is grass down to the water (owner, 16 Dec: grassy).
 	var bank := GRASS.darkened(0.12) if grassy else MUD
-	var rings := [[LIP, LIP_EDGE, GRASS], [1.04, LIP_HEIGHT, GRASS if grassy else GRASS.lerp(MUD, 0.5)],
+	var rings := [[LIP, LIP_EDGE, lip], [1.04, LIP_HEIGHT, GRASS if grassy else lip.lerp(MUD, 0.5)],
 		[1.0, SHORE_HEIGHT, bank],
 		[BED_IN, BED_HEIGHT, MUD.lerp(BED, 0.5)], [DEEP, DEEP_HEIGHT, BED]]
 	var st := SurfaceTool.new()
