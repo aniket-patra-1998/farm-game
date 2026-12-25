@@ -10,6 +10,9 @@
 #   tools/dev.sh status [seconds]    how that run stands; with a number, waits up to that long for its end
 #   tools/dev.sh probe               the session probe alone, twice (a slow machine or a slow game?)
 #   tools/dev.sh shot <scene> [..]   a tool scene that needs a renderer, under xvfb; lists the pictures made
+#   tools/dev.sh ready [id ..]       what an animal or a wild home still lacks (docs/PIPELINE.md); bare: everything
+#   tools/dev.sh animals "<a>,<b>"   those animals made again from the art tool, and every list that follows
+#   tools/dev.sh show <what> [..]    a home or animals side by side as the phone draws them (tools/show.gd)
 #   tools/dev.sh regen               every generated list made again (after a catalog or art change)
 #   tools/dev.sh next-test           the next free test number
 #   tools/dev.sh godot               the engine these use: $GODOT, else `godot` on the PATH, else ~/godot
@@ -166,8 +169,35 @@ regen)
 	done
 	echo "made again; changed:"; git status --short | head -20
 	echo "(not made here: the painted crops, tools/paint_plants.py; animal strides, tools/animal_strides.tscn)" ;;
+ready)
+	python3 tools/ready.py "$@" ;;
+animals)
+	# One at a time, and in this order: each step reads what the one before it wrote.
+	[ $# -ge 1 ] || { echo 'which animals, by the art tool'"'"'s names? e.g. tools/dev.sh animals "penguin,barn owl"'; exit 2; }
+	G="$(find_godot)" || exit 1
+	IFS=, read -ra names <<<"$1"
+	for name in "${names[@]}"; do
+		(cd tools/animal_art && python3 -m animal_art export ../../art/models/animals "$name" >/dev/null) \
+			|| { echo "the art tool failed on: $name"; exit 1; }
+	done
+	timeout 900 "$G" --headless --path . --import >/dev/null 2>&1 || true
+	python3 tools/make_art_versions.py --exported animals >/dev/null || exit 1
+	"$G" --headless --path . res://tools/animal_strides.tscn >/dev/null 2>&1 </dev/null
+	"$0" regen
+	python3 tools/ready.py "${names[@]}" ;;
+show)
+	[ $# -ge 1 ] || { sed -n '2,20p' tools/show.gd | sed 's/^## \{0,1\}//'; exit 2; }
+	G="$(find_godot)" || exit 1
+	fresh_import "$G"
+	size="${SHOT_SIZE_SHOW:-1800x1100}"
+	mark="$(mktemp)"
+	timeout -k 3 "${SHOW_TIMEOUT:-580}" xvfb-run -a -s "-screen 0 ${size}x24" "$G" --audio-driver Dummy --fixed-fps 30 \
+		--rendering-method mobile --rendering-driver vulkan --path . --resolution "$size" res://tools/show.tscn -- "$@" \
+		2>&1 </dev/null | grep -E "SCRIPT ERROR|Parse Error|SHADER ERROR|^SHOW" | head -30
+	find ci_shots/show -newer "$mark" -type f 2>/dev/null | sort | head -5
+	rm -f "$mark" ;;
 next-test)
 	echo $(($(grep -rhoE "func test_[0-9]+" tests | grep -oE "[0-9]+" | sort -n | tail -1) + 1)) ;;
 *)
-	sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//' ;;
+	sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//' ;;
 esac

@@ -80,6 +80,7 @@ python3 tools/make_limited.py --check
 python3 tools/make_level_packs.py --check
 python3 tools/paint_plants.py --check
 python3 tools/strings_lint.py
+python3 tools/ready.py   # (what an animal or a home still lacks: docs/PIPELINE.md)
 # --fast (tools/precheck.sh <godot> --fast): only the checks above, in seconds; the push hook runs everything.
 if [ "${2:-}" = "--fast" ]; then echo "precheck --fast: static checks ok (tests and the probe not run)"; exit 0; fi
 if [ "${PRECHECK_STOP:-}" = lint ]; then exit 0; fi   # (tools/dev.sh lint: the checks that need no engine)

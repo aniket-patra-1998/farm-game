@@ -29,6 +29,8 @@ tablets. Principle: first pure FarmVille, then our own touch, clearly marked.
   needs, tests, reading failures), `look-check` (pictures of the game, sheets of options), `ship-change`
   (branch, commit, push, pull request, handoff), `barnlight-verify` (the same ladder by hand: `tools/precheck.sh
   <godot> --fast`, `tools/run_suites.sh`, look_shot close-ups with `--view=name:row:col:zoom`, known traps).
+- New animals, homes and decorations go through docs/PIPELINE.md (skill `new-content`): trial look drawn by the game
+  (`tools/dev.sh show`), the owner's pick, build, `tools/dev.sh ready <id>`, checks. Its numbers: tools/content_rules.json.
 - Change only what the task needs; say what you did not check. A helper agent earns its cost only for wide,
   independent searches: for a scoped task, grep by the map yourself.
 
