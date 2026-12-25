@@ -688,3 +688,33 @@ func test_858_the_time_savers_show_only_when_there_is_something_to_do() -> void:
 	main.queue_free()
 	await get_tree().process_frame
 	Game.reset_game()
+
+
+## A level-up over an open panel, and Back on it (25 Dec: closing it said no panel was open, and Back said "press
+## again to leave" with the card still up: a second press quit the game).
+func test_934_each_card_holds_the_farm_for_itself_and_back_closes_it() -> void:
+	Game.saving_enabled = false
+	Game.reset_game()
+	Game.modal_open = false
+	var hud := FarmHud.new()
+	add_child(hud)
+	await get_tree().process_frame
+	hud.show_collections()
+	Game.leveled_up.emit(5)
+	_check(UiFx.is_open(hud.level_popup()), "the level-up is up, over the panel")
+	_check(hud.go_back(), "Back is for the card")
+	_check(not UiFx.is_open(hud.level_popup()), "which goes")
+	_check(hud.book.is_open() and Game.modal_open, "the panel under it still holds the farm")
+	_check(hud.go_back() and not Game.modal_open, "Back again closes the panel, and the farm is free")
+	Game.leveled_up.emit(6)
+	hud.close_panels()
+	_check(Game.modal_open, "closing the panels leaves a card its hold")
+	hud.go_back()
+	_check(not Game.modal_open, "till it goes")
+	hud.reveal(RevealCard.BOX, "A box", "A prize", "common")
+	_check(hud.go_back() and Game.modal_open, "Back waits for a reveal to open")
+	hud.get("_reveal").set("_open", true)
+	_check(hud.go_back() and not Game.modal_open, "then lets it go")
+	Game.leveled_up.emit(7)
+	hud.free()
+	_check(not Game.modal_open, "a card that goes with the interface lets the farm go")

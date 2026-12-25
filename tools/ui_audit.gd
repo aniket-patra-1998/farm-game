@@ -11,6 +11,7 @@ extends Node
 ## Economy audit workflow run it. Run: godot --headless --path . res://tools/ui_audit.tscn -- [--days=N] [--seed=S]
 
 const CARDS_MOST := 12   # the most moment cards let go of after closing a panel (a level-up brings a few)
+const CARDS_KEPT := 3     # of the cards a visit brought, how many are left to come up (_few_cards)
 const MAIN_SCENE := preload("res://scenes/main.tscn")
 const BOT := preload("res://tools/balance_sim.gd")
 const TARGETS := "res://data/ui_targets.json"
@@ -99,6 +100,7 @@ func _ready() -> void:
 ## Everything checked at one moment of play: the HUD on every screen, then (when `panels`) every panel, a tap on
 ## each kind of thing on the farm, and the floods.
 func _checkpoint(when: String, panels: bool) -> void:
+	_few_cards()
 	await _frames(SETTLE_FRAMES)
 	var window := get_tree().root
 	var was := window.size
@@ -177,20 +179,37 @@ func _check_panels(when: String, shape: Vector2i) -> void:
 					c.get_global_rect()])
 		_hud.close_panels()
 		await _settle()
-		# (a moment's card or the daily login that came up meanwhile is the game speaking, not a panel left open:
-		# it holds the screen as it should, and is let go of here)
+		# (a card that came up meanwhile, a find, a level, the daily login, is the game speaking, not a panel left
+		# open: it holds the screen as it should, and the phone's Back lets it go. One it can't let go of is stuck)
 		for k in CARDS_MOST:   # (they come one after another: each let go of until none is left)
-			if not (Game.modal_open and _open_panels().is_empty() and (_hud.moments.busy() or _hud.login.is_open())):
+			if not Game.modal_open or not _open_panels().is_empty():
 				break
-			if not _hud.login.back():
-				_hud.moments.back()
+			_hud.go_back()
 			await _settle()
 		if Game.modal_open or not _open_panels().is_empty():
 			_measured["panel_stuck"] += 1
-			_problem("%s, %dx%d: after closing the %s panel something still covers the farm" % [when, shape.x,
-				shape.y, p[0]])
+			_problem("%s, %dx%d: after closing the %s panel something still covers the farm (%s)" % [when, shape.x,
+				shape.y, p[0], _covering()])
 			_hud.close_panels()
 			Game.modal_open = false
+
+
+## The bot plays a day in a moment, so a day's finds and levels wait to be shown at once (up to 54 of them, 25 Dec):
+## a few are kept, the rest let go of, as no player meets such a pile.
+func _few_cards() -> void:
+	var cards: Array = _hud.moments.get("_queue")
+	cards.resize(mini(cards.size(), CARDS_KEPT))
+	var levels: Array = _hud.level_popup().get("_queue")
+	levels.resize(mini(levels.size(), 1))
+
+
+## What covers the farm now, by name (Game.cover).
+func _covering() -> String:
+	var out: Array[String] = []
+	for id: int in Game.get("_covers"):
+		var by := instance_from_id(id) as Node
+		out.append(str(by.name) if by != null else "set by hand")
+	return "%s; %d cards waiting" % [", ".join(out), (_hud.moments.get("_queue") as Array).size()]
 
 
 ## The panels open now (the book, the building sheet).

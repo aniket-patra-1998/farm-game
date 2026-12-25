@@ -865,11 +865,15 @@ func scroll_panels_to_top() -> void:
 
 
 ## Every panel and sheet away: something was taken in hand (to place, to drive), the farm comes back in view.
-## Back (Android's, or Escape): closes what is on top, one thing a press: a card, the daily board, the away card,
-## a pop-up, the Market (page by page), a panel, a building's sheet; then a thing in hand is put away and the
-## tool goes back to the hand. On the bare farm: "Press Back again to leave" (Android games' way). Whether
+## Back (Android's, or Escape): closes what is on top, one thing a press: a reveal, a level-up, a card, the
+## daily board, the away card, a pop-up, the Market (page by page), a panel, a building's sheet; then a thing in
+## hand is put away and the tool goes back to the hand. On the bare farm: "Press Back again to leave" (Android
+## games' way). Whether
 ## something was closed (false: nothing was up).
 func go_back() -> bool:
+	for card: Variant in [_reveal, _level_popup]:   # (made when first needed)
+		if card != null and card.back():
+			return true
 	if sell_check.back() or moments.back() or login.back() or (guide != null and guide.back()):
 		return true
 	if _away != null and is_instance_valid(_away) and (_away as Control).visible:

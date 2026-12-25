@@ -58,8 +58,7 @@ var _stale := {}            # tabs whose live page missed a refresh while hidden
 
 ## A panel freed while open (its farm closed, the showcase left) lets the farm take taps again.
 func _exit_tree() -> void:
-	if is_open():
-		Game.modal_open = false
+	Game.cover(self, false)
 
 
 func _ready() -> void:
@@ -233,7 +232,7 @@ func _show(title: String, builder: Callable) -> void:
 	if not opening:
 		UiFx.crossfade(page())   # (another panel in the open one: its page changes, the paper stays)
 	UiFx.open(self, _frame, _dim)
-	Game.modal_open = true
+	Game.cover(self, true)
 	if opening:
 		opened.emit()
 
@@ -261,7 +260,7 @@ func scroll_to_top() -> void:
 ## Closes the panel in the one motion (hidden once it has gone); the farm takes taps again at once.
 func close_panel() -> void:
 	UiFx.close(self)
-	Game.modal_open = false
+	Game.cover(self, false)
 
 
 func refresh() -> void:

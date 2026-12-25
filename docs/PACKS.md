@@ -59,7 +59,8 @@ is the point"). The plan, from the research of 25 Nov, in this order, each pushe
    "still downloading" and fetches it now. Only the Play Store AAB leaves these files out (its exclude_filter,
    written by the tool); the debug and benchmark APKs keep them, so the phone bench draws the same farm, and a
    pack the app already has is never fetched (`in_app`). About 105 MB of source files leave the AAB.
-   Still to do for the AAB: it must not ship the showcase's baked models (res://baked, 138 MB in the APK).
+   The AAB leaves out the showcase's baked models too (`baked/*.scn`, 138 MB in the test APK; test 935). Measured
+   25 Dec: the game's own files in it are 27.5 MB packed (without the engine).
 4. **Online-only start (done 25 Nov, `packs_test` 626).** data/packs.json `online_only`: on a phone, OnlineGate
    fetches the packs' list while the farm opens (`AssetPacks.reach`; an online player waits for nothing).
    Without an answer it covers the game, paused, in the loading cover's look: "You're offline" and Retry. A

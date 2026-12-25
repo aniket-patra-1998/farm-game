@@ -5,6 +5,14 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Cards over the farm (25 Dec, branch stuck-menu)
+- The interface audit failed now and then on `panel_stuck`: a level-up that waited behind a card came up as a panel
+  closed, and the audit did not know it. It now lets cards go with Back, and names what holds the farm.
+- `Game.cover(self, on)`: each panel and card holds the farm for itself; `Game.modal_open` is whether any does. (One
+  switch for all said "free" when a level-up over an open panel closed.)
+- Back closes a level-up and a reveal (it said "press again to leave", and a second press quit). Tests 934, 935.
+- The Play build already leaves the showcase's models out (since 12 Dec): 27.5 MB of game files. Not on a phone yet.
+
 ## The tests: gaps closed, and a third of the time (25 Dec, branch test-gaps)
 - Owner asked whether the tests are enough. 32 random mistakes were put in the rules: 19 caught, 13 not. The ones that
   mattered now have a test (927-933, and in 159, 166, 673): each ad reward's count, prices size by size, selling a full

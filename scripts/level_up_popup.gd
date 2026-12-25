@@ -108,7 +108,7 @@ func celebrate(lvl: int) -> void:
 
 
 func _show(lvl: int) -> void:
-	Game.modal_open = true
+	Game.cover(self, true)
 	_level_label.text = str(lvl)
 	_reward_label.text = UiTheme.tidy(tr("COINS_GEM") % [Game.level_reward(lvl), Balance.i("economy.gems_per_level")])
 	for child in _unlocks.get_children():   # (taken out now: a picture of the last level-up, still there until the
@@ -144,10 +144,23 @@ func _picture(id: String) -> Control:
 	return pic
 
 
+## Back on the card: as its button, the next level or the farm. Whether it was up.
+func back() -> bool:
+	if not UiFx.is_open(self):
+		return false
+	_next()
+	return true
+
+
+## The card goes with the interface (a test's, or the game quitting), and lets the farm go.
+func _exit_tree() -> void:
+	Game.cover(self, false)
+
+
 func _next() -> void:
 	if _queue.is_empty():
 		UiFx.close(self)
-		Game.modal_open = false
+		Game.cover(self, false)
 	else:
 		_show(_queue.pop_front())
 
