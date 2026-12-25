@@ -16,7 +16,9 @@ signal seeds_wanted(plot: int)   # a plowed plot tapped by hand: the Market's se
 
 signal placing_changed(text: String)  # "" when placement ends
 signal tool_changed(tool: String)     # the tool in hand changed here, not from the tool panel (a vehicle tapped)
-signal object_poked(uid: int)         # something on the farm was tapped: it reacts (bounce, an animal looks round)
+signal plot_poked(i: int)           # a growing plot was tapped: its plants bend away
+# something on the farm was tapped: it reacts (bounce, an animal looks round)
+signal object_poked(uid: int, gathered: bool)
 signal object_fed(uid: int)           # an animal or home was fed: its animals eat (AnimalBehaviour.eat)
 signal plants_popped(index: int, crop_id: String)  # a plot was harvested: its plants pop off
 signal collected(uid: int)                         # a building or animal was collected from
@@ -943,9 +945,9 @@ func _catch_at(i: int) -> bool:
 
 
 ## Something on the farm reacts to a tap: it bounces, and an animal looks round at you.
-func _poke(uid: int) -> void:
+func _poke(uid: int, gathered := false) -> void:
 	pieces.bounce(uid)
-	object_poked.emit(uid)
+	object_poked.emit(uid, gathered)
 	var obj := Game.object_by_uid(uid)
 	var kind := Game.kind_of(obj) if not obj.is_empty() else ""
 	if kind == "animal":
@@ -1340,7 +1342,7 @@ func _show_collect(uid: int, result: Dictionary) -> Vector2:
 			fp.y
 		)[0] + corners_of(int(obj["row"]), int(obj["col"]), fp.x, fp.y)[2]
 	) / 2.0
-	_poke(uid)
+	_poke(uid, true)   # (being gathered has its own show: the tree shakes, the doors swing)
 	collected.emit(uid)
 	Feedback.moment("collect", _run_at("collect", at))   # a round of collecting climbs like a harvest sweep
 	world_fx.burst("sparkle", at + Vector2(0, -40))
@@ -1679,6 +1681,7 @@ func _try_clear(i: int) -> void:
 
 
 func _explain(i: int, ph: GameState.Phase) -> void:
+	plot_poked.emit(i)
 	match ph:
 		GameState.Phase.GRASS:
 			info.emit(tr("PLOW_THIS_PLOT_FIRST"))

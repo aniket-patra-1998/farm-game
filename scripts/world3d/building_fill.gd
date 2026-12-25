@@ -42,6 +42,7 @@ const LODGE_ROW := 0.1   # (both rows on the duck house's porch, in front of the
 const LODGE_RAMP_SLACK := 0.04   # ..and one this far off its ramp's edge is still on it
 const DOOR_OPEN := 1.75       # radians a door swings open
 const DOOR_HOLD := 1.2        # seconds it stays open
+const KNOCK := 0.7   # how much wider its doors swing when it is tapped (radians)
 const DOOR_DAY := 1.4         # radians a home's doors stand open by day (shut at night: owner, 15 Dec)
 const DOOR_EASE := 0.9        # seconds they take to open in the morning or shut at dusk
 const PEEKING := false        # whether full homes show heads at their windows
@@ -1619,6 +1620,24 @@ func celebrate() -> void:
 	for a in residents:
 		a.behaviour.poke()
 	_stage = ""  # the pile is redrawn from the building as it is after collecting
+
+
+## Tapped: someone has knocked. Its doors swing wide a moment and back to where they rest, and those in the yard
+## look up.
+func knock() -> void:
+	if _shut() and AnimalBehaviour.night:   # (asleep: the doors stay shut)
+		return
+	for hinge in _doors:
+		if hinge.has_meta(BuildingSpec.SLIDE):
+			continue
+		var swing := float(hinge.get_meta(BuildingSpec.DOOR))
+		var tw := _door_tween(hinge)
+		tw.tween_property(hinge, "rotation:y", swing * (_door_rest() + KNOCK), 0.22).set_trans(Tween.TRANS_BACK) \
+			.set_ease(Tween.EASE_OUT)
+		UiFx.settle(tw, hinge, "rotation:y", swing * _door_rest())
+	for a in residents:
+		if not a.behaviour.indoors:
+			a.behaviour.poke()
 
 
 ## Whether any door is open right now (tests).

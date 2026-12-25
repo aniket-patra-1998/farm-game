@@ -65,7 +65,7 @@ void vertex() {
 	float roll = 0.5 + 0.5 * sin(TIME * 0.8 - (root.x + root.z) * 0.45);
 	float flutter = sin(TIME * 1.9 + root.x * 1.3 + root.z * 0.9);
 	float lean = mix(flutter, roll, gust_share);
-	VERTEX.x += (lean * (0.3 + wind) + gust_here(root.xz).y * GUST_LAYS) * up * up * sway * (1.0 - 0.6 * withered);
+	VERTEX.x += (lean * (0.3 + wind) + gust_here(root.xz).y * GUST_LAYS + tap_here(root.xz)) * up * up * sway * (1.0 - 0.6 * withered);
 	if (feet_in_mesh) {
 		// Turned to the eye through the model's own matrix (which sizes it twice by the model's scale: undone).
 		vec2 corner = (VERTEX.xy + from_foot) * UV2.x;
