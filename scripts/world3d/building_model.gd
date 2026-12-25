@@ -392,6 +392,8 @@ static func _assemble(it: Dictionary, fp: Vector2i, level: int, active: bool, br
 	for f: Dictionary in s.get("features", []):
 		if f.get("type") == "yard":
 			_yard(ctx, f)
+	if (s["roof"] as Dictionary).has("edges"):   # (a thatched roof has no white boards)
+		ModelKit.roof_trim = Color.html(str(s["roof"]["edges"]))
 	# A maxed building (it wears a crown) has its roofs edged in gold.
 	for f: Dictionary in s.get("features", []):
 		if f.get("type") == "crown":
@@ -1161,7 +1163,7 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 	var lo: Vector3 = ctx.get("lo", c)
 	var hi: Vector3 = ctx.get("hi", c)
 	if BuildingDress.feature(ctx, f) or ShopKit.feature(ctx, f) or HomesteadKit.feature(ctx, f) \
-			or ZooKit.feature(ctx, f) or PolarKit.feature(ctx, f):
+			or ZooKit.feature(ctx, f) or PolarKit.feature(ctx, f) or SavannaKit.feature(ctx, f):
 		return
 	match str(f.get("type", "")):
 		"stilts":

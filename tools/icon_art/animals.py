@@ -364,6 +364,9 @@ def animal(p, it):
     elif fam == "polar":   # (the Polar Lodge's)
         from . import polar
         polar.animal(p, it)
+    elif fam == "savanna":   # (the Savanna Habitat's)
+        from . import savanna
+        savanna.animal(p, it)
     else:
         cow(p, c, a, young)
     if i.startswith("royal_"):   # (the castle's animals: a crown in the sticker's corner)

@@ -25,6 +25,7 @@ const STAGGER := 0.6         # seconds between two shows beginning: neither is a
 const LINE_GAP := 0.4        # seconds between two of a file going in
 const DROPS := 9
 const DROP := Color(0.93, 0.98, 1.0, 1.0)
+const SHOWER := Color(0.5, 0.82, 1.0, 1.0)   # (a shower's drops: seen against pale grass as well as the water)
 const FLAKE := Color(1.0, 1.0, 1.0, 0.95)
 
 var _floes: Array[Dictionary] = []   # {"node", "at", "r", "y", "vy", "tilt", "vt"}
@@ -172,11 +173,12 @@ static func _for_show(id: String) -> bool:
 
 func _play(show: Dictionary, dt: float) -> void:
 	if not (show["to_come"] as Array).is_empty():
-		show["in"] -= dt
-		if show["in"] <= 0.0:
-			_enter(show)
-		return
-	var over := true
+		show["in"] += dt
+		var none_yet := (show["actors"] as Array).is_empty()
+		_enter(show)
+		if none_yet:
+			return
+	var over := (show["to_come"] as Array).is_empty()
 	for one: IceActor in show["actors"]:
 		if not one.over:
 			one.step(self, dt)
@@ -201,13 +203,18 @@ func _play(show: Dictionary, dt: float) -> void:
 		_wait = maxf(_wait, _between("rest"))
 
 
-## Its cast comes out: the actors, then those who walk behind one of them.
+## Those of its cast whose time it is come out (`after`: this many seconds into the show): the actors, then those who
+## walk behind one of them.
 func _enter(show: Dictionary) -> void:
 	var all: Array[Animal3D] = []
-	for one: Dictionary in show["to_come"]:
+	for one: Dictionary in (show["to_come"] as Array).duplicate():
 		var part: Dictionary = one["part"]
+		if float(part.get("after", 0.0)) > float(show["in"]):
+			continue
+		(show["to_come"] as Array).erase(one)
 		var face := IceActor.faces(float(part["face"]))
-		var a := _stand_out(one["id"], place(part["at"]), face, float(part.get("high", SNOW)))
+		var a := _stand_out(one["id"], place(part["at"]), face, float(part.get("high", _ground())),
+			float(part.get("size", 1.0)))
 		if part.has("behind"):
 			var ahead := all[int(part["behind"])] if int(part["behind"]) < all.size() else all[-1]
 			var mind := a.behaviour
@@ -220,16 +227,20 @@ func _enter(show: Dictionary) -> void:
 			actor.on = floe_at(a.home)
 			(show["actors"] as Array).append(actor)
 		all.append(a)
-	(show["to_come"] as Array).clear()
+
+
+## How high they walk: on the snow.
+func _ground() -> float:
+	return SNOW
 
 
 ## `id` stands out at `at`, growing in softly.
-func _stand_out(id: String, at: Vector3, face: float, high: float) -> Animal3D:
+func _stand_out(id: String, at: Vector3, face: float, high: float, size := 1.0) -> Animal3D:
 	var it := Game.item_data(id)
 	if it.is_empty():   # (the young, for show: not in the catalog)
 		it = {"id": id, "family": "polar", "young": true, "kind": "animal"}
 	at.y = high
-	var a := Animal3D.create(it, AnimalBehaviour.new(AnimalRig.of(it), _rng.randi(), Vector2.ZERO), at, 1.0)
+	var a := Animal3D.create(it, AnimalBehaviour.new(AnimalRig.of(it), _rng.randi(), Vector2.ZERO), at, size)
 	a.behaviour.offset = Vector2.ZERO
 	a.behaviour.face = face
 	a.heading = face
@@ -366,6 +377,13 @@ func splash(at: Vector3, big: float) -> void:
 		var up := _rng.randf_range(0.7, 1.45) * sqrt(big)
 		_throw(Vector3(at.x, IceActor.WATER, at.z), Vector3(cos(way) * out, up, sin(way) * out),
 			_rng.randf_range(0.026, 0.05) * big, 2.0 * up / IceActor.GRAVITY, DROP, 1.0)
+
+
+## One drop of an elephant's shower, out of its trunk at `at` by `way`; `tall` is how tall it stands.
+func spray(at: Vector3, way: Vector3, tall: float) -> void:
+	var off := Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-0.6, 0.6), _rng.randf_range(-1, 1)) * 0.17 * sqrt(tall)
+	_throw(at, way + off, _rng.randf_range(0.045, 0.1) * tall, 2.4 * way.y / IceActor.GRAVITY + 0.1,
+		SHOWER if _rng.randf() < 0.6 else DROP, 1.0)
 
 
 ## A little snow thrown up at `at`.

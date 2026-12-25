@@ -3,6 +3,7 @@
   "rolls": {
     "landmark_material": {"vip": false, "what": "a landmark material from a landmark's daily harvest (data/landmarks.json harvest_material)"},
   "polar": {"vip": true, "what": "a walrus or a polar bear come to Winter Habitat, on collect", "cap": {"per": "day", "most": 1}},
+  "savanna": {"vip": true, "what": "a hippo or an elephant come to the Savanna Habitat, on collect", "cap": {"per": "day", "most": 1}},
   "zoo": {"vip": true, "what": "a wolf, a moose or a bear come to a Zoo, on collect", "cap": {"per": "day", "most": 1}},
   "calf": {
       "vip": true,

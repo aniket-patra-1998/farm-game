@@ -44,11 +44,12 @@ FAMILIES = {
     "rabbit": dict(plain="rabbit", home="rabbit_hutch", gems=20),
     "wild": dict(home="zoo", level=24),          # (each row names its own plain animal; its gems below; `level`: the
     "polar": dict(home="polar_lodge", level=30),  # home's own, that of one whose plain animal is never sold)
+    "savanna": dict(home="savanna_habitat", level=36),
 }
 # The wild ones' in gems: the farm's three prices by how big the animal is, and the biggest hunters above them.
 WILD_GEMS = {"squirrel": 20, "barn owl": 20, "fox": 35, "raccoon": 35, "tiger": 75, "lion": 75, "lioness": 75, "leopard": 75,
-             "black panther": 75, "penguin": 20, "snowy owl": 20, "arctic fox": 35, "seal": 35, "polar bear": 75}
-WILD_GEMS_ELSE = 50   # deer, wolf, moose, bear, walrus
+             "black panther": 75, "penguin": 20, "snowy owl": 20, "arctic fox": 35, "seal": 35, "polar bear": 75, "meerkat": 20, "ring tailed lemur": 20, "flamingo": 20, "elephant": 75}
+WILD_GEMS_ELSE = 50   # deer, wolf, moose, bear, walrus, zebra, giraffe, hippo
 PAY = 1.5        # a limited animal pays this many times its family's plain animal..
 PAY_STEP = 5     # ..rounded to this many coins
 TREE_OWN = ["cycle_seconds", "farmville_seconds"]   # a plain tree's own fields that its limited varieties keep

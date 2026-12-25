@@ -33,7 +33,7 @@ import struct
 import numpy as np
 
 from .build import lightest
-from .limited import of_the_ice
+from .limited import plain_of
 from .motion import FLIPPER_BEAT, LIMBS, deform, flipper, paws, pose
 from .geometry import hx
 from .paint import coat_colours
@@ -204,7 +204,7 @@ def _touch_points(a, row, src, raw):
 WEAVES = {"sheep": "wool", "camelid": "wool", "chicken": "feathers", "turkey": "feathers", "duck": "feathers", "goose": "feathers",
           "swan": "feathers", "pig": "", "turtle": "", "bee": "", "gopher": "hair",
           "songbird": ""}   # (the rest: hair)
-WEAVE_ROWS = {"woolly pig": "wool", "woolly piglet": "wool", "angora goat": "wool", "boar": "hair", "mouflon sheep": "hair", "llama": "hair",
+WEAVE_ROWS = {"zebra": "", "elephant": "", "hippo": "", "giraffe": "", "flamingo": "feathers", "flamingo one": "feathers", "woolly pig": "wool", "woolly piglet": "wool", "angora goat": "wool", "boar": "hair", "mouflon sheep": "hair", "llama": "hair",
               "rubber duck": "", "chick": "hair", "duckling": "hair", "baby turkey": "hair", "ugly duckling": "hair", "silkie chicken": "hair",
               "barn owl": "hair", "snowy owl": "feathers"}
 WEAVE_HEAD = 0.55        # how much of its coat shows on the head, round the face
@@ -212,7 +212,7 @@ WEAVE_HEAD = 0.55        # how much of its coat shows on the head, round the fac
 
 def weave_of(name):
     """Which fine coat an animal wears (owner, 22 Dec: "fine hairs" in place of lumps): hair, wool, feathers or none."""
-    name = of_the_ice(name)
+    name = plain_of(name)
     if name in WEAVE_ROWS:
         return WEAVE_ROWS[name]
     from .registry import GAME
@@ -223,7 +223,8 @@ def weave_of(name):
     return "wool" if any(w in name for w in ("lamb", "ram", "alpaca")) else "hair"
 
 
-LOCKS = {"shorn sheep": "sleek", "shorn lamb": "sleek", "highland cow": "shaggy", "highland calf": "shaggy", "pony": "shaggy", "black pony": "shaggy", "boar": "shaggy", "mouflon sheep": "soft",
+BARE_LEGS = {"flamingo": 0.45, "flamingo one": 0.45}      # a wader's long legs wear no feathers: up to this much of its height
+LOCKS = {"ring tailed lemur": "short", "shorn sheep": "sleek", "shorn lamb": "sleek", "highland cow": "shaggy", "highland calf": "shaggy", "pony": "shaggy", "black pony": "shaggy", "boar": "shaggy", "mouflon sheep": "soft",
          "indie dog": "sleek", "chick": "down", "duckling": "down", "baby turkey": "down", "ugly duckling": "down", "silkie chicken": "down",
          "fox": "soft", "raccoon": "soft", "squirrel": "soft", "fawn": "soft", "tiger": "short", "lion": "short", "lioness": "short", "leopard": "short", "black panther": "short", "wolf": "soft", "barn owl": "short", "brown bear": "shaggy", "moose": "shaggy",
          "polar bear": "soft", "polar cub": "soft", "arctic fox": "soft", "reindeer": "soft", "penguin": "short", "penguin chick": "down", "snowy owl": "short", "seal": "short", "seal pup": "down",
@@ -232,7 +233,7 @@ LOCKS = {"shorn sheep": "sleek", "shorn lamb": "sleek", "highland cow": "shaggy"
 
 def locks_of(name):
     """Which locks its coat grows in (locks.KINDS): its weave's, or for hair sleek, or soft on young ones and rabbits."""
-    name = of_the_ice(name)
+    name = plain_of(name)
     if name in LOCKS:
         return LOCKS[name]
     return weave_of(name) if weave_of(name) != "hair" else "soft" if any(w in name for w in ("rabbit", "foal", "calf", "gopher")) else "sleek"
@@ -247,6 +248,8 @@ def _with_locks(a, W, rig, name):
         own[idx] = True
     T = a["T"]; share = np.min([_weave_share(a, T[:, k], np.array(a["C"], float), name) for k in range(3)], axis=0)
     share[own[T].any(1)] = 0.0
+    if plain_of(name) in BARE_LEGS:
+        share[a["V"][T].mean(1)[:, 1] < BARE_LEGS[plain_of(name)] * a["V"][:, 1].max()] = 0.0
     row = row_of(name); points = hx(row["points"]) if isinstance(row, dict) and row.get("points") else None
     mane = None if points is None else _shade_of(np.array(a["C"], float), np.array(points, float)) & (a["V"][T].mean(1)[:, 1] > 0.5 * a["V"][:, 1].max())
     return grow(a, W, locks_of(name), share, shown(name, MADE[name][1]) / max(np.ptp(V0[:, 2]), 1e-6), mane)
@@ -381,12 +384,47 @@ def _about(pivot, axis, ang, grow=1.0):
     return T4(pivot) @ R4(rot(axis, ang) * grow) @ T4(-np.array(pivot, float))
 
 
+TRUNK_UP = (0.15, 0.7, 1.2, 1.6, 2.1, 2.7)   # radians each length of a lifted trunk points up from straight ahead: over its head, its end back
+TRUNK_BANDS = 14         # it bends in this many bands, each a bone of its own
+
+
+def _trunk_up(a, parts):
+    """An elephant's trunk lifted over its head, for its bath (owner, 25 Dec), as its `display`: band by band along its
+    length, each carried on by the one before it."""
+    run = [s for s in a["shapes"] if s.get("part") == "trunk"]
+    if not run:
+        return []
+    P = np.array([run[0]["a"]] + [s["b"] for s in run]); R = np.array([run[0]["ra"]] + [s["rb"] for s in run])
+    long = np.linalg.norm(np.diff(P, axis=0), axis=1); ends = np.r_[0, np.cumsum(long)]
+    V = a["V"]; best = np.full(len(V), np.inf); along = np.zeros(len(V)); thick = np.zeros(len(V)); mid = np.zeros(len(V))
+    for i in range(len(long)):
+        d = P[i + 1] - P[i]; u = np.clip((V - P[i]) @ d / (d @ d), 0, 1); far = np.linalg.norm(V - P[i] - u[:, None] * d, axis=1)
+        near = far < best; best[near] = far[near]; along[near] = (ends[i] + u * long[i])[near]; thick[near] = (R[i] + u * (R[i + 1] - R[i]))[near]; mid[near] = (P[i][2] + u * d[2])[near]
+    mine = np.zeros(len(V), bool); mine[:len(parts)] = parts == "trunk"
+    drawn = (best < thick * 1.5) & (np.abs(V[:, 0]) < thick * 0.8) & (V[:, 2] > mid)   # (the creases on its front, not the tusks or mouth)
+    mine[len(parts):] = drawn[len(parts):]
+    mine &= along > ends[1] * 0.35                                         # (its root stays in the face)
+    cuts = np.linspace(ends[1] * 0.35, ends[-1], TRUNK_BANDS + 1); mids = (cuts[1:] + cuts[:-1]) / 2; seg = (ends[1:] + ends[:-1]) / 2
+    was = np.unwrap([math.atan2(d[1], d[2]) for d in np.diff(P, axis=0)]); at = lambda s: np.array([np.interp(s, ends, P[:, k]) for k in range(3)])
+    up = np.interp(np.linspace(0, 1, len(seg)), np.linspace(0, 1, len(TRUNK_UP)), TRUNK_UP)   # (a trunk of any number of lengths)
+    turn = lambda s: np.interp(s, seg, up) - np.interp(s, seg, was)
+    out = []; old = at(cuts[0]); new = old.copy(); s0 = cuts[0]
+    from .motion import R4, T4, rot
+    for k in range(TRUNK_BANDS):
+        for s in np.linspace(s0, mids[k], 9)[1:]:                           # its middle line, carried to its new place
+            p = at(s); new = new + rot((1, 0, 0), -turn(s)) @ (p - old); old = p
+        s0 = mids[k]; M = T4(new) @ R4(rot((1, 0, 0), -turn(s0))) @ T4(-old)
+        out.append(("display", np.where(mine & (along >= cuts[k] - (k == 0)) & (along < cuts[k + 1] + (k == TRUNK_BANDS - 1)))[0], M))
+    return out
+
+
 def _part_moves(a, rig, V0):
     """[(move, its points, the 4x4 that moves them)] for the parts that move on their own, as the animal stands:
     each ear turns out about its root, each wing opens and goes round its beat (wings.py), a turkey's fan tips up
     and spreads."""
     out = []
     own = _owner(a); parts = np.array([s.get("part") or "" for s in a["shapes"]])[own]
+    out += _trunk_up(a, parts)
     head = np.array(rig["head"], float); body = np.array(rig["body"], float)
     for part, name in (("ear", "ear_flick"), ("wing", "wing_flap")):
         idx = np.where(parts == part)[0]

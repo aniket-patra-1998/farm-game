@@ -205,9 +205,25 @@
       "file": "eb8dde850ae49845",
       "stride": 0.5047509266484168
     },
+    "cotton_candy_elephant": {
+      "file": "28762d3bffdf4c44",
+      "stride": 0.3696478182269681
+    },
+    "cotton_candy_flamingo": {
+      "file": "de039be0866f3993",
+      "stride": 0.31592644030048
+    },
     "cotton_candy_fox": {
       "file": "d19f3e33fc8cb624",
       "stride": 0.26546256436455634
+    },
+    "cotton_candy_giraffe": {
+      "file": "2a31410e4ca459e9",
+      "stride": 0.5079123281663463
+    },
+    "cotton_candy_hippo": {
+      "file": "2f3af1a23b58ca81",
+      "stride": 0.34569809513707317
     },
     "cotton_candy_lamb": {
       "file": "84ae12a2f7c2a8ed",
@@ -224,6 +240,10 @@
     "cotton_candy_lioness": {
       "file": "55834a015553aab2",
       "stride": 0.5040520141201634
+    },
+    "cotton_candy_meerkat": {
+      "file": "c8f90be06e0c6143",
+      "stride": 0.10955744693356176
     },
     "cotton_candy_moose": {
       "file": "17bc8bdda3c6dd05",
@@ -244,6 +264,10 @@
     "cotton_candy_reindeer": {
       "file": "3dd5d781ac331610",
       "stride": 0.5881783221998522
+    },
+    "cotton_candy_ring_tailed_lemur": {
+      "file": "157d6f1aff38726a",
+      "stride": 0.29729080777014455
     },
     "cotton_candy_seal": {
       "file": "c9c2685f4d2b029e",
@@ -285,6 +309,10 @@
       "file": "9545da9a2d7ce814",
       "stride": 0.4311839659367838
     },
+    "cotton_candy_zebra": {
+      "file": "3eef0ad2efe59774",
+      "stride": 0.5143858732715729
+    },
     "cow": {
       "file": "cf4eab0c21512dac",
       "stride": 0.3110238501141148
@@ -321,6 +349,10 @@
       "file": "51b3db7d25b35fba",
       "stride": 0.07101234889799549
     },
+    "elephant": {
+      "file": "67f09235db570d5c",
+      "stride": 0.3846215865304393
+    },
     "fawn": {
       "file": "60c17ef2aa89ea9f",
       "stride": 0.291014114214528
@@ -336,6 +368,14 @@
     "flame_chicken": {
       "file": "afdcd13f396f30a7",
       "stride": 0.1669948800436912
+    },
+    "flamingo": {
+      "file": "dce190e7678d99e4",
+      "stride": 0.31792200621097316
+    },
+    "flamingo_one": {
+      "file": "cf7451f2222d5ac1",
+      "stride": 0.6470380771544672
     },
     "foal": {
       "file": "7ad00d6e6137a195",
@@ -385,6 +425,14 @@
       "file": "61f374b1f86381ef",
       "stride": 0.11521618693105636
     },
+    "galaxy_elephant": {
+      "file": "1dc89ac4297ef260",
+      "stride": 0.387631356716156
+    },
+    "galaxy_flamingo": {
+      "file": "d5d4989b68121d3b",
+      "stride": 0.3156893195644502
+    },
     "galaxy_foal": {
       "file": "3afdcb387ed9df43",
       "stride": 0.4813334393885828
@@ -392,6 +440,14 @@
     "galaxy_fox": {
       "file": "e5cdf0d65e87fdfb",
       "stride": 0.2657202102484242
+    },
+    "galaxy_giraffe": {
+      "file": "5db296a5bb8f741e",
+      "stride": 0.5103034357870779
+    },
+    "galaxy_hippo": {
+      "file": "c61febefd735e7df",
+      "stride": 0.3243120567452523
     },
     "galaxy_horse": {
       "file": "dbd6d9e3118af4ec",
@@ -408,6 +464,10 @@
     "galaxy_lioness": {
       "file": "cd755d1afd34938e",
       "stride": 0.5047502056244881
+    },
+    "galaxy_meerkat": {
+      "file": "e3966c2419ca8fee",
+      "stride": 0.1109015136476486
     },
     "galaxy_moose": {
       "file": "d5000ea57619a2f4",
@@ -432,6 +492,10 @@
     "galaxy_reindeer": {
       "file": "caf84e24ecdbb2cb",
       "stride": 0.5870008660900977
+    },
+    "galaxy_ring_tailed_lemur": {
+      "file": "7740e06a2ea350c3",
+      "stride": 0.29979352989504415
     },
     "galaxy_seal": {
       "file": "5af93c09c11a19e3",
@@ -469,6 +533,10 @@
       "file": "15a8b828ebef7dba",
       "stride": 0.4363732712884103
     },
+    "galaxy_zebra": {
+      "file": "60fdbb074ab66a6a",
+      "stride": 0.5155584865039394
+    },
     "galician_blond_calf": {
       "file": "0805abb14be37516",
       "stride": 0.32335522794915783
@@ -484,6 +552,10 @@
     "gelbvieh_cow": {
       "file": "95e3efc98e4186a3",
       "stride": 0.2997806235667198
+    },
+    "giraffe": {
+      "file": "9df7913e98fca729",
+      "stride": 0.5102692111845939
     },
     "goat": {
       "file": "45b86861c40a1b02",
@@ -513,9 +585,21 @@
       "file": "42356f515096bdb3",
       "stride": 0.5028573736067741
     },
+    "golden_elephant": {
+      "file": "c9baef209b3a7d1e",
+      "stride": 0.3804999013100901
+    },
+    "golden_flamingo": {
+      "file": "adef0d1e80fdb080",
+      "stride": 0.3093502934901945
+    },
     "golden_fox": {
       "file": "06673fb948e204b2",
       "stride": 0.26748461588736505
+    },
+    "golden_giraffe": {
+      "file": "2428b0bfa8648b8d",
+      "stride": 0.507905718780333
     },
     "golden_goose": {
       "file": "781a48793a91c335",
@@ -524,6 +608,10 @@
     "golden_gopher": {
       "file": "5fc7c648c8044a95",
       "stride": 0.09259088866172298
+    },
+    "golden_hippo": {
+      "file": "43949fb39133b6a4",
+      "stride": 0.326819573679278
     },
     "golden_lamb": {
       "file": "1abeb8cd97635bb0",
@@ -540,6 +628,10 @@
     "golden_lioness": {
       "file": "33f1e3455dff1820",
       "stride": 0.5002647397979614
+    },
+    "golden_meerkat": {
+      "file": "0c48e6951665e1c0",
+      "stride": 0.0943071088723598
     },
     "golden_moose": {
       "file": "93ca31cd1e2296ae",
@@ -577,6 +669,10 @@
       "file": "b2bf0659407c7897",
       "stride": 0.2565245955221115
     },
+    "golden_ring_tailed_lemur": {
+      "file": "08409e1ee09e03c4",
+      "stride": 0.2983024403933556
+    },
     "golden_seal": {
       "file": "843e79451c92e864",
       "stride": 0.042311268888654247
@@ -613,6 +709,10 @@
       "file": "f827c48b00919f95",
       "stride": 0.43735828611158556
     },
+    "golden_zebra": {
+      "file": "f36c975fbe2de742",
+      "stride": 0.516105996024224
+    },
     "goldfinch": {
       "file": "46a641cecb9bc542",
       "stride": 0.033188711911920576
@@ -648,6 +748,10 @@
     "highland_cow": {
       "file": "180a7e9ee015e9c5",
       "stride": 0.3475002944469452
+    },
+    "hippo": {
+      "file": "27b5942e6f032c65",
+      "stride": 0.3311005571196156
     },
     "horse": {
       "file": "f291366d46de1afb",
@@ -708,6 +812,10 @@
     "mandarin_duck": {
       "file": "ebfd326a46f5b4b9",
       "stride": 0.11674950440083781
+    },
+    "meerkat": {
+      "file": "93a3a2a1791ad91e",
+      "stride": 0.10891110906677862
     },
     "midnight_turkey": {
       "file": "a84c5ef1f166c9c5",
@@ -841,13 +949,29 @@
       "file": "b58f5a1aa6edc79e",
       "stride": 0.11780729156828695
     },
+    "rainbow_elephant": {
+      "file": "c96d876574e85f68",
+      "stride": 0.3613114116653319
+    },
+    "rainbow_flamingo": {
+      "file": "179531ddcc5f95c6",
+      "stride": 0.3174599740774401
+    },
     "rainbow_fox": {
       "file": "8a8fb41b6dbee050",
       "stride": 0.26703719650545427
     },
+    "rainbow_giraffe": {
+      "file": "4cefd1b2cad10f86",
+      "stride": 0.512428101032011
+    },
     "rainbow_goose": {
       "file": "9499d5cb32b87fb7",
       "stride": 0.1793795235214695
+    },
+    "rainbow_hippo": {
+      "file": "d31a712e11bdb1d6",
+      "stride": 0.3357556798765736
     },
     "rainbow_lamb": {
       "file": "d91638dbc8d5b15a",
@@ -868,6 +992,10 @@
     "rainbow_llama": {
       "file": "3adb5b1d4492ed1f",
       "stride": 0.499022223295704
+    },
+    "rainbow_meerkat": {
+      "file": "e2181d0aa66f1933",
+      "stride": 0.07511057680652988
     },
     "rainbow_moose": {
       "file": "da1d1773624a2354",
@@ -896,6 +1024,10 @@
     "rainbow_reindeer": {
       "file": "f1ef38ae595ce837",
       "stride": 0.5912983850125344
+    },
+    "rainbow_ring_tailed_lemur": {
+      "file": "c500c2861c9b5422",
+      "stride": 0.2993776192588191
     },
     "rainbow_seal": {
       "file": "0607a749ee457d8a",
@@ -937,6 +1069,10 @@
       "file": "a0a6d1137c8b592d",
       "stride": 0.45080843471711685
     },
+    "rainbow_zebra": {
+      "file": "97b89fe5adac7ae7",
+      "stride": 0.5172874898679795
+    },
     "ram": {
       "file": "58b3f90097e29462",
       "stride": 0.2586156129837036
@@ -956,6 +1092,10 @@
     "reindeer": {
       "file": "b46d12fd73cebcef",
       "stride": 0.5861567994279246
+    },
+    "ring_tailed_lemur": {
+      "file": "cbb5f322ebba2199",
+      "stride": 0.3016449210624541
     },
     "robin": {
       "file": "4f9a10dd5b482faf",
@@ -1105,13 +1245,29 @@
       "file": "1083ea735ae10778",
       "stride": 0.5040936893032443
     },
+    "sunset_elephant": {
+      "file": "9c127c1abaab7e06",
+      "stride": 0.3692029344458734
+    },
+    "sunset_flamingo": {
+      "file": "573a316d42cd369a",
+      "stride": 0.31264596168071995
+    },
     "sunset_fox": {
       "file": "dabd008779c3c064",
       "stride": 0.2663577035550148
     },
+    "sunset_giraffe": {
+      "file": "cd972a726373ceed",
+      "stride": 0.5079080500910359
+    },
     "sunset_goat": {
       "file": "fd5fb36b14ab91e5",
       "stride": 0.33626670558606425
+    },
+    "sunset_hippo": {
+      "file": "adc9a13b9d3a0be9",
+      "stride": 0.356905811255978
     },
     "sunset_leopard": {
       "file": "d2a41a672924b1d7",
@@ -1124,6 +1280,10 @@
     "sunset_lioness": {
       "file": "96a40bc48b27aa8f",
       "stride": 0.4991121349796172
+    },
+    "sunset_meerkat": {
+      "file": "b60efe1c324e0ac6",
+      "stride": 0.08511807048513044
     },
     "sunset_moose": {
       "file": "a15fbb9787892754",
@@ -1148,6 +1308,10 @@
     "sunset_reindeer": {
       "file": "e7bdf4542b019d50",
       "stride": 0.5872882181598295
+    },
+    "sunset_ring_tailed_lemur": {
+      "file": "e277eab698cf3cf8",
+      "stride": 0.3010086114368131
     },
     "sunset_seal": {
       "file": "b062e59c4907567d",
@@ -1184,6 +1348,10 @@
     "sunset_wolf": {
       "file": "b77509e09b200279",
       "stride": 0.45095869610386513
+    },
+    "sunset_zebra": {
+      "file": "55838304c2b7f5ea",
+      "stride": 0.5170688994469181
     },
     "swan": {
       "file": "e962c70f007961de",
@@ -1244,6 +1412,10 @@
     "woolly_piglet": {
       "file": "1e967f25eb3bd2b6",
       "stride": 0.18354183543593652
+    },
+    "zebra": {
+      "file": "ae0ca6ef7fcf6035",
+      "stride": 0.5143143236637115
     },
     "zebra_foal": {
       "file": "871989c5b09a5e8f",

@@ -91,7 +91,8 @@ static func rooms(s: Dictionary, fp: Vector2i) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var f := of(s, "zoo_front")
 	if f.is_empty():
-		return PolarKit.rooms(s, fp)   # (the Polar Lodge has the same rooms)
+		# (the Polar Lodge and the Savanna Habitat have the same rooms)
+		return PolarKit.rooms(s, fp) if of(s, "savanna_front").is_empty() else SavannaKit.rooms(s, fp)
 	var m := _measures(s, fp, f)
 	var floor_y := BuildingSpec.PLINTH + FLOOR
 	for side: float in [-1.0, 1.0]:
@@ -106,10 +107,17 @@ static func rooms(s: Dictionary, fp: Vector2i) -> Array[Dictionary]:
 	return out
 
 
+## How the animals of a home `s` with a life of its own go about (null: as a Zoo's do).
+static func life_of(s: Dictionary) -> ZooLife:
+	if not of(s, "watering_hole").is_empty():
+		return SavannaLife.new()
+	return null if of(s, "ice_lake").is_empty() else IceLife.new()
+
+
 ## Before the entrance's steps: where the home's "z z z" rises at night.
 static func doorstep(s: Dictionary, fp: Vector2i) -> Vector3:
 	if of(s, "zoo_front").is_empty():
-		return PolarKit.doorstep(s, fp)
+		return PolarKit.doorstep(s, fp) if of(s, "savanna_front").is_empty() else SavannaKit.doorstep(s, fp)
 	var m := _measures(s, fp, of(s, "zoo_front"))
 	return Vector3(m["mid"], 0.0, float(m["front"]) + DEEP + ENTRY_OUT + float(STEPS[1][2]))
 
@@ -127,9 +135,17 @@ static func _measures(s: Dictionary, fp: Vector2i, f: Dictionary) -> Dictionary:
 ## tree of the look stands), "key", "build" (its model, for Instancer) and "whole" (stood as it is, not in a batch: its
 ## cards have their material over them)}. None for another building.
 static func growing(s: Dictionary, fp: Vector2i) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
 	if of(s, "zoo_wood").is_empty():
 		return PolarKit.growing(s)
+	var out := trees_of(s)
+	if not of(s, "zoo_front").is_empty():   # (a savanna has its trees alone)
+		out.append({"key": Instancer.key_of(["zoo_flowers", s["features"]]), "build": _flowers.bind(s, fp), "whole": true})
+	return out
+
+
+## A wood's trees, a batch a look (the record's `wood`).
+static func trees_of(s: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
 	var places := {}   # look -> where its trees stand
 	for row: Array in of(s, "zoo_wood")["trees"]:
 		if not places.has(row[2]):
@@ -138,8 +154,6 @@ static func growing(s: Dictionary, fp: Vector2i) -> Array[Dictionary]:
 	for look: String in places:
 		var how: Dictionary = s["wood"][look]
 		out.append({"at": places[look], "key": Instancer.key_of(["zoo_tree", how]), "build": _tree.bind(how)})
-	out.append({"key": Instancer.key_of(["zoo_flowers", s["features"]]),
-		"build": _flowers.bind(s, fp), "whole": true})
 	return out
 
 
@@ -156,11 +170,13 @@ static func _flowers(s: Dictionary, fp: Vector2i) -> Node3D:
 static func _tree(how: Dictionary) -> Node3D:
 	var made := Node3D.new()
 	var it := Game.item_data(str(how["kind"])).duplicate()
-	it["color"] = str(how["fruit"])
-	it["bears"] = FRUIT
+	var fruit := how.has("fruit")   # (a savanna's bear none)
+	if fruit:
+		it["color"] = str(how["fruit"])
+		it["bears"] = FRUIT
 	var was := ModelKit.detail
 	ModelKit.detail = WOOD_DETAIL
-	TreeSpec.builder().build_at(made, Vector3.ZERO, it, float(how["size"]), true, int(how["turn"]), true,
+	TreeSpec.builder().build_at(made, Vector3.ZERO, it, float(how["size"]), fruit, int(how["turn"]), fruit,
 		Color.html(str(how["leaf"])), 0, true)
 	ModelKit.detail = was
 	return ModelKit.bake(made)
@@ -418,6 +434,7 @@ static func _plants(root: Node3D, f: Dictionary, flowers: bool) -> void:
 	rng.seed = 5
 	var leaves := LeafClumps.begin()
 	var blooms := PaintedBloom.begin()
+	var leaf := Color.html(str(f["leaf"])) if f.has("leaf") else LinkModels.HEDGE_LEAF
 	for row: Array in f.get("bushes", []):
 		var at := Vector3(float(row[0]), 0.0, float(row[1]))
 		var r := float(row[2])
@@ -426,7 +443,7 @@ static func _plants(root: Node3D, f: Dictionary, flowers: bool) -> void:
 			var ring := sqrt(maxf(0.0, 1.0 - y * y))
 			var n := Vector3(cos(k * GOLDEN) * ring, y, sin(k * GOLDEN) * ring)
 			LeafClumps.add(leaves, at + Vector3(0, r * 0.75, 0) + n * r * 0.8, (n + Vector3(0, 0.25, 0)).normalized(),
-				0.08 + r * 0.4, clampf(0.35 + 0.5 * y, 0.1, 0.9), LinkModels.HEDGE_LEAF, rng)
+				0.08 + r * 0.4, clampf(0.35 + 0.5 * y, 0.1, 0.9), leaf, rng)
 			if str(row[3]) != "" and k % 5 == 1 and y > 0.0:
 				PaintedBloom.add_head(blooms, at + Vector3(0, r * 0.8, 0) + n * r * 1.05, Color.html(str(row[3])), 0.16)
 	for row: Array in f.get("drifts", []):

@@ -10,8 +10,8 @@ Every item in the game, generated from `data/catalog/` by `tools/make_catalog.py
 | Crops | 10 | 77 | 0 |
 | Materials | 2 | 16 | 0 |
 | Trees | 32 | 204 | 0 |
-| Animals | 17 | 291 | 0 |
-| Buildings | 6 | 23 | 6 |
+| Animals | 18 | 333 | 0 |
+| Buildings | 6 | 24 | 6 |
 | Vehicles | 4 | 4 | 0 |
 | Decorations | 11 | 106 | 0 |
 | recipes | 4 | 55 | 37 |
@@ -19,7 +19,7 @@ Every item in the game, generated from `data/catalog/` by `tools/make_catalog.py
 | blooms | 6 | 12 | 0 |
 | Ingredients | 3 | 22 | 0 |
 | Collectibles | 22 sets | 110 | 0 |
-| **All** | **120** | **925** | **43** |
+| **All** | **121** | **968** | **43** |
 
 ## Adding an item
 
@@ -1323,6 +1323,57 @@ Shared: `product` = "Winter Tickets", `cycle_seconds` = 86400, `farmville_second
 | ✅ | Sunset Snowy Owl (a limited coat: values estimated in FarmVille's style) | `sunset_snowy_owl` | 32 | 20 gems | Winter Tickets | 1 day | 510 |  |
 | ✅ | Cotton Candy Snowy Owl (a limited coat: values estimated in FarmVille's style) | `cotton_candy_snowy_owl` | 32 | 20 gems | Winter Tickets | 1 day | 510 |  |
 
+### Savanna Animals
+
+Live in the Savanna Habitat (our own touch, after the Zoo). Five are sold; the hippo and the elephant come now and then when it is collected, and as it grows.
+
+Shared: `product` = "Savanna Tickets", `cycle_seconds` = 86400, `farmville_seconds` = 86400, `xp` = 5
+
+| | Item | id | Unlock | Cost | Gives | Every | Pays | Notes |
+|---|---|---|---|---|---|---|---|---|
+| ✅ | Meerkat | `meerkat` | 36 | 3,000 | Savanna Tickets | 1 day | 370 |  |
+| ✅ | Flamingo | `flamingo` | 37 | 3,400 | Savanna Tickets | 1 day | 415 |  |
+| ✅ | Ring-Tailed Lemur | `ring_tailed_lemur` | 38 | 3,800 | Savanna Tickets | 1 day | 460 |  |
+| ✅ | Zebra | `zebra` | 39 | 5,000 | Savanna Tickets | 1 day | 590 |  |
+| ✅ | Giraffe | `giraffe` | 40 | 5,600 | Savanna Tickets | 1 day | 650 |  |
+| ✅ | Hippo (our own touch: never sold; the Savanna Habitat brings it (data/zoo.json)) | `hippo` | never sold | free | Savanna Tickets | 1 day | 900 |  |
+| ✅ | Elephant (our own touch: never sold; the Savanna Habitat brings it (data/zoo.json)) | `elephant` | never sold | free | Savanna Tickets | 1 day | 1050 |  |
+| ✅ | Galaxy Elephant (a limited coat: values estimated in FarmVille's style) | `galaxy_elephant` | 36 | 75 gems | Savanna Tickets | 1 day | 1575 |  |
+| ✅ | Rainbow Elephant (a limited coat: values estimated in FarmVille's style) | `rainbow_elephant` | 36 | 75 gems | Savanna Tickets | 1 day | 1575 |  |
+| ✅ | Golden Elephant (a limited coat: values estimated in FarmVille's style) | `golden_elephant` | 36 | 75 gems | Savanna Tickets | 1 day | 1575 |  |
+| ✅ | Sunset Elephant (a limited coat: values estimated in FarmVille's style) | `sunset_elephant` | 36 | 75 gems | Savanna Tickets | 1 day | 1575 |  |
+| ✅ | Cotton Candy Elephant (a limited coat: values estimated in FarmVille's style) | `cotton_candy_elephant` | 36 | 75 gems | Savanna Tickets | 1 day | 1575 |  |
+| ✅ | Galaxy Giraffe (a limited coat: values estimated in FarmVille's style) | `galaxy_giraffe` | 40 | 50 gems | Savanna Tickets | 1 day | 975 |  |
+| ✅ | Rainbow Giraffe (a limited coat: values estimated in FarmVille's style) | `rainbow_giraffe` | 40 | 50 gems | Savanna Tickets | 1 day | 975 |  |
+| ✅ | Golden Giraffe (a limited coat: values estimated in FarmVille's style) | `golden_giraffe` | 40 | 50 gems | Savanna Tickets | 1 day | 975 |  |
+| ✅ | Sunset Giraffe (a limited coat: values estimated in FarmVille's style) | `sunset_giraffe` | 40 | 50 gems | Savanna Tickets | 1 day | 975 |  |
+| ✅ | Cotton Candy Giraffe (a limited coat: values estimated in FarmVille's style) | `cotton_candy_giraffe` | 40 | 50 gems | Savanna Tickets | 1 day | 975 |  |
+| ✅ | Galaxy Zebra (a limited coat: values estimated in FarmVille's style) | `galaxy_zebra` | 39 | 50 gems | Savanna Tickets | 1 day | 885 |  |
+| ✅ | Rainbow Zebra (a limited coat: values estimated in FarmVille's style) | `rainbow_zebra` | 39 | 50 gems | Savanna Tickets | 1 day | 885 |  |
+| ✅ | Golden Zebra (a limited coat: values estimated in FarmVille's style) | `golden_zebra` | 39 | 50 gems | Savanna Tickets | 1 day | 885 |  |
+| ✅ | Sunset Zebra (a limited coat: values estimated in FarmVille's style) | `sunset_zebra` | 39 | 50 gems | Savanna Tickets | 1 day | 885 |  |
+| ✅ | Cotton Candy Zebra (a limited coat: values estimated in FarmVille's style) | `cotton_candy_zebra` | 39 | 50 gems | Savanna Tickets | 1 day | 885 |  |
+| ✅ | Galaxy Hippo (a limited coat: values estimated in FarmVille's style) | `galaxy_hippo` | 36 | 50 gems | Savanna Tickets | 1 day | 1350 |  |
+| ✅ | Rainbow Hippo (a limited coat: values estimated in FarmVille's style) | `rainbow_hippo` | 36 | 50 gems | Savanna Tickets | 1 day | 1350 |  |
+| ✅ | Golden Hippo (a limited coat: values estimated in FarmVille's style) | `golden_hippo` | 36 | 50 gems | Savanna Tickets | 1 day | 1350 |  |
+| ✅ | Sunset Hippo (a limited coat: values estimated in FarmVille's style) | `sunset_hippo` | 36 | 50 gems | Savanna Tickets | 1 day | 1350 |  |
+| ✅ | Cotton Candy Hippo (a limited coat: values estimated in FarmVille's style) | `cotton_candy_hippo` | 36 | 50 gems | Savanna Tickets | 1 day | 1350 |  |
+| ✅ | Galaxy Ring Tailed Lemur (a limited coat: values estimated in FarmVille's style) | `galaxy_ring_tailed_lemur` | 38 | 20 gems | Savanna Tickets | 1 day | 690 |  |
+| ✅ | Rainbow Ring Tailed Lemur (a limited coat: values estimated in FarmVille's style) | `rainbow_ring_tailed_lemur` | 38 | 20 gems | Savanna Tickets | 1 day | 690 |  |
+| ✅ | Golden Ring Tailed Lemur (a limited coat: values estimated in FarmVille's style) | `golden_ring_tailed_lemur` | 38 | 20 gems | Savanna Tickets | 1 day | 690 |  |
+| ✅ | Sunset Ring Tailed Lemur (a limited coat: values estimated in FarmVille's style) | `sunset_ring_tailed_lemur` | 38 | 20 gems | Savanna Tickets | 1 day | 690 |  |
+| ✅ | Cotton Candy Ring Tailed Lemur (a limited coat: values estimated in FarmVille's style) | `cotton_candy_ring_tailed_lemur` | 38 | 20 gems | Savanna Tickets | 1 day | 690 |  |
+| ✅ | Galaxy Meerkat (a limited coat: values estimated in FarmVille's style) | `galaxy_meerkat` | 36 | 20 gems | Savanna Tickets | 1 day | 555 |  |
+| ✅ | Rainbow Meerkat (a limited coat: values estimated in FarmVille's style) | `rainbow_meerkat` | 36 | 20 gems | Savanna Tickets | 1 day | 555 |  |
+| ✅ | Golden Meerkat (a limited coat: values estimated in FarmVille's style) | `golden_meerkat` | 36 | 20 gems | Savanna Tickets | 1 day | 555 |  |
+| ✅ | Sunset Meerkat (a limited coat: values estimated in FarmVille's style) | `sunset_meerkat` | 36 | 20 gems | Savanna Tickets | 1 day | 555 |  |
+| ✅ | Cotton Candy Meerkat (a limited coat: values estimated in FarmVille's style) | `cotton_candy_meerkat` | 36 | 20 gems | Savanna Tickets | 1 day | 555 |  |
+| ✅ | Galaxy Flamingo (a limited coat: values estimated in FarmVille's style) | `galaxy_flamingo` | 37 | 20 gems | Savanna Tickets | 1 day | 620 |  |
+| ✅ | Rainbow Flamingo (a limited coat: values estimated in FarmVille's style) | `rainbow_flamingo` | 37 | 20 gems | Savanna Tickets | 1 day | 620 |  |
+| ✅ | Golden Flamingo (a limited coat: values estimated in FarmVille's style) | `golden_flamingo` | 37 | 20 gems | Savanna Tickets | 1 day | 620 |  |
+| ✅ | Sunset Flamingo (a limited coat: values estimated in FarmVille's style) | `sunset_flamingo` | 37 | 20 gems | Savanna Tickets | 1 day | 620 |  |
+| ✅ | Cotton Candy Flamingo (a limited coat: values estimated in FarmVille's style) | `cotton_candy_flamingo` | 37 | 20 gems | Savanna Tickets | 1 day | 620 |  |
+
 ## Buildings
 
 Buildings: animal homes, storage, crafting. sizes = one record per size, smallest first: what it holds (capacity), its name, and what it takes to reach it from the size before (materials; for a crafting building's stars, coins and recipe stars, or gems instead). Frames (build_materials) are finished with materials first. tab = its Market tab; limit = how many one farm may have (limit_group + group_limit: a shared limit, e.g. 3 crafting buildings in all).
@@ -1345,6 +1396,7 @@ Shared: `tab` = "animal"
 | ✅ | Horse Stable | `horse_stable` | 12 | 8,000 | 3x3 | 20 / 25 / 30 / 35 / 40 | animal | 2 | frame | foals |
 | ✅ | Zoo | `zoo` | 24 | 60,000 | 5x5 | 20 / 30 / 40 | animal | 2 | frame | zoo |
 | ✅ | Winter Habitat | `polar_lodge` | 30 | 90,000 | 5x5 | 20 / 30 / 40 | animal | 2 | frame | zoo |
+| ✅ | Savanna Habitat | `savanna_habitat` | 36 | 130,000 | 5x5 | 20 / 30 / 40 | animal | 2 | frame | zoo |
 
 ### Nursery
 

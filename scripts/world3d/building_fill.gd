@@ -160,7 +160,7 @@ static func create(o: Dictionary, model: Node3D) -> BuildingFill:
 			f._doors.append(c)
 			c.set_meta("rest_y", (c as Node3D).position.y)
 	f._roof = RoofPerch.of(f, f._id, Game.look_level(o))
-	f._zoo = ZooLife.of(f, model, null if ZooKit.of(f._spec, "ice_lake").is_empty() else IceLife.new())
+	f._zoo = ZooLife.of(f, model, ZooKit.life_of(f._spec))
 	f._calls = HomeCalls.of(f.uid)
 	f.refresh(o)
 	f._plant_wood()

@@ -52,10 +52,18 @@ GAITS = {
     # long unhurried strides on long legs, its back level, the heavy head nodding a little at each
     "moose": dict(phase=WALK4, reach=0.7, lift=0.32, rise=0.03, roll=0.03, twist=0.03, nod=0.015, bob=0.12, sway=0.0, wag=0.25, flex=0.06, blade=0.07, wave=0.1),
     # a heavy plod, a foot at a time, flat on its big paws, its shoulders rolling and its low head swaying slowly
+    "elephant": dict(phase=WALK4, reach=0.62, lift=0.17, rise=0.02, roll=0.04, twist=0.025, nod=0.02, bob=0.05, sway=0.05, wag=0.35, flex=0.03, blade=0.05, wave=0.1),
+    # a side together, slow and long, the neck rocking with it
+    "giraffe": dict(phase=PACE, reach=0.54, lift=0.2, rise=0.025, roll=0.02, twist=0.015, nod=0.03, bob=0.07, sway=0.0, wag=0.35, flex=0.03, blade=0.05, wave=0.1),
+    "zebra": dict(phase=TROT, reach=0.85, lift=0.5, rise=0.13, roll=0.015, twist=0.02, nod=0.04, bob=0.1, sway=0.0, wag=0.5, flex=0.04, blade=0.03, wave=0.1),
+    # heavy and short in the leg
+    "hippo": dict(phase=WALK4, reach=0.66, lift=0.24, rise=0.03, roll=0.05, twist=0.04, nod=0.02, bob=0.06, sway=0.04, wag=0.6, flex=0.05, blade=0.05, wave=0.0),
     "bear": dict(phase=WALK4, reach=0.76, lift=0.24, rise=0.03, roll=0.07, twist=0.06, nod=0.02, bob=0.07, sway=0.12, wag=0.0, hold=-0.06, flex=0.13, blade=0.12, wave=0.0, droop=0.7),
     # a hunched bustle, its ringed tail swishing
     "raccoon": dict(phase=PACE, reach=0.7, lift=0.4, rise=0.1, roll=0.09, twist=0.1, nod=0.06, bob=0.06, sway=0.08, wag=0.5, hold=-0.05, flex=0.16, blade=0.05, wave=0.45, droop=0.8),
     # tiny shuffling steps on feet set right under it: the sway is all in its body (WADDLE_ROLL)
+    # long slow steps, the foot drawn up high out of the water
+    "wader": dict(reach=0.42, lift=0.42, rise=0.02, roll=0.02, twist=0.02, nod=0.05, bob=0.0, thrust=0.35, wag=0.1),
     "penguin": dict(reach=0.5, lift=0.34, rise=0.08, bob=0.0, thrust=0.1, wag=0.2),
     # a strut: high feet, the head held still and thrust forward at each step
     "chicken": dict(reach=0.95, lift=0.95, rise=0.16, roll=0.09, twist=0.10, nod=0.14, bob=0.0, thrust=0.85, wag=0.2),
@@ -391,7 +399,7 @@ def crawl(rig, p):
 
 
 # how much of a bird's way down to the ground the head of one without a neck goes
-BOWS = {"penguin": 0.36, "owl": 0.2}
+BOWS = {"penguin": 0.36, "owl": 0.2, "elephant": 0.26}      # (an elephant reaches the water with its trunk)
 
 
 def pose(rig, p):

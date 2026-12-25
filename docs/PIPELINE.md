@@ -40,6 +40,8 @@ were refused for that. Put an animal the owner knows in every picture, for size.
 - Water is registered as the farm's water from the start. The animal's pace comes from its stride, never by eye.
 - In a home's rooms: two or three of a kind close together, only blinking and turning their heads.
 - Outside: one lively and one calm show at a time, then a rest. A show is a row in data/zoo.json, not code.
+- One stage, one kind at a time, one straight line side-on: the savanna was refused until it was cut to that (owner, 25 Dec).
+- Check every walk against the home as drawn (tests/suites/savanna_test.gd, 944): by eye they went through the porch.
 - They come and go with the soft appearing the ducks have. No turning where a straight line will do.
 - An animal without a neck needs a row in motion.py `BOWS`, or it folds in half when it lowers its head.
 - Film: `tools/dev.sh show --home=<id> --shows=<name> --frames=300`, joined with ffmpeg.

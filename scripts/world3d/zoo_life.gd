@@ -170,8 +170,13 @@ func _fits_well(places: Array[Dictionary], k: int, id: String, n: int) -> float:
 	return out
 
 
-## How many of `id` stand side by side in `place` (0: too big for it).
+## How many of `id` stand side by side in `place` (0: too big for it, or too tall: a giraffe's head went through the
+## Savanna's roof; `tall` is a room's height, where its kit says it).
 func _slots(place: Dictionary, id: String) -> int:
+	var high := BuildingFill.height_of(id)
+	var bed: Vector2 = BED["loft" if place["loft"] else ("big" if high >= BIG else "small")]
+	if not (place["loft"] and _lies(id)) and high + bed.x + bed.y > float(place.get("tall", INF)):
+		return 0
 	if place["loft"] and not _lies(id) and BuildingFill.height_of(id) >= BIG:
 		return 0
 	var most := GROUP if int(Quality.value("yard_most")) > KEPT_OUT else GROUP_WEAK
