@@ -1134,9 +1134,9 @@ func update(delta: float) -> void:
 
 
 
-## Stands it where something else carries it (IceActor: it leaps, slides, swims): at `at`, facing `yaw`, `over` what is
-## under it (`shaded`: with its shade there), its image in the water while it is `wet`; its pose is its mind's. `posed`
-## false: moved, and posed later.
+## Stands it where something else carries it (StageActor: it leaps, slides, swims): at `at`, facing `yaw`, `over`
+## what is under it (`shaded`: with its shade there), its image in the water while it is `wet`; its pose is its mind's.
+## `posed` false: moved, and posed later.
 func carry(delta: float, at: Transform3D, yaw: float, over: float, wet: bool, shaded: bool, posed: bool) -> void:
 	var size := scale
 	transform = at

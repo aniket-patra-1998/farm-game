@@ -595,7 +595,7 @@ func stand_still(delta: float) -> void:
 
 
 ## It stays where it is for `seconds`, facing `way` (radians), and does `act` there: "look", "graze", "flap" or none
-## (IceActor: one that is carried between its walks).
+## (StageActor: one that is carried between its walks).
 func hold(act: String, seconds: float, way: float) -> void:
 	posted = true
 	tour.clear()

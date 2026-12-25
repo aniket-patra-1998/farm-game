@@ -56,7 +56,8 @@ const TUFTS := 46            # dry grass standing along its fence: how many, how
 const TUFT := 0.75
 
 static var _tufts: ShaderMaterial
-static var _tops := {}       # a pile and a place on it -> how high it is there
+static var _tops := {}       # a pile and a place on it -> how high it is there (never stale: the key is all it is
+	# measured from)
 
 
 static func feature(ctx: Dictionary, f: Dictionary) -> bool:
@@ -76,29 +77,20 @@ static func feature(ctx: Dictionary, f: Dictionary) -> bool:
 
 
 static func measures(s: Dictionary, fp: Vector2i) -> Dictionary:
-	var body: Dictionary = s["body"]
-	var mid := float(body["at"][0]) * fp.x
-	var half_w := float(body["w"]) * fp.x / 2.0
-	return {"mid": mid, "left": mid - half_w + EDGE, "right": mid + half_w - EDGE,
-		"loft": BuildingSpec.PLINTH + TALL + 0.07 + PENT_RISE + LOFT_UP,
-		"front": (float(body["at"][1]) + float(body["d"]) / 2.0) * fp.y}
+	return Habitat.measures(s, fp, EDGE).merged({"loft": BuildingSpec.PLINTH + TALL + 0.07 + PENT_RISE + LOFT_UP})
 
 
-## Its rooms, in ZooKit.rooms' own terms.
+## Its rooms (Habitat.places).
 static func rooms(s: Dictionary, fp: Vector2i) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
 	var m := measures(s, fp)
-	for side: float in [-1.0, 1.0]:
-		var end: float = m["left"] if side < 0.0 else m["right"]
-		var post: float = float(m["mid"]) + side * HALF
-		out.append({"at": Vector3((end + post) / 2.0, BuildingSpec.PLINTH + ZooKit.FLOOR, float(m["front"]) + DEEP),
-			"leaf": LEAF, "loft": false, "wide": absf(end - post), "tall": TALL - ZooKit.FLOOR})
-	if ZooKit.of(s, "savanna_front").get("lofts", false):
-		for side: float in [-1.0, 1.0]:
-			out.append({"at": Vector3(float(m["mid"]) + side * LOFT_ALONG, float(m["loft"]) + ZooKit.FLOOR,
-				float(m["front"]) + LOFT_DEEP), "leaf": LOFT_LEAF, "loft": true, "wide": LOFT_HALF * 2.0,
-				"tall": LOFT_TALL - ZooKit.FLOOR})
-	return out
+	return Habitat.places(m, {"half": HALF, "deep": DEEP, "leaf": LEAF, "tall": TALL - ZooKit.FLOOR},
+		{"along": LOFT_ALONG, "up": m["loft"], "half": LOFT_HALF, "deep": LOFT_DEEP, "leaf": LOFT_LEAF,
+		"tall": LOFT_TALL - ZooKit.FLOOR} if ZooKit.of(s, "savanna_front").get("lofts", false) else {})
+
+
+## What its yard stands: the trees of its wood.
+static func growing(s: Dictionary, _fp: Vector2i) -> Array[Dictionary]:
+	return ZooKit.trees_of(s)
 
 
 ## Before its rooms: where the home's "z z z" rises at night.

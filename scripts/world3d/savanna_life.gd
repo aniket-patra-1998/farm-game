@@ -1,11 +1,11 @@
 class_name SavannaLife
-extends IceLife
+extends StageLife
 ## The animals of the Savanna Habitat (our own touch; owner, 25 Dec; claude/savanna-habitat-design-2026-12-25): its lake
 ## is the stage, and one kind of animal visits it at a time, by the hour of the day. A visit (data/zoo.json, its
 ## `shows`) is always the same: in along one straight line, side-on to us, one thing done, and out again. Round it some
 ## only stand (HourPosts, its `posts`): the flock on one leg, the lookouts on their stones, by night the hippo.
 ## In its rooms they are as a Zoo's are (ZooLife); who may be out, the rests and "never more than live there" are
-## IceLife's. Nothing runs while the yard is not seen.
+## StageLife's. Nothing runs while the yard is not seen.
 
 const GROUND := 0.015
 const DEEP_MOST := 0.1       # how far one as tall as TALLEST stands in the water, a smaller one less by its height..
@@ -24,7 +24,7 @@ var _rows: Array[Dictionary] = []   # what its posts were made from
 var _hour_of := ""           # the visit whose hour it was when last looked
 
 
-func _floes_of(_model: Node3D) -> void:
+func _set_stage(_model: Node3D) -> void:
 	_tufts = SavannaKit.tufts()
 	_yard.add_child(_tufts)
 
@@ -75,7 +75,7 @@ func _its_hour(id: String) -> bool:
 	return row["cast"].any(func(part: Dictionary) -> bool: return _kind(id) in part["kinds"])
 
 
-## The visit whose hour it is ("" for none).
+## The visit whose hour it is ("" for none): no two share an hour (test 951).
 func _visit_now() -> String:
 	for which: String in _data["shows"]:
 		if HourPosts.on(_data["shows"][which], AnimalBehaviour.hour):
@@ -132,13 +132,13 @@ func _step_outing(delta: float, cam: Camera3D) -> void:
 	_turn_the_hour()
 	super(delta, cam)
 	for show in _shows:
-		for one: IceActor in show["actors"]:
+		for one: StageActor in show["actors"]:
 			if not one.over:
 				_wade(one, delta)
 
 
 ## One in the lake stands on its bed, and rings go out round it as it walks.
-func _wade(one: IceActor, delta: float) -> void:
+func _wade(one: StageActor, delta: float) -> void:
 	var deep := DEEP_MOST * one.tall() / TALLEST * (1.0 - smoothstep(SHELVES.x, SHELVES.y, off_middle(one.at)))
 	if PondLife.frozen():
 		deep = 0.0
@@ -163,9 +163,5 @@ func off_middle(at: Vector3) -> float:
 	return SavannaKit.off_middle(ZooKit.of(_yard.spec(), "watering_hole"), at.x, at.z)
 
 
-func _ground() -> float:
+func ground() -> float:
 	return GROUND
-
-
-func place(p: Array) -> Vector3:
-	return Vector3(float(p[0]), GROUND, float(p[1]))

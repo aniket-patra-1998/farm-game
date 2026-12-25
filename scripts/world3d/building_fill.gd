@@ -160,7 +160,7 @@ static func create(o: Dictionary, model: Node3D) -> BuildingFill:
 			f._doors.append(c)
 			c.set_meta("rest_y", (c as Node3D).position.y)
 	f._roof = RoofPerch.of(f, f._id, Game.look_level(o))
-	f._zoo = ZooLife.of(f, model, ZooKit.life_of(f._spec))
+	f._zoo = ZooLife.of(f, model)
 	f._calls = HomeCalls.of(f.uid)
 	f.refresh(o)
 	f._plant_wood()
@@ -1050,7 +1050,7 @@ func _plant_kind(id: String) -> void:
 
 ## Stands the wood round a Zoo (ZooKit), a tree at a time as an orchard's kinds are.
 func _plant_wood() -> void:
-	var trees := ZooKit.growing(_spec, _fp)
+	var trees := Habitat.growing(_spec, _fp)
 	if trees.is_empty():
 		return
 	_wood = Node3D.new()
@@ -1284,7 +1284,7 @@ func _process(delta: float) -> void:
 ## A Zoo's frame: its animals, and at night the "z z z" before its door.
 func _run_zoo(delta: float) -> void:
 	var o := Game.object_by_uid(uid)
-	SleepMarks.at_door(self, to_global(ZooKit.doorstep(_spec, _fp) + Vector3(0, SLEEP_HIGH, 0))
+	SleepMarks.at_door(self, to_global(Habitat.doorstep(_spec, _fp) + Vector3(0, SLEEP_HIGH, 0))
 		if AnimalBehaviour.night and Game.inside_total(o) > 0 else Vector3.INF)
 	var cam := get_viewport().get_camera_3d()
 	var seen := cam == null or _yard_in_view(cam)

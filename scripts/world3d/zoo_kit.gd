@@ -84,62 +84,30 @@ static func of(s: Dictionary, type: String) -> Dictionary:
 	return {}
 
 
-## The rooms of the Zoo of record `s` on a plot of `fp`: {"at": the middle of its open front, on its floor, "leaf": its
-## half door's height, "loft": bool, "wide": from side to side}: the left stall, the right one, then the lofts. None for
-## another building.
+## Its rooms (Habitat.places).
 static func rooms(s: Dictionary, fp: Vector2i) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
 	var f := of(s, "zoo_front")
-	if f.is_empty():
-		# (the Polar Lodge and the Savanna Habitat have the same rooms)
-		return PolarKit.rooms(s, fp) if of(s, "savanna_front").is_empty() else SavannaKit.rooms(s, fp)
 	var m := _measures(s, fp, f)
-	var floor_y := BuildingSpec.PLINTH + FLOOR
-	for side: float in [-1.0, 1.0]:
-		var end: float = m["left"] if side < 0.0 else m["right"]
-		var post: float = float(m["mid"]) + side * float(m["half"])
-		out.append({"at": Vector3((end + post) / 2.0, floor_y, float(m["front"]) + DEEP), "leaf": STALL_LEAF, "loft": false,
-			"wide": absf(end - post)})
-	if f.get("lofts", false):
-		for side: float in [-1.0, 1.0]:
-			out.append({"at": Vector3(float(m["mid"]) + side * LOFT_ALONG, float(m["eave"]) + LOFT_UP + FLOOR,
-				float(m["front"]) + LOFT_DEEP), "leaf": LOFT_LEAF, "loft": true, "wide": LOFT_HALF * 2.0})
-	return out
-
-
-## How the animals of a home `s` with a life of its own go about (null: as a Zoo's do).
-static func life_of(s: Dictionary) -> ZooLife:
-	if not of(s, "watering_hole").is_empty():
-		return SavannaLife.new()
-	return null if of(s, "ice_lake").is_empty() else IceLife.new()
+	return Habitat.places(m, {"half": m["half"], "deep": DEEP, "leaf": STALL_LEAF},
+		{"along": LOFT_ALONG, "up": float(m["eave"]) + LOFT_UP, "half": LOFT_HALF, "deep": LOFT_DEEP, "leaf": LOFT_LEAF}
+		if f.get("lofts", false) else {})
 
 
 ## Before the entrance's steps: where the home's "z z z" rises at night.
 static func doorstep(s: Dictionary, fp: Vector2i) -> Vector3:
-	if of(s, "zoo_front").is_empty():
-		return PolarKit.doorstep(s, fp) if of(s, "savanna_front").is_empty() else SavannaKit.doorstep(s, fp)
 	var m := _measures(s, fp, of(s, "zoo_front"))
 	return Vector3(m["mid"], 0.0, float(m["front"]) + DEEP + ENTRY_OUT + float(STEPS[1][2]))
 
 
 static func _measures(s: Dictionary, fp: Vector2i, f: Dictionary) -> Dictionary:
-	var body: Dictionary = s["body"]
-	var at: Array = body["at"]
-	var mid := float(at[0]) * fp.x
-	var half_w := float(body["w"]) * fp.x / 2.0
-	return {"mid": mid, "left": mid - half_w + EDGE, "right": mid + half_w - EDGE, "eave": float(body["h"]),
-		"front": (float(at[1]) + float(body["d"]) / 2.0) * fp.y, "half": float(f.get("half", 0.4))}
+	return Habitat.measures(s, fp, EDGE).merged({"half": float(f.get("half", 0.4))})
 
 
-## What the yard stands: the wood's trees, one batch for each look, then every flower and tuft as one: {"at" (where each
-## tree of the look stands), "key", "build" (its model, for Instancer) and "whole" (stood as it is, not in a batch: its
-## cards have their material over them)}. None for another building.
+## What the yard stands: the wood's trees, one batch for each look, then every flower and tuft as one, stood as it is
+## (its cards have their material over them).
 static func growing(s: Dictionary, fp: Vector2i) -> Array[Dictionary]:
-	if of(s, "zoo_wood").is_empty():
-		return PolarKit.growing(s)
 	var out := trees_of(s)
-	if not of(s, "zoo_front").is_empty():   # (a savanna has its trees alone)
-		out.append({"key": Instancer.key_of(["zoo_flowers", s["features"]]), "build": _flowers.bind(s, fp), "whole": true})
+	out.append({"key": Instancer.key_of(["zoo_flowers", s["features"]]), "build": _flowers.bind(s, fp), "whole": true})
 	return out
 
 

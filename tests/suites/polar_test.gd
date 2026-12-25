@@ -1,6 +1,6 @@
 extends TestSuite
-## Winter Habitat (ZooSystem, PolarKit, IceKit, IceLife, IceActor): the ice animals' home: its rules, its snow and ice,
-## and how its animals slide, leap and swim there.
+## Winter Habitat (ZooSystem, PolarKit, IceKit, IceLife, StageActor): the ice animals' home: its rules, its snow and
+## ice, and how its animals slide, leap and swim there.
 
 const LODGE := "polar_lodge"
 const FP := Vector2i(5, 5)
@@ -115,7 +115,7 @@ func test_936_every_show_on_the_ice_plays_to_its_end_in_its_own_place() -> void:
 				for f: Dictionary in life._floes:
 					dips = maxf(dips, absf(f["y"]))
 				for show in life._shows:
-					for one: IceActor in show["actors"]:
+					for one: StageActor in show["actors"]:
 						if one.over or one._k < 0:
 							continue
 						var p := Vector2(one.at.x, one.at.z)

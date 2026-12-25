@@ -355,7 +355,7 @@ func test_389_harvesting_buildings_follow_their_rules() -> void:
 			_check(AssetRegistry.draws(node) <= AssetRegistry.budget_of(id, "draws"),
 				"%s size %d: full, %d draws within %d" % [id, level, AssetRegistry.draws(node),
 				AssetRegistry.budget_of(id, "draws")])
-			if id in ["zoo", "polar_lodge", "savanna_habitat"]:   # (the owner's own picks: a wood, a lake and nothing piled up)
+			if id in Game.zoo.homes():   # (the owner's own picks: a wood, a lake and nothing piled up)
 				node.free()
 				continue
 			# Its states are parts of the one model: the looks of its ready part.
@@ -610,7 +610,7 @@ func test_391_a_grander_barn_keeps_more_company_in_its_yard() -> void:
 	# start, a cow and a pig from VIP 6, a tractor from VIP 11. A broken Barn has none.
 	_eq(Game.footprint("barn"), Vector2i(4, 4), "the Barn stands on a 4 by 4 plot")
 	for id: String in Game.item_order:
-		if Game.is_building_item(id) and not id in ["barn", "zoo", "polar_lodge", "savanna_habitat"]:   # (a wood, a lake)
+		if Game.is_building_item(id) and id != "barn" and not id in Game.zoo.homes():   # (a wood, a lake)
 			_check(Game.footprint(id).x * Game.footprint(id).y < 16, "%s is smaller than the Barn" % id)
 	Game.saving_enabled = false
 	Game.reset_game()

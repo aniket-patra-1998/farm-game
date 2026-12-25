@@ -5,6 +5,16 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## One list of habitats (26 Dec, branch habitat-registry; nothing looks or moves differently)
+- `Habitat` (scripts/world3d/habitat.gd): each home's kit and life by the `habitat` of its record; no more branches in `ZooKit`.
+- `StageLife` and `StageActor` (were `IceLife`, `IceActor`): the shows outside; `IceLife` and `SavannaLife` on it hold only
+  their own ground. `ZooSystem.WORDS` went into data/zoo.json (`words`). The tests read the homes from the data.
+- A new habitat, step by step: docs/PIPELINE.md, "A new habitat".
+- Checked: the walks, shows and rooms of all three homes at every size, step for step the same as main; every building file
+  exported again, none changed.
+- From the last review: the drops' pace is worked out once a step, test 950 is stricter, test 951 (no two visits share an hour).
+- Not done: a speed guard for a card list of thousands (docs/OPEN_ITEMS.md).
+
 ## The Savanna Habitat, what the review of its merge found (25 Dec, branch savanna-fixes)
 - The hour's visitors leave the rooms while we watch (`SavannaLife._turn_the_hour`, test 949): they stayed in until unseen.
 - All who shower at once share the drops of the pool (`IceActor.DROPS_MOST`, test 950): some vanished in mid-air.
@@ -12,9 +22,6 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - test_374 (the card list) counts its work instead of timing it: it had turned main red on a slow runner.
 - Each test begins dry, by day, at noon (tests/test_runner.gd): one that runs the whole game left its weather of the moment, and
   test_839 (a duck that shelters from rain) failed when it rained.
-- Next, before a fourth habitat: one list of habitats and their kits instead of a branch in each function (`ZooKit.rooms`,
-  `doorstep`, `growing`, `life_of`), the shows' engine out of `IceLife`, `ZooSystem.WORDS` into data/zoo.json, and the
-  tests' own lists of wild homes read from the data.
 
 ## The Savanna Habitat (25 Dec, branch savanna-habitat; owner approved the look and the movement from a film)
 - Owner: "the entire habitat itself I believe can be made way simpler and better. Including animals, animations"; then "Good".

@@ -169,7 +169,7 @@ func test_944_every_visit_plays_to_its_end_and_nobody_walks_through_anything() -
 				life._step_outing(DT, null)
 				var bathing := 0
 				for show in life._shows:
-					for one: IceActor in show["actors"]:
+					for one: StageActor in show["actors"]:
 						if one.over:
 							continue
 						bathing += int(one.animal.behaviour.pose.display > 0.5 and life.off_middle(one.at) < 1.0)
@@ -237,7 +237,7 @@ func test_948_who_stands_in_a_room_fits_under_its_roof() -> void:
 	for level in [1, 3]:
 		var fill := _fill(level, FULL)
 		var life := _life(fill)
-		for place: Dictionary in ZooKit.rooms(BuildingSpec.spec(HOME, level), FP):
+		for place: Dictionary in Habitat.rooms(BuildingSpec.spec(HOME, level), FP):
 			for id: String in FULL:
 				if life._slots(place, id) == 0:
 					continue
@@ -246,44 +246,8 @@ func test_948_who_stands_in_a_room_fits_under_its_roof() -> void:
 				var top := BuildingFill.height_of(id) + ZooLife._straw_high(1, 2, bed)
 				_check(top <= float(place["tall"]), "size %d: %s stands %.2f high in a room of %.2f" % [level, id, top,
 					place["tall"]])
-		_check(life._slots(ZooKit.rooms(BuildingSpec.spec(HOME, level), FP)[0], "zebra") > 0, "a zebra has room")
+		_check(life._slots(Habitat.rooms(BuildingSpec.spec(HOME, level), FP)[0], "zebra") > 0, "a zebra has room")
 		fill.queue_free()
-
-
-func test_949_the_hours_visitors_leave_the_rooms_while_we_watch() -> void:
-	var fill := _fill(1, {"zebra": 2, "meerkat": 3}, 15.4)
-	var life := _life(fill)
-	_eq(life.looking_out(), ["zebra", "zebra"] as Array[String], "before their hour the zebras stand in a room")
-	life._wait = 1000.0
-	life.step(DT, true, null)
-	AnimalBehaviour.hour = 15.6
-	life._wait = 0.0
-	for k in 30:
-		life.step(DT, true, null)
-	_eq(life.looking_out().count("zebra"), 0, "seen all along, they leave it as their hour comes")
-	_eq(life.playing(), ["pair"], "and come to the lake")
-	fill.queue_free()
-
-
-func test_950_a_family_showers_without_a_drop_vanishing_in_the_air() -> void:
-	var fill := _fill(3, FULL)
-	var life := _life(fill)
-	_empty_rooms(life)
-	_check(life.start("bath"), "the bath begins")
-	var most := 0
-	var together := 0
-	for k in 1500:
-		life._wait = 1000.0
-		life._step_outing(DT, null)
-		together = maxi(together, life.outside().filter(func(a: Animal3D) -> bool:
-			return a.behaviour.pose.display >= 1.0).size())
-		if life._spray != null:
-			life._spray.advance(DT)
-			most = maxi(most, life._spray._live)
-	_check(together >= 2, "%d shower at once" % together)
-	_check(most > DustPuffs.CAPACITY / 3 and most < DustPuffs.CAPACITY, "%d drops in the air, of %d there can be"
-		% [most, DustPuffs.CAPACITY])
-	fill.queue_free()
 
 
 func test_946_never_more_are_seen_than_live_there_and_an_unseen_home_rests() -> void:
@@ -318,3 +282,47 @@ func test_947_nobody_bathes_in_a_frozen_lake() -> void:
 	_check(not "bath" in life.playing(), "and it is not the elephants")
 	ShaderGlobals.set_value(&"water_ice", was)
 	fill.queue_free()
+
+
+func test_949_the_hours_visitors_leave_the_rooms_while_we_watch() -> void:
+	var fill := _fill(1, {"zebra": 2, "meerkat": 3}, 15.4)
+	var life := _life(fill)
+	_eq(life.looking_out(), ["zebra", "zebra"] as Array[String], "before their hour the zebras stand in a room")
+	life._wait = 1000.0
+	life.step(DT, true, null)
+	AnimalBehaviour.hour = 15.6
+	life._wait = 0.0
+	for k in 30:
+		life.step(DT, true, null)
+	_eq(life.looking_out().count("zebra"), 0, "seen all along, they leave it as their hour comes")
+	_eq(life.playing(), ["pair"], "and come to the lake")
+	fill.queue_free()
+
+
+func test_950_a_family_showers_without_a_drop_vanishing_in_the_air() -> void:
+	var fill := _fill(3, FULL)
+	var life := _life(fill)
+	_empty_rooms(life)
+	_check(life.start("bath"), "the bath begins")
+	var most := 0
+	var together := 0
+	for k in 1500:
+		life._wait = 1000.0
+		life._step_outing(DT, null)
+		together = maxi(together, life.showering())
+		if life._spray != null:
+			life._spray.advance(DT)
+			most = maxi(most, life._spray._live)
+	_check(together >= 2, "%d shower at once" % together)
+	_check(most > DustPuffs.CAPACITY / 3 and most <= DustPuffs.CAPACITY * 0.95, "%d drops in the air, of %d there can be"
+		% [most, DustPuffs.CAPACITY])
+	fill.queue_free()
+
+
+func test_951_no_two_visits_share_an_hour() -> void:
+	for home: String in Game.zoo.homes():
+		var shows: Dictionary = Game.zoo.of(home).get("life", {}).get("shows", {})
+		var timed := shows.keys().filter(func(show: String) -> bool: return shows[show].has("hours"))
+		for quarter in 96:
+			var on := timed.filter(func(show: String) -> bool: return HourPosts.on(shows[show], quarter / 4.0))
+			_check(on.size() <= 1, "%s: %s at %.2f" % [home, on, quarter / 4.0])

@@ -36,6 +36,10 @@ Kept in the order we agreed: stress round done first, then visual detail, then t
 
 
 
+## Speed
+- No probe opens a card list of thousands: test 374 counts the cards made, not the time. A scene in `ScenePlayer` with a full
+  Storage would hold it (review of PR 226).
+
 ## Orders (5 Dec; docs/ORDERS.md)
 - Phase 2: the Wagon (FarmVille's co-op job alone: a big order every three days from rank 3, gold, silver and
   bronze by how fast; medals drawn on the options sheet). Phase 3: neighbour hearts (each neighbour's own gift).

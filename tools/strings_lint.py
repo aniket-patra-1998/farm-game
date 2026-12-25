@@ -18,6 +18,7 @@ Constants can't call tr(): a constant holds the key, and the code that shows it 
 """
 import csv
 import glob
+import json
 import re
 import sys
 
@@ -149,6 +150,15 @@ def _in_comment(before):
     return "#" in stripped
 
 
+def data_keys():
+    """The keys a row of data names under "words" (data/zoo.json: what each home of wild animals says)."""
+    for path in KEYS_IN_DATA:
+        for row in json.load(open(path)).values():
+            if isinstance(row, dict):
+                for k in row.get("words", {}).values():
+                    yield path, k
+
+
 def main():
     keys, errors = csv_keys()
     used = set()
@@ -165,6 +175,10 @@ def main():
         for k in STR.findall(text):
             if k in keys:
                 used.add(k)
+    for path, k in data_keys():
+        used.add(k)
+        if k not in keys:
+            errors.append("%s: key %s isn't in %s" % (path, k, STRINGS_CSV))
     # Keys can also be built in code from a known prefix ("WEATHER_" + state): declared here.
     for k in keys:
         if k not in used and not any(k.startswith(p) for p in DYNAMIC_PREFIXES):
@@ -174,6 +188,8 @@ def main():
     print("strings: %d keys, %d problems" % (len(keys), len(errors)))
     return 1 if errors else 0
 
+
+KEYS_IN_DATA = ["data/zoo.json"]
 
 # Keys the code builds from a prefix, so they can't be found literally.
 DYNAMIC_PREFIXES = ["REGION_", "RARITY_", "COAT_", "PATTERN_", "BREED_LINE_", "BREED_BOOK_", "BREED_STALL_", "GOAL_DO_", "GOAL_KIND_", "GOALS_NONE_", "SEASON_", "BOOST_", "FED_FX_", "FEED_GRAIN", "FEED_GREENS", "FEED_ROOTS", "FEED_FRUIT", "FEED_NECTAR",
