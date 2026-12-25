@@ -1,5 +1,5 @@
 extends TestSuite
-## The Polar Lodge (ZooSystem, PolarKit, IceKit, IceLife, IceActor): the ice animals' home: its rules, its snow and ice,
+## Winter Haven (ZooSystem, PolarKit, IceKit, IceLife, IceActor): the ice animals' home: its rules, its snow and ice,
 ## and how its animals slide, leap and swim there.
 
 const LODGE := "polar_lodge"

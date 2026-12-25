@@ -1,7 +1,7 @@
 class_name ZooSystem
 extends GameSystem
 ## The animals that are never sold, of the homes of wild ones (data/zoo.json, by building): the Zoo (owner, 24 Dec)
-## and the Polar Lodge (owner, 25 Dec). A harvest now and then brings a wolf, a moose or a bear, or on the ice a
+## and Winter Haven (owner, 25 Dec). A harvest now and then brings a wolf, a moose or a bear, or on the ice a
 ## walrus or a polar bear (the FarmVille Zoo's own chance of a new animal), and each size the home grows to brings
 ## more, once a farm. They arrive in the Barn as a baby does (RewardRules), to be put in their home. Reached as
 ## `Game.zoo`.
