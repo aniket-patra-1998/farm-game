@@ -11,7 +11,7 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - Seven animals (tools/animal_art families/savanna.py), five gem types each. Sold: meerkat 36, flamingo 37, lemur 38, zebra 39,
   giraffe 40. Never sold: hippo, elephant (one with the home, one more with each size: the bath becomes a family).
 - `SavannaLife` on `IceLife`; new in every home's shows: `after` and `size` in a cast. `HourPosts`: who only stands.
-- Tests 942 to 947; 944 walks every visit against the home as drawn. Phone draw budget 1850 to 1900 (reason in the file).
+- Tests 942 to 948; 944 walks every visit against the home as drawn. Phone draw budget 1850 to 1900 (reason in the file).
 - Dropped on the owner's word: flamingos flying off. Not done: a phone; recordings for all seven (data/sounds.json `quiet`).
 - Its bigger sizes (a second storey, then two more open rooms) were not in the film: shown with the pull request.
 

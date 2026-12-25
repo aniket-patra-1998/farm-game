@@ -91,11 +91,12 @@ static func rooms(s: Dictionary, fp: Vector2i) -> Array[Dictionary]:
 		var end: float = m["left"] if side < 0.0 else m["right"]
 		var post: float = float(m["mid"]) + side * HALF
 		out.append({"at": Vector3((end + post) / 2.0, BuildingSpec.PLINTH + ZooKit.FLOOR, float(m["front"]) + DEEP),
-			"leaf": LEAF, "loft": false, "wide": absf(end - post)})
+			"leaf": LEAF, "loft": false, "wide": absf(end - post), "tall": TALL - ZooKit.FLOOR})
 	if ZooKit.of(s, "savanna_front").get("lofts", false):
 		for side: float in [-1.0, 1.0]:
 			out.append({"at": Vector3(float(m["mid"]) + side * LOFT_ALONG, float(m["loft"]) + ZooKit.FLOOR,
-				float(m["front"]) + LOFT_DEEP), "leaf": LOFT_LEAF, "loft": true, "wide": LOFT_HALF * 2.0})
+				float(m["front"]) + LOFT_DEEP), "leaf": LOFT_LEAF, "loft": true, "wide": LOFT_HALF * 2.0,
+				"tall": LOFT_TALL - ZooKit.FLOOR})
 	return out
 
 

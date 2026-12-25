@@ -233,6 +233,23 @@ func test_945_only_those_who_live_there_are_seen_and_the_hour_says_who_comes() -
 	mixed.queue_free()
 
 
+func test_948_who_stands_in_a_room_fits_under_its_roof() -> void:
+	for level in [1, 3]:
+		var fill := _fill(level, FULL)
+		var life := _life(fill)
+		for place: Dictionary in ZooKit.rooms(BuildingSpec.spec(HOME, level), FP):
+			for id: String in FULL:
+				if life._slots(place, id) == 0:
+					continue
+				var bed: Vector2 = ZooLife.BED["loft" if place["loft"]
+					else ("big" if BuildingFill.height_of(id) >= ZooLife.BIG else "small")]
+				var top := BuildingFill.height_of(id) + ZooLife._straw_high(1, 2, bed)
+				_check(top <= float(place["tall"]), "size %d: %s stands %.2f high in a room of %.2f" % [level, id, top,
+					place["tall"]])
+		_check(life._slots(ZooKit.rooms(BuildingSpec.spec(HOME, level), FP)[0], "zebra") > 0, "a zebra has room")
+		fill.queue_free()
+
+
 func test_946_never_more_are_seen_than_live_there_and_an_unseen_home_rests() -> void:
 	var inside := {"meerkat": 3, "flamingo": 4, "zebra": 2, "elephant": 2, "ring_tailed_lemur": 1}
 	var fill := _fill(3, inside)
