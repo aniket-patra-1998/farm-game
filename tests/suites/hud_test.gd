@@ -2305,7 +2305,10 @@ func test_783_every_box_has_one_way_out() -> void:
 		if _close_of(hud) == null:
 			none.append(opener.get_method() + str(opener.get_bound_arguments()))
 		hud.close_panels()
+		hud.login.back()   # (a board, not a panel: it holds the farm till it is closed)
 		await _settled(hud)
+	while hud.login.is_open():   # (a gift claimed: it shows a moment more)
+		await get_tree().process_frame
 	_eq(none, [] as Array[String], "every panel has its close button")
 	Game.tell({"big": true, "title": "A visitor!", "name": "Goose", "picture": "goose"})
 	await _settled(hud)

@@ -145,7 +145,17 @@ var items := {}                    # placeable objects from data/catalog/, as di
 var item_order: Array[String] = []
 var objects: Array = []            # placed trees, animals and buildings
 var next_uid := 1
-var modal_open := false            # true while a menu covers the farm
+## True while a menu or a card covers the farm. Each says so for itself (`cover`): with one switch for all, closing
+## a level-up card over an open panel said the farm was free (25 Dec). Set by hand (tools, tests) it holds until
+## it is set back, and set to false it lets every one go.
+var modal_open: bool:
+	get:
+		return not _covers.is_empty()
+	set(on):
+		if on:
+			_covers[0] = true
+		else:
+			_covers.clear()
 var rng := RandomNumberGenerator.new()
 
 # Test hooks: tests turn saving off (or point it at a scratch file) and can switch off random drops.
@@ -217,6 +227,7 @@ var tiles_revision := 0            # goes up only when which tile holds what has
 ## changed, and a listener looks at everything. Placing one thing then costs one thing, not the whole farm.
 var changed_uids: Array[int] = []
 var layout_revision := 0           # goes up whenever which tiles are covered may have changed (walking grid, etc.)
+var _covers := {}   # the menus and cards over the farm now, by instance id (cover; 0: set by hand)
 var _left_at := 0            # when the app left the screen
 var _closing := false   # a computer's close button was pressed: going (_close)
 var _touched := {}                 # uid -> true: joined, left or moved since the farm was last told
@@ -351,6 +362,14 @@ func _ready() -> void:
 	stray_timer.timeout.connect(landmarks.finish_due)   # (..a landmark's stage built: LandmarkSystem)
 	add_child(stray_timer)
 	StartMarks.mark("game")   # not-ui (data and the save loaded)
+
+
+## Panel or card `by` covers the farm, or no longer does (`modal_open`).
+func cover(by: Node, on: bool) -> void:
+	if on:
+		_covers[by.get_instance_id()] = true
+	else:
+		_covers.erase(by.get_instance_id())
 
 
 ## The internet's time came after the farm opened on a held clock (TrustedClock): the `from`..`to` that passed is

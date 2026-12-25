@@ -33,8 +33,7 @@ static func show_over(hud: FarmHud) -> FarmPostcard:
 
 ## A card up as the interface goes (a test's, or the game quitting) lets the farm go with it.
 func _exit_tree() -> void:
-	if not is_queued_for_deletion():
-		Game.modal_open = false
+	Game.cover(self, false)
 
 
 func _build(hud: FarmHud) -> void:
@@ -136,7 +135,7 @@ func _opens(hud: FarmHud) -> Control:
 
 
 func _open() -> void:
-	Game.modal_open = true
+	Game.cover(self, true)
 	_fit()
 	var sharp := get_window().size.y / maxf(get_viewport_rect().size.y, 1.0)   # screen px to one of the interface's
 	_photo = FarmPhoto.take(self, _shown.custom_minimum_size * sharp)
@@ -189,5 +188,5 @@ func is_open() -> bool:
 
 
 func close() -> void:
-	Game.modal_open = false
+	Game.cover(self, false)
 	UiFx.close(self, queue_free)

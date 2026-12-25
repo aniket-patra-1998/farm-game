@@ -768,3 +768,19 @@ func test_929_only_a_whole_download_counts_as_one() -> void:
 	_check(not HttpPackSource.arrived(HTTPRequest.RESULT_SUCCESS, 404), "a page that is not there is not a pack")
 	_check(not HttpPackSource.arrived(HTTPRequest.RESULT_SUCCESS, 500), "nor a server's error")
 	_check(not HttpPackSource.arrived(HTTPRequest.RESULT_TIMEOUT, 200), "nor one cut off on the way")
+
+
+## The showcase farm is ours to look at the game with (owner, 25 Dec): no player's build carries its ready-made
+## models (138 MB), and its door is shown in test builds only.
+func test_941_no_players_build_carries_the_showcase() -> void:
+	var presets := ConfigFile.new()
+	presets.load(PRESETS)
+	var players := 0
+	for section in presets.get_sections():
+		var named := str(presets.get_value(section, "name", ""))
+		if named.contains("Play Store") or named.contains("(player)"):
+			players += 1
+			_check("baked/*.scn" in str(presets.get_value(section, "exclude_filter", "")).split(", "), named)
+	_eq(players, 3, "the Play Store, Windows and macOS builds")
+	var settings := FileAccess.get_file_as_string("res://scripts/hud/hud_settings.gd")
+	_check(settings.contains("if OS.is_debug_build():\n\t\tcontent.add_child(showcase_card())"), "its door: test builds")

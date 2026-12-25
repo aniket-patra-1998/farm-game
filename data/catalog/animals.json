@@ -3557,9 +3557,9 @@
     {
       "id": "polar",
       "name": "Polar Animals",
-      "doc": "Live in Winter Haven (our own touch, after the Zoo). Five are sold; the walrus and the polar bear come now and then when it is collected, and as it grows.",
+      "doc": "Live in Winter Habitat (our own touch, after the Zoo). Five are sold; the walrus and the polar bear come now and then when it is collected, and as it grows.",
       "defaults": {
-        "product": "Haven Tickets",
+        "product": "Winter Tickets",
         "cycle_seconds": 86400,
         "farmville_seconds": 86400,
         "xp": 5
@@ -3624,7 +3624,7 @@
           "color": "#6d4130",
           "accent": "#c99a78",
           "look": "a big brown walrus with a whiskered muzzle and two long tusks",
-          "note": "our own touch: never sold; Winter Haven brings it (data/zoo.json)"
+          "note": "our own touch: never sold; Winter Habitat brings it (data/zoo.json)"
         },
         {
           "id": "polar_bear",
@@ -3635,7 +3635,7 @@
           "color": "#ecdcb6",
           "accent": "#f6ead0",
           "look": "a long lean cream bear with a small head and round ears",
-          "note": "our own touch: never sold; Winter Haven brings it (data/zoo.json)"
+          "note": "our own touch: never sold; Winter Habitat brings it (data/zoo.json)"
         },
         {
           "id": "galaxy_penguin",

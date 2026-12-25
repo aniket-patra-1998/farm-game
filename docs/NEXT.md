@@ -5,10 +5,19 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
-## The ice animals' home is called Winter Haven (25 Dec, branch winter-haven)
-- Owner: the name "Polar Lodge" "needs to change"; he took Winter Haven, to pair with the African home to come, Safari Haven.
-- Only what a player reads changed (and its tickets: Haven Tickets). The id stays `polar_lodge` (saves, files, art), and so
+## The ice animals' home is called Winter Habitat (25 Dec, branch winter-haven)
+- Owner: the name "Polar Lodge" "needs to change"; then "let's name it winter habitat and Savanna Habitat" (the next home,
+  for African animals).
+- Only what a player reads changed (and its tickets: Winter Tickets). The id stays `polar_lodge` (saves, files, art), and so
   do the code's names (`PolarKit`, family `polar`) and older notes.
+
+## Cards over the farm (25 Dec, branch stuck-menu)
+- The interface audit failed now and then on `panel_stuck`: a level-up that waited behind a card came up as a panel
+  closed, and the audit did not know it. It now lets cards go with Back, and names what holds the farm.
+- `Game.cover(self, on)`: each panel and card holds the farm for itself; `Game.modal_open` is whether any does. (One
+  switch for all said "free" when a level-up over an open panel closed.)
+- Back closes a level-up and a reveal (it said "press again to leave", and a second press quit). Tests 940, 941.
+- The Play build already leaves the showcase's models out (since 12 Dec): 27.5 MB of game files. Not on a phone yet.
 
 ## One way for new content (25 Dec, branch pipeline, on top of polar-lodge)
 - Owner: "make all the steps/processes standardized for production like a production pipeline". docs/PIPELINE.md (six steps, each

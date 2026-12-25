@@ -71,7 +71,7 @@ func open(uid: int) -> void:
 	ask.custom_minimum_size.x = _card.custom_minimum_size.x - 2.0 * PAD - PICTURE - UiTheme.size("hud_gap")
 	line.add_child(ask)
 	col.add_child(_buttons(uid))
-	Game.modal_open = true
+	Game.cover(self, true)
 	UiFx.open(self, _card, null, true)
 	Feedback.moment("tap")
 
@@ -80,7 +80,7 @@ func open(uid: int) -> void:
 func close() -> void:
 	if not is_open():
 		return
-	Game.modal_open = false
+	Game.cover(self, false)
 	UiFx.close(self)
 
 
