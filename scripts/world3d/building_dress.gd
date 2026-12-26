@@ -261,7 +261,9 @@ static func feature(ctx: Dictionary, f: Dictionary) -> bool:
 			var w_lo: Vector3 = ctx.get("upper_lo", lo)
 			var w_hi: Vector3 = ctx.get("upper_hi", hi)
 			var band := w_hi.y - BuildingModel.FRIEZE - 0.09
-			if ctx.has("tower_top"):
+			if not f.get("band", true):
+				pass   # (it wears its own: the Beehive's collar)
+			elif ctx.has("tower_top"):
 				var tr: float = ctx["tower_top"]
 				ModelKit.cylinder(root, Vector3(c.x, band - 0.03, c.z), tr + 0.055, 0.09, gold, tr + 0.05, TOWER_SIDES)
 			else:

@@ -91,6 +91,34 @@ WADDLE_WAG = 0.4         # ..and its tail wagging against the roll
 PECK_TIP = 0.42          # how far a bird's whole body tips forward to peck (the game uses 0.12; more suits a short neck)
 
 
+# A hopper's going, a rabbit's (owner, 26 Dec: it had a cow's walk, lifted up and down, "stiff and heavy"). One hop a
+# cycle: both hind feet push off together, it stretches out, comes down on its front feet, and its hind feet swing
+# through past them into a crouch, its back rounded, for the next. Each row: how far through the hop, its nose down
+# (radians), its length, its height (of its leg), its front feet from where they stand (forward, up), its hind feet the
+# same (in its leg's lengths), its ears (radians, back is less than 0). In the air until HOP_AIR (the game's
+# AnimalBehaviour.HOP_AIR, which lifts it: the move `hop`); from there its feet hold the ground as it goes over them,
+# HOP_STRIDE leg's lengths a hop.
+HOP_AIR = 0.62
+HOP_STRIDE = 2.6
+HOP = [
+    (0.00, -0.20, 1.08, 0.08, 0.04, 0.38, -0.70, 0.00, -0.25),   # (pushing off)
+    (0.12, -0.24, 1.14, 0.06, 0.35, 0.50, -0.90, 0.30, -0.55),   # (stretched out)
+    (0.31, -0.02, 1.08, 0.02, 0.75, 0.45, -0.60, 0.48, -0.45),   # (at the top)
+    (0.48, 0.16, 0.98, 0.00, 0.90, 0.18, -0.05, 0.45, -0.20),     # (reaching for the ground)
+    (0.62, 0.20, 0.89, -0.14, 0.75, 0.00, 0.30, 0.00, 0.12),     # (down, its hind feet through)
+    (0.80, 0.02, 0.86, -0.30, 0.28, 0.00, -0.17, 0.00, 0.10),    # (crouched, its back round)
+]
+HOP_HEAD = 0.75          # how much of its body's tipping its head does not follow
+HOP_RISE, HOP_FEET = 0.95, 0.85   # at the top of a hop its body is this far up, and its feet (its leg's lengths)
+
+
+def hop_at(u):
+    """HOP's row at `u` of the hop, eased between (a cycle: the last runs into the first)."""
+    from scipy.interpolate import PchipInterpolator
+    rows = np.array(HOP); n = len(rows); around = np.vstack([rows[-2:] - np.eye(1, rows.shape[1]), rows, rows[:2] + np.eye(1, rows.shape[1])])
+    return PchipInterpolator(around[:, 0], around[:, 1:])(u % 1.0)
+
+
 def sstep(a, b, x):
     t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 
@@ -460,6 +488,7 @@ def _pose(rig, p):
     if not rig["legs"]:                                   # a bee: it only hovers (its wings are moved in skin())
         return [T4([0, math.sin(p.get("time", 0.0) * 3.3) * 0.13, 0])] * 4
     hop = p.get("hop", 0.0)
+    bounds = hop_at(g) if rig.get("hop") and st > 0 else None
     way = GAITS.get(rig.get("gait"), {})                    # its family's own walk ({}: the plain one)
     if bird:
         rise = abs(math.sin(g * math.tau)) * leg * way.get("rise", 0.08) * st
@@ -474,11 +503,14 @@ def _pose(rig, p):
         if nat:                                           # the forequarters dip as the head goes down
             pitch = GRAZE_DIP * down; rise -= 0.03 * ry * down
     br = 1 + p.get("breath", 0.0) * 0.012
-    rise += hop * leg * 0.55
+    rise += hop * leg * (HOP_RISE if rig.get("hop") else 0.55)
+    long = 1.0
+    if bounds is not None:                                # (a hopper: HOP, and nothing of the walk)
+        pitch = bounds[0] * st; long = 1 + (bounds[1] - 1) * st; rise = bounds[2] * leg * st + hop * leg * HOP_RISE; roll = 0.0
     twist = math.cos(g * math.tau) * (WADDLE_TWIST if bird and rig.get("waddle") else way.get("twist", 0.0)) * st
     pitch += math.sin(g * math.tau * 2) * way.get("nod", 0.0) * st
     B = T4(c + np.array([0, rise, 0])) @ R4(rot((0, 1, 0), twist) @ rot((0, 0, 1), roll) @ rot((1, 0, 0), pitch)
-                                            @ np.diag([br, br, 1.0])) @ T4(-c)
+                                            @ np.diag([br / math.sqrt(long), br / math.sqrt(long), long])) @ T4(-c)
     Bi = np.linalg.inv(B); M = [B]
     # neck and head: up and looking about, or down to graze / peck with the muzzle just clear of the grass
     chest, piv, nose = (np.array(rig[q], float) for q in ("chest", "head", "nose"))
@@ -486,6 +518,8 @@ def _pose(rig, p):
     up_at = piv + np.array([0, p.get("look", 0.0) * ry * 0.1 * (1 - down), -thrust])
     up_at = up_at + np.array([math.sin(g * math.tau) * way.get("sway", 0.0) * ry, way.get("hold", 0.0) * ry, 0.0]) * st * (1 - down)
     ang = math.sin(g * math.tau * 2 + 0.8) * way.get("bob", 0.0) * st * (1 - down) + GRAZE_PITCH * e_head + (0.05 * p.get("jaw", 0.0) * min(down, 1.0) if nat else 0.0)
+    if bounds is not None:
+        ang = GRAZE_PITCH * e_head - bounds[0] * HOP_HEAD * st
     Rh = rot((1, 0, 0), ang)                                              # about the side axis: nose goes down
     nv = Rh @ (nose - piv); nlen = np.linalg.norm(piv - chest)
     graze_world = np.array([0.0, NOSE_CLEAR - (GRAZE_PITCH and (rot((1, 0, 0), GRAZE_PITCH) @ (nose - piv))[1]), chest[2] + min(nlen * 0.8, 1.0 * rz)])
@@ -517,8 +551,11 @@ def _pose(rig, p):
         Bl = B if l["fore"] or bird else Bh; Bli = Bi if Bl is B else np.linalg.inv(Bh); H1 = H.copy()
         if l["fore"] and way.get("blade"):               # its shoulder rises over the foot it stands on, sinks as that foot swings
             H1[1] += way["blade"] * leg * st * math.cos(math.tau * ((g + ph) % 1.0 - STANCE / 2))
+        if bounds is not None:
+            fwd, up = (bounds[3:5] if l["fore"] else bounds[5:7]) * leg * st
         hg = (Bl @ np.append(H, 1))[:3]
-        foot_w = np.array([hg[0], F[1] + up + hop * leg * 0.4, hg[2] + (F[2] - H[2]) + fwd])
+        foot_w = np.array([hg[0], F[1] + up + hop * leg * (HOP_FEET if rig.get("hop") else 0.4),
+                           (F[2] if bounds is not None else hg[2] + (F[2] - H[2])) + fwd])
         if rig.get("shuffles"):                          # (a penguin's: no leg shows, only a foot kept flat)
             S = T4(foot_w - F); M += [Bl, S]; continue
         foot = (Bli @ np.append(foot_w, 1))[:3]
@@ -549,6 +586,10 @@ def deform(a, W, M, p=None, rig=None):
             V[idx] = V[idx] @ A[:3, :3].T + A[:3, 3]
     if rig is not None and p.get("sleep", 0.0) > 0 and rig.get("ears") and rig.get("sleep") in EARS_BACK:
         V = V.copy(); R = rot((1, 0, 0), -EARS_BACK[rig["sleep"]] * p["sleep"])   # asleep, its ears lie back
+        for idx, at in rig["ears"]:
+            V[idx] = (V[idx] - at) @ R.T + at
+    if rig is not None and rig.get("hop") and p.get("stride", 0.0) > 0:      # hopping, they fly back and swing forward
+        V = V.copy(); R = rot((1, 0, 0), hop_at(p.get("gait", 0.0))[7] * p["stride"])
         for idx, at in rig["ears"]:
             V[idx] = (V[idx] - at) @ R.T + at
     if rig is not None and rig.get("wings"):

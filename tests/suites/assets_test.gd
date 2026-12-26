@@ -382,12 +382,12 @@ func test_389_harvesting_buildings_follow_their_rules() -> void:
 				continue
 			if id == "beehive":
 				# The second batch of homes (owner, 16 Dec: claude/animal-homes-redo-design): a grass yard in a thin
-				# picket fence, its straw hives under their shelter, at every size.
+				# picket fence, a straw hive and painted ones in it (owner, 26 Dec: "C"), at every size.
 				for f: Dictionary in spec["features"]:
 					if f["type"] == "yard":
 						_check(str(f.get("fence", "")) == "picket" and str(f.get("ground", "")) == "grass",
 							"%s size %d: a grass yard in a picket fence" % [id, level])
-				_check(kinds.has("bee_shelter"), "%s size %d: its hives under their shelter" % [id, level])
+				_check(kinds.has("straw_hive") and kinds.has("painted_hive"), "%s size %d: straw and painted" % [id, level])
 				continue
 			if grand and classed:
 				_check(not kinds.has("crown_tower") and kinds.has("lanterns") and kinds.has("crown")

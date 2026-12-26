@@ -32,6 +32,9 @@ const ARRIVED := 0.6             # px
 const FROLIC_SPEED := 2.4        # a frolic is a dash: this many times walking speed
 const AIR := 0.8                 # of a bounding stride it is off the ground; the rest it lands and gathers
 const AIR_PACE := 1.2            # it covers ground faster in the air than its even pace..
+const HOP_AIR := 0.62            # a hopper's own (tools/animal_art motion.py HOP_AIR: its file's hop is made to it)..
+const HOP_AIR_PACE := 1.8        # ..quick through the air, and a breath on the ground before the next (owner, 26 Dec)
+const HOP_LAND_PACE := 0.58
 const LAND_PACE := 0.4           # ..and checks as it lands (its weight comes down before it springs again)
 const TOUR_PECK := 0.6           # a bird leading its young pecks at a stop of its round this share of the time
 const TOUR_WALK_ON := 1.0         # seconds more a walk of its round goes on when its time is up short of the spot
@@ -744,19 +747,26 @@ func turned(off: float, feet: float) -> void:
 ## How high a bounding animal is at `u` of its stride (0..1), 0 on the ground .. 1 at the top: it springs up
 ## and falls as a thrown thing does, then is down for the rest of the stride, gathering for the next (a ball
 ## bounces straight back up; a body does not).
-static func bound(u: float) -> float:
-	var t := fposmod(u, 1.0) / AIR
+static func bound(u: float, air := AIR) -> float:
+	var t := fposmod(u, 1.0) / air
 	return 4.0 * t * (1.0 - t) if t < 1.0 else 0.0
 
 
 ## Whether its going is a bounding one: a hopper's always, anyone's frolic.
 func _bounds() -> bool:
-	return rig.type == "hop" or state == State.FROLIC
+	return _hops() or state == State.FROLIC
+
+
+## Whether it hops wherever it goes (a rabbit), by the hop of its own file.
+func _hops() -> bool:
+	return rig.type == "hop"
 
 
 func _flight_pace() -> float:
 	if not _bounds():
 		return 1.0
+	if _hops():
+		return HOP_AIR_PACE if pose.gait < HOP_AIR else HOP_LAND_PACE
 	return AIR_PACE if pose.gait < AIR else LAND_PACE
 
 
@@ -823,7 +833,7 @@ func _ease_body(delta: float) -> void:
 		var t := 1.0 - _jump / JUMP_TIME
 		pose.hop = POKE_HOP * 4.0 * t * (1.0 - t)
 	elif walking and _bounds():
-		pose.hop = bound(pose.gait) * pose.stride
+		pose.hop = bound(pose.gait, HOP_AIR if _hops() else AIR) * pose.stride
 	elif state == State.FLAP and not flying:
 		pose.hop = maxf(WingBeat.push(pose.beat), 0.0) * pose.wing * BEAT_LIFTS
 	else:

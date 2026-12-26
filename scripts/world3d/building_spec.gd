@@ -19,8 +19,7 @@ const SLIDE := "slide"   # not-ui (a meta on a door that rolls up: how far)
 const PLAN := "plan"         # not-ui (the state of the part that shows what is still to be built: `_plan`)
 const BALE := Vector3(0.13, 0.15, 0.09)   # a hay bale's half length, its height and half width, in tiles
 const HUT := Vector3(0.5, 0.5, 0.2)   # a yard's little house when it does not say: its width, depth and wall height
-const SKEP_R := 0.165         # a straw hive's radius at its foot, in tiles (a hive drawn `scale` times this)..
-const SKEP_ROOM := 1.35       # ..and the room it keeps clear round it in its yard, against that radius
+const HIVE_ROOM := 0.05       # the room a hive or its bench keeps clear round it in its yard, in tiles
 const FEATURE_R := {"rock": 0.3, "pool": 0.32, "wallow": 0.34, "carrots": 0.26, "fuel_pump": 0.18, "burrow": 0.34,
 	"patch": 0.4}
 const PATCH_DEEP := 0.72       # a vegetable patch's depth as a share of its width
@@ -202,10 +201,10 @@ static func taken(s: Dictionary, fp: Vector2i) -> Array[Rect2]:
 			"rack" when f.has("at"):
 				var spot := yard_spot(f, fw, fd)
 				out.append(Rect2(spot.x - 0.28, spot.y - 0.16, 0.56, 0.32))
-			"skep":
+			"hive_bench", "painted_hive":   # (the straw ones stand on the bench)
 				var spot := yard_spot(f, fw, fd)
-				var room := SKEP_R * SKEP_ROOM * float(f.get("scale", 1.0))
-				out.append(Rect2(spot.x - room, spot.y - room, room * 2.0, room * 2.0 + 0.08))
+				var room := Vector2(float(f["w"]), float(f.get("d", f["w"]))) / 2.0 + Vector2.ONE * HIVE_ROOM
+				out.append(Rect2(spot - room, room * 2.0 + Vector2(0.0, HIVE_ROOM)))
 			"greens" when "arbour" in f.get("with", []):
 				out.append(Rect2(hi.x, lo.y, minf(0.6, fw - hi.x), bd))
 			"stall":
