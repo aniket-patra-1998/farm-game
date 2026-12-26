@@ -786,6 +786,11 @@ func drawn_size() -> float:
 	return _size
 
 
+## Whether it stands as it was posed, its next turn still some frames off.
+func waits() -> bool:
+	return _wait_turns > 0
+
+
 ## Poses it this frame if it's on screen and its turn has come (the animation budget, FULL_RATE): owners
 ## call this every frame instead of update(). `think`: its mind takes its step then too (a yard's animals: what one
 ## decides between two poses nobody sees, and a full home has a dozen).

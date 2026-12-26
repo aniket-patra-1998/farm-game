@@ -73,6 +73,8 @@ func follow_animals() -> void:
 				_animal_at[k] = Vector3.ZERO
 				multimesh.set_instance_transform(first + k, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
 			continue
+		if a.waits() and _animal_at[k] != Vector3.INF:
+			continue   # (not moved since: its turn is frames off)
 		if not a.visible or not a.is_visible_in_tree():
 			continue
 		var target := a.position + Vector3(0, a.reach().y + ABOVE, 0)
