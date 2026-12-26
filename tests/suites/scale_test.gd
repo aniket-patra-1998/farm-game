@@ -536,3 +536,31 @@ func test_969_every_lit_shader_adds_the_soft_light_itself() -> void:
 	_eq((slot.get_meta(&"camera") as Camera3D).cull_mask & int(made.get_script_constant_map()["STUDIO_UNSEEN"]), 0,
 		"a studio's camera says it is one")
 	studio.free()
+
+
+## Each second the farm looks for what is ready: its signs are put up again only when one comes or goes.
+func test_972_signs_are_put_up_again_only_when_one_changes() -> void:
+	Game.saving_enabled = false
+	Game.reset_game()
+	Game.open_showcase()
+	var objects := Objects3D.new()
+	add_child(objects)
+	await Objects3D.until_settled(get_tree())
+	for again in 2:
+		objects._on_tick()
+		while objects._sweep >= 0:
+			objects._light_some()
+	_check(not objects._sweep_news, "nothing new a moment later")
+	var o := Game.object_by_uid(int(objects._sweep_ready.keys()[0]))
+	var v: Dictionary = objects._views[int(o["uid"])]
+	if v.get("states", false):
+		_eq(v.get("shown"), objects.state_of(o), "each shows the state it is in")
+	var uid := int(objects._sweep_ready.keys()[0])
+	objects._ready_of[uid] = not objects._ready_of[uid]
+	objects._on_tick()
+	while objects._sweep >= 0:
+		objects._light_some()
+	_check(objects._sweep_news, "one that is not as its sign says is news")
+	_eq(objects._ready_of[uid], Game.has_ready(Game.object_by_uid(uid)), "and its sign is put right")
+	objects.free()
+	Game.reset_game()
