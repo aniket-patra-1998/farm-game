@@ -39,6 +39,7 @@ const PLOWED_PLOTS := 6
 ## Kinds that stand on the farm, in the order their zones are laid out (buildings first, decorations last).
 const ZONES: Array[String] = ["building", "vehicle", "tree", "animal", "decor"]
 const RUN_IDS := ["hedge", "white_picket_fence", "wooden_fence", "tall_wooden_fence", "stone_wall"]
+const OPENING_SECONDS := 300   # the weather it opens with holds this long, then the real one (owner, 27 Dec)
 const RUN_LENGTH := 6   # tiles in a straight run of one fence kind in the showcase
 const FILL_KINDS := ["apple_tree", "cow", "hay_bale", "chicken", "orange_tree", "sheep"]   # what fill() repeats
 

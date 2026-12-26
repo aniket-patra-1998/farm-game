@@ -331,8 +331,8 @@ func test_828_weather_blends_straight_into_the_next_with_its_own_wind() -> void:
 		meets += 1
 		if str(before["state"]) == "rain" and str(after["state"]) == "rain":
 			kept += 1   # (as hard as the rain's own day curve says there, with no dip at the edge)
-			_eq(float(after["rain"]), float(Weather._lived("rain", edge, 12.0)["rain"]),
-				"two rainy blocks: it rains as hard across the edge")
+			_check(is_equal_approx(float(after["rain"]), float(Weather._lived("rain", edge, 12.0)["rain"])
+				* Weather.shower("rain", edge)), "two rainy blocks: it rains as hard across the edge, shower or pause")
 	_check(meets == 300, "every edge checked")
 	_check(kept > 0, "some rainy blocks follow each other (else the last check checks nothing)")
 	_eq(float(Weather.current(t0, "Summer", 12.0, "storm")["wind"]), float(Weather.look_of("storm")["wind"]),

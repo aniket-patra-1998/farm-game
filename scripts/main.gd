@@ -46,6 +46,7 @@ var _base_zoom := 1.0       # zoom that shows the whole farm (you can pull back 
 var _leave_asked := 0.0     # when Back on the bare farm last said "again to leave" (0: not lately)
 var _warm_at := 0         # frames into the weather warm-up under the first cover (-1: done)
 var _warm_was := ""       # the weather override before it
+var _warm_held := 0       # ..and until when it was held
 var _last_input_msec := 0   # when the player last touched anything (0: not yet), for the idle view
 var _idle_after_msec := 0   # how long with no touch before the interface fades away (0 never)
 var _was_night := false     # it was night at the last look (first light after it: the rooster)
@@ -342,13 +343,17 @@ func _warm_weather() -> void:
 		return
 	if LoadingCover.covering == 0:
 		if _warm_at > 0:
-			Game.weather_override = _warm_was
+			Game.hold_weather(_warm_was, _warm_held)
 		_warm_at = -1   # (once only: the first cover; no cover, nothing to do it under)
 		return
 	if _warm_at == 0:
 		_warm_was = Game.weather_override
+		_warm_held = Game.weather_held_until
 	var k := _warm_at / WARM_WEATHER_FRAMES
-	Game.weather_override = WARM_WEATHERS[k] if k < WARM_WEATHERS.size() else _warm_was
+	if k < WARM_WEATHERS.size():
+		Game.weather_override = WARM_WEATHERS[k]
+	else:
+		Game.hold_weather(_warm_was, _warm_held)
 	_warm_at += 1 if k < WARM_WEATHERS.size() else 0
 
 
