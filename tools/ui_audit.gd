@@ -10,7 +10,9 @@ extends Node
 ## Prints "ui targets: all N met" or "UI TARGETS MISSED (...)" with each problem; tools/audit.sh and the
 ## Economy audit workflow run it. Run: godot --headless --path . res://tools/ui_audit.tscn -- [--days=N] [--seed=S]
 
-const CARDS_MOST := 12   # the most moment cards let go of after closing a panel (a level-up brings a few)
+# The most cards let go of after closing a panel: far more than ever come, so that one that comes back for ever ends too
+# (the bot plays a first hour in a moment: 4 cards, 8 steps of the guide, then the postcard; 12 was one too few).
+const CARDS_MOST := 60
 const CARDS_KEPT := 3     # of the cards a visit brought, how many are left to come up (_few_cards)
 const MAIN_SCENE := preload("res://scenes/main.tscn")
 const BOT := preload("res://tools/balance_sim.gd")
@@ -184,7 +186,8 @@ func _check_panels(when: String, shape: Vector2i) -> void:
 		for k in CARDS_MOST:   # (they come one after another: each let go of until none is left)
 			if not Game.modal_open or not _open_panels().is_empty():
 				break
-			_hud.go_back()
+			if not _hud.go_back():   # (Back has nothing to let go of, and something is up: it is stuck)
+				break
 			await _settle()
 		if Game.modal_open or not _open_panels().is_empty():
 			_measured["panel_stuck"] += 1

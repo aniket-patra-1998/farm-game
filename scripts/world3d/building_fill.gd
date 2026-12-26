@@ -100,7 +100,7 @@ var near := true:               # among the homes nearest the middle of the scre
 			near = now
 			for a in residents:
 				a.calm = not now
-var may_show := true
+var may_show := true            # it may begin a new show (a home of wild ones)
 var _kept := 0.0                # seconds to the next look at its doors (KEEP_EVERY)
 var _life: YardLife              # who strolls where
 var _roof: RoofPerch             # who sits on the roof
@@ -157,6 +157,7 @@ var _wake_turn := 0
 ## The fill layer for building `o`, under its model `model` (which holds its doors).
 static func create(o: Dictionary, model: Node3D) -> BuildingFill:
 	var f := BuildingFill.new()
+	f._kept = fposmod(int(o.get("uid", 0)) * 0.618, 1.0) * KEEP_EVERY   # (not all homes in one frame)
 	f.uid = int(o.get("uid", 0))   # (a model shown outside a farm, a shop card's, has none)
 	f._id = str(o["id"])
 	f._fp = Game.footprint(f._id)

@@ -42,6 +42,8 @@ Kept in the order we agreed: stress round done first, then visual detail, then t
   next phone run (review of PR 229).
 
 ## Speed
+- `YardTurns.FULL` and `SHOWS` are the same on every phone; a weak one could have fewer (Quality), once a phone run says what
+  homes cost there (review of PR 231).
 - The first young one of a kind in a habitat's show is made in 3.6 ms (its file is read then), later ones in 0.3: read them
   while the farm opens.
 - Posing an animal (about 60 us at 60 frames a second, 16 of them a frame) is now most of what homes cost: its bones are

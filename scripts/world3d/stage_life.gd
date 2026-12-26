@@ -22,7 +22,8 @@ var _shows: Array[Dictionary] = []   # playing: {"name", "place", "actors", "lin
 var _last := ""                      # the show that ended last
 var _spray: DustPuffs                # drops of water and thrown snow (made at the first)
 var _clock := 0.0
-var _late := 0.0                     # seconds not played yet
+var _late := 0.0                     # seconds not played yet, and whether the last frame was let go by
+var _skipped := false
 
 
 ## The shows playing now, by name (tests, and the picture tools).
@@ -48,10 +49,12 @@ func live_here(inside: Dictionary) -> void:
 
 
 func _step_outing(delta: float, _cam: Camera3D) -> void:
-	# (not among the nearest homes, every other frame does: as far each time as a step may go)
+	# (not among the nearest homes, every other frame does, while two together are no more than a step may be)
 	_late += delta
-	if not _yard.near and _late + delta <= FRAME_MOST:
+	if not _yard.near and not _skipped and _late + delta <= FRAME_MOST:
+		_skipped = true
 		return
+	_skipped = false
 	var dt := minf(_late, FRAME_MOST)
 	_wait -= _late
 	_late = 0.0

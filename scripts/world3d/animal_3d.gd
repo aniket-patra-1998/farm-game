@@ -67,7 +67,8 @@ const POSES_MOST := FULL_RATE * 2
 const POSE_STEP := 1.0 / 31.0     # one that walks or is carried in a show moves each frame, and is posed this far apart
 const WAIT_MOST := 8              # ..but asks again after this many frames (it may be out of view by then)
 const EVEN := 1.15               # so many more than usual may be posed in one frame (evened)
-const DUE_EASE := 0.1
+const DUE_EASE := 0.1            # how fast what is usual follows
+const CATCH_UP := 4.0            # frames over which those who wait are caught up with
 const REST_TURNS := 3             # ..and one standing about in a yard seen from afar is posed one turn in this many
 const THINK_UNSEEN := 6           # frames between two thoughts of a yard's animal off the screen's edge
 const POSED_A_SECOND := 60.0
@@ -783,7 +784,9 @@ func animate(delta: float, cam: Camera3D, think := false, now := -1.0) -> void:
 	if not posing:
 		return
 	var f := Engine.get_process_frames()
-	if _wait_turns > 0 and f == _frame:   # (in view, and its turn is some frames off: only its time goes on)
+	# (in view, and its turn is some frames off: only its time goes on. One that leaves the view meanwhile is still counted
+	# among those seen, for WAIT_MOST frames at most)
+	if _wait_turns > 0 and f == _frame:
 		_wait_turns -= 1
 		_seen += 1
 		_pending += delta
@@ -886,10 +889,12 @@ static func stride_for(seen: int) -> int:
 
 ## How many may be posed in the coming frame, after one in which `due` more had their turn and `posed` were posed:
 ## about as many as in any other, so that turns which happen to come together are spread over the next frames and no
-## frame is a slow one; more when some wait already.
+## frame is a slow one; more when some wait already, and never fewer than the budget (a crowd that comes into view).
 static func evened(due: int, posed: int) -> int:
 	_behind = maxi(_behind + due - posed, 0) if posed >= _most_now else 0   # (room was left: nobody waits any more)
-	return clampi(ceili(_due_usual * EVEN) + 1 + _behind / 4, 1, ceili(float(POSES_MOST) / pace))
+	var most := ceili(float(POSES_MOST) / pace)
+	var least := mini(ceili(float(FULL_RATE) / pace), most)
+	return clampi(ceili(_due_usual * EVEN + float(_behind) / CATCH_UP) + 1, least, most)
 
 
 ## Takes the pace of the screen (`pace`): asked each frame by what poses them.
