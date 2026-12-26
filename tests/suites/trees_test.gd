@@ -1184,6 +1184,13 @@ func test_966_a_clump_others_can_stand_in_for_is_left_out() -> void:
 		LeafCull.seen(b, eye, 1.0)
 		var drawn: Array = Array(b.cards).map(func(first: int) -> float: return snappedf(b.c[first].a, 0.1))
 		_eq(str(drawn), str([0.2, 0.6] if filled else [0.2, 0.4]), "filled from behind: %s" % filled)
+	# A big one behind, of which hardly anything shows: it stays where one before it was left out for it.
+	var b := LeafClumps.begin()
+	LeafClumps.card(b, Vector3.ZERO, eye, 5.0, 0.0, Color.GREEN, 0.2)
+	LeafClumps.card(b, Vector3(1.51, 0, -1), eye, 1.0, 0.0, Color.GREEN, 0.4)
+	LeafClumps.card(b, Vector3(0.1, 0, -2), eye, 5.0, 0.0, Color.GREEN, 0.6)
+	LeafCull.seen(b, eye, 1.0)
+	_eq(b.cards.size(), 2, "no hole where both would have been left out")
 
 
 ## How much leaf card `b` draws, in cards one across (what is no card left out).

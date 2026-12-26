@@ -24,6 +24,8 @@ const float SNOW_OWN_HIGH = 0.95;
 const float SNOW_TOP_HOLD = 1.5;    // roofs, crowns and rails hold this much more than the open ground
 // tiles up: below the first a surface lies on the ground and keeps the ground's share; above the second, a top's
 const vec2 SNOW_ON_GROUND = vec2(0.06, 0.16);
+// how far a surface must face up (1: flat) to hold any, and to hold all it may
+const vec2 SNOW_STEEP = vec2(0.15, 0.6);
 const vec3 SNOW_LIT = vec3(0.95, 0.97, 1.0);
 const vec3 SNOW_SHADE = vec3(0.80, 0.86, 0.95);   // the cool blue of snow on a slope and at a patch's edge
 const float POWDER_DUST = 1.6;   // how fast the powder's dust whitens a top's grains as the cover grows
@@ -61,8 +63,8 @@ float snow_share_at(vec2 xz) {
 const float SNOW_GRAIN_PX = 3.0;
 const float SNOW_FREQ_LEAST = 8.0;   // grains a tile, at the most and least (close up, far off)
 const float SNOW_FREQ_MOST = 96.0;
-float snow_powder_grain(vec2 p, out float far) {
-	vec2 w = fwidth(p);
+// `w`: how far `p` goes in a pixel (fwidth, which must be asked for before any branch).
+float snow_powder_grain(vec2 p, vec2 w, out float far) {
 	float per_px = max(max(w.x, w.y), 1e-5);
 	float f = clamp(1.0 / (per_px * SNOW_GRAIN_PX), SNOW_FREQ_LEAST, SNOW_FREQ_MOST);
 	far = smoothstep(0.4, 0.8, per_px * f);
@@ -76,9 +78,8 @@ float snow_powder_grain(vec2 p, out float far) {
 // How far the powder's grains are under one pixel, 0 (a grain covers pixels) to 1 (many grains a pixel). Seen
 // from afar the grains are drawn as their even average, a smooth frosting: one at a time they flickered as grey
 // static over the whole farm (a phone, zoomed out, 14 Dec).
-float powder_far(vec2 p, float grains) {
-	vec2 w = fwidth(p) * grains;
-	return smoothstep(POWDER_FAR_FROM, POWDER_FAR_TO, max(w.x, w.y));
+float powder_far(vec2 w, float grains) {
+	return smoothstep(POWDER_FAR_FROM, POWDER_FAR_TO, max(w.x, w.y) * grains);
 }
 
 // Powder's grains: two sizes of grain, about ten and twenty-three to a tile (0..1).
@@ -89,20 +90,24 @@ float snow_grain(vec2 p) {
 // How much snow lies on a surface (0..1): `up` how far it faces up (1: straight up), `at` where it is (world),
 // `hold` how much it keeps of the tops' share (1: a roof or a crown; less: a crop's leaves).
 float snow_lying(vec3 at, float up, float hold) {
+	vec2 w = fwidth(at.xz);
 	float cover = max(snow_cover, at.y > SNOW_OWN_HIGH ? snow_own.y : snow_own.x);
-	if (cover <= 0.001) {
+	if (cover <= 0.001 || up <= SNOW_STEEP.x) {   // (a wall, or what looks down: half of all that is drawn)
 		return 0.0;
 	}
 	// The steeper, the fewer patches hold, each still crisp (never a faded wash): a roof's pitch keeps some, a
 	// steep spire little, a wall none.
-	float c = cover * snow_tops * snow_share_at(at.xz) * mix(1.0, SNOW_TOP_HOLD, hold) * 1.25 * smoothstep(0.15, 0.6, up);
+	float c = cover * snow_tops * snow_share_at(at.xz) * mix(1.0, SNOW_TOP_HOLD, hold) * 1.25 * smoothstep(SNOW_STEEP.x, SNOW_STEEP.y, up);
 	c *= mix(snow_ground, 1.0, smoothstep(SNOW_ON_GROUND.x, SNOW_ON_GROUND.y, at.y));   // (owner, 15 Dec: none on the ground)
+	if (c <= 0.0) {
+		return 0.0;
+	}
 	if (snow_patches <= 0.0) {
 		return smoothstep(0.0, 0.15, c - 0.15);   // (no noise per pixel: tops simply white)
 	}
 	float thick = smoothstep(0.0, 0.15, c - (1.0 - snow_patch(at.xz)) * 0.6);   // full where a patch lies
 	float far;
-	float dust = step(1.0 - c * POWDER_DUST, snow_powder_grain(at.xz, far));
+	float dust = step(1.0 - c * POWDER_DUST, snow_powder_grain(at.xz, w, far));
 	dust = mix(dust, smoothstep(0.25, 0.75, c * POWDER_DUST), far);   // (afar: its average)
 	return max(dust * POWDER_SHOW, thick);
 }
@@ -121,10 +126,14 @@ vec3 snow_colour(float amount, float up) {
 // Snow's colour at world point `at`: each grain of the powder lit or in shade, and the odd one glinting (as
 // `snow_colour` where the quality level works out no noise per pixel).
 vec3 snow_colour_at(float amount, float up, vec3 at) {
+	vec2 w = fwidth(at.xz);
+	if (amount <= 0.0) {
+		return SNOW_LIT;   // (none lies here: the caller mixes none of it in)
+	}
 	if (snow_patches <= 0.0) {
 		return snow_colour(amount, up);
 	}
-	float far = powder_far(at.xz, 47.0);
+	float far = powder_far(w, 47.0);
 	float g = mix(clamp(snow_grain(at.xz * 1.3 + 5.0) * 1.4 - 0.15, 0.0, 1.0), POWDER_LIT_AFAR, far);
 	vec3 c = mix(SNOW_SHADE, SNOW_LIT, g * smoothstep(0.3, 0.9, up));
 	return c + GLINT * step(GLINT_FROM, snow_noise(at.xz * 47.0)) * (1.0 - far);

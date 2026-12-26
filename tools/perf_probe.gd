@@ -159,7 +159,7 @@ func _breakdown() -> void:
 		if "_views" in part:
 			var kinds := {}
 			for uid in part._views:
-				var o := Game.object_by_uid(uid)
+				var o := Game.object_by_uid(int(uid))
 				var k := Game.kind_of(o)
 				var cc := _count(part._views[uid]["node"])
 				var cur: Vector4i = kinds.get(k, Vector4i.ZERO)

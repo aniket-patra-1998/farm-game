@@ -71,7 +71,9 @@ static func seen(b: LeafClumps.Batch, eye: Vector3, usual: float) -> void:
 	var covered := PackedByteArray()
 	covered.resize(wide * (hi.y - lo.y + 1))
 	var buried := covered.duplicate()
-	var over := covered.duplicate()   # how many cards still to be drawn have leaves on each square
+	var owed := covered.duplicate()   # where one was left out for those behind it: the last that can fill it stays
+	var over := PackedInt32Array()    # how many cards still to be drawn have leaves on each square
+	over.resize(covered.size())
 	for card: Array in cards:
 		var here: Vector2i = card[2] - lo
 		for square: Vector2i in card[3]:
@@ -82,14 +84,20 @@ static func seen(b: LeafClumps.Batch, eye: Vector3, usual: float) -> void:
 		var here: Vector2i = card[2] - lo
 		var shows := 0
 		var alone := 0
+		var last := false
 		for square in stamp:
 			var spot := (here.y + square.y) * wide + here.x + square.x
 			if covered[spot] == 0:
 				shows += 1
-				alone += int(over[spot] < 2)
-		if shows <= stamp.size() * SLIVER or (shows <= stamp.size() * SPARED and alone == 0):
+				if over[spot] < 2:
+					alone += 1
+					last = last or owed[spot] == 1
+		if not last and (shows <= stamp.size() * SLIVER or (shows <= stamp.size() * SPARED and alone == 0)):
 			for square in stamp:
-				over[(here.y + square.y) * wide + here.x + square.x] -= 1
+				var spot := (here.y + square.y) * wide + here.x + square.x
+				over[spot] -= 1
+				if covered[spot] == 0 and alone == 0:
+					owed[spot] = 1
 			continue
 		_trimmed(b, card, here, wide, buried, out)
 		for square in stamp:

@@ -488,3 +488,36 @@ func test_863_a_shader_is_lit_another_way_by_its_render_modes_alone() -> void:
 		"shader_type spatial;\nrender_mode cull_back, vertex_lighting;\nvoid vertex() {}", "added to its modes")
 	_eq(EasyLight.lit_as("shader_type spatial;\nvoid vertex() {}", LookTries.UNLIT),
 		"shader_type spatial;\nrender_mode unshaded;\nvoid vertex() {}", "or given some")
+
+
+## Owner, 26 Dec ("everything can be made lighter w/o losing on feels/looks"): a batch of decorations is only as large
+## as where its things stand, so that one out of view is not drawn; and it still holds one that falls in from above.
+func test_968_a_batch_of_decorations_is_no_larger_than_its_things() -> void:
+	var layer := DecorLayer.new()
+	add_child(layer)
+	var box := BoxMesh.new()
+	var moved := AABB(Vector3(-1, 0, -1), Vector3(2, 1, 2))   # (as far as its shader takes it)
+	var pieces := [{"mesh": box, "xf": Transform3D.IDENTITY, "shadow": true, "reach": moved}]
+	layer.put(1, "crate", pieces, Transform3D(Basis.IDENTITY, Vector3(3, 0, 3)), Vector3(3, 0, 3))
+	layer.flush()
+	var view := layer._buckets.values()[0]["views"][0] as MultiMeshInstance3D
+	var around := view.multimesh.custom_aabb
+	_check(around.encloses(Transform3D(Basis.IDENTITY, Vector3(3, 0, 3)) * moved), "all it may cover: %s" % around)
+	_check(around.has_point(Vector3(3, DecorLayer.DROP_HEIGHT, 3)), "and where it falls from")
+	_check(around.size.x < 4.0 and around.size.z < 4.0, "and no more")
+	layer.put(2, "crate", pieces, Transform3D(Basis.IDENTITY, Vector3(9, 0, 9)), Vector3(9, 0, 9))
+	layer.flush()
+	_check(view.multimesh.custom_aabb.has_point(Vector3(9, 0.5, 9)), "another of its look and region is in it too")
+	layer.free()
+
+
+## The phone test tries what is cheaper drawn last (LookTries): only those materials change, and they change back.
+func test_969_the_phone_test_tries_another_order() -> void:
+	var leaves := ShaderMaterial.new()
+	leaves.shader = load(ModelKit.CROWN_SHADER)
+	var paint := ShaderMaterial.new()
+	paint.shader = load("res://shaders/paint3d.gdshader")
+	var was := LookTries._drawn_last([leaves, paint, StandardMaterial3D.new()], LookTries.LAST["leaves_last"])
+	_eq(Vector2i(leaves.render_priority, paint.render_priority), Vector2i(LookTries.LAST_OF_ALL, 0), "the leaves alone")
+	LookTries._put_order_back(was)
+	_eq(leaves.render_priority, 0, "and back")

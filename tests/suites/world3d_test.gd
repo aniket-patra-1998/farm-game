@@ -1121,7 +1121,7 @@ func test_146_things_standing_together_grow_together_and_cost_less() -> void:
 	var box_a := _tree_bounds(a)
 	var box_b := _tree_bounds(b)
 	_check(box_b.size.y > box_a.size.y, "a crowded tree stands taller (%.2f over %.2f)" % [box_b.size.y, box_a.size.y])
-	# ...and costs less: the parts that face a neighbour are left out (two side by side cost about 1.5 trees).
+	# ...and costs less: the parts that face a neighbour are left out (a lone one has few to spare since 26 Dec: LeafCull).
 	var tris := func(root: Node3D) -> int:
 		var n := 0
 		for m in _meshes(root):
@@ -1131,7 +1131,7 @@ func test_146_things_standing_together_grow_together_and_cost_less() -> void:
 		return n
 	var alone: int = tris.call(a)
 	var packed: int = tris.call(b)
-	_check(packed <= alone * 0.9, "a packed tree draws at most 90%% of a lone one's triangles (%d vs %d)" % [packed,
+	_check(packed <= alone * 0.95, "a packed tree draws at most 95%% of a lone one's triangles (%d vs %d)" % [packed,
 		alone])
 	a.queue_free()
 	b.queue_free()
@@ -1373,6 +1373,7 @@ func test_743_winter_snow_builds_up_lies_all_winter_and_thaws() -> void:
 	SurfaceWeather.forget_pack()
 	var low := FileAccess.get_file_as_string("res://shaders/snow.gdshaderinc")
 	_check(low.contains("snow_patches <= 0.0"), "the patches are a quality level's: worked out per pixel")
+	_check(low.contains("up <= SNOW_STEEP.x"), "and no wall works any out: none can lie there")
 	_check(not bool(Quality.value("snow_patches", "low")) and bool(Quality.value("snow_patches", "mid")),
 		"low goes without them, mid has them")
 

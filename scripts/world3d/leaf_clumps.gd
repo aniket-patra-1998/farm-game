@@ -31,8 +31,8 @@ static func begin() -> Batch:
 
 
 ## How lit a clump of leaves is (0..1 before a caller's own lift, as its colour's alpha): by how far it faces the
-## light (`facing`, a cosine) and how high on its shape it is (`high`, 0..1). Trees' crowns, fruit tufts, fronds,
-## hedges and bushes all paint their light by this one rule.
+## light (`facing`, a cosine) and how high on its shape it is (`high`, 0..1). Fruit tufts, fronds, hedges and
+## bushes all paint their light by this one rule; a tree's crown, lit as one whole, by TreeModel._sunlit.
 static func light(facing: float, high: float) -> float:
 	return (facing * 0.5 + 0.5) * FACING + clampf(high, 0.0, 1.0) * HIGH
 
