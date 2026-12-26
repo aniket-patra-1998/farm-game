@@ -287,7 +287,7 @@ func _sync_some() -> void:
 
 
 ## The graphics level changed: every tree's crown as that level draws it (CrownPictures).
-func _show_crowns() -> void:
+func _show_crowns(again := false) -> void:
 	var pictures := CrownPictures.wanted()
 	if not pictures:
 		_crowns.stop()
@@ -295,6 +295,8 @@ func _show_crowns() -> void:
 		var fill := _views[uid].get("fill") as BuildingFill
 		var trees: Node3D = _views[uid]["node"] if _views[uid].has("crown") else (fill.orchard() if fill != null else null)
 		if trees != null and pictures:
+			if again:
+				_crowns.undress(trees)
 			_crowns.dress(trees)
 		elif trees != null:
 			_crowns.undress(trees)
@@ -754,6 +756,8 @@ static func until_settled(tree: SceneTree, most := 3000) -> void:
 
 ## Animals move every frame, with their 2D twin's mind; those off screen keep their place but aren't posed.
 func _process(delta: float) -> void:
+	if _crowns.outdated():   # (autumn has turned the leaves: the pictures of them are taken again)
+		_show_crowns(true)
 	if _carry_on and not _queued:   # the rest of a sync that ran out of time
 		_carry_on = false
 		_resuming = true
@@ -2042,6 +2046,11 @@ func _bounds(node: Node3D, o: Dictionary) -> AABB:
 				var b := (model as Node3D).transform * ((c as MeshInstance3D).transform * (c as MeshInstance3D).get_aabb())
 				box = b if first else box.merge(b)
 				first = false
+	if first:   # (a model from a file may hang deeper: a tree's, under its look. Its box was a flat tile's, 27 Dec)
+		for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):   # not-ui
+			var b := ModelKit.relative(node, mi) * mi.get_aabb()
+			box = b if first else box.merge(b)
+			first = false
 	if first:
 		var fp := Game.footprint(o["id"])
 		box = AABB(Vector3(-fp.x / 2.0, 0, -fp.y / 2.0), Vector3(fp.x, 0.3, fp.y))

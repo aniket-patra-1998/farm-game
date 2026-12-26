@@ -674,7 +674,7 @@ func test_796_a_crowns_clumps_are_cards() -> void:
 		for uv2 in uv2s:
 			if uv2.x < 0.0:
 				cards += 1
-			elif uv2 == Vector2.ZERO:
+			elif uv2.x == 0.0 and fposmod(uv2.y, Autumn.MARK) == 0.0:   # (only its autumn hue)
 				plain += 1
 			else:
 				odd += 1

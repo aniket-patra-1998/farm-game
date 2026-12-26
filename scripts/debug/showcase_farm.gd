@@ -339,6 +339,13 @@ static func step_sizes(g: GameState, by: int) -> void:
 
 
 ## Steps the VIP level (`by`), from none to the top: each look of the Barn, its badge's number, its yard.
+## The next season of the year, held whatever the date (Season.held), then the calendar's own again.
+static func step_season() -> void:
+	var all: Array = Season.data()["seasons"]
+	var at := all.find(Season.held) + 1
+	Season.held = str(all[at]) if at < all.size() else ""
+
+
 static func step_vip(g: GameState, by: int) -> void:
 	var level := clampi(g.vip.level() + by, 0, g.vip.max_level())
 	g.vip.points = 0 if level == 0 else int(Balance.a("vip.level_points")[level - 1])

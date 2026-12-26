@@ -79,6 +79,20 @@ full rain, then it eases off, and the farm is wet and alive for a while after.
   shows, `state` the spell the rules go by. A storm has no pause. A weather held by hand has none either.
 - The showcase opens with snow and lets go of it after five minutes.
 
+## Autumn (owner, 27 Dec: "like the pink autumn in Japan plus standard autumn", only some trees and those of buildings)
+
+- As winter has lying snow and snowfall, autumn has turned trees (all season) and is to have Leaf Fall (a weather).
+- data/autumn.json: which kinds turn and to which hue (each kind the same always, so a tree is still known by its
+  colour), and the evergreens, which stay. An orchard's, a Zoo's and a building's small round tree turn as well;
+  limited trees, hedges, bushes, crops and the lawn do not.
+- The trees turn over the season's first 12 days, one after another and each from its top, and get their leaves back
+  over winter's first 10 (`Autumn.turned`, pure). No tree is ever bare: a ripe fruit tree always reads as one.
+- A crown carries its hue in its leaves (`Autumn.MARK`, over a clump's beat); the leaf shaders turn it by the globals
+  `autumn` and `autumn_hues` (shaders/autumn.gdshaderinc). No new meshes or draws. Change a hue's order or a kind's
+  hue: export the plants and buildings again.
+- To look at it: the showcase farm's Settings, "Season" (`Season.held`), or `tools/look_shot.tscn -- --season=Autumn`.
+- The full design, with the leaves on the ground and water and Leaf Fall: the owner's project, autumn-design.
+
 ## The rules (what rain changes)
 
 - Rain waters crops (kept: `seasons.rain_bonus` on the harvest of a crop that saw rain while growing).

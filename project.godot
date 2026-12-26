@@ -75,6 +75,14 @@ environment/defaults/default_clear_color=Color(0.75, 0.89, 0.96, 1)
 
 [shader_globals]
 
+autumn={
+"type": "float",
+"value": 0.0
+}
+autumn_hues={
+"type": "sampler2D",
+"value": ""
+}
 finish_grain={
 "type": "float",
 "value": 1.0

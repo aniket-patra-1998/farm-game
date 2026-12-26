@@ -34,6 +34,8 @@ const ROUND_TO := 2.6         # ..to here, past its door in front
 const TREE := Vector3(0.028, 0.42, 0.26)   # the small tree: its trunk's half width and height, its crown's half width
 const TREE_SPOTS: Array[Vector2] = [Vector2(0.88, 0.14), Vector2(0.12, 0.88), Vector2(0.88, 0.5), Vector2(0.88, 0.86)]
 const ARBOUR := Vector2(0.5, 0.98)   # how far out from the wall it stands, and how high
+# The hue the round tree's leaves turn to in autumn (data/autumn.json; a cypress is evergreen).
+const TREE_TURNS := "orange"   # not-ui
 const LEAF := Color("#5f9c3a")
 
 
@@ -330,11 +332,14 @@ static func _tree(ctx: Dictionary, kit: Dictionary, kind: String) -> void:
 				_bush(kit, at + Vector3(0, 0.26 + k * 0.17, 0), r * (1.0 - k * 0.2), 0, 1.25)
 			return
 		ModelKit.cylinder(kit["root"], at, TREE.x * 1.3, TREE.y + 0.1, bark, TREE.x * 0.8, 8)
+		var leaves: LeafClumps.Batch = kit["leaves"]
+		leaves.turns = Autumn.number_of(TREE_TURNS)
 		for ball: Array in [[Vector3(0, TREE.y + r * 0.95, 0), 0.82], [Vector3(-0.14, TREE.y + r * 0.55, 0.08), 0.66],
 				[Vector3(0.14, TREE.y + r * 0.6, 0.06), 0.68], [Vector3(0.02, TREE.y + r * 0.5, -0.12), 0.6]]:
 			var br: float = r * float(ball[1])
 			ModelKit.ball(kit["root"], at + (ball[0] as Vector3), br * CORE, kit["core"])
-			LeafClumps.over_ball(kit["leaves"], at + (ball[0] as Vector3), Vector3.ONE * br * 0.94, CLUMP * 1.15,
+			LeafClumps.over_ball(leaves, at + (ball[0] as Vector3), Vector3.ONE * br * 0.94, CLUMP * 1.15,
 				ModelKit.scaled(24, 12), kit["leaf"], rng)
 			_flower(kit, at + (ball[0] as Vector3), Vector3.ONE * br * 1.05, 4)
+		leaves.turns = 0
 		return

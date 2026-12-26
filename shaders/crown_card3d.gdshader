@@ -23,6 +23,7 @@ const float SNOW_RAGGED = 2.2;     // how far the clumps break the line the snow
 const float SNOW_LEAFY = 1.6;      // how much of the leaves' own light and shade shows on the snow over them
 
 #include "res://shaders/crown_ripe.gdshaderinc"
+#include "res://shaders/autumn.gdshaderinc"
 #include "res://shaders/finish.gdshaderinc"
 #include "res://shaders/snow.gdshaderinc"
 #define EASY_FINISH
@@ -30,10 +31,12 @@ const float SNOW_LEAFY = 1.6;      // how much of the leaves' own light and shad
 
 varying vec2 on_card;   // -1..1 across the card and up it
 varying float its_own;
+varying float in_autumn;   // how far autumn has turned it (COLOR.b: whether it turns at all)
 
 void vertex() {
 	// (all four corners stand at the crown's middle; UV2 is how far out each goes, across and up the view)
 	vec2 corner = UV2;
+	in_autumn = COLOR.b * autumn;
 	on_card = COLOR.rg * 2.0 - 1.0;
 	vec3 root = MODEL_MATRIX[3].xyz;
 	float up = COLOR.g;
@@ -53,7 +56,7 @@ void fragment() {
 	vec3 facing = normalize(vec3(on, sqrt(max(1.0 - dot(on, on), 0.05))));
 	float rise = (INV_VIEW_MATRIX * vec4(facing, 0.0)).y;
 	vec3 col = finish_lean(leaf.rgb / leaf.a, its_own);
-	col = crown_ripened(col, rise, ripe_from, ripe_len) * (1.0 - 0.22 * wetness);
+	col = mix(col, crown_ripened(col, rise, ripe_from, ripe_len), mix(1.0, AUTUMN_RIPENS, in_autumn)) * (1.0 - 0.22 * wetness);
 	if (snow_cover > 0.001) {
 		vec3 at = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 		vec4 clump = textureLod(picture, UV, CLUMP_SIZES.x);

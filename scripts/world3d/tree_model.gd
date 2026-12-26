@@ -243,7 +243,7 @@ static func build_at(parent: Node3D, base: Vector3, it: Dictionary, size := 1.0,
 		leaf_col = hues[0]
 	var t := {"root": root, "rng": rng, "k": k, "sh": sh, "crowd": crowd, "mask": mask, "leaf": leaf_col, "tall": tall,
 		"under": ORCHARD_UNDER if stand_tall else 0.0,
-		"hues": hues, "hue": 0, "deep": float(variety.get("darken", 0.0)),
+		"hues": hues, "hue": 0, "turns": Autumn.hue_of(it), "deep": float(variety.get("darken", 0.0)),
 		"pale": float(variety.get("pale", MIN_LEAF_SATURATION)),
 		"shine": float(sh.get("shine", 0.0)),
 		"lean": Vector3(rng.randf_range(-TRUNK_LEAN, TRUNK_LEAN), 0, rng.randf_range(-TRUNK_LEAN, TRUNK_LEAN)),
@@ -442,6 +442,7 @@ static func _sprayed(t: Dictionary, at: Vector3, radii: Vector3, count: int, lea
 	if paints.is_empty():
 		paints.append(tones(t["leaf"], float(t["deep"]), float(t["pale"])))
 	var b := LeafClumps.begin()   # (the plain shape under the clumps first, in the same mesh)
+	b.turns = int(t["turns"])
 	var seg := ModelKit.scaled(INSIDE_SEGMENTS, 8)
 	var rings := ModelKit.scaled(INSIDE_RINGS, 5)
 	for j in rings + 1:
@@ -454,7 +455,7 @@ static func _sprayed(t: Dictionary, at: Vector3, radii: Vector3, count: int, lea
 			var inside: Color = paints[0][CLUMP_TONE]
 			b.c.append(Color(inside.r, inside.g, inside.b, CLUMP_INSIDE))
 			b.uv.append(Vector2(0.5, 0.5))
-			b.uv2.append(Vector2.ZERO)   # (no card: the plain shape)
+			b.uv2.append(Vector2(0, b.turns * Autumn.MARK))   # (no card: the plain shape)
 	for j in rings:
 		for i in seg:
 			var a := j * (seg + 1) + i
@@ -736,4 +737,4 @@ static func _in_leaves(t: Dictionary, b: LeafClumps.Batch, shape: String, k: flo
 		var kind: Array = kinds[i % kinds.size()]
 		var leaves := skin.c[near[3]]
 		FruitClumps.card(b, right * at.x + up * at.y + eye * (float(near[1]) + r * 0.5), r * float(kind[1]), kind[0], i, col,
-			leaves, leaves.a)
+			leaves, leaves.a, skin.turns)

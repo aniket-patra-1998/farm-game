@@ -16,6 +16,9 @@ const PLAIN := "Summer"        # not-ui: the season when seasons are off (tests,
 ## draw does not change with the month they run in.
 static var active := true
 
+## The season held by hand whatever the date ("": the calendar's): the showcase farm's switch, for looking and testing.
+static var held := ""
+
 static var _data := {}
 static var _region := ""       # the region in use ("" not read yet)
 
@@ -76,6 +79,8 @@ static func guess_region(locale: String, bias_minutes: int) -> String:
 static func at(unix_time: int, bias_minutes: int, region_id := "") -> String:
 	if not enabled():
 		return PLAIN
+	if held != "":
+		return held
 	var all: Dictionary = data()["regions"]
 	var months: Array = all[region_id if all.has(region_id) else region()]["months"]
 	var date := Time.get_datetime_dict_from_unix_time(unix_time + bias_minutes * 60)

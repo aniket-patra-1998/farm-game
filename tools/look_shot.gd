@@ -6,6 +6,7 @@ extends Node
 ## by --out=<dir> (default ci_shots/look).
 ## --hour=<h> shows another local hour than noon (6 dawn, 18.5 dusk, 22 night).
 ## --weather=<state> holds the weather (clear, rain, storm...) so two hours differ only by the day's light.
+## --season=<Season> holds a season (Spring, Summer, Monsoon, Autumn, Winter) whatever the date.
 ## --views=<a,b,...> takes only the named pictures (views and panels alike), e.g. --views=all,trees_animals.
 ## Panels also: pass_panel (Goals' Farm Pass), rewards_panel (the Hub's Rewards), login_panel (the daily login).
 ## --bare takes the farm views without the interface over them.
@@ -36,6 +37,9 @@ func _ready() -> void:
 			hour = float(a.substr(7))
 		elif a.begins_with("--weather="):   # hold a weather state, e.g. clear (default: the real weather)
 			weather = a.substr(10)
+		elif a.begins_with("--season="):   # e.g. Autumn: its trees, its light, its lying snow
+			Season.active = true
+			Season.held = a.substr(9)
 		elif a.begins_with("--views="):   # only these pictures, e.g. all,buildings,seeds_panel
 			only = a.substr(8).split(",", false)
 		elif a == "--bare":   # the farm views without the interface over them (cards, the guide, the bars)

@@ -1,0 +1,21 @@
+{
+ "_doc": "Autumn's trees (owner, 27 Dec 2026: 'the autumn weather should only change some trees and the trees which are part of the buildings'; look C, pink and crimson beside orange and gold; docs/WEATHER.md 'Autumn'). `hues`: a turned crown's colours as a leaf colour is painted (data/tree_shapes.json `leaf`): `leaf`, and `with`, which about one clump of leaves in four leans to. `turns`: which kinds turn (a tree's catalog family, or a shade tree's id) and to which hue, the same always, so a tree is still known by its colour. `stays`: the evergreens. Every kind is in one of the two (test 975). `season`: `turn_days` from the first tree to the last turning as autumn starts; `return_days` after it until all have their usual leaves back.",
+ "hues": {
+  "pink": {"leaf": "#cc8099", "with": "#cc8094"},
+  "blush": {"leaf": "#d194a3", "with": "#cc8094"},
+  "rose": {"leaf": "#bf597a", "with": "#cc8094"},
+  "crimson": {"leaf": "#ad4047", "with": "#cc8094"},
+  "orange": {"leaf": "#bd702b", "with": "#c78f33"},
+  "gold": {"leaf": "#c7a13d", "with": "#c78f33"}
+ },
+ "turns": {
+  "cherry": "pink", "peach": "blush", "almond": "blush", "plum": "rose",
+  "maple_tree": "crimson", "persimmon": "crimson", "pistachio": "crimson",
+  "oak_tree": "orange", "apricot": "orange", "asian_pear": "orange", "apple": "orange", "hazelnut": "orange",
+  "willow_tree": "gold", "willow": "gold", "chestnut": "gold", "walnut": "gold", "pecan": "gold", "fig": "gold",
+  "pomegranate": "gold"
+ },
+ "stays": ["lemon", "lime", "orange", "mandarin", "grapefruit", "banana", "coconut", "date", "avocado", "mango", "olive",
+  "guava", "starfruit", "passion_fruit", "jackfruit", "tamarind", "cashew", "pine_tree"],
+ "season": {"turn_days": 12, "return_days": 10}
+}

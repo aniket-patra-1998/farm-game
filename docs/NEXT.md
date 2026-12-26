@@ -5,6 +5,14 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+
+## Autumn's trees (27 Dec, branch autumn-trees)
+- Trees turn pink, crimson, orange or gold by kind (data/autumn.json, `Autumn`, shaders/autumn.gdshaderinc;
+  docs/WEATHER.md "Autumn"). The showcase's Settings step through the seasons (`Season.held`).
+- Fixed on the way: a tree from its file had a flat box (`Objects3D._bounds`), so leaves and fruit fell from the ground.
+- Next, on branches of their own: leaves lying and floating (the film the owner approved), then the weather Leaf Fall.
+- Export the plants only once every shader compiles: a crown saved with a broken one loses its leaf picture.
+
 ## The soft second light, worked out by the shaders (27 Dec, branch soft-light)
 - `Farm3D.fill` is no light of the engine's any more, only what `EasyLight.tell` tells the shaders: each lit shader adds it in
   its last line (`EasyLight.SOFT`, shaders/soft_light.gdshaderinc). The phone's trial said the light cost 4.3 to 4.8 ms.

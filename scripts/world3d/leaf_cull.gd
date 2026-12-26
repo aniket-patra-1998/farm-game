@@ -57,7 +57,7 @@ static func seen(b: LeafClumps.Batch, eye: Vector3, usual: float) -> void:
 			continue
 		var p := b.v[first]
 		var at := Vector2i(roundi(p.dot(right) / cell), roundi(p.dot(up) / cell))
-		var key := _key(b.uv2[first].y, size / usual)
+		var key := _key(fposmod(b.uv2[first].y, Autumn.MARK), size / usual)
 		var stamp := _stamp(key)
 		cards.append([p.dot(eye), first, at, stamp, size / cell, _inner[key]])
 		var far := Vector2i.ONE * ceili(size / cell * HANG_SHAPE.y)
@@ -122,7 +122,7 @@ static func seen(b: LeafClumps.Batch, eye: Vector3, usual: float) -> void:
 static func _trimmed(b: LeafClumps.Batch, card: Array, here: Vector2i, wide: int, buried: PackedByteArray,
 		out: LeafClumps.Batch) -> void:
 	var first: int = card[1]
-	var own := b.uv2[first].y
+	var own := fposmod(b.uv2[first].y, Autumn.MARK)
 	var hangs := own >= 1.5
 	var back := 0.0 if hangs else -fposmod(own, 1.0) * TAU
 	var span: Vector2 = float(card[4]) * (HANG_SHAPE if hangs else Vector2.ONE)

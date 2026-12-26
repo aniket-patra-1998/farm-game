@@ -11,15 +11,17 @@ const TURN_STEP := 0.618    # each card's turn is this much on from the one befo
 const SHADES := 255.0       # a leaf colour is packed this fine
 
 
-## A card at `p`, `across` wide, the `n`th of its tree's, of `kind`: its fruit `fruit`, its leaves `leaf`, lit `lit`.
+## A card at `p`, `across` wide, the `n`th of its tree's, of `kind`: its fruit `fruit`, its leaves `leaf`, lit `lit`,
+## which turn to the hue `turns` in autumn (Autumn.hue_of).
 static func card(b: LeafClumps.Batch, p: Vector3, across: float, kind: Kind, n: int, fruit: Color, leaf: Color,
-		lit: float) -> void:
+		lit: float, turns := 0) -> void:
 	var first := b.v.size()
 	LeafClumps.card(b, p, Vector3.UP, across, kind + fposmod(n * TURN_STEP, 1.0) * TURN_MOST, fruit, lit)
 	# (its leaves' colour rides over its corners, which are 0 or 1: whole numbers a float holds exactly, so a mesh with
 	# fruit is never saved compressed)
 	leaf = leaf.clamp()
-	var packed := Vector2(roundf(leaf.r * SHADES) + 256.0 * roundf(leaf.g * SHADES), roundf(leaf.b * SHADES)) * 2.0
+	var packed := Vector2(roundf(leaf.r * SHADES) + 256.0 * roundf(leaf.g * SHADES),
+		roundf(leaf.b * SHADES) + 256.0 * turns) * 2.0
 	for k in 4:
 		b.uv[first + k] += packed
 

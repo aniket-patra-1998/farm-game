@@ -1276,7 +1276,7 @@ func off_season(crop_id: String) -> bool:
 func weather_state_at(unix_time: int) -> String:
 	# Kept by block (a harvest asks about every block its crop grew through, a field of them the same ones over
 	# and over: 0.6 ms a harvest for a four-day crop before). Made again when the region or the switch changes.
-	var made_for := Season.region() if Season.enabled() else ""
+	var made_for := Season.region() + Season.held if Season.enabled() else ""
 	if made_for != _states_for or _states.size() > STATES_KEPT:
 		_states_for = made_for
 		_states.clear()
@@ -1879,7 +1879,8 @@ func open_showcase() -> Array[String]:
 ## Back from the showcase to the player's own farm, as it was left.
 func open_own_farm() -> void:
 	trace_begin("own farm")  # not-ui
-	weather_override = ""   # (the showcase's tried weather stays in the showcase)
+	weather_override = ""   # (the showcase's tried weather stays in the showcase..)
+	Season.held = ""   # (..and its season)
 	weather_fx.try_weather("")
 	save_game()
 	save_path = SAVE_PATH
