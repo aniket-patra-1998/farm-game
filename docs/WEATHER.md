@@ -70,6 +70,15 @@ full rain, then it eases off, and the farm is wet and alive for a while after.
   ingredient). A few per rain spell, seeded by the spell, capped per farm, so the same rain always gives the
   same mushrooms and a picked one is saved as picked.
 
+## Spells and showers (owner, 27 Dec: "why does it always snow, can't it stop for some time?")
+
+- A spell of snow falls for at most two blocks (6 hours), then holds off for two under broken cloud; rain (storms with
+  it) four blocks, then one (Balance `weather.spells`, `Weather._broken`). Rules, forecast and time away follow it.
+- Within a block snow and rain come in showers: once in about an hour and a half they stop for 15 to 40 minutes and
+  the sky opens (data/weather.json `life.showers`, `Weather.shower`). Looks and sounds only: `seen` is what the sky
+  shows, `state` the spell the rules go by. A storm has no pause. A weather held by hand has none either.
+- The showcase opens with snow and lets go of it after five minutes.
+
 ## The rules (what rain changes)
 
 - Rain waters crops (kept: `seasons.rain_bonus` on the harvest of a crop that saw rain while growing).

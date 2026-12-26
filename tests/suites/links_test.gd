@@ -99,6 +99,11 @@ func test_150_hundreds_of_pieces_cost_a_handful_of_draws_and_reshape_with_neighb
 	layer.sync(Game.objects)
 	_check(layer.get_child_count() > 0 and layer.get_child_count() <= 12,
 		"36 fences are a few MultiMeshes (%d)" % layer.get_child_count())
+	for b: Dictionary in layer._buckets.values():
+		for v: MultiMeshInstance3D in b["views"]:
+			for uid: int in b["uids"]:
+				var at := (layer._slot[uid]["xf"] as Transform3D) * v.multimesh.mesh.get_aabb()
+				_check(v.multimesh.custom_aabb.encloses(at), "a batch holds its pieces: %s" % at)
 	var key_counts := 0
 	for v in layer.get_children():
 		key_counts += (v as MultiMeshInstance3D).multimesh.instance_count
@@ -204,3 +209,17 @@ func test_703_a_run_reaches_up_to_an_arch_at_its_posts_and_never_across_its_way_
 	var path := _put("dirt_path", 6, 5)
 	_eq(Game.links.mask(path), 0, "a path does not run up to an arch")
 
+
+## Owner, 26 Dec ("lighter w/o losing on feels/looks"): a batch of a fence is only as large as where its pieces
+## stand, so that one out of view is not drawn (it was as large as the farm).
+func test_971_a_fence_is_not_drawn_where_it_is_not() -> void:
+	_fresh_farm()
+	_put("wooden_fence", 2, 2)
+	var layer := LinkLayer.new()
+	add_child(layer)
+	layer.sync(Game.objects)
+	_check(layer.get_child_count() > 0, "it is drawn")
+	for v in layer.get_children():
+		var box := (v as MultiMeshInstance3D).multimesh.custom_aabb
+		_check(maxf(box.size.x, box.size.z) < 4.0, "one piece of fence is a small batch: %s" % box)
+	layer.free()

@@ -11,7 +11,15 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - A new lit shader needs that line (test 969). Window glass, the farm's earth and falling leaves were the engine's own plain
   material and are `plain3d` now. An item picture's studio has its own lights (`STUDIO_UNSEEN`).
 - Compared with main: day, night, snow, low graphics and the market's pictures; only what moves differs.
+- On the same phone (A069, mid, snow): 26.5 to 23.2 ms of drawing a frame, a full farm 31.8 to 30.2; one run each. The
+  showcase's snow stops after 5 minutes now, so later runs are not to be set beside these without a look at `weather`.
+- Next: what a frame costs besides drawing (scripts 12 to 17 ms there), posing first. Test 971 holds the paths' batches.
 - Tried on a phone and dropped, both slower: the ground drawn last (2.1 to 2.9 ms more), the leaves last (3.6 to 5.4 more).
+
+## Snow and rain that stop (27 Dec, branch weather-breaks)
+- Snow could fall 48 hours on end and rain 84, and the showcase's opening snow never ended. Spells are broken up now and
+  fall in showers (docs/WEATHER.md "Spells and showers"; test 970). `Game.hold_weather` holds a weather for a time.
+- A little less snow and rain falls in all. Not seen on a phone.
 
 ## Everything lighter, the looks the same (26 Dec, branch lighter-farm)
 - Owner: "animals, building, everything can be made lighter w/o losing on feels/looks". Where a frame's drawing goes on a

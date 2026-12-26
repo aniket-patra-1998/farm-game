@@ -270,5 +270,13 @@ func test_826_the_showcase_opens_snowing_when_it_can_snow() -> void:
 	_eq(Game.weather_override, want, "the showcase opens with that weather")
 	if want == "snow":
 		_eq(str(Game.weather()["state"]), "snow", "and snow is what falls")
+		Game.debug_time_offset += ShowcaseFarm.OPENING_SECONDS - 5
+		_eq(Game.weather_override, "snow", "for a few minutes")
+		Game.debug_time_offset += 10
+		Game.weather()
+		_eq(Game.weather_override, "", "then the real weather takes over (owner, 27 Dec: it snowed there for ever)")
+		Game.weather_override = "snow"
+		Game.debug_time_offset += 86400
+		_eq(str(Game.weather()["state"]), "snow", "one tried by hand stays till it is changed")
 	Game.open_own_farm()
 	_eq(Game.weather_override, "", "back home, the real weather")
