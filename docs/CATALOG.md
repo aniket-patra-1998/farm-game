@@ -1637,7 +1637,7 @@ The farm's own animals in stone, each standing on a plinth (owner, 3 Dec). Drawn
 | ✅ | Pig Statue | `pig_statue` | 14 | 10,000 | 1x1 | statue |
 | ✅ | Cow Statue | `cow_statue` | 16 | 12,000 | 1x1 | statue |
 | ✅ | Horse Statue | `horse_statue` | 18 | 15,000 | 1x1 | statue |
-| ✅ | Lion Statue (the Castle's last stage gives it (data/landmarks.json); never sold. Its model is a licensed file kept out of the repository (docs/ASSETS.md, Licensed models): the plinth stands empty where it is missing) | `lion_statue` | 30 | 20,000 | 1x1 | statue |
+| ✅ | Lion Statue (the Castle's last stage gives it (data/landmarks.json); never sold. Its model is a licensed file kept out of the repository (docs/ASSETS.md, Licensed models): our own lion stands on the plinth where it is missing) | `lion_statue` | 30 | 20,000 | 1x1 | statue |
 
 ### Shade Trees
 

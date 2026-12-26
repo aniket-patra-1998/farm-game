@@ -5,6 +5,13 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## The hutch's door, the statue's lion (26 Dec, branch rabbit-hutch)
+- The Rabbit Hutch's door was one black slab nearly as wide as its front, with a bare wall behind it when open. It has
+  the homes' double door now, with a dark way in (the `mesh` door style is gone). Tests 962, 963.
+- The Lion Statue stood empty in the Windows and Mac builds: only apk.yml fetched the bought model. Both do now
+  (tools/fetch_licensed.sh), and a build without it shows our own lion in the same stone.
+- Next, waiting on the owner's pick: a real hop for the rabbits (motion.py), a new Beehive.
+
 ## The review of PR 231, and why the interface audit came and went (26 Dec, branch yard-review)
 - `panel_stuck` was the audit's own: the bot plays a first hour in a moment, so 4 cards, 8 steps of the guide and Maple's
   postcard come one after another, and it pressed Back 12 times at most. It now goes on until Back lets go of nothing.

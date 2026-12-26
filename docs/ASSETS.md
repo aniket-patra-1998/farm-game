@@ -234,12 +234,12 @@ NEVER committed, not even reduced or restyled (a changed copy is still the artis
 a download page; git history cannot be undone). Shipping it inside the game is the permitted use.
 - Its file lives in `art/licensed/` (ignored by git), made from the original download by `tools/make_statue.py`
   (ours, in the repository). `DecorModel._carved_statue` draws it; where the file is missing (CI, a tester build)
-  the plinth stands empty.
+  the farm's own lion stands there in the same stone.
 - How builds get the file (owner, 10 Dec: the bought lion stays, from a private store): the private repository
-  `aniket-patra-1998/farm-game-licensed` holds the game-ready files (`lion_statue.obj`) at its top. The APK build
-  (.github/workflows/apk.yml) clones it with the secret `LICENSED_ART_KEY` (the private half of that repository's
+  `aniket-patra-1998/farm-game-licensed` holds the game-ready files (`lion_statue.obj`) at its top. The phone and
+  the desktop builds (apk.yml, desktop.yml; tools/fetch_licensed.sh) clone it with the secret `LICENSED_ART_KEY` (the private half of that repository's
   read-only deploy key "farm-game build") before the import, and refuses to sign a Play bundle without the lion. With no secret, a
-  build goes on with an empty plinth. A new licensed file: make it with `tools/make_statue.py`, push it there.
+  build goes on with our own lion. A new licensed file: make it with `tools/make_statue.py`, push it there.
 - Keep with each: where it came from, its licence as shown on the day, and who may use it.
 
 | File | From | Licence (as shown 9 Dec 2026) |

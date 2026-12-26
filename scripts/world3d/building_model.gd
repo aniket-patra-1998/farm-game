@@ -971,7 +971,7 @@ static func _door(ctx: Dictionary, trim: Color) -> void:
 	var y0 := lo.y + (PLINTH if lo.y <= 0.0 else 0.0)
 	# A dark doorway behind the door itself, which hangs on hinges (kept whole when the building is baked)
 	# so it can swing open when you collect.
-	if style != "mesh" and not ((ctx["spec"] as Dictionary)["body"] as Dictionary).has("room"):
+	if not ((ctx["spec"] as Dictionary)["body"] as Dictionary).has("room"):
 		ModelKit.box(root, Vector3(x - w / 2, y0, z), Vector3(x + w / 2, y0 + h, z + 0.004), ModelKit.paint(DARK))
 	match style:
 		"barn":
@@ -1006,11 +1006,10 @@ static func _door(ctx: Dictionary, trim: Color) -> void:
 			shutter.get_parent().set_meta(SLIDE, h * BuildingSpec.SLIDE_SHARE)
 			ModelKit.box(shutter, Vector3(x - w / 2, y0, z + 0.004), Vector3(x + w / 2, y0 + h, z + 0.024),
 				ModelKit.surface(Color("#c9ced2"), "metal"))
-		"mesh", "hatch":
+		"hatch":
 			var flap := _hinge(root, Vector3(x - w / 2, y0, z), -1.0)
 			ModelKit.box(flap, Vector3(x - w / 2, y0, z + 0.004), Vector3(x + w / 2, y0 + h, z + 0.024),
-				ModelKit.paint(DARK)
-				if style == "mesh" else ModelKit.surface(WOOD, "boards"))
+				ModelKit.surface(WOOD, "boards"))
 			ModelKit.box(root, Vector3(x - w / 2 - 0.02, y0 + h, z), Vector3(x + w / 2 + 0.02, y0 + h + 0.03,
 				z + 0.04),
 				ModelKit.paint(trim))
