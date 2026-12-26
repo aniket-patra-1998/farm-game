@@ -25,6 +25,7 @@ const WAKE := Vector3(0.16, 0.5, 2.2)   # a swimmer's ring: tiles across at firs
 const HEARD_FULL := 0.2     # its wood is heard in full this near the screen's middle (shares of the screen)..
 const HEARD_LEAST := 0.6   # ..and not at all this far from it
 const KEEP_EVERY := 0.12     # seconds between two looks at a home's doors and who is in
+const KEEP_SPREAD := 0.618   # ..begun this far apart from one home to the next, of KEEP_EVERY: not all in one frame
 const OFFSCREEN_STRIDE := 6      # a yard out of sight thinks one frame in this many
 const LOD_MID_PPU := 64.0     # screen pixels per world unit below which only half the yard's animals are drawn
 const LOD_FAR_PPU := 40.0     # ...and below which only a few are (a cow is then a speck)
@@ -157,8 +158,8 @@ var _wake_turn := 0
 ## The fill layer for building `o`, under its model `model` (which holds its doors).
 static func create(o: Dictionary, model: Node3D) -> BuildingFill:
 	var f := BuildingFill.new()
-	f._kept = fposmod(int(o.get("uid", 0)) * 0.618, 1.0) * KEEP_EVERY   # (not all homes in one frame)
 	f.uid = int(o.get("uid", 0))   # (a model shown outside a farm, a shop card's, has none)
+	f._kept = fposmod(f.uid * KEEP_SPREAD, 1.0) * KEEP_EVERY
 	f._id = str(o["id"])
 	f._fp = Game.footprint(f._id)
 	f._spec = BuildingSpec.spec(f._id, Game.look_level(o))

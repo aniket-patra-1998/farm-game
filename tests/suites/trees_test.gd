@@ -583,8 +583,8 @@ func test_651_a_crown_is_one_painted_shape_covered_in_leaf_clumps() -> void:
 				if arrays[Mesh.ARRAY_TEX_UV2][i].x < 0.0:
 					cards += 1
 					clumps += int(arrays[Mesh.ARRAY_TEX_UV][i].x > 1.5)   # (its first strip's: LeafCull.on_card)
-			# (those anyone can see: LeafCull leaves out the ones behind others)
-			_check(clumps / LeafClumps.CORNERS.size() > TreeModel.SPRAYS / 2,
+			# (those anyone can see: LeafCull leaves out the ones behind others, and those others can stand in for)
+			_check(clumps / LeafClumps.CORNERS.size() > TreeModel.SPRAYS / 3,
 				"a crown is clumps of leaves all over its big mass and its puffs (%d)" % (clumps / 4))
 			_eq(facing, cards, "made for the side the farm is seen from")
 			_check(darkest >= TreeModel.LEAF_VALUE.x * TreeModel.TONE_VALUE[0] - 0.01,
@@ -777,8 +777,8 @@ func test_833_crowns_are_crisp_and_bold() -> void:
 		+ FileAccess.get_file_as_string("res://shaders/leaf_tones.gdshaderinc")
 	_check(code.contains("texture(clump, UV, LEAF_SHARPEN)") and code.contains("const float LEAF_SHARPEN = -0.75"),
 		"read a little sharper")
-	for want: String in ["uniform float pale = 0.028", "uniform float sun_mix = 0.12", "uniform float leaf_dark = 0.6",
-			"uniform float vivid = 1.3"]:
+	for want: String in ["uniform float pale = 0.028", "uniform float sun_mix = 0.16", "uniform float leaf_dark = 0.6",
+			"uniform float vivid = 1.25"]:
 		_check(code.contains(want), "bold: " + want)
 
 
@@ -1106,8 +1106,8 @@ func test_956_a_clump_is_drawn_no_further_than_it_shows() -> void:
 				for i in crown.uv.size():
 					cards += crown.uv2[i].x ** 2 / 4.0 if crown.uv[i].x > 1.5 else 0.0
 		tree.free()
-		_check(drawn > cards * 0.4 and drawn < cards * 0.72,
-			"%s: about two thirds of its clumps' cards are drawn (%.2f of %.2f)" % [id, drawn, cards])
+		_check(drawn > cards * 0.4 and drawn < cards * 0.76,
+			"%s: about three quarters of its clumps' cards are drawn (%.2f of %.2f)" % [id, drawn, cards])
 	var reach := 0.0
 	for i in range(pair.cards[1], pair.v.size()):
 		reach = maxf(reach, LeafCull.on_card(pair.uv[i]).x)
@@ -1153,6 +1153,37 @@ func test_957_the_shader_and_the_trimming_agree() -> void:
 ## The number that follows `said` in `text`.
 func _number_after(text: String, said: String) -> float:
 	return text.get_slice(said, 1).to_float()
+
+
+## Owner, 26 Dec (crown look A, "sunlit, gentle"): the light comes from above, so a crown is brightest at its top and
+## deepest at its foot, and the clump in the middle of its front is no lamp.
+func test_964_a_crown_is_lit_from_above() -> void:
+	var sun := TreeModel.CLUMP_SUN.normalized()
+	var seen := PaintedCrops.facing().z
+	var side := Vector3.UP.cross(seen).normalized()
+	var lit := func(way: Vector3) -> float:
+		return TreeModel._sunlit(way, way, sun, seen, way.y * 0.5 + 0.5)
+	var top: float = lit.call(Vector3.UP)
+	var foot: float = lit.call((seen + Vector3.DOWN * 2.0).normalized())
+	_check(top > 0.84 and foot < 0.32, "its top is in full sun, its foot in full shade (%.2f, %.2f)" % [top, foot])
+	var middle: float = lit.call(seen)
+	var beside: float = lit.call((seen + side).normalized())
+	_check(middle < beside, "the clump facing the eye is no brighter than those beside it (%.2f, %.2f)" % [middle, beside])
+
+
+## Owner, 26 Dec ("made even lighter w/o losing on looks"): a clump that barely shows is left out where others fill its
+## place, and never where it makes the crown's outline.
+func test_965_a_clump_others_can_stand_in_for_is_left_out() -> void:
+	var eye := Vector3(0.0, 0.0, 1.0)
+	for filled: bool in [false, true]:
+		var b := LeafClumps.begin()
+		LeafClumps.card(b, Vector3.ZERO, eye, 1.0, 0.0, Color.GREEN, 0.2)
+		LeafClumps.card(b, Vector3(0.16, 0, -1), eye, 1.0, 0.0, Color.GREEN, 0.4)   # (a little of it shows)
+		if filled:
+			LeafClumps.card(b, Vector3(0.2, 0, -2), eye, 1.3, 0.0, Color.GREEN, 0.6)
+		LeafCull.seen(b, eye, 1.0)
+		var drawn: Array = Array(b.cards).map(func(first: int) -> float: return snappedf(b.c[first].a, 0.1))
+		_eq(str(drawn), str([0.2, 0.6] if filled else [0.2, 0.4]), "filled from behind: %s" % filled)
 
 
 ## How much leaf card `b` draws, in cards one across (what is no card left out).

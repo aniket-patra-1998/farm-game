@@ -11,7 +11,8 @@ extends Node
 ## Economy audit workflow run it. Run: godot --headless --path . res://tools/ui_audit.tscn -- [--days=N] [--seed=S]
 
 # The most cards let go of after closing a panel: far more than ever come, so that one that comes back for ever ends too
-# (the bot plays a first hour in a moment: 4 cards, 8 steps of the guide, then the postcard; 12 was one too few).
+# (the most seen is 13, a first hour played in a moment: 4 cards, 8 steps of the guide, the postcard; 60 leaves room
+# for several such, and still ends in a second).
 const CARDS_MOST := 60
 const CARDS_KEPT := 3     # of the cards a visit brought, how many are left to come up (_few_cards)
 const MAIN_SCENE := preload("res://scenes/main.tscn")

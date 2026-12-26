@@ -897,6 +897,13 @@ static func evened(due: int, posed: int) -> int:
 	return clampi(ceili(_due_usual * EVEN + float(_behind) / CATCH_UP) + 1, least, most)
 
 
+## Starts the count of turns anew, as if `usual` came in most frames and `most` may be posed in this one (tests).
+static func count_anew(usual := 0.0, most := POSES_MOST) -> void:
+	_due_usual = usual
+	_most_now = most
+	_behind = 0
+
+
 ## Takes the pace of the screen (`pace`): asked each frame by what poses them.
 static func keep_pace() -> void:
 	if DisplayServer.get_name() != "headless":   # (nothing is shown: tests and probes run frames as fast as they go)

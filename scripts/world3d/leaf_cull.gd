@@ -20,6 +20,9 @@ const ALIKE := 0.1             # two strips become one where that draws no more 
 const WHOLE := Vector2(2.0, 2.0)
 const LAP := 0.004             # ..and lapping the next by this, so no crack opens between them
 const SLIVER := 0.05           # a card showing this share of its leaves or less is left out (its neighbours fill it)
+# ..and one showing no more than this too, where other clumps behind it fill all of its place: never one that makes the
+# crown's outline (owner, 26 Dec: "even lighter w/o losing on looks")
+const SPARED := 0.3
 const TURNS := 24              # directions a card's turn is told apart in
 const SIZE_STEP := 0.06        # ..and its width, of the usual card's
 const HANG_SHAPE := Vector2(0.6, 1.7)   # a hanging clump, against a round one (crown3d.gdshader `hang_shape`)
@@ -68,14 +71,25 @@ static func seen(b: LeafClumps.Batch, eye: Vector3, usual: float) -> void:
 	var covered := PackedByteArray()
 	covered.resize(wide * (hi.y - lo.y + 1))
 	var buried := covered.duplicate()
+	var over := covered.duplicate()   # how many cards still to be drawn have leaves on each square
+	for card: Array in cards:
+		var here: Vector2i = card[2] - lo
+		for square: Vector2i in card[3]:
+			over[(here.y + square.y) * wide + here.x + square.x] += 1
 	var out := LeafClumps.begin()
 	for card: Array in cards:
 		var stamp: Array[Vector2i] = card[3]
 		var here: Vector2i = card[2] - lo
 		var shows := 0
+		var alone := 0
 		for square in stamp:
-			shows += 1 - covered[(here.y + square.y) * wide + here.x + square.x]
-		if shows <= stamp.size() * SLIVER:
+			var spot := (here.y + square.y) * wide + here.x + square.x
+			if covered[spot] == 0:
+				shows += 1
+				alone += int(over[spot] < 2)
+		if shows <= stamp.size() * SLIVER or (shows <= stamp.size() * SPARED and alone == 0):
+			for square in stamp:
+				over[(here.y + square.y) * wide + here.x + square.x] -= 1
 			continue
 		_trimmed(b, card, here, wide, buried, out)
 		for square in stamp:

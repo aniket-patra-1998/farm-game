@@ -379,16 +379,14 @@ func test_959_only_the_nearest_homes_of_wild_ones_begin_a_show() -> void:
 
 ## Turns that come together are spread over the next frames, and nobody waits for ever.
 func test_960_no_frame_poses_many_more_than_another() -> void:
-	Animal3D._due_usual = 10.0
-	Animal3D._behind = 0
-	Animal3D._most_now = 13
+	Animal3D.count_anew(10.0, 13)
 	var most := Animal3D.evened(30, 13)
 	_check(most < 20 and most > 13, "after a crowded frame a few more than usual (%d), not all of them" % most)
 	Animal3D._most_now = most
 	Animal3D.evened(2, 3)
 	_eq(Animal3D._behind, 0, "when there was room for all, nobody is waiting")
 	# A crowd comes into view at once: 25 turns a frame where there were none.
-	Animal3D._due_usual = 0.0
+	Animal3D.count_anew()
 	Animal3D._most_now = Animal3D.evened(0, 0)
 	_check(Animal3D._most_now >= Animal3D.FULL_RATE, "after an empty view there is room (%d)" % Animal3D._most_now)
 	var waiting := 0
@@ -401,11 +399,9 @@ func test_960_no_frame_poses_many_more_than_another() -> void:
 		Animal3D._due_usual = lerpf(Animal3D._due_usual, 25, Animal3D.DUE_EASE)
 	_check(longest <= Animal3D.MAX_STRIDE, "none waits longer than between two turns (%.1f frames)" % longest)
 	_eq(waiting, 0, "and soon nobody waits")
-	Animal3D._due_usual = 500.0
+	Animal3D.count_anew(500.0)
 	_check(Animal3D.evened(500, 13) <= Animal3D.POSES_MOST, "and never more than a frame may pose")
-	Animal3D._due_usual = 0.0
-	Animal3D._behind = 0
-	Animal3D._most_now = Animal3D.POSES_MOST
+	Animal3D.count_anew()
 
 
 ## One that walks in a show moves every frame and is posed POSE_STEP apart; one posed at once is posed as before.
