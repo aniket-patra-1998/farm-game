@@ -36,12 +36,10 @@ Kept in the order we agreed: stress round done first, then visual detail, then t
 
 
 
-## True colours for the whole farm (26 Dec; the owner: "start with trees")
-- Buildings, decorations, fences and vehicles come out paler on phones than they were painted (paint3d, wall3d, shine3d and
-  master_solid read vertex colours as light). A trial with `paint_true` in them is far richer; a few dark roofs then go
-  nearly black and would need a lighter paint. Animals were judged by eye as they are: leave them.
-- Till then a sapling's stake (young_model.gd) is a little darker than the same wood elsewhere: it is one draw with its trunk.
+## Crowns
 - Crowns as one picture on mid (CrownPictures) for speed: shape the same, its light and its shadow not yet.
+- What trimmed crowns save, in milliseconds, and whether low pays for the strips it never draws (its hedges and pines): the
+  next phone run (review of PR 229).
 
 ## Speed
 - No probe opens a card list of thousands: test 374 counts the cards made, not the time. A scene in `ScenePlayer` with a full

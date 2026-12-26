@@ -196,30 +196,6 @@ static func paint(col: Color, shine := 0.0, sway := 0.0) -> ShaderMaterial:
 	return _materials[key]
 
 
-## Every painted part under `root` keeps its colours as they were painted when it is merged (paint3d `true_paint`,
-## paint_true.gdshaderinc): a tree's (owner, 26 Dec). The rest of the farm still comes out paler on phones.
-static func true_paint_all(root: Node) -> void:
-	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):   # not-ui (a class)
-		var m := mi.material_override as ShaderMaterial
-		if m == null or m.shader == null or m.shader.resource_path != PAINT_SHADER or is_true(m):
-			continue
-		mi.material_override = _true_of(m)
-
-
-## Paint `m` with its colours read as they were painted.
-static func _true_of(m: ShaderMaterial) -> ShaderMaterial:
-	var key := "true:%d" % m.get_instance_id()
-	if not _materials.has(key):
-		var own := m.duplicate() as ShaderMaterial
-		own.set_shader_parameter("true_paint", true)
-		_materials[key] = own
-	return _materials[key]
-
-
-static func is_true(m: ShaderMaterial) -> bool:
-	return m.get_shader_parameter("true_paint") == true
-
-
 ## A vehicle's paint: a machine's, keeping only VEHICLE_SNOW of winter's powder (owner, 14 Dec: the snow sheet's
 ## tractor came out spotted like a cow; a vehicle is driven, its snow shaken off).
 static func vehicle_paint(col: Color) -> ShaderMaterial:
@@ -345,19 +321,15 @@ static func fruit_arrays(arrays: Array, middle: Vector3, turn: float) -> Array:
 
 ## One white painted material that reads each part's shine from its vertex alpha (see `shine_arrays`), so parts of
 ## every finish can share a surface: a skinned animal is one draw instead of one per finish.
-## `true_paint`: a tree's (true_paint_all).
-static func coat(true_paint := false) -> ShaderMaterial:
-	var key := "coat:%s" % true_paint
-	if not _materials.has(key):
+static func coat() -> ShaderMaterial:
+	if not _materials.has("coat"):
 		var m := ShaderMaterial.new()
 		m.shader = load(PAINT_SHADER)
 		m.set_shader_parameter("albedo", Color.WHITE)
 		m.set_shader_parameter("shine_in_alpha", true)
-		if true_paint:
-			m.set_shader_parameter("true_paint", true)
 		m.set_meta(WHITE_TWIN, true)
-		_materials[key] = m
-	return _materials[key]
+		_materials["coat"] = m
+	return _materials["coat"]
 
 
 ## The one white wall material that reads each part's pattern and ground shade from its vertex alpha (`wall_pack`).
@@ -487,8 +459,7 @@ static func sway_all(root: Node, amount: float, solid := true) -> void:
 		elif solid and m != null and m.shader != null and m.shader.resource_path == PAINT_SHADER:
 			var rough := float(m.get_shader_parameter("roughness"))
 			var col = m.get_shader_parameter("albedo")
-			var own := paint(col if col is Color else Color(col.x, col.y, col.z), (1.0 - rough) / 0.6, amount)
-			mi.material_override = _true_of(own) if is_true(m) else own
+			mi.material_override = paint(col if col is Color else Color(col.x, col.y, col.z), (1.0 - rough) / 0.6, amount)
 	for c in root.get_children():
 		sway_all(c, amount, solid)
 
@@ -1662,7 +1633,7 @@ static func tinted(mat: Material) -> Array:
 	# Painted parts of every finish, and walls of every pattern, share one material each: what set them apart
 	# rides in the vertex alpha (shine; pattern and ground shade), so a building is a few draws, not one a finish.
 	if is_coatable(sm):
-		_white[id] = [_coat_of(sm, coat(is_true(sm))), Color(colour.r, colour.g, colour.b, shine_of(sm))]
+		_white[id] = [_coat_of(sm, coat()), Color(colour.r, colour.g, colour.b, shine_of(sm))]
 		return _white[id]
 	if sm.shader.resource_path == WALL_SHADER:
 		_white[id] = [_coat_of(sm, wall_coat()), Color(colour.r, colour.g, colour.b,

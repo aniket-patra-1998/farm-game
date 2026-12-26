@@ -27,8 +27,10 @@ varying vec3 world_pos;
 varying vec3 tint;  // the part's colour when baked into a merged mesh (white if none)
 varying float pack; // and its style and ground shade, when they ride in the vertex alpha
 
+#include "res://shaders/paint_true.gdshaderinc"
+
 void vertex() {
-	tint = COLOR.rgb;
+	tint = paint_true(COLOR.rgb);
 	pack = COLOR.a;
 	local_pos = VERTEX;
 	local_normal = NORMAL;

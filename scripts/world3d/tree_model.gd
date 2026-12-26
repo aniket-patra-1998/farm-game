@@ -255,7 +255,6 @@ static func build_at(parent: Node3D, base: Vector3, it: Dictionary, size := 1.0,
 		_stars(t, crown, Color.html(str(variety["stars"])))
 	ModelKit.sway_all(root, SWAY, false)   # (its leaves and fruit: the trunk stands still)
 	ModelKit.touch_all(root, str(it.get("touch", "")))
-	ModelKit.true_paint_all(root)
 	return root
 
 

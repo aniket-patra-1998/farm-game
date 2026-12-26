@@ -229,7 +229,7 @@ static func _ground(ctx: Dictionary) -> void:
 			for c: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
 				var p := lo + step * (Vector2(i, k) + c)
 				st.set_normal(Vector3.UP)
-				st.set_color((tone.call(p.x, p.y) as Color).srgb_to_linear())
+				st.set_color(tone.call(p.x, p.y))
 				st.add_vertex(Vector3(p.x, 0.0145, p.y))
 	st.index()
 	var mi := MeshInstance3D.new()
@@ -334,5 +334,5 @@ static func _boulder(st: SurfaceTool, at: Transform3D, half: Vector3, sd: int) -
 					var tone := ROCK_LOW.lerp(ROCK_HIGH, smoothstep(-0.7, 0.75, p.y))
 					tone = tone.darkened(0.1 * (0.5 + 0.5 * sin(p.y * 11.0 + sd))).lightened(maxf(own, 0.0)).darkened(maxf(-own, 0.0))
 					st.set_smooth_group(-1)
-					st.set_color(tone.srgb_to_linear())
+					st.set_color(tone)
 					st.add_vertex(at * (p * half))

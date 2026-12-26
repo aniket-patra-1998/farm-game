@@ -5,6 +5,18 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## True colours for the whole farm; the review of PR 229 (26 Dec, branch crowns-review)
+- Owner picked "C", the colours as painted, with the dark roofs lightened. Paint merged into a mesh is read as painted
+  everywhere (`paint_true` in paint3d, wall3d, shine3d and master_solid's paint and walls; animals' coats as they were), so
+  the trees' own switch (`true_paint_all`) is gone. A kit never corrects its colours by hand (test 952): the Savanna's
+  ground and the Winter Habitat's `deep` did, and went dark; both look as approved again.
+- Lighter paint: the Winery's roof, the Barn (walls and its two darkest roofs: it keeps its blue roof and red walls), and the
+  pack's dormer farmhouse and porch cottage (data/pack_looks.json). **Those two models go to farm-game-licensed with the merge.**
+- The review: a leaf strip's corners are read in one place (`leaf_strips.gdshaderinc`, test 957); `SPARE` is held to a storm's
+  tremble. At a storm gust's full 3.7 a leaf deep in a crown may show its neighbour's green, never a hole.
+- A missed audit prints its reasons in the job's log: `panel_stuck` came twice on 26 Dec and not here, cause not known.
+- Not checked: a phone. Shop icons are drawings of their own and were not touched.
+
 ## Lighter crowns, the same look; the reviews of PR 227 and 228 (26 Dec, branch crowns-lighter)
 - Owner: "Can we optimize /make current trees lighter keeping the looks same?" `LeafCull` now draws only the part of each
   leaf clump the farm's view can see, in up to five strips: 38% less leaf to fill over seven trees (125.7 to 78.1), about 10%

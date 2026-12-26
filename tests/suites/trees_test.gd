@@ -73,34 +73,21 @@ func _cards_of(model: Node3D, shader: String) -> Array:
 	return out
 
 
-## What is painted on a tree keeps its colours when it is merged (owner, 26 Dec: "let's start with trees"): the
-## phones' renderer read them as light and a trunk came out grey.
-func test_952_a_trees_paint_keeps_its_colours_when_it_is_merged() -> void:
-	for id: String in ["apple_tree", "coconut_tree", "banana_tree"]:
-		var tree := Objects3D.tree_look(id, 0, 0, false)
-		var painted := 0
-		for mi: MeshInstance3D in tree.find_children("*", "MeshInstance3D", true, false):
-			for k in mi.mesh.get_surface_count():
-				var m := mi.get_active_material(k) as ShaderMaterial
-				if m != null and m.shader != null and m.shader.resource_path == ModelKit.PAINT_SHADER:
-					painted += 1
-					_check(ModelKit.is_true(m), "%s: its trunk's colours are read as they were painted" % id)
-		_check(painted > 0, "%s has a trunk" % id)
-		tree.free()
-	_check(not ModelKit.is_true(ModelKit.coat()), "the rest of the farm is as it was")
-
-
-## A painted part that is made to sway keeps its colours, in whichever order the two are asked for.
-func test_954_a_part_that_sways_keeps_its_true_paint() -> void:
-	var holder := Node3D.new()
-	add_child(holder)
-	ModelKit.box(holder, Vector3.ZERO, Vector3.ONE, ModelKit.paint(Color.BROWN))
-	ModelKit.true_paint_all(holder)
-	ModelKit.sway_all(holder, 0.05)
-	var m := (holder.get_child(0) as MeshInstance3D).material_override as ShaderMaterial
-	_eq(float(m.get_shader_parameter("sway")), 0.05, "it sways")
-	_check(ModelKit.is_true(m), "in its own colours")
-	holder.free()
+## Owner, 26 Dec ("C", the colours as painted): paint merged into a mesh is seen as it was painted, on every
+## building, fence, decoration, vehicle and tree. (Coats keep the look their own shader gives them.)
+func test_952_merged_paint_keeps_its_colours() -> void:
+	for path: String in [ModelKit.PAINT_SHADER, ModelKit.WALL_SHADER, "res://shaders/shine3d.gdshader",
+			"res://shaders/easy/paint3d.gdshader", "res://shaders/easy/wall3d.gdshader"]:
+		var code := FileAccess.get_file_as_string(path)
+		_check(code.contains("tint = paint_true(COLOR.rgb);") or code.contains("COLOR.rgb = paint_true(COLOR.rgb);"),
+			"%s: no merged colour is read as light" % path)
+	var solid := FileAccess.get_file_as_string("res://shaders/master_solid.gdshader")
+	_check(solid.contains("	if (alpha_holds != 0) {\n		COLOR.rgb = paint_true(COLOR.rgb);"),
+		"nor on the paint, walls and roof of a model from a file (a door was paler than its wall)")
+	for file in DirAccess.get_files_at("res://scripts/world3d"):
+		if file.ends_with("_kit.gd") or file.ends_with("_model.gd"):
+			_check(not FileAccess.get_file_as_string("res://scripts/world3d/" + file).contains("srgb_to_linear"),
+				"%s leaves its paints alone (corrected twice they go dark)" % file)
 
 
 ## Any form of tree can bear any shape of fruit, so a new one needs only its row in data/tree_shapes.json: a

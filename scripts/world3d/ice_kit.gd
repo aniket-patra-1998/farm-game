@@ -49,9 +49,8 @@ static func coat_named(named: String) -> ShaderMaterial:
 
 
 ## Every painted and patterned part under `root` wears snow whatever the weather (`how`: SNOWY, or SWEPT for one people
-## walk on). What already does keeps its own. `deep`: its colours as deep as its paints name them (the owner's pick was
-## drawn so, unmerged: a merged part's colour comes out paler), else as pale as the farm's other things.
-static func wear_snow(root: Node, how := SNOWY, deep := true) -> void:
+## walk on). What already does keeps its own.
+static func wear_snow(root: Node, how := SNOWY) -> void:
 	var parts := root.find_children("*", "MeshInstance3D", true, false)   # not-ui (a node class)
 	if root is MeshInstance3D:
 		parts.append(root)
@@ -59,11 +58,11 @@ static func wear_snow(root: Node, how := SNOWY, deep := true) -> void:
 		if mi.mesh == null:
 			continue
 		if mi.material_override != null:
-			mi.material_override = _snowed(mi.material_override, how, deep)
+			mi.material_override = _snowed(mi.material_override, how)
 			continue
 		for k in mi.mesh.get_surface_count():
 			var was := mi.get_active_material(k)
-			var now := _snowed(was, how, deep)
+			var now := _snowed(was, how)
 			if now != was:
 				mi.set_surface_override_material(k, now)
 
@@ -77,7 +76,7 @@ static func settle(root: Node3D) -> void:
 	wear_snow(root)
 
 
-static func _snowed(mat: Material, how: String, deep: bool) -> Material:
+static func _snowed(mat: Material, how: String) -> Material:
 	var sm := mat as ShaderMaterial
 	if sm == null or sm.shader == null or sm.has_meta(COAT):
 		return mat
@@ -88,13 +87,10 @@ static func _snowed(mat: Material, how: String, deep: bool) -> Material:
 		named = "snowy_paint"   # not-ui
 	if named == "":
 		return mat
-	var key := "%d|%s|%s" % [sm.get_instance_id(), named, deep]
+	var key := "%d|%s" % [sm.get_instance_id(), named]
 	if not _worn.has(key):
 		var m := sm.duplicate() as ShaderMaterial
 		m.set_meta(COAT, named)
-		if deep:
-			var param: String = ModelKit.TINT_PARAMS[sm.shader.resource_path]
-			m.set_shader_parameter(param, (sm.get_shader_parameter(param) as Color).srgb_to_linear())
 		_worn[key] = m
 	return _worn[key]
 

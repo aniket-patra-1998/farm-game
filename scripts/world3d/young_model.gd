@@ -30,7 +30,6 @@ static func build(it: Dictionary, o: Dictionary, growth: float) -> Node3D:
 				lerpf(SAPLING.x, SAPLING.y, grown), false, SAPLING_LOOK, false, green)
 			ModelKit.cylinder(root, c + Vector3(0.08, 0.03, 0.03), 0.013, lerpf(STAKE.x, STAKE.y, grown),
 				ModelKit.paint(DecorPaint.WOOD), 0.013, 6)
-		ModelKit.true_paint_all(root)   # (its mound and stake with its trunk, in one draw)
 	else:
 		var wicker := ModelKit.surface(Color("#b8894f"), "boards", 0.2)
 		ModelKit.tub(root, c + Vector3(-0.2, 0, -0.14), c + Vector3(0.2, 0.16, 0.14), 0.025, wicker)
