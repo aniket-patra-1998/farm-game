@@ -46,7 +46,7 @@ var animal: Animal3D
 var id := ""
 var weight := 0.12           # what it weighs on what gives under it (StageLife.footing_at)
 var at := Vector3.ZERO       # where its feet are
-var footing := -1               # what of that kind it stands on, a floe (-1: none)
+var footing := -1            # what of that kind it stands on, a floe (-1: none)
 var over := false            # it has gone
 var softly := false          # ..and is still to be seen going
 var _life: StageLife           # whose stage it is on, while it steps (kept, the two would hold each other for good)

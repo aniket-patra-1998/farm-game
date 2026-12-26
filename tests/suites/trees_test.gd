@@ -1138,8 +1138,34 @@ func test_956_a_clump_is_drawn_no_further_than_it_shows() -> void:
 				else:
 					_check(b.uv[i].x < -0.5, "its other strips throw no shadow of their own")
 	var shader := FileAccess.get_file_as_string(ModelKit.CROWN_SHADER)
-	_check(shader.contains("bool whole = IN_SHADOW_PASS || CARDS_DRAWN < 1.0;"),
+	_check(shader.contains("strip_on_card(UV, IN_SHADOW_PASS || CARDS_DRAWN < 1.0)"),
 		"the whole clump is drawn for its shadow, and where the clump that hid it may not be drawn")
+
+
+## The review of PR 229: the crown's shader and LeafCull read a strip's corners by one number, and what is left out of a
+## clump allows for how far the shader makes it tremble.
+func test_957_the_shader_and_the_trimming_agree() -> void:
+	var strips := FileAccess.get_file_as_string("res://shaders/leaf_strips.gdshaderinc")
+	_eq(_number_after(strips, "STRIP_WHOLE = "), LeafCull.WHOLE.x, "one number says which strip is which")
+	_eq(LeafCull.WHOLE.x, LeafCull.WHOLE.y, "the same both ways")
+	for path: String in [ModelKit.CROWN_SHADER, "res://shaders/easy/crown3d.gdshader",
+			"res://shaders/easy/crown_picture3d.gdshader"]:
+		_check(FileAccess.get_file_as_string(path).contains("leaf_strips.gdshaderinc"), path + " reads them by it")
+	var crown := FileAccess.get_file_as_string(ModelKit.CROWN_SHADER)
+	_check(crown.contains("+ 0.5 * sin(TIME * 8.7") and crown.contains("* (0.5 + blows) * breath"), "how a clump trembles")
+	var windy := 0.0
+	var weather: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/weather.json"))["looks"]
+	for state: String in weather:
+		if weather[state] is Dictionary:
+			windy = maxf(windy, float((weather[state] as Dictionary)["wind"]))
+	var moves := 0.5 * 1.5 * _number_after(crown, "uniform float flutter = ") * (0.5 + windy)
+	_check(windy > 1.0 and moves <= LeafCull.SPARE + 1.0 / LeafCull.CELLS,
+		"a clump's edge trembles no further than was left on (%.3f of a card, in a storm)" % moves)
+
+
+## The number that follows `said` in `text`.
+func _number_after(text: String, said: String) -> float:
+	return text.get_slice(said, 1).to_float()
 
 
 ## How much leaf card `b` draws, in cards one across (what is no card left out).
