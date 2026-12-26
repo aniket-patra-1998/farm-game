@@ -282,7 +282,7 @@ static func _build(it: Dictionary, fp: Vector2i, o: Dictionary) -> Node3D:
 		"chicken_statue", "sheep_statue", "pig_statue", "cow_statue", "horse_statue":
 			_animal_statue(root, c, str(it.get("animal", "")))
 		"lion_statue":
-			_carved_statue(root, c, id)
+			_carved_statue(root, c, id, "lion")
 		"royal_banner_post", "royal_lamp_post", "royal_topiary", "castle_wall", "castle_wall_tower", "royal_throne", \
 		"royal_carriage", "golden_fountain", "royal_arch":
 			RoyalDecor.build(id, root, fp)
@@ -517,13 +517,14 @@ static func _crown_star(root: Node3D) -> void:
 
 ## A statue carved by another hand (a bought model: docs/ASSETS.md, "Licensed models"), on the animal statues'
 ## plinth in their stone. Its file is not in the repository: where it is missing (a build without the licensed
-## copy), the plinth stands empty and waits for it.
-static func _carved_statue(root: Node3D, c: Vector3, id: String) -> void:
-	var size: Vector3 = CARVED[id]
-	_plinth(root, c, Vector2(size.x, size.z) / 2.0 + Vector2(PLINTH_ROOM, PLINTH_ROOM))
+## copy), the farm's own `animal` stands there in the same stone (owner, 26 Dec: the plinth stood empty).
+static func _carved_statue(root: Node3D, c: Vector3, id: String, animal: String) -> void:
 	var path := LICENSED % id
 	if not ResourceLoader.exists(path):
+		_animal_statue(root, c, animal)
 		return
+	var size: Vector3 = CARVED[id]
+	_plinth(root, c, Vector2(size.x, size.z) / 2.0 + Vector2(PLINTH_ROOM, PLINTH_ROOM))
 	var figure := MeshInstance3D.new()
 	figure.mesh = load(path)
 	figure.material_override = statue_material()

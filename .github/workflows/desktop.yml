@@ -55,6 +55,12 @@ jobs:
           mkdir -p "$dest"
           unzip -q templates.tpz -d tpl && mv tpl/templates/* "$dest"/
 
+      - name: Licensed models, from a private repository (docs/ASSETS.md, "Licensed models")
+        env:
+          LICENSED_ART_KEY: ${{ secrets.LICENSED_ART_KEY }}
+          LICENSED_ART_REPO: ${{ vars.LICENSED_ART_REPO || 'aniket-patra-1998/farm-game-licensed' }}
+        run: bash tools/fetch_licensed.sh
+
       - name: Import
         run: ./godot-bin/godot --headless --path . --import > import.log 2>&1 || tail -20 import.log
 

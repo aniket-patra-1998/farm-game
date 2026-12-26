@@ -214,3 +214,27 @@ func test_845_wild_birds_are_plain_meshes_always_in_the_app() -> void:
 		_check(bool(assets.get(kind, {}).get("in_app", false)), "%s is marked as always in the app" % kind)
 		_check(not packs.contains("/%s.glb" % kind) and not presets.contains("/%s.glb" % kind),
 			"%s's file is in the app, not in a pack" % kind)
+
+
+## The Lion Statue never stands empty (owner, 26 Dec): its bought model is only in some builds, and where it is not,
+## the farm's own lion stands there in stone.
+func test_962_the_lion_statue_always_has_its_lion() -> void:
+	var node := DecorModel.build(Game.item_data("lion_statue"), Vector2i.ONE, {})
+	var figures := node.find_children("statue_*", "", true, false)
+	_eq(figures.size(), 1, "one figure on the plinth")
+	node.free()
+
+
+## A home's door is a door in its wall, with a way in behind it (owner, 26 Dec: the hutch's was one black slab nearly as
+## wide as its front, and swung open it left a bare wall).
+func test_963_a_homes_door_is_a_door_and_not_its_whole_front() -> void:
+	for size in range(1, 4):
+		var node := BuildingModel.build(Game.item_data("rabbit_hutch"), Game.footprint("rabbit_hutch"), size)
+		var leaves := 0
+		for hinge: Node in node.find_children("*", "Node3D", true, false):
+			if hinge.has_meta(BuildingSpec.DOOR):
+				leaves += 1
+				for mi: Node in hinge.find_children("*", "MeshInstance3D", true, false):
+					_check((mi as MeshInstance3D).get_aabb().size.x < 0.35, "size %d: a leaf, not a slab" % size)
+		_eq(leaves, 2, "size %d: two leaves" % size)
+		node.free()

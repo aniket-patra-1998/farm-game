@@ -103,7 +103,7 @@ static func _classed(s: Dictionary, cls: String) -> void:
 			lift = float(f.get("h", 0.2))
 	body["h"] = ScaleGuide.bible(cls + "_eave") - lift
 	var door: Dictionary = s.get("door", {})
-	if str(door.get("style", "barn")) not in ["none", "hatch", "mesh"]:
+	if str(door.get("style", "barn")) not in ["none", "hatch"]:
 		door["tall"] = ScaleGuide.bible("door" if cls == "barn" else "house_door")
 	door["w"] = float(door.get("w", 0.28)) * look_of("door")
 	s["door"] = door
