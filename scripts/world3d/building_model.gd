@@ -81,12 +81,6 @@ const LANDING_DEEP := BuildingSpec.LANDING_DEEP
 const SMALL_TRIM := 0.4                   # a small house's roof trim against a building's (ModelKit.trim_scale)
 # The second batch of homes (claude/animal-homes-redo-design-2026-12-16), sized against the farm (a bee 0.475 of its
 # file, a dog, the farmer 0.7, a fence 0.33):
-const SHELTER_TALL := 0.6                 # the bee shelter's front posts, its roof falling this much to the back
-const SHELTER_FALL := 0.12
-const HIVE := Vector3(0.11, 0.095, 0.09)   # a white hive box: half its width, one box's height, half its depth..
-const HIVE_STAND := 0.07                  # ..on a stand this high, the next hive this far along
-const HIVE_GAP := 0.26
-const HIVE_WHITE := Color("#f4f1e8")
 const BOWL_R := 0.06                      # a dog's bowl: its radius, its height, the next this far along
 const BOWL_TALL := 0.035
 const BOWL_GAP := 0.15
@@ -161,17 +155,6 @@ const COURT_EDGE := 0.34       # a top size's own ground leaves this much lawn i
 const OWN_EDGE_BITES := 14       # the soft edge of a yard's own ground: this many rounds along its sides
 const MOBILE_TURN := 0.7       # how fast a nursery's mobile goes round at its biggest size (radians a second)
 const FEATHERS_AT := 0.85      # how far up to its top a coop's feathers drift from
-const SKEP_R := BuildingSpec.SKEP_R
-const SKEP_RINGS := 4          # coils of straw in a hive that does not say (a small one)
-const SKEP_COIL := 0.062       # a coil's height, in tiles
-const SKEP_TAPER := 0.97       # each coil is this much narrower than the one under it..
-const SKEP_CROWN := 0.74       # ..and the top two draw in to the crown by this
-const SKEP_BAND := 0.12        # every other coil is this much darker (the straw's twist)
-const SKEP_SIDES := 12
-const SKEP_LEGS := 0.1         # its stand's legs, in tiles
-const SKEP_BOARD := 0.035      # the stand's board
-const SKEP_DECK := 1.15        # the stand's half-width against the hive's radius
-const SKEP_HAT := 0.13         # the lead hive's shingled hat, in tiles high
 const CLIMB_THICK := 0.035   # a goats' climbing table: its top's thickness..
 const CLIMB_LEG := 0.026     # ..a leg's half width..
 const CLIMB_RAMP := 0.17     # ..and the ramps up to it: this wide, a goat's (FarmParts.ramp)
@@ -1468,8 +1451,8 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 			var room := FarmParts.BALE_ROOM
 			(ctx["yard"] as Array).append(FarmParts.decor_part("hay_bale", Vector3(clampf(spot.x, room, fw - room), 0,
 				clampf(spot.y, room, fd - room))))
-		"skep":
-			_skep(ctx, f)
+		"hive_bench", "straw_hive", "painted_hive":
+			BeehiveKit.add(ctx, f)
 		"hut":
 			_hut(ctx, f)
 		"climb":
@@ -1546,10 +1529,6 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 			_duck_house(ctx, f)
 		"duck_lodge":
 			_duck_lodge(ctx, f)
-		"bee_shelter":
-			_bee_shelter(ctx, f)
-		"hive_boxes":
-			_hive_boxes(ctx, f)
 		"bowls":
 			_bowls(ctx, f)
 		"lookout":
@@ -2163,54 +2142,6 @@ static func _pond_bridge(ctx: Dictionary, c: Vector3, rx: float, rz: float, gaps
 	ctx["bridge_end"] = Vector3(ends[0].x, 0, ends[0].z) + along * LANDING_DEEP
 
 
-## The Beehive's bee shelter (claude/animal-homes-redo-design-2026-12-16): four posts and a thin pent roof over
-## the straw hives (`skep` features under it), open at the front, its back boarded; `w` wide, `d` deep.
-static func _bee_shelter(ctx: Dictionary, f: Dictionary) -> void:
-	var root: Node3D = ctx["root"]
-	var spot := BuildingSpec.yard_spot(f, ctx["fw"], ctx["fd"])
-	var half := Vector2(float(f.get("w", 0.9)), float(f.get("d", 0.42))) / 2.0
-	var lo := Vector3(spot.x - half.x, 0, spot.y - half.y)
-	var hi := Vector3(spot.x + half.x, SHELTER_TALL, spot.y + half.y)
-	var wood := ModelKit.paint(BRIDGE_WOOD)
-	for c: Vector2 in [Vector2(lo.x, lo.z), Vector2(hi.x, lo.z), Vector2(hi.x, hi.z), Vector2(lo.x, hi.z)]:
-		ModelKit.box(root, Vector3(c.x - LODGE_PILLAR, 0, c.y - LODGE_PILLAR), Vector3(c.x + LODGE_PILLAR,
-			hi.y - (0.0 if c.y < spot.y else SHELTER_FALL), c.y + LODGE_PILLAR), wood)
-	ModelKit.box(root, Vector3(lo.x, SHELTER_TALL * 0.35, lo.z - 0.012), Vector3(hi.x, hi.y - 0.04, lo.z + 0.012),
-		ModelKit.paint(DUCK_TIMBER))   # (its back boarded against the wind)
-	ModelKit.trim_scale = SMALL_TRIM
-	ModelKit.roof(root, "shed", Vector3(lo.x, hi.y - SHELTER_FALL, lo.z), Vector3(hi.x, hi.y - SHELTER_FALL, hi.z),
-		SHELTER_FALL, LODGE_OVER, ModelKit.surface(Color.html(str(f.get("color", "#b5492f"))), "planks", 0.0), wood)
-	ModelKit.trim_scale = 1.0
-	ctx["top"] = maxf(float(ctx.get("top", 0.0)), hi.y)
-
-
-## White hive boxes on low stands (the Beehive, claude/animal-homes-redo-design): `count` of them in a row from
-## `at`, each `supers` boxes high under a pitched lid, a dark slot at its foot for the bees.
-static func _hive_boxes(ctx: Dictionary, f: Dictionary) -> void:
-	var root: Node3D = ctx["root"]
-	var spot := BuildingSpec.yard_spot(f, ctx["fw"], ctx["fd"])
-	var white := ModelKit.paint(HIVE_WHITE)
-	var lid := ModelKit.paint(Color.html(str(f.get("lid", "#b5492f"))))
-	var wood := ModelKit.paint(BRIDGE_WOOD)
-	for k in int(f.get("count", 2)):
-		var p := Vector3(spot.x + k * HIVE_GAP, 0, spot.y + (k % 2) * 0.06)
-		var supers := int(f.get("supers", 2)) + (k % 2)
-		ModelKit.box(root, p + Vector3(-HIVE.x, 0, -HIVE.z), p + Vector3(HIVE.x, HIVE_STAND, HIVE.z), wood)
-		for b in supers:
-			var y := HIVE_STAND + b * HIVE.y
-			ModelKit.box(root, p + Vector3(-HIVE.x + 0.006, y, -HIVE.z + 0.006), p + Vector3(HIVE.x - 0.006, y + HIVE.y - 0.006,
-				HIVE.z - 0.006), white)
-			ModelKit.box(root, p + Vector3(-HIVE.x, y + HIVE.y - 0.008, -HIVE.z), p + Vector3(HIVE.x, y + HIVE.y,
-				HIVE.z), ModelKit.paint(HIVE_WHITE.darkened(0.12)), false)
-		var top := HIVE_STAND + supers * HIVE.y
-		ModelKit.trim_scale = SMALL_TRIM
-		ModelKit.roof(root, "gable", p + Vector3(-HIVE.x, top, -HIVE.z), p + Vector3(HIVE.x, top, HIVE.z), 0.035, 0.015,
-			lid, white)
-		ModelKit.trim_scale = 1.0
-		ModelKit.box(root, p + Vector3(-HIVE.x * 0.6, HIVE_STAND + 0.004, HIVE.z - 0.004), p + Vector3(HIVE.x * 0.6,
-			HIVE_STAND + 0.018, HIVE.z + 0.002), ModelKit.paint(DARK), false)
-
-
 ## A dog's two bowls by its door (the Dog House): one of food, one of water.
 static func _bowls(ctx: Dictionary, f: Dictionary) -> void:
 	var root: Node3D = ctx["root"]
@@ -2412,62 +2343,6 @@ static func _hut(ctx: Dictionary, f: Dictionary) -> void:
 		lerpf(lo.y, hi.y, 0.85), hi.z + 0.006), ModelKit.paint(DARK), false)
 	ctx["top"] = maxf(float(ctx.get("top", 0.0)), top)
 	BuildingDress.shade_pool(root, Vector3(spot.x, 0, spot.y), half * 2.0 + Vector2(0.3, 0.3))
-
-
-## A straw hive (a skep) on its little stand, `scale` times its size: `rings` coils of straw tapering to a knob,
-## its way in over a landing board at the front. The yard's lead hive (`cap`) wears a small shingled hat and has
-## a second way in higher up. A beehive grows by its lead hive growing and smaller ones joining it (the owner,
-## 25 Nov: never one big clunky building), so each hive here is the same few shapes at another size.
-static func _skep(ctx: Dictionary, f: Dictionary) -> void:
-	var root: Node3D = ctx["root"]
-	var spot := BuildingSpec.yard_spot(f, ctx["fw"], ctx["fd"])
-	var it: Dictionary = ctx["it"]
-	var s := float(f.get("scale", 1.0))
-	var rings := int(f.get("rings", SKEP_RINGS))
-	var straw: Color = ctx["wall"]
-	var wood := ModelKit.surface(WOOD, "boards", 0.2)
-	var at := Vector3(spot.x, 0, spot.y)
-	var legs := float(f.get("legs", SKEP_LEGS)) * s
-	var half := SKEP_R * SKEP_DECK * s
-	for corner: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-		var leg := at + Vector3(corner.x * (half - 0.03 * s), 0, corner.y * (half - 0.03 * s))
-		ModelKit.box(root, leg + Vector3(-0.02, 0, -0.02) * s, leg + Vector3(0.02 * s, legs, 0.02 * s), wood)
-	ModelKit.box(root, at + Vector3(-half, legs, -half), at + Vector3(half, legs + SKEP_BOARD * s, half + 0.05 * s),
-		wood)
-	var y := legs + SKEP_BOARD * s
-	var foot := y
-	var r := SKEP_R * s
-	for k in rings:
-		var next := r * (SKEP_TAPER if k < rings - 2 else SKEP_CROWN)
-		ModelKit.cylinder(root, at + Vector3(0, y, 0), r, SKEP_COIL * s,
-			ModelKit.paint(straw if k % 2 == 0 else straw.darkened(SKEP_BAND)), next, SKEP_SIDES)
-		y += SKEP_COIL * s
-		r = next
-	if bool(f.get("cap", false)):
-		# (What a maxed building wears goes on the lead hive: the gold band as a collar under its hat, the star
-		# over it: BuildingDress "crown" reads these corners.)
-		ctx["upper_lo"] = at + Vector3(-r, y - 0.08, -r)
-		ctx["upper_hi"] = at + Vector3(r, y + FRIEZE + 0.09, r)
-		ModelKit.cylinder(root, at + Vector3(0, y + 0.07, 0), SKEP_R * s, SKEP_HAT * s,
-			ModelKit.surface(Color.html(str(it.get("roof", "#c98a1a"))), "shingles"), 0.0, 8)
-		y += 0.07 + SKEP_HAT * s
-		_skep_door(root, at, foot + SKEP_COIL * 3.0 * s, SKEP_R * s * pow(SKEP_TAPER, 3.0), s, wood, false)
-	else:
-		ModelKit.ball(root, at + Vector3(0, y, 0), r * 0.9, ModelKit.paint(straw), Vector3(1.0, 0.7, 1.0))
-		y += r * 0.6
-	_skep_door(root, at, foot, SKEP_R * s, s, wood, true)
-	ctx["top"] = maxf(float(ctx.get("top", 0.0)), y)
-	BuildingDress.shade_pool(root, at, Vector2.ONE * (SKEP_R * 2.0 * s + 0.3))
-
-
-## A skep's way in at height `y`, where it is `r` round: a dark arch at the front, over a landing board (`board`).
-static func _skep_door(root: Node3D, at: Vector3, y: float, r: float, s: float, wood: Material,
-		board: bool) -> void:
-	ModelKit.box(root, at + Vector3(-0.035 * s, y + 0.012 * s, r * 0.82), at + Vector3(0.035 * s, y + 0.07 * s,
-		r * 0.97 + 0.004), ModelKit.paint(DARK), false)
-	if board:
-		ModelKit.box(root, at + Vector3(-0.05 * s, y - 0.004, r * 0.9), at + Vector3(0.05 * s, y + 0.008, r + 0.075 * s),
-			wood)
 
 
 ## Legs under a raised floor (blueprints E to H): a square post at each corner, a cross brace on the two sides

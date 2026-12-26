@@ -1759,3 +1759,31 @@ func test_904_an_animal_is_posed_as_often_on_a_faster_screen() -> void:
 		Animal3D.pace = 2
 		_eq(Animal3D.stride_for(seen), plain * 2, "%d on screen: twice the frames, the same time" % seen)
 	Animal3D.pace = was
+
+
+## A rabbit goes by a hop of its own (owner, 26 Dec: it had a cow's walk lifted up and down, "stiff and heavy"): both
+## hind feet push off together, it is off the ground for the game's part of the hop, and a hop carries it some way.
+func test_964_a_rabbit_hops_and_does_not_walk() -> void:
+	for id: String in Animal3D.stride_kinds():
+		if not id.ends_with("rabbit"):
+			continue
+		var model := AssetRegistry.instance(id)
+		var mi := model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D   # not-ui (a class)
+		var length := AnimalBones.box_of(mi).size.x
+		var hop := Animal3D.measure_stride(id)
+		_check(hop > length * 0.4 and hop < length * 1.5, "%s: a hop of %.2f of its length" % [id, hop / length])
+		model.free()
+	var mind := AnimalBehaviour.new(AnimalRig.of(Game.item_data("rabbit")), 3, Vector2(400, 400))
+	mind.offset = Vector2.ZERO
+	mind._target = Vector2(390, 0)
+	mind._enter(AnimalBehaviour.State.WALK, 60.0)
+	var up := 0
+	var down := 0
+	for k in 240:
+		mind.update(1.0 / 60.0)
+		if mind.pose.hop > 0.05:
+			up += 1
+			_check(mind.pose.gait < AnimalBehaviour.HOP_AIR, "in the air only in the hop's part of the air")
+		else:
+			down += 1
+	_check(up > 40 and down > 80, "it hops, with a breath on the ground between (%d up, %d down)" % [up, down])

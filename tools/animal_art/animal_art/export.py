@@ -456,7 +456,7 @@ STILL = 1e-6             # a bone that a move carries less than this is not writ
 def _own_moves(a, rig):
     """[(points, {move: 4x4}, the 4x4 at rest or None)] for what motion.deform moves by hand before the bones do:
     each eye closing, a rabbit's ears lying back as it sleeps, a bee's wings beating."""
-    from .motion import EARS_BACK, R4, T4, rot
+    from .motion import EARS_BACK, R4, T4, hop_at, rot
     out = []
     for s, e, c, up in a["eyes"]:
         A = np.eye(4); A[:3, :3] -= BLINK * np.outer(up, up); A[:3, 3] = BLINK * np.array(up, float) * float(np.dot(up, c))
@@ -480,7 +480,10 @@ def _own_moves(a, rig):
         out.append((np.asarray(idx), turned, None))
     if rig.get("ears") and rig.get("sleep") in EARS_BACK:
         for idx, at in rig["ears"]:
-            out.append((np.asarray(idx), {"sleep": _about(at, (1, 0, 0), -EARS_BACK[rig["sleep"]])}, None))
+            turned = {"sleep": _about(at, (1, 0, 0), -EARS_BACK[rig["sleep"]])}
+            if rig.get("hop"):               # (and hopping they fly back, and swing forward as it lands)
+                turned.update({name: _about(at, (1, 0, 0), hop_at(p["gait"])[7]) for name, p in moves() if p["stride"] > 0})
+            out.append((np.asarray(idx), turned, None))
     for idx, piv, sx in rig.get("wings") or []:
         beat = lambda t: _about(piv, (0, 0, 1), sx * (0.2 + math.sin(t * 60.0) * 0.32))
         out.append((np.asarray(idx), {"wing_flap": beat(BEE_BEAT)}, beat(0.0)))
