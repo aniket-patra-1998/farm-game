@@ -77,6 +77,18 @@ void vertex() {
 	card = UV2.x < 0.0 ? 1.0 : 0.0;   // (a clump; the plain shape under them has none)
 	faces_up = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz).y;
 	if (card > 0.5) {
+		// A card is trimmed to what the farm's view can see of it (LeafCull). Its shadow is thrown towards the sun, which
+		// sees other parts, and where only a share of the cards is drawn, the one that hid it may be gone: there its
+		// first strip is the whole card again, and its other strips fold away.
+		bool whole = IN_SHADOW_PASS || CARDS_DRAWN < 1.0;
+		float folded = 0.0;
+		if (UV.x > 1.5) {
+			vec2 side = step(vec2(3.5), UV);
+			UV = whole ? side : UV - 2.0 - 2.0 * side;
+		} else if (UV.x < -0.5) {
+			UV += 2.0;
+			folded = whole ? 1.0 : 0.0;
+		}
 		// A clump faces the eye, however its tree or hedge is turned: its size is in its second UV (the view's
 		// own right and up, in the model's space, at the model's own scale).
 		float hangs = step(1.5, UV2.y);   // (a willow's falling leaves: long, and all hanging the same way)
@@ -84,7 +96,7 @@ void vertex() {
 		// A weak phone draws a share of the clumps (picked by each one's own number, scattered so the share is
 		// even over a crown), each kept one a little wider (by the fourth root of the share), so the crown keeps
 		// its look in fewer cards with less leaf to fill; the rest fold to a point and draw nothing.
-		float kept = step(fract(UV2.y * CARD_PICK + 0.17), CARDS_DRAWN) / sqrt(sqrt(max(CARDS_DRAWN, LEAST_CARDS)));
+		float kept = step(fract(UV2.y * CARD_PICK + 0.17), CARDS_DRAWN) / sqrt(sqrt(max(CARDS_DRAWN, LEAST_CARDS))) * (1.0 - folded);
 		vec2 corner = (UV - vec2(0.5)) * -UV2.x * kept * mix(vec2(1.0), hang_shape, hangs);
 		if (sway > 0.0 && kept > 0.0) {   // (a clump folded away has no wind to work out)
 			// The leaves rustle: each clump trembles about its middle on its own beat, more as a breath of wind

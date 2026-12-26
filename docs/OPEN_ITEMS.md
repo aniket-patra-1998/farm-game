@@ -391,3 +391,5 @@ Open:
   have not been looked at by night (a test holds that they are the kit's glowing glass).
 - The code review workflow runs for pushes to main; on a branch it is started by hand.
 - Animals' walking still looks unconnected to the ground (not started).
+- `tools/export_buildings.tscn` prints eight "a file cannot carry the material" errors for a lamp's glass (lamp3d.gdshader), on
+  main too (seen 26 Dec); which buildings, and whether their lamps look right from the file, is not looked into.

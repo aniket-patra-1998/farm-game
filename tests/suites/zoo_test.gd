@@ -261,7 +261,8 @@ func test_932_an_animal_that_comes_to_the_zoo_is_announced() -> void:
 ## would stand empty or break when it is first drawn (review of PR 227).
 func test_955_every_home_of_wild_animals_is_whole() -> void:
 	var g := _zoo_farm()
-	var records: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/building_models.json"))["buildings"]
+	var models := FileAccess.get_file_as_string("res://data/building_models.json")
+	var records: Dictionary = JSON.parse_string(models)["buildings"]
 	for home: String in g.zoo.homes():
 		var kind := str((records.get(home, {}) as Dictionary).get("habitat", ""))
 		_check(kind in Habitat.kinds(), "%s: its record says which habitat it is ('%s')" % [home, kind])

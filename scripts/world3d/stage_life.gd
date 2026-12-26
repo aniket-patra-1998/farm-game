@@ -5,8 +5,8 @@ extends ZooLife
 ## A little happens at a time ("parts of it throughout the day randomly"): the shows of the home's row in data/zoo.json,
 ## one at each place, then a rest, then another. Nobody is in two places: never more of a kind are seen than live there
 ## (but for the young, which are for show). Nothing runs while the yard is not seen; at night all are in and the door
-## has its "z z z". Who moves how is StageActor's. What a home says of its own ground: `place`, `ground`, `footing_at` and
-## its fellows, `_move_ground`.
+## has its "z z z". Who moves how is StageActor's. What a home says of its own ground: `place`, `ground`,
+## `footing_at` and its fellows, `_move_ground`.
 
 const FRAME_MOST := 0.05
 const OUT_SHARE := 0.7       # of those that live there, how many may be out at once
@@ -17,11 +17,11 @@ const DROP := Color(0.93, 0.98, 1.0, 1.0)
 const SHOWER := Color(0.5, 0.82, 1.0, 1.0)   # (a shower's drops: seen against pale grass as well as the water)
 const FLAKE := Color(1.0, 1.0, 1.0, 0.95)
 
+var showering := 0                   # how many shower (they share the drops there are), counted once a step
 var _shows: Array[Dictionary] = []   # playing: {"name", "place", "actors", "line", "to_come"}
 var _last := ""                      # the show that ended last
 var _spray: DustPuffs                # drops of water and thrown snow (made at the first)
 var _clock := 0.0
-var showering := 0                   # how many shower (they share the drops there are), counted once a step
 
 
 ## The shows playing now, by name (tests, and the picture tools).

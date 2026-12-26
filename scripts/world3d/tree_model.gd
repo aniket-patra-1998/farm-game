@@ -692,14 +692,13 @@ static func _in_leaves(t: Dictionary, b: LeafClumps.Batch, shape: String, k: flo
 	var clumps: Array = []   # [where it is in the view, how near, how far its leaves reach, its first corner]
 	var lo := Vector2.INF
 	var hi := -Vector2.INF
-	for i in skin.v.size():
-		if skin.uv2[i].x < 0.0 and skin.uv[i] == Vector2.ZERO:   # (a card's first corner)
-			var p := part.position + skin.v[i] * part.scale.x
-			var at := Vector2(p.dot(right), p.dot(up))
-			var reach := -skin.uv2[i].x * FRUIT_LEAF   # (its card keeps its size when a crown is drawn in and merged)
-			clumps.append([at, p.dot(eye), reach, i])
-			lo = lo.min(at - Vector2.ONE * reach)
-			hi = hi.max(at + Vector2.ONE * reach)
+	for i in skin.cards:
+		var p := part.position + skin.v[i] * part.scale.x
+		var at := Vector2(p.dot(right), p.dot(up))
+		var reach := -skin.uv2[i].x * FRUIT_LEAF   # (its card keeps its size when a crown is drawn in and merged)
+		clumps.append([at, p.dot(eye), reach, i])
+		lo = lo.min(at - Vector2.ONE * reach)
+		hi = hi.max(at + Vector2.ONE * reach)
 	var kinds: Array = _borne(FRUIT_KINDS, shape)
 	var size: float = _borne(FRUIT_R, shape)
 	var spin := rng.randf() * TAU

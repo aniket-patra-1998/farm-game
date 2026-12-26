@@ -103,8 +103,8 @@ func test_954_a_part_that_sways_keeps_its_true_paint() -> void:
 	holder.free()
 
 
-## Any form of tree can bear any shape of fruit, so a new one needs only its row in data/tree_shapes.json: a shape its form
-## has no place for hangs as a round one does (review of PR 228: it broke the build).
+## Any form of tree can bear any shape of fruit, so a new one needs only its row in data/tree_shapes.json: a
+## shape its form has no place for hangs as a round one does (review of PR 228: it broke the build).
 func test_953_any_form_of_tree_bears_any_shape_of_fruit() -> void:
 	var g := _farm()
 	var families: Dictionary = TreeSpec.data()["families"]
@@ -591,11 +591,14 @@ func test_651_a_crown_is_one_painted_shape_covered_in_leaf_clumps() -> void:
 				facing += int(arrays[Mesh.ARRAY_TEX_UV2][i].x < 0.0 and (mi.transform.basis * normals[i]).dot(seen) > 0.0)
 				darkest = minf(darkest, colours[i].v)
 			var cards := 0
-			for uv2: Vector2 in arrays[Mesh.ARRAY_TEX_UV2]:
-				cards += 1 if uv2.x < 0.0 else 0
+			var clumps := 0
+			for i in normals.size():
+				if arrays[Mesh.ARRAY_TEX_UV2][i].x < 0.0:
+					cards += 1
+					clumps += int(arrays[Mesh.ARRAY_TEX_UV][i].x > 1.5)   # (its first strip's: LeafCull.on_card)
 			# (those anyone can see: LeafCull leaves out the ones behind others)
-			_check(cards / LeafClumps.CORNERS.size() > TreeModel.SPRAYS / 2,
-				"a crown is clumps of leaves all over its big mass and its puffs (%d)" % (cards / 4))
+			_check(clumps / LeafClumps.CORNERS.size() > TreeModel.SPRAYS / 2,
+				"a crown is clumps of leaves all over its big mass and its puffs (%d)" % (clumps / 4))
 			_eq(facing, cards, "made for the side the farm is seen from")
 			_check(darkest >= TreeModel.LEAF_VALUE.x * TreeModel.TONE_VALUE[0] - 0.01,
 				"and none of its tones is near black (%.2f)" % darkest)
@@ -1080,7 +1083,71 @@ func test_903_a_crown_is_made_without_the_leaves_nobody_sees() -> void:
 	LeafClumps.card(b, Vector3(3, 0, 1), eye, 1.0, 0.3, Color.GREEN, 0.8)   # (alone, and the nearest)
 	LeafClumps.reach_to(b, Vector3(0, 2, 0))
 	LeafCull.seen(b, eye, 1.0)
-	_eq(b.v.size(), 3 * LeafClumps.CORNERS.size() + 3, "the one wholly behind another is left out, and only that one")
+	_eq(b.cards.size(), 3, "the one wholly behind another is left out, and only that one")
 	_eq(snappedf(b.c[0].a, 0.1), 0.8, "the nearest is drawn first")
 	_eq(b.uv2[b.i[-1]], Vector2.ZERO, "what is no clump comes last")
-	_eq(b.i.size(), 3 * 6 + 3, "each of them whole")
+	_eq(b.v.size() % LeafClumps.CORNERS.size(), 3, "and is as it was")
+
+
+## Owner, 26 Dec ("make current trees lighter keeping the looks same"): of a clump that is drawn, only what can be seen
+## of it is; its shadow is the whole clump's, as the sun sees other parts of it.
+func test_956_a_clump_is_drawn_no_further_than_it_shows() -> void:
+	var eye := Vector3(0.0, 0.0, 1.0)
+	var alone := LeafClumps.begin()
+	LeafClumps.card(alone, Vector3.ZERO, eye, 1.0, 0.0, Color.GREEN, 0.4)
+	LeafCull.seen(alone, eye, 1.0)
+	var whole := _leaf_drawn(alone)
+	_check(whole > 0.6 and whole <= 1.0, "a clump alone is drawn as far as its leaves go (%.2f of its card)" % whole)
+	var pair := LeafClumps.begin()
+	LeafClumps.card(pair, Vector3.ZERO, eye, 1.0, 0.0, Color.GREEN, 0.4)
+	LeafClumps.card(pair, Vector3(0.3, 0, -1), eye, 1.0, 0.0, Color.GREEN, 0.6)   # (most of it behind the first)
+	LeafCull.seen(pair, eye, 1.0)
+	var second := _leaf_drawn(pair) - whole
+	_check(second < whole * 0.95, "one mostly behind another is drawn less (%.2f of %.2f)" % [second, whole])
+	for id: String in ["apple_tree", "cherry_tree", "willow_tree"]:
+		var tree := Objects3D.tree_look(id, 0, 1, false)
+		var drawn := 0.0
+		var cards := 0.0
+		for mi: MeshInstance3D in tree.find_children("*", "MeshInstance3D", true, false):
+			for k in CrownPictures._crown_of(mi.mesh):
+				var arrays := mi.mesh.surface_get_arrays(k)
+				var crown := LeafClumps.begin()
+				crown.uv = arrays[Mesh.ARRAY_TEX_UV]
+				crown.uv2 = arrays[Mesh.ARRAY_TEX_UV2]
+				crown.i = arrays[Mesh.ARRAY_INDEX]
+				drawn += _leaf_drawn(crown)
+				for i in crown.uv.size():
+					cards += crown.uv2[i].x ** 2 / 4.0 if crown.uv[i].x > 1.5 else 0.0
+		tree.free()
+		_check(drawn > cards * 0.4 and drawn < cards * 0.72,
+			"%s: about two thirds of its clumps' cards are drawn (%.2f of %.2f)" % [id, drawn, cards])
+	var reach := 0.0
+	for i in range(pair.cards[1], pair.v.size()):
+		reach = maxf(reach, LeafCull.on_card(pair.uv[i]).x)
+	_check(reach > 0.9, "and all of its open side is there (to %.2f)" % reach)
+	# Its shadow: a clump's first strip knows the whole clump's corners, and its other strips say they fold away.
+	for b: LeafClumps.Batch in [alone, pair]:
+		for c in b.cards.size():
+			var first := b.cards[c]
+			var last: int = b.cards[c + 1] if c + 1 < b.cards.size() else b.v.size()
+			for i in range(first, last):
+				if i < first + LeafClumps.CORNERS.size():
+					var corner := LeafClumps.CORNERS[i - first]
+					_eq(Vector2(float(b.uv[i].x > 3.5), float(b.uv[i].y > 3.5)), corner, "a whole clump's corner")
+					_check(b.uv[i].x > 1.5, "said by its first strip")
+				else:
+					_check(b.uv[i].x < -0.5, "its other strips throw no shadow of their own")
+	var shader := FileAccess.get_file_as_string(ModelKit.CROWN_SHADER)
+	_check(shader.contains("bool whole = IN_SHADOW_PASS || CARDS_DRAWN < 1.0;"),
+		"the whole clump is drawn for its shadow, and where the clump that hid it may not be drawn")
+
+
+## How much leaf card `b` draws, in cards one across (what is no card left out).
+func _leaf_drawn(b: LeafClumps.Batch) -> float:
+	var out := 0.0
+	for k in range(0, b.i.size(), 3):
+		var at := LeafCull.on_card(b.uv[b.i[k]])
+		var one := LeafCull.on_card(b.uv[b.i[k + 1]]) - at
+		var other := LeafCull.on_card(b.uv[b.i[k + 2]]) - at
+		out += absf(one.cross(other)) / 2.0 * minf(b.uv2[b.i[k]].x, 0.0) ** 2
+	return out
