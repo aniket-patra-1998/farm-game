@@ -5,6 +5,15 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## The review of PR 231, and why the interface audit came and went (26 Dec, branch yard-review)
+- `panel_stuck` was the audit's own: the bot plays a first hour in a moment, so 4 cards, 8 steps of the guide and Maple's
+  postcard come one after another, and it pressed Back 12 times at most. It now goes on until Back lets go of nothing.
+  To see such a miss here, run it with an empty user folder (`XDG_DATA_HOME` and `HOME` set to a new one), as CI does.
+- A calm habitat's show goes on every other frame, evenly (it was every second or third); a crowd that comes into view is not
+  held back (`Animal3D.evened` never goes below the budget); homes look after their doors in different frames. Tests 959 to 961.
+- Two of every home at 60 frames a second, four times in turn against the code before PR 231: 5.5 to 4.2 ms a frame, one in
+  twenty over 7.4 to 5.9.
+
 ## Many animated buildings at once; the review of PR 230 (26 Dec, branch yard-budget)
 - Owner: "when a player has a lot of such buildings, is the game able to handle all of that workload efficiently?" `YardTurns`
   ranks the homes in view by how near the middle of the screen they are: the nearest, up to 16 animals, move as ever; in the

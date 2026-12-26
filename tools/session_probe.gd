@@ -151,6 +151,7 @@ func _missed() -> Array[String]:
 ## One farm: opened (timed), then every scene, `_rounds` times; then the per-script costs.
 func _farm(farm: String) -> void:
 	var t0 := Time.get_ticks_usec()
+	var quality := Quality.level()
 	match farm:
 		"new":
 			Game.open_own_farm()
@@ -188,8 +189,8 @@ func _farm(farm: String) -> void:
 	open["build_ms"] = open["ms"]
 	open["open_ms"] = (Time.get_ticks_usec() - t0) / 1000.0
 	open["objects"] = Game.objects.size()
-	print("SESSION %s open: %.0f ms, %d frames, longest %.0f ms, %d objects" % [farm, open["open_ms"],
-		open["frames"], open["longest_ms"], open["objects"]])
+	print("SESSION %s open: %.0f ms, %d frames, longest %.0f ms, %d objects, quality %s" % [farm, open["open_ms"],
+		open["frames"], open["longest_ms"], open["objects"], Quality.level()])
 	var farm_report := {"open": open, "rounds": []}
 	_player.view()
 	var usual := _player.frames
@@ -208,6 +209,10 @@ func _farm(farm: String) -> void:
 		await _retime(farm, farm_report["rounds"])
 	farm_report["jobs"] = _jobs(farm)
 	_report[farm] = farm_report
+	if farm == "homes":   # (as it was for the farm after it)
+		Quality.use(quality)
+		Game.weather_override = ""
+		Game.debug_time_offset = 0
 
 
 ## A scene's most for its longest frame on `farm` (data/perf_targets.json): the farm's own, the scene's, the default.

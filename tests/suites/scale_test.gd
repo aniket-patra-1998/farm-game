@@ -337,6 +337,8 @@ func test_958_homes_in_view_share_one_budget_the_nearest_first() -> void:
 ## Only the nearest homes of wild ones begin a show; the others wait, and one that is playing plays on.
 func test_959_only_the_nearest_homes_of_wild_ones_begin_a_show() -> void:
 	Quality._level = "high"   # not-ui
+	var night := AnimalBehaviour.night
+	var rain := AnimalBehaviour.rain
 	AnimalBehaviour.night = false
 	AnimalBehaviour.rain = 0.0
 	var o := {"uid": 911, "id": "polar_lodge", "level": 3, "t": Game.now(), "inside": {"penguin": 5, "polar_bear": 2}}
@@ -359,7 +361,19 @@ func test_959_only_the_nearest_homes_of_wild_ones_begin_a_show() -> void:
 		life.step(1.0 / 60.0, true, null)
 		frames += 1
 	_check(frames > 60 and frames < 9000, "one that has begun is played to its end (%d frames)" % frames)
+	# In a calm home a show goes on every other frame, evenly, whatever the screen's pace; at 30 a second in each.
+	for fps: float in [60.0, 120.0, 30.0]:
+		life._late = 0.0
+		life._skipped = false
+		var went := ""
+		for k in 24:
+			var was := life._clock
+			life.step(1.0 / fps, true, null)
+			went += "x" if life._clock > was else "."
+		_eq(went, "x".repeat(24) if fps == 30.0 else ".x".repeat(12), "at %d frames a second" % fps)
 	home.free()
+	AnimalBehaviour.night = night
+	AnimalBehaviour.rain = rain
 	Quality._level = ""
 
 
@@ -371,12 +385,46 @@ func test_960_no_frame_poses_many_more_than_another() -> void:
 	var most := Animal3D.evened(30, 13)
 	_check(most < 20 and most > 13, "after a crowded frame a few more than usual (%d), not all of them" % most)
 	Animal3D._most_now = most
-	_eq(Animal3D.evened(2, 3), Animal3D.evened(0, 0), "when there was room for all, nobody is waiting")
+	Animal3D.evened(2, 3)
+	_eq(Animal3D._behind, 0, "when there was room for all, nobody is waiting")
+	# A crowd comes into view at once: 25 turns a frame where there were none.
+	Animal3D._due_usual = 0.0
+	Animal3D._most_now = Animal3D.evened(0, 0)
+	_check(Animal3D._most_now >= Animal3D.FULL_RATE, "after an empty view there is room (%d)" % Animal3D._most_now)
+	var waiting := 0
+	var longest := 0.0
+	for k in 40:
+		var posed := mini(waiting + 25, Animal3D._most_now)
+		waiting += 25 - posed
+		longest = maxf(longest, float(waiting) / posed)
+		Animal3D._most_now = Animal3D.evened(25, posed)
+		Animal3D._due_usual = lerpf(Animal3D._due_usual, 25, Animal3D.DUE_EASE)
+	_check(longest <= Animal3D.MAX_STRIDE, "none waits longer than between two turns (%.1f frames)" % longest)
+	_eq(waiting, 0, "and soon nobody waits")
 	Animal3D._due_usual = 500.0
 	_check(Animal3D.evened(500, 13) <= Animal3D.POSES_MOST, "and never more than a frame may pose")
 	Animal3D._due_usual = 0.0
 	Animal3D._behind = 0
 	Animal3D._most_now = Animal3D.POSES_MOST
+
+
+## One that walks in a show moves every frame and is posed POSE_STEP apart; one posed at once is posed as before.
+func test_961_a_walker_in_a_show_moves_every_frame_and_is_posed_less_often() -> void:
+	var it: Dictionary = Game.items["cow"]
+	var cow := Animal3D.create(it, AnimalBehaviour.new(AnimalRig.of(it), 3, Vector2.ZERO), Vector3.ZERO)
+	add_child(cow)
+	cow.update(0.0)
+	var moves := 0
+	var poses := 0
+	for k in 60:
+		var was := cow.position
+		cow.behaviour.offset += Vector2(0.01, 0.0)
+		cow.go(1.0 / 60.0)
+		moves += int(cow.position != was)
+		poses += int(cow._pending == 0.0)
+	_eq(moves, 60, "it moves in each of 60 frames")
+	_check(poses >= 28 and poses <= 32, "and is posed about 30 times in that second (%d)" % poses)
+	cow.free()
 
 
 ## A stray that wanders off and one that turns up in the same look are both told, as what changed.

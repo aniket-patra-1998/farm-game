@@ -1528,6 +1528,7 @@ func test_313_every_tree_stands_on_a_bare_trunk_under_a_crown_that_is_not_a_blob
 
 
 func test_314_animal_shades_are_one_batch_that_follows_them_and_frees_their_slots() -> void:
+	ContactShades.sun_light = 0.0   # (a low sun gives each a second, long one)
 	var farm := Node3D.new()
 	add_child(farm)
 	var animals: Array[Animal3D] = []
@@ -1540,14 +1541,13 @@ func test_314_animal_shades_are_one_batch_that_follows_them_and_frees_their_slot
 	await get_tree().process_frame
 	_eq(batch.get_parent(), farm, "one batch, under the farm")
 	_eq(farm.find_children("*", "ContactShades", false, false).size(), 1, "and only one")
-	var slot := animals[1]._shade_slot; var long := animals[1]._sun_slot   # (a low sun gives it a second)
+	var slot := animals[1]._shade_slot
 	var at := batch.where_of(slot)
-	_check(Vector2(at.x - 4.0, at.z - 3.0).length() < 0.6, "a cow's shade lies under it (%s)" % str(at))
-	_check(batch.strength_of(slot) > 0.3, "and shows")
+	_check(Vector2(at.x - 4.0, at.z - 3.0).length() < 0.6 and batch.strength_of(slot) > 0.3, "its shade: %s" % at)
 	animals[1].visible = false
 	_eq(batch.strength_of(slot), 0.0, "a hidden cow's shade hides")
 	animals[1].free()
-	_check(batch.take() in [slot, long], "a cow that leaves gives its slot to the next")
+	_check(batch.take() == slot, "a cow that leaves gives its slot to the next")
 	farm.free()
 
 
