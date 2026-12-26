@@ -90,8 +90,13 @@ full rain, then it eases off, and the farm is wet and alive for a while after.
 - A crown carries its hue in its leaves (`Autumn.MARK`, over a clump's beat); the leaf shaders turn it by the globals
   `autumn` and `autumn_hues` (shaders/autumn.gdshaderinc). No new meshes or draws. Change a hue's order or a kind's
   hue: export the plants and buildings again.
+- Leaves fall (`FallingLeaves`: broad ones rock, slim ones spin, those a gust tears off roll), lie under turned trees
+  and float on waters near them (`FallenLeaves`), all moved by one shader (shaders/leaf3d.gdshader; the owner approved
+  the motion from a film). A gust makes the lying ones hop, someone walking through stirs them up, wet ones stick. The
+  carpet builds over 25 days, thins at the season's end and is gone 3 days into winter (`Autumn.carpet`). Never on
+  plots, on water's banks or under other things. How many: Quality `fallen_leaves`. Three draws on the whole farm.
 - To look at it: the showcase farm's Settings, "Season" (`Season.held`), or `tools/look_shot.tscn -- --season=Autumn`.
-- The full design, with the leaves on the ground and water and Leaf Fall: the owner's project, autumn-design.
+- The full design, with Leaf Fall: the owner's project, autumn-design.
 
 ## The rules (what rain changes)
 

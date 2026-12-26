@@ -41,6 +41,7 @@ const FULL_EVERY := 10        # a full look at everything every this many second
 # things appears over a few frames instead of freezing (a phone says "not responding" after 5 s of that).
 # Decorations built a little differently by where they stand (the rest have one look).
 const VARIED_DECOR := ["wooden_bridge", "pine_tree", "oak_tree", "maple_tree", "willow_tree"]
+const WATER_WITHIN := 0.78     # a pond is water this far out from its middle, of its reach (its shore wanders)
 const MIRROR_HIGHEST := 0.12   # the height from which water no longer mirrors the farm (shaders/water3d `level`)
 const BUILD_BUDGET_MS := 12
 const OPENING_BUDGET_MS := 40   # ..and while a farm opens (nothing stands yet, the player waits for it): more a frame
@@ -1860,6 +1861,43 @@ func splash(uid: int, at: Vector3) -> void:
 	var off := Vector2((tap.x - centre.x) / reach.x, (tap.z - centre.z) / reach.y)
 	var where := Vector3(tap.x, centre.y, tap.z) if water["pond"] and off.length() < 0.85 else centre
 	_rings.splash(node.to_global(where) + Vector3(0, 0.004, 0), clampf(minf(reach.x, reach.y) / 0.6, 0.3, 1.0))
+
+
+## Where `at` lies on a pond's water (at its surface), or INF where there is none.
+func water_at(at: Vector3) -> Vector3:
+	for uid: int in _waters:
+		var v: Dictionary = _views.get(uid, {})
+		var water: Dictionary = v.get("water", {})
+		if water.is_empty() or not water["pond"] or not is_instance_valid(v.get("node")):
+			continue
+		var node: Node3D = v["node"]
+		var centre: Vector3 = water["at"]
+		var reach: Vector2 = water["reach"]
+		var here := node.transform.affine_inverse() * at
+		if Vector2((here.x - centre.x) / reach.x, (here.z - centre.z) / reach.y).length() < WATER_WITHIN:
+			return node.transform * Vector3(here.x, centre.y, here.z)
+	return Vector3.INF
+
+
+## A ring on the water at `at`, `wide` of a splash (a leaf has landed there).
+func ring_at(at: Vector3, wide: float) -> void:
+	_rings.splash(at + Vector3(0, 0.004, 0), wide)
+
+
+## Every water on the farm that shows, a pond or a basin: [its middle at its surface, how far it reaches, whether it
+## is a pond].
+func waters() -> Array:
+	var out := []
+	for uid: int in _waters:
+		var v: Dictionary = _views.get(uid, {})
+		var water: Dictionary = v.get("water", {})
+		if water.is_empty() or not is_instance_valid(v.get("node")) or not (v["node"] as Node3D).visible:
+			continue
+		var node: Node3D = v["node"]
+		var reach: Vector2 = water["reach"]
+		var sides := (node.transform.basis * Vector3(reach.x, 0, reach.y)).abs()
+		out.append([node.transform * (water["at"] as Vector3), Vector2(sides.x, sides.z), water["pond"]])
+	return out
 
 
 ## Every still water at the ground's level (a pond, a moat; not a basin, which stands above it), as the ground it

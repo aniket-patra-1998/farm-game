@@ -2,13 +2,14 @@ class_name ScenePlayer
 extends RefCounted
 ## Plays the farm as a player does, one scene at a time, and times every frame: sitting still at the playing
 ## zoom, panning, zooming, every panel opened and closed, things bought and placed, limited animals placed for the
-## first time, a gust crossing, a field harvested and replanted, rain, storm, snow, fog, night falling, an hour
-## skipped. Each scene's frames come back as `stats` (the 50th, 95th and 99th percentile, the slowest 1% averaged, the
-## longest, hitches) with its long frames named by the game's timed parts (PerfReadout). The same scenes on a PC
-## (tools/session_probe) and on the phones (LoadBenchmark), so a stall a player would feel is measured where it happens.
+## first time, a gust crossing, a field harvested and replanted, rain, storm, snow, fog, a gust in full autumn, night
+## falling, an hour skipped. Each scene's frames come back as `stats` (the 50th, 95th and 99th percentile, the slowest
+## 1% averaged, the longest, hitches) with its long frames named by the game's timed parts (PerfReadout). The same
+## scenes on a PC (tools/session_probe) and on the phones (LoadBenchmark), so a stall a player would feel is measured
+## where it happens.
 
 const SCENES: Array[String] = ["still", "gust", "pan", "zoom", "panels", "place", "limited", "harvest", "rain", "storm",
-	"snow", "fog", "night", "skip_hour"]
+	"snow", "fog", "autumn", "night", "skip_hour"]
 const HITCH_TIMES := 2.0       # a frame this many times the scene's median is a hitch
 const HITCH_MS := 50.0         # and one over this is a hitch whatever the median
 const LONG_NOTE_MS := 20.0     # a frame this long is noted with what it went to
@@ -130,6 +131,12 @@ func play(scene: String) -> Dictionary:
 			Game.weather_override = scene
 			times = await frames_of(frames, Callable())
 			Game.weather_override = ""
+		"autumn":   # (every tree turned, their leaves down and in the air, as a gust crosses)
+			var was := Season.held
+			Season.held = "Autumn"   # not-ui
+			(main.get("world_3d") as Farm3D).trees.blow()
+			times = await frames_of(frames, Callable())
+			Season.held = was
 		"night":
 			var hour := int(Time.get_datetime_dict_from_unix_time(Game.now())["hour"])
 			Game.debug_time_offset += ((NIGHT_HOUR - hour + 24) % 24) * 3600

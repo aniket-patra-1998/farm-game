@@ -121,3 +121,110 @@ func test_978_the_showcase_steps_through_the_seasons() -> void:
 	Season.held = ""
 	Season.active = false
 	SurfaceWeather.forget_pack()
+
+
+## A farm of 20 with these things on it: [id, row, col] each.
+func _farm_of(things: Array) -> TreeLife:
+	Game.reset_game()
+	Game.farm_size = 20
+	Game.objects.clear()
+	Game.next_uid = 1
+	for t: Array in things:
+		Game.objects.append({"uid": Game.next_uid, "id": t[0], "row": t[1], "col": t[2], "t": Game.now()})
+		Game.next_uid += 1
+	Game.rebuild_occupancy()
+	Season.active = true
+	Season.held = "Autumn"
+	Autumn.forget()
+	var life := TreeLife.new()
+	add_child(life)
+	return life
+
+
+func _put_back(life: TreeLife) -> void:
+	life.free()
+	Season.held = ""
+	Season.active = false
+	SurfaceWeather.forget_pack()
+	Game.reset_game()
+
+
+func test_979_leaves_lie_under_turned_trees_and_never_on_plots() -> void:
+	var life := _farm_of([["cherry_tree", 5, 5], ["lemon_tree", 5, 12], ["maple_tree", 12, 5], ["bench", 5, 6]])
+	Game.plots[Game.index_of(6, 5)] = {"state": "plowed"}
+	_eq(life.turned().size(), 2, "a cherry and a maple have turned, the lemon has not")
+	var fallen := FallenLeaves.new()
+	fallen.life = life
+	add_child(fallen)
+	fallen.look()
+	fallen.finish()
+	var spots := fallen.spots.duplicate()
+	_check(spots.size() > 60 and spots.size() <= int(Quality.value("fallen_leaves")), "leaves lie (%d)" % spots.size())
+	var by_lemon := 0
+	for s in spots:
+		var i := Game.index_of(floori(s.z), floori(s.x))
+		_check(Game.field.phase(i) == Game.Phase.GRASS, "never on a plot")
+		var there := Game.object_at(i)
+		_check(there.get("id", "") != "bench", "nor under a bench")
+		by_lemon += int(Vector2(s.x, s.z).distance_to(Vector2(12.5, 5.5)) < 1.0)
+	_eq(by_lemon, 0, "and none under an evergreen")
+	_eq(fallen.get_child_count(), 2, "all of them two draws: those that lie, those that float")
+	Game.set_objects(Game.objects.slice(1))   # (the cherry is sold)
+	Game.objects_updated()
+	fallen.queue_rebuild()
+	fallen.look()
+	fallen.finish()
+	var left := fallen.spots.duplicate()
+	_check(left.size() > 20 and left.size() < spots.size(), "the maple keeps its leaves (%d)" % left.size())
+	var stayed := 0
+	for s in left:
+		_check(Vector2(s.x, s.z).distance_to(Vector2(5.5, 5.5)) > 1.5, "a tree takes its leaves with it")
+		stayed += int(spots.has(s))
+	_eq(stayed, left.size(), "and the others' lie where they lay")
+	Season.held = "Winter"
+	Autumn.forget()
+	fallen.look()
+	await get_tree().process_frame
+	_eq(fallen.get_child_count(), 0, "and there is nothing of it outside autumn")
+	fallen.free()
+	_put_back(life)
+
+
+func test_980_the_carpet_builds_thins_and_is_gone_before_the_snow() -> void:
+	Season.active = true
+	Season.set_region("monsoon", false)
+	var at := func(date: String) -> float:
+		Autumn.forget()
+		return Autumn.carpet(_start_of(date))
+	_eq(at.call("2026-09-30"), 0.0, "no leaves lie before autumn")
+	_check(at.call("2026-10-01") > 0.0 and at.call("2026-10-01") < at.call("2026-10-12"), "it builds up")
+	_eq(at.call("2026-11-05"), 1.0, "to a thick carpet")
+	_check(at.call("2026-11-28") < 1.0, "thins at the season's end")
+	_check(at.call("2026-12-01") > 0.0 and at.call("2026-12-01") < at.call("2026-11-30"), "goes in winter's first days")
+	_eq(at.call("2026-12-03"), 0.0, "and is gone before the snow builds")
+	Season.set_region("", false)
+	Season.active = false
+	Autumn.forget()
+
+
+func test_981_a_turned_tree_lets_its_own_leaves_go() -> void:
+	var life := _farm_of([["cherry_tree", 5, 5]])
+	life.shed(life.turned()[0])
+	var hue: Dictionary = (Autumn.data()["hues"] as Dictionary)["pink"]
+	var near := false
+	for c: String in hue["fallen"]:
+		var want := Color.html(c)
+		near = near or absf(life.leaves._tint[0].h - want.h) < 0.03
+	_check(near, "a cherry's leaf falls pink")
+	_eq(life.leaves._motion[0], FallingLeaves.Motion.SPIN, "a slim one spins")
+	life.shed(life.turned()[0], 0.0, 2.0)
+	_eq(life.leaves._motion[1], FallingLeaves.Motion.ROLL, "one the wind tears off rolls")
+	var had := life.leaves.live()
+	for step in 600:
+		life._autumn(0.1)
+	_check(life.leaves.live() > had, "and they go on falling through the season")
+	_put_back(life)
+	var code := FileAccess.get_file_as_string(FallingLeaves.SHADER)
+	for said: String in ["MOTIONS = %.1f" % FallingLeaves.MOTIONS, "DRAG = %.2f" % FallingLeaves.DRAG,
+			"RISE_DRAG = %.1f" % FallingLeaves.RISE_DRAG, "DRIFT = %.2f" % FallingLeaves.DRIFT]:
+		_check(code.contains(said), "the shader and the script agree: %s" % said)

@@ -189,31 +189,29 @@ func test_592_a_palms_fronds_and_a_bananas_leaves_are_real_leaves() -> void:
 
 
 func test_593_leaves_flutter_down_and_fruit_bounces_then_both_are_gone() -> void:
-	var leaves := FallingBits.new()
-	var fruit := FallingBits.new(true)
+	var leaves := FallingLeaves.new()
+	var fruit := FallingBits.new()
 	add_child(leaves)
 	add_child(fruit)
-	leaves.drop(Vector3(0, 1.0, 0), Vector3.ZERO, Color.GREEN, 0.05)
+	var lands := leaves.drop(Vector3(0, 1.0, 0), Vector3.ZERO, Color.GREEN, 0.05)
 	fruit.drop(Vector3(0, 1.0, 0), Vector3(0.3, 0, 0), Color.RED, 0.08)
 	_eq([leaves.live(), fruit.live()], [1, 1], "one of each in the air")
-	var leaf_down := -1.0
 	var fruit_hits := 0
 	var high_again := false
 	for step in 400:
 		leaves.tick(0.02)
 		fruit.tick(0.02)
-		if leaf_down < 0.0 and leaves._down[0] >= 0.0:
-			leaf_down = step * 0.02
 		if fruit._hits[0] > fruit_hits:
 			fruit_hits = fruit._hits[0]
 		high_again = high_again or (fruit._hits[0] == 1 and fruit._pos[0].y > 0.12)
-	_check(leaf_down > 1.5, "a leaf drifts down slowly (%.1f s from a tile up)" % leaf_down)
+	_check(lands[1] > 1.5, "a leaf drifts down slowly (%.1f s from a tile up)" % lands[1])
+	_check((lands[0] as Vector3).y < 0.05, "to the grass")
 	_check(fruit_hits > FallingBits.BOUNCES and high_again, "a fruit bounces before it rolls to rest")
 	_eq([leaves.live(), fruit.live()], [0, 0], "both fade and are gone")
 	_check(not leaves.is_processing() and not fruit.is_processing(), "and nothing runs while nothing is falling")
-	for i in FallingBits.CAPACITY + 5:
+	for i in FallingLeaves.CAPACITY + 5:
 		leaves.drop(Vector3.ZERO, Vector3.ZERO, Color.GREEN, 0.05)
-	_eq(leaves.live(), FallingBits.CAPACITY, "more than it holds: the oldest give way")
+	_eq(leaves.live(), FallingLeaves.CAPACITY, "more than it holds: the oldest give way")
 	leaves.free()
 	fruit.free()
 
@@ -283,7 +281,7 @@ func test_594_the_trees_small_life_is_for_show() -> void:
 		and life.leaves.live() > had, "a harvested tree's fruit leaps off and leaves fall")
 	_eq([Game.coins, Game.xp], [before[0], before[1]], "none of it pays anything")
 	# Someone walking by close to a tree brushes a leaf or two off it, once, and only that one.
-	life.leaves = FallingBits.new()
+	life.leaves = FallingLeaves.new()
 	life.add_child(life.leaves)
 	life.passers = func() -> Array[Vector2]: return [Vector2(5.5, 6.0)] as Array[Vector2]
 	life._brush(1.0, life.trees())
@@ -593,11 +591,8 @@ func test_651_a_crown_is_one_painted_shape_covered_in_leaf_clumps() -> void:
 	tree.free()
 	_eq(Objects3D._tree_turn({"uid": 5}).get_euler().y, 0.0, "a lone tree is never turned away from the camera")
 	_check(ModelKit.WHOLE_SHADERS.has(ModelKit.CROWN_SHADER), "and its sprays are never made simpler from far")
-	var falling := FallingBits.new()
-	var leaf := falling.material_override as ShaderMaterial
-	var share: Color = leaf.get_shader_parameter("albedo")
-	_check(leaf.get_shader_parameter("as_shown") and share.v < 1.0, "a leaf falls in its crown's colours, not paler")
-	falling.free()
+	_check(absf(FallingLeaves.painted() - pow(ModelKit.SPRAY_DEPTH, 1.0 / ModelKit.SPRAY_CURVE)) < 0.001,
+		"a leaf falls in its crown's colours, not paler")
 
 
 ## The crown shapes of a tree, as [mesh arrays] of each surface drawn by the crown shader.
@@ -921,7 +916,7 @@ func test_915_a_ball_on_a_tree_is_the_half_the_camera_sees() -> void:
 
 ## With nothing falling, nothing of what falls is drawn (23 Dec: 96 empty balls of each kind, every frame).
 func test_892_nothing_is_drawn_while_nothing_falls() -> void:
-	var bits := FallingBits.new(true)
+	var bits := FallingBits.new()
 	add_child(bits)
 	_eq(bits.multimesh.visible_instance_count, 0, "none at first")
 	bits.drop(Vector3(0, 0.5, 0), Vector3.ZERO, Color.RED, 0.05)

@@ -10,7 +10,9 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - Trees turn pink, crimson, orange or gold by kind (data/autumn.json, `Autumn`, shaders/autumn.gdshaderinc;
   docs/WEATHER.md "Autumn"). The showcase's Settings step through the seasons (`Season.held`).
 - Fixed on the way: a tree from its file had a flat box (`Objects3D._bounds`), so leaves and fruit fell from the ground.
-- Next, on branches of their own: leaves lying and floating (the film the owner approved), then the weather Leaf Fall.
+- Then the leaves (branch autumn-leaves, on top of it): falling, lying, floating (`FallingLeaves`, `FallenLeaves`,
+  shaders/leaf3d.gdshader); `FallingBits` is fruit only now. The speed checks play an "autumn" scene.
+- Next: the weather Leaf Fall (design: the owner's project, autumn-design).
 - Export the plants only once every shader compiles: a crown saved with a broken one loses its leaf picture.
 
 ## The soft second light, worked out by the shaders (27 Dec, branch soft-light)

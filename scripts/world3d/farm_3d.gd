@@ -154,6 +154,11 @@ func _ready() -> void:
 	var perches := Perches.new()  # (birds that come down to sit on fences, scarecrows, statues)
 	perches.farm = self
 	add_child(perches)
+	var fallen := FallenLeaves.new()   # (autumn's leaves on the grass and the water)
+	fallen.life = trees
+	add_child(fallen)
+	Game.objects_changed.connect(fallen.queue_rebuild)
+	Game.plot_changed.connect(fallen.plot_changed)
 	var surface := SurfaceWeather.new()
 	add_child(surface)
 	var fall := SnowFall.new()   # (falling powder snow in 3D, over the camera's view: owner, 14 Dec)
