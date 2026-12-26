@@ -13,6 +13,7 @@ void vertex() {
 	info = INSTANCE_CUSTOM.xy;
 }
 
+#include "res://shaders/soft_light.gdshaderinc"
 void fragment() {
 	vec2 uv = UV;
 	float shape;
@@ -30,4 +31,5 @@ void fragment() {
 	ALBEDO = mark;
 	ALPHA = shape * strength * (1.0 - info.y) * (1.0 - info.y);
 	ROUGHNESS = 1.0;
+	EMISSION += ALBEDO * soft_light(VIEW_MATRIX, NORMAL, VIEW, METALLIC, CAMERA_VISIBLE_LAYERS);
 }

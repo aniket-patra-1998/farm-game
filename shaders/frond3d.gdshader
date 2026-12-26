@@ -56,6 +56,7 @@ void vertex() {
 	its_own = finish_own(MODEL_MATRIX[3].xyz);
 }
 
+#include "res://shaders/soft_light.gdshaderinc"
 void fragment() {
 	float ao = mix(1.0 - ground_ao, 1.0, smoothstep(0.0, ao_reach, height));
 	vec4 leaf = texture(leaves, UV2, LEAF_SHARPEN);
@@ -79,4 +80,5 @@ void fragment() {
 	ROUGHNESS = mix(ROUGHNESS * (1.0 - 0.45 * wetness), 0.9, snow_amt);
 	AO = FINISH_AMBIENT;
 	EMISSION += ALBEDO * finish_night(INV_VIEW_MATRIX, VERTEX, NORMAL);   // (the night's lights near it)
+	EMISSION += ALBEDO * soft_light(VIEW_MATRIX, NORMAL, VIEW, METALLIC, CAMERA_VISIBLE_LAYERS);
 }

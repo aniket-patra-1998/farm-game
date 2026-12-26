@@ -18,6 +18,7 @@ const PICTURE_PLANT_SIZE := 0.8   # ..at this share of their own size
 const LIGHTS := [[-48.0, 28.0, Color(1.0, 0.96, 0.88), 0.85, true], [-20.0, -120.0, Color(0.75, 0.84, 1.0), 0.18,
 	false], [-25.0, 200.0, Color(1.0, 0.97, 0.9), 0.35, false]]
 const AMBIENT := Color(0.42, 0.42, 0.48)
+const STUDIO_UNSEEN := 0x80000   # the layer its camera does not see (shaders/soft_light.gdshaderinc)
 const STAGE := &"Stage"   # not-ui (the node holding the model in a slot)
 
 var _style: IconStyle            # the flat look, drawn on each picture once (IconStyle)
@@ -64,6 +65,7 @@ func _slot() -> SubViewport:
 	vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	var camera := Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.cull_mask &= ~STUDIO_UNSEEN
 	vp.add_child(camera)
 	vp.set_meta(&"camera", camera)
 	for light: Array in LIGHTS:

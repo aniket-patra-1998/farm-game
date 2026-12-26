@@ -20,6 +20,7 @@ void vertex() {
 	facing = NORMAL;
 }
 
+#include "res://shaders/soft_light.gdshaderinc"
 #define EASY_LIGHT
 #include "res://shaders/easy_light.gdshaderinc"
 void fragment() {

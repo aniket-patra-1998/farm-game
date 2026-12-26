@@ -590,10 +590,9 @@ func _build_slab(n: int) -> void:
 	st.commit(turf)
 	_slab.mesh = turf
 	_slab.set_surface_override_material(0, _slab.get_meta("grass"))
-	var earth := StandardMaterial3D.new()
-	earth.vertex_color_use_as_albedo = true
-	earth.roughness = 1.0
-	earth.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var earth := ShaderMaterial.new()
+	earth.shader = load("res://shaders/plain3d.gdshader")
+	earth.set_shader_parameter("by_corner", true)
 	_slab.set_surface_override_material(1, earth)
 
 

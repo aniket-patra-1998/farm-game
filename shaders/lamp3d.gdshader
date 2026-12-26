@@ -18,10 +18,12 @@ const float WET_FROM = 0.15;       // (as a flame: flame3d)
 const float WET_FULL = 0.6;
 const float GLOW = 2.0;
 
+#include "res://shaders/soft_light.gdshaderinc"
 void fragment() {
 	float coals = mix(1.0, COALS_LEFT, smoothstep(WET_FROM, WET_FULL, rain));
 	float on = fire > 0.5 ? coals : smoothstep(LIT_FROM, LIT_FULL, dark);
 	ALBEDO = colour * mix(UNLIT, 1.0, on);
 	EMISSION = colour * GLOW * on;
 	ROUGHNESS = 0.4;
+	EMISSION += ALBEDO * soft_light(VIEW_MATRIX, NORMAL, VIEW, METALLIC, CAMERA_VISIBLE_LAYERS);
 }

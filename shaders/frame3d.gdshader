@@ -20,6 +20,7 @@ void vertex() {
 	facing = NORMAL;
 }
 
+#include "res://shaders/soft_light.gdshaderinc"
 void fragment() {
 	vec3 beam = step(vec3(0.5 - thick * 0.5), abs(fract(at * beams) - 0.5));
 	vec3 across = step(abs(normalize(facing)), vec3(0.85));   // (not the beams a face lies flat in)
@@ -28,4 +29,5 @@ void fragment() {
 	}
 	ALBEDO = timber * (0.8 + 0.2 * abs(facing.y));
 	ROUGHNESS = 1.0;
+	EMISSION += ALBEDO * soft_light(VIEW_MATRIX, NORMAL, VIEW, METALLIC, CAMERA_VISIBLE_LAYERS);
 }

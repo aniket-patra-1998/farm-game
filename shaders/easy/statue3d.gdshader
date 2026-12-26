@@ -6,6 +6,7 @@ render_mode cull_back, unshaded;
 uniform vec3 deep : source_color = vec3(0.42, 0.42, 0.44);   // the stone where the animal was dark..
 uniform vec3 pale : source_color = vec3(0.7, 0.71, 0.72);    // ..and where it was light
 
+#include "res://shaders/soft_light.gdshaderinc"
 #define EASY_LIGHT
 #include "res://shaders/easy_light.gdshaderinc"
 void fragment() {

@@ -66,8 +66,10 @@ void vertex() {
 	}
 }
 
+#include "res://shaders/soft_light.gdshaderinc"
 void fragment() {
 	ALBEDO = COLOR.rgb;
 	ROUGHNESS = 0.8;
 	SPECULAR = 0.2;
+	EMISSION += ALBEDO * soft_light(VIEW_MATRIX, NORMAL, VIEW, METALLIC, CAMERA_VISIBLE_LAYERS);
 }

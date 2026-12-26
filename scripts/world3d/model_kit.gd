@@ -484,15 +484,15 @@ static func surface(col: Color, style: String, ao := 0.45, scale := 1.0) -> Shad
 
 
 ## Glass that catches the sky, and glows warm at night (`glow` 0..1, shared by every window).
-static func glass() -> StandardMaterial3D:
+static func glass() -> ShaderMaterial:
 	if not _materials.has("glass"):
-		var m := StandardMaterial3D.new()
-		m.albedo_color = GLASS_DAY
-		m.roughness = 0.15
-		m.metallic_specular = 0.9
-		m.emission_enabled = true
-		m.emission = LAMPLIGHT
-		m.emission_energy_multiplier = 0.0
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/plain3d.gdshader")
+		m.set_shader_parameter("albedo", GLASS_DAY)
+		m.set_shader_parameter("roughness", 0.15)
+		m.set_shader_parameter("specular", 0.9)
+		m.set_shader_parameter("glow", LAMPLIGHT)
+		m.set_shader_parameter("strength", 0.0)
 		m.resource_name = LIVE_GLASS
 		_materials["glass"] = m
 	return _materials["glass"]
@@ -505,8 +505,8 @@ static func pools_show(glow: float) -> bool:
 
 
 static func set_window_glow(glow: float) -> void:
-	glass().emission_energy_multiplier = glow * GLASS_GLOW
-	glass().albedo_color = GLASS_DAY.lerp(GLASS_LIT, glow)
+	glass().set_shader_parameter("strength", glow * GLASS_GLOW)
+	glass().set_shader_parameter("albedo", GLASS_DAY.lerp(GLASS_LIT, glow))
 	spill_material().set_shader_parameter("strength", glow)
 	halo_material().set_shader_parameter("strength", glow)
 	glow_material().set_shader_parameter("strength", glow)

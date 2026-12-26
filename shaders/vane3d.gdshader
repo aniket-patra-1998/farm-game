@@ -34,6 +34,7 @@ void vertex() {
 	its_own = finish_own(root);
 }
 
+#include "res://shaders/soft_light.gdshaderinc"
 void fragment() {
 	vec2 at = (UV - 0.5) / fills + 0.5;
 	vec4 drawn = texture(picture, at);
@@ -56,4 +57,5 @@ void fragment() {
 	SPECULAR = 0.6;
 	AO = FINISH_AMBIENT;
 	EMISSION += ALBEDO * finish_night(INV_VIEW_MATRIX, VERTEX, NORMAL);   // (the night's lights near it)
+	EMISSION += ALBEDO * soft_light(VIEW_MATRIX, NORMAL, VIEW, METALLIC, CAMERA_VISIBLE_LAYERS);
 }

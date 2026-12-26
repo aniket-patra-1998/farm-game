@@ -3,8 +3,7 @@
 // phone far less than the engine's lighting for the same look (A05s, 23 Dec: about 65 ms of 163 a frame).
 global uniform vec3 easy_sun_from;    // where the sun (by night the moon) is, from the farm
 global uniform vec3 easy_sun;         // its light: colour times strength, in the light's own scale
-global uniform vec3 easy_fill_from;
-global uniform vec3 easy_fill;
+#include "res://shaders/soft_light.gdshaderinc"
 global uniform vec3 easy_sky;         // the light from all round
 
 global uniform vec4 easy_fog;         // the haze's colour, and how thick it is at most

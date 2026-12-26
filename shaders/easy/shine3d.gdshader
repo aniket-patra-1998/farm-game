@@ -20,6 +20,7 @@ void vertex() {
 	along = (VERTEX.x + VERTEX.y) * 0.7071;
 }
 
+#include "res://shaders/soft_light.gdshaderinc"
 #define EASY_LIGHT
 #include "res://shaders/easy_light.gdshaderinc"
 void fragment() {

@@ -6,8 +6,8 @@ extends TestSuite
 
 
 ## The lit shaders that keep the engine's light at every level: water's shine is its look, the rest are few and small.
-const LIT_BY_ENGINE: Array[String] = ["crown_star3d", "falls3d", "lamp3d", "orbit3d", "snowflake3d", "spray3d",
-	"trail3d", "water3d"]
+const LIT_BY_ENGINE: Array[String] = ["crown_star3d", "falls3d", "lamp3d", "orbit3d", "plain3d", "snowflake3d",
+	"spray3d", "trail3d", "water3d"]
 
 
 
@@ -594,8 +594,9 @@ func test_651_a_crown_is_one_painted_shape_covered_in_leaf_clumps() -> void:
 	_eq(Objects3D._tree_turn({"uid": 5}).get_euler().y, 0.0, "a lone tree is never turned away from the camera")
 	_check(ModelKit.WHOLE_SHADERS.has(ModelKit.CROWN_SHADER), "and its sprays are never made simpler from far")
 	var falling := FallingBits.new()
-	var leaf := falling.material_override as StandardMaterial3D
-	_check(leaf.vertex_color_is_srgb and leaf.albedo_color.v < 1.0, "a leaf falls in its crown's colours, not paler")
+	var leaf := falling.material_override as ShaderMaterial
+	var share: Color = leaf.get_shader_parameter("albedo")
+	_check(leaf.get_shader_parameter("as_shown") and share.v < 1.0, "a leaf falls in its crown's colours, not paler")
 	falling.free()
 
 

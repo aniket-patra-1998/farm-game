@@ -63,6 +63,7 @@ void vertex() {
 	NORMAL = vec3(0.0, 1.0, 0.0);   // (lit as the grass it stands on)
 }
 
+#include "res://shaders/soft_light.gdshaderinc"
 void fragment() {
 	vec4 t = texture(tuft, vec2(mix(UV.x, 1.0 - UV.x, mirrored), UV.y));
 	NORMAL = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;   // (lit as the grass it stands on, whichever face shows)
@@ -75,4 +76,5 @@ void fragment() {
 	ALBEDO = mix(col, vec3(0.93, 0.95, 0.98), snow_cover * snow_ground * snow_here * smoothstep(0.35, 0.7, lit));
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.05;
+	EMISSION += ALBEDO * soft_light(VIEW_MATRIX, NORMAL, VIEW, METALLIC, CAMERA_VISIBLE_LAYERS);
 }

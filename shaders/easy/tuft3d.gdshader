@@ -19,6 +19,7 @@ void vertex() {
 	VERTEX.z += cos(beat * 0.8) * 0.04 * bend;
 }
 
+#include "res://shaders/soft_light.gdshaderinc"
 #define EASY_LIGHT
 #include "res://shaders/easy_light.gdshaderinc"
 void fragment() {

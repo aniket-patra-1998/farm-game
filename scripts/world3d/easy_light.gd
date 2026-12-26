@@ -16,6 +16,9 @@ const LIT: Array[String] = ["crown3d", "frame3d", "frond3d", "fruit3d", "grass_t
 	"vane3d", "wall3d", "yard3d"]
 const QUIET := 3.0   # seconds a pipeline begun on a weak phone is given to be made
 const PICTURE := "crown_picture3d"   # crown3d as it is drawn for its own picture (CrownPictures): no light, no weather
+## How a shader the engine lights adds the farm's soft second light (shaders/soft_light.gdshaderinc).
+const SOFT := ("\tEMISSION += ALBEDO * "   # not-ui
+	+ "soft_light(VIEW_MATRIX, NORMAL, VIEW, METALLIC, CAMERA_VISIBLE_LAYERS);\n")   # not-ui
 const FINISH := "finish.gdshaderinc"   # a shader with the shared finish is lit as the finish lights
 
 static var on := false
@@ -137,7 +140,8 @@ static func _light(colour: Color, energy: float) -> Vector3:
 
 
 ## The easy twin of a shader whose text is `code`: unshaded, its light worked out in its last line.
-static func code_of(code: String) -> String:
+static func code_of(lit_code: String) -> String:
+	var code := lit_code.replace(SOFT, "")   # (its own light has the fill already)
 	var finish := code.contains(FINISH)
 	var defines := "#define EASY_LIGHT\n" + ("#define EASY_FINISH\n" if finish else "")   # not-ui
 	var out := lit_as(code, "unshaded")   # not-ui

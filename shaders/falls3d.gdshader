@@ -23,6 +23,7 @@ float own_of(float n) {
 	return fract(sin(n * 12.9898) * 43758.5453);
 }
 
+#include "res://shaders/soft_light.gdshaderinc"
 void fragment() {
 	if (water_ice > 0.5) {
 		discard;
@@ -52,4 +53,5 @@ void fragment() {
 	EMISSION = col * 0.12 * (1.0 - dark);   // (water catches the sky: never as dull as stone beside it)
 	ROUGHNESS = 0.2;
 	SPECULAR = 0.45;
+	EMISSION += ALBEDO * soft_light(VIEW_MATRIX, NORMAL, VIEW, METALLIC, CAMERA_VISIBLE_LAYERS);
 }
