@@ -1,9 +1,9 @@
-class_name IceActor
+class_name StageActor
 extends RefCounted
-## One animal out on the Polar Lodge's ice and water (IceLife), going through a plan, a step at a time (owner, 25 Dec:
+## One animal out on its home's stage (StageLife), going through a plan, a step at a time (owner, 25 Dec:
 ## "the movements and physics"; the movement he approved). On its feet it goes by its own mind (AnimalBehaviour), as the
 ## farm's do; in the air, on its belly and in the water it is carried by its weight: a leap is a true arc, a slide
-## gathers speed downhill, a swimmer leans into its turns, and a floe gives under it (IceLife.floes).
+## gathers speed downhill, a swimmer leans into its turns, and a floe gives under it (IceLife).
 ##
 ## A plan's steps (data/zoo.json, life.shows; places are [x, z] in tiles from the plot's back left corner, `face` in
 ## degrees: 0 to the right, -90 to the front):
@@ -49,7 +49,7 @@ var at := Vector3.ZERO       # where its feet are
 var on := -1                 # the floe it stands on (-1: none)
 var over := false            # it has gone
 var softly := false          # ..and is still to be seen going
-var _life: IceLife           # whose ice it is on, while it takes a step (kept, the two would hold each other for good)
+var _life: StageLife           # whose stage it is on, while it steps (kept, the two would hold each other for good)
 var _plan: Array = []
 var _k := -1
 var _t := 0.0
@@ -73,8 +73,8 @@ var _trunk := 0.0            # how far up its trunk is
 var _drop_in := 0.0
 
 
-static func create(who: Animal3D, plan: Array, face: float, weighs: float) -> IceActor:
-	var one := IceActor.new()
+static func create(who: Animal3D, plan: Array, face: float, weighs: float) -> StageActor:
+	var one := StageActor.new()
 	one.animal = who
 	one.id = who.item_id()
 	one._plan = plan
@@ -103,8 +103,8 @@ func walks() -> bool:
 	return _k >= 0 and _k < _plan.size() and _plan[_k][0] == "walk"
 
 
-## Its next `dt` seconds, on the ice of `life`.
-func step(life: IceLife, dt: float) -> void:
+## Its next `dt` seconds, on the stage of `life`.
+func step(life: StageLife, dt: float) -> void:
 	_life = life
 	_step(dt)
 	_life = null
@@ -237,10 +237,11 @@ func _shower(dt: float, seconds: float) -> void:
 	if _trunk < 1.0:
 		return
 	var ahead := Vector3(cos(_yaw), 0.0, -sin(_yaw))
+	var every := maxf(SHOWER_EVERY, StageLife.drop_lasts(SHOWER_WAY.y * sqrt(_tall)) * _life.showering()
+		/ (DustPuffs.CAPACITY * DROPS_MOST))
 	_drop_in -= dt
 	while _drop_in <= 0.0:
-		_drop_in += maxf(SHOWER_EVERY, IceLife.drop_lasts(SHOWER_WAY.y * sqrt(_tall)) * _life.showering()
-			/ (DustPuffs.CAPACITY * DROPS_MOST))
+		_drop_in += every
 		_life.spray(at + ahead * TRUNK_TIP.x * _tall + Vector3(0, TRUNK_TIP.y * _tall, 0),
 			(ahead * SHOWER_WAY.x + Vector3(0, SHOWER_WAY.y, 0)) * sqrt(_tall), _tall)
 	_wake -= dt
@@ -408,7 +409,7 @@ func _place(dt: float, tip: float, rate: float, stride: float, about := 0.0, lie
 		* Basis(Vector3.BACK, _pitch) * Basis(Vector3.RIGHT, _roll)
 	var middle := Vector3(0, _tall * MIDDLE, 0) * about
 	var down := _tall * lies * clampf(_pitch / PITCH_DOWN, 0.0, 1.0)
-	var ground := _life.top_of(on, at) if on >= 0 else minf(at.y, IceLife.SNOW)
+	var ground := _life.top_of(on, at) if on >= 0 else minf(at.y, _life.ground())
 	_due += dt
 	var due := _due >= POSE_STEP * maxi(int(Quality.value("pose_every")), 1) or dt <= 0.0
 	if due:

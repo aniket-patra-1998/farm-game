@@ -75,31 +75,15 @@ static func feature(ctx: Dictionary, f: Dictionary) -> bool:
 
 
 static func _measures(s: Dictionary, fp: Vector2i) -> Dictionary:
-	var body: Dictionary = s["body"]
-	var at: Array = body["at"]
-	var mid := float(at[0]) * fp.x
-	var half_w := float(body["w"]) * fp.x / 2.0
-	return {"mid": mid, "left": mid - half_w + EDGE, "right": mid + half_w - EDGE, "eave": float(body["h"]),
-		"front": (float(at[1]) + float(body["d"]) / 2.0) * fp.y}
+	return Habitat.measures(s, fp, EDGE)
 
 
-## Its rooms, in ZooKit.rooms' own terms ([] for another building).
+## Its rooms (Habitat.places).
 static func rooms(s: Dictionary, fp: Vector2i) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	var f := ZooKit.of(s, "polar_front")
-	if f.is_empty():
-		return out
 	var m := _measures(s, fp)
-	for side: float in [-1.0, 1.0]:
-		var end: float = m["left"] if side < 0.0 else m["right"]
-		var post: float = float(m["mid"]) + side * HALF
-		out.append({"at": Vector3((end + post) / 2.0, BuildingSpec.PLINTH + ZooKit.FLOOR, float(m["front"]) + DEEP),
-			"leaf": LEAF, "loft": false, "wide": absf(end - post)})
-	if f.get("lofts", false):
-		for side: float in [-1.0, 1.0]:
-			out.append({"at": Vector3(float(m["mid"]) + side * LOFT_ALONG, float(m["eave"]) + LOFT_UP + ZooKit.FLOOR,
-				float(m["front"]) + LOFT_DEEP), "leaf": LOFT_LEAF, "loft": true, "wide": LOFT_HALF * 2.0})
-	return out
+	return Habitat.places(m, {"half": HALF, "deep": DEEP, "leaf": LEAF},
+		{"along": LOFT_ALONG, "up": float(m["eave"]) + LOFT_UP, "half": LOFT_HALF, "deep": LOFT_DEEP, "leaf": LOFT_LEAF}
+		if ZooKit.of(s, "polar_front").get("lofts", false) else {})
 
 
 ## Before the entrance's steps: where the home's "z z z" rises at night.
@@ -115,8 +99,8 @@ static func bridge(s: Dictionary, fp: Vector2i) -> Dictionary:
 		"high": BRIDGE_HIGH + 0.018}
 
 
-## What the yard stands: its pines, one batch (ZooKit.growing).
-static func growing(s: Dictionary) -> Array[Dictionary]:
+## What the yard stands: its pines, one batch.
+static func growing(s: Dictionary, _fp: Vector2i) -> Array[Dictionary]:
 	var at: Array[Transform3D] = []
 	for row: Array in ZooKit.of(s, "polar_wood").get("trees", []):
 		# (none turned: its leaves nobody can see are left out, for the farm's one view: LeafCull)

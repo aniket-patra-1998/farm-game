@@ -29,7 +29,7 @@ one (a hunter from `cat`, a grazer from `deer`, a bird from `owl`), then:
 - A row in export.py for its coat: `LOCKS` (how the hair lies) and `WEAVE_ROWS` (hair, feathers, or none: bare skin).
 - `python3 -m animal_art export ../../art/models/animals "<name>"`, then `tools/dev.sh show --animals=cow,<near one>,<name>`.
 
-**A home** is a record in data/building_models.json and a kit in scripts/world3d (`ZooKit`, `PolarKit`). It is one
+**A home** is a record in data/building_models.json and a kit in scripts/world3d (`ZooKit`, `PolarKit`, `SavannaKit`). It is one
 building, a yard, water and planting. Use what the farm has: `FarmParts` for fences, doors, lamps and benches, the
 farm's water, trees, bushes and flowers.
 
@@ -70,6 +70,16 @@ The rules it is held to:
 | A home's file | 21,500 triangles, 12 draws at most (data/assets.json `grounds`) |
 
 An exception is the owner's to make. It is changed in tools/content_rules.json, with the reason in the commit.
+
+### A new habitat (a home of wild animals)
+1. `scripts/world3d/<name>_kit.gd`: FEATURES, `feature`, `rooms`, `doorstep`, `growing` (the head of `Habitat` says what each
+   gives; `Habitat.places` makes the rooms from the kit's sizes).
+2. A row in `Habitat` and `"habitat": "<key>"` in its record in data/building_models.json.
+3. Its row in data/zoo.json: what comes and how (`words`: its texts; `life`: rooms, walks, `shows`).
+4. How its animals go about: `ZooLife` (rooms and walks) or `StageLife` (little shows outside) does as it is; a class of its
+   own only for a ground of its own (`IceLife`: floes; `SavannaLife`: the hours and the lake).
+5. Its id and its animals' family in tools/content_rules.json (`homes`, `strict_families`).
+The tests read the homes from the data: nothing else in the game names a habitat.
 
 ## 5. Check
 Fill this in for the pull request. "Not done" is an answer; leaving a line out is not.

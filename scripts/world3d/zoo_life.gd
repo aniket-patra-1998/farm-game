@@ -1,6 +1,6 @@
 class_name ZooLife
 extends RefCounted
-## The animals of a home with open rooms (ZooKit.rooms): the Zoo (owner, 24 Dec) and, with its own life outside, the
+## The animals of a home with open rooms (Habitat.rooms): the Zoo (owner, 24 Dec) and, with its own life outside, the
 ## Polar Lodge (IceLife), run by its yard (BuildingFill).
 ## In its rooms they stand in little groups, two or three of a kind close together, the middle one higher on the straw,
 ## and hardly move: they blink and turn their heads (owner, 25 Dec: "very minimal animation like only blinking and head
@@ -43,7 +43,7 @@ const HERD_STOPS := [[1.6, 0.32], [2.02, 0.26], [3.08, 0.24], [3.54, 0.34], [2.6
 var _yard: BuildingFill
 var _data := {}
 var _wood := {}
-var _groups: Array[Dictionary] = []  # in its rooms: {"room" (its place in ZooKit.rooms), "id", "kin", "straw"}
+var _groups: Array[Dictionary] = []  # in its rooms: {"room" (its place in Habitat.rooms), "id", "kin", "straw"}
 var _rng := RandomNumberGenerator.new()
 var _owned := {}
 var _cast: Array[Animal3D] = []      # out on the lawn now
@@ -53,22 +53,21 @@ var _wait := 2.0                     # seconds to the next outing
 var _settled := 0                    # out of sight it has settled for the day (1) or the night (2); 0: it has not
 
 
-## The life of `yard`'s home (`life`: a home's own kind of it, else a Zoo's), null for a building without such rooms.
-static func of(yard: BuildingFill, model: Node3D, life: ZooLife = null) -> ZooLife:
-	if ZooKit.rooms(yard.spec(), yard.footprint()).is_empty():
-		return null
+## The life of `yard`'s home (Habitat.life_of), null for a building that is no habitat.
+static func of(yard: BuildingFill, model: Node3D) -> ZooLife:
+	var life := Habitat.life_of(yard.spec())
 	if life == null:
-		life = ZooLife.new()
+		return null
 	life._yard = yard
-	life._floes_of(model)
+	life._set_stage(model)
 	life._data = Game.zoo.of(yard.building()).get("life", {})
 	life._wood = ZooKit.of(yard.spec(), "zoo_wood")
 	life._rng.seed = yard.uid * 7 + 3
 	return life
 
 
-## The floes of its lake's ice, which its animals stand on (IceLife).
-func _floes_of(_model: Node3D) -> void:
+## What it needs of its home's model `_model`, or adds to its yard (the ice's floes, the savanna's dry grass).
+func _set_stage(_model: Node3D) -> void:
 	pass
 
 
@@ -134,7 +133,7 @@ func cheer() -> void:
 
 ## Every empty room gets a group of one kind, as long as enough are left for the shows.
 func _fill_rooms() -> void:
-	var places := ZooKit.rooms(_yard.spec(), _yard.footprint())
+	var places := Habitat.rooms(_yard.spec(), _yard.footprint())
 	for k in places.size():
 		if _groups.any(func(group: Dictionary) -> bool: return group["room"] == k):
 			continue

@@ -69,11 +69,11 @@ func test_98_every_sound_builds_clean_and_every_animal_has_a_voice() -> void:
 	var own: Dictionary = data["own_voices"]
 	var quiet: Array = data["quiet"]
 	for id: String in Game.item_order:
-		if str(Game.items[id].get("family", "")) in ["wild", "polar", "savanna"] and not Game.limited.is_limited(id):
+		if str(Game.items[id].get("family", "")) in Game.zoo.families() and not Game.limited.is_limited(id):
 			_check(own.has(id) != (id in quiet), "the %s has its own call, or is known to be quiet" % id)
 			_check(not own.has(id) or sounds.has(str(own[id])), "the %s's call is a real sound" % id)
 	for family in AnimalRig.families():
-		if family in ["wild", "polar", "savanna"]:
+		if family in Game.zoo.families():
 			continue
 		_check(voices.has(family), "the %s has a voice" % family)
 		_check(sounds.has(str(voices.get(family, ""))), "the %s's voice is a real sound" % family)

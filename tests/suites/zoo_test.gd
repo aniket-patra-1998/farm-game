@@ -97,14 +97,14 @@ func _fill(level: int, inside: Dictionary) -> BuildingFill:
 
 func test_911_a_zoos_animals_look_out_of_its_rooms_never_more_than_live_there() -> void:
 	for level in [1, 2, 3]:
-		var rooms := ZooKit.rooms(BuildingSpec.spec(ZOO, level), FP)
+		var rooms := Habitat.rooms(BuildingSpec.spec(ZOO, level), FP)
 		_eq(rooms.size(), 4 if level == 3 else 2, "size %d: %d rooms" % [level, rooms.size()])
 	var alone := _fill(3, {"tiger": 1})
 	_eq(alone.zoo().looking_out(), ["tiger"] as Array[String], "one tiger is in one room, not four")
 	alone.queue_free()
 	var full := _fill(3, FULL)
 	_eq(full.zoo()._groups.size(), 4, "a Zoo with enough shows someone in every room")
-	var places := ZooKit.rooms(BuildingSpec.spec(ZOO, 3), FP)
+	var places := Habitat.rooms(BuildingSpec.spec(ZOO, 3), FP)
 	for group in full.zoo()._groups:
 		var place: Dictionary = places[group["room"]]
 		_check(not place["loft"] or full.zoo()._lies(group["id"]) or BuildingFill.height_of(group["id"]) < ZooLife.BIG,
