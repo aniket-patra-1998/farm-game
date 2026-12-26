@@ -98,9 +98,11 @@ static func _take_apart(node: Node, xf: Transform3D, out: Dictionary) -> void:
 			for k in mi.mesh.get_surface_count():
 				if mi.get_surface_override_material(k) != null:
 					mi.mesh.surface_set_material(k, mi.get_surface_override_material(k))
-			(out["pieces"] as Array).append({"mesh": mi.mesh, "xf": at, "material": mi.material_override,
-				"shadow": mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "layers": mi.layers})
 			var box := at * mi.mesh.get_aabb()
+			# (`reach`: all it may ever cover, also what its shader moves: sparks, fish, a turning wheel)
+			(out["pieces"] as Array).append({"mesh": mi.mesh, "xf": at, "material": mi.material_override,
+				"shadow": mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "layers": mi.layers,
+				"reach": box.merge(at * mi.custom_aabb) if mi.custom_aabb.has_volume() else box})
 			out["box"] = box if (out["pieces"] as Array).size() == 1 else (out["box"] as AABB).merge(box)
 		_take_apart(child, at, out)
 

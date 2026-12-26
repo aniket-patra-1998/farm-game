@@ -97,6 +97,7 @@ const SPRAYS_FEWEST := 70    # ..in the thickest crowd
 const CLUMP_CARD := 3.4       # a clump of leaves is a card this many leaf lengths across
 const CLUMP_ROOT := 0.9      # where a clump's middle is, of the way out to the crown's skin (it reaches past it)
 const CLUMP_SUN := Vector3(-0.25, 0.92, 0.30)   # where a crown's painted light comes from: high up, as the farm's sun
+const FROND_SUN := Vector3(0.396, 0.788, 0.472)   # ..and a palm's or a banana's: over the camera's shoulder
 const CLUMP_TONE := 2         # which of a leaf colour's tones a crown's middle tone is (its shader makes the rest)
 const CLUMP_UNDER := 0.8     # the plain shape under the clumps: this much of the way out to their middles
 const CLUMP_INSIDE := 0.44    # ..and how lit it is painted (seen only in the gaps)
@@ -105,7 +106,7 @@ const CLUMP_PUFF := Vector2(0.48, 0.65)      # ..each this big, of the crown's r
 const CLUMP_PUFF_OUT := 0.58   # ..this far out from its middle..
 const CLUMP_PUFF_UP := Vector2(-0.28, 0.24)  # ..this far under or over it, of the crown's half height..
 const CLUMP_PUFF_SHARE := 0.9  # ..with this share of the clumps its size would have on the big mass..
-const CLUMP_PUFF_LIGHT := 1.2  # ..and facing this much as it does itself, to 1 as the crown does there
+const CLUMP_PUFF_FACING := 1.2  # ..and facing this much as it does itself, to 1 as the crown does (which are not seen)
 # How a crown is lit (owner's pick A, 26 Dec: "sunlit, gentle"): as one whole, from its sunny top to its shaded foot.
 const LIT_PUFF := 0.12        # its puffs have this much of a say (more: each shone by itself, low in front)
 const LIT_HIGH := 0.42        # this much of the light goes by how high a clump is, the rest by how it faces the sun
@@ -481,7 +482,7 @@ static func _sprayed(t: Dictionary, at: Vector3, radii: Vector3, count: int, lea
 			var ang := k * LeafClumps.GOLDEN_TURN + rng.randf() * 0.3
 			var d := Vector3(cos(ang) * r, y, sin(ang) * r)
 			var p := c + d * own_r * (_swell(d, sh) if whole else 1.0) * CLUMP_ROOT
-			var n := ((p / radii).normalized() + (d / own_r).normalized() * CLUMP_PUFF_LIGHT).normalized()
+			var n := ((p / radii).normalized() + (d / own_r).normalized() * CLUMP_PUFF_FACING).normalized()
 			if n.dot(seen) < SPRAY_UNSEEN \
 					or (p.y < SPRAY_COVERED * radii.y and Crowding.covered(int(t["mask"]), ang - turn)):
 				continue
@@ -593,7 +594,7 @@ static func _banana(t: Dictionary) -> Vector3:
 
 
 ## The leaves of a palm or a banana round its trunk's `top`, by its form's `clumps`, `tiers` and `leaflet`: each in
-## its leaf colour, lit as a crown's clumps are (LeafClumps.light), by where it points and how far it climbs. None
+## its leaf colour, lit (LeafClumps.light, from FROND_SUN) by where it points and how far it climbs. None
 ## hangs before its fruit, on the side the farm is seen from.
 static func _fronds(t: Dictionary, top: Vector3, kind: Dictionary) -> void:
 	var sh: Dictionary = t["sh"]
@@ -612,7 +613,7 @@ static func _fronds(t: Dictionary, top: Vector3, kind: Dictionary) -> void:
 		var before := out.dot(SEEN_FROM.rotated(Vector3.UP, -turn))
 		if tier > 0 and before > (FROND_LOW if tier == tiers.size() - 1 else float(kind["clear"])):
 			continue
-		var lit := LeafClumps.light(Vector3(out.x, rise, out.z).normalized().dot(CLUMP_SUN.rotated(Vector3.UP, -turn)),
+		var lit := LeafClumps.light(Vector3(out.x, rise, out.z).normalized().dot(FROND_SUN.rotated(Vector3.UP, -turn)),
 			rise * FROND_HIGH) + FROND_LIFT + rng.randf_range(-FROND_SHADE, FROND_SHADE)
 		var paint: Color = tones(_leaf_of(t), float(t["deep"]), float(t["pale"]))[CLUMP_TONE]
 		FrondMesh.leaf(st, at, length, rise, float(tiers[tier][1]), float(sh["leaflet"]) * length, kind, paint, lit,

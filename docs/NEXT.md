@@ -5,6 +5,16 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Everything lighter, the looks the same (26 Dec, branch lighter-farm)
+- Owner: "animals, building, everything can be made lighter w/o losing on feels/looks". Where a frame's drawing goes on a
+  middle phone (A069, mid, the showcase in snow, 30 ms): decorations 5.3, leaves 4.6, lying snow 4.0, buildings and trunks
+  3.7, the interface 2.5, animals 1.3; all lighting together 7 to 9; the simpler models of LOD 24 would save only 1.8.
+- A batch of decorations, paths or fences is as large as where its things stand (`DecorLayer._around`): at 14 tiles across
+  514 to 457 draws, 411,000 to 377,000 triangles in view. Snow is not worked out where none can lie (walls, `SNOW_STEEP`).
+- LookTries times three more on a phone before anything is built: the ground last, the leaves last, no fill light. Tests 968, 969.
+- The review of PR 235: palms and bananas have the light they had (`FROND_SUN`; they had moved with the crowns' sun), and a
+  clump left out for one behind it keeps that one (`LeafCull` `owed`).
+
 ## Crowns lit from above, and lighter; the review of PR 232 (26 Dec, branch crowns-sunlit)
 - The owner picked look A ("sunlit, gentle"): a crown's light comes from high up, its top bright and warm, its foot deep and
   cool, the clump in the middle of its front no brighter than the rest (`TreeModel._sunlit`, `leaf_tones.gdshaderinc`).

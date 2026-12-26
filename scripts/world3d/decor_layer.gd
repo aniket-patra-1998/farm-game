@@ -13,6 +13,7 @@ extends Node3D
 ## REGION tiles and each has its own batches: what is off screen is not drawn, and a change relays one region's.
 
 const REGION := 12             # tiles along a region's side
+const SPARE := 0.6             # tiles a batch may be seen past its things: they rock, squash and sway
 const DROP_HEIGHT := 1.4       # tiles above the ground a new thing falls from (Objects3D's)
 const DROP_TIME := 0.32
 const SETTLE_TIME := 0.5
@@ -164,7 +165,7 @@ func _lay_out(key: String) -> void:
 		_buckets.erase(key)
 		return
 	if (b["views"] as Array).is_empty():
-		b["views"] = _make_views(b["pieces"], _slot[ids[0]]["foot"])
+		b["views"] = _make_views(b["pieces"])
 	var pieces: Array = b["pieces"]
 	for k in pieces.size():
 		var mm := (b["views"][k] as MultiMeshInstance3D).multimesh
@@ -172,17 +173,27 @@ func _lay_out(key: String) -> void:
 		mm.instance_count = ids.size()
 		for i in ids.size():
 			mm.set_instance_transform(i, _shown(ids[i]) * part)
+		mm.custom_aabb = _around(ids, pieces[k])
 
 
-func _make_views(pieces: Array, at: Vector3) -> Array:
-	var corner := Vector3(floor(at.x / REGION) * REGION, 0, floor(at.z / REGION) * REGION)
-	var box := AABB(corner - Vector3(1.5, 1, 1.5), Vector3(REGION + 3, 5, REGION + 3))
+## The space a batch of `piece` can cover, its things `ids` standing or falling in: no more, so that one out of view is
+## not drawn (a box as wide as the region had the engine draw all of it with any corner in view: 26 Dec).
+func _around(ids: Array, piece: Dictionary) -> AABB:
+	var reach: AABB = piece.get("reach", (piece["xf"] as Transform3D) * (piece["mesh"] as Mesh).get_aabb())
+	var out: AABB = (_slot[ids[0]]["xf"] as Transform3D) * reach
+	for id: int in ids:
+		out = out.merge((_slot[id]["xf"] as Transform3D) * reach)
+	out = out.grow(SPARE)
+	out.size.y += DROP_HEIGHT
+	return out
+
+
+func _make_views(pieces: Array) -> Array:
 	var out: Array = []
 	for piece: Dictionary in pieces:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.mesh = piece["mesh"]
-		mm.custom_aabb = box
 		var v := MultiMeshInstance3D.new()
 		v.multimesh = mm
 		if piece.get("material") != null:

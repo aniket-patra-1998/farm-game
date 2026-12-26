@@ -170,13 +170,17 @@ func _rebuild(key: String) -> void:
 		b = {"uids": uids, "views": _make_views(key)}
 		_buckets[key] = b
 	b["uids"] = uids
-	var box := AABB(Vector3(-1, -1, -1), Vector3(Game.farm_size + 2, 4, Game.farm_size + 2))
 	for v: MultiMeshInstance3D in b["views"]:
 		var mm := v.multimesh
 		mm.instance_count = uids.size()
-		mm.custom_aabb = box
+		var own := mm.mesh.get_aabb()
+		var box := (_slot[uids[0]]["xf"] as Transform3D) * own
 		for i in uids.size():
 			mm.set_instance_transform(i, _shown(uids[i], 0.0))
+			box = box.merge((_slot[uids[i]]["xf"] as Transform3D) * own)
+		box = box.grow(DecorLayer.SPARE)   # (only where its pieces are: one out of view is not drawn)
+		box.size.y += DecorLayer.DROP_HEIGHT
+		mm.custom_aabb = box
 
 
 func _make_views(key: String) -> Array[MultiMeshInstance3D]:

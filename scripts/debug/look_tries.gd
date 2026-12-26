@@ -13,6 +13,9 @@ const ROUNDS := 5              # a change is timed against the view without it t
 const LIGHT_WAIT := 600                    # frames a level's light may take to change over (EasyLight.tick)
 const EACH := {"shadows": false, "msaa": 0, "water_mirror": false, "finish_grain": false, "ground_grain": false,
 	"snow_patches": false, "night_lights": 0, "shadow_size": 1024}   # not-ui (one Quality field at a time)
+# What is drawn after all else that is solid, by its shader: a pixel already covered then costs nothing (26 Dec).
+const LAST := {"ground_last": ["ground3d", "yard3d", "soil3d"], "leaves_last": ["crown3d", "painted3d", "frond3d"]}
+const LAST_OF_ALL := 100                   # (a material's render priority: the highest is drawn last)
 const COARSER := 24.0                      # Quality `lod_pixels`
 
 var _bench: Node
@@ -44,6 +47,13 @@ func run() -> Dictionary:
 		out["no_" + name] = await _saves(func() -> void: ShaderGlobals.set_value(name, 0.0),
 			func() -> void: ShaderGlobals.set_value(name, kept))
 	if not lowest:   # (what each of its own effects costs, and what a better phone would gain by the low level as it is)
+		for key: String in LAST:
+			var order := {}
+			out[key] = await _saves(func() -> void: order.merge(_drawn_last(_materials(), LAST[key]), true),
+				func() -> void: _put_order_back(order))
+		var fill := _fill()
+		if fill != null:   # (the soft second light: what it costs to have the engine add it to every pixel)
+			out["no_fill"] = await _saves(func() -> void: fill.visible = false, func() -> void: fill.visible = true)
 		for key: String in EACH:
 			out["%s_%s" % [key, EACH[key]]] = await _saves(func() -> void: Quality.try_value(key, EACH[key]), Quality.untry)
 		var level := Quality.level()
@@ -113,6 +123,28 @@ static func _put_back(was: Dictionary) -> void:
 			(m as ShaderMaterial).shader = was[m]
 		else:
 			(m as StandardMaterial3D).shading_mode = was[m]
+
+
+## Has those of `materials` that use one of `shaders` drawn after all else that is solid. Returns each one's own turn.
+static func _drawn_last(materials: Array, shaders: Array) -> Dictionary:
+	var was := {}
+	for m: Material in materials:
+		var shader := (m as ShaderMaterial).shader if m is ShaderMaterial else null
+		if shader != null and shaders.has(shader.resource_path.get_file().get_basename()):
+			was[m] = m.render_priority
+			m.render_priority = LAST_OF_ALL
+	return was
+
+
+static func _put_order_back(was: Dictionary) -> void:
+	for m: Material in was:
+		m.render_priority = was[m]
+
+
+## The farm's soft light from the side away from the sun.
+func _fill() -> DirectionalLight3D:
+	var farm := _bench.get_tree().root.find_children("*", "Farm3D", true, false)   # not-ui
+	return (farm[0] as Farm3D).fill if not farm.is_empty() else null
 
 
 ## Every material the farm is drawn with.
