@@ -622,6 +622,10 @@
    "v": 1200,
    "note": "A block's weather fades in and out over this long at its edges."
   },
+  "spells": {
+   "v": {"snow": {"on": 2, "off": 2, "between": "partly_cloudy"}, "rain": {"on": 4, "off": 1, "between": "cloudy"}},
+   "note": "The longest it snows or rains (storms with it) on end, in blocks, then how long it holds off before the spell goes on, and the sky then (owner, 27 Dec: a spell of snow ran 48 hours, one of rain 84). Showers within a block: data/weather.json life."
+  },
   "correlation_blocks": {
    "v": 4.0,
    "note": "How long weather persists: neighbouring blocks are alike within about this many blocks (4 = 12 hours). 1 is the old coin-flip-per-block; higher is steadier."

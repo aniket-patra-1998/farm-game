@@ -5,6 +5,11 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Snow and rain that stop (27 Dec, branch weather-breaks)
+- Snow could fall 48 hours on end and rain 84, and the showcase's opening snow never ended. Spells are broken up now and
+  fall in showers (docs/WEATHER.md "Spells and showers"; test 970). `Game.hold_weather` holds a weather for a time.
+- A little less snow and rain falls in all. Not seen on a phone.
+
 ## Everything lighter, the looks the same (26 Dec, branch lighter-farm)
 - Owner: "animals, building, everything can be made lighter w/o losing on feels/looks". Where a frame's drawing goes on a
   middle phone (A069, mid, the showcase in snow, 30 ms): decorations 5.3, leaves 4.6, lying snow 4.0, buildings and trunks

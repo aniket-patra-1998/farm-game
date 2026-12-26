@@ -386,3 +386,55 @@ func test_832_one_wet_look_and_every_shader_global_declared() -> void:
 			found += 1
 			_check(ProjectSettings.has_setting("shader_globals/" + name), "%s reads %s: the project declares it" % [f, name])
 	_check(found > 20, "the shaders' globals were found (%d)" % found)
+
+
+## Snow and rain stop for some time (owner, 27 Dec: "why does it always snow?"): no spell goes on for days, and within
+## one it falls in showers, the sky opening up between them, smoothly and the same on every phone.
+func test_970_snow_and_rain_come_and_go() -> void:
+	var length := Weather.block()
+	var t0 := 1767225600 - 1767225600 % length
+	var odds: Dictionary = Balance.d("weather.odds")
+	var spells: Dictionary = Balance.d("weather.spells")
+	for season: String in odds:
+		for kind: String in spells:
+			var run := 0
+			var most := 0
+			var fell := 0
+			for b in 3000:
+				var state := Weather.state_at(t0 + b * length, season, fposmod(b * 3.0, 24.0))
+				run = run + 1 if str(Weather.SPELL_OF.get(state, "")) == kind else 0
+				fell += 1 if run > 0 else 0
+				most = maxi(most, run)
+			_check(most <= int(spells[kind]["on"]), "%s: %s for %d blocks on end at most" % [season, kind, most])
+			if kind == "snow":
+				_eq(fell > 0, float((odds[season] as Dictionary).get("snow", 0.0)) > 0.0,
+					"%s: it still snows where it can" % season)
+	for state: String in ["snow", "rain"]:
+		var falling := 0
+		var paused := 0
+		var last := Weather.shower(state, t0)
+		var minutes := 24 * 60 * 10
+		for m in minutes:
+			var now := Weather.shower(state, t0 + m * 60)
+			_check(absf(now - last) < 0.45, "%s eases off and on" % state)
+			last = now
+			falling += 1 if now >= 1.0 else 0
+			paused += 1 if now <= 0.0 else 0
+		_check(falling > minutes * 0.5, "%s falls most of a spell (%d of %d minutes)" % [state, falling, minutes])
+		_check(paused > minutes * 0.1, "and holds off for a good part of it (%d)" % paused)
+	# A pause in the snow: nothing falls, the sky's picture and name say so, and it is still a snowy spell for the rules.
+	var seen := {}
+	for b in 3000:
+		var at := t0 + b * length + 1800 + (b % 12) * 600   # (all through a block, away from its edges)
+		if Weather.state_at(at, "Winter", 13.5) != "snow":
+			continue
+		var w := Weather.current(at, "Winter", 13.5)
+		if Weather.shower("snow", at) <= 0.0:
+			seen["pause"] = true
+			_eq([float(w["snow"]), w["seen"], w["state"]], [0.0, "partly_cloudy", "snow"], "a pause")
+			_eq(w["name"], Weather.NAMES["partly_cloudy"], "by its name too")
+		elif Weather.shower("snow", at) >= 1.0:
+			seen["shower"] = true
+			_check(float(w["snow"]) > 0.0 and w["seen"] == "snow", "a shower")
+	_eq(seen.size(), 2, "both were met")
+	_check(float(Weather.current(t0, "Winter", 22.0, "snow")["snow"]) > 0.0, "a weather tried by hand always falls")

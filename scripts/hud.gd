@@ -635,7 +635,7 @@ func _refresh() -> void:
 func _refresh_clock() -> void:
 	var hour := DayCycle.local_hour(Game.look_now(), DayCycle.device_bias_minutes())
 	var weather := Game.weather()
-	var state := str(weather.get("state", "clear"))
+	var state := str(weather.get("seen", "clear"))
 	# (with "Always daytime" on, the sun icon: the icon follows the light, in this season's day)
 	var lit := DayCycle.lit_hour(DayCycle.summer_hour(hour, Game.season()))
 	var night := lit < DayCycle.SUNRISE or lit >= DayCycle.SUNSET

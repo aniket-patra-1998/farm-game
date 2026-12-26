@@ -90,7 +90,7 @@ func _process(delta: float) -> void:
 func look() -> void:
 	var local := DayCycle.local_hour(Game.look_now(), DayCycle.device_bias_minutes())
 	var hour := DayCycle.lit_hour(DayCycle.summer_hour(local, Game.season()))
-	var weather: Dictionary = (_data.get("weather", {}) as Dictionary).get(str(Game.weather().get("state", "")), {})
+	var weather: Dictionary = (_data.get("weather", {}) as Dictionary).get(str(Game.weather().get("seen", "")), {})
 	_bed_db = float(_data.get("gain_db", 0.0)) + float(weather.get("bed_db", 0.0))
 	_music_db = float(_music_data().get("gain_db", 0.0)) + float(weather.get("music_db", 0.0))
 	var wanted := bed_for(DayCycle.phase_name(hour), Game.season(), int(Game.now() / DAY_SECONDS))

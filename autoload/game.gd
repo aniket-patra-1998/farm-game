@@ -136,7 +136,11 @@ var arborists := 0                 # collect every tree at once
 var gardeners := 0                 # collect every bloom at once
 var fertilizer_bags := 0           # free fertilizer, used before coins
 var clear_until := 0               # unix time until which the weather is clear (a new farm)
-var weather_override := ""         # force a weather state (screenshots, testing); "" = the real weather
+var weather_override := "":        # force a weather state (screenshots, testing); "" = the real weather
+	set(state):
+		weather_override = state
+		weather_held_until = 0
+var weather_held_until := 0        # unix time it is let go of by itself (hold_weather; 0: held till changed)
 var debug_time_offset := 0         # seconds; only changed by the debug skip button
 var skipped := 0                   # seconds of the offset from Skip 1 hour: timers move, the sky doesn't
 var tutorial_step: int = Tutorial.HARVEST
@@ -1331,10 +1335,19 @@ func forecast() -> Dictionary:
 
 
 
+## Holds `state` until unix time `until` (0: till it is changed), then the real weather.
+func hold_weather(state: String, until: int) -> void:
+	weather_override = state
+	weather_held_until = until if state != "" else 0
+
+
 ## The weather right now (see Weather.current): looks only, FarmVille had none. It changes by the second at
 ## most, so a frame asking again gets the same answer without the work.
 func weather() -> Dictionary:
 	var t := now()
+	if weather_held_until > 0 and t >= weather_held_until:
+		weather_override = ""
+		weather_fx.try_weather("")
 	var forced := weather_override if weather_override != "" else ("clear" if t < clear_until else "")
 	if t != _weather_at or forced != _weather_for:
 		_weather_at = t
@@ -1853,7 +1866,7 @@ func open_showcase() -> Array[String]:
 	trace("own farm saved")  # not-ui
 	save_path = SHOWCASE_SAVE_PATH
 	var left_out: Array[String] = load(SHOWCASE_SCRIPT).build(self)
-	weather_override = load(SHOWCASE_SCRIPT).opening_weather(self)
+	hold_weather(load(SHOWCASE_SCRIPT).opening_weather(self), now() + int(load(SHOWCASE_SCRIPT).OPENING_SECONDS))
 	weather_fx.try_weather(weather_override)
 	trace("showcase laid out: %d objects" % objects.size())  # not-ui
 	save_game()
