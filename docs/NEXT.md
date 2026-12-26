@@ -5,6 +5,18 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Lighter crowns, the same look; the reviews of PR 227 and 228 (26 Dec, branch crowns-lighter)
+- Owner: "Can we optimize /make current trees lighter keeping the looks same?" `LeafCull` now draws only the part of each
+  leaf clump the farm's view can see, in up to five strips: 38% less leaf to fill over seven trees (125.7 to 78.1), about 10%
+  more crown triangles. Pines, hedges and the habitats' trees go the same way (test 956).
+- A clump is still whole for its shadow (the sun sees other parts) and where only a share of the clumps is drawn (low): its
+  first strip's UV holds the whole card's corners (`LeafCull.on_card`, crown3d.gdshader).
+- Same look, checked with the shaders' clock held still (two runs differ by the wind alone, and the sun moves the shadows):
+  under 120 pixels of five close trees differ, calm and in a gust, on high and mid, none on low; the whole farm's trees too.
+- Reviews: one set of leaf tones (`leaf_tones.gdshaderinc`), any tree bears any fruit shape (953), swaying keeps true paint
+  (954), every habitat checked whole (955).
+- Not checked: a phone. The gain in milliseconds is not known until its next run (leaves were 7.8 ms of 33 on 25 Dec).
+
 ## Trees: fruit drawn as the leaves are, new palms, true colours (26 Dec, branch tree-care)
 - Owner: new crowns made of big puffs "are bad", today's crowns stay; "we are doing something fundamentally different by
   treating fruits different than trees"; "too big", then the small ones ("B"); "let's start with trees" for the colours.

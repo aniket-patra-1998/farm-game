@@ -309,7 +309,7 @@ func test_950_a_family_showers_without_a_drop_vanishing_in_the_air() -> void:
 	for k in 1500:
 		life._wait = 1000.0
 		life._step_outing(DT, null)
-		together = maxi(together, life.showering())
+		together = maxi(together, life.showering)
 		if life._spray != null:
 			life._spray.advance(DT)
 			most = maxi(most, life._spray._live)

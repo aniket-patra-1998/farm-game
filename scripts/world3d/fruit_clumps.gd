@@ -16,7 +16,9 @@ static func card(b: LeafClumps.Batch, p: Vector3, across: float, kind: Kind, n: 
 		lit: float) -> void:
 	var first := b.v.size()
 	LeafClumps.card(b, p, Vector3.UP, across, kind + fposmod(n * TURN_STEP, 1.0) * TURN_MOST, fruit, lit)
-	# (its leaves' colour rides over its corners, which are 0 or 1)
+	# (its leaves' colour rides over its corners, which are 0 or 1: whole numbers a float holds exactly, so a mesh with
+	# fruit is never saved compressed)
+	leaf = leaf.clamp()
 	var packed := Vector2(roundf(leaf.r * SHADES) + 256.0 * roundf(leaf.g * SHADES), roundf(leaf.b * SHADES)) * 2.0
 	for k in 4:
 		b.uv[first + k] += packed

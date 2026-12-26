@@ -15,20 +15,9 @@ uniform float sway = 0.0;
 uniform float lean = 0.3;         // how much of that the crown as a whole leans
 uniform float flutter = 0.09;     // how far a clump of leaves trembles (radians) in a breeze
 uniform sampler2D clump : source_color, filter_linear_mipmap, repeat_disable;   // art/textures/leaf_clump.png
-uniform float vivid = 1.3;      // the crown's colour, this much richer (owner, 15 Dec: the trees sheet's bold)
-const float LEAF_SHARPEN = -0.75;   // the leaf picture's level of detail, this much sharper (crisp at a distance)
 uniform float leaf_dark = 0.6;   // the clump's darkest leaves, of its lightest (owner, 15 Dec: bold, was 0.8)
-// A crown is three tones of its leaf colour (the vertex colour; its alpha is how lit that clump is): full sun
-// leans to warm yellow, shade to cool blue, and a leaf's own lightness moves the line between them, so the tones
-// meet along leaf edges.
-uniform float pale = 0.028;          // the middle tone: the leaf's colour, this far to white (owner, 15 Dec: bold, was 0.14)
-uniform vec3 sun_tint = vec3(1.06, 1.08, 0.76);   // full sun: the middle tone paler still, and warmer by this
-uniform float sun_mix = 0.12;   // (owner, 15 Dec: bold, was 0.3)
-uniform vec3 shade_tint = vec3(0.5, 0.62, 0.86);
-uniform float fresh = 1.2;        // the whole crown, brighter than its paint by this
-uniform vec2 shade_edge = vec2(0.40, 0.47);
-uniform vec2 sun_edge = vec2(0.66, 0.73);
-uniform float leaf_edge = 0.7;    // how far a leaf's own lightness moves those lines
+// Its leaf colour is the vertex colour; its alpha is how lit that clump is.
+#include "res://shaders/leaf_tones.gdshaderinc"
 varying float lit_by;
 uniform vec2 hang_shape = vec2(0.6, 1.7);   // a hanging clump, against a round one: narrower and longer
 uniform float snow_from = 0.62;   // how far up a clump must face before snow lies on it
@@ -53,8 +42,6 @@ global uniform float leaf_cards;  // the share of clumps drawn (Quality `leaf_ca
 #else
 #define CARDS_DRAWN leaf_cards
 #endif
-uniform float curve = 2.2;        // the painted tones are screen colours: this brings them to the light's own scale
-uniform float depth = 0.56;       // ..and this much of that is the leaf's colour in full sun
 uniform float flat_light = 0.75;  // how far every leaf's facing is turned towards the sky: painted, not modelled
 global uniform float wetness;     // 0..1: how wet everything is (SurfaceWeather): darker, glossier
 #include "res://shaders/gust.gdshaderinc"
@@ -90,6 +77,18 @@ void vertex() {
 	card = UV2.x < 0.0 ? 1.0 : 0.0;   // (a clump; the plain shape under them has none)
 	faces_up = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz).y;
 	if (card > 0.5) {
+		// A card is trimmed to what the farm's view can see of it (LeafCull). Its shadow is thrown towards the sun, which
+		// sees other parts, and where only a share of the cards is drawn, the one that hid it may be gone: there its
+		// first strip is the whole card again, and its other strips fold away.
+		bool whole = IN_SHADOW_PASS || CARDS_DRAWN < 1.0;
+		float folded = 0.0;
+		if (UV.x > 1.5) {
+			vec2 side = step(vec2(3.5), UV);
+			UV = whole ? side : UV - 2.0 - 2.0 * side;
+		} else if (UV.x < -0.5) {
+			UV += 2.0;
+			folded = whole ? 1.0 : 0.0;
+		}
 		// A clump faces the eye, however its tree or hedge is turned: its size is in its second UV (the view's
 		// own right and up, in the model's space, at the model's own scale).
 		float hangs = step(1.5, UV2.y);   // (a willow's falling leaves: long, and all hanging the same way)
@@ -97,7 +96,7 @@ void vertex() {
 		// A weak phone draws a share of the clumps (picked by each one's own number, scattered so the share is
 		// even over a crown), each kept one a little wider (by the fourth root of the share), so the crown keeps
 		// its look in fewer cards with less leaf to fill; the rest fold to a point and draw nothing.
-		float kept = step(fract(UV2.y * CARD_PICK + 0.17), CARDS_DRAWN) / sqrt(sqrt(max(CARDS_DRAWN, LEAST_CARDS)));
+		float kept = step(fract(UV2.y * CARD_PICK + 0.17), CARDS_DRAWN) / sqrt(sqrt(max(CARDS_DRAWN, LEAST_CARDS))) * (1.0 - folded);
 		vec2 corner = (UV - vec2(0.5)) * -UV2.x * kept * mix(vec2(1.0), hang_shape, hangs);
 		if (sway > 0.0 && kept > 0.0) {   // (a clump folded away has no wind to work out)
 			// The leaves rustle: each clump trembles about its middle on its own beat, more as a breath of wind
@@ -128,12 +127,9 @@ void fragment() {
 	}
 	float ao = mix(1.0 - ground_ao, 1.0, smoothstep(0.0, ao_reach, height));
 	float lit = lit_by + (leaf.r - leaf_mid) * leaf_edge * card;
-	// (the tones are mixed in the light's own scale)
-	vec3 leaf_col = mix(pow(max(tint, vec3(0.0)), vec3(curve)), vec3(1.0), pale);
-	vec3 tone = mix(leaf_col * shade_tint, leaf_col, smoothstep(shade_edge.x, shade_edge.y, lit));
-	tone = mix(tone, mix(leaf_col, vec3(1.0), sun_mix) * sun_tint, smoothstep(sun_edge.x, sun_edge.y, lit)) * depth * fresh;
+	vec3 tone = leaf_tone(tint, lit, CROWN_SHADE, CROWN_SUN);
 	ALBEDO = CROWN_OWN(albedo * tone) * ao * mix(1.0, mix(leaf_dark, 1.0, leaf.r), card);
-	ALBEDO = mix(vec3(dot(ALBEDO, vec3(0.299, 0.587, 0.114))), ALBEDO, vivid);   // (owner, 15 Dec: bold)
+	ALBEDO = leaf_rich(ALBEDO, vivid);
 #ifdef CROWN_PICTURE
 	// (taken once for a weak phone's picture of this crown: its own leaves alone, what changes comes on the card)
 #else

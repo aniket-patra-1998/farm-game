@@ -21,6 +21,7 @@ class Batch:
 	var uv := PackedVector2Array()
 	var uv2 := PackedVector2Array()
 	var i := PackedInt32Array()
+	var cards := PackedInt32Array()   # each card's first corner (LeafCull draws a card in strips)
 	var widest := 0.0   # its biggest clump: how far its leaves reach past the mesh's own box
 
 
@@ -49,6 +50,7 @@ static func add(b: Batch, p: Vector3, normal: Vector3, size: float, high: float,
 static func card(b: Batch, p: Vector3, normal: Vector3, across: float, own: float, leaf: Color, lit: float) -> void:
 	b.widest = maxf(b.widest, across)
 	var first := b.v.size()
+	b.cards.append(first)
 	for corner: Vector2 in CORNERS:
 		b.v.append(p)
 		b.n.append(normal)

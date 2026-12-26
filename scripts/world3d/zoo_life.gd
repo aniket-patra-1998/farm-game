@@ -1,7 +1,7 @@
 class_name ZooLife
 extends RefCounted
-## The animals of a home with open rooms (Habitat.rooms): the Zoo (owner, 24 Dec) and, with its own life outside, the
-## Polar Lodge (IceLife), run by its yard (BuildingFill).
+## The animals of a home with open rooms (Habitat.rooms), run by its yard (BuildingFill): the Zoo's (owner, 24 Dec) and,
+## with lives of their own outside (StageLife), the Winter and the Savanna Habitats'.
 ## In its rooms they stand in little groups, two or three of a kind close together, the middle one higher on the straw,
 ## and hardly move: they blink and turn their heads (owner, 25 Dec: "very minimal animation like only blinking and head
 ## tilting", "2 or 3 animals of the same type"); big cats lie in a loft with their chins over its rail. A group changes

@@ -203,12 +203,17 @@ static func true_paint_all(root: Node) -> void:
 		var m := mi.material_override as ShaderMaterial
 		if m == null or m.shader == null or m.shader.resource_path != PAINT_SHADER or is_true(m):
 			continue
-		var key := "true:%d" % m.get_instance_id()
-		if not _materials.has(key):
-			var own := m.duplicate() as ShaderMaterial
-			own.set_shader_parameter("true_paint", true)
-			_materials[key] = own
-		mi.material_override = _materials[key]
+		mi.material_override = _true_of(m)
+
+
+## Paint `m` with its colours read as they were painted.
+static func _true_of(m: ShaderMaterial) -> ShaderMaterial:
+	var key := "true:%d" % m.get_instance_id()
+	if not _materials.has(key):
+		var own := m.duplicate() as ShaderMaterial
+		own.set_shader_parameter("true_paint", true)
+		_materials[key] = own
+	return _materials[key]
 
 
 static func is_true(m: ShaderMaterial) -> bool:
@@ -482,8 +487,8 @@ static func sway_all(root: Node, amount: float, solid := true) -> void:
 		elif solid and m != null and m.shader != null and m.shader.resource_path == PAINT_SHADER:
 			var rough := float(m.get_shader_parameter("roughness"))
 			var col = m.get_shader_parameter("albedo")
-			mi.material_override = paint(col if col is Color else Color(col.x, col.y, col.z),
-				(1.0 - rough) / 0.6, amount)
+			var own := paint(col if col is Color else Color(col.x, col.y, col.z), (1.0 - rough) / 0.6, amount)
+			mi.material_override = _true_of(own) if is_true(m) else own
 	for c in root.get_children():
 		sway_all(c, amount, solid)
 

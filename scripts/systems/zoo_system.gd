@@ -10,6 +10,8 @@ const DATA := "res://data/zoo.json"
 const SOURCE := "zoo"     # not-ui (its row in data/rewards.json)
 const SPECIAL := "zoo"    # not-ui (the catalog's `special` of such a home)
 
+const SAYS := ["came", "odds", "more", "all"]   # not-ui (what a home has `words` for)
+
 var data := {}
 var grown := {}   # a home's id -> the biggest size whose animals have come
 
@@ -42,7 +44,7 @@ func homes() -> Array:
 	return data.keys().filter(func(id: String) -> bool: return data[id] is Dictionary)
 
 
-## The families of the animals that live in them (AnimalRig's).
+## The families of the animals that live in them (AnimalRig's): the tests hold every wild animal to its rules by it.
 func families() -> Array[String]:
 	var out: Array[String] = []
 	for home: String in homes():

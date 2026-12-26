@@ -5,8 +5,8 @@ extends ZooLife
 ## A little happens at a time ("parts of it throughout the day randomly"): the shows of the home's row in data/zoo.json,
 ## one at each place, then a rest, then another. Nobody is in two places: never more of a kind are seen than live there
 ## (but for the young, which are for show). Nothing runs while the yard is not seen; at night all are in and the door
-## has its "z z z". Who moves how is StageActor's. What a home says of its own ground: `place`, `ground`, `floe_at` and
-## its fellows, `_move_ground`.
+## has its "z z z". Who moves how is StageActor's. What a home says of its own ground: `place`, `ground`,
+## `footing_at` and its fellows, `_move_ground`.
 
 const FRAME_MOST := 0.05
 const OUT_SHARE := 0.7       # of those that live there, how many may be out at once
@@ -17,6 +17,7 @@ const DROP := Color(0.93, 0.98, 1.0, 1.0)
 const SHOWER := Color(0.5, 0.82, 1.0, 1.0)   # (a shower's drops: seen against pale grass as well as the water)
 const FLAKE := Color(1.0, 1.0, 1.0, 0.95)
 
+var showering := 0                   # how many shower (they share the drops there are), counted once a step
 var _shows: Array[Dictionary] = []   # playing: {"name", "place", "actors", "line", "to_come"}
 var _last := ""                      # the show that ended last
 var _spray: DustPuffs                # drops of water and thrown snow (made at the first)
@@ -48,6 +49,7 @@ func live_here(inside: Dictionary) -> void:
 func _step_outing(delta: float, _cam: Camera3D) -> void:
 	var dt := minf(delta, FRAME_MOST)
 	_clock += dt
+	showering = _showers()
 	for show in _shows.duplicate():
 		_play(show, dt)
 	_move_ground(dt)
@@ -204,7 +206,7 @@ func _enter(show: Dictionary) -> void:
 			(show["line"] as Array).append({"a": a, "ahead": ahead, "place": (show["line"] as Array).size() + 1})
 		else:
 			var actor := StageActor.create(a, part["plan"], face, float(part.get("heavy", 0.12)))
-			actor.on = floe_at(a.home)
+			actor.footing = footing_at(a.home)
 			(show["actors"] as Array).append(actor)
 		all.append(a)
 
@@ -280,19 +282,19 @@ func place(p: Array) -> Vector3:
 
 ## Something that gives under them (a floe) at `at`, -1 for none; how high it is there; how it is tipped; one
 ## lands on it.
-func floe_at(_at: Vector3) -> int:
+func footing_at(_at: Vector3) -> int:
 	return -1
 
 
-func top_of(_k: int, _at: Vector3) -> float:
+func footing_top(_k: int, _at: Vector3) -> float:
 	return ground()
 
 
-func tilt_of(_k: int) -> Vector2:
+func footing_tilt(_k: int) -> Vector2:
 	return Vector2.ZERO
 
 
-func knock(_k: int, _at: Vector3, _hard: float) -> void:
+func press_footing(_k: int, _at: Vector3, _hard: float) -> void:
 	pass
 
 
@@ -339,8 +341,8 @@ static func drop_lasts(up: float) -> float:
 	return 2.4 * up / StageActor.GRAVITY + 0.1
 
 
-## How many shower now (they share the drops there are).
-func showering() -> int:
+## How many shower now.
+func _showers() -> int:
 	var n := 0
 	for show in _shows:
 		n += (show["actors"] as Array).filter(func(one: StageActor) -> bool: return one.showers()).size()

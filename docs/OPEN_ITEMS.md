@@ -40,6 +40,7 @@ Kept in the order we agreed: stress round done first, then visual detail, then t
 - Buildings, decorations, fences and vehicles come out paler on phones than they were painted (paint3d, wall3d, shine3d and
   master_solid read vertex colours as light). A trial with `paint_true` in them is far richer; a few dark roofs then go
   nearly black and would need a lighter paint. Animals were judged by eye as they are: leave them.
+- Till then a sapling's stake (young_model.gd) is a little darker than the same wood elsewhere: it is one draw with its trunk.
 - Crowns as one picture on mid (CrownPictures) for speed: shape the same, its light and its shadow not yet.
 
 ## Speed
@@ -390,3 +391,5 @@ Open:
   have not been looked at by night (a test holds that they are the kit's glowing glass).
 - The code review workflow runs for pushes to main; on a branch it is started by hand.
 - Animals' walking still looks unconnected to the ground (not started).
+- `tools/export_buildings.tscn` prints eight "a file cannot carry the material" errors for a lamp's glass (lamp3d.gdshader), on
+  main too (seen 26 Dec); which buildings, and whether their lamps look right from the file, is not looked into.

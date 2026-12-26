@@ -33,6 +33,7 @@ const STALL_LEAF := 0.25     # a stall's half door, and its opening from floor t
 const STALL_TALL := 0.94
 const LOFT_LEAF := 0.1       # a loft's rail; its opening; its half width; how far out it stands; from the middle to it
 const LOFT_TALL := 0.44
+const HALF := 0.4            # half the entrance's width, where the record gives none
 const LOFT_HALF := 0.36
 const LOFT_DEEP := 0.36
 const LOFT_ALONG := 0.98
@@ -100,7 +101,7 @@ static func doorstep(s: Dictionary, fp: Vector2i) -> Vector3:
 
 
 static func _measures(s: Dictionary, fp: Vector2i, f: Dictionary) -> Dictionary:
-	return Habitat.measures(s, fp, EDGE).merged({"half": float(f.get("half", 0.4))})
+	return Habitat.measures(s, fp, EDGE).merged({"half": float(f.get("half", HALF))})
 
 
 ## What the yard stands: the wood's trees, one batch for each look, then every flower and tuft as one, stood as it is

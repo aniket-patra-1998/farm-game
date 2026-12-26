@@ -517,11 +517,11 @@ func test_103_every_kind_of_tree_grows_its_own_way() -> void:
 	for form: String in forms:
 		var holder := Node3D.new()
 		TreeModel.build_at(holder, Vector3.ZERO, {"id": "test", "family": _family_with(shapes, form)}, 1.0, true, 1)
-		var verts := _count_vertices(holder)
+		var body := [_count_vertices(holder), _bounds(holder)]   # (two forms may come to one count by chance)
 		holder.free()
-		_check(verts > 100, "a %s tree has a body (%d vertices)" % [form, verts])
-		_check(not by_form.values().has(verts), "a %s tree is built unlike the other forms" % form)
-		by_form[form] = verts
+		_check(body[0] > 100, "a %s tree has a body (%d vertices)" % [form, body[0]])
+		_check(not by_form.values().has(body), "a %s tree is built unlike the other forms" % form)
+		by_form[form] = body
 	# Two trees of one kind differ: their own height, lean and crown.
 	var a := Node3D.new()
 	var b := Node3D.new()
