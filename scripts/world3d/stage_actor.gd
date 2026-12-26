@@ -44,9 +44,9 @@ const DROPS_MOST := 0.85     # all who shower at once have this share of the poo
 
 var animal: Animal3D
 var id := ""
-var heavy := 0.12            # what it weighs on a floe
+var weight := 0.12           # what it weighs on what gives under it (StageLife.footing_at)
 var at := Vector3.ZERO       # where its feet are
-var on := -1                 # the floe it stands on (-1: none)
+var footing := -1               # what of that kind it stands on, a floe (-1: none)
 var over := false            # it has gone
 var softly := false          # ..and is still to be seen going
 var _life: StageLife           # whose stage it is on, while it steps (kept, the two would hold each other for good)
@@ -79,7 +79,7 @@ static func create(who: Animal3D, plan: Array, face: float, weighs: float) -> St
 	one.id = who.item_id()
 	one._plan = plan
 	one._yaw = face
-	one.heavy = weighs
+	one.weight = weighs
 	one.at = who.home
 	one._tall = Animal3D.file_height(one.id) * who.drawn_size()
 	return one
@@ -95,8 +95,9 @@ func tall() -> float:
 	return _tall
 
 
+## Whether it showers, or its trunk is on the way up to (counted before its first drop: StageLife.showering).
 func showers() -> bool:
-	return _trunk >= 1.0
+	return _trunk > 0.0
 
 
 func walks() -> bool:
@@ -209,8 +210,8 @@ func _take_stand(s: Array) -> void:
 
 
 func _stand(dt: float, s: Array) -> void:
-	if on >= 0:
-		at.y = _life.top_of(on, at)
+	if footing >= 0:
+		at.y = _life.footing_top(footing, at)
 	var was := _yaw
 	_yaw = lerp_angle(_yaw, faces(float(s[2])), 1.0 - exp(-4.0 * dt))
 	var stride := 0.0
@@ -237,7 +238,7 @@ func _shower(dt: float, seconds: float) -> void:
 	if _trunk < 1.0:
 		return
 	var ahead := Vector3(cos(_yaw), 0.0, -sin(_yaw))
-	var every := maxf(SHOWER_EVERY, StageLife.drop_lasts(SHOWER_WAY.y * sqrt(_tall)) * _life.showering()
+	var every := maxf(SHOWER_EVERY, StageLife.drop_lasts(SHOWER_WAY.y * sqrt(_tall)) * _life.showering
 		/ (DustPuffs.CAPACITY * DROPS_MOST))
 	_drop_in -= dt
 	while _drop_in <= 0.0:
@@ -264,9 +265,9 @@ func _spring(s: Array) -> void:
 	_v = Vector3((_to.x - at.x) / _long, up, (_to.z - at.z) / _long)
 	if at.y <= WATER + 0.02:
 		_life.splash(at, 0.75)
-	if on >= 0:
-		_life.knock(on, at, 0.035)
-		on = -1
+	if footing >= 0:
+		_life.press_footing(footing, at, 0.035)
+		footing = -1
 
 
 func _leap(dt: float, s: Array) -> void:
@@ -288,11 +289,11 @@ func _leap(dt: float, s: Array) -> void:
 	if dives:
 		_life.splash(at, 1.0 if bird else 1.15)
 	else:
-		on = _life.floe_at(at)
+		footing = _life.footing_at(at)
 		animal.motion.press(1.0)
-		if on >= 0:
-			at.y = _life.top_of(on, at)
-			_life.knock(on, at, heavy)
+		if footing >= 0:
+			at.y = _life.footing_top(footing, at)
+			_life.press_footing(footing, at, weight)
 		_life.powder(at + Vector3(0, 0.02, 0), Vector3(0.12, 0.15, 0.05))
 		_life.powder(at + Vector3(0, 0.02, 0), Vector3(-0.12, 0.15, -0.05))
 	_next()
@@ -378,8 +379,8 @@ func _spy(dt: float, seconds: float) -> void:
 
 
 func _carry(dt: float, tip: float, rate: float) -> void:
-	if on >= 0:
-		at.y = _life.top_of(on, at)
+	if footing >= 0:
+		at.y = _life.footing_top(footing, at)
 	animal.behaviour.stand_still(dt)
 	_place(dt, tip, rate, 0.0)
 
@@ -404,12 +405,12 @@ func _place(dt: float, tip: float, rate: float, stride: float, about := 0.0, lie
 	pose.stride = _stride
 	if _head < 0.0:
 		pose.head = _head
-	var tilt := _life.tilt_of(on)
+	var tilt := _life.footing_tilt(footing)
 	var turned := Basis(Vector3.BACK, tilt.x) * Basis(Vector3.RIGHT, tilt.y) * Basis(Vector3.UP, _yaw) \
 		* Basis(Vector3.BACK, _pitch) * Basis(Vector3.RIGHT, _roll)
 	var middle := Vector3(0, _tall * MIDDLE, 0) * about
 	var down := _tall * lies * clampf(_pitch / PITCH_DOWN, 0.0, 1.0)
-	var ground := _life.top_of(on, at) if on >= 0 else minf(at.y, _life.ground())
+	var ground := _life.footing_top(footing, at) if footing >= 0 else minf(at.y, _life.ground())
 	_due += dt
 	var due := _due >= POSE_STEP * maxi(int(Quality.value("pose_every")), 1) or dt <= 0.0
 	if due:

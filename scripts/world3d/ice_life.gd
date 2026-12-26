@@ -38,9 +38,9 @@ func _family() -> String:
 ## Where `p` ([x, z]) is: on a floe, in the lake, at its edge or on the snow.
 func place(p: Array) -> Vector3:
 	var at := Vector3(float(p[0]), SNOW, float(p[1]))
-	var floe := floe_at(at)
+	var floe := footing_at(at)
 	if floe >= 0:
-		at.y = top_of(floe, at)
+		at.y = footing_top(floe, at)
 		return at
 	var lake := ZooKit.of(_yard.spec(), "ice_lake")
 	var off := Vector2((at.x - float(lake["at"][0])) / float(lake["rx"]),
@@ -50,7 +50,7 @@ func place(p: Array) -> Vector3:
 
 
 ## The floe under `at`, -1 for none.
-func floe_at(at: Vector3) -> int:
+func footing_at(at: Vector3) -> int:
 	for k in _floes.size():
 		if Vector2(at.x - _floes[k]["at"].x, at.z - _floes[k]["at"].z).length() < float(_floes[k]["r"]):
 			return k
@@ -58,17 +58,17 @@ func floe_at(at: Vector3) -> int:
 
 
 ## How high floe `k`'s top is at `at`.
-func top_of(k: int, at: Vector3) -> float:
+func footing_top(k: int, at: Vector3) -> float:
 	var f := _floes[k]
 	return f["at"].y + FLOE_TOP + f["y"] + (at.x - f["at"].x) * f["tilt"].x - (at.z - f["at"].z) * f["tilt"].y
 
 
-func tilt_of(k: int) -> Vector2:
+func footing_tilt(k: int) -> Vector2:
 	return _floes[k]["tilt"] if k >= 0 else Vector2.ZERO
 
 
 ## One lands on floe `k`, or springs off it, at `at`: it dips and tips, and the water round it rings.
-func knock(k: int, at: Vector3, hard: float) -> void:
+func press_footing(k: int, at: Vector3, hard: float) -> void:
 	var f := _floes[k]
 	f["vy"] -= hard
 	f["vt"] += Vector2(f["at"].x - at.x, at.z - f["at"].z) * hard * 9.0
@@ -83,10 +83,10 @@ func _move_ground(delta: float) -> void:
 		tip.append(Vector2.ZERO)
 	for show in _shows:
 		for one: StageActor in show["actors"]:
-			if one.on >= 0 and not one.over:
-				var f := _floes[one.on]
-				press[one.on] += one.heavy
-				tip[one.on] += Vector2(f["at"].x - one.at.x, one.at.z - f["at"].z) * one.heavy
+			if one.footing >= 0 and not one.over:
+				var f := _floes[one.footing]
+				press[one.footing] += one.weight
+				tip[one.footing] += Vector2(f["at"].x - one.at.x, one.at.z - f["at"].z) * one.weight
 	var steps := maxi(ceili(delta / STEP_MOST), 1)
 	var dt := delta / steps
 	for k in _floes.size():

@@ -24,6 +24,11 @@ static func features() -> Array[String]:
 	return out
 
 
+## The habitats there are: what a record's `habitat` may be.
+static func kinds() -> Array:
+	return _kits.keys()
+
+
 ## Whether record `s` is a habitat's.
 static func is_one(s: Dictionary) -> bool:
 	return s.has("habitat")
@@ -41,8 +46,9 @@ static func rooms(s: Dictionary, fp: Vector2i) -> Array[Dictionary]:
 	return []
 
 
+## Where the "z z z" rises at night (Vector3.INF for another building).
 static func doorstep(s: Dictionary, fp: Vector2i) -> Vector3:
-	return _kits[s["habitat"]].doorstep(s, fp)
+	return _kits[s["habitat"]].doorstep(s, fp) if is_one(s) else Vector3.INF
 
 
 ## What its yard stands: {"at" (where each tree of a look stands), "key", "build" (its model, for Instancer) and

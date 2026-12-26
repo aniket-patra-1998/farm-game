@@ -255,3 +255,24 @@ func test_932_an_animal_that_comes_to_the_zoo_is_announced() -> void:
 	_eq(shown, [[int(b["uid"]), tiger]], "the tiger's name over its Zoo")
 	_eq(said.filter(func(t: String) -> bool: return t.begins_with(tr("CAME_TO_ZOO") % tiger)).size(), 1, "and said once")
 	_done(g)
+
+
+## A home of wild animals is named in data/zoo.json, in its building's record and in `Habitat`: they agree, or a new one
+## would stand empty or break when it is first drawn (review of PR 227).
+func test_955_every_home_of_wild_animals_is_whole() -> void:
+	var g := _zoo_farm()
+	var records: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/building_models.json"))["buildings"]
+	for home: String in g.zoo.homes():
+		var kind := str((records.get(home, {}) as Dictionary).get("habitat", ""))
+		_check(kind in Habitat.kinds(), "%s: its record says which habitat it is ('%s')" % [home, kind])
+		var words: Dictionary = g.zoo.of(home).get("words", {})
+		_eq(words.keys().size(), ZooSystem.SAYS.size(), "%s says as much as the others" % home)
+		for which: String in ZooSystem.SAYS:
+			_check(tr(g.zoo.words(home, which)) != g.zoo.words(home, which), "%s has its words for '%s'" % [home, which])
+	for id: String in records:
+		if records[id] is Dictionary and (records[id] as Dictionary).has("habitat"):
+			_check(id in g.zoo.homes(), "%s is a home the Zoo's rules know" % id)
+	for kind: String in Habitat.kinds():
+		_check(Habitat.life_of({"habitat": kind}) != null, "%s: its animals have a life" % kind)
+	_check(Habitat.doorstep({}, Vector2i.ONE) == Vector3.INF, "another building has no doorstep for a z z z")
+	_done(g)

@@ -23,6 +23,7 @@ import re
 import sys
 
 STRINGS_CSV = "locale/strings.csv"
+KEYS_IN_DATA = ["data/zoo.json"]   # rows with `words`: keys the game says by name (data_keys)
 FILES = sorted(set(glob.glob("autoload/**/*.gd", recursive=True) + glob.glob("scripts/**/*.gd", recursive=True))
                - set(glob.glob("scripts/catalog/*.gd")))
 
@@ -153,7 +154,9 @@ def _in_comment(before):
 def data_keys():
     """The keys a row of data names under "words" (data/zoo.json: what each home of wild animals says)."""
     for path in KEYS_IN_DATA:
-        for row in json.load(open(path)).values():
+        with open(path) as f:
+            rows = json.load(f)
+        for row in rows.values():
             if isinstance(row, dict):
                 for k in row.get("words", {}).values():
                     yield path, k
@@ -188,8 +191,6 @@ def main():
     print("strings: %d keys, %d problems" % (len(keys), len(errors)))
     return 1 if errors else 0
 
-
-KEYS_IN_DATA = ["data/zoo.json"]
 
 # Keys the code builds from a prefix, so they can't be found literally.
 DYNAMIC_PREFIXES = ["REGION_", "RARITY_", "COAT_", "PATTERN_", "BREED_LINE_", "BREED_BOOK_", "BREED_STALL_", "GOAL_DO_", "GOAL_KIND_", "GOALS_NONE_", "SEASON_", "BOOST_", "FED_FX_", "FEED_GRAIN", "FEED_GREENS", "FEED_ROOTS", "FEED_FRUIT", "FEED_NECTAR",

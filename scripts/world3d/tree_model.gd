@@ -665,12 +665,17 @@ static func _fruit(t: Dictionary, centre: Vector3, col: Color) -> void:
 	else:
 		var see := SEEN_FROM.rotated(Vector3.UP, -root.rotation.y)
 		var side := see.cross(Vector3.UP)
-		var hung: Dictionary = HANGING[shape]
+		var hung: Dictionary = _borne(HANGING, shape)
 		for one: Array in hung["at"]:
 			FruitClumps.card(b, Vector3(centre.x, centre.y * float(hung["high"]), centre.z)
 				+ (side * float(one[0]) + Vector3.UP * float(one[1]) + see * float(one[2])) * k,
 				float(hung["across"]) * k, hung["kind"], b.v.size() / 4, col, t["leaf"], HANGING_LIT)
 	FruitClumps.stand(root, b)
+
+
+## What `table` has for fruit of `shape`: a round one's, for a shape this form of tree has no place for.
+static func _borne(table: Dictionary, shape: String) -> Variant:
+	return table.get(shape, table["round"])
 
 
 ## Fruit spread evenly over the side of the crown the farm sees, each just before the clump of leaves nearest the eye
@@ -695,12 +700,13 @@ static func _in_leaves(t: Dictionary, b: LeafClumps.Batch, shape: String, k: flo
 			clumps.append([at, p.dot(eye), reach, i])
 			lo = lo.min(at - Vector2.ONE * reach)
 			hi = hi.max(at + Vector2.ONE * reach)
-	var kinds: Array = FRUIT_KINDS[shape]
-	var turn := rng.randf() * TAU
+	var kinds: Array = _borne(FRUIT_KINDS, shape)
+	var size: float = _borne(FRUIT_R, shape)
+	var spin := rng.randf() * TAU
 	for i in FRUIT_SPOTS:
-		var r: float = float(FRUIT_R[shape]) * k * rng.randf_range(FRUIT_VARY.x, FRUIT_VARY.y)
+		var r := size * k * rng.randf_range(FRUIT_VARY.x, FRUIT_VARY.y)
 		var out := sqrt((i + FRUIT_FROM) / FRUIT_SPOTS) * FRUIT_SPREAD
-		var at := (lo + hi) * 0.5 + Vector2.from_angle(i * LeafClumps.GOLDEN_TURN + turn) * out * (hi - lo) * 0.5 \
+		var at := (lo + hi) * 0.5 + Vector2.from_angle(i * LeafClumps.GOLDEN_TURN + spin) * out * (hi - lo) * 0.5 \
 			+ Vector2(rng.randf_range(-0.5, 0.5), rng.randf_range(-0.5, 0.5)) * r
 		var near: Array = []
 		for clump: Array in clumps:

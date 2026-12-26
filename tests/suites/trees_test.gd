@@ -90,14 +90,43 @@ func test_952_a_trees_paint_keeps_its_colours_when_it_is_merged() -> void:
 	_check(not ModelKit.is_true(ModelKit.coat()), "the rest of the farm is as it was")
 
 
-## Every kind of fruit has its cards, and what hangs hangs in sight, never under a leaf of its own tree.
-func test_953_every_kind_of_fruit_has_its_cards() -> void:
+## A painted part that is made to sway keeps its colours, in whichever order the two are asked for.
+func test_954_a_part_that_sways_keeps_its_true_paint() -> void:
+	var holder := Node3D.new()
+	add_child(holder)
+	ModelKit.box(holder, Vector3.ZERO, Vector3.ONE, ModelKit.paint(Color.BROWN))
+	ModelKit.true_paint_all(holder)
+	ModelKit.sway_all(holder, 0.05)
+	var m := (holder.get_child(0) as MeshInstance3D).material_override as ShaderMaterial
+	_eq(float(m.get_shader_parameter("sway")), 0.05, "it sways")
+	_check(ModelKit.is_true(m), "in its own colours")
+	holder.free()
+
+
+## Any form of tree can bear any shape of fruit, so a new one needs only its row in data/tree_shapes.json: a shape its form
+## has no place for hangs as a round one does (review of PR 228: it broke the build).
+func test_953_any_form_of_tree_bears_any_shape_of_fruit() -> void:
 	var g := _farm()
-	for id: String in ["coconut_tree", "date_tree", "banana_tree", "jackfruit_tree", "cherry_tree", "mango_tree"]:
-		var tree := Objects3D.tree_look(id, 0, 1, false)
-		_check(not _cards_of(tree, ModelKit.FRUIT_SHADER).is_empty(), "%s bears" % id)
-		tree.free()
+	var families: Dictionary = TreeSpec.data()["families"]
+	for family: String in families:
+		_bears({"id": family, "family": family}, family)
+	for form: String in TreeModel.forms():
+		if form == "weeping":
+			continue   # (a willow has no fruit)
+		for shape: String in ["round", "oval", "small", "long", "cluster", "big", "a_new_one"]:
+			families["trial"] = {"form": form, "fruit_shape": shape}
+			_bears({"id": "trial", "family": "trial"}, "%s, %s" % [form, shape])
+	families.erase("trial")
 	_done(g)
+
+
+func _bears(it: Dictionary, what: String) -> void:
+	var holder := Node3D.new()
+	add_child(holder)
+	TreeModel.build_at(holder, Vector3.ZERO, it, 1.0, true, 1)
+	var bears := not _cards_of(holder, ModelKit.FRUIT_SHADER).is_empty()
+	_check(bears or str(TreeSpec.data()["families"][it["family"]].get("form", "")) == "weeping", "%s bears" % what)
+	holder.free()
 
 
 func test_591_a_seedling_grows_from_a_sprout_into_a_little_tree() -> void:
@@ -754,7 +783,8 @@ func test_833_crowns_are_crisp_and_bold() -> void:
 	_eq(tex.get_width(), 512, "the leaf picture is drawn at 512")
 	_check(FileAccess.get_file_as_string(ModelKit.LEAF_CLUMP + ".import").contains("compress/mode=0"),
 		"and kept lossless")
-	var code := FileAccess.get_file_as_string("res://shaders/crown3d.gdshader")
+	var code := FileAccess.get_file_as_string("res://shaders/crown3d.gdshader") \
+		+ FileAccess.get_file_as_string("res://shaders/leaf_tones.gdshaderinc")
 	_check(code.contains("texture(clump, UV, LEAF_SHARPEN)") and code.contains("const float LEAF_SHARPEN = -0.75"),
 		"read a little sharper")
 	for want: String in ["uniform float pale = 0.028", "uniform float sun_mix = 0.12", "uniform float leaf_dark = 0.6",

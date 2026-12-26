@@ -14,21 +14,14 @@ uniform float ground_ao = 0.32;   // how dark it gets where it nears the ground 
 uniform float ao_reach = 0.22;
 uniform sampler2D leaves : filter_linear_mipmap, repeat_disable;
 uniform float cut = 0.5;
-uniform float curve = 2.2;        // the painted tones are screen colours: this brings them to the light's own scale..
-uniform float depth = 0.56;       // ..this much of that is its colour in full sun (as crown3d's)..
-uniform float fresh = 1.2;        // ..and the whole frond is brighter than its paint by this
-uniform float vivid = 1.3;        // (crown3d's, as its three tones are)
-uniform float pale = 0.028;
-uniform vec3 sun_tint = vec3(1.06, 1.08, 0.76);
-uniform float sun_mix = 0.12;
-uniform vec3 shade_tint = vec3(0.5, 0.62, 0.86);
-uniform vec2 shade_edge = vec2(0.36, 0.48);
-uniform vec2 sun_edge = vec2(0.60, 0.74);
+#include "res://shaders/leaf_tones.gdshaderinc"
+const vec2 FROND_SHADE = vec2(0.36, 0.48);   // (its tones meet softer than a crown's: a frond is one long leaf)
+const vec2 FROND_SUN = vec2(0.60, 0.74);
+uniform float leaf_mid = 0.8;      // its picture's middle lightness
 uniform float leaf_dark = 0.4;    // its darkest leaflets, of its lightest
 uniform float ripe_from = -1000000.0;   // (its leaves follow the tree's crop as a crown's do)
 uniform float ripe_len = 1.0;
 #include "res://shaders/crown_ripe.gdshaderinc"
-const float SHARPEN = -0.75;      // (crown3d's LEAF_SHARPEN)
 uniform float flat_light = 0.7;   // how far its light is evened out (1: every leaf lit as if facing up)
 uniform float sway = 0.0;         // how far its tree bends, by height above its foot; 0: still
 uniform float bob = 0.9;          // how far a frond's tip bobs, of the tree's bend a unit up
@@ -68,16 +61,14 @@ void vertex() {
 #include "res://shaders/easy_light.gdshaderinc"
 void fragment() {
 	float ao = mix(1.0 - ground_ao, 1.0, smoothstep(0.0, ao_reach, height));
-	vec4 leaf = texture(leaves, UV2, SHARPEN);
+	vec4 leaf = texture(leaves, UV2, LEAF_SHARPEN);
 	if (leaf.a < cut) {
 		discard;
 	}
-	float lit = lit_by + (leaf.r - 0.8) * 0.7;
-	vec3 own = mix(pow(max(tint, vec3(0.0)), vec3(curve)), vec3(1.0), pale);
-	vec3 tone = mix(own * shade_tint, own, smoothstep(shade_edge.x, shade_edge.y, lit));
-	tone = mix(tone, mix(own, vec3(1.0), sun_mix) * sun_tint, smoothstep(sun_edge.x, sun_edge.y, lit)) * depth * fresh;
+	float lit = lit_by + (leaf.r - leaf_mid) * leaf_edge;
+	vec3 tone = leaf_tone(tint, lit, FROND_SHADE, FROND_SUN);
 	ALBEDO = finish_lean(albedo * tone, its_own) * ao * mix(leaf_dark, 1.0, leaf.r);
-	ALBEDO = crown_ripened(mix(vec3(dot(ALBEDO, vec3(0.299, 0.587, 0.114))), ALBEDO, vivid), lit, ripe_from, ripe_len);
+	ALBEDO = crown_ripened(leaf_rich(ALBEDO, vivid), lit, ripe_from, ripe_len);
 	ROUGHNESS = roughness;
 	SPECULAR = specular;
 	if (!FRONT_FACING) {
