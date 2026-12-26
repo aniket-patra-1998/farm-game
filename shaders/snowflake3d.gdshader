@@ -28,6 +28,7 @@ void vertex() {
 	up_view = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
 }
 
+#include "res://shaders/soft_light.gdshaderinc"
 void fragment() {
 	float r = length(UV - vec2(0.5)) * 2.0;
 	ALBEDO = vec3(0.96, 0.97, 1.0);
@@ -35,4 +36,5 @@ void fragment() {
 	NORMAL = normalize(up_view);   // lit as the snow lying on the ground is (turned to the camera it read as grey dust)
 	ROUGHNESS = 1.0;
 	EMISSION = own_light;
+	EMISSION += ALBEDO * soft_light(VIEW_MATRIX, NORMAL, VIEW, METALLIC, CAMERA_VISIBLE_LAYERS);
 }

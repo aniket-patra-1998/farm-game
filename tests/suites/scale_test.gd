@@ -511,13 +511,28 @@ func test_968_a_batch_of_decorations_is_no_larger_than_its_things() -> void:
 	layer.free()
 
 
-## The phone test tries what is cheaper drawn last (LookTries): only those materials change, and they change back.
-func test_969_the_phone_test_tries_another_order() -> void:
-	var leaves := ShaderMaterial.new()
-	leaves.shader = load(ModelKit.CROWN_SHADER)
-	var paint := ShaderMaterial.new()
-	paint.shader = load("res://shaders/paint3d.gdshader")
-	var was := LookTries._drawn_last([leaves, paint, StandardMaterial3D.new()], LookTries.LAST["leaves_last"])
-	_eq(Vector2i(leaves.render_priority, paint.render_priority), Vector2i(LookTries.LAST_OF_ALL, 0), "the leaves alone")
-	LookTries._put_order_back(was)
-	_eq(leaves.render_priority, 0, "and back")
+## The farm's soft second light is each shader's own work (owner, 26 Dec: lighter "w/o losing on feels/looks"): every
+## one that the engine lights adds it, none is lit by it twice, and an item picture's studio, with its own lights,
+## has none.
+func test_969_every_lit_shader_adds_the_soft_light_itself() -> void:
+	for file in DirAccess.get_files_at("res://shaders"):
+		var code := FileAccess.get_file_as_string("res://shaders/" + file) if file.ends_with(".gdshader") else ""
+		if not code.contains("shader_type spatial") or code.contains("unshaded") or file.begins_with("ground3d"):
+			continue   # (the ground's is in its include)
+		_eq(code.count(EasyLight.SOFT), 1, "%s adds it, once" % file)
+	var ground := FileAccess.get_file_as_string("res://shaders/ground3d.gdshaderinc")
+	_check(ground.contains(EasyLight.SOFT), "the ground too")
+	var twin := EasyLight.code_of(FileAccess.get_file_as_string("res://shaders/paint3d.gdshader"))
+	_check(not twin.contains("soft_light(VIEW"), "a twin, whose own light has it, does not")
+	var farm := Farm3D.new()
+	add_child(farm)
+	farm.set_daylight(15.0, {})
+	_check(not farm.fill.visible, "the engine has no second light to add")
+	_check((ShaderGlobals.value(&"easy_fill") as Vector3).length() > 0.1, "the shaders are told of it")
+	farm.free()
+	var made: GDScript = load("res://scripts/ui/icon_maker.gd")
+	var studio: Node = made.new()
+	var slot: SubViewport = studio.call("_slot")
+	_eq((slot.get_meta(&"camera") as Camera3D).cull_mask & int(made.get_script_constant_map()["STUDIO_UNSEEN"]), 0,
+		"a studio's camera says it is one")
+	studio.free()

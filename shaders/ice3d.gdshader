@@ -33,6 +33,7 @@ void vertex() {
 	n_world = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 
+#include "res://shaders/soft_light.gdshaderinc"
 void fragment() {
 	float top = smoothstep(0.55, 0.85, n_world.y);
 	vec2 p = world.xz;
@@ -91,4 +92,5 @@ void fragment() {
 	EMISSION = gives;
 	ROUGHNESS = mix(0.16, 0.9, max(snow, 1.0 - top));
 	SPECULAR = mix(0.6, 0.2, snow);
+	EMISSION += ALBEDO * soft_light(VIEW_MATRIX, NORMAL, VIEW, METALLIC, CAMERA_VISIBLE_LAYERS);
 }

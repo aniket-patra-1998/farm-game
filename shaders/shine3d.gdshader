@@ -20,6 +20,7 @@ void vertex() {
 	along = (VERTEX.x + VERTEX.y) * 0.7071;
 }
 
+#include "res://shaders/soft_light.gdshaderinc"
 void fragment() {
 	vec3 base = COLOR.rgb;   // (already true: vertex)
 	// The band is on the piece for part of each turn and off it for the rest: a glint, then a pause.
@@ -29,4 +30,5 @@ void fragment() {
 	ROUGHNESS = 0.28;
 	SPECULAR = 0.65;
 	EMISSION = base * (glow + breathe * sin(TIME * 2.2)) + vec3(1.0, 0.96, 0.82) * band * 0.9;
+	EMISSION += ALBEDO * soft_light(VIEW_MATRIX, NORMAL, VIEW, METALLIC, CAMERA_VISIBLE_LAYERS);
 }

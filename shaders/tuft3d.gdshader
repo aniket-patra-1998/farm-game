@@ -19,10 +19,12 @@ void vertex() {
 	VERTEX.z += cos(beat * 0.8) * 0.04 * bend;
 }
 
+#include "res://shaders/soft_light.gdshaderinc"
 void fragment() {
 	ALBEDO = (flower_heads && COLOR.a < 0.5) ? petal.rgb : COLOR.rgb;
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.1;
 	// Light passing through blades keeps them from going black on their shaded side.
 	BACKLIGHT = vec3(0.25, 0.35, 0.1);
+	EMISSION += ALBEDO * soft_light(VIEW_MATRIX, NORMAL, VIEW, METALLIC, CAMERA_VISIBLE_LAYERS);
 }

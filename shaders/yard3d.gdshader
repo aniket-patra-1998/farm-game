@@ -52,6 +52,7 @@ void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
+#include "res://shaders/soft_light.gdshaderinc"
 void fragment() {
 	float fine;
 	vec3 col = ground_static(world_pos.xz, fine);
@@ -67,4 +68,5 @@ void fragment() {
 	ALBEDO = col;
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.12;
+	EMISSION += ALBEDO * soft_light(VIEW_MATRIX, NORMAL, VIEW, METALLIC, CAMERA_VISIBLE_LAYERS);
 }

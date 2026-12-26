@@ -51,15 +51,16 @@ func _init(of_fruit := false) -> void:
 	mm.instance_count = CAPACITY
 	mm.visible_instance_count = 0   # (none falling: 16,000 triangles of nothing were drawn every frame)
 	multimesh = mm
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 0.85
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/plain3d.gdshader")
+	mat.set_shader_parameter("by_corner", true)
+	mat.set_shader_parameter("roughness", 0.85)
 	if not fruit:
 		# A leaf falls in its crown's colours. The crown's shader shows its painted tones as screen colours, and a
 		# share of them in full sun (ModelKit.SPRAY_CURVE, SPRAY_DEPTH): so does a leaf, or it falls pale.
-		mat.vertex_color_is_srgb = true
+		mat.set_shader_parameter("as_shown", true)
 		var share := pow(ModelKit.SPRAY_DEPTH, 1.0 / ModelKit.SPRAY_CURVE)
-		mat.albedo_color = Color(share, share, share)
+		mat.set_shader_parameter("albedo", Color(share, share, share))
 	material_override = mat
 	_pos.resize(CAPACITY)
 	_vel.resize(CAPACITY)

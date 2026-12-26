@@ -19,6 +19,7 @@
 #define FINISH_PATCHES 1.0
 #endif
 
+#define FINISHED   // (soft_light.gdshaderinc: lit by the rule below)
 global uniform float finish_grain;   // 0: no brushy patches (Quality `finish_grain`: they are worked out per pixel)
 global uniform float dark;           // 0 by day .. 1 at night (gold's lustre, the night's lights)
 global uniform sampler2D night_lights;   // the lights near the view at night (LightPools): a column each, its place

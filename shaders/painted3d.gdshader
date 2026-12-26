@@ -75,6 +75,7 @@ void vertex() {
 	}
 }
 
+#include "res://shaders/soft_light.gdshaderinc"
 void fragment() {
 	vec4 paint = texture(picture, pic);
 	ALPHA = paint.a;
@@ -93,4 +94,5 @@ void fragment() {
 	SPECULAR = 0.0;
 	AO = FINISH_AMBIENT;
 	EMISSION += ALBEDO * finish_night(INV_VIEW_MATRIX, VERTEX, NORMAL);   // (the night's lights near it)
+	EMISSION += ALBEDO * soft_light(VIEW_MATRIX, NORMAL, VIEW, METALLIC, CAMERA_VISIBLE_LAYERS);
 }

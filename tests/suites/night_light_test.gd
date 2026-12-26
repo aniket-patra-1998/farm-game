@@ -255,9 +255,10 @@ func test_923_homes_spill_warm_light_at_night() -> void:
 	_eq(LightPools.homes_of({"uid": 1, "id": "bakery", "row": 4, "col": 4, "level": 1, "construction": {}}).size(), 0,
 		"a frame going up is dark")
 	ModelKit.set_window_glow(0.0)
-	_eq(ModelKit.glass().albedo_color, ModelKit.GLASS_DAY, "by day a window is glass")
+	_eq(ModelKit.glass().get_shader_parameter("albedo"), ModelKit.GLASS_DAY, "by day a window is glass")
 	_eq(float(ModelKit.halo_material().get_shader_parameter("strength")), 0.0, "and nothing glows")
 	ModelKit.set_window_glow(1.0)
-	_check(ModelKit.glass().albedo_color.is_equal_approx(ModelKit.GLASS_LIT), "at night it is golden")
+	var lit: Color = ModelKit.glass().get_shader_parameter("albedo")
+	_check(lit.is_equal_approx(ModelKit.GLASS_LIT), "at night it is golden")
 	_eq(float(ModelKit.halo_material().get_shader_parameter("strength")), 1.0, "and the air by it glows")
 	ModelKit.set_window_glow(0.0)

@@ -30,6 +30,7 @@ void vertex() {
 	tint = INSTANCE_CUSTOM;
 }
 
+#include "res://shaders/soft_light.gdshaderinc"
 void fragment() {
 	vec2 p = world_pos.xz;
 	// How far out from the bed's middle, measured round its rounded corners.
@@ -59,4 +60,5 @@ void fragment() {
 	ALBEDO = col;
 	ROUGHNESS = mix(1.0, 0.55, wet);
 	SPECULAR = 0.15;
+	EMISSION += ALBEDO * soft_light(VIEW_MATRIX, NORMAL, VIEW, METALLIC, CAMERA_VISIBLE_LAYERS);
 }

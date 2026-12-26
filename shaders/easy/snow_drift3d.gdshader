@@ -26,6 +26,7 @@ void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
+#include "res://shaders/soft_light.gdshaderinc"
 #define EASY_LIGHT
 #include "res://shaders/easy_light.gdshaderinc"
 void fragment() {

@@ -57,9 +57,11 @@ void vertex() {
 	VERTEX = VERTEX * s + centre;
 }
 
+#include "res://shaders/soft_light.gdshaderinc"
 void fragment() {
 	ALBEDO = colour;
 	EMISSION = colour * (glow + sheen);
 	ROUGHNESS = 0.1;
 	SPECULAR = 0.8;
+	EMISSION += ALBEDO * soft_light(VIEW_MATRIX, NORMAL, VIEW, METALLIC, CAMERA_VISIBLE_LAYERS);
 }

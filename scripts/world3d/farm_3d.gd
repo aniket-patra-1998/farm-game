@@ -90,6 +90,7 @@ func _ready() -> void:
 	fill = DirectionalLight3D.new()
 	fill.shadow_enabled = false
 	fill.light_specular = 0.0
+	fill.visible = false   # (each shader adds it itself, told by EasyLight.tell: shaders/soft_light.gdshaderinc)
 	add_child(fill)
 	environment = Environment.new()
 	environment.background_mode = Environment.BG_COLOR

@@ -92,6 +92,7 @@ void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
+#include "res://shaders/soft_light.gdshaderinc"
 void fragment() {
 	vec2 p = world_pos.xz;
 	vec3 col;
@@ -167,7 +168,9 @@ void fragment() {
 	ALBEDO = col;
 	ROUGHNESS = mix(0.95 - 0.35 * wetness - 0.5 * puddle, 0.85, snowy);
 	SPECULAR = 0.15 + 0.3 * puddle;
-#ifdef EASY_LIGHT
+#ifndef EASY_LIGHT
+	EMISSION += ALBEDO * soft_light(VIEW_MATRIX, NORMAL, VIEW, METALLIC, CAMERA_VISIBLE_LAYERS);
+#else
 	ALBEDO = easy_hazed(ALBEDO * easy_plain(INV_VIEW_MATRIX, NORMAL), INV_VIEW_MATRIX, VERTEX);   // (EasyLight: the low level)
 #endif
 }

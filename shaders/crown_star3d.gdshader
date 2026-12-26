@@ -29,6 +29,7 @@ void vertex() {
 	NORMAL = vec3(NORMAL.x * c + NORMAL.z * s, NORMAL.y, -NORMAL.x * s + NORMAL.z * c);
 }
 
+#include "res://shaders/soft_light.gdshaderinc"
 void fragment() {
 	float at = mix(-1.6, 3.6, fract(TIME / sweep_every));
 	float band = 1.0 - smoothstep(0.0, sweep_width, abs(along - at));
@@ -36,4 +37,5 @@ void fragment() {
 	ROUGHNESS = 0.3;
 	SPECULAR = 0.65;
 	EMISSION = gold * (glow + night * dark) + vec3(1.0, 0.96, 0.82) * band * 0.8;
+	EMISSION += ALBEDO * soft_light(VIEW_MATRIX, NORMAL, VIEW, METALLIC, CAMERA_VISIBLE_LAYERS);
 }

@@ -63,6 +63,7 @@ void vertex() {
 	NORMAL = vec3(0.0, 1.0, 0.0);   // (lit as the grass it stands on)
 }
 
+#include "res://shaders/soft_light.gdshaderinc"
 #define EASY_LIGHT
 #include "res://shaders/easy_light.gdshaderinc"
 void fragment() {

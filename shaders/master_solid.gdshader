@@ -79,6 +79,7 @@ void vertex() {
 	its_own = finish_own(MODEL_MATRIX[3].xyz);
 }
 
+#include "res://shaders/soft_light.gdshaderinc"
 void fragment() {
 	float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
 	float snow_amt = snow_keep * snow_lying(world_pos, up, snow_hold(height));
@@ -129,4 +130,5 @@ void fragment() {
 	}
 	AO = FINISH_AMBIENT;
 	EMISSION += ALBEDO * finish_night(INV_VIEW_MATRIX, VERTEX, NORMAL);   // (the night's lights near it)
+	EMISSION += ALBEDO * soft_light(VIEW_MATRIX, NORMAL, VIEW, METALLIC, CAMERA_VISIBLE_LAYERS);
 }

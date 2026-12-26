@@ -5,6 +5,17 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## The soft second light, worked out by the shaders (27 Dec, branch soft-light)
+- `Farm3D.fill` is no light of the engine's any more, only what `EasyLight.tell` tells the shaders: each lit shader adds it in
+  its last line (`EasyLight.SOFT`, shaders/soft_light.gdshaderinc). The phone's trial said the light cost 4.3 to 4.8 ms.
+- A new lit shader needs that line (test 969). Window glass, the farm's earth and falling leaves were the engine's own plain
+  material and are `plain3d` now. An item picture's studio has its own lights (`STUDIO_UNSEEN`).
+- Compared with main: day, night, snow, low graphics and the market's pictures; only what moves differs.
+- On the same phone (A069, mid, snow): 26.5 to 23.2 ms of drawing a frame, a full farm 31.8 to 30.2; one run each. The
+  showcase's snow stops after 5 minutes now, so later runs are not to be set beside these without a look at `weather`.
+- Next: what a frame costs besides drawing (scripts 12 to 17 ms there), posing first. Test 971 holds the paths' batches.
+- Tried on a phone and dropped, both slower: the ground drawn last (2.1 to 2.9 ms more), the leaves last (3.6 to 5.4 more).
+
 ## Snow and rain that stop (27 Dec, branch weather-breaks)
 - Snow could fall 48 hours on end and rain 84, and the showcase's opening snow never ended. Spells are broken up now and
   fall in showers (docs/WEATHER.md "Spells and showers"; test 970). `Game.hold_weather` holds a weather for a time.
@@ -16,7 +27,7 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   3.7, the interface 2.5, animals 1.3; all lighting together 7 to 9; the simpler models of LOD 24 would save only 1.8.
 - A batch of decorations, paths or fences is as large as where its things stand (`DecorLayer._around`): at 14 tiles across
   514 to 457 draws, 411,000 to 377,000 triangles in view. Snow is not worked out where none can lie (walls, `SNOW_STEEP`).
-- LookTries times three more on a phone before anything is built: the ground last, the leaves last, no fill light. Tests 968, 969.
+- On the same phone (A069, mid, snow), with the new trees: 30.1 to 26.5 ms of drawing a frame, a full farm 39.9 to 31.8. Test 968.
 - The review of PR 235: palms and bananas have the light they had (`FROND_SUN`; they had moved with the crowns' sun), and a
   clump left out for one behind it keeps that one (`LeafCull` `owed`).
 

@@ -31,6 +31,7 @@ void vertex() {
 	its_own = finish_own(root);
 }
 
+#include "res://shaders/soft_light.gdshaderinc"
 #define EASY_LIGHT
 #define EASY_FINISH
 #include "res://shaders/easy_light.gdshaderinc"

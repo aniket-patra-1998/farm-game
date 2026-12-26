@@ -26,6 +26,7 @@ void vertex() {
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
+#include "res://shaders/soft_light.gdshaderinc"
 void fragment() {
 	vec2 q = world_pos.xz + world_pos.y * 1.7;
 	vec2 grain_px = fwidth(q) * 47.0;   // (afar, a grain under a pixel: its average, no flicker)
@@ -36,4 +37,5 @@ void fragment() {
 	ALBEDO = c + vec3(0.18) * step(0.975, noise(q * 47.0)) * (1.0 - far);
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.2;
+	EMISSION += ALBEDO * soft_light(VIEW_MATRIX, NORMAL, VIEW, METALLIC, CAMERA_VISIBLE_LAYERS);
 }
