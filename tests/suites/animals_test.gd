@@ -1761,6 +1761,34 @@ func test_904_an_animal_is_posed_as_often_on_a_faster_screen() -> void:
 	Animal3D.pace = was
 
 
+## A rabbit goes by a hop of its own (owner, 26 Dec: it had a cow's walk lifted up and down, "stiff and heavy"): both
+## hind feet push off together, it is off the ground for the game's part of the hop, and a hop carries it some way.
+func test_964_a_rabbit_hops_and_does_not_walk() -> void:
+	for id: String in Animal3D.stride_kinds():
+		if not id.ends_with("rabbit"):
+			continue
+		var model := AssetRegistry.instance(id)
+		var mi := model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D   # not-ui (a class)
+		var length := AnimalBones.box_of(mi).size.x
+		var hop := Animal3D.measure_stride(id)
+		_check(hop > length * 0.4 and hop < length * 1.5, "%s: a hop of %.2f of its length" % [id, hop / length])
+		model.free()
+	var mind := AnimalBehaviour.new(AnimalRig.of(Game.item_data("rabbit")), 3, Vector2(400, 400))
+	mind.offset = Vector2.ZERO
+	mind._target = Vector2(390, 0)
+	mind._enter(AnimalBehaviour.State.WALK, 60.0)
+	var up := 0
+	var down := 0
+	for k in 240:
+		mind.update(1.0 / 60.0)
+		if mind.pose.hop > 0.05:
+			up += 1
+			_check(mind.pose.gait < AnimalBehaviour.HOP_AIR, "in the air only in the hop's part of the air")
+		else:
+			down += 1
+	_check(up > 40 and down > 80, "it hops, with a breath on the ground between (%d up, %d down)" % [up, down])
+
+
 func test_314_animal_shades_are_one_batch_that_follows_them_and_frees_their_slots() -> void:
 	var sun := ContactShades.sun_light
 	ContactShades.sun_light = 0.0   # (a low sun gives each a second, long one)
@@ -1789,7 +1817,7 @@ func test_314_animal_shades_are_one_batch_that_follows_them_and_frees_their_slot
 
 
 ## Without real shadows (mid and low graphics) an animal in the sun has a second shade, on the side away from it.
-func test_966_a_low_sun_gives_an_animal_a_second_shade() -> void:
+func test_967_a_low_sun_gives_an_animal_a_second_shade() -> void:
 	var sun := ContactShades.sun_light
 	var cast := ContactShades.sun_cast
 	ContactShades.sun_light = 1.0

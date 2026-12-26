@@ -10,17 +10,23 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   cool, the clump in the middle of its front no brighter than the rest (`TreeModel._sunlit`, `leaf_tones.gdshaderinc`).
 - "Even lighter w/o losing on looks": `LeafCull` also leaves out a clump showing under 0.3 of itself (`SPARED`) where others
   behind fill its place, never on the crown's outline. Seven trees: 651 clumps to 444, leaf area 19% less, triangles 7% less.
-  Higher (0.45, 0.6) looked patchy. Tests 964, 965; 966 is an animal's second shade in a low sun.
+  Higher (0.45, 0.6) looked patchy. Tests 965, 966; 967 is an animal's second shade in a low sun.
 - Phones, nightly run of 26 Dec (PRs 227 to 232) against 25 Dec, A069, mid, showcase standing still: leaves 7.8 to 4.6 ms of
   drawing, a frame 43 to 34 ms. This change is not in it yet.
 - Next: the same for animals, buildings and the rest (owner, 26 Dec).
+
+## The rabbits' hop and the new Beehive (26 Dec, branch rabbit-hop, on rabbit-hutch)
+- The six rabbits have a hop of their own (tools/animal_art motion.py `HOP`: push, stretch, land, gather, the ears
+  with it) in the walk's eight frames; its rhythm is `AnimalBehaviour.HOP_AIR`, `HOP_AIR_PACE`, `HOP_LAND_PACE`, its
+  length is measured from the planted feet (`Animal3D._feet_back`). They go about twice as fast. Test 964.
+- The Beehive is the owner's pick "C": BeehiveKit's straw hive on a bench and painted ones round it, at both sizes.
+  The shelter, the old skeps and the white boxes are gone. Not seen on a phone.
 
 ## The hutch's door, the statue's lion (26 Dec, branch rabbit-hutch)
 - The Rabbit Hutch's door was one black slab nearly as wide as its front, with a bare wall behind it when open. It has
   the homes' double door now, with a dark way in (the `mesh` door style is gone). Tests 962, 963.
 - The Lion Statue stood empty in the Windows and Mac builds: only apk.yml fetched the bought model. Both do now
   (tools/fetch_licensed.sh), and a build without it shows our own lion in the same stone.
-- Next, waiting on the owner's pick: a real hop for the rabbits (motion.py), a new Beehive.
 
 ## The review of PR 231, and why the interface audit came and went (26 Dec, branch yard-review)
 - `panel_stuck` was the audit's own: the bot plays a first hour in a moment, so 4 cards, 8 steps of the guide and Maple's

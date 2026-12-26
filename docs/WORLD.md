@@ -83,9 +83,9 @@ A bigger size is never one big clunky building (the owner, 25 Nov). A building i
 outline and colour; each size makes its lead unit bigger and richer and adds a smaller one or a prop beside it,
 so its top size is a small yard with one clear lead. Built so far:
 
-- The Beehive: a straw hive on its stand (data/building_models.json `skep`: `rings`, `scale`, `cap` for the
-  lead's hat; BuildingModel._skep), one at first, three of three sizes at its biggest, the gold band of a
-  maxed building on the lead, its star floating over it.
+- The Beehive: a straw hive on its bench and painted wooden ones round it (BeehiveKit; data/building_models.json
+  `straw_hive`, `painted_hive`, `hive_bench`), one painted at first, three at its biggest, when the straw one has
+  grown and wears a shingled hat and a gold collar, its star floating over it.
 - The Chicken Coop: a red A-frame (low walls under a steep gable) on stub legs; at its biggest the A-frame has
   grown and a little one stands beside it (`hut`: a small house of the building's own kind, BuildingModel._hut).
 - The Rabbit Hutch: a long low box under a green lid, its front a wire mesh; at its biggest it is longer and

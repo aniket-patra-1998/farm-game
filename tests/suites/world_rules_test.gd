@@ -112,22 +112,16 @@ func test_634_an_animal_never_shivers_on_its_own() -> void:
 
 func test_635_a_beehive_grows_by_its_lead_hive_growing_and_others_joining() -> void:
 	# (The owner, 25 Nov: never one big clunky building; a bigger size is a grander yard round a lead that grew.
-	# 16 Dec, the second batch of homes: a couple of straw hives under their shelter at first, more at the top.)
-	var first := _skeps(BuildingSpec.spec("beehive", 1))
-	var top := _skeps(BuildingSpec.spec("beehive", Game.max_level("beehive")))
-	_check(first.size() >= 1 and first.size() < top.size(), "a new beehive has fewer hives than its biggest (%d, %d)"
-		% [first.size(), top.size()])
-	_check(top.size() >= 3, "at its biggest it is a yard of them (%d)" % top.size())
-	var sizes: Array[float] = []
-	for f in top:
-		sizes.append(float(f.get("scale", 1.0)))
-	sizes.sort()
-	var first_most := 0.0
-	for f in first:
-		first_most = maxf(first_most, float(f.get("scale", 1.0)))
-	_check(sizes[-1] > first_most * 1.1, "its lead hive has grown (%.2f times a first hive)" % (sizes[-1] / first_most))
-	_check(sizes[0] < sizes[-1] * 0.8, "and the others are smaller: no row of clones (%s)" % [sizes])
-	_eq(top.filter(func(f: Dictionary) -> bool: return bool(f.get("cap", false))).size(), 1, "one lead, under its hat")
+	# 26 Dec, his pick "C": one straw hive on its bench, painted ones round it.)
+	var first := BuildingSpec.spec("beehive", 1)
+	var top := BuildingSpec.spec("beehive", Game.max_level("beehive"))
+	_eq([_of_type(first, "straw_hive").size(), _of_type(top, "straw_hive").size()], [1, 1], "one straw hive, the lead")
+	_check(_of_type(top, "painted_hive").size() > _of_type(first, "painted_hive").size(), "more painted ones join it")
+	var lead: Dictionary = _of_type(top, "straw_hive")[0]
+	_check(float(lead["r"]) > float(_of_type(first, "straw_hive")[0]["r"]) * 1.1, "and it has grown")
+	_check(lead.get("lead", false), "and wears its hat and its gold collar")
+	for f: Dictionary in _of_type(top, "painted_hive"):
+		_check(float(f["w"]) < float(lead["r"]) * 2.0, "the others are smaller")
 	var g := _farm()
 	var model: Node3D = BuildingSpec.model().build(g.item_data("beehive"), g.footprint("beehive"),
 		Game.max_level("beehive"))
@@ -479,10 +473,6 @@ func test_107_buildings_are_compact_and_tall_like_farmville_s() -> void:
 			_check(h >= last_h, "%s size %d is no lower than the size before" % [id, level])
 			last_h = h
 	_done(g)
-
-
-func _skeps(spec: Dictionary) -> Array:
-	return _of_type(spec, "skep")
 
 
 func test_835_animal_homes_stand_to_their_class_and_their_yards_hold_what_the_animal_uses() -> void:

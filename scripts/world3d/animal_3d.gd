@@ -439,13 +439,16 @@ static func measure_stride(id: String) -> float:
 	var mi := _first_mesh(model) if model != null else null
 	var moves := AnimalBones.moves_of(mi)
 	if moves != null and mi.mesh is ArrayMesh and mi.mesh.get_surface_count() > 0:
-		stride = _feet_reach(mi.mesh as ArrayMesh, moves) / AnimalGait.STANCE
+		var hops := moves.names.find(ASKED[Asked.HOP]) >= 0
+		stride = _feet_back(mi.mesh as ArrayMesh, moves, hops) / (1.0 if hops else AnimalGait.STANCE)
 	if model != null:
 		model.free()
 	return stride
 
 
-static func _feet_reach(mesh: ArrayMesh, moves: AnimalBones.Moves) -> float:
+## How far a walk carries the feet back under the body, in the middle of them all. A hopper's (`hops`) hold the ground
+## only a part of its hop: how far they would go back over the whole of it, at the pace they do while they are down.
+static func _feet_back(mesh: ArrayMesh, moves: AnimalBones.Moves, hops: bool) -> float:
 	var arrays := mesh.surface_get_arrays(0)
 	var built: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
@@ -462,17 +465,23 @@ static func _feet_reach(mesh: ArrayMesh, moves: AnimalBones.Moves) -> float:
 		stands.append(moves.moved(built[k], bones, weights, k * 4, -1))
 		low = minf(low, stands[k].y)
 		high = maxf(high, stands[k].y)
+	var ground := low + (high - low) * FEET_SHARE
 	var reaches: Array[float] = []
 	for k in built.size():
-		if stands[k].y > low + (high - low) * FEET_SHARE:
+		if stands[k].y > ground:
 			continue
 		var back := INF
 		var fore := -INF
+		var was := Vector3.INF
 		for step in steps:
-			var x := moves.moved(built[k], bones, weights, k * 4, step).x
-			back = minf(back, x)
-			fore = maxf(fore, x)
-		reaches.append(fore - back)
+			var at := moves.moved(built[k], bones, weights, k * 4, step)
+			back = minf(back, at.x)
+			fore = maxf(fore, at.x)
+			if hops and was.y <= ground and at.y <= ground and was.x > at.x:
+				reaches.append((was.x - at.x) * steps.size())
+			was = at
+		if not hops:
+			reaches.append(fore - back)
 	reaches.sort()
 	return reaches[reaches.size() >> 1] if not reaches.is_empty() and not steps.is_empty() else 0.0
 

@@ -1157,7 +1157,7 @@ func _number_after(text: String, said: String) -> float:
 
 ## Owner, 26 Dec (crown look A, "sunlit, gentle"): the light comes from above, so a crown is brightest at its top and
 ## deepest at its foot, and the clump in the middle of its front is no lamp.
-func test_964_a_crown_is_lit_from_above() -> void:
+func test_965_a_crown_is_lit_from_above() -> void:
 	var sun := TreeModel.CLUMP_SUN.normalized()
 	var seen := PaintedCrops.facing().z
 	var side := Vector3.UP.cross(seen).normalized()
@@ -1173,7 +1173,7 @@ func test_964_a_crown_is_lit_from_above() -> void:
 
 ## Owner, 26 Dec ("made even lighter w/o losing on looks"): a clump that barely shows is left out where others fill its
 ## place, and never where it makes the crown's outline.
-func test_965_a_clump_others_can_stand_in_for_is_left_out() -> void:
+func test_966_a_clump_others_can_stand_in_for_is_left_out() -> void:
 	var eye := Vector3(0.0, 0.0, 1.0)
 	for filled: bool in [false, true]:
 		var b := LeafClumps.begin()
