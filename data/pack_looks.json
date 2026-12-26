@@ -3,8 +3,8 @@
   "looks": {
     "stone_well": {"pack": "props_91", "paint": {"kind": "well", "roof": "#b5482f"}, "size": {"height": 1.0}},
     "pavilion": {"pack": "farmstractures_03", "paint": {"kind": "house", "wall": "#f2ece2", "roof": "#8a4a3a"}, "size": {"plot": 0.92}},
-    "porch_cottage": {"pack": "house_07", "paint": {"kind": "house", "wall": "#8a5a36", "roof": "#5a4a3c"}, "size": {"plot": 0.92}},
-    "dormer_farmhouse": {"pack": "house_06", "paint": {"kind": "house", "wall": "#a3302a", "roof": "#4a3f3a"}, "size": {"plot": 0.92}},
+    "porch_cottage": {"pack": "house_07", "paint": {"kind": "house", "wall": "#8a5a36", "roof": "#8a6f56"}, "size": {"plot": 0.92}},
+    "dormer_farmhouse": {"pack": "house_06", "paint": {"kind": "house", "wall": "#a3302a", "roof": "#7a6457"}, "size": {"plot": 0.92}},
     "hook_lantern": {"pack": "streetlight_a001", "paint": {"kind": "lamp"}, "size": {"height": 1.0}},
     "lantern_post": {"pack": "streetlight_a004", "paint": {"kind": "lamp"}, "size": {"height": 1.0}},
     "tall_lantern_post": {"pack": "streetlight_a005", "paint": {"kind": "lamp"}, "size": {"height": 1.0}},

@@ -11,9 +11,12 @@ extends RefCounted
 
 const CELLS := 12              # squares of the grid across one card
 const STRIPS := 5              # a card is trimmed in this many strips..
-const SPARE := 0.12            # ..each this much longer than what shows, of the card: leaves stir
+# ..each this much longer than what shows, of the card: leaves stir. It holds for a clump trembling in a storm
+# (crown3d `flutter`, test 957); in the hardest gust a leaf deep in the crown may show its neighbour, never a hole.
+const SPARE := 0.12
 const ALIKE := 0.1             # two strips become one where that draws no more than this over, of the card
-const WHOLE := Vector2(2.0, 2.0)   # added to a first strip's corners (twice on a far side), taken off the others'
+# Added to a first strip's corners (twice on a far side), taken off the others' (leaf_strips.gdshaderinc STRIP_WHOLE).
+const WHOLE := Vector2(2.0, 2.0)
 const LAP := 0.004             # ..and lapping the next by this, so no crack opens between them
 const SLIVER := 0.05           # a card showing this share of its leaves or less is left out (its neighbours fill it)
 const TURNS := 24              # directions a card's turn is told apart in
@@ -35,7 +38,8 @@ static func seen(b: LeafClumps.Batch, eye: Vector3, usual: float) -> void:
 	var right := Vector3.UP.cross(eye).normalized()
 	var up := eye.cross(right)
 	var cell := usual / CELLS
-	var cards: Array = []     # [how near, its first index, where it is on the grid, its stamp]
+	# [how near, its first index, where it is on the grid, its stamp, how many squares across, the stamp's inner squares]
+	var cards: Array = []
 	var rest := PackedInt32Array()
 	var lo := Vector2i.MAX
 	var hi := Vector2i.MIN
@@ -113,6 +117,7 @@ static func _trimmed(b: LeafClumps.Batch, card: Array, here: Vector2i, wide: int
 				clampi(floori((on.y + SPARE) * STRIPS), 0, STRIPS - 1) + 1):
 			from[k] = minf(from[k], on.x - SPARE)
 			to[k] = maxf(to[k], on.x + SPARE)
+	# (never none: some of it shows past the nearer cards, or it was left out, and only their insides are `buried`)
 	out.cards.append(out.v.size())
 	out.widest = maxf(out.widest, -b.uv2[first].x)
 	# (a strip much like the one before is drawn with it: fewer corners for next to no more leaf)
@@ -140,9 +145,9 @@ static func _trimmed(b: LeafClumps.Batch, card: Array, here: Vector2i, wide: int
 ## Where on its card a corner of a strip lies, 0..1 each way, from the UV it is kept with (crown3d.gdshader reads it
 ## so): a card's first strip also says which corner of the whole card each of its own stands for, for the card's shadow.
 static func on_card(uv: Vector2) -> Vector2:
-	if uv.x > 1.5:
-		return uv - WHOLE * (Vector2.ONE + Vector2(float(uv.x > 3.5), float(uv.y > 3.5)))
-	return uv + WHOLE if uv.x < -0.5 else uv
+	if uv.x > WHOLE.x * 0.75:
+		return uv - WHOLE * (Vector2.ONE + Vector2(float(uv.x > WHOLE.x * 1.75), float(uv.y > WHOLE.y * 1.75)))
+	return uv + WHOLE if uv.x < -WHOLE.x * 0.25 else uv
 
 
 ## Corner `k` of `b` once more in `out`, at `uv` of its card. Where it is there.
@@ -179,10 +184,13 @@ static func _stamp(key: Vector3i) -> Array[Vector2i]:
 			if square == square.clampi(0, ACROSS - 1) and LEAVES[square.y] >> square.x & 1:
 				out.append(Vector2i(x, y))
 	_stamps[key] = out
+	var own := {}
+	for square in out:
+		own[square] = true
 	var inner: Array[Vector2i] = []
 	for square in out:
-		if out.has(square + Vector2i.LEFT) and out.has(square + Vector2i.RIGHT) and out.has(square + Vector2i.UP) \
-				and out.has(square + Vector2i.DOWN):
+		if own.has(square + Vector2i.LEFT) and own.has(square + Vector2i.RIGHT) and own.has(square + Vector2i.UP) \
+				and own.has(square + Vector2i.DOWN):
 			inner.append(square)
 	_inner[key] = inner
 	return out

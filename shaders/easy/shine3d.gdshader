@@ -13,14 +13,17 @@ uniform float breathe = 0.16;      // ..and how far that rises and falls
 
 varying float along;   // where this point lies on the slant the band travels
 
+#include "res://shaders/paint_true.gdshaderinc"
+
 void vertex() {
+	COLOR.rgb = paint_true(COLOR.rgb);
 	along = (VERTEX.x + VERTEX.y) * 0.7071;
 }
 
 #define EASY_LIGHT
 #include "res://shaders/easy_light.gdshaderinc"
 void fragment() {
-	vec3 base = COLOR.rgb;
+	vec3 base = COLOR.rgb;   // (already true: vertex)
 	// The band is on the piece for part of each turn and off it for the rest: a glint, then a pause.
 	float at = mix(-span * 1.5, span * 3.5, fract(TIME / sweep_every));
 	float band = 1.0 - smoothstep(0.0, sweep_width, abs(along - at));

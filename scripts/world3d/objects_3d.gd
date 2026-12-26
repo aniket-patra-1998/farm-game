@@ -1544,7 +1544,6 @@ static func pine(parent: Node3D, base: Vector3, size: float) -> void:
 	LeafCull.seen(clumps, PaintedCrops.facing().z, PINE_CLUMP * size)
 	LeafClumps.end(root, clumps)
 	ModelKit.sway_all(root, TreeSpec.SWAY, false)  # its leaves lean in the wind like every tree's; its trunk stands
-	ModelKit.true_paint_all(root)   # (as every tree's, and so one draw with those it stands among)
 
 
 # ---------------------------------------------------------------- placing

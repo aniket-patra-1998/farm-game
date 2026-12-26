@@ -101,7 +101,8 @@ jobs:
             verdict=$(grep -E "^(targets: |TARGETS MISSED|ui targets: |UI TARGETS MISSED)" "$log" | tail -1)
             [ -z "$verdict" ] && verdict="TARGETS MISSED: the run did not finish"
             echo "$name seed $seed: $verdict" | tee -a "$GITHUB_STEP_SUMMARY"
-            case "$verdict" in TARGETS*|UI\ TARGETS*) miss=1 ;; esac
+            # (a miss says why here too, not only in the uploaded log)
+            case "$verdict" in TARGETS*|UI\ TARGETS*) miss=1; tail -n 40 "$log" ;; esac
           done
           exit $miss
 

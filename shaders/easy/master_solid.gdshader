@@ -54,9 +54,14 @@ varying vec3 local_normal;
 varying float its_own;       // a number of this thing's own (finish_own): two of a kind differ a little
 varying vec3 world_pos;
 
+#include "res://shaders/paint_true.gdshaderinc"
+
 void vertex() {
 	local_pos = VERTEX;
 	local_normal = NORMAL;
+	if (alpha_holds != 0) {
+		COLOR.rgb = paint_true(COLOR.rgb);   // (a building's paint and walls; a coat keeps its own look)
+	}
 	if (touch != 0) {
 		COLOR.rgb = coat_touch(touch, touch_colour, COLOR.rgb, UV, UV2, TIME);
 	}

@@ -1284,8 +1284,9 @@ func _process(delta: float) -> void:
 ## A Zoo's frame: its animals, and at night the "z z z" before its door.
 func _run_zoo(delta: float) -> void:
 	var o := Game.object_by_uid(uid)
-	SleepMarks.at_door(self, to_global(Habitat.doorstep(_spec, _fp) + Vector3(0, SLEEP_HIGH, 0))
-		if AnimalBehaviour.night and Game.inside_total(o) > 0 else Vector3.INF)
+	var door := Habitat.doorstep(_spec, _fp)
+	SleepMarks.at_door(self, to_global(door + Vector3(0, SLEEP_HIGH, 0))
+		if door.is_finite() and AnimalBehaviour.night and Game.inside_total(o) > 0 else Vector3.INF)
 	var cam := get_viewport().get_camera_3d()
 	var seen := cam == null or _yard_in_view(cam)
 	if seen and cam != null:

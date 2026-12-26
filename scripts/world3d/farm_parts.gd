@@ -141,7 +141,7 @@ static func model_of(part: Dictionary) -> Node3D:
 	rng.seed = hash(style)
 	fence_arm(arm, POST_EVERY, POST_HALF, style, col, rng)
 	if part.get("snowy", false):   # (a home of the ice's: IceKit)
-		IceKit.wear_snow(root, IceKit.SNOWY, false)
+		IceKit.wear_snow(root, IceKit.SNOWY)
 	return ModelKit.bake(root)
 
 

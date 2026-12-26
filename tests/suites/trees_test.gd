@@ -73,34 +73,21 @@ func _cards_of(model: Node3D, shader: String) -> Array:
 	return out
 
 
-## What is painted on a tree keeps its colours when it is merged (owner, 26 Dec: "let's start with trees"): the
-## phones' renderer read them as light and a trunk came out grey.
-func test_952_a_trees_paint_keeps_its_colours_when_it_is_merged() -> void:
-	for id: String in ["apple_tree", "coconut_tree", "banana_tree"]:
-		var tree := Objects3D.tree_look(id, 0, 0, false)
-		var painted := 0
-		for mi: MeshInstance3D in tree.find_children("*", "MeshInstance3D", true, false):
-			for k in mi.mesh.get_surface_count():
-				var m := mi.get_active_material(k) as ShaderMaterial
-				if m != null and m.shader != null and m.shader.resource_path == ModelKit.PAINT_SHADER:
-					painted += 1
-					_check(ModelKit.is_true(m), "%s: its trunk's colours are read as they were painted" % id)
-		_check(painted > 0, "%s has a trunk" % id)
-		tree.free()
-	_check(not ModelKit.is_true(ModelKit.coat()), "the rest of the farm is as it was")
-
-
-## A painted part that is made to sway keeps its colours, in whichever order the two are asked for.
-func test_954_a_part_that_sways_keeps_its_true_paint() -> void:
-	var holder := Node3D.new()
-	add_child(holder)
-	ModelKit.box(holder, Vector3.ZERO, Vector3.ONE, ModelKit.paint(Color.BROWN))
-	ModelKit.true_paint_all(holder)
-	ModelKit.sway_all(holder, 0.05)
-	var m := (holder.get_child(0) as MeshInstance3D).material_override as ShaderMaterial
-	_eq(float(m.get_shader_parameter("sway")), 0.05, "it sways")
-	_check(ModelKit.is_true(m), "in its own colours")
-	holder.free()
+## Owner, 26 Dec ("C", the colours as painted): paint merged into a mesh is seen as it was painted, on every
+## building, fence, decoration, vehicle and tree. (Coats keep the look their own shader gives them.)
+func test_952_merged_paint_keeps_its_colours() -> void:
+	for path: String in [ModelKit.PAINT_SHADER, ModelKit.WALL_SHADER, "res://shaders/shine3d.gdshader",
+			"res://shaders/easy/paint3d.gdshader", "res://shaders/easy/wall3d.gdshader"]:
+		var code := FileAccess.get_file_as_string(path)
+		_check(code.contains("tint = paint_true(COLOR.rgb);") or code.contains("COLOR.rgb = paint_true(COLOR.rgb);"),
+			"%s: no merged colour is read as light" % path)
+	var solid := FileAccess.get_file_as_string("res://shaders/master_solid.gdshader")
+	_check(solid.contains("	if (alpha_holds != 0) {\n		COLOR.rgb = paint_true(COLOR.rgb);"),
+		"nor on the paint, walls and roof of a model from a file (a door was paler than its wall)")
+	for file in DirAccess.get_files_at("res://scripts/world3d"):
+		if file.ends_with("_kit.gd") or file.ends_with("_model.gd"):
+			_check(not FileAccess.get_file_as_string("res://scripts/world3d/" + file).contains("srgb_to_linear"),
+				"%s leaves its paints alone (corrected twice they go dark)" % file)
 
 
 ## Any form of tree can bear any shape of fruit, so a new one needs only its row in data/tree_shapes.json: a
@@ -1138,8 +1125,34 @@ func test_956_a_clump_is_drawn_no_further_than_it_shows() -> void:
 				else:
 					_check(b.uv[i].x < -0.5, "its other strips throw no shadow of their own")
 	var shader := FileAccess.get_file_as_string(ModelKit.CROWN_SHADER)
-	_check(shader.contains("bool whole = IN_SHADOW_PASS || CARDS_DRAWN < 1.0;"),
+	_check(shader.contains("strip_on_card(UV, IN_SHADOW_PASS || CARDS_DRAWN < 1.0)"),
 		"the whole clump is drawn for its shadow, and where the clump that hid it may not be drawn")
+
+
+## The review of PR 229: the crown's shader and LeafCull read a strip's corners by one number, and what is left out of a
+## clump allows for how far the shader makes it tremble.
+func test_957_the_shader_and_the_trimming_agree() -> void:
+	var strips := FileAccess.get_file_as_string("res://shaders/leaf_strips.gdshaderinc")
+	_eq(_number_after(strips, "STRIP_WHOLE = "), LeafCull.WHOLE.x, "one number says which strip is which")
+	_eq(LeafCull.WHOLE.x, LeafCull.WHOLE.y, "the same both ways")
+	for path: String in [ModelKit.CROWN_SHADER, "res://shaders/easy/crown3d.gdshader",
+			"res://shaders/easy/crown_picture3d.gdshader"]:
+		_check(FileAccess.get_file_as_string(path).contains("leaf_strips.gdshaderinc"), path + " reads them by it")
+	var crown := FileAccess.get_file_as_string(ModelKit.CROWN_SHADER)
+	_check(crown.contains("+ 0.5 * sin(TIME * 8.7") and crown.contains("* (0.5 + blows) * breath"), "how a clump trembles")
+	var windy := 0.0
+	var weather: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/weather.json"))["looks"]
+	for state: String in weather:
+		if weather[state] is Dictionary:
+			windy = maxf(windy, float((weather[state] as Dictionary)["wind"]))
+	var moves := 0.5 * 1.5 * _number_after(crown, "uniform float flutter = ") * (0.5 + windy)
+	_check(windy > 1.0 and moves <= LeafCull.SPARE + 1.0 / LeafCull.CELLS,
+		"a clump's edge trembles no further than was left on (%.3f of a card, in a storm)" % moves)
+
+
+## The number that follows `said` in `text`.
+func _number_after(text: String, said: String) -> float:
+	return text.get_slice(said, 1).to_float()
 
 
 ## How much leaf card `b` draws, in cards one across (what is no card left out).

@@ -62,6 +62,7 @@ func of(id: String) -> Dictionary:
 
 ## What home `id` says (`which` of its `words`): a key of locale/strings.csv.
 func words(id: String, which: String) -> String:
+	assert(which in SAYS)
 	return str((of(id)["words"] as Dictionary)[which])
 
 
