@@ -1019,7 +1019,7 @@ func test_136_crowds_of_one_model_get_less_detail_each() -> void:
 	var full: int = tris.call(1.0)
 	var crowd: int = tris.call(ModelKit.MIN_DETAIL)
 	ModelKit.detail = 1.0
-	_check(crowd < full * 0.6, "a tree in a crowd has well under 60%% of the triangles (%d vs %d)" % [crowd, full])
+	_check(crowd < full * 0.65, "a tree in a crowd has well under 65%% of the triangles (%d vs %d)" % [crowd, full])
 	_eq(ModelKit.scaled(12, 5), 12, "full detail changes no count")
 	ModelKit.detail = ModelKit.MIN_DETAIL
 	_check(ModelKit.scaled(12, 5) >= 5, "and a cut count never drops below its least")

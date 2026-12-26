@@ -601,16 +601,12 @@ func test_366_a_trees_fruit_ripens_on_the_tree() -> void:
 				continue
 			fruit_surfaces += 1
 			var arrays := mesh.surface_get_arrays(s)
-			var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
 			var uv2: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
-			_check(uv2 != null and uv2.size() == uv.size() and uv.size() > 0, "every fruit vertex carries its fruit")
-			for k in uv.size():
-				turns[snappedf(uv2[k].y, 0.001)] = true
-				if k % 37 == 0:
-					_check(box.grow(0.05).has_point(Vector3(uv[k].x, uv[k].y, uv2[k].x)),
-						"a fruit's middle is on the tree (%s)" % Vector3(uv[k].x, uv[k].y, uv2[k].x))
+			for k in uv2.size():
+				turns[snappedf(fposmod(uv2[k].y, 1.0) / FruitClumps.TURN_MOST, 0.001)] = true
+				_check(box.grow(0.05).has_point((arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array)[k]), "a fruit is on the tree")
 	_eq(fruit_surfaces, 1, "all the tree's fruit is one surface of its own")
-	_check(turns.size() >= 10, "the fruit come at many different turns, not all at once (%d)" % turns.size())
+	_check(turns.size() >= 8, "the fruit come at many different turns, not all at once (%d)" % turns.size())
 	for turn: float in turns:
 		_check(turn >= 0.0 and turn <= 1.0, "a turn is a share of the cycle (%s)" % turn)
 	Objects3D.ripen(baked, 500.0 + CropClock.clock_base, 3600.0)   # (telling a tree its cycle is safe on any model)

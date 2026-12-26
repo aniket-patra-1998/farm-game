@@ -5,6 +5,18 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Trees: fruit drawn as the leaves are, new palms, true colours (26 Dec, branch tree-care)
+- Owner: new crowns made of big puffs "are bad", today's crowns stay; "we are doing something fundamentally different by
+  treating fruits different than trees"; "too big", then the small ones ("B"); "let's start with trees" for the colours.
+- Fruit is cards among the leaves (`FruitClumps`, fruit3d.gdshader, tools/make_fruit_clump.py), 12 places on a crown, each
+  before the nearest leaves so none is hidden (test 590). No ball fruit, no discs on low (`fruit_card3d` is gone).
+- Palms and bananas: leaves cut out of a picture in the crown's tones (`FrondMesh.leaf`, tools/make_frond_leaves.py); they
+  follow the tree's crop as crowns do.
+- **Found: paint merged into a mesh comes out pale on phones** (its vertex colours are read as light). Put right for trees only
+  (`ModelKit.true_paint_all`, paint_true.gdshaderinc, test 952). The rest of the farm: docs/OPEN_ITEMS.md.
+- An apple tree 725 triangles to 429; the tree files 3.5 MB to 2.4. Not checked: a phone.
+- Next: crowns as one picture on mid too, only if nobody can tell (about a quarter of the leaf area to draw; docs/OPEN_ITEMS.md).
+
 ## One list of habitats (26 Dec, branch habitat-registry; nothing looks or moves differently)
 - `Habitat` (scripts/world3d/habitat.gd): each home's kit and life by the `habitat` of its record; no more branches in `ZooKit`.
 - `StageLife` and `StageActor` (were `IceLife`, `IceActor`): the shows outside; `IceLife` and `SavannaLife` on it hold only

@@ -10,6 +10,7 @@ uniform float specular = 0.1;
 uniform float ground_ao = 0.32;   // how dark a part gets where it touches the ground
 uniform float ao_reach = 0.22;    // and how far up the shade fades out (world units)
 uniform float edge = 0.4;         // how dark the silhouette edge goes
+uniform bool true_paint = false;     // the colours in its vertices are read as they were painted (paint_true): a tree's
 uniform bool shine_in_alpha = false;  // each part's shine rides in its vertex alpha (a skinned animal: one surface, mixed finishes)
 uniform float sway = 0.0;         // bends in the wind by height above its foot (trees, scarecrows); 0: still
 global uniform float wetness;     // 0..1: how wet everything is (SurfaceWeather): darker, glossier
@@ -24,6 +25,7 @@ uniform float patches = 1.0;      // how much of the brushy light and dark patch
 #define FINISH_RIM edge_rim
 #define FINISH_PATCHES patches
 #include "res://shaders/finish.gdshaderinc"
+#include "res://shaders/paint_true.gdshaderinc"
 #include "res://shaders/snow.gdshaderinc"
 #include "res://shaders/wet.gdshaderinc"
 
@@ -31,7 +33,7 @@ varying vec3 tint;  // the part's colour when baked into a merged mesh (white if
 varying float shine_v;
 
 void vertex() {
-	tint = COLOR.rgb;
+	tint = true_paint ? paint_true(COLOR.rgb) : COLOR.rgb;
 	shine_v = COLOR.a;
 	if (sway > 0.0) {
 		VERTEX += wind_bend(VERTEX.y, sway, MODEL_MATRIX, 1.0, TIME);   // (from the foot: the higher, the more)
