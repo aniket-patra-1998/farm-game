@@ -129,6 +129,7 @@ var _one_due := {}       # uid -> true: things changed in place, looked at alone
 var _ready_of := {}      # uid -> whether it shows the ready sign, as last worked out (the signs of one thing redone)
 var _full := true        # the queued sync looks at everything (a change), not only what time changes
 var _sweep_all := false  # the timer's look this time looks at everything, not only what time changes (FULL_EVERY)
+var _sweep_news := false # it found something newly ready, or no longer
 var _sweep_seen := 0     # things the timer's look has been past (one gone without a word shows as a shortfall)
 var _rust_watch := {}    # uid -> true: the vehicles, Garages and buildings that wear (signs: _mark_rust)
 var _changed := {}       # uid -> true: what a change said it touched (Game.changed_uids); looked at with its neighbours
@@ -195,7 +196,7 @@ func _ready() -> void:
 			var v: Dictionary = _views.get(u, {})
 			var o := Game.object_by_uid(u)
 			if not v.is_empty() and not o.is_empty() and (v.get("file", false) or v.get("states", false)):
-				AssetRegistry.apply_state(v["node"], state_of(o)))
+				_show_state(v, o))
 	# A vehicle standing on the farm is out of sight while it is drawn at work (VehicleRuns), and back after.
 	Game.vehicles.run_started.connect(func(run: VehicleWork) -> void: _show_standing(run.id, false))
 	Game.vehicles.run_finished.connect(func(run: VehicleWork) -> void: _show_standing(run.id, true))
@@ -229,6 +230,7 @@ func _on_tick() -> void:
 	if not _queued and _sweep < 0:
 		_sweep = 0   # (a few things a frame from here: see _light_some)
 		_sweep_ready.clear()
+		_sweep_news = false
 		_sweep_seen = 0
 
 
@@ -318,7 +320,7 @@ func _shown_in_place(o: Dictionary) -> bool:
 	if v.has("crown") or v.has("blooms"):
 		_ripen_view(v, o)   # (a tree just harvested: its fruit starts over; nothing when its cycle is as it was)
 	if v.get("file", false) or v.get("states", false):
-		AssetRegistry.apply_state(v["node"], state_of(o))   # (ready, at work... shown in place)
+		_show_state(v, o)   # (ready, at work... shown in place)
 	var fill := v.get("fill") as BuildingFill   # (kept with the view: finding it took a look through the node)
 	if fill != null and is_instance_valid(fill):
 		fill.refresh(o)  # who's in, how near ready: shown without rebuilding the building
@@ -896,6 +898,21 @@ func _mask(o: Dictionary) -> int:
 	return _masks[uid]
 
 
+## Shows `o` in the state it is in (ready, at work...) on its view `v`: nothing to do when it shows that already, as
+## nearly always (all its parts were gone through each second).
+func _show_state(v: Dictionary, o: Dictionary) -> void:
+	var state := state_of(o)
+	if v.get("shown") != state:
+		v["shown"] = state
+		AssetRegistry.apply_state(v["node"], state)
+
+
+## What the timer's look finds of `uid`; its signs are put up again only when one of them comes or goes.
+func _found_ready(uid: int, ready: bool) -> void:
+	_sweep_ready[uid] = ready
+	_sweep_news = _sweep_news or _ready_of.get(uid, false) != ready
+
+
 ## The timer's look at what time alone changes, a few things a frame: what a thing shows in place (ready, at
 ## work, how full its yard, how near its produce) is set here; one that has become another picture (a tree
 ## ripened, a site risen) gets the full look, which builds it. Its ready signs go up when it has been round.
@@ -920,23 +937,27 @@ func _light_some() -> void:
 			continue
 		if not timed(o):
 			if not GameState.NEVER_READY.has(Game.kind_of(o)):
-				_sweep_ready[uid] = Game.is_ready(o)   # (an animal: only its sign changes with time)
+				_found_ready(uid, Game.is_ready(o))   # (an animal: only its sign changes with time)
 			if _sweep_all and v["key"] != _key(o):
 				_queue_changed(uid)   # (changed without a word: made again, with its neighbours)
 			continue
 		if v["key"] != _key(o):
 			_queue_changed(uid)
 			continue
-		_sweep_ready[uid] = Game.has_ready(o) or Game.breeding.born(o)
+		_found_ready(uid, Game.has_ready(o) or Game.breeding.born(o))
 		if v.get("file", false) or v.get("states", false):
-			AssetRegistry.apply_state(v["node"], state_of(o))
+			_show_state(v, o)
 		var fill := v.get("fill") as BuildingFill   # (kept with the view: no search through the node each second)
 		if fill != null and is_instance_valid(fill):
 			fill.refresh(o)
+	var from := _sweep
 	_sweep = end
-	if end >= Game.objects.size():
+	if end >= Game.objects.size() and from >= end:   # (the signs have a frame of their own, the next)
 		_sweep = -1
-		_mark_ready(_sweep_ready)
+		if _sweep_all or _sweep_news:   # (all the signs of a full farm in one frame: over 2 ms, more on a phone)
+			_mark_ready(_sweep_ready)
+		else:
+			_mark_rust()   # (a repair's pips fill as it goes)
 		if _sweep_all and _sweep_seen != _views.size():
 			for uid: int in _views.keys():
 				if Game.object_by_uid(uid).is_empty() and not _hatching.has(uid):

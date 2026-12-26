@@ -15,6 +15,14 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - Next: the weather Leaf Fall (design: the owner's project, autumn-design).
 - Export the plants only once every shader compiles: a crown saved with a broken one loses its leaf picture.
 
+## The hitch each second (27 Dec, branch lighter-moves)
+- The timer's look put up every ready sign again each second, all in one frame. Now only when one comes or goes
+  (`Objects3D._found_ready`), and a thing's state is shown only when it is another (`_show_state`). The signs have a
+  frame of their own. The look's worst frame on a full farm here: 2.2 to 1.1 ms. Test 972.
+- What a frame's scripts are made of on that farm (about 3.3 ms here): posing animals 45% (21 poses of 65 µs), the homes and
+  habitats besides about 15%, the look 8%. Tried and dropped, no gain: passing over animals that wait without asking them.
+  A cheaper pose is what is left: its bones' sums are a third of it.
+
 ## The soft second light, worked out by the shaders (27 Dec, branch soft-light)
 - `Farm3D.fill` is no light of the engine's any more, only what `EasyLight.tell` tells the shaders: each lit shader adds it in
   its last line (`EasyLight.SOFT`, shaders/soft_light.gdshaderinc). The phone's trial said the light cost 4.3 to 4.8 ms.
