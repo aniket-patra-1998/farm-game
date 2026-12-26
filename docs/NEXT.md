@@ -5,6 +5,16 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Crowns lit from above, and lighter; the review of PR 232 (26 Dec, branch crowns-sunlit)
+- The owner picked look A ("sunlit, gentle"): a crown's light comes from high up, its top bright and warm, its foot deep and
+  cool, the clump in the middle of its front no brighter than the rest (`TreeModel._sunlit`, `leaf_tones.gdshaderinc`).
+- "Even lighter w/o losing on looks": `LeafCull` also leaves out a clump showing under 0.3 of itself (`SPARED`) where others
+  behind fill its place, never on the crown's outline. Seven trees: 651 clumps to 444, leaf area 19% less, triangles 7% less.
+  Higher (0.45, 0.6) looked patchy. Tests 965, 966; 967 is an animal's second shade in a low sun.
+- Phones, nightly run of 26 Dec (PRs 227 to 232) against 25 Dec, A069, mid, showcase standing still: leaves 7.8 to 4.6 ms of
+  drawing, a frame 43 to 34 ms. This change is not in it yet.
+- Next: the same for animals, buildings and the rest (owner, 26 Dec).
+
 ## The rabbits' hop and the new Beehive (26 Dec, branch rabbit-hop, on rabbit-hutch)
 - The six rabbits have a hop of their own (tools/animal_art motion.py `HOP`: push, stretch, land, gather, the ears
   with it) in the walk's eight frames; its rhythm is `AnimalBehaviour.HOP_AIR`, `HOP_AIR_PACE`, `HOP_LAND_PACE`, its
@@ -25,7 +35,7 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - A calm habitat's show goes on every other frame, evenly (it was every second or third); a crowd that comes into view is not
   held back (`Animal3D.evened` never goes below the budget); homes look after their doors in different frames. Tests 959 to 961.
 - Two of every home at 60 frames a second, four times in turn against the code before PR 231: 5.5 to 4.2 ms a frame, one in
-  twenty over 7.4 to 5.9.
+  twenty over 7.4 to 5.9 (a scratch scene, 1,200 frames each; the kept probe: `session_probe`, farm `homes`).
 
 ## Many animated buildings at once; the review of PR 230 (26 Dec, branch yard-budget)
 - Owner: "when a player has a lot of such buildings, is the game able to handle all of that workload efficiently?" `YardTurns`

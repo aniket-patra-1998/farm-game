@@ -1787,3 +1787,51 @@ func test_964_a_rabbit_hops_and_does_not_walk() -> void:
 		else:
 			down += 1
 	_check(up > 40 and down > 80, "it hops, with a breath on the ground between (%d up, %d down)" % [up, down])
+
+
+func test_314_animal_shades_are_one_batch_that_follows_them_and_frees_their_slots() -> void:
+	var sun := ContactShades.sun_light
+	ContactShades.sun_light = 0.0   # (a low sun gives each a second, long one)
+	var farm := Node3D.new()
+	add_child(farm)
+	var animals: Array[Animal3D] = []
+	for k in 3:
+		var a := Animal3D.create(Game.items["cow"], null, Vector3(2 + k * 2, 0, 3))
+		farm.add_child(a)
+		a.update(0.016)
+		animals.append(a)
+	var batch := ContactShades.of(animals[0])
+	await get_tree().process_frame
+	_eq(batch.get_parent(), farm, "one batch, under the farm")
+	_eq(farm.find_children("*", "ContactShades", false, false).size(), 1, "and only one")
+	var slot := animals[1]._shade_slot
+	var at := batch.where_of(slot)
+	_check(Vector2(at.x - 4.0, at.z - 3.0).length() < 0.6, "its shade is under it: %s" % at)
+	_check(batch.strength_of(slot) > 0.3, "and shows (%.2f)" % batch.strength_of(slot))
+	animals[1].visible = false
+	_eq(batch.strength_of(slot), 0.0, "a hidden cow's shade hides")
+	animals[1].free()
+	_check(batch.take() == slot, "a cow that leaves gives its slot to the next")
+	farm.free()
+	ContactShades.sun_light = sun
+
+
+## Without real shadows (mid and low graphics) an animal in the sun has a second shade, on the side away from it.
+func test_967_a_low_sun_gives_an_animal_a_second_shade() -> void:
+	var sun := ContactShades.sun_light
+	var cast := ContactShades.sun_cast
+	ContactShades.sun_light = 1.0
+	ContactShades.sun_cast = Vector3(0.0, 0.0, 2.0)
+	Quality._level = "mid"
+	var farm := Node3D.new()
+	add_child(farm)
+	var cow := Animal3D.create(Game.items["cow"], null, Vector3(2, 0, 3))
+	farm.add_child(cow)
+	cow.update(0.016)
+	var batch := ContactShades.of(cow)
+	_check(cow._sun_slot >= 0 and cow._sun_slot != cow._shade_slot, "a slot of its own")
+	_check(batch.where_of(cow._sun_slot).z > batch.where_of(cow._shade_slot).z + 0.1, "it lies away from the sun")
+	farm.free()
+	Quality._level = ""
+	ContactShades.sun_light = sun
+	ContactShades.sun_cast = cast

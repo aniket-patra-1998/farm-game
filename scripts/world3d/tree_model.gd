@@ -96,7 +96,7 @@ const SPRAYS := 110           # clumps of leaves over a crown's big mass (those 
 const SPRAYS_FEWEST := 70    # ..in the thickest crowd
 const CLUMP_CARD := 3.4       # a clump of leaves is a card this many leaf lengths across
 const CLUMP_ROOT := 0.9      # where a clump's middle is, of the way out to the crown's skin (it reaches past it)
-const CLUMP_SUN := Vector3(0.396, 0.788, 0.472)   # where a crown's painted light comes from: over the camera's shoulder
+const CLUMP_SUN := Vector3(-0.25, 0.92, 0.30)   # where a crown's painted light comes from: high up, as the farm's sun
 const CLUMP_TONE := 2         # which of a leaf colour's tones a crown's middle tone is (its shader makes the rest)
 const CLUMP_UNDER := 0.8     # the plain shape under the clumps: this much of the way out to their middles
 const CLUMP_INSIDE := 0.44    # ..and how lit it is painted (seen only in the gaps)
@@ -105,7 +105,16 @@ const CLUMP_PUFF := Vector2(0.48, 0.65)      # ..each this big, of the crown's r
 const CLUMP_PUFF_OUT := 0.58   # ..this far out from its middle..
 const CLUMP_PUFF_UP := Vector2(-0.28, 0.24)  # ..this far under or over it, of the crown's half height..
 const CLUMP_PUFF_SHARE := 0.9  # ..with this share of the clumps its size would have on the big mass..
-const CLUMP_PUFF_LIGHT := 1.2  # ..and lit this much by its own roundness, to 1 by the crown's
+const CLUMP_PUFF_LIGHT := 1.2  # ..and facing this much as it does itself, to 1 as the crown does there
+# How a crown is lit (owner's pick A, 26 Dec: "sunlit, gentle"): as one whole, from its sunny top to its shaded foot.
+const LIT_PUFF := 0.12        # its puffs have this much of a say (more: each shone by itself, low in front)
+const LIT_HIGH := 0.42        # this much of the light goes by how high a clump is, the rest by how it faces the sun
+const LIT_EDGE := 0.1         # the clumps along its upper edge catch this much more..
+const LIT_EDGE_WIDE := 1.6    # ..(bigger: a narrower edge)..
+const LIT_EDGE_UP := Vector2(0.45, 0.95)   # ..from this high up, to its full
+const LIT_FRONT := 0.2        # a puff's front clump, which nothing overlaps, is this much less lit (else a flat star)..
+const LIT_FRONT_FROM := 0.72  # ..and those about it, from this far round
+const LIT_LIFT := 0.04        # and all of it a little lighter
 const CLUMP_FOOT := 0.42      # how far under a crown's middle its light by height starts, of its height
 const CLUMP_REACH := 0.4      # how far a clump's leaves reach from its middle, of its card's width
 const CLUMP_WIDEST := 1.38    # how far a crown's leaves reach from its middle with its puffs, of its radius
@@ -400,6 +409,16 @@ static func _measure(t: Dictionary, at: Vector3, radii: Vector3) -> void:
 	t["reach"] = maxf(float(t["reach"]), Vector2(at.x, at.z).length() + maxf(radii.x, radii.z))
 
 
+## How lit a crown's clump is (0..1): `out` is the way to it from the crown's middle, `own` from its puff's, `high`
+## (0..1) how far up the crown it is; `sun` and `seen` are the ways to the light and to the eye.
+static func _sunlit(out: Vector3, own: Vector3, sun: Vector3, seen: Vector3, high: float) -> float:
+	var lies := (out + own * LIT_PUFF).normalized()
+	var lit := (lies.dot(sun) * 0.5 + 0.5) * (1.0 - LIT_HIGH) + high * LIT_HIGH + LIT_LIFT
+	var edge := 1.0 - clampf(lies.dot(seen) * LIT_EDGE_WIDE, 0.0, 1.0)
+	lit += edge * smoothstep(LIT_EDGE_UP.x, LIT_EDGE_UP.y, high) * LIT_EDGE
+	return lit - smoothstep(LIT_FRONT_FROM, 1.0, own.dot(seen)) * LIT_FRONT
+
+
 ## One leafy mass (11 Dec, the owner's pick of the trial looks): a plain shape underneath, seen only in the gaps,
 ## a big rounded mass and smaller puffs round it, all covered in clumps of leaves. Each clump is a cut-out card
 ## (art/textures/leaf_clump.png) the shader turns to the eye, carrying its leaf colour and how lit it is
@@ -470,7 +489,8 @@ static func _sprayed(t: Dictionary, at: Vector3, radii: Vector3, count: int, lea
 			var paint: Array = paints[posmod(floori(ang / TAU * HUE_PATCHES + y * 1.5 + ph.x), paints.size())]
 			var high := clampf((p.y / radii.y * 0.5 + CLUMP_FOOT) / (CLUMP_FOOT + 0.5), 0.0, 1.0)
 			# (in an orchard a crown's lower clumps are in shade, so each crown stands off the one behind it)
-			var light := clampf(LeafClumps.light(n.dot(sun), high) + lift - float(t["under"]) * (1.0 - high), 0.0, 1.0)
+			var light := clampf(_sunlit((p / radii).normalized(), (d / own_r).normalized(), sun, seen, high) + lift
+				- float(t["under"]) * (1.0 - high), 0.0, 1.0)
 			var mid: Color = paint[CLUMP_TONE]
 			# One soft clump of leaves: a card the shader turns to the eye (all four corners here, its size in UV2).
 			var size := leaf_len * CLUMP_CARD * rng.randf_range(SPRAY_LEAF_VARY.x, SPRAY_LEAF_VARY.y) \

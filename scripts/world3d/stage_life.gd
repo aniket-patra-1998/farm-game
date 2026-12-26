@@ -22,8 +22,8 @@ var _shows: Array[Dictionary] = []   # playing: {"name", "place", "actors", "lin
 var _last := ""                      # the show that ended last
 var _spray: DustPuffs                # drops of water and thrown snow (made at the first)
 var _clock := 0.0
-var _late := 0.0                     # seconds not played yet, and whether the last frame was let go by
-var _skipped := false
+var _late := 0.0                     # seconds not played yet
+var _skipped := false                # whether the last frame was let go by
 
 
 ## The shows playing now, by name (tests, and the picture tools).
