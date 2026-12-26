@@ -85,7 +85,7 @@ func look() -> void:
 			_begin()
 	if _lying != null:
 		for part: MultiMeshInstance3D in [_lying, _floating]:
-			(part.material_override as ShaderMaterial).set_shader_parameter("share", share)
+			(part.material_override as ShaderMaterial).set_shader_parameter("there", share)
 
 
 func _clear() -> void:
@@ -160,7 +160,7 @@ func _show() -> void:
 	_floating = _batch(_cards, 2)
 	_cards = PackedFloat32Array()
 	for part: MultiMeshInstance3D in [_lying, _floating]:
-		(part.material_override as ShaderMaterial).set_shader_parameter("share", Autumn.carpet(Game.now()))
+		(part.material_override as ShaderMaterial).set_shader_parameter("there", Autumn.carpet(Game.now()))
 
 
 ## One draw of `cards`, `does` as leaf3d has it.

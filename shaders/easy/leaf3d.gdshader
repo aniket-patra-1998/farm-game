@@ -8,7 +8,7 @@ render_mode cull_disabled, shadows_disabled, skip_vertex_transform, unshaded;
 // motion (shape + 4 x motion), how fast it falls, where it lands. A still one: INSTANCE_CUSTOM its turn, shape and tilt.
 uniform int does = 0;                // 0 falls, 1 lies, 2 floats
 uniform float clock = 0.0;
-uniform float share = 1.0;           // how many of those that lie or float are there yet (by their own numbers)
+uniform float there = 1.0;           // how many of those that lie or float are there yet (by their own numbers)
 uniform vec4 passing[4];             // who goes through them: where over the ground, and how fast (z; 0: nobody)
 uniform sampler2D shapes : filter_linear_mipmap, repeat_disable;
 global uniform float wetness;        // 0..1: how wet everything is (SurfaceWeather): wet leaves are dark, and stick
@@ -98,7 +98,7 @@ void vertex() {
 	} else {
 		yaw = INSTANCE_CUSTOM.x;
 		tilt = INSTANCE_CUSTOM.z;
-		size *= smoothstep(0.0, 0.04, share - own * 0.96);
+		size *= smoothstep(0.0, 0.04, there - own * 0.96);
 		if (does == 2) {
 			float p = own * 6.2832;
 			at.xz += vec2(sin(clock * 0.31 + p), cos(clock * 0.27 + p * 1.7)) * 0.05 + GUST_WAY * 0.03 * sin(clock * 0.19 + p);
