@@ -372,6 +372,14 @@ func drift_family(state: String) -> String:
 	return ""
 
 
+## The family find `kind_id` is of ("" for none).
+func family_of(kind_id: String) -> String:
+	for fid: String in families:
+		if not kind_of(fid, kind_id).is_empty():
+			return fid
+	return ""
+
+
 ## Seconds between two of `family` drifting down, at least and at most.
 func drift_every(family: String) -> Vector2:
 	var every: Array = families.get(family, {}).get("trigger", {}).get("every", [60, 120])

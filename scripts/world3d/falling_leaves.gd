@@ -6,13 +6,14 @@ extends MultiMeshInstance3D
 ## draw, and the whole fall is worked out by the shader from when a leaf let go (shaders/leaf3d.gdshader), so none is
 ## moved from here. Nothing runs while none is falling. For show only (TreeLife decides what falls and when).
 
-enum Motion { ROCK, SPIN, ROLL }
+enum Motion { ROCK, SPIN, ROLL, WHIRL }
 
 const CAPACITY := 192
 const SHADER := "res://shaders/leaf3d.gdshader"
 const SHAPES := "res://art/textures/fallen_leaves.png"
 const MOTIONS := 4.0            # a leaf's motion rides over its shape in steps of this (leaf3d.gdshader)
-const PACE := [0.40, 0.46, 0.40]        # how fast each motion falls (tiles a second)..
+const WHIRLS := 4.0             # seconds a whirl carries its leaves before they fall (leaf3d.gdshader)
+const PACE := [0.40, 0.46, 0.40, 0.40]        # how fast each motion falls (tiles a second)..
 const PACE_VARY := Vector2(0.88, 1.14)  # ..this leaf's own, of that..
 const RAIN_PACE := 0.6                  # ..and this much faster in full rain
 const SLIM := 2                 # the shape that spins (Autumn.SHAPES)
@@ -84,14 +85,23 @@ func live() -> int:
 	return n
 
 
+## One leaf of a whirl that starts round `from` (its height: as high as this one is carried): up and round as the whirl
+## crosses the grass, then down as any leaf (TreeLife.whirl).
+func whirl(from: Vector3, col: Color, size: float, own: float, shape: int) -> void:
+	drop(from, Vector3.ZERO, col, size, own, shape, true, -1.0, Motion.WHIRL)
+
+
 ## One leaf lets go at `at`, pushed `push`, of radius `size`, coloured `col` (as a tree's leaves are painted; `shown`:
 ## as the screen is to show it), of `shape` (Autumn.SHAPES), its own number `own` (0..1), landing at height `land`
-## (under 0: the grass). Returns [where it lands, seconds until it does].
+## (under 0: the grass). `as_motion` is the motion it has
+## (under 0: as it is pushed and shaped). Returns [where it lands, seconds until it does].
 func drop(at: Vector3, push: Vector3, col: Color, size: float, own := 0.0, shape := 1, shown := false,
-		land := -1.0) -> Array:
+		land := -1.0, as_motion := -1) -> Array:
 	own = fposmod(own, 1.0)
 	var hard := Vector2(push.x, push.z).length()
 	var motion := Motion.ROLL if hard > ROLLS_FROM else (Motion.SPIN if shape == SLIM else Motion.ROCK)
+	if as_motion >= 0:
+		motion = as_motion as Motion
 	var pace: float = PACE[motion] * lerpf(PACE_VARY.x, PACE_VARY.y, own) \
 		* (1.0 + RAIN_PACE * float(ShaderGlobals.value(&"rain")))
 	if land < 0.0:
@@ -102,7 +112,7 @@ func drop(at: Vector3, push: Vector3, col: Color, size: float, own := 0.0, shape
 	_pos[i] = at
 	_tint[i] = col
 	_motion[i] = motion
-	_until[i] = clock + falls + STAYS
+	_until[i] = clock + falls + STAYS + (WHIRLS if motion == Motion.WHIRL else 0.0)
 	_last = maxf(_last, _until[i])
 	var card := size * CARD
 	multimesh.set_instance_transform(i, Transform3D(Vector3(card, 0, 0), push, Vector3(0, 0, 1), at))

@@ -228,3 +228,66 @@ func test_981_a_turned_tree_lets_its_own_leaves_go() -> void:
 	for said: String in ["MOTIONS = %.1f" % FallingLeaves.MOTIONS, "DRAG = %.2f" % FallingLeaves.DRAG,
 			"RISE_DRAG = %.1f" % FallingLeaves.RISE_DRAG, "DRIFT = %.2f" % FallingLeaves.DRIFT]:
 		_check(code.contains(said), "the shader and the script agree: %s" % said)
+
+
+func test_982_leaf_fall_is_autumns_own_weather() -> void:
+	var length := Weather.block()
+	var t0 := 1767225600 - 1767225600 % length
+	for season: String in Balance.d("weather.odds"):
+		var fell := 0
+		for b in 2000:
+			fell += int(Weather.state_at(t0 + b * length, season, fposmod(b * 3.0, 24.0)) == "leaf_fall")
+		_eq(fell > 0, season.begins_with("Autumn"), "%s: %d blocks of Leaf Fall" % [season, fell])
+	var noon := t0 + 6 * 3600
+	var by_day := Weather.current(noon, "Autumn", 16.0, "leaf_fall")
+	var by_night := Weather.current(noon, "Autumn", 2.0, "leaf_fall")
+	_check(float(by_day["leaves"]) > 0.6 and float(by_night["leaves"]) < 0.35,
+		"strongest late in the afternoon, nearly still at night (%.2f, %.2f)" % [by_day["leaves"], by_night["leaves"]])
+	_eq([float(by_day["rain"]), float(by_day["snow"])], [0.0, 0.0], "and dry")
+	_eq(by_day["name"], "WEATHER_LEAF_FALL", "by its own name")
+	_check(HudTop.WEATHER_ICONS.has("leaf_fall"), "and picture")
+
+
+func test_983_leaf_fall_sends_more_leaves_down_and_whirls_them_over_open_grass() -> void:
+	var life := _farm_of([["cherry_tree", 5, 5], ["bench", 5, 9]])
+	var count := func(hard: float) -> int:
+		life.leaves.free()
+		life.leaves = FallingLeaves.new()
+		life.add_child(life.leaves)
+		life.leaf_fall = hard
+		life._whirl_in = 1000.0
+		for step in 400:
+			life._autumn(0.1)
+		return life.leaves._pos.filter(func(p: Vector3) -> bool: return p != Vector3.ZERO).size()
+	var calm: int = count.call(0.0)
+	var blows: int = count.call(1.0)
+	_check(blows > calm * 4, "many more in Leaf Fall (%d, %d on a calm day)" % [blows, calm])
+	life.leaves.free()
+	life.leaves = FallingLeaves.new()
+	life.add_child(life.leaves)
+	var went := false
+	for k in 40:
+		went = went or life.whirl(life.turned()[0])
+	_check(went and life.leaves._motion.has(FallingLeaves.Motion.WHIRL), "a whirl takes leaves up")
+	for row in 20:   # (plots all round: nowhere for one)
+		for col in 20:
+			Game.plots[Game.index_of(row, col)] = {"state": "plowed"}
+	for k in 20:
+		_check(not life.whirl(life.turned()[0]), "never over the crops")
+	_put_back(life)
+
+
+func test_984_nut_trees_love_leaf_fall_and_it_is_sunny_too() -> void:
+	var loves: Dictionary = DataFile.read(WeatherEffects.CONFIG)["loves"]
+	for family: String in loves["trees"]["leaf_fall"]:
+		_check((Autumn.data()["turns"] as Dictionary).has(family), "%s turns in autumn" % family)
+		for state: String in loves["trees"]:
+			_check(state == "leaf_fall" or not (loves["trees"][state] as Array).has(family), "%s loves no other" % family)
+	var spoils: Dictionary = DataFile.read(WeatherEffects.CONFIG)["spoils_ripe"]
+	_check(not spoils.has("leaf_fall"), "it spoils nothing")
+	_eq(Game.finds.drift_family("leaf_fall"), "autumn_leaf", "leaves of its own drift down to be caught")
+	for id: String in LeafFindModel.LEAVES:
+		_eq(Game.finds.family_of(id), "autumn_leaf", "%s is one of them" % id)
+		var model := LeafFindModel.build(id)
+		_check(model != null and model.get_child_count() > 0, "%s has a look of its own" % id)
+		model.free()

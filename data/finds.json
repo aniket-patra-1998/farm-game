@@ -157,6 +157,20 @@
       "message": "YOU_FOUND_A_QUEEN_BEE_PUT",
       "reward": {}
     },
+    "autumn_leaf": {
+      "name": "Autumn Leaves",
+      "trigger": {"on": "weather", "weather": "leaf_fall", "every": [35, 80], "per_day": 12},
+      "book": true,
+      "kinds": [
+        {"id": "oak_leaf", "name": "Oak Leaf", "rarity": "common", "weight": 50},
+        {"id": "willow_leaf", "name": "Willow Leaf", "rarity": "common", "weight": 28},
+        {"id": "cherry_leaf", "name": "Cherry Leaf", "rarity": "uncommon", "weight": 14},
+        {"id": "crimson_maple_leaf", "name": "Crimson Maple", "rarity": "rare", "weight": 6},
+        {"id": "golden_maple_leaf", "name": "Golden Maple", "rarity": "legendary", "weight": 2}
+      ],
+      "tiers": [],
+      "reward": {"coins": 400, "xp": 60}
+    },
     "snowflake": {
       "name": "Snowflakes",
       "trigger": {

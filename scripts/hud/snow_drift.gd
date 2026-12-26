@@ -1,11 +1,14 @@
 class_name SnowDrift
 extends Control
-## While it snows, now and then a big snowflake drifts down the screen (owner, 5 Dec: "fall on the screen every
-## now and then like a nice smooth animation"): it sways side to side and rocks as it falls, and a tap catches it
-## into the Snowflakes collection (FindsSystem's drifting finds, data/finds.json `snowflake`); one left alone
-## drifts off the bottom. One at a time, never over a panel; the kinds and how often are the data's.
+## While it snows (or in Leaf Fall, with a leaf: `LOOKS`), now and then a big snowflake drifts down the screen
+## (owner, 5 Dec: "fall on the screen every now and then like a nice smooth animation"): it sways side to side and
+## rocks as it falls, and a tap catches it into its collection (FindsSystem's drifting finds, data/finds.json
+## `snowflake`, `autumn_leaf`); one left alone drifts off the bottom. One at a time, never over a panel; the kinds and
+## how often are the data's.
 
-const SNOWING := 0.3          # how much it must snow (the weather's `snow`) for flakes to drift down
+# What falls (a weather's look) -> the weather its finds drift in.
+const LOOKS := {"snow": "snow", "leaves": "leaf_fall"}
+const SNOWING := 0.3          # how hard it must fall for them to drift down
 const FIRST_WAIT := 6.0       # seconds into a snowfall before the first
 const FALL_SECONDS := 11.0    # top to bottom
 const SIZE := 84.0            # px across, before the interface's scale
@@ -52,12 +55,15 @@ func _process(delta: float) -> void:
 		drop(str(kind["id"]))
 
 
-## Whether it snows enough for flakes to drift, with a family that drifts in snow.
+## Whether it snows (or leaves fall) hard enough for its finds to drift, with a family that drifts in it.
 func _snowing() -> bool:
-	if not Release.on("weather_life") or float(Game.weather().get("snow", 0.0)) < SNOWING:
+	if not Release.on("weather_life"):
 		return false
-	_family = Game.finds.drift_family("snow")
-	return _family != ""
+	for look: String in LOOKS:
+		if float(Game.weather().get(look, 0.0)) >= SNOWING:
+			_family = Game.finds.drift_family(LOOKS[look])
+			return _family != ""
+	return false
 
 
 ## A panel, the daily login or a loading cover is over the farm: no flake falls on it.
@@ -65,9 +71,9 @@ func _busy() -> bool:
 	return hud.book.is_open() or hud.login.is_open() or LoadingCover.covering > 0
 
 
-## Lets a flake of `kind_id` drift down from the top, somewhere across the screen.
+## Lets a flake (or leaf) of `kind_id` drift down from the top, somewhere across the screen.
 func drop(kind_id: String) -> void:
-	_family = Game.finds.drift_family("snow")
+	_family = Game.finds.family_of(kind_id)
 	_kind = kind_id
 	var side := SIZE * UiTheme.scale()
 	_flake = TextureButton.new()

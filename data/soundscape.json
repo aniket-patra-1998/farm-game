@@ -27,6 +27,7 @@
     "rain": {"bed_db": -10.0, "music_db": -10.0},
     "storm": {"bed_db": -14.0, "music_db": -14.0},
     "snow": {"bed_db": -10.0, "music_db": -4.0},
+    "leaf_fall": {"bed_db": -4.0, "music_db": -2.0},
     "fog": {"bed_db": -4.0, "music_db": -2.0}
   },
   "music": {"tracks": ["res://art/sound/music/sunny_fields.ogg", "res://art/sound/music/evening_porch.ogg"], "first_after": 20.0, "gap": [90.0, 240.0], "fade": 3.0, "gain_db": -12.5}

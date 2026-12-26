@@ -29,6 +29,10 @@ const float SPIN_PACE = 5.2;         // ..and how fast it turns (radians a secon
 const float ROLL_PACE = 1.25;        // a leaf the wind tears off rolls over once, slowing by this
 const float CALMS = 0.42;            // it flattens out this far above where it lands (tiles)
 const float TOUCH = 0.42;            // one edge touches first (radians), and the rest settles in as many seconds
+const float WHIRLS = 4.0;            // seconds a whirl carries its leaves (FallingLeaves.WHIRLS)..
+const float WHIRL_GOES = 0.8;        // ..how fast it crosses the grass (tiles a second)..
+const float WHIRL_TURNS = 4.6;       // ..how fast it turns (radians a second)..
+const vec2 WHIRL_WIDE = vec2(0.16, 0.52);   // ..and how far from its middle its leaves go round
 const float LIES = 2.6;              // seconds a fallen one lies before it goes..
 const float GOES = 0.6;              // ..and takes to go
 const vec3 SUN = vec3(-0.35, 0.80, 0.48);
@@ -58,6 +62,10 @@ void vertex() {
 		vec3 push = MODEL_MATRIX[1].xyz;
 		float high = max(at.y + push.y / RISE_DRAG - INSTANCE_CUSTOM.w, 0.02);
 		float falls = high / pace;
+		bool whirls = motion > 2.5;
+		float round_for = whirls ? clamp(t, 0.0, WHIRLS) : 0.0;
+		float seen = step(0.0, t);
+		t -= whirls ? WHIRLS : 0.0;
 		float ft = clamp(t, 0.0, falls);
 		float left = high - pace * ft;
 		float calm = smoothstep(0.0, CALMS, left);
@@ -72,6 +80,12 @@ void vertex() {
 		vec3 e2 = vec3(-e1.z, 0.0, e1.x);
 		at.y = INSTANCE_CUSTOM.w + left - push.y / RISE_DRAG * exp(-RISE_DRAG * ft) * calm;
 		at.xz += push.xz * (1.0 - exp(-DRAG * ft)) / DRAG + GUST_WAY * DRIFT * ft;
+		if (whirls) {
+			float a = own * 6.2832 * 3.0 + round_for * WHIRL_TURNS;
+			at.xz += GUST_WAY * WHIRL_GOES * round_for
+				+ vec2(cos(a), sin(a)) * mix(WHIRL_WIDE.x, WHIRL_WIDE.y, fract(own * 5.3)) * smoothstep(0.0, 1.2, round_for);
+			at.y = mix(INSTANCE_CUSTOM.w, at.y, smoothstep(0.1, 0.8, round_for / WHIRLS));
+		}
 		float phase = SWING_PACE * mix(0.86, 1.18, fract(own * 7.3)) * ft + own * 6.2832;
 		yaw = own * 6.2832 + 0.35 * ft;
 		if (motion > 0.5 && motion < 1.5) {
@@ -82,11 +96,14 @@ void vertex() {
 			yaw += SPIN_PACE * ft;
 			e1 = to;
 		} else {
-			float rocks = live * (motion > 1.5 ? smoothstep(0.7, 1.8, ft) : 1.0);
+			float rocks = live * (motion > 1.5 && !whirls ? smoothstep(0.7, 1.8, ft) : 1.0);
 			at += e1 * SWING * mix(0.8, 1.2, fract(own * 3.7)) * sin(phase) * rocks;
 			at.y -= SWING_LIFT * sin(2.0 * phase) * rocks;
 			tilt = SWING_TILT * sin(phase) * rocks;
-			if (motion > 1.5) {
+			if (whirls) {
+				tilt += sin(round_for * 5.0 + own * 6.2832) * 0.9 * (1.0 - smoothstep(0.8, 1.0, round_for / WHIRLS));
+				yaw += round_for * 2.0;
+			} else if (motion > 1.5) {
 				tilt -= 6.2832 * (1.0 - exp(-ROLL_PACE * ft)) / max(1.0 - exp(-ROLL_PACE * falls), 0.01);
 			}
 		}
@@ -94,7 +111,7 @@ void vertex() {
 		float touch = TOUCH * smoothstep(0.35, 0.0, left) * (1.0 - smoothstep(0.0, TOUCH, down));
 		tilt += touch * (own > 0.5 ? 1.0 : -1.0);
 		at.y += size * 0.32 * abs(sin(touch));
-		size *= step(0.0, t) * (1.0 - smoothstep(LIES, LIES + GOES, down));
+		size *= seen * (1.0 - smoothstep(LIES, LIES + GOES, down));
 	} else {
 		yaw = INSTANCE_CUSTOM.x;
 		tilt = INSTANCE_CUSTOM.z;

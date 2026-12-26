@@ -221,6 +221,16 @@ func _among(o: Dictionary, count: int, luck: RandomNumberGenerator) -> void:
 			luck)
 
 
+## Whether `at` is open grass: on the farm, nothing on it, not a plot.
+static func open_grass(at: Vector2) -> bool:
+	var row := floori(at.y)
+	var col := floori(at.x)
+	if row < 0 or col < 0 or row >= Game.farm_size or col >= Game.farm_size:
+		return false
+	var i := Game.index_of(row, col)
+	return Game.field.phase(i) == Game.Phase.GRASS and Game.object_at(i).is_empty()
+
+
 ## Whether a leaf may lie at `at`: on the farm's grass, on a path now and then, never on a plot or in what stands there.
 static func _open(at: Vector2, own: int, luck: RandomNumberGenerator) -> bool:
 	var row := floori(at.y)

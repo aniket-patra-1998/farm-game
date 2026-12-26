@@ -263,6 +263,9 @@ static func model(id: String) -> Node3D:
 	var flake := SnowflakeModel.build(id, towards)   # (a snowflake: a flat star facing the picture)
 	if flake != null:
 		return flake
+	var leaf := LeafFindModel.build(id, towards)   # (one of Leaf Fall's: a flat leaf, likewise)
+	if leaf != null:
+		return leaf
 	var art := AssetRegistry.instance(id, PICTURED)   # (made as a file: its picture is of the file)
 	if art != null:
 		return art

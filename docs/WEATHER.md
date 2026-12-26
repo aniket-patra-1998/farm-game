@@ -95,8 +95,13 @@ full rain, then it eases off, and the farm is wet and alive for a while after.
   the motion from a film). A gust makes the lying ones hop, someone walking through stirs them up, wet ones stick. The
   carpet builds over 25 days, thins at the season's end and is gone 3 days into winter (`Autumn.carpet`). Never on
   plots, on water's banks or under other things. How many: Quality `fallen_leaves`. Three draws on the whole farm.
+- **Leaf Fall** (`leaf_fall`), autumn's own weather: sunny, a touch golden and gusty, strongest late in the afternoon and
+  nearly still at night; 6 hours at most, with lulls (data/weather.json `life`, Balance `weather.spells`). Many more
+  leaves come down, gusts come twice as often, and now and then a small whirl of leaves crosses open grass. A soft
+  rustle, its own icon and name. It spoils nothing; the nut trees, persimmon and Asian pear love it (+20%), and it
+  counts as sun for what loves sun. Autumn Leaves drift down the screen to be caught, as snowflakes do.
 - To look at it: the showcase farm's Settings, "Season" (`Season.held`), or `tools/look_shot.tscn -- --season=Autumn`.
-- The full design, with Leaf Fall: the owner's project, autumn-design.
+- The full design: the owner's project, autumn-design.
 
 ## The rules (what rain changes)
 

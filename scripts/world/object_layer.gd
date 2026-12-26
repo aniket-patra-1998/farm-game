@@ -136,7 +136,8 @@ func refresh_all() -> void:
 		"rain": 1.5,
 		"storm": 2.4,
 		"fog": 0.35,
-		"snow": 0.9
+		"snow": 0.9,
+		"leaf_fall": 1.1
 	}.get(Game.weather()["state"], 0.6)
 	for p in pieces.values():
 		# In 3D the hidden pieces draw nothing (their 3D twins show it); they only report what's ready.

@@ -4,15 +4,17 @@ extends RefCounted
 ## easing in and out at the edges of each block. Pure functions, so they're easy to test.
 ## Looks only for now (FarmVille had no weather); gameplay effects can hang off state() later.
 
-const STATES := ["clear", "partly_cloudy", "cloudy", "rain", "storm", "fog", "snow"]
+const STATES := ["clear", "partly_cloudy", "cloudy", "rain", "storm", "fog", "snow", "leaf_fall"]
 ## From fair to foul: weather drifts along this line, so a clear spell clouds over, then rains, and clears again
 ## the same way, instead of jumping from sun to storm.
-const ORDER := ["clear", "partly_cloudy", "cloudy", "rain", "snow", "storm"]
-const FOGGY_BY := ["clear", "partly_cloudy", "cloudy"]   # fog forms out of these
+const ORDER := ["clear", "leaf_fall", "partly_cloudy", "cloudy", "rain", "snow", "storm"]
+const FOGGY_BY := ["clear", "leaf_fall", "partly_cloudy", "cloudy"]   # fog forms out of these
 # Display names, as keys in locale/strings.csv (shown with tr()).
 const NAMES := {"clear": "WEATHER_SUNNY", "partly_cloudy": "WEATHER_PARTLY_CLOUDY", "cloudy": "WEATHER_CLOUDY",
-	"rain": "WEATHER_RAIN", "storm": "WEATHER_STORM", "fog": "WEATHER_FOG", "snow": "WEATHER_SNOW"}
-const SPELL_OF := {"rain": "rain", "storm": "rain", "snow": "snow"}   # what falls -> the spell it is part of
+	"rain": "WEATHER_RAIN", "storm": "WEATHER_STORM", "fog": "WEATHER_FOG", "snow": "WEATHER_SNOW",
+	"leaf_fall": "WEATHER_LEAF_FALL"}
+# What falls -> the spell it is part of.
+const SPELL_OF := {"rain": "rain", "storm": "rain", "snow": "snow", "leaf_fall": "leaf_fall"}
 const SPELL_MOST := 200         # blocks looked back for where a spell began (25 days: none is so long)
 static var _spread: Dictionary = {}   # persistence -> sorted samples of the noise, to turn it into an even 0..1
 
@@ -195,7 +197,7 @@ static func look_of(state: String) -> Dictionary:
 ## darkens, never brightening through clear between; until 15 Dec every block faded out to clear at its edges, so
 ## two rainy blocks cleared up for a moment between them). An override (the showcase, the debug button) is its
 ## look in full, with how hard it falls now (its day curve: the showcase's snow is light in the morning too).
-## {state, name, cover, dim, desat, cool, rain, snow, fog, lightning, wind}
+## {state, name, cover, dim, desat, cool, rain, snow, leaves, fog, lightning, wind}
 static func current(unix_time: int, season: String, hour: float, override := "") -> Dictionary:
 	var state := override if override != "" else state_at(unix_time, season, hour)
 	var other := state

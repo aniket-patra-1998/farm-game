@@ -11,7 +11,7 @@ const SKY_ICON := 2.2   # the season and sky icons, as a share of the clock's te
 const SEASON_ICONS := {"Spring": "flower", "Summer": "sun", "Autumn": "leaf", "Winter": "flake", "Monsoon": "drops"}
 ## The sky's picture, by weather state (Weather.NAMES); a clear night shows the moon.
 const WEATHER_ICONS := {"clear": "sun", "partly_cloudy": "sun_cloud", "cloudy": "cloud", "rain": "rain",
-	"storm": "storm", "fog": "fog", "snow": "snow"}
+	"storm": "storm", "fog": "fog", "snow": "snow", "leaf_fall": "leaf_wind"}
 
 var hud: FarmHud
 var coins: PanelContainer

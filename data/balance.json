@@ -623,7 +623,8 @@
    "note": "A block's weather fades in and out over this long at its edges."
   },
   "spells": {
-   "v": {"snow": {"on": 2, "off": 2, "between": "partly_cloudy"}, "rain": {"on": 4, "off": 1, "between": "cloudy"}},
+   "v": {"snow": {"on": 2, "off": 2, "between": "partly_cloudy"}, "rain": {"on": 4, "off": 1, "between": "cloudy"},
+    "leaf_fall": {"on": 2, "off": 2, "between": "partly_cloudy"}},
    "note": "The longest it snows or rains (storms with it) on end, in blocks, then how long it holds off before the spell goes on, and the sky then (owner, 27 Dec: a spell of snow ran 48 hours, one of rain 84). Showers within a block: data/weather.json life."
   },
   "correlation_blocks": {
@@ -656,8 +657,9 @@
      "fog": 6
     },
     "Autumn": {
-     "clear": 30,
-     "partly_cloudy": 24,
+     "clear": 22,
+     "leaf_fall": 16,
+     "partly_cloudy": 16,
      "cloudy": 18,
      "rain": 16,
      "storm": 3,
@@ -687,8 +689,9 @@
      "storm": 5
     },
     "Autumn_monsoon": {
-     "clear": 44,
-     "partly_cloudy": 26,
+     "clear": 36,
+     "leaf_fall": 16,
+     "partly_cloudy": 18,
      "cloudy": 14,
      "rain": 10,
      "storm": 2,

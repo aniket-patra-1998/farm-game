@@ -17,6 +17,7 @@
     "thunder_far": {"long": true, "pitch_jitter": 0.15, "layers": [
       {"wave": "noise", "lowpass": 160, "dur": 4.2, "attack": 0.6, "release": 3.4, "gain": 0.75, "tremolo": [3.2, 0.55]},
       {"wave": "sine", "freq": 34, "freq_end": 28, "dur": 3.4, "delay": 0.3, "attack": 0.6, "release": 2.6, "gain": 0.3}]},
+    "leaves": {"loop": true, "always": true, "bus": "Ambience", "file": "res://art/sound/ambience/leaves.ogg"},
     "rain": {"loop": true, "always": true, "bus": "Ambience", "file": "res://art/sound/ambience/rain.ogg"},
     "engine": {"loop": true, "pitch_jitter": 0.0, "layers": [
       {"wave": "sine", "freq": 44, "dur": 1.0, "gain": 0.55, "tremolo": [11, 0.5]},

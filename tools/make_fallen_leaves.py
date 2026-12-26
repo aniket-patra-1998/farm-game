@@ -9,13 +9,13 @@ from pathlib import Path
 
 import cairocffi as cairo
 
-SIDE = 128
+SIDE = 256
 OUT = Path(__file__).resolve().parent.parent / "art" / "textures" / "fallen_leaves.png"
 MAPLE = [(-90, 1.0), (-38, 0.92), (14, 0.72), (166, 0.72), (218, 0.92)]   # its lobes: (which way, how long)
 
 
-def finish(c, veins):
-    """Fills the leaf just outlined: its lit half, its shaded one, its veins and its stalk."""
+def finish(c, veins, stalk=0.6):
+    """Fills the leaf just outlined: its lit half, its shaded one, its veins and its stalk, from `stalk` down."""
     c.close_path()
     c.set_source_rgb(1, 1, 1)
     c.fill_preserve()
@@ -39,7 +39,7 @@ def finish(c, veins):
     c.restore()
     c.set_source_rgb(0.62, 0.62, 0.62)
     c.set_line_width(0.075)
-    c.move_to(0, 0.6)
+    c.move_to(0, stalk)
     c.line_to(0.03, 1.02)
     c.stroke()
 
@@ -53,7 +53,7 @@ def maple(c):
     for i, (way, reach) in enumerate(points):
         at = (reach * math.cos(math.radians(way)), reach * math.sin(math.radians(way)))
         (c.line_to if i else c.move_to)(*at)
-    finish(c, False)
+    finish(c, False, 0.15)
 
 
 def pointed(c, wide):

@@ -28,6 +28,15 @@
    "peak_db": -7.84,
    "centroid_hz": 1257
   },
+  "ambience/leaves.ogg": {
+   "sha256": "2055c73a46f6fdea036e743e614c041ff2140f114949b46517ee37df391b41da",
+   "seconds": 26.0,
+   "phone_db": -25.97,
+   "full_db": -25.33,
+   "lost_db": 0.64,
+   "peak_db": -6.02,
+   "centroid_hz": 4070
+  },
   "ambience/morning.ogg": {
    "sha256": "922520d0fb2d7ae86d78dc1b59c266c86e08250b6a7e40e29e6f4cd30e0b54bf",
    "seconds": 59.63,
