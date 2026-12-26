@@ -32,6 +32,7 @@ const LOOK_FAR := 0.55       # ..how far it turns, and how fast
 const LOOK_RATE := 0.8
 const HEAD_LOW := 0.07       # it tips down a little as it turns
 const LIVE_EVERY := 1.0 / 15.0
+const CALM := 2              # (in a home that is not among the nearest: YardTurns)
 const KEPT_OUT := 4          # as many are kept for the shows, or half of those who live there
 const JITTER := 0.05         # tiles: no two outings walk quite the same line
 const ARRIVED := 0.14        # tiles: this near its way's end, one goes into the wood
@@ -235,7 +236,7 @@ func _step_rooms(delta: float) -> void:
 	for group in _groups:
 		for one: Dictionary in group["kin"]:
 			one["due"] += delta
-			if one["due"] < LIVE_EVERY:
+			if one["due"] < LIVE_EVERY * (1 if _yard.near else CALM):
 				continue
 			var dt: float = minf(one["due"], 0.1)
 			one["due"] = 0.0
@@ -293,7 +294,7 @@ func _step_outing(delta: float, cam: Camera3D) -> void:
 			_wait = _between("every")
 		return
 	_wait -= delta
-	if _wait <= 0.0:
+	if _wait <= 0.0 and _yard.may_show:
 		_wait = _between("every")
 		if AnimalBehaviour.rain < AnimalRig.weather("turn_from", 0.3):
 			start()

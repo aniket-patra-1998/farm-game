@@ -96,7 +96,7 @@ python3 tools/check_godot_log.py "$log"
 # The game played as a player plays it, held to data/perf_targets.json (tools/session_probe; CI runs it too).
 plog="$(mktemp)"
 prc=0
-"$GODOT" --headless --path . res://tools/session_probe.tscn -- --quality=low --farms=new,showcase,filled \
+"$GODOT" --headless --path . res://tools/session_probe.tscn -- --quality=low --farms=new,showcase,filled,homes \
   --frames=120 --targets >"$plog" 2>&1 </dev/null || prc=$?
 # An abort on quit after every result is in ("corrupted size" in the engine's teardown, about one run in three
 # since 28 Nov; not seen under gdb or glibc's malloc checks): run once more, so only a crash that repeats fails.
@@ -106,7 +106,7 @@ for again in 1 2; do
   if [ "$prc" = 134 ] && grep -q "perf targets: all met" "$plog"; then
     echo "the session probe aborted on quit; running it again ($again)"
     prc=0
-    "$GODOT" --headless --path . res://tools/session_probe.tscn -- --quality=low --farms=new,showcase,filled \
+    "$GODOT" --headless --path . res://tools/session_probe.tscn -- --quality=low --farms=new,showcase,filled,homes \
       --frames=120 --targets >"$plog" 2>&1 </dev/null || prc=$?
   fi
 done

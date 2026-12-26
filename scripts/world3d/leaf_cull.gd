@@ -14,6 +14,7 @@ const STRIPS := 5              # a card is trimmed in this many strips..
 # ..each this much longer than what shows, of the card: leaves stir. It holds for a clump trembling in a storm
 # (crown3d `flutter`, test 957); in the hardest gust a leaf deep in the crown may show its neighbour, never a hole.
 const SPARE := 0.12
+const EDGE := 1.0 / CELLS       # ..and a clump hides what is behind it only a square of the grid in from its own edge
 const ALIKE := 0.1             # two strips become one where that draws no more than this over, of the card
 # Added to a first strip's corners (twice on a far side), taken off the others' (leaf_strips.gdshaderinc STRIP_WHOLE).
 const WHOLE := Vector2(2.0, 2.0)

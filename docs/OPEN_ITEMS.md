@@ -42,6 +42,10 @@ Kept in the order we agreed: stress round done first, then visual detail, then t
   next phone run (review of PR 229).
 
 ## Speed
+- The first young one of a kind in a habitat's show is made in 3.6 ms (its file is read then), later ones in 0.3: read them
+  while the farm opens.
+- Posing an animal (about 60 us at 60 frames a second, 16 of them a frame) is now most of what homes cost: its bones are
+  added up in script (`AnimalBones._add_up`).
 - No probe opens a card list of thousands: test 374 counts the cards made, not the time. A scene in `ScenePlayer` with a full
   Storage would hold it (review of PR 226).
 

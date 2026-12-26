@@ -5,6 +5,23 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## Many animated buildings at once; the review of PR 230 (26 Dec, branch yard-budget)
+- Owner: "when a player has a lot of such buildings, is the game able to handle all of that workload efficiently?" `YardTurns`
+  ranks the homes in view by how near the middle of the screen they are: the nearest, up to 16 animals, move as ever; in the
+  others those standing about are posed half as often (never under 6 times a second), habitats play their shows every other
+  frame, and only the two nearest habitats begin one (one begun is played to its end). Few homes in view: nothing changes.
+- Also: an animal between its turns costs next to nothing (`_wait_turns`), turns that come together are spread over frames
+  (`Animal3D.evened`), a walker in a show moves each frame but is posed 31 times a second (`go`), a show's cast comes out one a
+  frame, and a home's doors and "z z z" are looked after eight times a second.
+- Measured with two of every home, full, side by side, mid, at 10 in the morning, four times old and new in turn: at 60 frames
+  a second the scripts went from 4.9 to 4.0 ms a frame (18% less), one frame in twenty over 6.5 to 5.6; at 30 hardly less (5.8
+  to 5.6: calm animals keep their usual rate there, or they would jerk). Short runs vary more than that: compare long ones.
+- `session_probe` plays that farm on every push (`homes`, data/perf_targets.json `still_ms`): it catches a home that costs a
+  lot more, not a few percent. Tests 958 to 960.
+- The review: the leaves' tolerance is named (`LeafCull.EDGE`), test 952 looks through all of scripts/world3d; the farmer
+  drawn before and after looks the same (his face is greyish in both: not touched, the owner told).
+- Not checked: a phone. There the picture itself costs more than the scripts (docs/OPEN_ITEMS.md, Crowns).
+
 ## True colours for the whole farm; the review of PR 229 (26 Dec, branch crowns-review)
 - Owner picked "C", the colours as painted, with the dark roofs lightened. Paint merged into a mesh is read as painted
   everywhere (`paint_true` in paint3d, wall3d, shine3d and master_solid's paint and walls; animals' coats as they were), so

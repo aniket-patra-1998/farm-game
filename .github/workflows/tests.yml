@@ -103,12 +103,12 @@ jobs:
         run: |
           set +e
           ./godot-bin/godot --headless --path . res://tools/session_probe.tscn -- --quality=low \
-            --farms=new,showcase,filled --frames=120 --targets > session.log 2>&1 < /dev/null
+            --farms=new,showcase,filled,homes --frames=120 --targets > session.log 2>&1 < /dev/null
           rc=$?
           if [ "$rc" = 134 ] && grep -q "perf targets: all met" session.log; then   # (an abort on quit: once more)
             echo "the session probe aborted on quit; running it once more"
             ./godot-bin/godot --headless --path . res://tools/session_probe.tscn -- --quality=low \
-              --farms=new,showcase,filled --frames=120 --targets > session.log 2>&1 < /dev/null
+              --farms=new,showcase,filled,homes --frames=120 --targets > session.log 2>&1 < /dev/null
             rc=$?
           fi
           set -e

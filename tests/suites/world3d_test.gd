@@ -1540,14 +1540,14 @@ func test_314_animal_shades_are_one_batch_that_follows_them_and_frees_their_slot
 	await get_tree().process_frame
 	_eq(batch.get_parent(), farm, "one batch, under the farm")
 	_eq(farm.find_children("*", "ContactShades", false, false).size(), 1, "and only one")
-	var slot := animals[1]._shade_slot
+	var slot := animals[1]._shade_slot; var long := animals[1]._sun_slot   # (a low sun gives it a second)
 	var at := batch.where_of(slot)
 	_check(Vector2(at.x - 4.0, at.z - 3.0).length() < 0.6, "a cow's shade lies under it (%s)" % str(at))
 	_check(batch.strength_of(slot) > 0.3, "and shows")
 	animals[1].visible = false
 	_eq(batch.strength_of(slot), 0.0, "a hidden cow's shade hides")
 	animals[1].free()
-	_check(batch.take() == slot, "a cow that leaves gives its slot to the next")
+	_check(batch.take() in [slot, long], "a cow that leaves gives its slot to the next")
 	farm.free()
 
 

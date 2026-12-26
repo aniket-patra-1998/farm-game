@@ -64,6 +64,10 @@ const MAX_STRIDE := 4
 ## Animals posed in one frame at most: a pan that brings a crowd into view at once (the stride is set by the frame
 ## before, when few were in view) posed 200 in one frame, a 242 ms stall on a PC; the rest wait a frame or two.
 const POSES_MOST := FULL_RATE * 2
+const POSE_STEP := 1.0 / 31.0     # one that walks or is carried in a show moves each frame, and is posed this far apart
+const WAIT_MOST := 8              # ..but asks again after this many frames (it may be out of view by then)
+const EVEN := 1.15               # so many more than usual may be posed in one frame (evened)
+const DUE_EASE := 0.1
 const REST_TURNS := 3             # ..and one standing about in a yard seen from afar is posed one turn in this many
 const THINK_UNSEEN := 6           # frames between two thoughts of a yard's animal off the screen's edge
 const POSED_A_SECOND := 60.0
@@ -123,8 +127,11 @@ static var _eye_of: Camera3D      # the camera `sees` last measured, in which fr
 static var _eye_frame := -1
 static var _eye := Transform3D()
 static var _eye_half := Vector2.ZERO
-static var _posed := 0           # animals posed so far this frame (at most POSES_MOST)
-
+static var _posed := 0           # animals posed so far this frame (at most `_most_now`)
+static var _due := 0             # those whose turn came in this frame, and how many it is in a usual one
+static var _due_usual := 0.0
+static var _most_now := POSES_MOST
+static var _behind := 0          # turns that came and are not posed yet
 
 
 static var _templates := {}       # "id|size" -> the first animal built of it, never on screen (copied)
@@ -137,6 +144,7 @@ var heading := 0.0               # radians around +y; 0 faces +x
 
 var home := Vector3.ZERO         # the tile centre it wanders around
 var small := false               # its yard is seen from further off (BuildingFill): at rest it is posed less often
+var calm := false                # its home is not among the nearest (YardTurns): the same, but less so
 var housed := false              # it lives in a home's yard: its home's door has the one "z z z" (SleepMarks)
 
 var drop := 0.0                  # height above the ground while dropping in (tweened by land())
@@ -169,6 +177,9 @@ var _tricked := false   # its legs are in a trick's shape
 var _wings_out := false # its wings are open, or were in the last pose
 var _settled := false   # fast asleep, its bones as they lie: it only breathes (_breathe)
 var _asleep_at := Vector3.ZERO
+var _speed := 0.0                # how fast it goes (in walks) and how far round it has to come, as it last moved
+var _turning := 0.0
+var _wait_turns := 0             # frames it surely waits still for its turn
 var _pending := 0.0              # time not yet posed (while waiting its turn)
 var _owed := false               # its turn came in a frame already full of poses (POSES_MOST): next frame, first
 var _id := ""                    # its catalog id (for its file, AssetRegistry)
@@ -190,10 +201,6 @@ var _deep := false               # it is among the `sleepers`
 var _walk_frames := 0            # how many walk_NN moves the file has (the cycle is cut into that many)
 var _shaking := 0.0               # how far through a shake of its coat it last was (AnimalPose.shake)
 var _fluff: DustPuffs             # the tufts its shakes let go (made at its first shake)
-
-
-
-
 
 
 ## Real shadows from animals only where the graphics level allows (`animal_shadows`, high and up): below that
@@ -297,8 +304,6 @@ func _mine(t: Animal3D, n: Node) -> Node:
 	for k in steps:
 		out = out.get_child(k)
 	return out
-
-
 
 
 # ---------------------------------------------------------------- building
@@ -766,8 +771,6 @@ func _shape(move: String, weight: float) -> void:
 		_file_bones.want(k, weight)
 
 
-
-
 ## How big it is drawn, its kind's own scale counted in (what a height in its file is multiplied by).
 func drawn_size() -> float:
 	return _size
@@ -780,6 +783,12 @@ func animate(delta: float, cam: Camera3D, think := false, now := -1.0) -> void:
 	if not posing:
 		return
 	var f := Engine.get_process_frames()
+	if _wait_turns > 0 and f == _frame:   # (in view, and its turn is some frames off: only its time goes on)
+		_wait_turns -= 1
+		_seen += 1
+		_pending += delta
+		return
+	_wait_turns = 0
 	_in_view = cam == null or sees(cam, global_position, _r.x + _r.y * BODY_TALL)
 	if not _in_view:
 		_pending = _pending + delta if think else 0.0
@@ -795,17 +804,23 @@ func animate(delta: float, cam: Camera3D, think := false, now := -1.0) -> void:
 		_hair_seen = cam == null or cam.get_viewport().get_visible_rect().size.y >= cam.size * HAIR_PPU
 		_seen_last = _seen
 		_seen = 0
+		_most_now = evened(_due, _posed)
+		_due_usual = lerpf(_due_usual, _due, DUE_EASE)
+		_due = 0
 		_posed = 0
 	_seen += 1
 	_pending += delta
 	var turn := stride_for(_seen_last)
-	if small and think and behaviour.at_rest():
-		turn *= REST_TURNS
+	if (small or calm) and think and behaviour.at_rest():
+		turn *= REST_TURNS if small else YardTurns.calm_turns
 	elif behaviour != null and behaviour.pose.lie >= 1.0:
 		turn *= REST_TURNS_LYING
-	if (f + _slot) % turn != 0 and not _owed:
+	var into := (f + _slot) % turn
+	if into != 0 and not _owed:
+		_wait_turns = mini(turn - into - 1, WAIT_MOST)
 		return
-	if _posed >= ceili(float(POSES_MOST) / pace):
+	_due += int(not _owed)
+	if _posed >= _most_now:
 		_owed = true   # (its turn came in a crowded frame: posed in a coming one, before its next turn)
 		return
 	_posed += 1
@@ -869,6 +884,14 @@ static func stride_for(seen: int) -> int:
 	return clampi(maxi(ceili(float(seen) / FULL_RATE), min_stride), 1, mini(most, SLOTS)) * pace
 
 
+## How many may be posed in the coming frame, after one in which `due` more had their turn and `posed` were posed:
+## about as many as in any other, so that turns which happen to come together are spread over the next frames and no
+## frame is a slow one; more when some wait already.
+static func evened(due: int, posed: int) -> int:
+	_behind = maxi(_behind + due - posed, 0) if posed >= _most_now else 0   # (room was left: nobody waits any more)
+	return clampi(ceili(_due_usual * EVEN) + 1 + _behind / 4, 1, ceili(float(POSES_MOST) / pace))
+
+
 ## Takes the pace of the screen (`pace`): asked each frame by what poses them.
 static func keep_pace() -> void:
 	if DisplayServer.get_name() != "headless":   # (nothing is shown: tests and probes run frames as fast as they go)
@@ -879,12 +902,6 @@ static func keep_pace() -> void:
 ## at 120 and 144.
 static func pace_at(fps: float) -> int:
 	return clampi(floori(fps / POSED_A_SECOND + PACE_EARLY), 1, PACE_MOST)
-
-
-
-
-
-
 
 
 ## A soft dark patch on the grass under the body, a little longer than it, so the animal stands on the
@@ -959,16 +976,8 @@ func _notification(what: int) -> void:
 			_sun_slot = -1
 
 
-
-
 func _px(v: float) -> float:
 	return v * PX
-
-
-
-
-
-
 
 
 ## How far it reaches from its feet (radius) and how tall it stands: its box for taps.
@@ -1002,8 +1011,6 @@ func reach() -> Vector2:
 	return Vector2(maxf(r, 0.12), _leg + _r.y * 2.6 + 0.05)
 
 
-
-
 ## Its catalog id (or a young one's for show, HomeEvents).
 func item_id() -> String:
 	return _id
@@ -1016,8 +1023,6 @@ func land() -> void:
 	tw.tween_property(self, "drop", 0.0, 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	if behaviour != null:
 		tw.tween_callback(behaviour.poke)
-
-
 
 
 # ---------------------------------------------------------------- moving
@@ -1072,7 +1077,31 @@ static func _back_of(id: String) -> float:
 
 ## Poses the animal for this frame from its behaviour (call every frame it's on screen).
 func update(delta: float) -> void:
-	var p: AnimalPose = behaviour.pose if behaviour != null else AnimalPose.rest()
+	_move(delta)
+	_pose(delta)
+
+
+## The same for one that is watched as it walks (a show's): it moves every frame, and is posed POSE_STEP apart.
+func go(delta: float) -> void:
+	_move(delta)
+	if _pose_due(delta):
+		_pose(_since)
+	else:
+		_settle_contact(behaviour.pose)
+
+
+## Whether one posed POSE_STEP apart is to be posed now, `delta` seconds on (`_since`: how long after the last time).
+func _pose_due(delta: float) -> bool:
+	_pending += delta
+	if _pending < POSE_STEP * min_stride and delta > 0.0:
+		return false
+	_since = _pending
+	_pending = 0.0
+	return true
+
+
+## To where its mind has it, its body coming round to its way.
+func _move(delta: float) -> void:
 	# On water it sits low, its legs under the surface; its peck is a dabble, tipping forward with its head under.
 	float_share = move_toward(float_share, 1.0 if afloat else 0.0, FLOAT_EASE * delta)
 	var mirrored := afloat and not small and in_water and float_share > 0.5
@@ -1116,11 +1145,17 @@ func update(delta: float) -> void:
 	if faces != _faces:
 		_faces = faces
 		rotation = faces
+	_speed = Vector2(moved.x, moved.z).length() / maxf(delta, 0.0001) / _walk_speed if delta > 0.0 else 0.0
+	_turning = left
+
+
+## Its body as its mind holds it, `delta` seconds after it was last posed.
+func _pose(delta: float) -> void:
+	var p: AnimalPose = behaviour.pose if behaviour != null else AnimalPose.rest()
 	# The body's weight: how fast it's going (in walks), turning, hopping, and whether it's been tapped and
 	# should look round at you.
-	var speed := Vector2(moved.x, moved.z).length() / maxf(delta, 0.0001) / _walk_speed if delta > 0.0 else 0.0
 	var keen := clampf(behaviour.noticed / 0.4, 0.0, 1.0) if behaviour != null else 0.0
-	motion.step(delta, speed, heading, p.hop, left, _yaw_to_camera() if keen > 0.0 else 0.0, keen)
+	motion.step(delta, _speed, heading, p.hop, _turning, _yaw_to_camera() if keen > 0.0 else 0.0, keen)
 	if behaviour != null and behaviour.calling:
 		behaviour.calling = false
 		_call()
@@ -1132,12 +1167,10 @@ func update(delta: float) -> void:
 	_settle_contact(p)
 
 
-
-
 ## Stands it where something else carries it (StageActor: it leaps, slides, swims): at `at`, facing `yaw`, `over`
 ## what is under it (`shaded`: with its shade there), its image in the water while it is `wet`; its pose is its mind's.
-## `posed` false: moved, and posed later.
-func carry(delta: float, at: Transform3D, yaw: float, over: float, wet: bool, shaded: bool, posed: bool) -> void:
+## It moves each frame, and is posed POSE_STEP apart.
+func carry(delta: float, at: Transform3D, yaw: float, over: float, wet: bool, shaded: bool) -> void:
 	var size := scale
 	transform = at
 	scale = size
@@ -1148,11 +1181,8 @@ func carry(delta: float, at: Transform3D, yaw: float, over: float, wet: bool, sh
 	if wet != _mirrored and _file_mesh != null:
 		_mirrored = wet
 		_file_mesh.material_overlay = DecorMotion.swimmer() if wet and not small else null
-	motion.step(delta, 0.0, yaw, 0.0, 0.0)
-	_pending += delta
-	if posed:
-		_since = _pending
-		_pending = 0.0
+	if _pose_due(delta):
+		motion.step(_since, 0.0, yaw, 0.0, 0.0)
 		if _file_mesh != null:
 			_pose_file(behaviour.pose)
 		else:
@@ -1214,13 +1244,10 @@ func _pose_stand_in(p: AnimalPose) -> void:
 	_body.rotation = Vector3(motion.roll + sway, 0, motion.pitch)
 
 
-
-
 ## The knee (or hock) of a two-bone leg from hip to foot, bending forward for forelegs, back for hind.
 func _knee(hip: Vector3, foot: Vector3, fore: bool) -> Vector3:
 	var bone := absf(foot.y - hip.y) * 0.56
 	var j := AnimalGait.joint(Vector2(hip.x, -hip.y), Vector2(foot.x, -foot.y), bone, bone, -1.0 if fore else 1.0)
 	return Vector3(j.x, -j.y, hip.z)
-
 
 

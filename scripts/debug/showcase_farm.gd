@@ -121,6 +121,37 @@ static func fill(g: GameState) -> int:
 	return put
 
 
+## A crowd of homes (owner, 26 Dec: "when a player has a lot of such buildings"): the farm cleared, then `copies` of
+## every home at its biggest size, full of its animals, side by side round the farm's middle. Returns how many it put
+## down.
+static func homes(g: GameState, copies := 2) -> int:
+	var now := int(g.now())
+	g.set_objects([])
+	for i in g.plots.size():
+		g.plots[i] = {"state": "grass"}
+	g.rebuild_occupancy()
+	var middle := Vector2.ONE * g.farm_size / 2.0
+	var places: Array[Vector2i] = []
+	for row in g.farm_size:
+		for col in g.farm_size:
+			places.append(Vector2i(row, col))
+	places.sort_custom(func(a: Vector2i, b: Vector2i) -> bool:
+		return Vector2(a).distance_squared_to(middle) < Vector2(b).distance_squared_to(middle))
+	var put := 0
+	for c in copies:
+		for id: String in g.item_order:
+			if not g.is_building_item(id) or not g.is_home({"id": id}):
+				continue
+			for at in places:
+				if g.can_place(id, at.x, at.y):
+					_place(g, id, at.x, at.y, now)
+					put += 1
+					break
+	_fill_homes(g, now)
+	g.objects_updated()
+	return put
+
+
 ## What found no room in its zone's rows goes on free ground nearest the decorations (row ends, the lanes):
 ## the farm is nearly full with one of everything. Returns what still has no place.
 static func _tuck_in(g: GameState, ids: Array[String], now: int, last_row: int) -> Array[String]:
