@@ -84,8 +84,8 @@ func test_952_merged_paint_keeps_its_colours() -> void:
 	var solid := FileAccess.get_file_as_string("res://shaders/master_solid.gdshader")
 	_check(solid.contains("	if (alpha_holds != 0) {\n		COLOR.rgb = paint_true(COLOR.rgb);"),
 		"nor on the paint, walls and roof of a model from a file (a door was paler than its wall)")
-	for file in DirAccess.get_files_at("res://scripts/world3d"):
-		if file.ends_with("_kit.gd") or file.ends_with("_model.gd"):
+	for file in DirAccess.get_files_at("res://scripts/world3d"):   # (but the two that work out light, not paint)
+		if file.ends_with(".gd") and not file in ["farm_3d.gd", "easy_light.gd"]:   # not-ui
 			_check(not FileAccess.get_file_as_string("res://scripts/world3d/" + file).contains("srgb_to_linear"),
 				"%s leaves its paints alone (corrected twice they go dark)" % file)
 
@@ -1146,8 +1146,8 @@ func test_957_the_shader_and_the_trimming_agree() -> void:
 		if weather[state] is Dictionary:
 			windy = maxf(windy, float((weather[state] as Dictionary)["wind"]))
 	var moves := 0.5 * 1.5 * _number_after(crown, "uniform float flutter = ") * (0.5 + windy)
-	_check(windy > 1.0 and moves <= LeafCull.SPARE + 1.0 / LeafCull.CELLS,
-		"a clump's edge trembles no further than was left on (%.3f of a card, in a storm)" % moves)
+	_check(windy > 1.0 and moves <= LeafCull.SPARE + LeafCull.EDGE,
+		"a clump's edge trembles no further than was left on (%.3f of a card, in a storm between its gusts)" % moves)
 
 
 ## The number that follows `said` in `text`.

@@ -24,6 +24,7 @@ const FLAP_SPLASH := 1.2     # the rings where a swimmer's wings strike the wate
 const WAKE := Vector3(0.16, 0.5, 2.2)   # a swimmer's ring: tiles across at first and at last, and the seconds it lasts
 const HEARD_FULL := 0.2     # its wood is heard in full this near the screen's middle (shares of the screen)..
 const HEARD_LEAST := 0.6   # ..and not at all this far from it
+const KEEP_EVERY := 0.12     # seconds between two looks at a home's doors and who is in
 const OFFSCREEN_STRIDE := 6      # a yard out of sight thinks one frame in this many
 const LOD_MID_PPU := 64.0     # screen pixels per world unit below which only half the yard's animals are drawn
 const LOD_FAR_PPU := 40.0     # ...and below which only a few are (a cow is then a speck)
@@ -92,6 +93,15 @@ static var _head_meshes := {}  # animal id -> its head cut from its file (_head_
 
 var uid := -1
 var residents: Array[Animal3D] = []
+var in_sight := false           # the camera sees its yard
+var near := true:               # among the homes nearest the middle of the screen, and may begin a show (YardTurns)
+	set(now):
+		if now != near:
+			near = now
+			for a in residents:
+				a.calm = not now
+var may_show := true
+var _kept := 0.0                # seconds to the next look at its doors (KEEP_EVERY)
 var _life: YardLife              # who strolls where
 var _roof: RoofPerch             # who sits on the roof
 var _idle_hidden := 0.0   # seconds since the residents hidden by the zoom last thought
@@ -614,6 +624,7 @@ func _stand_residents(picks: Array, spots: Array, size: float) -> void:
 		a.set_meta(SPOT, at)
 		a.update(0.0)
 		a.housed = true
+		a.calm = not near
 		residents.append(a)
 	_place_roosts()
 	_keep_ways()
@@ -1230,20 +1241,23 @@ func _process(delta: float) -> void:
 		var pt := PerfReadout.start()
 		_plant_some()
 		PerfReadout.stop("yard_planting", pt)
-	if int(_shut()) != _night_doors:
-		_night_doors = int(_shut())
-		_rest_doors()
+	_kept -= delta
+	var keep := _kept <= 0.0   # (the house is looked after a few times a second: its doors, who is in)
+	if keep:
+		_kept = KEEP_EVERY
+		if int(_shut()) != _night_doors:
+			_night_doors = int(_shut())
+			_rest_doors()
 	if _zoo != null:
-		_run_zoo(delta)
+		_run_zoo(delta, keep)
 	if residents.is_empty():
 		return
 	# (one "z z z" a home, at its door, whoever sleeps in or by it: owner, 16 Dec)
-	SleepMarks.at_door(self, _door_front() if _shut() and (AnimalBehaviour.night or _indoors > 0) else Vector3.INF)
+	if keep:
+		SleepMarks.at_door(self, _door_front() if _shut() and (AnimalBehaviour.night or _indoors > 0) else Vector3.INF)
 	var cam := get_viewport().get_camera_3d()
 	# Out of sight, the yard's minds think a few times a second, not every frame (nobody sees it).
-	var seen := cam == null or _yard_in_view(cam)
-	if seen and cam != null:
-		_set_lod(cam)
+	var seen := _look(cam)
 	if _events != null:   # (its moments: only while it is seen near enough to tell; else one ends at once)
 		_events.step(delta, seen and _lod < 2)
 	_calls.step(delta, seen and _lod < 2)
@@ -1271,26 +1285,26 @@ func _process(delta: float) -> void:
 		_idle_hidden = 0.0
 	_idle = 0.0
 	# One that went in from the rain, or came out, is hidden or shown with the next look at the zoom.
-	var indoors := 0
-	for a in residents:
-		indoors += int(a.behaviour.indoors)
-	if indoors != _indoors:
-		_indoors = indoors
-		_lod = -1
+	if keep:
+		var indoors := 0
+		for a in residents:
+			indoors += int(a.behaviour.indoors)
+		if indoors != _indoors:
+			_indoors = indoors
+			_lod = -1
 	if not _water.is_empty():
 		_swim(delta)
 
 
 ## A Zoo's frame: its animals, and at night the "z z z" before its door.
-func _run_zoo(delta: float) -> void:
-	var o := Game.object_by_uid(uid)
-	var door := Habitat.doorstep(_spec, _fp)
-	SleepMarks.at_door(self, to_global(door + Vector3(0, SLEEP_HIGH, 0))
-		if door.is_finite() and AnimalBehaviour.night and Game.inside_total(o) > 0 else Vector3.INF)
+func _run_zoo(delta: float, keep: bool) -> void:
+	if keep:
+		var o := Game.object_by_uid(uid)
+		var door := Habitat.doorstep(_spec, _fp)
+		SleepMarks.at_door(self, to_global(door + Vector3(0, SLEEP_HIGH, 0))
+			if door.is_finite() and AnimalBehaviour.night and Game.inside_total(o) > 0 else Vector3.INF)
 	var cam := get_viewport().get_camera_3d()
-	var seen := cam == null or _yard_in_view(cam)
-	if seen and cam != null:
-		_set_lod(cam)
+	var seen := _look(cam)
 	_zoo.step(delta, seen and _lod < 2, cam)
 	_calls.step(delta, seen and _lod < 2)
 	if seen and _lod < 2 and cam != null:
@@ -1534,6 +1548,28 @@ func _set_lod(cam: Camera3D) -> void:
 		residents[k].visible = k < shown and not residents[k].behaviour.indoors   # (gone in from the rain)
 
 
+## Whether `cam` sees the yard; if so, how many of its animals show at this zoom, and YardTurns has it among the others.
+func _look(cam: Camera3D) -> bool:
+	if cam == null:   # (no camera to look with: tests)
+		return true
+	in_sight = _yard_in_view(cam)
+	if in_sight:
+		_set_lod(cam)
+	YardTurns.look(cam)
+	return in_sight
+
+
+## The middle of its yard, and how many animals move about in it now (YardTurns).
+func middle() -> Vector3:
+	return global_position + Vector3(_fp.x, 0.0, _fp.y) / 2.0
+
+
+func moving() -> int:
+	if _zoo != null:
+		return _zoo.outside().size()
+	return residents.reduce(func(n: int, a: Animal3D) -> int: return n + int(a.visible), 0)
+
+
 ## Whether any part of the yard (its middle or a corner) is in the camera's view.
 func _yard_in_view(cam: Camera3D) -> bool:
 	for u in [Vector2(0.5, 0.5), Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
@@ -1586,7 +1622,12 @@ func _door_front() -> Vector3:
 	return to_global(Vector3(float(at[0]) * _fp.x, SLEEP_HIGH, front + SLEEP_OUT))
 
 
+func _enter_tree() -> void:
+	YardTurns.join(self)
+
+
 func _exit_tree() -> void:
+	YardTurns.leave(self)
 	SleepMarks.at_door(self, Vector3.INF)
 
 

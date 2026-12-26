@@ -21,7 +21,7 @@ cd "$(dirname "$0")/.."
 GITDIR="$(git rev-parse --git-dir)"
 LOG="$GITDIR/precheck.log"          # the last full run (kept out of the working tree)
 STAMP="$GITDIR/precheck-ok"         # the tree the pre-push check last passed on (tools/hooks/pre-push reads it)
-PROBE="res://tools/session_probe.tscn -- --quality=low --farms=new,showcase,filled --frames=120 --targets"
+PROBE="res://tools/session_probe.tscn -- --quality=low --farms=new,showcase,filled,homes --frames=120 --targets"
 SHOT_SIZE="${SHOT_SIZE:-1280x720}"   # the screen a `shot` draws on (CI's; SHOT_SIZE=1920x1080 for a larger one)
 
 find_godot() {

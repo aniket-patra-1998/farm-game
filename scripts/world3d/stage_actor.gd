@@ -35,7 +35,6 @@ const LOST := 9.0            # seconds after which a walk that never arrived is 
 const NEAR := 0.07
 const CROUCHES := 0.2
 const PAUSE := 0.9           # seconds it looks about at a place on its way
-const POSE_STEP := 1.0 / 31.0
 const TRUNK_RATE := 1.7      # how fast a trunk goes up, of its way a second..
 const TRUNK_TIP := Vector2(0.57, 1.17)   # ..where its end is then: ahead of the middle and up, of the animal's height..
 const SHOWER_EVERY := 0.011  # ..the seconds between two drops out of it, and how fast they go: back and up
@@ -62,7 +61,6 @@ var _stride := 0.0
 var _gait := 0.0
 var _wake := 0.6
 var _tall := 0.0
-var _due := 0.0
 var _to := Vector3.ZERO      # where the leap or slide under way ends
 var _from := Vector3.ZERO
 var _long := 0.0             # seconds the leap lasts
@@ -195,7 +193,7 @@ func _set_off(s: Array) -> void:
 func _walk(dt: float) -> void:
 	var mind := animal.behaviour
 	mind.update(dt)
-	animal.update(dt)
+	animal.go(dt)
 	at = animal.position
 	_yaw = animal.heading
 	_pitch = 0.0
@@ -411,13 +409,9 @@ func _place(dt: float, tip: float, rate: float, stride: float, about := 0.0, lie
 	var middle := Vector3(0, _tall * MIDDLE, 0) * about
 	var down := _tall * lies * clampf(_pitch / PITCH_DOWN, 0.0, 1.0)
 	var ground := _life.footing_top(footing, at) if footing >= 0 else minf(at.y, _life.ground())
-	_due += dt
-	var due := _due >= POSE_STEP * maxi(int(Quality.value("pose_every")), 1) or dt <= 0.0
-	if due:
-		_due = 0.0
 	animal.visible = true
 	animal.carry(dt, Transform3D(turned, at + middle - turned * middle - Vector3(0, down, 0)), _yaw,
-		maxf(at.y - ground, 0.0), wet, at.y >= WATER - 0.01 and not wet, due)
+		maxf(at.y - ground, 0.0), wet, at.y >= WATER - 0.01 and not wet)
 
 
 func _curve(places: Array) -> Curve3D:

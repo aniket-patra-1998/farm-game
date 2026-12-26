@@ -22,6 +22,7 @@ var _shows: Array[Dictionary] = []   # playing: {"name", "place", "actors", "lin
 var _last := ""                      # the show that ended last
 var _spray: DustPuffs                # drops of water and thrown snow (made at the first)
 var _clock := 0.0
+var _late := 0.0                     # seconds not played yet
 
 
 ## The shows playing now, by name (tests, and the picture tools).
@@ -47,14 +48,19 @@ func live_here(inside: Dictionary) -> void:
 
 
 func _step_outing(delta: float, _cam: Camera3D) -> void:
-	var dt := minf(delta, FRAME_MOST)
+	# (not among the nearest homes, every other frame does: as far each time as a step may go)
+	_late += delta
+	if not _yard.near and _late + delta <= FRAME_MOST:
+		return
+	var dt := minf(_late, FRAME_MOST)
+	_wait -= _late
+	_late = 0.0
 	_clock += dt
 	showering = _showers()
 	for show in _shows.duplicate():
 		_play(show, dt)
 	_move_ground(dt)
-	_wait -= delta
-	if _wait <= 0.0:
+	if _wait <= 0.0 and _yard.may_show:
 		_wait = STAGGER if start() else _between("rest")
 
 
@@ -185,8 +191,8 @@ func _play(show: Dictionary, dt: float) -> void:
 		_wait = maxf(_wait, _between("rest"))
 
 
-## Those of its cast whose time it is come out (`after`: this many seconds into the show): the actors, then those who
-## walk behind one of them.
+## The next of its cast whose time it is comes out (`after`: this many seconds into the show): the actors, then those
+## who walk behind one of them.
 func _enter(show: Dictionary) -> void:
 	var all: Array = show.get_or_add("all", [])   # (who has come out so far)
 	for one: Dictionary in (show["to_come"] as Array).duplicate():
@@ -209,6 +215,7 @@ func _enter(show: Dictionary) -> void:
 			actor.footing = footing_at(a.home)
 			(show["actors"] as Array).append(actor)
 		all.append(a)
+		return   # (one a frame: making four at once was a hitch)
 
 
 ## `id` stands out at `at`, growing in softly.
@@ -240,7 +247,7 @@ func _follow(one: Dictionary, dt: float) -> void:
 		a.behaviour.leader_from = IsoProjection.grid_of(ahead.home - a.home)
 		a.behaviour.pace = ahead.behaviour.pace
 	a.behaviour.update(dt)
-	a.update(dt)
+	a.go(dt)
 
 
 func _leave(a: Animal3D, softly: bool) -> void:

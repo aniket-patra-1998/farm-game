@@ -287,6 +287,98 @@ func test_620_every_animal_of_a_big_herd_is_posed_and_no_frame_poses_too_many() 
 	_eq(Animal3D.stride_for(100), Animal3D.MAX_STRIDE, "up to 128, as before (every 4th frame at most)")
 
 
+## Owner, 26 Dec ("when a player has a lot of such buildings, is the game able to handle all of that workload"): of all
+## the homes in view the nearest to the middle move as ever, the others more calmly, and few begin a show at once.
+func test_958_homes_in_view_share_one_budget_the_nearest_first() -> void:
+	Quality._level = "high"   # not-ui
+	AnimalBehaviour.night = false
+	var hour := AnimalBehaviour.hour
+	AnimalBehaviour.hour = 11.0   # (most are out: at noon few are, in the heat)
+	var kept := YardTurns._homes.duplicate()
+	YardTurns._homes.clear()
+	var cam := Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	add_child(cam)
+	cam.look_at_from_position(Vector3(0, 10, 10), Vector3.ZERO)
+	var rows: Array[BuildingFill] = []
+	var size := Game.max_level("sheep_pen")
+	for k in 5:
+		var o := {"uid": 900 + k, "id": "sheep_pen", "level": size, "t": Game.now(),
+			"inside": {"sheep": 3, "ram": 3, "black_sheep": 3, "mouflon_sheep": 3}}
+		var model := AssetRegistry.instance("sheep_pen", {"level": size})
+		var home := BuildingFill.create(o, model)
+		home.add_child(model)
+		add_child(home)
+		home.position = Vector3((4 - k) * 6.0, 0, 0)   # (the last is in the middle)
+		home.in_sight = true
+		rows.append(home)
+	_eq(YardTurns._homes.size(), 5, "every home takes part")
+	YardTurns.rank(cam)
+	var each := rows[0].moving()
+	_check(each * 5 > YardTurns.FULL, "together they have more animals out than the budget (%d each)" % each)
+	var near := rows.filter(func(h: BuildingFill) -> bool: return h.near)
+	_eq(near.size(), clampi(YardTurns.FULL / each, 1, 5), "as many are near as the budget has room for")
+	_check(rows[4].near and not rows[0].near, "the one in the middle is, the furthest is not")
+	_check(rows[0].residents.all(func(a: Animal3D) -> bool: return a.calm) and not rows[4].residents[0].calm,
+		"its animals are calm, the middle one's are not")
+	for home in rows.slice(0, 4):
+		home.in_sight = false
+	YardTurns.rank(cam)
+	_check(rows.all(func(h: BuildingFill) -> bool: return h.near), "one alone in view: nothing is held back")
+	for home in rows:
+		home.free()
+	_eq(YardTurns._homes.size(), 0, "a home that goes leaves it")
+	YardTurns._homes.assign(kept)
+	cam.free()
+	AnimalBehaviour.hour = hour
+	Quality._level = ""
+
+
+## Only the nearest homes of wild ones begin a show; the others wait, and one that is playing plays on.
+func test_959_only_the_nearest_homes_of_wild_ones_begin_a_show() -> void:
+	Quality._level = "high"   # not-ui
+	AnimalBehaviour.night = false
+	AnimalBehaviour.rain = 0.0
+	var o := {"uid": 911, "id": "polar_lodge", "level": 3, "t": Game.now(), "inside": {"penguin": 5, "polar_bear": 2}}
+	var model := AssetRegistry.instance("polar_lodge", {"level": 3})
+	var home := BuildingFill.create(o, model)
+	home.add_child(model)
+	add_child(home)
+	var life := home.zoo() as StageLife
+	home.may_show = false
+	for k in 600:
+		life.step(1.0 / 30.0, true, null)
+	_eq(life.playing(), [], "far from the middle none begins")
+	home.may_show = true
+	life.step(1.0 / 30.0, true, null)
+	_eq(life.playing().size(), 1, "near it, one does")
+	home.may_show = false
+	home.near = false
+	var frames := 0
+	while not life.playing().is_empty() and frames < 9000:
+		life.step(1.0 / 60.0, true, null)
+		frames += 1
+	_check(frames > 60 and frames < 9000, "one that has begun is played to its end (%d frames)" % frames)
+	home.free()
+	Quality._level = ""
+
+
+## Turns that come together are spread over the next frames, and nobody waits for ever.
+func test_960_no_frame_poses_many_more_than_another() -> void:
+	Animal3D._due_usual = 10.0
+	Animal3D._behind = 0
+	Animal3D._most_now = 13
+	var most := Animal3D.evened(30, 13)
+	_check(most < 20 and most > 13, "after a crowded frame a few more than usual (%d), not all of them" % most)
+	Animal3D._most_now = most
+	_eq(Animal3D.evened(2, 3), Animal3D.evened(0, 0), "when there was room for all, nobody is waiting")
+	Animal3D._due_usual = 500.0
+	_check(Animal3D.evened(500, 13) <= Animal3D.POSES_MOST, "and never more than a frame may pose")
+	Animal3D._due_usual = 0.0
+	Animal3D._behind = 0
+	Animal3D._most_now = Animal3D.POSES_MOST
+
+
 ## A stray that wanders off and one that turns up in the same look are both told, as what changed.
 func test_621_a_stray_leaving_and_one_arriving_are_told_as_what_changed() -> void:
 	Game.saving_enabled = false

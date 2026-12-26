@@ -9,7 +9,7 @@ extends Node
 ## script that runs every frame costs, and the costly one-off jobs.
 ## Headless (godot --headless), a frame's wall time is its CPU cost: the GPU needs a phone (phone_bench.yml).
 ## Run: godot --headless --path . res://tools/session_probe.tscn -- [--quality=low] [--rounds=2]
-##   [--farms=new,played,showcase,filled]
+##   [--farms=new,played,showcase,filled,homes] (homes: two of every home, full, side by side, sat by and panned over)
 ## Prints "SESSION <farm> <scene> ..." lines and one "SESSION_JSON {...}" line with everything. With --targets
 ## (CI, every push) each farm is held to data/perf_targets.json: "perf targets: all met" or "PERF TARGETS MISSED"
 ## and the exit code 1, each miss with what its long frames went to.
@@ -17,6 +17,9 @@ extends Node
 const SETTLE_LIMIT := 4000     # frames waited at most for a farm to stand
 const PROCESS_RUNS := 30       # calls timed for each script's _process
 const TOP_SCRIPTS := 15        # scripts listed by cost
+const HOMES_FRAMES := 600      # (long enough for shows to come and go)
+const HOMES_HOUR := 10         # (the morning: many are out)
+const HOMES_SCENES: Array[String] = ["still", "pan"]
 const PLAYED_DAYS := 30        # days the "played" farm is played by the goal bot first
 const SEED := 7
 const TARGETS := "res://data/perf_targets.json"
@@ -127,6 +130,10 @@ func _missed() -> Array[String]:
 				if ms > most:
 					out.append("%s %s: a %.0f ms frame (at most %.0f): %s" % [farm, scene, ms, most,
 						" | ".join(PackedStringArray(scenes[scene].get("long_frames", [])))])
+		var still := float(fr["rounds"][0]["still"]["scripts_p50"]) / _scale
+		var most_still := float((t.get("still_ms", {}) as Dictionary).get(farm, INF))
+		if still > most_still:
+			out.append("%s: sitting still the scripts cost %.2f ms a frame (at most %.2f)" % [farm, still, most_still])
 		var scripts := 0.0
 		for row: Array in fr.get("scripts", []):
 			scripts += float(row[2])
@@ -170,6 +177,13 @@ func _farm(farm: String) -> void:
 		"filled":
 			Game.open_showcase()
 			ShowcaseFarm.fill(Game)
+		"homes":   # (two of every home, full, side by side: what all the buildings' small life costs at once)
+			Quality.use("mid")   # (low shows few animals in a yard)
+			Game.open_showcase()
+			Game.weather_override = "clear"   # (at one hour, in one weather: how many animals are out goes by both)
+			var hour_now := int(Time.get_unix_time_from_system()) + DayCycle.device_bias_minutes() * 60
+			Game.debug_time_offset = posmod(HOMES_HOUR * 3600 - hour_now, 86400)
+			ShowcaseFarm.homes(Game)
 	var open := await _settle()
 	open["build_ms"] = open["ms"]
 	open["open_ms"] = (Time.get_ticks_usec() - t0) / 1000.0
@@ -178,11 +192,15 @@ func _farm(farm: String) -> void:
 		open["frames"], open["longest_ms"], open["objects"]])
 	var farm_report := {"open": open, "rounds": []}
 	_player.view()
+	var usual := _player.frames
+	if farm == "homes":
+		_player.frames = HOMES_FRAMES
 	for r in _rounds:
 		var scenes := {}
-		for scene in ScenePlayer.SCENES:
+		for scene in (ScenePlayer.SCENES if farm != "homes" else HOMES_SCENES):
 			scenes[scene] = await _scene(farm, scene)
 		farm_report["rounds"].append(scenes)
+	_player.frames = usual
 	# (the scripts are read before any retry: a scene played again leaves its own processing behind, a harvest's
 	# second round doubled the reading in CI, 11 Dec)
 	farm_report["scripts"] = _scripts(farm)
