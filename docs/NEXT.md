@@ -12,7 +12,7 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - Fixed on the way: a tree from its file had a flat box (`Objects3D._bounds`), so leaves and fruit fell from the ground.
 - Then the leaves (branch autumn-leaves, on top of it): falling, lying, floating (`FallingLeaves`, `FallenLeaves`,
   shaders/leaf3d.gdshader); `FallingBits` is fruit only now. The speed checks play an "autumn" scene.
-- Then Leaf Fall, the weather (branch leaf-fall, on top): odds, look, rustle (`tools/make_leaves_sound.py`), whirls,
+- Then Leaf Fall, the weather (branch leaf-fall, on top): odds, look, whirls, no sound of its own (owner, 27 Dec),
   what loves it, leaves to catch (`LeafFindModel`). Not seen on a phone; its balance not simulated beyond the tests.
 - Export the plants only once every shader compiles: a crown saved with a broken one loses its leaf picture.
 

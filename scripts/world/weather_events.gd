@@ -18,7 +18,6 @@ static var _rules: Dictionary = {}
 var look := {}
 var _next := 0.0          # seconds to the next strike (while the storm lasts)
 var _rain: AudioStreamPlayer
-var _leaves: AudioStreamPlayer   # Leaf Fall's rustle
 var _rng := RandomNumberGenerator.new()
 
 
@@ -40,8 +39,7 @@ static func rule(section: String, key: String) -> Variant:
 
 
 func _process(delta: float) -> void:
-	_rain = _fall_sound(_rain, "rain", "rain_sound", float(look.get("rain", 0.0)))   # not-ui
-	_leaves = _fall_sound(_leaves, "leaves", "leaves_sound", float(look.get("leaves", 0.0)))   # not-ui
+	_rain_sound(float(look.get("rain", 0.0)))
 	var lightning := float(look.get("lightning", 0.0))
 	if lightning <= 0.0:
 		_next = maxf(_next, _gap(1.0))
@@ -70,18 +68,18 @@ func _gap(strength: float) -> float:
 	return 60.0 / maxf(per_minute, 0.01)
 
 
-## What falls is heard as one loop, `hum`, as loud as it falls hard (`level`), gone when it stops (data/weather.json,
-## `rule_of`). `playing` is the loop there is now (null: none); returns the one there is after.
-static func _fall_sound(playing: AudioStreamPlayer, hum: String, rule_of: String, level: float) -> AudioStreamPlayer:
-	if level < float(rule(rule_of, "from")):
-		if playing != null:
-			Sound.stop_loop(playing)
-		return null
-	if playing == null:
-		playing = Feedback.hum(hum)
-		if playing == null:
-			return null
-		playing.set_meta(&"base_db", playing.volume_db)
-	var quieter := lerpf(float(rule(rule_of, "least_db")), 0.0, clampf(level, 0.0, 1.0))
-	playing.volume_db = float(playing.get_meta(&"base_db")) + quieter
-	return playing
+## The rain's sound: one loop while it rains, as loud as the rain is heavy; gone when it stops.
+func _rain_sound(rain: float) -> void:
+	var from := float(rule("rain_sound", "from"))
+	if rain < from:
+		if _rain != null:
+			Sound.stop_loop(_rain)
+			_rain = null
+		return
+	if _rain == null:
+		_rain = Feedback.hum("rain")
+		if _rain == null:
+			return
+		_rain.set_meta(&"base_db", _rain.volume_db)
+	var least := float(rule("rain_sound", "least_db"))
+	_rain.volume_db = float(_rain.get_meta(&"base_db")) + lerpf(least, 0.0, clampf(rain, 0.0, 1.0))
