@@ -35,6 +35,13 @@ const MERLON := Vector3(0.08, 0.1, 0.14)   # a merlon: thick, half long, tall
 const TOWER_R := 0.25                  # a wall runs into its tower from this far out
 const SHORT_AO := 0.1                  # the foot shade of the set's stone (the castle's: PrestigeModel.CASTLE_AO)
 const LAMP_TOP := 0.9                  # over the lamp post's lantern roof
+# The fountain's water over its top bowl's lip into the one below, and over that one's into the basin (radius, height).
+const TOP_FALL := [Vector2(0.21, 1.027), Vector2(0.252, 1.024), Vector2(0.272, 0.995), Vector2(0.283, 0.92),
+	Vector2(0.292, 0.83), Vector2(0.3, 0.738)]
+const BOWL_FALL := [Vector2(0.4, 0.747), Vector2(0.447, 0.744), Vector2(0.467, 0.715), Vector2(0.478, 0.62),
+	Vector2(0.488, 0.48), Vector2(0.498, 0.34), Vector2(0.505, 0.234)]
+
+
 ## Builds piece `id` on `root`, whose origin is the back corner of its tiles `fp` (DecorModel sizes and bakes it).
 static func build(id: String, root: Node3D, fp: Vector2i) -> void:
 	var c := Vector3(fp.x / 2.0, 0, fp.y / 2.0)
@@ -414,10 +421,8 @@ static func _fountain(root: Node3D, _fp: Vector2i, c: Vector3) -> void:
 	ModelKit.cylinder(root, c + Vector3(0, 0.99, 0), 0.035, 0.1, smooth, 0.025, 8)
 	_crown(root, c + Vector3(0, 1.09, 0), 0.055)
 	DecorMotion.spray(root, c + Vector3(0, 1.17, 0), DecorMotion.JET)
-	for fall: Array in [[1.0, 0.26], [0.72, 0.455]]:
-		var cascade: Dictionary = DecorMotion.CASCADE.duplicate()
-		cascade["start_radius"] = float(fall[1])
-		DecorMotion.spray(root, c + Vector3(0, float(fall[0]), 0), cascade)
+	DecorMotion.spill(root, c, TOP_FALL, 0.36)
+	DecorMotion.spill(root, c, BOWL_FALL, 0.73)
 
 
 ## The stone arch (its rounded stones, pale keystone and ivy) in the castle's stone, a gold crest and a crown over

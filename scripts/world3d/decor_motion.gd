@@ -100,6 +100,8 @@ const FEATHERS := {"streams": 5, "per_stream": 1, "life": 4.6, "rise": 0.03, "gr
 	"size": 1.1, "end_size": 0.9, "colour": Color("#fbf8f0"), "sheen": 0.2, "round": true}
 const GLINT_ARM := 6.0              # a glint's arm, against a drop's radius..
 const GLINT_WAIST := 0.2            # ..and its waist, against its arm
+const SPILL_CLEAR := 0.005            # a bowl's drops start this far outside its rim..
+const RINGS_REACH := 0.32            # ..and the rings where its water lands go out this far at most
 const SHAPES: Array[String] = ["streams", "per_stream", "round", "glint"]   # settings the mesh is built by
 
 static var _materials := {}         # settings -> ShaderMaterial (shared by every effect alike)
@@ -155,6 +157,21 @@ static func spray(parent: Node3D, at: Vector3, settings: Dictionary) -> MeshInst
 	mi.set_meta(ModelKit.KEEP, true)
 	parent.add_child(mi)
 	return mi
+
+
+## A fountain's bowl spilling over into the water below, the one way for every fountain (owner, 27 Dec: "these two
+## fountains dont have the same water physics"): drops off its rim, a sheet running over the lip and down `profile`
+## (falls), and rings going out where it lands, as far as `reach` from the middle.
+static func spill(parent: Node3D, c: Vector3, profile: Array, reach: float) -> void:
+	var lip := 0.0   # (the drops leave from just outside the bowl's rim, not from inside its stone)
+	for p: Vector2 in profile.slice(0, 2):
+		lip = maxf(lip, p.x)
+	var drops: Dictionary = CASCADE.duplicate()
+	drops["start_radius"] = lip + SPILL_CLEAR
+	spray(parent, c + Vector3(0, (profile[1] as Vector2).y, 0), drops)
+	falls(parent, c, profile)
+	var landed: Vector2 = profile[-1]
+	landing(parent, c + Vector3(0, landed.y + 0.004, 0), landed.x - 0.02, minf(landed.x + RINGS_REACH, reach))
 
 
 ## Water running over a rim in a sheet down into the water below (a fountain's bowl into its basin): a band round

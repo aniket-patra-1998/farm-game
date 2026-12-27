@@ -29,14 +29,14 @@ def _paws(lx, zs, r, col, long=1.5):
     return s
 
 
-def _toes(lx, zs, r, col, long=1.5):
+def _toes(lx, zs, r, col, long=1.5, n=6):
     """Three broad toes sunk in the front of each paw, in the paw's own coat, a dark line between each two. (Four pale
     balls read as bare toenails close up: owner, 24 Dec.)"""
     out = []; ink = tuple(np.array(col) * 0.42); col = tuple(np.array(col) * 0.74)      # (hard parts take no shade from the skin's own)
     for z in zs:
         for sx in (-1, 1):
             for x, ahead in ((-0.7, 0.0), (0.0, 0.2), (0.7, 0.0)):
-                out.append((sphere((sx * lx + x * r, r * 0.46, z + r * (0.36 + long * 0.7 + ahead)), (r * 0.52, r * 0.52, r * 0.56), None, 6), col))
+                out.append((sphere((sx * lx + x * r, r * 0.46, z + r * (0.36 + long * 0.7 + ahead)), (r * 0.52, r * 0.52, r * 0.56), None, n), col))
             for x in (-0.36, 0.36):
                 f = z + r * (0.36 + long * 0.7 + 0.5); a = sx * lx + x * r
                 out.append((tube((a, r * 0.84, f - r * 0.12), (a, r * 0.12, f + r * 0.14), r * 0.06, r * 0.05, 4), ink))
@@ -65,8 +65,8 @@ CATS = {
     "tiger": dict(rx=0.71, ry=0.73, rz=1.7, legs=0.96, leg_r=0.25, head=1.27, up=0.2, out=0.44, jaw=1.08, ruff=1.0, hump=0.2, tail=(0.92, 0.17),
                   coat="c8621f", pale="f6ead6", dark="33190f", marks="stripes", iris="c98a1e", nose="d98078", rel=1.675),
     # tall and square, head held high over a deep chest, narrow in the loins
-    "lion": dict(rx=0.64, ry=0.7, rz=1.44, legs=1.14, leg_r=0.23, head=1.22, up=0.42, out=0.42, jaw=1.16, tuck=0.8, tail=(0.8, 0.12),
-                 coat="bb7d3a", pale="ecd6ae", dark="4a2a18", mane="80451d", mane2="4e2911", tuft=True, iris="b5761c", nose="3a2420", points="6e4526", rel=1.571),
+    "lion": dict(rx=0.62, ry=0.7, rz=1.46, legs=1.16, leg_r=0.262, head=1.2, up=0.54, out=0.42, jaw=1.16, tuck=0.64, brawn=1.0, tail=(0.86, 0.11),
+                 coat="a2632a", pale="e2bd84", dark="341a0e", mane="753410", mane2="351809", tuft=True, iris="b5761c", nose="2a130d", points="6e4526", rel=1.571),
     # lean and level, long legs, a long neck
     "lioness": dict(rx=0.55, ry=0.59, rz=1.34, legs=1.06, leg_r=0.195, head=1.12, up=0.28, out=0.46, jaw=1.0, tuck=0.84, tail=(0.8, 0.105),
                     coat="be8442", pale="efdcb8", dark="5e3c22", tuft=True, iris="b5761c", nose="4a2c24", rel=1.366),
@@ -106,27 +106,36 @@ def cat(b):
         white |= (y < (0.05 - 0.4 * np.clip(x - 0.34, 0, 1) if kind else -0.3)) & (x > 0.34) & (z > -0.3)      # cheeks
         return np.where(white[:, None], pale, coat)
     # the trunk: a deep chest, a waist, strong quarters
-    s = [E((0, yb, 0), (rx * 0.9, ry * tuck, rz), bodyc), E((0, yb - ry * 0.02, rz * 0.56), (rx * 1.04, ry * 1.08, rz * 0.46), bodyc),
+    if b.get("mane"):
+        headc = _lion_coat(h, hy, hz, coat, pale); bodyc = tuple(coat * 0.87)
+    slim = b.get("brawn")                # (a slim waist: narrower, its belly drawn up)
+    s = [E((0, yb + ry * 0.5 * (0.92 - tuck) if slim else yb, 0), (rx * (0.8 if slim else 0.9), ry * tuck, rz), bodyc), E((0, yb - ry * 0.02, rz * 0.56), (rx * 1.04, ry * 1.08, rz * 0.46), bodyc),
          E((0, yb + ry * 0.06, -rz * 0.62), (rx * 0.98, ry * 0.96, rz * 0.4), bodyc)]
     if b.get("hump"):
         s += both(E, (rx * 0.42, yb + ry * 0.86, rz * 0.56), (rx * 0.46, b["hump"] + 0.14, 0.42), bodyc, k=0.18)      # shoulder blades over the back
     neck0, neck1 = np.array([0, yb + ry * 0.3, rz * 0.74]), np.array([0, hy - 0.04 * h, hz - 0.3 * h])
     s += [C(neck0, neck1, ry * 0.92, 0.46 * h, bodyc, k=0.24)]
+    if b.get("brawn"):
+        s += _brawn(rx, ry, rz, yb, coat, _mane_root(b))
     # the head: a flat brow, cheekbones, a long straight nose into a square muzzle, a chin
-    s += [E(at(0, 0, 0), (0.5 * h, 0.46 * h, 0.5 * h), headc, head=True), E(at(0, 0.13, 0.24), (0.36 * h, 0.27 * h, 0.32 * h), headc, head=True, k=0.14),
+    if b.get("mane"):
+        s += _lion_head(at, h, headc, pale)
+    else:
+        s += [E(at(0, 0, 0), (0.5 * h, 0.46 * h, 0.5 * h), headc, head=True), E(at(0, 0.13, 0.24), (0.36 * h, 0.27 * h, 0.32 * h), headc, head=True, k=0.14),
           C(at(0, 0.13, 0.34), at(0, -0.03, 0.64), 0.23 * h, 0.2 * h, headc, head=True, k=0.1)]
-    s += both(E, at(0.33, -0.08, 0.12), (0.23 * h, 0.27 * h, 0.32 * h), headc, head=True, k=0.1)
-    s += both(E, at(0.13 * jaw, -0.2, 0.58), (0.205 * h * jaw, 0.175 * h * jaw, 0.22 * h * jaw), headc, head=True, k=0.05)
-    s.append(E(at(0, -0.38, 0.5), (0.2 * h * jaw, 0.13 * h, 0.2 * h * jaw), tuple(pale), head=True, k=0.06))
+        s += both(E, at(0.33, -0.08, 0.12), (0.23 * h, 0.27 * h, 0.32 * h), headc, head=True, k=0.1)
+        s += both(E, at(0.13 * jaw, -0.2, 0.58), (0.205 * h * jaw, 0.175 * h * jaw, 0.22 * h * jaw), headc, head=True, k=0.05)
+        s.append(E(at(0, -0.38, 0.5), (0.2 * h * jaw, 0.13 * h, 0.2 * h * jaw), tuple(pale), head=True, k=0.06))
     if b.get("ruff"):          # a tiger's white side whiskers
         s += both(E, at(0.45, -0.18, -0.06), (0.15 * h, 0.28 * h, 0.22 * h), headc, head=True, k=0.07)
         for y, dy in ((-0.08, -0.1), (-0.26, -0.18), (-0.4, -0.2)):
             s += both(C, at(0.46, y, -0.06), at(0.62 + y * 0.12, y + dy, -0.2), 0.13 * h, 0.035 * h, headc, head=True, k=0.04)
-    ex, ey, ez = (0.1, 0.12, 0.2) if b.get("mane") else (0.0, 0.0, 0.0)       # (a lion's stand out of his mane)
+    ex, ey, ez = (0.1, 0.04, 0.12) if b.get("mane") else (0.0, 0.0, 0.0)       # (a lion's stand out of his mane)
     s += both(E, at(0.38 + ex, 0.42 + ey, -0.08 + ez), (0.17 * h, 0.19 * h, 0.09 * h), tuple(dark if kind else coat * 0.8), rz=-0.45, k=0.05, part="ear")
     s += both(E, at(0.375 + ex, 0.4 + ey, 0.0 + ez), (0.11 * h, 0.125 * h, 0.075 * h), tuple(pale * 0.6 + coat * 0.4), rz=-0.45, k=0.02, part="ear")
     lx, zf, zh = rx * 0.66, rz * 0.7, -rz * 0.76
-    s += _fore(lx, yb - ry * 0.1, zf, lr, legc, 0.26) + _hind(lx, yb - ry * 0.02, zh, lr, legc, 0.26)
+    arm = _by(lambda P: P[:, 1] > yb - ry * 0.3, _mane_root(b), coat) if b.get("mane") else legc
+    s += _fore(lx, yb - ry * 0.1, zf, lr, arm, 0.26) + _hind(lx, yb - ry * 0.02, zh, lr, legc, 0.26)
     s += _paws(lx, (zf, zh - 0.12), lr * 1.06, tuple(coat))
     # the tail: down from the rump, then out and up at its end
     tl, tr = b["tail"]; t0 = np.array([0.0, yb + ry * 0.56, -rz * 0.98])
@@ -137,11 +146,12 @@ def cat(b):
         tailc = lambda P: np.where(((np.sin((P[:, 2] * 0.8 + P[:, 1]) * 11) > 0.35) | (P[:, 2] < pts[4][2] + 0.1))[:, None], dark, coat)
     s += _run(pts, [tr * 1.35, tr * 1.1, tr, tr, tr * 0.92], tailc, k=0.08)
     if b.get("tuft"):
-        s.append(E(pts[-1] + np.array([0, 0.03, -0.12]), (tr * 1.5, tr * 1.7, 0.24), tuple(dark), rx=0.2, k=0.05))
+        s.append(E(pts[-1] + np.array([0, 0.03, -0.12]), (tr * 1.5, tr * 1.7, 0.27 if b.get("mane") else 0.24), tuple(dark), rx=0.2, k=0.05))
     if b.get("mane"):
         s += _mane(b, at, h, hy, hz, yb, rx, ry, rz, neck0, neck1)
-    nose = [(sphere(at(0, -0.045, 0.81), (0.135 * h * jaw, 0.08 * h, 0.07 * h), None, 6), hx(b["nose"]))]
-    nose += _toes(lx, (zf, zh - 0.12), lr * 1.06, tuple(coat))
+    nz, nr = (0.93, 0.085) if b.get("mane") else (0.81, 0.08)
+    nose = [(sphere(at(0, -0.045, nz), (0.135 * h * jaw, nr * h, 0.07 * h), None, 6), hx(b["nose"]))]
+    nose += _toes(lx, (zf, zh - 0.12), lr * 1.06, tuple(coat), n=4 if b.get("mane") else 6)       # (his hair is where the triangles go)
     ink = tuple(dark) if not black else (0.02, 0.02, 0.02)
     mouth = [([at(0, y, 1) for y in (-0.12, -0.18, -0.25)], (0, 0, 1), 0.016 * h, ink)]
     mouth += [([at(sx * x, y, 1) for x, y in ((0.0, -0.25), (0.08, -0.29), (0.17, -0.29), (0.25, -0.24))], (sx * 0.25, 0, 1), 0.016 * h, ink) for sx in (-1, 1)]
@@ -151,8 +161,8 @@ def cat(b):
         marks += [(at(sx * x * jaw, y, 0.72), (sx * 0.7, 0.1, 1), (0.016 * h, 0.016 * h), ink, 0) for sx in (-1, 1) for x, y in ((0.17, -0.13), (0.23, -0.17), (0.17, -0.2))]
     if kind == "stripes":
         mouth += _stripes(at, h, yb, rx, ry, rz, lx, zf, zh, lr, tuple(dark))
-    eye = dict(kind="cat", at=at(0.235, 0.09, 0.4), dir=(0.5, 0.12, 1.0), size=h * 1.02, iris=hx(b["iris"]), lid=tuple(coat * 0.86))
-    return s, nose, fine(res=62, light=50, most=2600 if b.get("mane") else 2000 if kind == "stripes" else 1500, spots=marks, gaze=eye, strokes=mouth)
+    eye = dict(kind="lion", at=at(0.265, 0.13, 0.4), dir=(0.62, 0.1, 1.0), size=h * 1.02, iris=hx(b["iris"]), lid=tuple(coat * 0.72)) if b.get("mane") else dict(kind="cat", at=at(0.235, 0.09, 0.4), dir=(0.5, 0.12, 1.0), size=h * 1.02, iris=hx(b["iris"]), lid=tuple(coat * 0.86))
+    return s, nose, fine(res=62, light=50, most=1780 if b.get("mane") else 2000 if kind == "stripes" else 1500, spots=marks, gaze=eye, strokes=mouth)
 
 
 def _stripes(at, h, yb, rx, ry, rz, lx, zf, zh, lr, ink):
@@ -176,27 +186,56 @@ def _stripes(at, h, yb, rx, ry, rz, lx, zf, zh, lr, ink):
     return out
 
 
-def _mane(b, at, h, hy, hz, yb, rx, ry, rz, neck0, neck1):
-    """A lion's: thick locks in three layers round the face, each lying over the one behind it, golden before and dark behind,
-    then down the neck and the chest. (One smooth shape read as a hood: owner, 24 Dec, "lions look bad".)"""
-    m1, m2 = np.array(hx(b["mane"])), np.array(hx(b["mane2"])); gold = np.array(hx(b["coat"])) * 0.45 + m1 * 0.55; s = []
-    s.append(E(at(0, 0.0, -0.26), (0.72 * h, 0.72 * h, 0.4 * h), tuple(m1), k=0.06))
-    s.append(C(at(0, -0.04, -0.42), (0, yb + ry * 0.45, rz * 0.5), 0.66 * h, 0.56, tuple(m1 * 0.5 + m2 * 0.5), k=0.16))      # back down the neck
-    s.append(E((0, yb + ry * 0.3, rz * 0.76), (rx * 1.2, ry * 0.86, 0.56), tuple(m1 * 0.4 + m2 * 0.6), k=0.16))              # over the shoulders
-    for n, off, near, far, z0, back, r0, r1, col in ((13, 0.0, 0.62, 0.3, -0.3, -0.2, 0.25, 0.07, m1 * 0.45 + m2 * 0.55),
-                                                     (12, 0.5, 0.56, 0.24, -0.14, -0.14, 0.22, 0.06, m1),
-                                                     (11, 0.0, 0.5, 0.18, 0.0, -0.1, 0.17, 0.05, gold)):
-        for i in range(n):       # a lock: out from the face, its end falling
-            g = 2 * math.pi * (i + off) / n; d = np.array([math.sin(g), math.cos(g)]); low = max(0.0, -d[1])
-            a = np.array(at(d[0] * near, 0.01 + d[1] * near, z0)); e = a + h * np.array([d[0] * far, d[1] * far * (1 + 0.7 * low) - 0.1, back])
-            s.append(C(a, e, r0 * h, r1 * h, tuple(np.clip(col * (1.0 if i % 2 else 0.9), 0, 1)), k=0.035))
-    for y, z, w in ((0.1, 0.86, 0.3), (-0.3, 0.98, 0.25)):       # the chest, in two falls to a point
-        for x in (-0.24, 0.0, 0.24):
-            a = np.array([x, yb + ry * y, rz * z]); s.append(C(a, a + np.array([-x * 0.35, -0.42, 0.04]), w, 0.07, tuple(m2 * (1.0 if x else 1.15)), k=0.05))
-    for sx in (-1, 1):           # locks over each shoulder
-        for j, (y, z) in enumerate(((0.8, 0.26), (0.4, 0.34), (0.02, 0.46))):
-            a = np.array([sx * rx * (1.0 - 0.1 * abs(y - 0.3)), yb + ry * y, rz * z]); s.append(C(a, a + np.array([sx * 0.06, -0.3, -0.24]), 0.24, 0.06, tuple(m2 * (1.0 if j % 2 else 1.2)), k=0.05))
+def _mane_root(b):
+    """The dark a lion's mane shows between its locks."""
+    return np.array(hx(b["mane"])) * 0.35 + np.array(hx(b["mane2"])) * 0.65
+
+
+def _brawn(rx, ry, rz, yb, coat, under):
+    """A lion's strength (owner, 27 Dec: "a bit more muscular"): the shoulder, the upper arm, the breast and the thigh as
+    masses of their own over a slim waist, each catching a little more light than the coat between them. `under`: the
+    mane's, where it lies over the shoulder."""
+    c = tuple(np.minimum(1, coat * 1.1)); sh = _by(lambda P: (P[:, 1] > yb - ry * 0.3) & (P[:, 2] > rz * 0.3), under, c)
+    return (both(E, (rx * 0.74, yb + ry * 0.06, rz * 0.5), (rx * 0.38, ry * 0.7, 0.36), sh, rx=-0.25, k=0.07)          # shoulder
+            + both(E, (rx * 0.84, yb - ry * 0.52, rz * 0.64), (rx * 0.33, ry * 0.46, 0.3), sh, k=0.06)                  # upper arm
+            + both(E, (rx * 0.84, yb - ry * 0.22, -rz * 0.6), (rx * 0.46, ry * 0.86, 0.56), c, rx=0.2, k=0.05)         # thigh
+            + both(E, (rx * 0.62, yb + ry * 0.34, -rz * 0.02), (rx * 0.34, ry * 0.42, 0.5), c, k=0.08))              # flank
+
+
+def _lion_coat(h, hy, hz, coat, pale):
+    """The colours of his face: his coat, pale round the mouth and on the chin."""
+    def headc(P):
+        x, y, z = np.abs(P[:, 0]) / h, (P[:, 1] - hy) / h, (P[:, 2] - hz) / h
+        white = (y < -0.12 + 0.1 * np.clip((x - 0.1) / 0.2, 0, 1)) & (z > 0.5)              # the lips and the chin
+        return np.where(white[:, None], pale, coat)
+    return headc
+
+
+def _lion_head(at, h, headc, pale):
+    """A lion's own head (proportions looked at on the owner's carved lion: owner, 27 Dec): long, its nose a broad flat
+    bridge running straight from the brow to a deep square muzzle; a heavy brow the eyes sit under; a strong chin."""
+    s = [E(at(0, 0.02, 0.02), (0.46 * h, 0.44 * h, 0.46 * h), headc, head=True),
+         E(at(0, 0.24, 0.2), (0.34 * h, 0.2 * h, 0.3 * h), headc, head=True, k=0.12),                                 # brow
+         C(at(0, 0.17, 0.32), at(0, 0.0, 0.78), 0.2 * h, 0.17 * h, headc, head=True, k=0.08),                         # bridge
+         E(at(0, -0.34, 0.6), (0.19 * h, 0.12 * h, 0.2 * h), tuple(pale), head=True, k=0.06)]                          # chin
+    s.append(C(at(0, -0.24, 0.05), at(0, -0.3, 0.52), 0.24 * h, 0.17 * h, headc, head=True, k=0.06))                   # jaw
+    s += both(C, at(0.09, 0.14, 0.34), at(0.09, -0.01, 0.76), 0.13 * h, 0.13 * h, headc, head=True, k=0.05)            # its two edges
+    s += both(E, at(0.24, 0.25, 0.36), (0.14 * h, 0.06 * h, 0.1 * h), headc, rz=-0.2, head=True, k=0.05)               # over the eyes
+    s += both(E, at(0.32, -0.12, 0.14), (0.2 * h, 0.25 * h, 0.3 * h), headc, head=True, k=0.1)                         # cheeks
+    s += both(E, at(0.14, -0.2, 0.68), (0.205 * h, 0.18 * h, 0.235 * h), headc, head=True, k=0.045)                    # muzzle
     return s
+
+
+def _mane(b, at, h, hy, hz, yb, rx, ry, rz, neck0, neck1):
+    """What a lion's hair grows from (locks.tresses grows it): a soft ring round the face and a fall down the neck, over the
+    shoulders and between the forelegs, dark, for it is what shows between the hair. (Shaped whole, its locks read as a
+    hood on 24 Dec and as a clump on 27 Dec: "mane does not look hairy".)"""
+    m1 = np.array(hx(b["mane"])); dark = tuple(_mane_root(b))
+    return [E(at(0, 0.04, -0.2), (0.7 * h, 0.7 * h, 0.34 * h), tuple(m1), k=0.06, part="mane"),
+            C(at(0, -0.4, 0.0), (0, yb + ry * 0.4, rz * 1.02), 0.34 * h, 0.4, dark, k=0.1, part="mane"),                               # under the chin
+            C(at(0, 0.02, -0.42), (0, yb + ry * 0.55, rz * 0.46), 0.62 * h, 0.54, dark, k=0.16, part="mane"),
+            E((0, yb + ry * 0.3, rz * 0.74), (rx * 1.2, ry * 0.84, 0.5), dark, k=0.12, part="mane"),
+            C((0, yb + ry * 0.4, rz * 0.98), (0, yb - ry * 0.5, rz * 0.96), 0.5, 0.26, dark, k=0.12, part="mane")]
 
 
 # ---------------------------------------------------------------- fox and wolf
