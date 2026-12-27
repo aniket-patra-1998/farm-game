@@ -238,3 +238,23 @@ func test_963_a_homes_door_is_a_door_and_not_its_whole_front() -> void:
 					_check((mi as MeshInstance3D).get_aabb().size.x < 0.35, "size %d: a leaf, not a slab" % size)
 		_eq(leaves, 2, "size %d: two leaves" % size)
 		node.free()
+
+
+## Every fountain's water falls the same way (owner, 27 Dec: "these two fountains dont have the same water physics"):
+## a jet at the top, and from each bowl drops, a sheet over the lip and rings where it lands on the water below.
+func test_974_every_fountain_has_the_same_water() -> void:
+	for row: Array in [["fountain", 1], ["golden_fountain", 2]]:
+		var id: String = row[0]
+		var bowls: int = row[1]
+		var node := DecorModel.build(Game.item_data(id), Game.footprint(id), {"id": id, "uid": 1})
+		var seen := {"spray": 0, "sheet": 0, "rings": 0}
+		for mi: Node in node.find_children("*", "MeshInstance3D", true, false):
+			var m := (mi as MeshInstance3D).material_override as ShaderMaterial
+			if m == null:
+				continue
+			if m.shader.resource_path.ends_with("spray3d.gdshader"):
+				seen["spray"] += 1
+			elif m.shader.resource_path.ends_with("falls3d.gdshader"):
+				seen["rings" if m.get_shader_parameter("rings") else "sheet"] += 1
+		_eq(seen, {"spray": 1 + bowls, "sheet": bowls, "rings": bowls}, "%s: a jet, and each bowl's water" % id)
+		node.free()

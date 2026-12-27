@@ -1504,13 +1504,7 @@ static func _pond(root: Node3D, fp: Vector2i, fountain: bool, col: Color) -> voi
 		# The spout, its jet falling back into the upper bowl, and the bowl spilling over into the basin.
 		ModelKit.cylinder(root, c + Vector3(0, 0.64, 0), 0.025, 0.07, ModelKit.paint(col), 0.018, 8)
 		DecorMotion.spray(root, c + Vector3(0, 0.71, 0), DecorMotion.JET)
-		var cascade: Dictionary = DecorMotion.CASCADE.duplicate()
-		cascade["start_radius"] = 0.31  # just outside the upper bowl (0.3 at its widest), not inside its stone
-		DecorMotion.spray(root, c + Vector3(0, 0.66, 0), cascade)
-		# ..in a sheet running over the bowl's lip and down into the basin, rings going out where it lands.
-		DecorMotion.falls(root, c, FOUNTAIN_FALL)
-		var landed: Vector2 = FOUNTAIN_FALL[-1]
-		DecorMotion.landing(root, c + Vector3(0, landed.y + 0.004, 0), landed.x - 0.02, minf(landed.x + 0.32, r * 0.86))
+		DecorMotion.spill(root, c, FOUNTAIN_FALL, r * 0.86)
 		_pond_bank(root, c, r + 0.12, r + 0.12, 3)
 	else:
 		PondModel.build(root, c, r, r * 0.85, 5, 3)
