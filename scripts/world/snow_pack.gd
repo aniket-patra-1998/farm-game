@@ -85,13 +85,14 @@ static func _levels_at(at: int, odds_key: String) -> Dictionary:
 		var lit := float(here[2])
 		var clear := float(here[3])
 		var lying := bool(here[4])
+		var raining := float(here[5])
 		# melt: toward warmth / melt_full while snow lies
 		var target := clampf(warm / float(p["melt_full"]), 0.0, 1.0) if lying else 0.0
 		out["melt"] = SurfaceWeather.ease_toward(float(out["melt"]), target, hours, float(p["melt_rise"]),
 			float(p["melt_fall"]))
 		var melt := float(out["melt"])
-		# keep: lost to melt, back with a fall
-		out["keep"] = clampf(float(out["keep"]) - melt * float(p["melt_loss"]) * hours
+		# keep: lost to melt and washed off by rain, back with a fall
+		out["keep"] = clampf(float(out["keep"]) - (melt * float(p["melt_loss"]) + raining * float(p["rain_loss"])) * hours
 			+ snowing * float(p["refill"]) * hours, float(p["keep_least"]), 1.0)
 		# water at the eaves: made by melt, dripping away; as it drips into the cold it freezes onto the icicles
 		var water := float(out["water"]) + melt * float(p["water_make"]) * hours
@@ -121,8 +122,8 @@ static func _levels_at(at: int, odds_key: String) -> Dictionary:
 	return out
 
 
-## [warmth, snowing 0..1, lit 0..1, clear 0..1, a season it snows in] of the step starting at `unix_time` (kept: a
-## step's never changes).
+## [warmth, snowing 0..1, lit 0..1, clear 0..1, a season it snows in, raining 0..1] of the step
+## starting at `unix_time` (kept: a step's never changes).
 static func _at(unix_time: int, odds_key: String) -> Array:
 	var bias := DayCycle.device_bias_minutes()
 	var key := odds_key if odds_key != "" else Season.odds_key(Season.at(unix_time, bias))
@@ -134,7 +135,7 @@ static func _at(unix_time: int, odds_key: String) -> Array:
 	var odds: Dictionary = (Balance.d("weather.odds") as Dictionary).get(key, {})
 	var out := [warmth_for(key, hour, look), clampf(float(look.get("snow", 0.0)) / 0.8, 0.0, 1.0),
 		1.0 - DayCycle.darkness(hour), 1.0 - clampf(float(look.get("cover", 0.0)), 0.0, 1.0),
-		float(odds.get("snow", 0.0)) > 0.0]
+		float(odds.get("snow", 0.0)) > 0.0, clampf(float(look.get("rain", 0.0)) / 0.7, 0.0, 1.0)]
 	if _warmths.size() >= MAX_STEPS:
 		_warmths.clear()
 	_warmths[id] = out

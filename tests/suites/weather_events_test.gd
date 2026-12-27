@@ -278,6 +278,59 @@ func test_829_one_warmth_melts_and_freezes_the_snow() -> void:
 	_eq(SnowPack.levels(t0, "Winter"), walked, "the same levels after time away, on any phone")
 
 
+## Lying snow goes (owner, 27 Dec: "i switched the weather in showcase farm from snow to rain then to sunny but the
+## ice is still there"): a weather tried by hand clears it within half a minute in rain and in sun, a cloudy sky
+## leaves it, snow brings it back; and in real play rain and warm sun take it over hours, a snowfall returns it.
+func test_973_rain_and_sun_take_the_lying_snow() -> void:
+	var was_offset := Game.debug_time_offset
+	Season.active = true
+	Season.set_region("monsoon", false)
+	SurfaceWeather.forget_pack()
+	Game.debug_time_offset += 1768003200 - Game.now()   # (10 Jan 2026: deep winter, snow lying)
+	var most := SurfaceWeather.snow_pack(Game.now())
+	_check(most > 0.0, "deep winter has snow to lie")
+	var looks := {"snow": {"snow": 0.8, "rain": 0.0, "cover": 0.9}, "cloudy": {"snow": 0.0, "rain": 0.0, "cover": 0.9},
+		"rain": {"snow": 0.0, "rain": 0.7, "cover": 0.9}, "clear": {"snow": 0.0, "rain": 0.0, "cover": 0.1}}
+	var w := SurfaceWeather.new()
+	Game.hold_weather("snow", 0)
+	w.advance(looks["snow"], 60.0)
+	_check(w.snow > most * 0.9, "tried snow lies (%.3f)" % w.snow)
+	Game.hold_weather("cloudy", 0)
+	w.advance(looks["cloudy"], 60.0)
+	_check(w.snow > most * 0.9, "a cloudy sky leaves it lying (%.3f)" % w.snow)
+	for id: String in ["rain", "clear"]:
+		Game.hold_weather("snow", 0)
+		w.advance(looks["snow"], 60.0)
+		Game.hold_weather(id, 0)
+		for k in 30:
+			w.advance(looks[id], 1.0)
+		_check(w.snow < 0.005, "half a minute of tried %s clears it (%.3f)" % [id, w.snow])
+	_check(w.wet < 0.01, "and the ground dries in the tried sun (%.2f)" % w.wet)
+	Game.hold_weather("", 0)
+	w.free()
+	Game.debug_time_offset = was_offset
+	Season.set_region("", false)
+	Season.active = false
+	SurfaceWeather.forget_pack()
+	var start := 1767225600   # (real play: a winter fortnight by the hour)
+	var lost := false
+	var back := false
+	var rained_up := false
+	var last := float(SnowPack.levels(start, "Winter")["keep"])
+	for h in range(1, 14 * 24):
+		var t := start + h * 3600
+		var keep := float(SnowPack.levels(t, "Winter")["keep"])
+		var look := Weather.current(t - 1800, "Winter", DayCycle.local_hour(t - 1800, DayCycle.device_bias_minutes()))
+		lost = lost or keep < 0.2
+		back = back or (keep > last + 0.1 and float(look.get("snow", 0.0)) > 0.0)
+		rained_up = rained_up or (keep > last + 0.001 and float(look.get("rain", 0.0)) > 0.0
+			and float(look.get("snow", 0.0)) <= 0.0)
+		last = keep
+	_check(lost, "a mild spell of real winter melts the snow away")
+	_check(back, "and a snowfall brings it back")
+	_check(not rained_up, "rain never adds to it")
+
+
 ## Snow with a shape over the day (owner, 15 Dec: one rate all day felt monotonous; light and slow in the morning,
 ## building towards night, today's rate the peak): never above the peak, at the peak exactly as made, lighter in the
 ## morning than late at night, smooth through the day, the same time the same on every phone.
