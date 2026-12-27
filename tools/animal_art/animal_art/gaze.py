@@ -17,6 +17,7 @@ SIDES = 16
 # iris sits towards the nose, of `wide`
 KINDS = {
     "cat": dict(wide=0.168, high=0.146, tilt=0.09, iris=0.98, pupil=0.62, lid=0.13, inward=0.06),
+    "lion": dict(wide=0.138, high=0.112, tilt=0.1, iris=1.06, pupil=0.5, lid=0.12, inward=0.1),   # small, deep under the brow
     "fox": dict(wide=0.15, high=0.132, tilt=0.12, iris=0.98, pupil=0.64, lid=0.13, inward=0.08),
     "wolf": dict(wide=0.145, high=0.122, tilt=0.14, iris=1.0, pupil=0.58, lid=0.18, inward=0.08),
     "bear": dict(wide=0.115, high=0.108, tilt=0.06, iris=0.98, pupil=0.7, lid=0.14, inward=0.06),

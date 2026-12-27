@@ -47,7 +47,52 @@ def _spread(P, n, rng):
     return order[best]
 
 
-def grow(a, W, kind, share, tile, long_hair=None):
+# A lion's mane (owner, 27 Dec: "mane does not look hairy, instead looks like a clump"): long loose locks, one over another.
+# n: how many; long, wide: in the animal's heights, round the face and down the neck; up: how far they stand off; curl: how
+# far each bends to a side; tones: the light at its root, its two middles and its tip
+MANE_NEAR = 0.3       # skin this near one of the mane's shapes is the mane's
+TRESS = dict(n=345, crown=105, ring=0.23, fall=0.18, wide=0.028, up=(0.42, 0.2), curl=0.16, droop=0.16, tones=(0.55, 0.85, 1.05, 1.25))
+
+
+def tresses(a, W, on, cols, tile):
+    """The model with a mane grown on the skin triangles `on`: from round the face the hair goes out and back, from the neck
+    and the breast it falls. `cols`: gold (next to the face), the mane's own and its dark, mixed lock by lock."""
+    k = TRESS; rng = np.random.RandomState(SEED + 1); T = a["T"]; V, N = a["V"], a["vn"]; tall = float(V[:a["nsoft"], 1].max())
+    skin = np.nonzero(on)[0]; eye = np.mean([e[2] for e in a["eyes"]], 0); A, B, D = (V[T[skin][:, i]] for i in range(3)); area = np.linalg.norm(np.cross(B - A, D - A), axis=1)
+    
+    m = k["n"] * 8; f = rng.choice(len(skin), m, p=area / area.sum()); u, v = rng.rand(m), rng.rand(m); o = u + v > 1; u[o], v[o] = 1 - u[o], 1 - v[o]
+    bary = np.stack([1 - u - v, u, v], 1); P = (V[T[skin[f]]] * bary[:, :, None]).sum(1)
+    top = (P[:, 1] > eye[1] + 0.05 * tall) & (P[:, 2] > eye[2] - 0.3 * tall); over, rest = np.nonzero(top)[0], np.nonzero(~top)[0]   # over the brow, thickest
+    pick = np.concatenate([over[_spread(P[over], k["crown"], rng)], rest[_spread(P[rest], k["n"] - k["crown"], rng)]])
+    P, f, bary = P[pick], f[pick], bary[pick]; crown = (np.arange(len(pick)) < k["crown"])[:, None]
+    nrm = (N[T[skin[f]]] * bary[:, :, None]).sum(1); nrm /= np.maximum(np.linalg.norm(nrm, axis=1, keepdims=True), 1e-9)
+    w = (W[T[skin[f]]] * bary[:, :, None]).sum(1)
+    face = np.mean([e[2] for e in a["eyes"]], 0); face[0] = 0.0; rel = P - face
+    behind = np.clip((face[2] - P[:, 2]) / (0.42 * tall), 0, 1); low = np.clip((face[1] - P[:, 1]) / (0.34 * tall), 0, 1)
+    ring = (1 - low) * (1 - 0.75 * behind); ring = ring[:, None]           # 1 round the face .. 0 on the neck and the breast
+    out = rel * [1.0, 1.0, 0.0]; out /= np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-9)
+    lies = ring * (out * 0.9 + [0.0, -0.25, -0.6]) + (1 - ring) * np.array([0.0, -1.0, -0.28]) + rng.normal(0, 0.16, P.shape)
+    lies -= (lies * nrm).sum(1, keepdims=True) * nrm; lies /= np.maximum(np.linalg.norm(lies, axis=1, keepdims=True), 1e-9)
+    across = np.cross(nrm, lies); n = len(P)
+    long = (ring * k["ring"] + (1 - ring) * k["fall"]) * tall * rng.uniform(0.75, 1.2, (n, 1)) * np.where(crown, 0.72, 1.0); wide = k["wide"] * tall * rng.uniform(0.8, 1.25, (n, 1)) * (1 - 0.35 * ring)
+    up = ring * k["up"][0] + (1 - ring) * k["up"][1]; curl = across * rng.uniform(-1, 1, (n, 1)) * k["curl"] * long
+    down = np.array([0.0, -1.0, 0.0]) * k["droop"] * long
+    at = lambda s, bow: P - nrm * 0.012 * tall + lies * long * s * np.sqrt(1 - up ** 2) + nrm * long * up * bow + curl * s * s + down * s * s
+    a1, a2 = at(0.36, 0.42), at(0.74, 0.5)
+    pts = np.stack([at(0.0, 0.0), a1 - across * wide, a1 + across * wide, a2 - across * wide * 0.72, a2 + across * wide * 0.72, at(1.0, 0.32)], 1)
+    tris = np.array([[0, 1, 2], [1, 3, 2], [2, 3, 4], [3, 5, 4]]); tone = np.array(k["tones"])[[0, 1, 1, 2, 2, 3]]
+    gold, own, dark = (np.array(c, float) for c in cols); depth = np.clip(1.25 * (1 - ring[:, 0]) + rng.uniform(-0.35, 0.35, n), 0, 1)[:, None]
+    col = np.where(depth < 0.5, gold + (own - gold) * depth * 2, own + (dark - own) * (depth * 2 - 1)); base = len(V)
+    more = (tris[None] + (base + np.arange(n) * 6)[:, None, None]).reshape(-1, 3)
+    far = np.array([0.0, 0.3, 0.3, 0.7, 0.7, 1.0])[None, :] * long * tile / LONGEST
+    lit = (tone[None, :, None] * np.ones((n, 6, 1))).reshape(-1, 1) * np.repeat(a["bake"][T[skin[f]]].mean(1), 6, 0)
+    out = dict(a, V=np.vstack([V, pts.reshape(-1, 3)]), vn=np.vstack([N, np.repeat(nrm, 6, 0)]), T=np.vstack([T, more]),
+               C=list(a["C"]) + [tuple(np.clip(c, 0, 1)) for c in col for _ in tris], bake=np.vstack([a["bake"], lit]),
+               loose=np.concatenate([a["loose"], np.clip(far, 0, 1).reshape(-1)]))
+    return out, np.vstack([W, np.repeat(w, 6, 0)])
+
+
+def grow(a, W, kind, share, tile, long_hair=None, some=1.0):
     """The model `a` and its weights `W` with its locks added after everything else (from point a["locks"] on).
     `share`: how much coat each skin triangle wears (0: none grows there); `long_hair`: which are mane or tail;
     `tile`: the model's own measure to a tile. a["loose"]: how far each new point is from its lock's root, of LONGEST."""
@@ -70,7 +115,7 @@ def grow(a, W, kind, share, tile, long_hair=None):
         ok &= ~(head & (P[:, 2] > front - 0.34 * (front - back)))
     if a["nvb"] > n0:             # (none under what it wears: a cape, a cuff, a collar)
         ok &= cKDTree(V[n0:a["nvb"]]).query(P)[0] > UNDER * tall
-    pick = np.nonzero(ok)[0]; most = int(k["n"] * (DRESSED if a["nbody"] - len(skin) > DRESSED_FROM else 1)); pick = pick[_spread(P[pick], most, rng)]
+    pick = np.nonzero(ok)[0]; most = int(k["n"] * some * (DRESSED if a["nbody"] - len(skin) > DRESSED_FROM else 1)); pick = pick[_spread(P[pick], most, rng)]
     P, nrm, w, f = P[pick], nrm[pick], w[pick], f[pick]; size = np.where(head[pick], ON_HEAD, np.where(legs[pick], ON_LEG, 1.0))
     mane = (long_hair[skin[f]] if long_hair is not None else np.zeros(len(f), bool)) | (w[:, 3] > 0.5)
     if kind == "short":           # (a lion: his mane, told by its colour; no cat's tail)

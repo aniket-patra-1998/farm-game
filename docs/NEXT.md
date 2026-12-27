@@ -5,6 +5,13 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+## 27 Dec 2026: a new lion, and one water for every fountain (test 974)
+- The lion (owner: "mane does not look hairy", "more muscular", picked from today and new side by side): his own head
+  (`wild._lion_head`), shoulders and thighs (`_brawn`), eye (`gaze` "lion"), and a mane of about 345 loose locks grown on
+  a dark under-shape (`locks.tresses`, numbers in `TRESS`; the under-shapes are marked `part="mane"`). 4,788 triangles
+  (5,006 before). The five special lions share it; the lioness is as she was. Proportions looked at on the carved lion.
+- Fountains: `DecorMotion.spill(root, c, profile, reach)` is a bowl's drops, sheet and rings; both fountains use it.
+
 ## 27 Dec 2026: rain and sun take the lying snow (test 973)
 - The owner tried snow, then rain, then sun in the showcase and the snow stayed. Lying snow followed the season alone.
 - `SurfaceWeather._kept`: the season's snow times the share that still lies. In real play that is `SnowPack.levels()["keep"]`
