@@ -18,6 +18,7 @@ const MOST := 36          # crowns taken together
 const ROOM := 1.06        # a picture is this much wider than its crown
 const REACH := 0.5        # how far a clump's leaves reach from its middle, of its card's width..
 const HANG_REACH := 0.9   # ..and a hanging one's (crown3d `hang_shape`)
+const TURNS_ON := 0.12     # autumn turning the leaves by this much more: every picture is taken again
 const APART := 12.0       # crowns stand this far in front of the picture's camera, which sees twice as far
 const FULL := &"crown_full"   # on a part shown as a picture: its own mesh
 const CARD_SHADER := "res://shaders/crown_card3d.gdshader"
@@ -28,6 +29,7 @@ var _view: SubViewport
 var _taking: Array = []   # what the picture being taken shows: [{mesh, surfaces, middle, half}], cell by cell
 var _across := 1          # its cells to a side
 var _drawn := false       # it was drawn at the end of the last frame
+var _autumn := 0.0        # how far autumn had turned the leaves in the pictures kept
 
 
 static func wanted() -> bool:
@@ -81,6 +83,20 @@ func _keep(full: Mesh, card: Mesh) -> void:
 ## Forgets the crowns still to be taken (the level went up before they were).
 func stop() -> void:
 	_waiting.clear()
+
+
+## Whether autumn has turned the leaves since the pictures were taken: they are forgotten, for the trees to be
+## shown and dressed again (Objects3D).
+func outdated() -> bool:
+	var now := float(ShaderGlobals.value(&"autumn"))
+	if absf(now - _autumn) < TURNS_ON and (now > 0.0) == (_autumn > 0.0):
+		return false
+	_autumn = now
+	_cards.clear()
+	_waiting.clear()
+	_taking.clear()
+	_drawn = false
+	return true
 
 
 static func _parts(tree: Node) -> Array[GeometryInstance3D]:
@@ -200,7 +216,8 @@ static func _measured(mesh: ArrayMesh, facing: Basis) -> Dictionary:
 		for i in at.size():
 			if card[i].x >= 0.0:
 				continue   # (the plain shape, inside the clumps)
-			var out := Vector3(1, 1, 0) * -card[i].x * (HANG_REACH if card[i].y >= TreeModel.HANGS else REACH)
+			var hangs := fposmod(card[i].y, Autumn.MARK) >= TreeModel.HANGS
+			var out := Vector3(1, 1, 0) * -card[i].x * (HANG_REACH if hangs else REACH)
 			var seen := at[i] * facing   # (across, up, towards the eye)
 			lo = lo.min(seen - out)
 			hi = hi.max(seen + out)
@@ -258,6 +275,15 @@ func _taken(image: Image) -> void:
 		_waiting.erase(mesh)
 
 
+## Whether the crown (the `surfaces` of `full`) is of a kind that turns in autumn.
+static func _turns(full: ArrayMesh, surfaces: Array) -> bool:
+	for k: int in surfaces:
+		for uv2: Vector2 in full.surface_get_arrays(k)[Mesh.ARRAY_TEX_UV2]:
+			if uv2.y >= Autumn.MARK:
+				return true
+	return false
+
+
 ## The tree's mesh with one card in place of its crown, showing the `cell` (0..1) of the picture `m` holds. The other
 ## surfaces are kept whole, their coarser steps too, each in its place, so a part's own materials still fit.
 static func _with_card(crown: Dictionary, cell: Rect2, m: ShaderMaterial) -> ArrayMesh:
@@ -265,11 +291,13 @@ static func _with_card(crown: Dictionary, cell: Rect2, m: ShaderMaterial) -> Arr
 	var half: float = crown["half"]
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
+	var turns := 1.0 if _turns(full, crown["surfaces"]) else 0.0   # (crown_card3d: a turned crown ripens less)
 	var corners: Array[Vector2] = [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]   # (across, up)
 	var middle: Vector3 = crown["middle"]
 	arrays[Mesh.ARRAY_VERTEX] = PackedVector3Array([middle, middle, middle, middle])
 	arrays[Mesh.ARRAY_NORMAL] = PackedVector3Array([Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
-	arrays[Mesh.ARRAY_COLOR] = PackedColorArray(corners.map(func(c: Vector2) -> Color: return Color(c.x, c.y, 0)))
+	arrays[Mesh.ARRAY_COLOR] = PackedColorArray(corners.map(func(c: Vector2) -> Color:
+		return Color(c.x, c.y, turns)))
 	arrays[Mesh.ARRAY_TEX_UV] = PackedVector2Array(corners.map(func(c: Vector2) -> Vector2:
 		return cell.position + Vector2(c.x, 1.0 - c.y) * cell.size))
 	arrays[Mesh.ARRAY_TEX_UV2] = PackedVector2Array(corners.map(func(c: Vector2) -> Vector2:

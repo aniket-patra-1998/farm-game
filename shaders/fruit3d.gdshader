@@ -1,6 +1,6 @@
 shader_type spatial;
 // A tree's fruit, drawn as its leaves are (owner, 26 Dec: "we are doing something fundamentally different by treating fruits
-// different than trees"): a cut-out card (FruitClumps, art/textures/fruit_clump.png) turned to the eye, in flat matte tones,
+// different than trees"): a cut-out card (FruitClumps, art/textures/fruit_clump.png) in_autumn to the eye, in flat matte tones,
 // with leaves of the crown's own colour lapping over it, lit as the leaves round it.
 // It ripens on the tree: each card comes at its own turn in the tree's cycle, small and as green as the leaves, swells, and
 // takes its colour. The tree says when its cycle began and how long it lasts (`ripe_from`, `ripe_len`, seconds on the
@@ -44,6 +44,7 @@ const float TURN_MOST = 0.98;      // (FruitClumps.TURN_MOST: a turn is stored w
 varying vec3 skin;     // the fruit's colour now, as the screen shows it
 varying vec3 leaf_paint;
 varying float lit_by;
+varying float in_autumn;
 varying float height;
 varying vec2 at_uv;
 varying float its_own;
@@ -60,7 +61,10 @@ void vertex() {
 	lit_by = COLOR.a;
 	vec2 corner = mod(UV, 2.0);
 	vec2 packed = floor(UV * 0.5);
-	leaf_paint = vec3(mod(packed.x, 256.0), floor(packed.x / 256.0), packed.y) / 255.0;
+	leaf_paint = vec3(mod(packed.x, 256.0), floor(packed.x / 256.0), mod(packed.y, 256.0)) / 255.0;
+	float hue = floor(packed.y / 256.0);   // (which hue its leaves turn to in autumn)
+	in_autumn = autumn_turned(hue, (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, 0.4);
+	leaf_paint = autumn_leaf(leaf_paint, hue, turn, 0.4, in_autumn);
 	at_uv = (vec2(corner.x, 1.0 - corner.y) + vec2(mod(kind, ACROSS), floor(kind / ACROSS))) / ACROSS;
 	float own = turn * 13.7;
 	float tilt = (fract(own) - 0.5) * (kind < HANGS_FROM ? 0.5 : 0.16);
@@ -85,15 +89,16 @@ void fragment() {
 	}
 	float fruit = step(0.5, drawn.g);
 	float lit = lit_by + (drawn.r - leaf_mid) * leaf_edge;
-	vec3 tone = leaf_tone(leaf_paint, lit, CROWN_SHADE, CROWN_SUN) * mix(leaf_dark, 1.0, drawn.r);
+	vec3 tone = leaf_tone_turned(leaf_paint, lit, in_autumn) * mix(leaf_dark, 1.0, drawn.r);
 	// (the fruit: its shaded rim, its own colour, its sunny side, each flat; never a shine)
 	vec3 own_colour = leaf_colour(skin);
 	vec3 flesh = own_colour * mix(fruit_shade, vec3(FLESH), smoothstep(SHADE_LINE.x, SHADE_LINE.y, drawn.r));
 	flesh = mix(flesh, own_colour * fruit_sun, smoothstep(SUN_LINE.x, SUN_LINE.y, drawn.r));
 	flesh *= depth * mix(FRUIT_LIT.x, FRUIT_LIT.y, smoothstep(FRUIT_LIT_AT.x, FRUIT_LIT_AT.y, lit_by));
 	vec3 col = finish_lean(albedo * mix(tone, flesh, fruit), its_own);
-	col = leaf_rich(col, mix(vivid, fruit_vivid, fruit));
-	ALBEDO = crown_ripened(col, mix(lit, lit_by, fruit), ripe_from, ripe_len) * (1.0 - 0.22 * wetness);
+	col = leaf_rich(col, mix(mix(vivid, AUTUMN_VIVID, in_autumn), fruit_vivid, fruit));
+	ALBEDO = mix(col, crown_ripened(col, mix(lit, lit_by, fruit), ripe_from, ripe_len),
+		mix(1.0, AUTUMN_RIPENS, in_autumn * (1.0 - fruit))) * (1.0 - 0.22 * wetness);
 	ROUGHNESS = roughness * (1.0 - 0.45 * wetness);
 	SPECULAR = specular;
 	NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(-0.3, 0.9, 0.3, 0.0)).xyz, flat_light));

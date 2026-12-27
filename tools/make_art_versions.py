@@ -24,7 +24,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = "data/art_versions.json"
 # What code-built looks are made from (a change to any of them redraws the pictures of every code-built item).
 BUILT = ["scripts/world3d/*.gd", "scripts/world/animals/*.gd", "scripts/world/space_fit.gd", "scripts/season.gd",
-         "shaders/*.gdshader*", "data/building_models.json", "data/tree_shapes.json",
+         "shaders/*.gdshader*", "data/building_models.json", "data/tree_shapes.json", "data/autumn.json",
          "data/animal_rigs.json", "data/animal_tricks.json",
          "data/linking.json", "data/quality.json", "data/crowding.json", "data/dressing.json",
          "data/scale_guide.json", "data/seasons.json", "data/coats.json", "data/animal_coats.json"]
@@ -47,7 +47,7 @@ SOURCES = {
                 "data/scale_guide.json",
                 "data/catalog/blooms.json",
                 "scripts/world3d/mesh_builder.gd", "scripts/world3d/model_kit.gd", "scripts/world3d/crowding.gd",
-                "scripts/world3d/scale_guide.gd", "data/tree_shapes.json",
+                "scripts/world3d/scale_guide.gd", "data/tree_shapes.json", "data/autumn.json", "scripts/world3d/autumn.gd",
                 "shaders/crown3d.gdshader", "shaders/fruit3d.gdshader", "scripts/world3d/fruit_clumps.gd",
                 "shaders/paint3d.gdshader", "shaders/paint_true.gdshaderinc",
                 "scripts/world3d/frond_mesh.gd", "shaders/frond3d.gdshader", "shaders/leaf_touch.gdshaderinc",
@@ -57,7 +57,7 @@ SOURCES = {
     "buildings": (["scripts/world3d/building_model.gd", "scripts/world3d/building_spec.gd",
                    "scripts/world3d/building_dress.gd", "scripts/world3d/habitat.gd", "scripts/world3d/*_kit.gd",
                    "scripts/world3d/vip_badge.gd", "scripts/world3d/decor_motion.gd",
-                   "scripts/world/space_fit.gd", "data/building_models.json", "data/catalog/buildings.json",
+                   "scripts/world/space_fit.gd", "data/building_models.json", "data/autumn.json", "data/catalog/buildings.json",
                    "shaders/wall3d.gdshader", "shaders/paint3d.gdshader", "shaders/orbit3d.gdshader",
                    "shaders/spray3d.gdshader", "shaders/flame3d.gdshader", "shaders/glow3d.gdshader",
                    "shaders/frame3d.gdshader", "shaders/shine3d.gdshader",

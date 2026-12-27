@@ -298,7 +298,7 @@ func _paint() -> void:
 			_draw_tool(light)
 		"market", "album", "neighbours", "inbox", "gear", "gift":
 			_draw_menu(light)
-		"sun", "moon", "cloud", "rain", "storm", "fog", "snow", "sun_cloud", "flower", "leaf", "flake", "drops":
+		"sun", "moon", "cloud", "rain", "storm", "fog", "snow", "sun_cloud", "flower", "leaf", "flake", "drops", "leaf_wind":
 			_draw_sky()
 		"clock":   # a clock face: what is on its way (an order's waiting slot)
 			_shape(_ring(0, 0, 0.9), UiTheme.color("soft"))
@@ -393,6 +393,12 @@ func _draw_sky() -> void:
 				var a := TAU * k / 5.0 - PI / 2.0
 				_shape(_ring(cos(a) * 0.42, sin(a) * 0.42, 0.34), UiTheme.color("berry").lightened(0.35))
 			_shape(_ring(0, 0, 0.3), sun, true, false)
+		"leaf_wind":   # Leaf Fall: a gust with a leaf in it
+			for k in 3:
+				var y := -0.25 + k * 0.42
+				_line(_p(-0.85 + k * 0.14, y), _p(0.1 + (k % 2) * 0.3, y), 0.1, cloud)
+			_shape(_pts([0.35, -0.95, 0.8, -0.6, 0.82, -0.15, 0.3, 0.2, 0.02, -0.25, 0.0, -0.7]), Color("#d9822b"))
+			_line(_p(0.5, -0.75), _p(0.18, 0.34), 0.06, Color("#8a4a17"))
 		"leaf":   # autumn
 			_shape(_pts([0.0, -0.9, 0.55, -0.35, 0.6, 0.25, 0.0, 0.8, -0.6, 0.25, -0.55, -0.35]), Color("#d9822b"))
 			_line(_p(0.0, -0.7), _p(0.0, 0.95), 0.07, Color("#8a4a17"))

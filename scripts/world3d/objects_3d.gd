@@ -41,6 +41,7 @@ const FULL_EVERY := 10        # a full look at everything every this many second
 # things appears over a few frames instead of freezing (a phone says "not responding" after 5 s of that).
 # Decorations built a little differently by where they stand (the rest have one look).
 const VARIED_DECOR := ["wooden_bridge", "pine_tree", "oak_tree", "maple_tree", "willow_tree"]
+const WATER_WITHIN := 0.78     # a pond is water this far out from its middle, of its reach (its shore wanders)
 const MIRROR_HIGHEST := 0.12   # the height from which water no longer mirrors the farm (shaders/water3d `level`)
 const BUILD_BUDGET_MS := 12
 const OPENING_BUDGET_MS := 40   # ..and while a farm opens (nothing stands yet, the player waits for it): more a frame
@@ -289,7 +290,7 @@ func _sync_some() -> void:
 
 
 ## The graphics level changed: every tree's crown as that level draws it (CrownPictures).
-func _show_crowns() -> void:
+func _show_crowns(again := false) -> void:
 	var pictures := CrownPictures.wanted()
 	if not pictures:
 		_crowns.stop()
@@ -297,6 +298,8 @@ func _show_crowns() -> void:
 		var fill := _views[uid].get("fill") as BuildingFill
 		var trees: Node3D = _views[uid]["node"] if _views[uid].has("crown") else (fill.orchard() if fill != null else null)
 		if trees != null and pictures:
+			if again:
+				_crowns.undress(trees)
 			_crowns.dress(trees)
 		elif trees != null:
 			_crowns.undress(trees)
@@ -756,6 +759,8 @@ static func until_settled(tree: SceneTree, most := 3000) -> void:
 
 ## Animals move every frame, with their 2D twin's mind; those off screen keep their place but aren't posed.
 func _process(delta: float) -> void:
+	if _crowns.outdated():   # (autumn has turned the leaves: the pictures of them are taken again)
+		_show_crowns(true)
 	if _carry_on and not _queued:   # the rest of a sync that ran out of time
 		_carry_on = false
 		_resuming = true
@@ -1879,6 +1884,43 @@ func splash(uid: int, at: Vector3) -> void:
 	_rings.splash(node.to_global(where) + Vector3(0, 0.004, 0), clampf(minf(reach.x, reach.y) / 0.6, 0.3, 1.0))
 
 
+## Where `at` lies on a pond's water (at its surface), or INF where there is none.
+func water_at(at: Vector3) -> Vector3:
+	for uid: int in _waters:
+		var v: Dictionary = _views.get(uid, {})
+		var water: Dictionary = v.get("water", {})
+		if water.is_empty() or not water["pond"] or not is_instance_valid(v.get("node")):
+			continue
+		var node: Node3D = v["node"]
+		var centre: Vector3 = water["at"]
+		var reach: Vector2 = water["reach"]
+		var here := node.transform.affine_inverse() * at
+		if Vector2((here.x - centre.x) / reach.x, (here.z - centre.z) / reach.y).length() < WATER_WITHIN:
+			return node.transform * Vector3(here.x, centre.y, here.z)
+	return Vector3.INF
+
+
+## A ring on the water at `at`, `wide` of a splash (a leaf has landed there).
+func ring_at(at: Vector3, wide: float) -> void:
+	_rings.splash(at + Vector3(0, 0.004, 0), wide)
+
+
+## Every water on the farm that shows, a pond or a basin: [its middle at its surface, how far it reaches, whether it
+## is a pond].
+func waters() -> Array:
+	var out := []
+	for uid: int in _waters:
+		var v: Dictionary = _views.get(uid, {})
+		var water: Dictionary = v.get("water", {})
+		if water.is_empty() or not is_instance_valid(v.get("node")) or not (v["node"] as Node3D).visible:
+			continue
+		var node: Node3D = v["node"]
+		var reach: Vector2 = water["reach"]
+		var sides := (node.transform.basis * Vector3(reach.x, 0, reach.y)).abs()
+		out.append([node.transform * (water["at"] as Vector3), Vector2(sides.x, sides.z), water["pond"]])
+	return out
+
+
 ## Every still water at the ground's level (a pond, a moat; not a basin, which stands above it), as the ground it
 ## lies in on the farm (x, z): what WaterMirror frames its picture on. A water in several sheets (a moat's four
 ## sides) counts as all the ground its thing stands on.
@@ -2063,6 +2105,11 @@ func _bounds(node: Node3D, o: Dictionary) -> AABB:
 				var b := (model as Node3D).transform * ((c as MeshInstance3D).transform * (c as MeshInstance3D).get_aabb())
 				box = b if first else box.merge(b)
 				first = false
+	if first:   # (a model from a file may hang deeper: a tree's, under its look. Its box was a flat tile's, 27 Dec)
+		for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):   # not-ui
+			var b := ModelKit.relative(node, mi) * mi.get_aabb()
+			box = b if first else box.merge(b)
+			first = false
 	if first:
 		var fp := Game.footprint(o["id"])
 		box = AABB(Vector3(-fp.x / 2.0, 0, -fp.y / 2.0), Vector3(fp.x, 0.3, fp.y))

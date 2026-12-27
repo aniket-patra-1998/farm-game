@@ -36,23 +36,36 @@ const LEAP := 2.3             # how fast a harvested fruit leaps up
 const BIRD_EVERY := Vector2(14.0, 30.0)   # seconds from a hummingbird leaving to its next call at a limited tree
 const SHIVER_EVERY := Vector2(7.0, 15.0)  # ..and between one Cotton Candy tree's shiver and the next
 const SHIVER_PETALS := 5      # petals a shiver lets go
+const WHIRL_EVERY := Vector2(45.0, 100.0)   # seconds of Leaf Fall from one whirl of leaves to the next..
+const WHIRL_LEAVES := 18      # ..how many leaves are in it..
+const WHIRL_GOES := 3.2       # ..how far it goes (tiles)..
+const WHIRL_FROM := 2.2       # ..and how far from its tree it starts
+const WHIRL_HIGH := Vector2(0.35, 1.3)
+const RINGS_MOST := 6         # leaves about to land on water that are watched at once
+const RING_WIDE := 0.55       # how wide a ring a leaf landing on water makes (tiles, of a pond's splash)
 const SHIVER_PUSH := 0.5      # ..and how fast they leave the crown (tiles a second)
 const SHAKES := "shake"       # the touch of a variety that shivers (data/varieties.json)   # not-ui
 
 var objects: Objects3D        # the farm's things (a harvested tree shakes there)
 var winds: Array = []         # what takes the wind (the ground, the crops: anything with `wind`)
 var calm := 0.6: set = _set_calm   # the weather's own wind
+var leaf_fall := 0.0          # how hard Leaf Fall blows now, 0..1 (the weather's `leaves`)
 var gust := 0.0               # how hard the gust crossing the farm blows (0: none)
 var front := 0.0              # how far along the way it blows its front is (tiles)
 var passers := Callable()     # -> who is moving about the farm now: their places on the ground (Array[Vector2])
-var leaves := FallingBits.new()
-var fruit := FallingBits.new(true)
+var leaves := FallingLeaves.new()
+var fruit := FallingBits.new()
 var bird := Hummingbird.new()
 
 var _rng := RandomNumberGenerator.new()
 var _trees: Array = []        # the farm's lone trees, kept until the farm changes
+var _shade: Array = []        # ..and its shade trees that turn in autumn
+var _turning: Array = []      # ..and all of both that do
+var _rings: Array = []        # leaves about to land on water: [where, seconds left]
 var _stale := true
 var _leaf_in := 2.0
+var _autumn_in := 0.0
+var _whirl_in := 20.0
 var _drop_in := 6.0
 var _gust_in := 12.0
 var _brush_in := 0.0
@@ -87,6 +100,7 @@ func tick(delta: float) -> void:
 	var trees := trees()
 	if gust > 0.0:   # (with or without trees: the crops and the grass lean before it too)
 		_blow_on(delta, trees)
+	_autumn(delta)
 	if trees.is_empty():
 		return
 	_leaf_in -= delta
@@ -99,7 +113,7 @@ func tick(delta: float) -> void:
 		var ripe := trees.filter(func(o: Dictionary) -> bool: return Game.is_ready(o))
 		if not ripe.is_empty():
 			drop_fruit(ripe[_rng.randi() % ripe.size()])
-	_gust_in -= delta
+	_gust_in -= delta * (1.0 + leaf_fall)   # (Leaf Fall is gusty)
 	if _gust_in <= 0.0 and gust <= 0.0:
 		blow()
 	_brush(delta, trees)
@@ -111,7 +125,66 @@ func trees() -> Array:
 	if _stale:
 		_stale = false
 		_trees = Game.objects.filter(func(o: Dictionary) -> bool: return Game.kind_of(o) == "tree")
+		_shade = Game.objects.filter(func(o: Dictionary) -> bool:
+			return Game.kind_of(o) == "decor" and Autumn.hue_of(Game.item_data(str(o["id"]))) > 0)
+		_turning = _shade + _trees.filter(func(o: Dictionary) -> bool:
+			return Autumn.hue_of(Game.item_data(str(o["id"]))) > 0)
 	return _trees
+
+
+## The trees autumn has turned, fruit trees and shade trees alike (none outside it).
+func turned() -> Array:
+	if Autumn.turned(Game.now()) <= 0.0:
+		return []
+	trees()   # (looked up again if the farm has changed)
+	return _turning
+
+
+## In autumn each turned tree in view lets a leaf go now and then (data/autumn.json `falling`), and one that lands on
+## water rings it.
+func _autumn(delta: float) -> void:
+	for k in range(_rings.size() - 1, -1, -1):
+		_rings[k][1] -= delta
+		if _rings[k][1] <= 0.0:
+			if objects != null:
+				objects.ring_at(_rings[k][0], RING_WIDE)
+			_rings.remove_at(k)
+	var all := turned()
+	if all.is_empty():
+		return
+	_whirl_in -= delta * minf(leaf_fall * 2.0, 1.0)
+	if _whirl_in <= 0.0:
+		_whirl_in = _rng.randf_range(WHIRL_EVERY.x, WHIRL_EVERY.y)
+		whirl(all[_rng.randi() % all.size()])
+	var rush := lerpf(1.0, float(Autumn.rule("falling", "leaf_fall")), leaf_fall)
+	_autumn_in -= delta * minf(all.size() * Autumn.turned(Game.now()) * rush, float(Autumn.rule("falling", "most")))
+	if _autumn_in > 0.0:
+		return
+	_autumn_in = float(Autumn.rule("falling", "every")) * _rng.randf_range(0.5, 1.5)
+	var o: Dictionary = all[_rng.randi() % all.size()]
+	var camera := get_viewport().get_camera_3d()
+	if camera == null or camera.is_position_in_frustum(global_transform * crown_of(o)):
+		shed(o)
+
+
+## Leaves lying by turned tree `o` go up in a small whirl that crosses the open grass, and come down again (Leaf Fall).
+## Returns whether there was room for it: only over open grass, and only in view.
+func whirl(o: Dictionary) -> bool:
+	var foot := crown_of(o)
+	var from := Vector2(foot.x, foot.z) + Vector2.from_angle(_rng.randf() * TAU) * WHIRL_FROM
+	var way := Vector2(BLOWS.x, BLOWS.z)
+	for k in 5:
+		if not FallenLeaves.open_grass(from + way * WHIRL_GOES * k / 4.0):
+			return false
+	var camera := get_viewport().get_camera_3d()
+	if camera != null and not camera.is_position_in_frustum(global_transform * Vector3(from.x, 0.5, from.y)):
+		return false
+	var it := Game.item_data(str(o["id"]))
+	for k in WHIRL_LEAVES:
+		leaves.whirl(Vector3(from.x, _rng.randf_range(WHIRL_HIGH.x, WHIRL_HIGH.y), from.y),
+			Autumn.fallen(Autumn.hue_of(it), _rng), _rng.randf_range(LEAF_SIZE.x, LEAF_SIZE.y), _rng.randf(),
+			Autumn.shape_of(it))
+	return true
 
 
 ## A leaf leaves tree `o`'s crown: let go (`push`), or carried off by the wind (`blown`).
@@ -120,8 +193,15 @@ func shed(o: Dictionary, push := 0.0, blown := 0.0) -> void:
 	var out := Vector3(cos(a), 0, sin(a))
 	var crown := crown_of(o)
 	var at := crown + out * CROWN_R * _rng.randf_range(0.55, 1.0) + Vector3(0, _rng.randf_range(-0.12, 0.15), 0)
-	leaves.drop(at, out * push * _rng.randf_range(0.4, 1.0) + Vector3(0, push * 0.5, 0) + BLOWS * blown,
-		leaf_colour(o), _rng.randf_range(LEAF_SIZE.x, LEAF_SIZE.y), _rng.randf() * TAU)
+	var it := Game.item_data(str(o["id"]))
+	var hue := Autumn.hue_of(it) if Autumn.turned(Game.now()) > _rng.randf() else 0
+	var lands := leaves.drop(at, out * push * _rng.randf_range(0.4, 1.0) + Vector3(0, push * 0.5, 0) + BLOWS * blown,
+		Autumn.fallen(hue, _rng) if hue > 0 else leaf_colour(o), _rng.randf_range(LEAF_SIZE.x, LEAF_SIZE.y),
+		_rng.randf(), Autumn.shape_of(it), hue > 0)
+	if objects != null and _rings.size() < RINGS_MOST:
+		var on := objects.water_at(lands[0])
+		if on != Vector3.INF:
+			_rings.append([on, lands[1]])
 
 
 ## A ripe tree lets one fruit fall: it bounces, rolls a little and is gone.
@@ -256,7 +336,7 @@ func _blow_on(delta: float, trees: Array) -> void:
 	if gust <= 0.0 or _blown < GUST_LEAF_EVERY:
 		return
 	_blown = 0.0
-	var passing := trees.filter(func(o: Dictionary) -> bool:
+	var passing := (trees + (_shade if Autumn.turned(Game.now()) > 0.0 else [])).filter(func(o: Dictionary) -> bool:
 		var behind := front - along(Vector3(float(o["col"]) + 0.5, 0, float(o["row"]) + 0.5))
 		return behind > 0.0 and behind < GUST_BLOWS)
 	for k in mini(passing.size(), GUST_TREES):

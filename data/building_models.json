@@ -89,7 +89,7 @@
         "2": {"upper": {"w": 1.0, "d": 1.0, "h": 0.42, "windows": 1, "skirt": false, "roof": {"type": "gable", "pitch": 1.05}}},
         "3": {"upper": {"h": 0.74}, "drop": ["polar_front", "ice_lake"], "features": [{"type": "polar_front", "lofts": true}, {"type": "ice_lake", "at": [2.5, 3.6], "rx": 1.74, "rz": 0.86, "plates": 19, "loose": 2, "floes": [[-1.0, 0.1, 0.32, 0.22, 0.4], [1.02, 0.2, 0.36, 0.23, -0.3], [0.62, -0.36, 0.15, 0.11, 0.9], [-0.55, 0.45, 0.15, 0.11, 0.1], [-0.6, -0.38, 0.14, 0.1, 1.2], [0.58, 0.5, 0.12, 0.09, 0.5]], "lamps": true}, {"type": "crown", "r": 0.24}]}}},
     "zoo": {"habitat": "zoo", "class": "barn", "kit": "timber", "color": "#f3e6c9", "trim": "#2f6236", "body": {"w": 0.5, "d": 0.24, "at": [0.5, 0.17], "walls": "planks", "own_size": true}, "roof": {"type": "gable", "pitch": 0.95, "overhang": 0.1, "color": "#4d8a3e", "style": "planks"}, "door": {"w": 0.0, "h": 0.0, "style": "none"}, "windows": 1, "dress": "none",
-      "wood": {"apple": {"kind": "pecan_tree", "turn": 3, "leaf": "#4a9a40", "size": 0.72, "fruit": "#c4161c"}, "orange": {"kind": "orange_tree", "turn": 4, "leaf": "#3a8240", "size": 0.68, "fruit": "#ee6a05"}, "gold": {"kind": "maple_tree", "turn": 10, "leaf": "#d2a136", "size": 0.62, "fruit": "#a01028"}},
+      "wood": {"apple": {"kind": "pecan_tree", "turn": 3, "leaf": "#4a9a40", "size": 0.72, "autumn": "orange", "fruit": "#c4161c"}, "orange": {"kind": "orange_tree", "turn": 4, "leaf": "#3a8240", "size": 0.68, "fruit": "#ee6a05"}, "gold": {"kind": "maple_tree", "turn": 10, "leaf": "#d2a136", "size": 0.62, "autumn": "gold", "fruit": "#a01028"}},
       "features": [
         {"type": "yard", "ground": "grass", "path": false},
         {"type": "zoo_front", "half": 0.36},

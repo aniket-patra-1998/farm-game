@@ -11,7 +11,9 @@ const CONFIG := "res://data/weather_effects.json"
 const KEPT_MOST := 4096   # spoil times kept (by plot and planting) before the keep starts again
 const LOVED := {
 	"clear": "LOVED_SUN", "partly_cloudy": "LOVED_SUN", "rain": "LOVED_RAIN", "snow": "LOVED_FROST", "fog": "LOVED_MIST",
+	"leaf_fall": "LOVED_LEAVES",
 }
+const SUNNY := "leaf_fall"   # autumn's breezy weather is a sunny one: what loves the sun has it then too   # not-ui
 
 var tried := ""     # a weather tried on the showcase farm (its clock), "" none: it spoils what it would at once
 var tried_at := 0
@@ -126,6 +128,8 @@ func loved(kind: String, family: String, from_t: int, to_t: int) -> String:
 	var counts := {}
 	while t < to_t and blocks < GameState.RAIN_LOOK_MOST:
 		var state := game.weather_state_at(t)
+		if state == SUNNY and not (loves.get(state, {}) as Dictionary).has(family):
+			state = "clear"   # not-ui
 		if (loves.get(state, {}) as Dictionary).has(family):
 			counts[state] = int(counts.get(state, 0)) + 1
 		blocks += 1

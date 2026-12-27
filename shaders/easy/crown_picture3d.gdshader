@@ -1,6 +1,7 @@
 shader_type spatial;
 // A tree's crown, covered in soft clumps of leaves (TreeModel._sprayed): each clump is a cut-out card
-// that turns to face the eye (UV2.x: minus its size, 0 on the plain shape under them; UV2.y: its own beat),
+// that turns to face the eye (UV2.x: minus its size, 0 on the plain shape under them; UV2.y: its own beat,
+// and over it which hue it turns to in autumn: autumn.gdshaderinc),
 // and its leaf colour and how lit it is are in the vertex colours, so the sun lights the whole crown nearly alike and nothing shades it a second time
 // (no shadows fall on it, its own least of all). Bends in the wind and wears a limited tree's touch
 // as the other leaf shaders do.
@@ -52,6 +53,7 @@ varying float height;
 varying vec3 tint;
 varying float card;
 varying float faces_up;
+varying float in_autumn;          // how far autumn has turned these leaves (autumn.gdshaderinc)
 
 #include "res://shaders/leaf_touch.gdshaderinc"
 #include "res://shaders/finish.gdshaderinc"
@@ -65,7 +67,10 @@ varying float its_own;       // a number of this thing's own (finish_own): two o
 uniform int touch = 0;   // a limited tree's touch on its leaves (leaf_touch.gdshaderinc); 0: none
 
 void vertex() {
-	tint = COLOR.rgb;
+	float hue = floor(UV2.y / AUTUMN_MARK);
+	float beat = UV2.y - hue * AUTUMN_MARK;
+	in_autumn = autumn_turned(hue, (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, NORMAL.y);
+	tint = autumn_leaf(COLOR.rgb, hue, beat, NORMAL.y, in_autumn);
 	if (touch != 0) {
 		tint = leaf_touch(touch, tint, (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - MODEL_MATRIX[3].xyz, TIME);
 	}
@@ -86,18 +91,18 @@ void vertex() {
 		UV = strip.xy;
 		// A clump faces the eye, however its tree or hedge is turned: its size is in its second UV (the view's
 		// own right and up, in the model's space, at the model's own scale).
-		float hangs = step(1.5, UV2.y);   // (a willow's falling leaves: long, and all hanging the same way)
-		float turn = fract(UV2.y) * 6.2832 * (1.0 - hangs);
+		float hangs = step(1.5, beat);   // (a willow's falling leaves: long, and all hanging the same way)
+		float turn = fract(beat) * 6.2832 * (1.0 - hangs);
 		// A weak phone draws a share of the clumps (picked by each one's own number, scattered so the share is
 		// even over a crown), each kept one a little wider (by the fourth root of the share), so the crown keeps
 		// its look in fewer cards with less leaf to fill; the rest fold to a point and draw nothing.
-		float kept = step(fract(UV2.y * CARD_PICK + 0.17), CARDS_DRAWN) / sqrt(sqrt(max(CARDS_DRAWN, LEAST_CARDS))) * (1.0 - strip.z);
+		float kept = step(fract(beat * CARD_PICK + 0.17), CARDS_DRAWN) / sqrt(sqrt(max(CARDS_DRAWN, LEAST_CARDS))) * (1.0 - strip.z);
 		vec2 corner = (UV - vec2(0.5)) * -UV2.x * kept * mix(vec2(1.0), hang_shape, hangs);
 		if (sway > 0.0 && kept > 0.0) {   // (a clump folded away has no wind to work out)
 			// The leaves rustle: each clump trembles about its middle on its own beat, more as a breath of wind
 			// passes over it (the breath crosses the crown, so the rustle runs through the leaves), and a
 			// hanging one swings at its foot.
-			float own_beat = UV2.y * beat_spread + MODEL_MATRIX[3].x;
+			float own_beat = beat * beat_spread + MODEL_MATRIX[3].x;
 			float breath = 0.35 + 0.65 * smoothstep(-0.2, 0.9, sin(TIME * 0.9 - (MODEL_MATRIX[3].x + VERTEX.x) * breath_wave.x
 				- VERTEX.z * breath_wave.y));
 			float tremble = (sin(TIME * 5.3 + own_beat) + 0.5 * sin(TIME * 8.7 + own_beat * 1.7)) * flutter
@@ -120,13 +125,13 @@ void fragment() {
 	}
 	float ao = mix(1.0 - ground_ao, 1.0, smoothstep(0.0, ao_reach, height));
 	float lit = lit_by + (leaf.r - leaf_mid) * leaf_edge * card;
-	vec3 tone = leaf_tone(tint, lit, CROWN_SHADE, CROWN_SUN);
+	vec3 tone = leaf_tone_turned(tint, lit, in_autumn);
 	ALBEDO = CROWN_OWN(albedo * tone) * ao * mix(1.0, mix(leaf_dark, 1.0, leaf.r), card);
-	ALBEDO = leaf_rich(ALBEDO, vivid);
+	ALBEDO = leaf_rich(ALBEDO, mix(vivid, AUTUMN_VIVID, in_autumn));
 #ifdef CROWN_PICTURE
 	// (taken once for a weak phone's picture of this crown: its own leaves alone, what changes comes on the card)
 #else
-	ALBEDO = crown_ripened(ALBEDO, lit, ripe_from, ripe_len);
+	ALBEDO = mix(ALBEDO, crown_ripened(ALBEDO, lit, ripe_from, ripe_len), mix(1.0, AUTUMN_RIPENS, in_autumn));
 	ROUGHNESS = roughness;
 	SPECULAR = specular;
 	// (a clump's own facing, as built: its card may show either face. Only a crown's top holds snow, and there

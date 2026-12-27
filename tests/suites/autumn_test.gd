@@ -1,0 +1,293 @@
+extends TestSuite
+## Autumn (data/autumn.json, Autumn; owner's look C, 27 Dec 2026): which trees turn, and how the season turns them.
+
+const DAY := 86400
+
+
+func _start_of(date: String) -> int:
+	return int(Time.get_unix_time_from_datetime_string(date + "T12:00:00")) - DayCycle.device_bias_minutes() * 60
+
+
+func _turned(unix_time: int) -> float:
+	Autumn.forget()
+	return Autumn.turned(unix_time)
+
+
+func test_975_every_kind_of_tree_turns_or_stays() -> void:
+	var turns: Dictionary = Autumn.data()["turns"]
+	var stays: Array = Autumn.data()["stays"]
+	for kind: String in turns:
+		_check(not stays.has(kind), "%s is in one list only" % kind)
+		_check(Autumn.number_of(turns[kind]) > 0, "%s turns to a hue there is" % kind)
+	for id: String in Game.items:
+		var it: Dictionary = Game.items[id]
+		if str(it.get("kind", "")) != "tree":
+			continue
+		var family := str(it.get("family", ""))
+		_check(turns.has(family) or stays.has(family), "%s (%s) turns or stays" % [id, family])
+		if str(it.get("variety", "")) != "":
+			_eq(Autumn.hue_of(it), 0, "%s: a limited tree's leaves are its own" % id)
+		else:
+			_eq(Autumn.hue_of(it) > 0, turns.has(family), "%s turns as its family does" % id)
+	for id: String in ["oak_tree", "maple_tree", "willow_tree"]:
+		_check(Autumn.hue_of(Game.item_data(id)) > 0, "%s turns" % id)
+	_eq(Autumn.hue_of(Game.item_data("pine_tree")), 0, "a pine is evergreen")
+
+
+func test_976_autumn_turns_the_trees_and_winter_gives_their_leaves_back() -> void:
+	Season.active = true
+	Season.set_region("monsoon", false)
+	_eq(_turned(_start_of("2026-09-30")), 0.0, "none has turned the day before autumn")
+	var first := _turned(_start_of("2026-10-01"))
+	_check(first > 0.0 and first < 0.2, "the first few turn on its first day (%.2f)" % first)
+	var was := first
+	for d in range(1, 12):
+		var now := _turned(_start_of("2026-10-01") + d * DAY)
+		_check(now > was, "more each day (day %d)" % (d + 1))
+		was = now
+	_eq(was, 1.0, "all of them by the twelfth")
+	_eq(_turned(_start_of("2026-11-30")), 1.0, "to its last day")
+	var back := _turned(_start_of("2026-12-03"))
+	_check(back > 0.0 and back < 1.0, "winter gives their leaves back over some days (%.2f)" % back)
+	_eq(_turned(_start_of("2026-12-12")), 0.0, "and is done with it")
+	_eq(_turned(_start_of("2026-06-15")), 0.0, "none in the monsoon")
+	Season.held = "Autumn"
+	_eq(_turned(_start_of("2026-06-15")), 1.0, "a season held by hand is in full (the showcase's switch)")
+	Season.held = ""
+	Season.active = false
+	_eq(_turned(_start_of("2026-10-20")), 0.0, "and none with the seasons off")
+	Season.set_region("", false)
+	Autumn.forget()
+
+
+## The highest mark any leaf of `tree` carries, and whether its fruit's leaves carry the same.
+func _marks(tree: Node3D) -> Vector2i:
+	var out := Vector2i(-1, -1)
+	for mi: MeshInstance3D in tree.find_children("*", "MeshInstance3D", true, false):
+		for k in mi.mesh.get_surface_count():
+			var m := mi.get_active_material(k) as ShaderMaterial
+			if m == null or m.shader == null:
+				continue
+			var arrays := mi.mesh.surface_get_arrays(k)
+			if m.shader.resource_path == ModelKit.CROWN_SHADER:
+				for uv2: Vector2 in arrays[Mesh.ARRAY_TEX_UV2]:
+					out.x = maxi(out.x, int(uv2.y / Autumn.MARK))
+			elif m.shader.resource_path == ModelKit.FRUIT_SHADER:
+				for uv: Vector2 in arrays[Mesh.ARRAY_TEX_UV]:
+					out.y = maxi(out.y, int(floorf(uv.y * 0.5) / 256.0))
+	return out
+
+
+func test_977_a_crown_and_the_leaves_on_its_fruit_carry_their_hue() -> void:
+	for id: String in ["cherry_tree", "apple_tree", "lemon_tree", "maple_tree", "oak_tree"]:
+		var it := Game.item_data(id)
+		var hue := Autumn.hue_of(it)
+		var built := Node3D.new()
+		TreeSpec.builder().build_at(built, Vector3.ZERO, it, 1.0, true, 3)
+		var marks := _marks(built)
+		_eq(marks.x, hue, "%s: its crown says which hue it turns to" % id)
+		if marks.y >= 0:
+			_eq(marks.y, hue, "%s: and so do the leaves on its fruit" % id)
+		built.free()
+		if AssetRegistry.has_model(id):
+			var filed := AssetRegistry.instance(id, {"look": 0})
+			_eq(_marks(filed).x, hue, "%s: its file too" % id)
+			filed.free()
+	var crown := FileAccess.get_file_as_string(ModelKit.CROWN_SHADER)
+	var fruit := FileAccess.get_file_as_string(ModelKit.FRUIT_SHADER)
+	_check(crown.contains("autumn_leaf(") and fruit.contains("autumn_leaf("),
+		"both shaders turn them, by one rule")
+	var rule := FileAccess.get_file_as_string("res://shaders/autumn.gdshaderinc")
+	_check(rule.contains("AUTUMN_MARK = %.1f" % Autumn.MARK), "and read the mark as it is written")
+
+
+func test_978_the_showcase_steps_through_the_seasons() -> void:
+	Season.active = true
+	var seen: Array[String] = []
+	for k in (Season.data()["seasons"] as Array).size():
+		ShowcaseFarm.step_season()
+		seen.append(Game.season())
+	_eq(seen, Season.data()["seasons"], "each season in turn")
+	ShowcaseFarm.step_season()
+	_eq(Season.held, "", "then the calendar's own")
+	Season.held = "Autumn"
+	var weather := SurfaceWeather.new()
+	weather.advance(Game.weather(), 0.1)
+	_eq(float(ShaderGlobals.value(&"autumn")), 1.0, "a held autumn shows at once")
+	Season.held = "Winter"
+	weather.advance(Game.weather(), 0.1)
+	_eq(float(ShaderGlobals.value(&"autumn")), 0.0, "and is gone at once")
+	weather.free()
+	Season.held = ""
+	Season.active = false
+	SurfaceWeather.forget_pack()
+
+
+## A farm of 20 with these things on it: [id, row, col] each.
+func _farm_of(things: Array) -> TreeLife:
+	Game.reset_game()
+	Game.farm_size = 20
+	Game.objects.clear()
+	Game.next_uid = 1
+	for t: Array in things:
+		Game.objects.append({"uid": Game.next_uid, "id": t[0], "row": t[1], "col": t[2], "t": Game.now()})
+		Game.next_uid += 1
+	Game.rebuild_occupancy()
+	Season.active = true
+	Season.held = "Autumn"
+	Autumn.forget()
+	var life := TreeLife.new()
+	add_child(life)
+	return life
+
+
+func _put_back(life: TreeLife) -> void:
+	life.free()
+	Season.held = ""
+	Season.active = false
+	SurfaceWeather.forget_pack()
+	Game.reset_game()
+
+
+func test_979_leaves_lie_under_turned_trees_and_never_on_plots() -> void:
+	var life := _farm_of([["cherry_tree", 5, 5], ["lemon_tree", 5, 12], ["maple_tree", 12, 5], ["bench", 5, 6]])
+	Game.plots[Game.index_of(6, 5)] = {"state": "plowed"}
+	_eq(life.turned().size(), 2, "a cherry and a maple have turned, the lemon has not")
+	var fallen := FallenLeaves.new()
+	fallen.life = life
+	add_child(fallen)
+	fallen.look()
+	fallen.finish()
+	var spots := fallen.spots.duplicate()
+	_check(spots.size() > 60 and spots.size() <= int(Quality.value("fallen_leaves")), "leaves lie (%d)" % spots.size())
+	var by_lemon := 0
+	for s in spots:
+		var i := Game.index_of(floori(s.z), floori(s.x))
+		_check(Game.field.phase(i) == Game.Phase.GRASS, "never on a plot")
+		var there := Game.object_at(i)
+		_check(there.get("id", "") != "bench", "nor under a bench")
+		by_lemon += int(Vector2(s.x, s.z).distance_to(Vector2(12.5, 5.5)) < 1.0)
+	_eq(by_lemon, 0, "and none under an evergreen")
+	_eq(fallen.get_child_count(), 2, "all of them two draws: those that lie, those that float")
+	Game.set_objects(Game.objects.slice(1))   # (the cherry is sold)
+	Game.objects_updated()
+	fallen.queue_rebuild()
+	fallen.look()
+	fallen.finish()
+	var left := fallen.spots.duplicate()
+	_check(left.size() > 20 and left.size() < spots.size(), "the maple keeps its leaves (%d)" % left.size())
+	var stayed := 0
+	for s in left:
+		_check(Vector2(s.x, s.z).distance_to(Vector2(5.5, 5.5)) > 1.5, "a tree takes its leaves with it")
+		stayed += int(spots.has(s))
+	_eq(stayed, left.size(), "and the others' lie where they lay")
+	Season.held = "Winter"
+	Autumn.forget()
+	fallen.look()
+	await get_tree().process_frame
+	_eq(fallen.get_child_count(), 0, "and there is nothing of it outside autumn")
+	fallen.free()
+	_put_back(life)
+
+
+func test_980_the_carpet_builds_thins_and_is_gone_before_the_snow() -> void:
+	Season.active = true
+	Season.set_region("monsoon", false)
+	var at := func(date: String) -> float:
+		Autumn.forget()
+		return Autumn.carpet(_start_of(date))
+	_eq(at.call("2026-09-30"), 0.0, "no leaves lie before autumn")
+	_check(at.call("2026-10-01") > 0.0 and at.call("2026-10-01") < at.call("2026-10-12"), "it builds up")
+	_eq(at.call("2026-11-05"), 1.0, "to a thick carpet")
+	_check(at.call("2026-11-28") < 1.0, "thins at the season's end")
+	_check(at.call("2026-12-01") > 0.0 and at.call("2026-12-01") < at.call("2026-11-30"), "goes in winter's first days")
+	_eq(at.call("2026-12-03"), 0.0, "and is gone before the snow builds")
+	Season.set_region("", false)
+	Season.active = false
+	Autumn.forget()
+
+
+func test_981_a_turned_tree_lets_its_own_leaves_go() -> void:
+	var life := _farm_of([["cherry_tree", 5, 5]])
+	life.shed(life.turned()[0])
+	var hue: Dictionary = (Autumn.data()["hues"] as Dictionary)["pink"]
+	var near := false
+	for c: String in hue["fallen"]:
+		var want := Color.html(c)
+		near = near or absf(life.leaves._tint[0].h - want.h) < 0.03
+	_check(near, "a cherry's leaf falls pink")
+	_eq(life.leaves._motion[0], FallingLeaves.Motion.SPIN, "a slim one spins")
+	life.shed(life.turned()[0], 0.0, 2.0)
+	_eq(life.leaves._motion[1], FallingLeaves.Motion.ROLL, "one the wind tears off rolls")
+	var had := life.leaves.live()
+	for step in 600:
+		life._autumn(0.1)
+	_check(life.leaves.live() > had, "and they go on falling through the season")
+	_put_back(life)
+	var code := FileAccess.get_file_as_string(FallingLeaves.SHADER)
+	for said: String in ["MOTIONS = %.1f" % FallingLeaves.MOTIONS, "DRAG = %.2f" % FallingLeaves.DRAG,
+			"RISE_DRAG = %.1f" % FallingLeaves.RISE_DRAG, "DRIFT = %.2f" % FallingLeaves.DRIFT]:
+		_check(code.contains(said), "the shader and the script agree: %s" % said)
+
+
+func test_982_leaf_fall_is_autumns_own_weather() -> void:
+	var length := Weather.block()
+	var t0 := 1767225600 - 1767225600 % length
+	for season: String in Balance.d("weather.odds"):
+		var fell := 0
+		for b in 2000:
+			fell += int(Weather.state_at(t0 + b * length, season, fposmod(b * 3.0, 24.0)) == "leaf_fall")
+		_eq(fell > 0, season.begins_with("Autumn"), "%s: %d blocks of Leaf Fall" % [season, fell])
+	var noon := t0 + 6 * 3600
+	var by_day := Weather.current(noon, "Autumn", 16.0, "leaf_fall")
+	var by_night := Weather.current(noon, "Autumn", 2.0, "leaf_fall")
+	_check(float(by_day["leaves"]) > 0.6 and float(by_night["leaves"]) < 0.35,
+		"strongest late in the afternoon, nearly still at night (%.2f, %.2f)" % [by_day["leaves"], by_night["leaves"]])
+	_eq([float(by_day["rain"]), float(by_day["snow"])], [0.0, 0.0], "and dry")
+	_eq(by_day["name"], "WEATHER_LEAF_FALL", "by its own name")
+	_check(HudTop.WEATHER_ICONS.has("leaf_fall"), "and picture")
+
+
+func test_983_leaf_fall_sends_more_leaves_down_and_whirls_them_over_open_grass() -> void:
+	var life := _farm_of([["cherry_tree", 5, 5], ["bench", 5, 9]])
+	var count := func(hard: float) -> int:
+		life.leaves.free()
+		life.leaves = FallingLeaves.new()
+		life.add_child(life.leaves)
+		life.leaf_fall = hard
+		life._whirl_in = 1000.0
+		for step in 400:
+			life._autumn(0.1)
+		return life.leaves._pos.filter(func(p: Vector3) -> bool: return p != Vector3.ZERO).size()
+	var calm: int = count.call(0.0)
+	var blows: int = count.call(1.0)
+	_check(blows > calm * 4, "many more in Leaf Fall (%d, %d on a calm day)" % [blows, calm])
+	life.leaves.free()
+	life.leaves = FallingLeaves.new()
+	life.add_child(life.leaves)
+	var went := false
+	for k in 40:
+		went = went or life.whirl(life.turned()[0])
+	_check(went and life.leaves._motion.has(FallingLeaves.Motion.WHIRL), "a whirl takes leaves up")
+	for row in 20:   # (plots all round: nowhere for one)
+		for col in 20:
+			Game.plots[Game.index_of(row, col)] = {"state": "plowed"}
+	for k in 20:
+		_check(not life.whirl(life.turned()[0]), "never over the crops")
+	_put_back(life)
+
+
+func test_984_nut_trees_love_leaf_fall_and_it_is_sunny_too() -> void:
+	var loves: Dictionary = DataFile.read(WeatherEffects.CONFIG)["loves"]
+	for family: String in loves["trees"]["leaf_fall"]:
+		_check((Autumn.data()["turns"] as Dictionary).has(family), "%s turns in autumn" % family)
+		for state: String in loves["trees"]:
+			_check(state == "leaf_fall" or not (loves["trees"][state] as Array).has(family), "%s loves no other" % family)
+	var spoils: Dictionary = DataFile.read(WeatherEffects.CONFIG)["spoils_ripe"]
+	_check(not spoils.has("leaf_fall"), "it spoils nothing")
+	_eq(Game.finds.drift_family("leaf_fall"), "autumn_leaf", "leaves of its own drift down to be caught")
+	for id: String in LeafFindModel.LEAVES:
+		_eq(Game.finds.family_of(id), "autumn_leaf", "%s is one of them" % id)
+		var model := LeafFindModel.build(id)
+		_check(model != null and model.get_child_count() > 0, "%s has a look of its own" % id)
+		model.free()

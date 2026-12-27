@@ -22,6 +22,7 @@ class Batch:
 	var uv2 := PackedVector2Array()
 	var i := PackedInt32Array()
 	var cards := PackedInt32Array()   # each card's first corner (LeafCull draws a card in strips)
+	var turns := 0       # the hue what is laid now turns to in autumn (Autumn.hue_of; 0: none)
 	var widest := 0.0   # its biggest clump: how far its leaves reach past the mesh's own box
 
 
@@ -56,7 +57,7 @@ static func card(b: Batch, p: Vector3, normal: Vector3, across: float, own: floa
 		b.n.append(normal)
 		b.c.append(Color(leaf.r, leaf.g, leaf.b, lit))
 		b.uv.append(corner)
-		b.uv2.append(Vector2(-across, own))
+		b.uv2.append(Vector2(-across, own + b.turns * Autumn.MARK))
 	b.i.append_array(PackedInt32Array([first, first + 1, first + 2, first, first + 2, first + 3]))
 
 

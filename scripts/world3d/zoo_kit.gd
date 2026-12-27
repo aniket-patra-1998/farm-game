@@ -139,6 +139,7 @@ static func _flowers(s: Dictionary, fp: Vector2i) -> Node3D:
 static func _tree(how: Dictionary) -> Node3D:
 	var made := Node3D.new()
 	var it := Game.item_data(str(how["kind"])).duplicate()
+	it["autumn"] = str(how.get("autumn", ""))   # (a savanna's stay green)
 	var fruit := how.has("fruit")   # (a savanna's bear none)
 	if fruit:
 		it["color"] = str(how["fruit"])

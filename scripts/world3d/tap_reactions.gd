@@ -128,7 +128,8 @@ func _fly(o: Dictionary, col: Color, n: int) -> void:
 		var shade := _rng.randf_range(0.9, 1.25) * BRIGHT
 		trees.leaves.drop(foot + way * out * _rng.randf_range(0.75, 0.95) + Vector3(0, high, 0),
 			way * BIT_PUSH * _rng.randf_range(0.4, 1.0) + Vector3(0, BIT_PUSH, 0),
-			Color(col.r * shade, col.g * shade, col.b * shade), _rng.randf_range(SIZE.x, SIZE.y), _rng.randf() * TAU)
+			Color(col.r * shade, col.g * shade, col.b * shade), _rng.randf_range(SIZE.x, SIZE.y), _rng.randf(),
+			FallingLeaves.SLIM)
 
 
 func _exit_tree() -> void:

@@ -5,6 +5,17 @@ touch. Ending a session, add a section at the top, ten lines at most: what exist
 numbers, what is not done. When this file passes about 300 lines, move its oldest sections, word for word, to
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
+
+## Autumn's trees (27 Dec, branch autumn-trees)
+- Trees turn pink, crimson, orange or gold by kind (data/autumn.json, `Autumn`, shaders/autumn.gdshaderinc;
+  docs/WEATHER.md "Autumn"). The showcase's Settings step through the seasons (`Season.held`).
+- Fixed on the way: a tree from its file had a flat box (`Objects3D._bounds`), so leaves and fruit fell from the ground.
+- Then the leaves (branch autumn-leaves, on top of it): falling, lying, floating (`FallingLeaves`, `FallenLeaves`,
+  shaders/leaf3d.gdshader); `FallingBits` is fruit only now. The speed checks play an "autumn" scene.
+- Then Leaf Fall, the weather (branch leaf-fall, on top): odds, look, whirls, no sound of its own (owner, 27 Dec),
+  what loves it, leaves to catch (`LeafFindModel`). Not seen on a phone; its balance not simulated beyond the tests.
+- Export the plants only once every shader compiles: a crown saved with a broken one loses its leaf picture.
+
 ## 27 Dec 2026: a new lion, and one water for every fountain (test 974)
 - The lion (owner: "mane does not look hairy", "more muscular", picked from today and new side by side): his own head
   (`wild._lion_head`), shoulders and thighs (`_brawn`), eye (`gaze` "lion"), and a mane of about 345 loose locks grown on

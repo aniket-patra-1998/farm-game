@@ -44,7 +44,9 @@ var _sent_snow := -1.0
 var _sent_rain := -1.0
 var _sent_flakes := -1.0
 var _sent_ice := -1.0
+var _sent_autumn := -1.0
 var _started := false
+var _held := ""                   # the season held by hand when this last looked (Season.held)
 var _keep := 1.0                  # the share of the season's snow that still lies (SnowPack), asked once a second..
 var _keep_at := -1
 
@@ -62,6 +64,16 @@ static func apply_budget() -> void:
 
 ## Eases wetness and snow toward `weather` (the Weather dictionary) over `delta` seconds, and tells the shaders.
 func advance(weather: Dictionary, delta: float) -> void:
+	if _held != Season.held:   # (another season by hand: it is all here at once)
+		_held = Season.held
+		forget_pack()
+		_started = false
+		_keep_at = -1
+	var turned := Autumn.turned(Game.now())
+	if absf(turned - _sent_autumn) > MIN_CHANGE:
+		_sent_autumn = turned
+		Autumn.tell_hues()
+		ShaderGlobals.set_value(&"autumn", turned)
 	var tried := Game.weather_override != "" and Game.weather_held_until == 0
 	var dry := 1.0 / (60.0 * float(WeatherEvents.rule("rain", "dry_minutes")))   # (drying out: data, owner 15 Dec)
 	wet = ease_toward(wet, minf(float(weather.get("rain", 0.0)) / RAIN_FOR_FULL, 1.0), delta, WET_RISE,
@@ -186,6 +198,7 @@ static func season_days(unix_time: int, bias: int) -> int:
 	return SEASON_DAYS_MAX
 
 
-## Forgets the day's snow (a test that moves the clock or the region).
+## Forgets the day's snow, and how far the trees have turned (a test that moves the clock or the region).
 static func forget_pack() -> void:
+	Autumn.forget()
 	_pack_day = -1

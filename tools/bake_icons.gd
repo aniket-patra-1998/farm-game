@@ -25,6 +25,8 @@ func _ready() -> void:
 		ids.append(ItemIcons.UI + kind)
 	for id: String in SnowflakeModel.IDS:   # (the snowflakes that drift down in snow: SnowDrift)
 		ids.append(id)
+	for id: String in LeafFindModel.LEAVES:   # (and the leaves of Leaf Fall)
+		ids.append(id)
 	for id in ids:
 		ItemIcons.of(id)
 	var frames := 0

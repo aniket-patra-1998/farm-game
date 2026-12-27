@@ -154,6 +154,11 @@ func _ready() -> void:
 	var perches := Perches.new()  # (birds that come down to sit on fences, scarecrows, statues)
 	perches.farm = self
 	add_child(perches)
+	var fallen := FallenLeaves.new()   # (autumn's leaves on the grass and the water)
+	fallen.life = trees
+	add_child(fallen)
+	Game.objects_changed.connect(fallen.queue_rebuild)
+	Game.plot_changed.connect(fallen.plot_changed)
 	var surface := SurfaceWeather.new()
 	add_child(surface)
 	var fall := SnowFall.new()   # (falling powder snow in 3D, over the camera's view: owner, 14 Dec)
@@ -512,6 +517,7 @@ func set_daylight(hour: float, weather: Dictionary) -> void:
 	_ambient = environment.ambient_light_energy
 	EasyLight.tell(sun, fill, environment.ambient_light_color, _ambient)
 	trees.winds = [ground, crops]
+	trees.leaf_fall = float(weather.get("leaves", 0.0))
 	trees.calm = float(weather.get("wind", 0.6))   # (it hands the wind on, with its gusts on top)
 
 
