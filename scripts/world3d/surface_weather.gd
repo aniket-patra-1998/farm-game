@@ -5,8 +5,10 @@ extends Node
 ## (0..1), eased here toward what the weather asks, so a shower darkens the farm over half a minute: never a
 ## jump. `rain` (0..1) is how hard it rains this moment: the rings on every water (shaders/water3d.gdshader).
 ## Snow is the season's (owner, 5 Dec; data/weather.json `snow`): it builds up through early winter, lies all
-## winter in patches (never over the whole farm: `snow_cover` is at most `snow.most`), and thaws early in the
-## season after; a snowfall tops it up to the most at once, and it settles back to the season's depth after.
+## winter in patches (never over the whole farm: `snow_cover` is at most `snow.most`) but for what rain has washed
+## off and warm sunny hours have melted since it last fell (SnowPack `keep`: owner, 27 Dec, "sunny but the ice is
+## still there"), and thaws early in the season after; a snowfall tops it up to the most at once, and it settles
+## back to the season's depth after.
 ## `ice` (0..1) is the ponds' and troughs' ice: it forms once deep winter's snow lies (`snow.ice_from` of the most)
 ## and goes with the thaw (shaders/water3d.gdshader; PondLife.frozen: the pond's birds sit out on the bank).
 
@@ -19,6 +21,9 @@ const ICE_EASE := 1.0 / 20.0       # how fast the ice forms and goes, per second
 const RAIN_FOR_FULL := 0.7        # a rain level (Weather's "rain") that soaks everything
 const SNOW_FOR_FULL := 0.7
 const RAIN_EASE := 1.0 / 4.0       # how fast the rain on the water comes on and lets up, per second
+const CLEAR_COVER := 0.45          # a sky with no more cloud than this lets the sun at the snow
+# a weather tried by hand (the showcase's clock) does in this long what hours of it do
+const TRIED_SECONDS := 20.0
 const MIN_CHANGE := 0.002         # globals are only set when they moved this much
 
 static var _pack_day := -1
@@ -42,13 +47,14 @@ var _sent_ice := -1.0
 var _sent_autumn := -1.0
 var _started := false
 var _held := ""                   # the season held by hand when this last looked (Season.held)
+var _keep := 1.0                  # the share of the season's snow that still lies (SnowPack), asked once a second..
+var _keep_at := -1
 
 
 func _process(delta: float) -> void:
 	advance(Game.weather(), delta)
 
 
-## Eases wetness and snow toward `weather` (the Weather dictionary) over `delta` seconds, and tells the shaders.
 ## How much of the lying snow each surface keeps, for every shader (data/weather.json snow.budget): the one place.
 static func apply_budget() -> void:
 	var b: Dictionary = WeatherEvents.rule("snow", "budget")
@@ -56,20 +62,26 @@ static func apply_budget() -> void:
 		ShaderGlobals.set_value(StringName("snow_" + k), float(b[k]))
 
 
+## Eases wetness and snow toward `weather` (the Weather dictionary) over `delta` seconds, and tells the shaders.
 func advance(weather: Dictionary, delta: float) -> void:
 	if _held != Season.held:   # (another season by hand: it is all here at once)
 		_held = Season.held
 		forget_pack()
 		_started = false
+		_keep_at = -1
 	var turned := Autumn.turned(Game.now())
 	if absf(turned - _sent_autumn) > MIN_CHANGE:
 		_sent_autumn = turned
 		Autumn.tell_hues()
 		ShaderGlobals.set_value(&"autumn", turned)
+	var tried := Game.weather_override != "" and Game.weather_held_until == 0
+	var dry := 1.0 / (60.0 * float(WeatherEvents.rule("rain", "dry_minutes")))   # (drying out: data, owner 15 Dec)
 	wet = ease_toward(wet, minf(float(weather.get("rain", 0.0)) / RAIN_FOR_FULL, 1.0), delta, WET_RISE,
-		1.0 / (60.0 * float(WeatherEvents.rule("rain", "dry_minutes"))))   # (drying out: data, owner 15 Dec)
+		1.0 / TRIED_SECONDS if tried else dry)
 	var most := float(WeatherEvents.rule("snow", "most"))
 	var pack := snow_pack(Game.now())
+	if pack > 0.0:
+		pack *= _kept(weather, tried, delta)
 	var falling := minf(float(weather.get("snow", 0.0)) / SNOW_FOR_FULL, 1.0) * most
 	if not _started:   # the farm opens on the snow that lies, not on a bare farm that whitens
 		_started = true
@@ -77,7 +89,7 @@ func advance(weather: Dictionary, delta: float) -> void:
 		snow = pack
 		ice = ice_for(pack)
 	var settle := float(WeatherEvents.rule("snow", "settle_per_minute")) / 60.0
-	snow = ease_toward(snow, maxf(pack, falling), delta, SNOW_RISE * most, settle)
+	snow = ease_toward(snow, maxf(pack, falling), delta, SNOW_RISE * most, most / TRIED_SECONDS if tried else settle)
 	if absf(wet - _sent_wet) > MIN_CHANGE:
 		_sent_wet = wet
 		ShaderGlobals.set_value(&"wetness", wet)
@@ -97,6 +109,21 @@ func advance(weather: Dictionary, delta: float) -> void:
 		_sent_rain = rain
 		ShaderGlobals.set_value(&"rain", rain)
 	_bow(float(weather.get("rain", 0.0)), delta)
+
+
+## The share of the season's snow that still lies: by the real weather's last days (SnowPack), or, while a weather is
+## `tried` by hand, what that one leaves: rain and a clear sky take it, snow brings it back.
+func _kept(weather: Dictionary, tried: bool, delta: float) -> float:
+	if tried:
+		var goes := float(weather.get("rain", 0.0)) > 0.0 or float(weather.get("cover", 1.0)) <= CLEAR_COVER
+		var falls := float(weather.get("snow", 0.0)) > 0.0
+		var to := 1.0 if falls else (0.0 if goes else _keep)
+		_keep = ease_toward(_keep, to, delta, 1.0 / TRIED_SECONDS, 1.0 / TRIED_SECONDS)
+		_keep_at = -1
+	elif Game.now() != _keep_at:
+		_keep_at = Game.now()
+		_keep = float(SnowPack.levels(_keep_at)["keep"])
+	return _keep
 
 
 ## A rainbow, now and then, when a real shower ends by day: it fades in, shows a while and fades out (the skies

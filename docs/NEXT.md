@@ -15,6 +15,13 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - Next: the weather Leaf Fall (design: the owner's project, autumn-design).
 - Export the plants only once every shader compiles: a crown saved with a broken one loses its leaf picture.
 
+## 27 Dec 2026: rain and sun take the lying snow (test 973)
+- The owner tried snow, then rain, then sun in the showcase and the snow stayed. Lying snow followed the season alone.
+- `SurfaceWeather._kept`: the season's snow times the share that still lies. In real play that is `SnowPack.levels()["keep"]`
+  (melts on mild sunny days, washed off by rain within hours: `melt_loss`, `rain_loss` in data/weather.json `pack`; back with
+  a snowfall). A weather tried by hand does it in `TRIED_SECONDS` (20), and the ground dries as fast.
+- Not done: `SnowPack`'s icicles, frost and wet snow are still drawn by nothing.
+
 ## The hitch each second (27 Dec, branch lighter-moves)
 - The timer's look put up every ready sign again each second, all in one frame. Now only when one comes or goes
   (`Objects3D._found_ready`), and a thing's state is shown only when it is another (`_show_state`). The signs have a
