@@ -243,7 +243,7 @@ func test_963_a_homes_door_is_a_door_and_not_its_whole_front() -> void:
 ## Every fountain's water falls the same way (owner, 27 Dec: "these two fountains dont have the same water physics"):
 ## a jet at the top, and from each bowl drops, a sheet over the lip and rings where it lands on the water below.
 func test_974_every_fountain_has_the_same_water() -> void:
-	for row: Array in [["fountain", 1], ["golden_fountain", 2]]:
+	for row: Array in [["fountain", 1, 0.8], ["golden_fountain", 2, RoyalDecor.BASIN_WATER]]:
 		var id: String = row[0]
 		var bowls: int = row[1]
 		var node := DecorModel.build(Game.item_data(id), Game.footprint(id), {"id": id, "uid": 1})
@@ -255,6 +255,10 @@ func test_974_every_fountain_has_the_same_water() -> void:
 			if m.shader.resource_path.ends_with("spray3d.gdshader"):
 				seen["spray"] += 1
 			elif m.shader.resource_path.ends_with("falls3d.gdshader"):
-				seen["rings" if m.get_shader_parameter("rings") else "sheet"] += 1
-		_eq(seen, {"spray": 1 + bowls, "sheet": bowls, "rings": bowls}, "%s: a jet, and each bowl's water" % id)
+				var rings: bool = m.get_shader_parameter("rings") == true
+				seen["rings" if rings else "sheet"] += 1
+				var box := (mi as MeshInstance3D).mesh.get_aabb()
+				_check(box.size.x * 0.5 < float(row[2]), "%s: its water stays in the basin (%.2f)" % [id, box.size.x * 0.5])
+				_check(box.size.y >= 0.25 * (bowls - 1), "%s: water for each of its bowls" % id)
+		_eq(seen, {"spray": 1 + bowls, "sheet": 1, "rings": 1}, "%s: a jet, each bowl's drops, its sheets and rings" % id)
 		node.free()

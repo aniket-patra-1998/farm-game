@@ -6,6 +6,12 @@ numbers, what is not done. When this file passes about 300 lines, move its oldes
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
 
+## 27 Dec 2026: how white a winter is, and the reviews of PRs 242 and 244 (tests 973, 974)
+- Lying snow melted too fast (bare 59% of a winter): `melt_loss` 0.03 and `rain_loss` 0.25 leave it bare about 11%, at
+  most about five days at a stretch. On purpose: rain clears it in hours, sun in three or four days; test 973 holds it.
+- `Game.weather_tried()` is a weather tried by hand; how fast it works is data/weather.json `snow.tried_seconds`.
+- `DecorMotion.spill` takes all of a fountain's bowls: one mesh for the sheets and one for the rings (5 draws, not 7).
+
 ## Autumn's trees (27 Dec, branch autumn-trees)
 - Trees turn pink, crimson, orange or gold by kind (data/autumn.json, `Autumn`, shaders/autumn.gdshaderinc;
   docs/WEATHER.md "Autumn"). The showcase's Settings step through the seasons (`Season.held`).

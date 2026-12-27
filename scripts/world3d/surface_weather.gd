@@ -21,9 +21,6 @@ const ICE_EASE := 1.0 / 20.0       # how fast the ice forms and goes, per second
 const RAIN_FOR_FULL := 0.7        # a rain level (Weather's "rain") that soaks everything
 const SNOW_FOR_FULL := 0.7
 const RAIN_EASE := 1.0 / 4.0       # how fast the rain on the water comes on and lets up, per second
-const CLEAR_COVER := 0.45          # a sky with no more cloud than this lets the sun at the snow
-# a weather tried by hand (the showcase's clock) does in this long what hours of it do
-const TRIED_SECONDS := 20.0
 const MIN_CHANGE := 0.002         # globals are only set when they moved this much
 
 static var _pack_day := -1
@@ -47,8 +44,8 @@ var _sent_ice := -1.0
 var _sent_autumn := -1.0
 var _started := false
 var _held := ""                   # the season held by hand when this last looked (Season.held)
-var _keep := 1.0                  # the share of the season's snow that still lies (SnowPack), asked once a second..
-var _keep_at := -1
+var _keep := 1.0                  # the share of the season's snow that still lies (SnowPack)
+var _keep_at := -1                # the second it was last asked for (-1: ask anew)
 
 
 func _process(delta: float) -> void:
@@ -74,14 +71,15 @@ func advance(weather: Dictionary, delta: float) -> void:
 		_sent_autumn = turned
 		Autumn.tell_hues()
 		ShaderGlobals.set_value(&"autumn", turned)
-	var tried := Game.weather_override != "" and Game.weather_held_until == 0
+	var tried := Game.weather_tried()
+	var tried_rate := 1.0 / float(WeatherEvents.rule("snow", "tried_seconds"))
 	var dry := 1.0 / (60.0 * float(WeatherEvents.rule("rain", "dry_minutes")))   # (drying out: data, owner 15 Dec)
 	wet = ease_toward(wet, minf(float(weather.get("rain", 0.0)) / RAIN_FOR_FULL, 1.0), delta, WET_RISE,
-		1.0 / TRIED_SECONDS if tried else dry)
+		tried_rate if tried else dry)
 	var most := float(WeatherEvents.rule("snow", "most"))
 	var pack := snow_pack(Game.now())
 	if pack > 0.0:
-		pack *= _kept(weather, tried, delta)
+		pack *= _kept(weather, tried_rate if tried else 0.0, delta)
 	var falling := minf(float(weather.get("snow", 0.0)) / SNOW_FOR_FULL, 1.0) * most
 	if not _started:   # the farm opens on the snow that lies, not on a bare farm that whitens
 		_started = true
@@ -89,7 +87,7 @@ func advance(weather: Dictionary, delta: float) -> void:
 		snow = pack
 		ice = ice_for(pack)
 	var settle := float(WeatherEvents.rule("snow", "settle_per_minute")) / 60.0
-	snow = ease_toward(snow, maxf(pack, falling), delta, SNOW_RISE * most, most / TRIED_SECONDS if tried else settle)
+	snow = ease_toward(snow, maxf(pack, falling), delta, SNOW_RISE * most, most * tried_rate if tried else settle)
 	if absf(wet - _sent_wet) > MIN_CHANGE:
 		_sent_wet = wet
 		ShaderGlobals.set_value(&"wetness", wet)
@@ -112,13 +110,16 @@ func advance(weather: Dictionary, delta: float) -> void:
 
 
 ## The share of the season's snow that still lies: by the real weather's last days (SnowPack), or, while a weather is
-## `tried` by hand, what that one leaves: rain and a clear sky take it, snow brings it back.
-func _kept(weather: Dictionary, tried: bool, delta: float) -> float:
-	if tried:
-		var goes := float(weather.get("rain", 0.0)) > 0.0 or float(weather.get("cover", 1.0)) <= CLEAR_COVER
+## tried by hand (`tried_rate` per second, else 0), what that one leaves: rain and a clear sky take it, snow brings
+## it back.
+func _kept(weather: Dictionary, tried_rate: float, delta: float) -> float:
+	if tried_rate > 0.0:
+		# (a look that says nothing of its clouds counts as overcast: only a sky known to be clear melts snow)
+		var goes := float(weather.get("rain", 0.0)) > 0.0 or float(weather.get("cover", 1.0)) \
+			<= float(WeatherEvents.rule("snow", "clear_cover"))
 		var falls := float(weather.get("snow", 0.0)) > 0.0
 		var to := 1.0 if falls else (0.0 if goes else _keep)
-		_keep = ease_toward(_keep, to, delta, 1.0 / TRIED_SECONDS, 1.0 / TRIED_SECONDS)
+		_keep = ease_toward(_keep, to, delta, tried_rate, tried_rate)
 		_keep_at = -1
 	elif Game.now() != _keep_at:
 		_keep_at = Game.now()

@@ -3,6 +3,8 @@ extends TestSuite
 ## data says, thunder for every strike, a bolt and a flash in 3D, fog that begins past the farm, and the rain's
 ## sound only while it rains.
 
+const WINTER_HOURS := 60 * 24        # two months of winter, for how much of it is white
+
 
 func test_389_lightning_strikes_only_in_a_storm_as_often_as_the_data_says() -> void:
 	var events := WeatherEvents.new()
@@ -307,21 +309,26 @@ func test_973_rain_and_sun_take_the_lying_snow() -> void:
 		_check(w.snow < 0.005, "half a minute of tried %s clears it (%.3f)" % [id, w.snow])
 	_check(w.wet < 0.01, "and the ground dries in the tried sun (%.2f)" % w.wet)
 	Game.hold_weather("", 0)
+	w.advance(looks["cloudy"], 600.0)
+	var real := most * float(SnowPack.levels(Game.now())["keep"])
+	_check(absf(w.snow - real) < 0.02, "let go, the snow is the real weather's again (%.3f of %.3f)" % [w.snow, real])
 	w.free()
 	Game.debug_time_offset = was_offset
 	Season.set_region("", false)
 	Season.active = false
 	SurfaceWeather.forget_pack()
-	var start := 1767225600   # (real play: a winter fortnight by the hour)
+	var start := 1767225600   # (real play: two winter months by the hour)
 	var lost := false
 	var back := false
 	var rained_up := false
+	var bare := 0
 	var last := float(SnowPack.levels(start, "Winter")["keep"])
-	for h in range(1, 14 * 24):
+	for h in range(1, WINTER_HOURS):
 		var t := start + h * 3600
 		var keep := float(SnowPack.levels(t, "Winter")["keep"])
 		var look := Weather.current(t - 1800, "Winter", DayCycle.local_hour(t - 1800, DayCycle.device_bias_minutes()))
-		lost = lost or keep < 0.2
+		lost = lost or keep < 0.15
+		bare += 1 if keep < 0.15 else 0
 		back = back or (keep > last + 0.1 and float(look.get("snow", 0.0)) > 0.0)
 		rained_up = rained_up or (keep > last + 0.001 and float(look.get("rain", 0.0)) > 0.0
 			and float(look.get("snow", 0.0)) <= 0.0)
@@ -329,6 +336,7 @@ func test_973_rain_and_sun_take_the_lying_snow() -> void:
 	_check(lost, "a mild spell of real winter melts the snow away")
 	_check(back, "and a snowfall brings it back")
 	_check(not rained_up, "rain never adds to it")
+	_check(bare < WINTER_HOURS * 0.25, "but a winter is mostly white (bare %d hours of %d)" % [bare, WINTER_HOURS])
 
 
 ## Snow with a shape over the day (owner, 15 Dec: one rate all day felt monotonous; light and slow in the morning,

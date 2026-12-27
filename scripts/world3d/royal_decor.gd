@@ -35,7 +35,11 @@ const MERLON := Vector3(0.08, 0.1, 0.14)   # a merlon: thick, half long, tall
 const TOWER_R := 0.25                  # a wall runs into its tower from this far out
 const SHORT_AO := 0.1                  # the foot shade of the set's stone (the castle's: PrestigeModel.CASTLE_AO)
 const LAMP_TOP := 0.9                  # over the lamp post's lantern roof
-# The fountain's water over its top bowl's lip into the one below, and over that one's into the basin (radius, height).
+# The golden fountain's water: over its top bowl's lip into the one below, and over that one's into the basin (radius,
+# height, as DecorMotion.spill asks). They follow the bowls' turned outlines in `_fountain` and end on the water there.
+const BASIN_WATER := 0.75              # how far out the basin's water reaches, and the middle bowl's..
+const BOWL_WATER := 0.37
+const RINGS_IN := 0.01                 # ..and how far inside it the rings end
 const TOP_FALL := [Vector2(0.21, 1.027), Vector2(0.252, 1.024), Vector2(0.272, 0.995), Vector2(0.283, 0.92),
 	Vector2(0.292, 0.83), Vector2(0.3, 0.738)]
 const BOWL_FALL := [Vector2(0.4, 0.747), Vector2(0.447, 0.744), Vector2(0.467, 0.715), Vector2(0.478, 0.62),
@@ -407,12 +411,12 @@ static func _fountain(root: Node3D, _fp: Vector2i, c: Vector3) -> void:
 	DecorModel.lathe(root, c, [Vector2(0.92, 0.0), Vector2(0.92, 0.04), Vector2(0.86, 0.05)], 24, rim)
 	_round_masonry(root, c, 0.86, 0.04, 0.22, 20, _rng("golden_fountain"))   # not-ui
 	DecorModel.lathe(root, c, [Vector2(0.9, 0.22), Vector2(0.9, 0.26), Vector2(0.74, 0.26), Vector2(0.74, 0.1)], 24, rim)
-	ModelKit.cylinder(root, c + Vector3(0, 0.1, 0), 0.75, 0.13, ModelKit.water(), -1.0, 24)
+	ModelKit.cylinder(root, c + Vector3(0, 0.1, 0), BASIN_WATER, 0.13, ModelKit.water(), -1.0, 24)
 	_gold_ring(root, c, 0.262, 0.855, 0.885, 24)
 	DecorModel.lathe(root, c, [Vector2(0.17, 0.1), Vector2(0.17, 0.3), Vector2(0.1, 0.34), Vector2(0.07, 0.5),
 		Vector2(0.1, 0.6), Vector2(0.4, 0.68), Vector2(0.44, 0.74), Vector2(0.4, 0.74), Vector2(0.36, 0.7),
 		Vector2(0.0, 0.69)], 16, smooth)
-	ModelKit.cylinder(root, c + Vector3(0, 0.7, 0), 0.37, 0.03, ModelKit.water(), -1.0, 16)
+	ModelKit.cylinder(root, c + Vector3(0, 0.7, 0), BOWL_WATER, 0.03, ModelKit.water(), -1.0, 16)
 	_gold_ring(root, c, 0.742, 0.4, 0.445, 16)
 	DecorModel.lathe(root, c, [Vector2(0.07, 0.7), Vector2(0.05, 0.86), Vector2(0.08, 0.92), Vector2(0.22, 0.97),
 		Vector2(0.25, 1.02), Vector2(0.22, 1.02), Vector2(0.2, 0.99), Vector2(0.0, 0.98)], 14, smooth)
@@ -421,8 +425,7 @@ static func _fountain(root: Node3D, _fp: Vector2i, c: Vector3) -> void:
 	ModelKit.cylinder(root, c + Vector3(0, 0.99, 0), 0.035, 0.1, smooth, 0.025, 8)
 	_crown(root, c + Vector3(0, 1.09, 0), 0.055)
 	DecorMotion.spray(root, c + Vector3(0, 1.17, 0), DecorMotion.JET)
-	DecorMotion.spill(root, c, TOP_FALL, 0.36)
-	DecorMotion.spill(root, c, BOWL_FALL, 0.73)
+	DecorMotion.spill(root, c, [[TOP_FALL, BOWL_WATER - RINGS_IN], [BOWL_FALL, BASIN_WATER - 2.0 * RINGS_IN]])
 
 
 ## The stone arch (its rounded stones, pale keystone and ivy) in the castle's stone, a gold crest and a crown over
