@@ -350,6 +350,7 @@ static func try_weather(state: String) -> void:
 	if _lent:
 		Season.held = _season_was
 		_lent = false
+	SurfaceWeather.forget_pack()   # (what is remembered of the day's snow and leaves was another season's)
 	Game.weather_override = state
 	if state in ONE_SEASONS and not _has(Game.season(), state):
 		for season: String in Season.data()["seasons"]:

@@ -696,6 +696,11 @@ static func keep_place(scroll: ScrollContainer, key: String) -> void:
 				scroll.get_tree().process_frame.disconnect(tick), CONNECT_ONE_SHOT), CONNECT_ONE_SHOT)
 
 
+## The next scroll box kept as `key` opens scrolled to `at` (keep_place).
+static func open_at(key: String, at: Vector2i) -> void:
+	_places[key] = at
+
+
 ## Where a kept scroll box of `key` was last scrolled to (keep_place; tests).
 static func kept_place(key: String) -> Vector2i:
 	return _places.get(key, Vector2i.ZERO)

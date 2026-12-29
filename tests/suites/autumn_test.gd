@@ -146,6 +146,7 @@ func test_987_a_tried_weather_comes_with_its_season() -> void:
 	Season.set_region("", false)
 	Season.active = false
 	Game.weather_override = ""
+	SurfaceWeather.forget_pack()
 
 
 ## A farm of 20 with these things on it: [id, row, col] each.

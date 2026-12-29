@@ -6,6 +6,15 @@ numbers, what is not done. When this file passes about 300 lines, move its oldes
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
 
+## 30 Dec 2026: a first start that cannot freeze, and lighter dialogs (tests 988, 989)
+- On a machine with few processors a first start with no shader cache froze for good: `AssetRegistry.preload_files` gave every
+  worker a file; each waited for the renderer, which waited for shaders the same workers make. Files now leave two workers
+  free (`LEAVES_FREE`, `load_on`). To try it: a clean XDG_DATA_HOME and the mobile renderer; the old code froze each time.
+- `LateCards`: a row of cards makes only those in view, the next ones one a frame. The Market's shelves and search and the
+  pass's track use it. The Market counts what can be bought a little each frame (`COUNT_USEC`).
+- Opening, here: Market 154 to 14 ms, Expand Land 114 to 14, Seeds 54 to 24, pass 45 to 25; a claim 43 to 24. A claim
+  leaves the pass's track where it was. Not done: Settings (47 ms). Not measured on a phone.
+
 ## 30 Dec 2026: the parade's crash, and autumn in the showcase (tests 985 to 987)
 - The game stopped ("previously freed instance") when one of a file at a wild home had gone in and the next still followed
   it (`StageLife._follow`; `_ids_of` had the same fault). The tests stepped shows without frames, so nobody was ever freed:

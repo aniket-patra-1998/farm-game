@@ -36,6 +36,9 @@ const NAMED := {
 	"coat_wool": {"weave": Vector4(0, 1, 0, 0.85), "weave_deep": 0.5, "coat_grain": COAT_GRAIN, "snow_keep": 0.0},
 	"coat_feathers": {"weave": Vector4(0, 0, 1, 0.95), "weave_deep": 0.75, "coat_grain": COAT_GRAIN, "snow_keep": 0.0},
 }
+# Files never take every worker: one reading a file waits for the renderer, which waits for shaders made by these same
+# workers, and with none left the game stood still for good at its first start after an install (30 Dec).
+const LEAVES_FREE := 2
 
 ## Whether files load on worker threads (preload_files). Not without a screen (tests, tools): the stand-in renderer
 ## there keeps its meshes unsafely for threads, and meshes made on two threads at once broke each other (engine
@@ -49,6 +52,7 @@ static var _masters := {}    # colour and texture -> the master material instanc
 static var _said := {}       # paths already reported missing or broken
 static var _extra := {}      # entries added at run time (tests)
 static var _loading := {}    # paths asked of the loader's threads (preload_files), not yet taken
+static var _asked := {}      # paths still to be handed to them, in order (load_on)
 
 
 ## Item `id`'s entry ({"model": path, "budget": kind...}), or {} when it is drawn by its stand-in.
@@ -196,6 +200,7 @@ static func forget() -> void:
 	for path: String in _loading:
 		ResourceLoader.load_threaded_get(path)   # (taken, so the loader lets it go)
 	_loading.clear()
+	_asked.clear()
 	_scenes.clear()
 	_said.clear()
 
@@ -211,7 +216,7 @@ static func _load() -> void:
 		push_error(DATA + " is missing or not valid JSON")
 
 
-## Starts loading the files at `paths` on the engine's worker threads, all at once, so a farm opening with many
+## Loads the files at `paths` on the engine's worker threads, a few at a time (LEAVES_FREE), so a farm opening with many
 ## kinds reads and unpacks them side by side instead of one after another as each is first built (`_scene` then
 ## takes each as it is done, waiting only if it is not yet). Paths already loaded, asked or missing are skipped.
 ## Only when `threaded`.
@@ -219,10 +224,26 @@ static func preload_files(paths: Array) -> void:
 	if not threaded:
 		return   # (each file is then loaded where it is first built, as before threaded loading)
 	for path: String in paths:
-		if path == "" or _scenes.has(path) or _loading.has(path) or not ResourceLoader.exists(path):
-			continue
-		if ResourceLoader.load_threaded_request(path, "PackedScene", true) == OK:   # not-ui (a type name)
+		if path != "" and not _scenes.has(path) and not _loading.has(path) and not _asked.has(path) \
+				and ResourceLoader.exists(path):
+			_asked[path] = true
+	load_on()
+
+
+## Hands the next files asked for to the workers, as those before them are read (Objects3D, each frame it builds).
+static func load_on() -> void:
+	if _asked.is_empty():
+		return
+	var busy := 0
+	for path: String in _loading:
+		busy += int(ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS)
+	for path: String in _asked.keys():
+		if busy >= maxi(OS.get_processor_count() - LEAVES_FREE, 1):
+			return
+		_asked.erase(path)
+		if ResourceLoader.load_threaded_request(path, "PackedScene") == OK:   # not-ui (a type name)
 			_loading[path] = true
+			busy += 1
 
 
 ## Whether item `id`'s file is read and ready to build from, at once (always, without threads or a file of its
@@ -236,11 +257,9 @@ static func file_ready(id: String) -> bool:
 	var path := file_of(e, {})
 	if _scenes.has(path) or not ResourceLoader.exists(path):
 		return true
-	if not _loading.has(path):
-		if ResourceLoader.load_threaded_request(path, "PackedScene", true) != OK:   # not-ui (a type name)
-			return true
-		_loading[path] = true
-	return ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_IN_PROGRESS
+	preload_files([path])
+	return not _asked.has(path) and (not _loading.has(path)
+		or ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_IN_PROGRESS)
 
 
 ## The file at `path`, loaded once; null (said once) when it can't be loaded.
@@ -254,6 +273,7 @@ static func _scene(path: String) -> PackedScene:
 		return null
 	var scene: PackedScene = (ResourceLoader.load_threaded_get(path) if _loading.has(path) else load(path)) as PackedScene
 	_loading.erase(path)
+	_asked.erase(path)   # (read here before a worker came to it)
 	if scene == null:
 		_say(path, "is not a scene")   # not-ui (a log line)
 		return null

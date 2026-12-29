@@ -437,6 +437,7 @@ func test_605_a_cotton_candy_tree_shivers_and_sheds_petals() -> void:
 	life._shiver_in = 0.0
 	life._leaf_in = 100.0
 	life._gust_in = 100.0
+	life._drop_in = 100.0   # (a ripe fruit that falls takes a leaf with it: one in some hundred runs counted it)
 	life.tick(0.01)
 	_eq(life.leaves.live() - shivers[0], TreeLife.SHIVER_PETALS, "now and then it shivers by itself")
 	life.free()

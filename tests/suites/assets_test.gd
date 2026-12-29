@@ -712,9 +712,9 @@ func test_453_files_load_side_by_side_on_worker_threads() -> void:
 	for id in ["cow", "chicken", "apple_tree"]:
 		paths.append(AssetRegistry.file_of(AssetRegistry.entry(id), {}))
 	AssetRegistry.preload_files(paths)
-	for p in paths:
-		_check(ResourceLoader.load_threaded_get_status(p) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE,
-			"%s is being loaded on the loader's threads" % p)
+	for p in paths:   # (as many at once as leave workers free: test 989; the others have asked)
+		_check(AssetRegistry._asked.has(p) or ResourceLoader.load_threaded_get_status(p)
+			!= ResourceLoader.THREAD_LOAD_INVALID_RESOURCE, "%s is being loaded on the loader's threads" % p)
 	AssetRegistry.preload_files(paths)   # (asked again: nothing new)
 	for id in ["cow", "chicken", "apple_tree"]:
 		var node := AssetRegistry.instance(id)
@@ -722,6 +722,36 @@ func test_453_files_load_side_by_side_on_worker_threads() -> void:
 		if node != null:
 			node.free()
 	AssetRegistry.preload_files(["", "res://art/models/none_such.glb"])   # (missing: skipped, nothing said)
+	AssetRegistry.threaded = threaded
+	AssetRegistry.forget()
+
+
+## Files never take every worker thread (30 Dec: a game started for the first time after an install stood still for
+## good: each file being read waited for the renderer, and the renderer for shaders the same workers make).
+func test_989_files_leave_workers_for_the_shaders() -> void:
+	AssetRegistry.forget()
+	var threaded := AssetRegistry.threaded
+	AssetRegistry.threaded = true
+	var paths: Array[String] = []
+	for id in ["cow", "chicken", "apple_tree", "pig", "sheep", "goat", "horse", "duck", "cherry_tree", "lemon_tree"]:
+		paths.append(AssetRegistry.file_of(AssetRegistry.entry(id), {}))
+	AssetRegistry.preload_files(paths)
+	var most := maxi(OS.get_processor_count() - AssetRegistry.LEAVES_FREE, 1)
+	_check(AssetRegistry._loading.size() <= most, "%d files at once, of %d workers" % [AssetRegistry._loading.size(),
+		OS.get_processor_count()])
+	_eq(AssetRegistry._loading.size() + AssetRegistry._asked.size(), paths.size(), "the rest wait their turn")
+	var over := 0
+	for k in 2000:
+		AssetRegistry.load_on()
+		var now := 0
+		for p: String in AssetRegistry._loading:
+			now += int(ResourceLoader.load_threaded_get_status(p) == ResourceLoader.THREAD_LOAD_IN_PROGRESS)
+		over = maxi(over, now)
+		if AssetRegistry._asked.is_empty():
+			break
+		OS.delay_msec(2)
+	_check(AssetRegistry._asked.is_empty(), "each has its turn")
+	_check(over <= most, "and never more at once (%d)" % over)
 	AssetRegistry.threaded = threaded
 	AssetRegistry.forget()
 

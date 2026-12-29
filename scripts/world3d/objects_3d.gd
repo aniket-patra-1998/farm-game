@@ -544,6 +544,7 @@ func _preload_todo() -> void:
 ## Carries on a sync that ran out of time: builds only what it left (`_todo`), within the budget, instead of
 ## looking every thing on the farm over again each frame (on a full farm that alone cost more than the building).
 func _build_todo() -> void:
+	AssetRegistry.load_on()
 	var began := Time.get_ticks_usec()
 	var built := 0
 	while not _todo.is_empty() and Time.get_ticks_usec() - began <= _budget_ms() * 1000:
