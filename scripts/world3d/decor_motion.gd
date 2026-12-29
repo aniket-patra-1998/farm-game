@@ -101,7 +101,9 @@ const FEATHERS := {"streams": 5, "per_stream": 1, "life": 4.6, "rise": 0.03, "gr
 const GLINT_ARM := 6.0              # a glint's arm, against a drop's radius..
 const GLINT_WAIST := 0.2            # ..and its waist, against its arm
 const SPILL_CLEAR := 0.005            # a bowl's drops start this far outside its rim..
-const RINGS_REACH := 0.32            # ..and the rings where its water lands go out this far at most
+const RINGS_REACH := 0.32            # ..the rings where its water lands go out this far at most..
+const RINGS_LIFT := 0.004            # ..lying this far over the water, from a little inside where the sheet lands
+const RINGS_INSET := 0.02
 const SHAPES: Array[String] = ["streams", "per_stream", "round", "glint"]   # settings the mesh is built by
 
 static var _materials := {}         # settings -> ShaderMaterial (shared by every effect alike)
@@ -159,59 +161,70 @@ static func spray(parent: Node3D, at: Vector3, settings: Dictionary) -> MeshInst
 	return mi
 
 
-## A fountain's bowl spilling over into the water below, the one way for every fountain (owner, 27 Dec: "these two
-## fountains dont have the same water physics"): drops off its rim, a sheet running over the lip and down `profile`
-## (falls), and rings going out where it lands, as far as `reach` from the middle.
-static func spill(parent: Node3D, c: Vector3, profile: Array, reach: float) -> void:
-	var lip := 0.0   # (the drops leave from just outside the bowl's rim, not from inside its stone)
-	for p: Vector2 in profile.slice(0, 2):
-		lip = maxf(lip, p.x)
-	var drops: Dictionary = CASCADE.duplicate()
-	drops["start_radius"] = lip + SPILL_CLEAR
-	spray(parent, c + Vector3(0, (profile[1] as Vector2).y, 0), drops)
-	falls(parent, c, profile)
-	var landed: Vector2 = profile[-1]
-	landing(parent, c + Vector3(0, landed.y + 0.004, 0), landed.x - 0.02, minf(landed.x + RINGS_REACH, reach))
+## A fountain's bowls spilling over into the water below, the one way for every fountain (owner, 27 Dec: "these two
+## fountains dont have the same water physics"): drops off each rim, a sheet running over the lip and down, and rings
+## going out where it lands. `bowls`: [profile, reach] each: the profile (radius, height pairs) starts with two
+## points on the bowl's lip and ends on the water below; its rings end `reach` from the middle at most. All the
+## sheets are one mesh, and all the rings another.
+static func spill(parent: Node3D, c: Vector3, bowls: Array) -> void:
+	var sheets: Array = []
+	var rings: Array = []
+	for bowl: Array in bowls:
+		var profile: Array = bowl[0]
+		var lip_in: Vector2 = profile[0]
+		var lip_out: Vector2 = profile[1]
+		var landed: Vector2 = profile[-1]
+		var drops: Dictionary = CASCADE.duplicate()
+		drops["start_radius"] = maxf(lip_in.x, lip_out.x) + SPILL_CLEAR   # (just outside the rim, not inside its stone)
+		spray(parent, c + Vector3(0, lip_out.y, 0), drops)
+		sheets.append(profile)
+		rings.append([landed.y + RINGS_LIFT, landed.x - RINGS_INSET, minf(landed.x + RINGS_REACH, float(bowl[1]))])
+	falls(parent, c, sheets)
+	landing(parent, c, rings)
 
 
 ## Water running over a rim in a sheet down into the water below (a fountain's bowl into its basin): a band round
-## `c` following `profile` (radius, height pairs from the lip down to where it lands), moved by its shader.
-static func falls(parent: Node3D, c: Vector3, profile: Array) -> MeshInstance3D:
-	var lengths := [0.0]
-	for k in range(1, profile.size()):
-		lengths.append(float(lengths[k - 1]) + (profile[k] as Vector2).distance_to(profile[k - 1]))
-	var total := maxf(float(lengths[-1]), 0.001)
+## `c` for each of `profiles` (radius, height pairs from the lip down to where it lands), moved by its shader.
+static func falls(parent: Node3D, c: Vector3, profiles: Array) -> MeshInstance3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in FALL_SIDES:
-		for k in profile.size() - 1:
-			var quad := []
-			for corner: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)]:
-				var a := TAU * float(i + corner.x) / FALL_SIDES
-				var pr: Vector2 = profile[k + corner.y]
-				quad.append([Vector3(cos(a) * pr.x, pr.y, sin(a) * pr.x),
-					Vector2(float(i + corner.x) / FALL_SIDES, float(lengths[k + corner.y]) / total)])
-			for j: int in [0, 1, 2, 0, 2, 3]:
-				st.set_normal(((quad[j][0] as Vector3) * Vector3(1, 0, 1)).normalized())
-				st.set_uv(quad[j][1])
-				st.add_vertex(quad[j][0])
+	for profile: Array in profiles:
+		var lengths := [0.0]
+		for k in range(1, profile.size()):
+			lengths.append(float(lengths[k - 1]) + (profile[k] as Vector2).distance_to(profile[k - 1]))
+		var total := maxf(float(lengths[-1]), 0.001)
+		for i in FALL_SIDES:
+			for k in profile.size() - 1:
+				var quad := []
+				for corner: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)]:
+					var a := TAU * float(i + corner.x) / FALL_SIDES
+					var pr: Vector2 = profile[k + corner.y]
+					quad.append([Vector3(cos(a) * pr.x, pr.y, sin(a) * pr.x),
+						Vector2(float(i + corner.x) / FALL_SIDES, float(lengths[k + corner.y]) / total)])
+				for j: int in [0, 1, 2, 0, 2, 3]:
+					st.set_normal(((quad[j][0] as Vector3) * Vector3(1, 0, 1)).normalized())
+					st.set_uv(quad[j][1])
+					st.add_vertex(quad[j][0])
 	return _water_part(parent, c, st.commit(), _material(FALLS_SHADER, {}))
 
 
-## The rings a falling sheet sends out over the water it lands in: a flat ring round `c` from `inner` to `outer`.
-static func landing(parent: Node3D, c: Vector3, inner: float, outer: float) -> MeshInstance3D:
+## The rings a falling sheet sends out over the water it lands in: a flat ring round `c` for each of `rings`
+## ([height, inner radius, outer radius]).
+static func landing(parent: Node3D, c: Vector3, rings: Array) -> MeshInstance3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in FALL_SIDES:
-		var quad := []
-		for corner: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)]:
-			var a := TAU * float(i + corner.x) / FALL_SIDES
-			var r := inner if corner.y == 0 else outer
-			quad.append([Vector3(cos(a) * r, 0.0, sin(a) * r), Vector2(float(i + corner.x) / FALL_SIDES, corner.y)])
-		for j: int in [0, 2, 1, 0, 3, 2]:
-			st.set_normal(Vector3.UP)
-			st.set_uv(quad[j][1])
-			st.add_vertex(quad[j][0])
+	for ring: Array in rings:
+		for i in FALL_SIDES:
+			var quad := []
+			for corner: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)]:
+				var a := TAU * float(i + corner.x) / FALL_SIDES
+				var r: float = ring[1 + corner.y]
+				quad.append([Vector3(cos(a) * r, ring[0], sin(a) * r),
+					Vector2(float(i + corner.x) / FALL_SIDES, corner.y)])
+			for j: int in [0, 2, 1, 0, 3, 2]:
+				st.set_normal(Vector3.UP)
+				st.set_uv(quad[j][1])
+				st.add_vertex(quad[j][0])
 	return _water_part(parent, c, st.commit(), _material(FALLS_SHADER, {"rings": true}))
 
 

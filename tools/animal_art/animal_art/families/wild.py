@@ -162,7 +162,7 @@ def cat(b):
     if kind == "stripes":
         mouth += _stripes(at, h, yb, rx, ry, rz, lx, zf, zh, lr, tuple(dark))
     eye = dict(kind="lion", at=at(0.265, 0.13, 0.4), dir=(0.62, 0.1, 1.0), size=h * 1.02, iris=hx(b["iris"]), lid=tuple(coat * 0.72)) if b.get("mane") else dict(kind="cat", at=at(0.235, 0.09, 0.4), dir=(0.5, 0.12, 1.0), size=h * 1.02, iris=hx(b["iris"]), lid=tuple(coat * 0.86))
-    return s, nose, fine(res=62, light=50, most=1780 if b.get("mane") else 2000 if kind == "stripes" else 1500, spots=marks, gaze=eye, strokes=mouth)
+    return s, nose, fine(res=62, light=50, most=MANED_SKIN if b.get("mane") else 2000 if kind == "stripes" else 1500, spots=marks, gaze=eye, strokes=mouth)
 
 
 def _stripes(at, h, yb, rx, ry, rz, lx, zf, zh, lr, ink):
@@ -184,6 +184,9 @@ def _stripes(at, h, yb, rx, ry, rz, lx, zf, zh, lr, ink):
         for sx in (-1, 1):
             out.append(([at(sx * x, y - 0.5 * (x - 0.42), z) for x, z in ((0.38, 0.24), (0.5, 0.1), (0.58, -0.1))], (sx, 0.05, 0.45), 0.026 * h, ink, True))
     return out
+
+
+MANED_SKIN = 1780       # a lion's skin in triangles: his hair is most of the rest (tools/content_rules.json: 5,600 in all)
 
 
 def _mane_root(b):

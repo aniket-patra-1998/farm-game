@@ -15,6 +15,7 @@ extends RefCounted
 
 const LEVELS: Array[String] = ["melt", "keep", "water", "icicles", "frost", "ice"]   # not-ui
 const MAX_STEPS := 4096           # warmths kept (one per step): far more than a history needs
+const FULL_SNOW := 0.8           # a snowfall (Weather's "snow") that counts whole here, for warmth and new snow
 
 static var _warmths := {}         # "<odds key>:<step>" -> [warmth, snowing, lit, clear, snowy season] of that step
 static var _last := {}            # "<odds key>:<step>" -> the levels at that step's start (the last few)
@@ -39,8 +40,8 @@ static func warmth_for(odds_key: String, hour: float, look: Dictionary) -> float
 		+ clear * (float(w["sun"]) * lit + float(w["clear_night"]) * (1.0 - lit))
 	# (snow keeps it at freezing and rain brings a little warmth: eased by how hard each falls, so a block's edge is
 	# smooth; a cold night's rain stays below 0, freezing rain)
-	out = lerpf(out, minf(out, float(w["snowing_most"])), clampf(float(look.get("snow", 0.0)) / 0.8, 0.0, 1.0))
-	return out + float(w["rain_warms"]) * clampf(float(look.get("rain", 0.0)) / 0.7, 0.0, 1.0)
+	out = lerpf(out, minf(out, float(w["snowing_most"])), clampf(float(look.get("snow", 0.0)) / FULL_SNOW, 0.0, 1.0))
+	return out + float(w["rain_warms"]) * clampf(float(look.get("rain", 0.0)) / SurfaceWeather.RAIN_FOR_FULL, 0.0, 1.0)
 
 
 ## The day's swing, -1 at the coldest hour to 1 at the warmest and back: a half cosine up, a longer one down.
@@ -133,9 +134,9 @@ static func _at(unix_time: int, odds_key: String) -> Array:
 	var hour := DayCycle.local_hour(unix_time, bias)
 	var look := Weather.current(unix_time, key, hour)
 	var odds: Dictionary = (Balance.d("weather.odds") as Dictionary).get(key, {})
-	var out := [warmth_for(key, hour, look), clampf(float(look.get("snow", 0.0)) / 0.8, 0.0, 1.0),
+	var out := [warmth_for(key, hour, look), clampf(float(look.get("snow", 0.0)) / FULL_SNOW, 0.0, 1.0),
 		1.0 - DayCycle.darkness(hour), 1.0 - clampf(float(look.get("cover", 0.0)), 0.0, 1.0),
-		float(odds.get("snow", 0.0)) > 0.0, clampf(float(look.get("rain", 0.0)) / 0.7, 0.0, 1.0)]
+		float(odds.get("snow", 0.0)) > 0.0, clampf(float(look.get("rain", 0.0)) / SurfaceWeather.RAIN_FOR_FULL, 0.0, 1.0)]
 	if _warmths.size() >= MAX_STEPS:
 		_warmths.clear()
 	_warmths[id] = out

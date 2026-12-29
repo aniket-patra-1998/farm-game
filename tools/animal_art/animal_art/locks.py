@@ -50,7 +50,10 @@ def _spread(P, n, rng):
 # A lion's mane (owner, 27 Dec: "mane does not look hairy, instead looks like a clump"): long loose locks, one over another.
 # n: how many; long, wide: in the animal's heights, round the face and down the neck; up: how far they stand off; curl: how
 # far each bends to a side; tones: the light at its root, its two middles and its tip
-MANE_NEAR = 0.3       # skin this near one of the mane's shapes is the mane's
+MANE_NEAR = 0.3        # skin this near one of the mane's shapes is the mane's..
+MANE_SHADE = 0.05      # ..when its colour is this near one of these mixes of the mane's own colour with its dark
+MANE_MIXES = (0.35, 0.7, 1.0)
+MANED_COAT = 0.45      # a maned animal's coat has this share of its kind's short locks: the mane hides the rest
 TRESS = dict(n=345, crown=105, ring=0.23, fall=0.18, wide=0.028, up=(0.42, 0.2), curl=0.16, droop=0.16, tones=(0.55, 0.85, 1.05, 1.25))
 
 
@@ -59,7 +62,6 @@ def tresses(a, W, on, cols, tile):
     and the breast it falls. `cols`: gold (next to the face), the mane's own and its dark, mixed lock by lock."""
     k = TRESS; rng = np.random.RandomState(SEED + 1); T = a["T"]; V, N = a["V"], a["vn"]; tall = float(V[:a["nsoft"], 1].max())
     skin = np.nonzero(on)[0]; eye = np.mean([e[2] for e in a["eyes"]], 0); A, B, D = (V[T[skin][:, i]] for i in range(3)); area = np.linalg.norm(np.cross(B - A, D - A), axis=1)
-    
     m = k["n"] * 8; f = rng.choice(len(skin), m, p=area / area.sum()); u, v = rng.rand(m), rng.rand(m); o = u + v > 1; u[o], v[o] = 1 - u[o], 1 - v[o]
     bary = np.stack([1 - u - v, u, v], 1); P = (V[T[skin[f]]] * bary[:, :, None]).sum(1)
     top = (P[:, 1] > eye[1] + 0.05 * tall) & (P[:, 2] > eye[2] - 0.3 * tall); over, rest = np.nonzero(top)[0], np.nonzero(~top)[0]   # over the brow, thickest
@@ -67,7 +69,7 @@ def tresses(a, W, on, cols, tile):
     P, f, bary = P[pick], f[pick], bary[pick]; crown = (np.arange(len(pick)) < k["crown"])[:, None]
     nrm = (N[T[skin[f]]] * bary[:, :, None]).sum(1); nrm /= np.maximum(np.linalg.norm(nrm, axis=1, keepdims=True), 1e-9)
     w = (W[T[skin[f]]] * bary[:, :, None]).sum(1)
-    face = np.mean([e[2] for e in a["eyes"]], 0); face[0] = 0.0; rel = P - face
+    face = eye * [0.0, 1.0, 1.0]; rel = P - face
     behind = np.clip((face[2] - P[:, 2]) / (0.42 * tall), 0, 1); low = np.clip((face[1] - P[:, 1]) / (0.34 * tall), 0, 1)
     ring = (1 - low) * (1 - 0.75 * behind); ring = ring[:, None]           # 1 round the face .. 0 on the neck and the breast
     out = rel * [1.0, 1.0, 0.0]; out /= np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-9)
@@ -78,6 +80,7 @@ def tresses(a, W, on, cols, tile):
     up = ring * k["up"][0] + (1 - ring) * k["up"][1]; curl = across * rng.uniform(-1, 1, (n, 1)) * k["curl"] * long
     down = np.array([0.0, -1.0, 0.0]) * k["droop"] * long
     at = lambda s, bow: P - nrm * 0.012 * tall + lies * long * s * np.sqrt(1 - up ** 2) + nrm * long * up * bow + curl * s * s + down * s * s
+    # a lock is six points and four triangles: its root, two across it a third of the way, two at three quarters, its tip
     a1, a2 = at(0.36, 0.42), at(0.74, 0.5)
     pts = np.stack([at(0.0, 0.0), a1 - across * wide, a1 + across * wide, a2 - across * wide * 0.72, a2 + across * wide * 0.72, at(1.0, 0.32)], 1)
     tris = np.array([[0, 1, 2], [1, 3, 2], [2, 3, 4], [3, 5, 4]]); tone = np.array(k["tones"])[[0, 1, 1, 2, 2, 3]]

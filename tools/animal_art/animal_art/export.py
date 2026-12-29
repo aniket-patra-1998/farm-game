@@ -32,6 +32,7 @@ import struct
 
 import numpy as np
 
+from . import locks
 from .build import lightest
 from .limited import plain_of
 from .motion import FLIPPER_BEAT, LIMBS, deform, flipper, paws, pose
@@ -39,6 +40,7 @@ from .geometry import hx
 from .paint import coat_colours
 from .registry import COATED, LIMITED, MADE, row_of
 from .rig import rig_of
+from .shapes import sdf
 from .wings import BEAT, spread
 
 WALK_FRAMES = 8          # (the game blends between neighbours; more frames add size, not smoothness)
@@ -239,6 +241,19 @@ def locks_of(name):
     return weave_of(name) if weave_of(name) != "hair" else "soft" if any(w in name for w in ("rabbit", "foal", "calf", "gopher")) else "sleek"
 
 
+def _mane_skin(a, own, dark):
+    """Which of the model's triangles a lion's mane grows on: those of its colours beside one of the shapes it is made of (a
+    golden lion's paws are its mane's gold too)."""
+    tris = a["T"][:a["nbody"]]
+    cols = np.array([a["C"][t] for t in range(len(tris))], float)
+    mid = a["V"][tris].mean(1)
+    off = np.min([np.abs(cols - (own * f + dark * (1 - f))).max(1) for f in locks.MANE_MIXES], 0)
+    near = np.min([sdf(mid, s) for s in a["shapes"] if s.get("part") == "mane"], 0)
+    on = np.zeros(len(a["T"]), bool)
+    on[:len(tris)] = (off < locks.MANE_SHADE) & (near < locks.MANE_NEAR) & (mid[:, 2] > 0) & (tris < a["nsoft"]).all(1)
+    return on
+
+
 def _with_locks(a, W, rig, name):
     """The animal with its coat's locks grown on it (locks.py): none where the skin moves on its own (a wing, a fan, an
     ear), which they would not follow."""
@@ -253,16 +268,13 @@ def _with_locks(a, W, rig, name):
     row = row_of(name); points = hx(row["points"]) if isinstance(row, dict) and row.get("points") else None
     mane = None if points is None else _shade_of(np.array(a["C"], float), np.array(points, float)) & (a["V"][T].mean(1)[:, 1] > 0.5 * a["V"][:, 1].max())
     if isinstance(row, dict) and row.get("mane2"):       # (a lion's mane is hair of its own: locks.tresses)
-        from .locks import MANE_NEAR, tresses
-        from .shapes import sdf
-        gold, own, dark = np.array(hx(row["coat"])) * 0.5 + np.array(hx(row["mane"])) * 0.5, np.array(hx(row["mane"])), np.array(hx(row["mane2"]))
-        # its skin: of the mane's colours, beside one of the shapes the mane is made of (a golden lion's paws are its mane's gold too)
-        nb = a["nbody"]; tris = T[:nb]; C0 = np.array([a["C"][t] for t in range(nb)], float); mid = a["V"][tris].mean(1); roots = [own * f + dark * (1 - f) for f in (0.35, 0.7, 1.0)]
-        near = np.min([sdf(mid, s) for s in a["shapes"] if s.get("part") == "mane"], 0) < MANE_NEAR
-        on = np.zeros(len(T), bool); on[:nb] = (np.min([np.abs(C0 - r).max(1) for r in roots], 0) < 0.05) & near & (mid[:, 2] > 0) & (tris < a["nsoft"]).all(1)
-        share = np.where(on, 0.0, share); tile = shown(name, MADE[name][1]) / max(np.ptp(V0[:, 2]), 1e-6)
-        a, W = grow(a, W, locks_of(name), share, tile, np.zeros(len(T), bool), 0.45)
-        return tresses(a, W, on, (gold, own, dark), tile)
+        own, dark = np.array(hx(row["mane"])), np.array(hx(row["mane2"]))
+        gold = np.array(hx(row["coat"])) * 0.5 + own * 0.5
+        on = _mane_skin(a, own, dark)
+        share = np.where(on, 0.0, share)
+        tile = shown(name, MADE[name][1]) / max(np.ptp(V0[:, 2]), 1e-6)
+        a, W = grow(a, W, locks_of(name), share, tile, np.zeros(len(T), bool), locks.MANED_COAT)
+        return locks.tresses(a, W, on, (gold, own, dark), tile)
     return grow(a, W, locks_of(name), share, shown(name, MADE[name][1]) / max(np.ptp(V0[:, 2]), 1e-6), mane)
 
 

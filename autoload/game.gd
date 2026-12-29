@@ -1341,6 +1341,12 @@ func hold_weather(state: String, until: int) -> void:
 	weather_held_until = until if state != "" else 0
 
 
+## Whether the weather is one tried by hand (the showcase's clock), which does in seconds what hours of it do: held till
+## it is changed, not for a time (the snow a showcase opens in).
+func weather_tried() -> bool:
+	return weather_override != "" and weather_held_until == 0
+
+
 ## The weather right now (see Weather.current): looks only, FarmVille had none. It changes by the second at
 ## most, so a frame asking again gets the same answer without the work.
 func weather() -> Dictionary:
