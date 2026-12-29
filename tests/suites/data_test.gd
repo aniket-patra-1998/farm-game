@@ -199,6 +199,21 @@ func test_441_data_files_are_read_through_one_place() -> void:
 	_check(not DataFile.read(Balance.PATH).is_empty(), "a real data file reads")
 
 
+## A freed node cannot be put in a typed variable: the game stops there, before the next line can ask whether it is
+## still valid (owner, 27 Dec: the penguins' parade). So what may be freed is asked first, or kept in a `Variant`.
+func test_986_what_may_be_freed_is_asked_before_it_is_given_a_type() -> void:
+	var typed := RegEx.create_from_string("^\\s*(?:var|for) (\\w+): (?!Variant)\\w+ (?:in|=) .*\\[")
+	var offenders: Array[String] = []
+	for dir in ["res://scripts", "res://autoload"]:
+		for path in _gd_files(dir):
+			var lines := FileAccess.get_file_as_string(path).split("\n")
+			for k in lines.size() - 1:
+				var found := typed.search(lines[k])
+				if found != null and "is_instance_valid(%s)" % found.get_string(1) in "\n".join(lines.slice(k + 1, k + 3)):
+					offenders.append("%s:%d" % [path, k + 1])
+	_eq(offenders, [] as Array[String], "asked while it still has no type")
+
+
 func _gd_files(dir: String) -> Array[String]:
 	var out: Array[String] = []
 	for name in DirAccess.get_files_at(dir):

@@ -96,7 +96,7 @@ func _move_ground(delta: float) -> void:
 			f["y"] += f["vy"] * dt
 			f["vt"] += (-TILT_BACK * f["tilt"] - TILT_CALMS * f["vt"] + tip[k] * FLOE_TIPS / f["r"]) * dt
 			f["tilt"] += f["vt"] * dt
-		var node: Node3D = f["node"]
-		if is_instance_valid(node):
+		if is_instance_valid(f["node"]):
+			var node: Node3D = f["node"]
 			node.position = f["at"] + Vector3(0, f["y"] + sin(_clock * 1.3 + f["at"].x * 5.0) * FLOE_BOB, 0)
 			node.rotation = Vector3(f["tilt"].y, 0.0, f["tilt"].x)

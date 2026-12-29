@@ -96,8 +96,8 @@ func _sung_out() -> bool:
 	if _birds.is_empty() or _rng.randf() > 1.0 / float(SmallLife.data()["perches"]["sing_every"]):
 		return false
 	var cam := get_viewport().get_camera_3d()
-	var node: Node3D = _birds[_rng.randi() % _birds.size()]["node"]
-	return cam != null and is_instance_valid(node) and cam.is_position_in_frustum(node.global_position)
+	var node: Variant = _birds[_rng.randi() % _birds.size()]["node"]
+	return cam != null and is_instance_valid(node) and cam.is_position_in_frustum((node as Node3D).global_position)
 
 
 ## A wild bird (WildBird) facing +X: its folded look ("rest") and its wings-up look ("up"), swapped as it beats.

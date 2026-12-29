@@ -37,16 +37,21 @@ const PART_WAY := 0.6            # and those are this far through their cycle
 const WITHERED_PLOTS := 4
 const PLOWED_PLOTS := 6
 ## Kinds that stand on the farm, in the order their zones are laid out (buildings first, decorations last).
+const ONE_SEASONS: Array[String] = ["leaf_fall", "snow"]   # the weathers only some seasons have   # not-ui
 const ZONES: Array[String] = ["building", "vehicle", "tree", "animal", "decor"]
 const RUN_IDS := ["hedge", "white_picket_fence", "wooden_fence", "tall_wooden_fence", "stone_wall"]
 const OPENING_SECONDS := 300   # the weather it opens with holds this long, then the real one (owner, 27 Dec)
 const RUN_LENGTH := 6   # tiles in a straight run of one fence kind in the showcase
 const FILL_KINDS := ["apple_tree", "cow", "hay_bale", "chicken", "orange_tree", "sheep"]   # what fill() repeats
 
+static var _lent := false        # a weather tried by hand has brought its own season with it..
+static var _season_was := ""     # ..and this was held before
+
 
 ## Builds the showcase into `g` (which is reset first). Returns what was left out for want of room (ids;
 ## empty when everything fits, which a test checks).
 static func build(g: GameState) -> Array[String]:
+	_lent = false
 	g.reset_game()
 	g.first_sitting = false
 	g.clear_until = 0   # (the season's own weather: a new farm's clear spell hid the snow falling, 14 Dec)
@@ -338,14 +343,38 @@ static func step_sizes(g: GameState, by: int) -> void:
 	g.objects_updated()
 
 
-## Steps the VIP level (`by`), from none to the top: each look of the Barn, its badge's number, its yard.
+## A weather tried by hand ("": the real one) comes with a season that has it: Leaf Fall with autumn's trees, snow with
+## winter (owner, 30 Dec: "I don't see the autumn weather in the game", out of autumn). The next one that any season
+## has gives back the season there was.
+static func try_weather(state: String) -> void:
+	if _lent:
+		Season.held = _season_was
+		_lent = false
+	Game.weather_override = state
+	if state in ONE_SEASONS and not _has(Game.season(), state):
+		for season: String in Season.data()["seasons"]:
+			if _has(season, state):
+				_season_was = Season.held
+				_lent = true
+				Season.held = season
+				return
+
+
+static func _has(season: String, state: String) -> bool:
+	var odds: Dictionary = Balance.d("weather.odds")   # (a region's own odds, or else the season's anywhere)
+	return [Season.odds_key(season), season].any(func(key: String) -> bool:
+		return float((odds.get(key, {}) as Dictionary).get(state, 0.0)) > 0.0)
+
+
 ## The next season of the year, held whatever the date (Season.held), then the calendar's own again.
 static func step_season() -> void:
 	var all: Array = Season.data()["seasons"]
 	var at := all.find(Season.held) + 1
+	_lent = false   # (chosen now, not lent by a weather)
 	Season.held = str(all[at]) if at < all.size() else ""
 
 
+## Steps the VIP level (`by`), from none to the top: each look of the Barn, its badge's number, its yard.
 static func step_vip(g: GameState, by: int) -> void:
 	var level := clampi(g.vip.level() + by, 0, g.vip.max_level())
 	g.vip.points = 0 if level == 0 else int(Balance.a("vip.level_points")[level - 1])

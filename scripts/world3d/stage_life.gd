@@ -12,6 +12,7 @@ const FRAME_MOST := 0.05
 const OUT_SHARE := 0.7       # of those that live there, how many may be out at once
 const STAGGER := 0.6         # seconds between two shows beginning: neither is a hitch
 const LINE_GAP := 0.4        # seconds between two of a file going in
+const GO_IN := [["go"]]      # the plan of one who was to follow another that is not there any more
 const DROPS := 9
 const DROP := Color(0.93, 0.98, 1.0, 1.0)
 const SHOWER := Color(0.5, 0.82, 1.0, 1.0)   # (a shower's drops: seen against pale grass as well as the water)
@@ -153,7 +154,7 @@ func _out(id: String) -> int:
 
 static func _ids_of(show: Dictionary) -> Array:
 	return (show["actors"] as Array).map(func(one: StageActor) -> String: return one.id) \
-		+ (show["line"] as Array).map(func(one: Dictionary) -> String: return (one["a"] as Animal3D).item_id()) \
+		+ (show["line"] as Array).map(func(one: Dictionary) -> String: return one["id"]) \
 		+ (show["to_come"] as Array).map(func(one: Dictionary) -> String: return one["id"])
 
 
@@ -206,15 +207,19 @@ func _enter(show: Dictionary) -> void:
 		var face := StageActor.faces(float(part["face"]))
 		var a := _stand_out(one["id"], place(part["at"]), face, float(part.get("high", ground())),
 			float(part.get("size", 1.0)))
+		# (untyped: the one ahead may have gone in and been freed, and a freed one cannot be put in a typed variable)
+		var ahead: Variant = null
 		if part.has("behind"):
-			var ahead: Animal3D = all[int(part["behind"])] if int(part["behind"]) < all.size() else all[-1]
+			ahead = all[int(part["behind"])] if int(part["behind"]) < all.size() else all[-1]
+		if is_instance_valid(ahead):
 			var mind := a.behaviour
 			mind.leader = ahead.behaviour
 			mind.gap = IsoProjection.grid_of(Vector3(float(part["gap"]), 0, 0)).length()
 			mind.pace = 1.0
-			(show["line"] as Array).append({"a": a, "ahead": ahead, "place": (show["line"] as Array).size() + 1})
+			(show["line"] as Array).append({"a": a, "id": one["id"], "ahead": ahead,
+				"place": (show["line"] as Array).size() + 1})
 		else:
-			var actor := StageActor.create(a, part["plan"], face, float(part.get("heavy", 0.12)))
+			var actor := StageActor.create(a, part.get("plan", GO_IN), face, float(part.get("heavy", 0.12)))
 			actor.footing = footing_at(a.home)
 			(show["actors"] as Array).append(actor)
 		all.append(a)
@@ -242,13 +247,13 @@ func _stand_out(id: String, at: Vector3, face: float, high: float, size := 1.0) 
 	return a
 
 
-## One of a file keeps behind the one ahead, at its pace.
+## One of a file keeps behind the one ahead, at its pace; when that one has gone in and been freed, it goes on alone.
 func _follow(one: Dictionary, dt: float) -> void:
 	var a: Animal3D = one["a"]
-	var ahead: Animal3D = one["ahead"]
+	var ahead: Variant = one["ahead"]
 	if is_instance_valid(ahead):
-		a.behaviour.leader_from = IsoProjection.grid_of(ahead.home - a.home)
-		a.behaviour.pace = ahead.behaviour.pace
+		a.behaviour.leader_from = IsoProjection.grid_of((ahead as Animal3D).home - a.home)
+		a.behaviour.pace = (ahead as Animal3D).behaviour.pace
 	a.behaviour.update(dt)
 	a.go(dt)
 

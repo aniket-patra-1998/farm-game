@@ -138,6 +138,40 @@ func test_936_every_show_on_the_ice_plays_to_its_end_in_its_own_place() -> void:
 		fill.queue_free()
 
 
+## Those who follow one that has gone in go on without it (owner, 27 Dec: the game stopped with "previously freed
+## instance" while the penguins' parade went home): here each is freed the moment it has gone.
+func test_985_a_file_goes_home_after_its_first_has_gone() -> void:
+	var fill := _fill(3, FULL)
+	var life := fill.zoo()
+	var files := 0
+	for which: String in life._data["shows"]:
+		life._finish(false)
+		for group in life._groups.duplicate():
+			life._leave_room(group, false)
+		life.start(which)
+		var left := 0
+		var frames := 0
+		while which in life.playing() and frames < 6000:
+			frames += 1
+			life._wait = 1000.0
+			life.step(DT, true, null)
+			for show: Dictionary in life._shows:
+				for one: StageActor in show["actors"]:
+					if one.over and is_instance_valid(one.animal):
+						one.animal.free()
+						left += 1
+				for one: Dictionary in show["line"]:
+					if one.get("gone", false) and is_instance_valid(one["a"]):
+						(one["a"] as Node).free()
+						left += 1
+				files += int(left == 1 and (show["line"] as Array).size() > 1)
+			if left > 0:
+				_check(life._out_now() >= 0 and life._shown("penguin") >= 0, "%s: who is out can still be counted" % which)
+		_check(frames < 6000, "%s ends with its first ones gone" % which)
+	_check(files > 0, "a file was seen going on without its first")
+	fill.queue_free()
+
+
 func test_937_never_more_out_than_live_there_and_none_at_night_or_unseen() -> void:
 	var inside := {"penguin": 3, "seal": 1, "galaxy_penguin": 1, "arctic_fox": 1, "rainbow_seal": 1}
 	var fill := _fill(3, inside)

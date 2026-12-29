@@ -218,9 +218,10 @@ func _phase(open: Callable) -> Dictionary:
 func _gpu_by_layer(rid: RID, layers: Array[CanvasLayer]) -> Dictionary:
 	var out := {}
 	var all := await _gpu_median(rid)
-	for layer: CanvasLayer in layers:
-		if not is_instance_valid(layer):
+	for each: Variant in layers:
+		if not is_instance_valid(each):
 			continue
+		var layer: CanvasLayer = each
 		layer.visible = false
 		out["%s@%d" % [label_of(layer), layer.layer]] = snappedf(all - await _gpu_median(rid), 0.1)
 		layer.visible = true
@@ -364,9 +365,9 @@ func _gpu_by_owner(only: Array[String] = []) -> Dictionary:
 		for n: GeometryInstance3D in groups[key]:
 			n.visible = false
 		var without := await _gpu_median(rid)
-		for n: GeometryInstance3D in groups[key]:
+		for n: Variant in groups[key]:
 			if is_instance_valid(n):
-				n.visible = true
+				(n as GeometryInstance3D).visible = true
 		out[key] = snappedf(all - without, 0.1)
 	if not only.is_empty():
 		RenderingServer.viewport_set_measure_render_time(rid, false)

@@ -6,6 +6,13 @@ numbers, what is not done. When this file passes about 300 lines, move its oldes
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
 
+## 30 Dec 2026: the parade's crash, and autumn in the showcase (tests 985 to 987)
+- The game stopped ("previously freed instance") when one of a file at a wild home had gone in and the next still followed
+  it (`StageLife._follow`; `_ids_of` had the same fault). The tests stepped shows without frames, so nobody was ever freed:
+  test 985 frees each as it goes. Test 986 forbids typing a thing before asking whether it is still valid, everywhere.
+- Out of autumn, trying Leaf Fall in the showcase brings autumn's trees too, and snow winter (`ShowcaseFarm.try_weather`).
+- Four hours of play at the three wild homes, who lives there changing: no error. Not covered: a phone.
+
 ## 27 Dec 2026: how white a winter is, and the reviews of PRs 242 and 244 (tests 973, 974)
 - Lying snow melted too fast (bare 59% of a winter): `melt_loss` 0.03 and `rain_loss` 0.25 leave it bare about 11%, at
   most about five days at a stretch. On purpose: rain clears it in hours, sun in three or four days; test 973 holds it.
