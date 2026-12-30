@@ -12,6 +12,12 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   own 3D models: art/icons/photos/<id>.photo (WebP), made by tools/make_photos.tscn, framed by data/icon_frames.json
   (`IconFrame`: a head is what moves in `look_left`), finished by shaders/icon_photo.gdshader. Test 1028 names those out of
   date after a model changes; run the tool then (it makes only those). Crops, goods and flowers keep their drawings.
+- The studio (icon_maker.gd) is lit low and brought up by the shader's own tone curve, the farm's: lit in full, white coats
+  burned out and looked like plastic (owner, 31 Dec). A portrait shows neck and shoulders, where the coat is; `_comb` makes
+  its strands plainer. Look at fur, wool and feathers in any new framing before showing it.
+- Behind a portrait is the farm's own sky at this hour and in this weather (`PictureSky`; the owner's idea, 31 Dec, test
+  1030): the photo is a cut-out in a white ring, the skies (`sky.*.photo`) are drawn by make_photos with the panels' own
+  shader, and `ItemIcons._show` lays one on the other. When the sky turns, the portraits follow, one a frame. Still, not moving.
 - A bred animal's portrait is made on the phone, in its coat; until then its card shows the drawn sticker in that coat.
 - Gate signs and weather vanes keep the flat drawings (`ItemIcons.drawn_of`). Tests 679, 1028, 1029.
 - Not done: the drawings of trees, buildings and decorations are no longer shown and could go. Not tried on a phone.

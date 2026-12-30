@@ -15,10 +15,15 @@ const PICTURED := {"look": 0, "ready": true, "level": 1}
 const PICTURE_PLANTS := 4         # trees or blooms standing in a home for them, in its picture..
 const PICTURE_SPREAD := 0.2       # ..this share of its footprint out from the middle each way..
 const PICTURE_PLANT_SIZE := 0.8   # ..at this share of their own size
-## The studio's lights: [pitch°, yaw°, colour, energy, shadows]: key, fill, rim.
-const LIGHTS := [[-42.0, 20.0, Color(1.0, 0.96, 0.88), 1.15, true], [-15.0, -110.0, Color(0.75, 0.86, 1.0), 0.35,
-	false], [-20.0, 205.0, Color(1.0, 0.95, 0.85), 0.7, false]]
-const AMBIENT := Color(0.52, 0.52, 0.56)
+## The studio's lights: [pitch°, yaw°, colour, energy, shadows]: key, fill (no light from behind: it shines).
+const LIGHTS := [[-46.0, 22.0, Color(1.0, 0.97, 0.91), 1.0, true],
+	[-20.0, 100.0, Color(0.92, 0.95, 1.0), 0.22, false]]
+const AMBIENT := Color(0.91, 0.88, 0.85)   # (as strong as the farm's by day, a little warmer: no lawn round it)
+const AMBIENT_FULL := 0.42
+const STRANDS := 1.7          # (_comb)
+# (the studio is lit this much of that, so nothing burns out: a white coat lost its fur and shone like plastic, owner,
+# 31 Dec; icon_photo.gdshader brings it up as the farm is shown)
+const HELD := 0.55
 const STUDIO_UNSEEN := 0x80000   # the layer its camera does not see (shaders/soft_light.gdshaderinc)
 const STAGE := &"Stage"   # not-ui (the node holding the model in a slot)
 
@@ -57,9 +62,9 @@ func _ready() -> void:
 		AssetPacks.shared.arrived.connect(remake)   # (a static: connected once, whichever renderer is first)
 
 
-## One small viewport with its own world, camera and a studio's lights: a warm key with soft shadows, a cool
-## fill from the other side and a rim from behind that lifts the item's edge off the card. It draws on a plain
-## colour (black, then white: IconDevelop cuts the item out from the two), SUPER times the picture's size.
+## One small viewport with its own world, camera and a studio's lights: a warm key with soft shadows and a cool
+## fill from the other side. It draws on a plain colour (black, then white: IconDevelop cuts the item out from
+## the two), SUPER times the picture's size.
 func _slot() -> SubViewport:
 	var vp := SubViewport.new()
 	vp.size = Vector2i.ONE * ItemIcons.side() * IconDevelop.SUPER
@@ -75,7 +80,7 @@ func _slot() -> SubViewport:
 		var sun := DirectionalLight3D.new()
 		sun.rotation = Vector3(deg_to_rad(float(light[0])), deg_to_rad(float(light[1])), 0.0)
 		sun.light_color = light[2]
-		sun.light_energy = float(light[3])
+		sun.light_energy = float(light[3]) * HELD
 		sun.shadow_enabled = bool(light[4])
 		vp.add_child(sun)
 	var env := WorldEnvironment.new()
@@ -84,6 +89,7 @@ func _slot() -> SubViewport:
 	env.environment.background_color = Color.BLACK
 	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.environment.ambient_light_color = AMBIENT
+	env.environment.ambient_light_energy = AMBIENT_FULL * HELD
 	vp.add_child(env)
 	vp.set_meta(&"env", env.environment)
 	add_child(vp)
@@ -184,7 +190,7 @@ func _style_next() -> void:
 
 
 func _show_and_keep(job: IconDevelop) -> void:
-	(ItemIcons._textures[job.id] as ImageTexture).update(job.picture)
+	ItemIcons._show(job.id, job.picture)
 	if job.keep and ItemIcons.shipping:
 		DirAccess.make_dir_recursive_absolute(ItemIcons.SHIPPED)
 		if job.frame != null:
@@ -235,6 +241,8 @@ func _set_up(k: int, id: String) -> bool:
 	_frames[k] = null if id.begins_with(ItemIcons.UI) or rule.is_empty() else IconFrame.of(model, rule)
 	if _frames[k] != null:
 		var frame: IconFrame = _frames[k]
+		if frame.portrait:
+			_comb(model)
 		camera.size = frame.size
 		camera.transform = Transform3D(frame.basis, frame.middle + frame.basis.z * AWAY)
 		return true
@@ -248,6 +256,18 @@ func _set_up(k: int, id: String) -> bool:
 	var back := Basis.from_euler(Vector3(ItemIcons.PITCH, ItemIcons.YAW, 0.0)) * Vector3(0, 0, 1)
 	camera.look_at_from_position(centre + back * AWAY, centre, Vector3.UP)
 	return true
+
+
+## An animal's coat with its strands a little plainer than on the farm (its picture is small, and seen close).
+static func _comb(model: Node3D) -> void:
+	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):   # not-ui
+		for s in (mi.mesh.get_surface_count() if mi.mesh != null else 0):
+			var m := mi.get_active_material(s) as ShaderMaterial
+			var deep: Variant = m.get_shader_parameter("weave_deep") if m != null else null
+			if deep is float:
+				var plainer := m.duplicate() as ShaderMaterial
+				plainer.set_shader_parameter("weave_deep", minf(float(deep) * STRANDS, 1.4))
+				mi.set_surface_override_material(s, plainer)
 
 
 ## A bred animal as the farm shows it: its kind's file, wearing its coat (as Animal3D dresses it).
