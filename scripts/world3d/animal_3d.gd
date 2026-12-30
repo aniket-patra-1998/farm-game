@@ -70,6 +70,11 @@ const EVEN := 1.15               # so many more than usual may be posed in one f
 const DUE_EASE := 0.1            # how fast what is usual follows
 const CATCH_UP := 4.0            # frames over which those who wait are caught up with
 const REST_TURNS := 3             # ..and one standing about in a yard seen from afar is posed one turn in this many
+const SHOWS := 1.0                # screen pixels: less than this nobody sees move (_turns_unseen)..
+const REACH_EVERY := 3            # (of its points one in so many is measured, and this much added: measure_reach)
+const REACH_SPARE := 1.05
+const HARDLY_MOST := 3            # ..and turns waited for it at most, one less close up (HARDLY_NEAR pixels a tile):
+const HARDLY_NEAR := 160.0        # what it does next may be quick, and is seen that much later
 const THINK_UNSEEN := 6           # frames between two thoughts of a yard's animal off the screen's edge
 const POSED_A_SECOND := 60.0
 const PACE_EARLY := 0.3           # ..a screen a little short of twice that counts as twice
@@ -128,6 +133,7 @@ static var _eye_of: Camera3D      # the camera `sees` last measured, in which fr
 static var _eye_frame := -1
 static var _eye := Transform3D()
 static var _eye_half := Vector2.ZERO
+static var _eye_px := 0.0         # ..and how many pixels a tile is there
 static var _posed := 0           # animals posed so far this frame (at most `_most_now`)
 static var _due := 0             # those whose turn came in this frame, and how many it is in a usual one
 static var _due_usual := 0.0
@@ -182,6 +188,7 @@ var _speed := 0.0                # how fast it goes (in walks) and how far round
 var _turning := 0.0
 var _wait_turns := 0             # frames it surely waits still for its turn
 var _pending := 0.0              # time not yet posed (while waiting its turn)
+var _hardly := 1                 # turns it may wait, moving as little as it does (_turns_unseen)
 var _owed := false               # its turn came in a frame already full of poses (POSES_MOST): next frame, first
 var _id := ""                    # its catalog id (for its file, AssetRegistry)
 var _size := 1.0                 # how big it is drawn (smaller in a small yard)
@@ -190,6 +197,9 @@ var _file_bones: AnimalBones     # ..its bones, which most of its moves move (nu
 var _since := 0.0                 # seconds since it was last posed (its hair swings by it)
 var _file_shapes := {}           # a move's name -> its number in _file_bones, or MESH_MOVE + its blend shape's
 var _slots := PackedInt32Array() # the number of each of the moves asked for every pose (ASKED; -1: it has none)..
+var _told := PackedFloat64Array()  # ..how much of each was last asked for (INF: never)..
+var _walked := true               # its legs are in its walk, or were in the last pose
+var _look := INF                  # ..and how far it looked about
 var _walks := PackedInt32Array() # ..and of each walk frame's
 var _walk_a := -1                # the two walk frames it was last between (their places in _walks)
 var _walk_b := -1
@@ -282,6 +292,7 @@ func _take_parts_of(t: Animal3D) -> void:
 	_casting = _mine(t, t._casting)
 	_file_mesh = _mine(t, t._file_mesh)
 	_file_bones = t._file_bones.another() if t._file_bones != null else null
+	_forget_told()
 	_file_shapes = t._file_shapes
 	_slots = t._slots
 	_lies = t._lies
@@ -349,9 +360,14 @@ func _build_file() -> bool:
 	if BreedId.is_bred(_id):
 		CoatLook.dress(mi, BreedId.kind_of(_id), BreedId.look_of(_id))
 	_file_bones = AnimalBones.of(mi)
+	_forget_told()
 	if _file_bones != null:
 		for k in _file_bones.moves.names.size():
 			_file_shapes[_file_bones.moves.names[k]] = k
+		if _file_bones.moves.reaches.is_empty():
+			var kept := kept_reach(BreedId.kind_of(_id) if BreedId.is_bred(_id) else _id)
+			if kept.size() == _file_bones.moves.names.size():
+				_file_bones.moves.reaches = kept
 	for k in mi.mesh.get_blend_shape_count():
 		_file_shapes[String(mi.mesh.get_blend_shape_name(k))] = MESH_MOVE + k
 	while _file_shapes.has(walk_move(_walk_frames)):
@@ -414,12 +430,23 @@ static func file_stride(id: String) -> float:
 
 ## The stride kept for kind `id` in STRIDES, or -1 when none is kept for its file as it is now.
 static func kept_stride(id: String) -> float:
+	return float(_kept_of(id).get("stride", -1.0))
+
+
+## How far each of kind `id`'s moves carries any part of it, in its file's order and units (measure_reach); empty when
+## none is kept for its file as it is now.
+static func kept_reach(id: String) -> PackedFloat64Array:
+	return str(_kept_of(id).get("reach", "")).split_floats(" ", false)
+
+
+## What STRIDES keeps of kind `id`, if it was measured from its file as it is now.
+static func _kept_of(id: String) -> Dictionary:
 	if _kept.is_empty():
 		_kept = DataFile.read_optional(STRIDES).get("strides", {})
 		_kept[""] = {}   # (read once, even when empty)
 	var e: Dictionary = _kept.get(id, {})
 	var file := ArtVersion.file_of(id)
-	return float(e["stride"]) if not file.is_empty() and str(e.get("file", "")) == file else -1.0
+	return e if not file.is_empty() and str(e.get("file", "")) == file else {}
 
 
 ## Every kind drawn from an animal file (the kinds STRIDES keeps).
@@ -444,6 +471,29 @@ static func measure_stride(id: String) -> float:
 	if model != null:
 		model.free()
 	return stride
+
+
+## How far each of kind `id`'s moves carries any point of it, at full strength (`_turns_unseen`), as
+## tools/animal_strides keeps it: in the order of its file's moves, in its units.
+static func measure_reach(id: String) -> PackedFloat64Array:
+	var out := PackedFloat64Array()
+	var model := AssetRegistry.instance(id) if AssetRegistry.has_model(id) else null
+	var mi := _first_mesh(model) if model != null else null
+	var moves := AnimalBones.moves_of(mi)
+	if moves != null and mi.mesh is ArrayMesh and mi.mesh.get_surface_count() > 0:
+		var arrays := (mi.mesh as ArrayMesh).surface_get_arrays(0)
+		var built: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+		var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+		for k in moves.names.size():
+			var most := 0.0
+			for v in range(0, built.size(), REACH_EVERY):
+				most = maxf(most, moves.moved(built[v], bones, weights, v * 4, -1).distance_squared_to(
+					moves.moved(built[v], bones, weights, v * 4, k)))
+			out.append(snappedf(sqrt(most) * REACH_SPARE, 0.0001))
+	if model != null:
+		model.free()
+	return out
 
 
 ## How far a walk carries the feet back under the body, in the middle of them all. A hopper's (`hops`) hold the ground
@@ -561,8 +611,9 @@ func _pose_file(p: AnimalPose) -> void:
 	# surface, its body keeps level, and it only bobs, a young one quicker with a little wiggle of its tail end.
 	var swim := float_share
 	var still := 1.0 - swim
-	if _walk_frames > 0:
-		var walks := p.stride * still
+	var walks := p.stride * still
+	if _walk_frames > 0 and (walks != 0.0 or _walked):
+		_walked = walks != 0.0   # (once more as it stands, to put its legs back)
 		if _walk_a >= 0 and _walk_a != k0 and _walk_a != k1:
 			_ask(_walks[_walk_a], 0.0)
 		if _walk_b >= 0 and _walk_b != k0 and _walk_b != k1:
@@ -572,21 +623,36 @@ func _pose_file(p: AnimalPose) -> void:
 		_ask(_walks[k0], ((1.0 - f) if k0 != k1 else 1.0) * walks)
 		if k0 != k1:
 			_ask(_walks[k1], f * walks)
-	_ask(_slots[Asked.HEAD], smoothstep(0.0, 1.0, p.head) if p.head >= 0.0 else p.head)   # (below 0: held high)
+	# (most of these stand as they were from one pose to the next: only what changed is asked for)
+	var head := smoothstep(0.0, 1.0, p.head)
+	var nods := head if p.head >= 0.0 else p.head   # (below 0: held high)
+	if nods != _told[Asked.HEAD]:
+		_tell(Asked.HEAD, nods)
 	var look := clampf(p.look + motion.head_yaw * 0.8, -1.0, 1.0)
-	_ask(_slots[Asked.LOOK_LEFT], maxf(look, 0.0))
-	_ask(_slots[Asked.LOOK_RIGHT], maxf(-look, 0.0))
-	_ask(_slots[Asked.BLINK], p.blink)
+	if look != _look:
+		_look = look
+		_tell(Asked.LOOK_LEFT, maxf(look, 0.0))
+		_tell(Asked.LOOK_RIGHT, maxf(-look, 0.0))
+	if p.blink != _told[Asked.BLINK]:
+		_tell(Asked.BLINK, p.blink)
 	# (chewing: grazing, or its cud lying down)
-	_ask(_slots[Asked.JAW], maxf(p.jaw, 0.0) * maxf(smoothstep(0.0, 1.0, p.head), p.lie))
+	var chews := maxf(p.jaw, 0.0) * maxf(head, p.lie)
+	if chews != _told[Asked.JAW]:
+		_tell(Asked.JAW, chews)
 	_ask(_slots[Asked.TAIL], clampf(p.tail + motion.tail, -1.0, 1.0))
 	_ask(_slots[Asked.BREATH], p.breath * (0.5 + LIE_BREATH * p.lie))
-	_ask(_slots[Asked.EAR], p.ear)
-	_ask(_slots[Asked.DISPLAY], p.display)
-	_ask(_slots[Asked.SLEEP], p.sleep)
+	if p.ear != _told[Asked.EAR]:
+		_tell(Asked.EAR, p.ear)
+	if p.display != _told[Asked.DISPLAY]:
+		_tell(Asked.DISPLAY, p.display)
+	if p.sleep != _told[Asked.SLEEP]:
+		_tell(Asked.SLEEP, p.sleep)
 	var sat := smoothstep(0.0, 1.0, p.sit)
-	_ask(_slots[Asked.SIT], sat)
-	_ask(_slots[Asked.REST], smoothstep(0.0, 1.0, p.lie))
+	if sat != _told[Asked.SIT]:
+		_tell(Asked.SIT, sat)
+	var lies := smoothstep(0.0, 1.0, p.lie)
+	if lies != _told[Asked.REST]:
+		_tell(Asked.REST, lies)
 	if p.lie >= 1.0 and _lay < 1.0:
 		motion.press(1.0)   # (down: its weight settles)
 	_lay = p.lie
@@ -762,6 +828,19 @@ func _pose_shake(through: float) -> void:
 	_shaking = through
 
 
+## Nothing has been asked of its bones yet.
+func _forget_told() -> void:
+	_told.resize(ASKED.size())
+	_told.fill(INF)
+	_look = INF
+
+
+## Asks for `weight` of the move `what` (Asked), and keeps that it was asked.
+func _tell(what: Asked, weight: float) -> void:
+	_told[what] = weight
+	_ask(_slots[what], weight)
+
+
 ## Asks for `weight` of the move with this number (`_slots`; nothing for -1).
 func _ask(k: int, weight: float) -> void:
 	if k < 0:
@@ -828,10 +907,12 @@ func animate(delta: float, cam: Camera3D, think := false, now := -1.0) -> void:
 	_seen += 1
 	_pending += delta
 	var turn := stride_for(_seen_last)
+	var rests := _hardly
 	if (small or calm) and think and behaviour.at_rest():
-		turn *= REST_TURNS if small else YardTurns.calm_turns
+		rests = maxi(rests, REST_TURNS if small else YardTurns.calm_turns)
 	elif behaviour != null and behaviour.pose.lie >= 1.0:
-		turn *= REST_TURNS_LYING
+		rests = maxi(rests, REST_TURNS_LYING)
+	turn *= rests
 	var into := (f + _slot) % turn
 	if into != 0 and not _owed:
 		_wait_turns = mini(turn - into - 1, WAIT_MOST)
@@ -846,8 +927,30 @@ func animate(delta: float, cam: Camera3D, think := false, now := -1.0) -> void:
 		behaviour.update(_pending)
 	elif now >= 0.0 and behaviour != null:
 		behaviour.catch_up(now)
-	update(minf(_pending, PENDING_MOST))
+	var was := position
+	var faced := heading
+	var stood := _body_at
+	var by := minf(_pending, PENDING_MOST)
+	update(by)
+	_hardly = _turns_unseen(was, faced, stood, by)
 	_pending = 0.0
+
+
+## How many turns it may wait till it is posed again: as many as it takes, moving on as it just did (from `was`, facing
+## `faced`, its body at `stood`, `by` seconds ago), before any of it has gone SHOWS pixels on the screen. One that only
+## breathes and swishes its tail was posed sixty times a second, moving a tenth of a pixel each (30 Dec).
+func _turns_unseen(was: Vector3, faced: float, stood: Transform3D, by: float) -> int:
+	if _eye_px <= 0.0 or by <= 0.0 or _file_bones == null:
+		return 1
+	if _shaking > 0.0:   # (a long coat's shake is its mesh's, not its bones')
+		return 1
+	var most := HARDLY_MOST if _eye_px < HARDLY_NEAR else HARDLY_MOST - 1
+	if _settled:
+		return most
+	var gone := position.distance_to(was) + absf(angle_difference(faced, heading)) * _r.x + _file_bones.shifted * _size \
+		+ _body_at.origin.distance_to(stood.origin) + _body_at.basis.x.distance_to(stood.basis.x) * _r.x \
+		+ _body_at.basis.y.distance_to(stood.basis.y) * (_leg + _r.y * 2.0)
+	return clampi(int(SHOWS * by * POSED_A_SECOND / maxf(gone * _eye_px, 0.0001)), 1, most)
 
 
 ## Just past the view's edge: it stands where its mind has it and faces its way, unposed, so that scrolling to it never
@@ -870,6 +973,7 @@ static func look_from(cam: Camera3D) -> void:
 	_eye = cam.get_camera_transform().affine_inverse()
 	var view := cam.get_viewport().get_visible_rect().size
 	_eye_half = Vector2(cam.size * view.x / maxf(view.y, 1.0), cam.size) / 2.0
+	_eye_px = view.y / maxf(cam.size, 0.001)
 
 
 ## Whether `cam` sees anything of what stands at `at` and reaches `reach` tiles about it (the middle of a cow just off

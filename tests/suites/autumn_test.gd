@@ -371,3 +371,41 @@ func test_992_every_weather_button_brings_the_season() -> void:
 		var code := FileAccess.get_file_as_string(path)
 		_check(not code.contains("Game.weather_override = "), "%s tries a weather through ShowcaseFarm" % path)
 		_check(code.contains("ShowcaseFarm.try_weather("), "%s has its weather button" % path)
+
+
+func test_995_a_harvest_lays_no_leaves_again() -> void:
+	# (the review of autumn: every change on the farm had each thing on it asked where it stands)
+	var life := _farm_of([["cherry_tree", 5, 5], ["maple_tree", 5, 12], ["bench", 9, 9]])
+	var fallen := FallenLeaves.new()
+	fallen.life = life
+	add_child(fallen)
+	fallen.look()
+	fallen.finish()
+	_check(not fallen._changed, "laid out, and nothing more to look at")
+	Game.changed_uids.assign([1])   # (the cherry, harvested where it stands)
+	fallen.queue_rebuild()
+	_check(not fallen._changed, "a tree harvested moves no leaf")
+	Game.objects[2]["col"] = 14
+	Game.changed_uids.assign([3])
+	fallen.queue_rebuild()
+	_check(fallen._changed, "a bench moved may")
+	fallen._changed = false
+	Game.changed_uids.assign([99])
+	fallen.queue_rebuild()
+	_check(not fallen._changed, "nor does an animal, or a thing gone that no leaf lay by")
+	Game.changed_uids.clear()
+	fallen.queue_rebuild()
+	_check(fallen._changed, "a change that does not say what is looked at")
+	# Whoever goes by stirs them, the fourth as the first, and one newly come by does not seem to race.
+	fallen._was.assign([Vector2(1, 1), Vector2(2, 2), Vector2(3, 3), Vector2(4, 4)])
+	life.passers = func() -> Array[Vector2]:
+		return [Vector2(1, 1), Vector2(2, 2), Vector2(3, 3), Vector2(4.05, 4)] as Array[Vector2]
+	fallen._stirred(0.05)
+	_check(fallen._stir[3] > 0.9 and fallen._stir[0] == 0.0 and fallen._told_some, "the fourth walks, the others stand")
+	life.passers = func() -> Array[Vector2]:
+		return [Vector2(2, 2), Vector2(3, 3), Vector2(9, 9)] as Array[Vector2]
+	fallen._stir.fill(0.0)
+	fallen._stirred(0.05)
+	_eq(Array(fallen._stir), [0.0, 0.0, 0.0, 0.0], "one gone and one come: nobody ran")
+	fallen.free()
+	_put_back(life)

@@ -777,6 +777,11 @@ func test_513_kept_strides_are_the_files_own() -> void:
 		if kept < 0.0 or absf(kept - Animal3D.measure_stride(id)) > 0.00001:
 			stale.append(id)
 	_check(stale.is_empty(), "every animal's kept stride is its file's (run tools/animal_strides.tscn): %s" % [stale])
+	for id: String in ["cow", "chicken", "penguin", "lion"]:
+		var reach := Animal3D.measure_reach(id)
+		var kept := Animal3D.kept_reach(id)
+		_check(kept.size() == reach.size() and range(reach.size()).all(func(k: int) -> bool:
+			return absf(kept[k] - reach[k]) < 0.001), "%s: how far each move carries it is kept too" % id)
 	# A kind whose file has changed since is measured as it opens, never given an old stride.
 	var data: Dictionary = ArtVersion._data.duplicate(true)
 	ArtVersion._data["files"]["cow"] = "changed"
@@ -1835,3 +1840,25 @@ func test_967_a_low_sun_gives_an_animal_a_second_shade() -> void:
 	Quality._level = ""
 	ContactShades.sun_light = sun
 	ContactShades.sun_cast = cast
+
+
+func test_996_an_animal_is_posed_again_once_it_would_show() -> void:
+	# (owner, 30 Dec: the animals' animations "lighter and streamlined w/o losing the current look and feel")
+	var cow := Animal3D.create(Game.item_data("cow"), null, Vector3.ZERO)
+	add_child(cow)
+	cow.update(0.02)
+	var px := Animal3D._eye_px
+	Animal3D._eye_px = 100.0
+	var here := cow.position
+	var body := cow._body_at
+	cow._file_bones.shifted = 0.001
+	_eq(cow._turns_unseen(here, cow.heading, body, 1.0 / 60.0), Animal3D.HARDLY_MOST,
+		"a breath of a tenth of a pixel waits")
+	cow._file_bones.shifted = 0.05
+	_eq(cow._turns_unseen(here, cow.heading, body, 1.0 / 60.0), 1, "a head going down is posed every turn")
+	cow._file_bones.shifted = 0.0
+	_eq(cow._turns_unseen(here - Vector3(0.02, 0, 0), cow.heading, body, 1.0 / 60.0), 1, "and so is a walk")
+	Animal3D._eye_px = 300.0
+	_eq(cow._turns_unseen(here, cow.heading, body, 1.0 / 60.0), Animal3D.HARDLY_MOST - 1, "close up it waits less")
+	Animal3D._eye_px = px
+	cow.free()

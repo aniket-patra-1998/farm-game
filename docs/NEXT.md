@@ -6,6 +6,15 @@ numbers, what is not done. When this file passes about 300 lines, move its oldes
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
 
+## 30 Dec 2026: lighter animals, autumn's leaves, the well (tests 994 to 996)
+- An animal is posed again once any of it would have gone a pixel on the screen (`Animal3D._turns_unseen`), at most three
+  turns on (two close up): 33 to 42% less work an animal here, no larger a jump than one lying down already made. Each move's
+  reach is measured with the strides (data/animal_strides.json `reach`); a pose asks only for the moves that changed.
+- `FallenLeaves` looks at a change only when a thing it lay by came, went or moved (`_place_of`); all four passers stir.
+- From the review of PR 247: the Market's count and the pass are tested to the end, the next file is handed out at once,
+  tests/shots.gd takes `world3d_autumn.png`.
+- The stone well's wall is whole (`tools/pack_import.gd` `mend_well`; the model itself is in the private art repo).
+
 ## 30 Dec 2026: only leaves blow, things stand in the grass, looks turn (tests 990 to 993)
 - Wind (owner's yes from a film): crowns, fruit, stars and trunks stand; leaves tremble and ripple (crown3d, crown_card3d),
   fronds stream from their base (frond3d), a crop's stem gives a quarter and its picture's leaves stir (painted3d).

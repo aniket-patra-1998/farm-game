@@ -32,6 +32,7 @@ func test_988_a_row_makes_only_the_cards_in_view() -> void:
 		_eq(LateCards.card_in(room), room.get_child(0), "and any is made at once when asked for")
 	stall.call(&"close")
 	Game.farm_pass.turn()
+	_check(Game.farm_pass.open(), "a pass runs")
 	if Game.farm_pass.open():
 		PassPage.open(hud)
 		for k in 8:
@@ -46,4 +47,30 @@ func test_988_a_row_makes_only_the_cards_in_view() -> void:
 			await get_tree().process_frame
 		_eq(UiKit.kept_place(PassTrack.PLACE).x, at, "the track is where it was after a refresh")
 	Game.xp = level_was
+	main.queue_free()
+
+
+## The Market's front page counts what can be bought a few things a frame: each tile ends with the very number, also
+## when the page is made again while it counts.
+func test_994_the_market_counts_what_can_be_bought_to_the_end() -> void:
+	var main := MAIN_SCENE.instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	var hud: FarmHud = main.get("hud")
+	var stall: Control = hud.stall()
+	stall.call(&"open", "")
+	await get_tree().process_frame
+	stall.call(&"_front")
+	for k in 600:
+		if not stall.is_processing():
+			break
+		await get_tree().process_frame
+	_check(not stall.is_processing(), "it comes to an end")
+	var could: Dictionary = stall.get("_could_buy")
+	_check(could.size() > 3, "each page was counted (%d)" % could.size())
+	for page: String in could:
+		var able := (stall.call(&"ids_of", page) as Array).filter(func(id: String) -> bool:
+			return bool((stall.call(&"_face", id) as Dictionary).get("buyable", false))).size()
+		_eq(int(could[page]), able, "%s: as many as can be bought" % page)
+	stall.call(&"close")
 	main.queue_free()

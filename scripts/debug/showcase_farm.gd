@@ -36,8 +36,8 @@ const READY_EVERY := 3           # of homes and trees and animals, all but every
 const PART_WAY := 0.6            # and those are this far through their cycle
 const WITHERED_PLOTS := 4
 const PLOWED_PLOTS := 6
-## Kinds that stand on the farm, in the order their zones are laid out (buildings first, decorations last).
 const ONE_SEASONS: Array[String] = ["leaf_fall", "snow"]   # the weathers only some seasons have   # not-ui
+## Kinds that stand on the farm, in the order their zones are laid out (buildings first, decorations last).
 const ZONES: Array[String] = ["building", "vehicle", "tree", "animal", "decor"]
 const RUN_IDS := ["hedge", "white_picket_fence", "wooden_fence", "tall_wooden_fence", "stone_wall"]
 const OPENING_SECONDS := 300   # the weather it opens with holds this long, then the real one (owner, 27 Dec)
