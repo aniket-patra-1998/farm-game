@@ -18,7 +18,7 @@ global uniform float wetness;        // 0..1: how wet everything is (SurfaceWeat
 const float MOTIONS = 4.0;           // (FallingLeaves.MOTIONS)
 const float DRAG = 1.05;             // how fast the push it left with dies away (FallingLeaves.DRAG)..
 const float RISE_DRAG = 3.0;         // ..and the part of it that was upward
-const float DRIFT = 0.10;            // tiles a second the calm air carries it
+const float DRIFT = 0.17;            // tiles a second the calm air carries it
 const float SWING = 0.21;            // a rocking leaf: how far it swings to each side (tiles)..
 const float SWING_PACE = 2.1;        // ..how quickly (radians a second)..
 const float SWING_TILT = 0.78;       // ..how far it tips, its outer edge up (radians)..

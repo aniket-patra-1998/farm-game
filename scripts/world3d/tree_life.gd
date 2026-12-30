@@ -25,6 +25,11 @@ const GUST_TREES := 8         # ..from this many of the trees it is passing at m
 const GUST_PUSH := 1.9        # how fast a gust carries a leaf (tiles a second)
 const BLOWS := Vector3(0.7071, 0, -0.7071)   # the way the wind blows: across the screen
 const CROWN_AT := 0.68        # where a tree's crown is, of its height..
+const CROWN_WIDE := 0.4       # ..how far out it reaches, of the tree's height..
+const RIM := Vector2(0.12, 0.24)   # its lower rim is this far under its middle, of the tree's height
+const FRONT := PI / 4.0       # the way to the eye over the ground, and how far to each side of it still shows
+const FRONT_WIDE := 1.2
+const HIDES := 0.4            # a tree this little to one side of another's front stands before it (tiles)
 const CROWN_R := 0.5          # ..and how far out its leaves reach (tiles)
 const LEAF_SIZE := Vector2(0.045, 0.07)   # a falling leaf's radius (tiles)
 const LEAF_VARY := 0.12       # how much lighter or darker one fallen leaf is than the next
@@ -65,6 +70,7 @@ var _trees: Array = []        # the farm's lone trees, kept until the farm chang
 var _shade: Array = []        # ..and its shade trees that turn in autumn
 var _turning: Array = []      # ..and all of both that do
 var _shedding: Array = []     # ..and every tree there is, those at buildings too (Objects3D.stands)
+var _open: Array = []         # ..and of those the ones whose near side is seen (_hidden)
 var _homes: Array = []        # those at buildings that turn
 var _homes_stale := true
 var _rings: Array = []        # leaves about to land on water: [where, seconds left]
@@ -169,7 +175,20 @@ func _look_at_homes() -> void:
 	_homes = at_homes.filter(func(o: Dictionary) -> bool: return Autumn.hue_of(o["it"]) > 0)
 	_shedding = _trees + Game.objects.filter(func(o: Dictionary) -> bool:
 		return Game.kind_of(o) == "decor" and Autumn.sheds(Game.item_data(str(o["id"])))) + at_homes
+	_open = _shedding.filter(func(o: Dictionary) -> bool: return not _hidden(o, at_homes))
 	stood += 1
+
+
+## Whether another tree of the same home stands before tree `o`, toward the eye: one deep in an orchard, whose leaves
+## fall where nobody sees them.
+func _hidden(o: Dictionary, at_homes: Array) -> bool:
+	if not o.has("crown"):
+		return false
+	var at := Vector2(o["crown"].x, o["crown"].z)
+	var way := Vector2.from_angle(FRONT)
+	return at_homes.any(func(by: Dictionary) -> bool:
+		var off := Vector2(by["crown"].x, by["crown"].z) - at
+		return by["uid"] == o["uid"] and off.dot(way) > 0.1 and absf(off.cross(way)) < HIDES)
 
 
 ## What kind of tree `o` is: one at a building says itself (Objects3D.stands).
@@ -203,7 +222,7 @@ func _autumn(delta: float) -> void:
 		return
 	# (a slow, even fall: owner, 30 Dec, "slow and soothing". The more trees in view, the more leaves, never a rush)
 	var camera := get_viewport().get_camera_3d()
-	var seen := all.filter(func(o: Dictionary) -> bool:
+	var seen := _open.filter(func(o: Dictionary) -> bool:
 		return camera == null or camera.is_position_in_frustum(global_transform * crown_of(o)))
 	var often := seen.size() * season * lerpf(1.0, float(Autumn.rule("falling", "leaf_fall")), leaf_fall)
 	_autumn_in = clampf(float(Autumn.rule("falling", "every")) / maxf(often, 0.01), float(Autumn.rule("falling", "least")),
@@ -235,10 +254,14 @@ func whirl(o: Dictionary) -> bool:
 
 ## A leaf leaves tree `o`'s crown: let go (`push`), or carried off by the wind (`blown`).
 func shed(o: Dictionary, push := 0.0, blown := 0.0) -> void:
-	var a := _rng.randf() * TAU
+	# (from the crown's own edge, and one let go on the side the farm is seen from: from inside it, the tree hid them all)
+	var a := _rng.randf() * TAU if push > 0.0 or blown > 0.0 else FRONT + _rng.randf_range(-FRONT_WIDE, FRONT_WIDE)
 	var out := Vector3(cos(a), 0, sin(a))
 	var crown := crown_of(o)
-	var at := crown + out * CROWN_R * _rng.randf_range(0.55, 1.0) + Vector3(0, _rng.randf_range(-0.12, 0.15), 0)
+	var reach := maxf(CROWN_R, top_of(o) * CROWN_WIDE)
+	var at := crown + out * reach * _rng.randf_range(0.85, 1.05) + Vector3(0, _rng.randf_range(-0.12, 0.15), 0)
+	if push <= 0.0 and blown <= 0.0:   # (off its lower rim: against its own crown a leaf cannot be told)
+		at.y = crown.y - top_of(o) * _rng.randf_range(RIM.x, RIM.y)
 	var it := item_of(o)
 	var hue := Autumn.hue_of(it) if Autumn.turned(Game.now()) > _rng.randf() else 0
 	var over := Vector3.ZERO

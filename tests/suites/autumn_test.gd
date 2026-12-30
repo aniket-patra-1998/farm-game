@@ -299,6 +299,13 @@ func test_983_leaf_fall_sends_more_leaves_down_and_whirls_them_over_open_grass()
 			last = life.leaves._next
 			waits.append(life._autumn_in)
 	waits = waits.slice(1)   # (the first was the calm day's)
+	var tree: Dictionary = life.shedding()[0]
+	for k in 20:   # (seen: from the crown's edge, toward the eye; from inside it the tree hid every one)
+		life.shed(tree)
+		var off: Vector3 = life.leaves._pos[posmod(life.leaves._next - 1, FallingLeaves.CAPACITY)] - life.crown_of(tree)
+		var far := Vector2(off.x, off.z)
+		_check(far.length() >= life.top_of(tree) * TreeLife.CROWN_WIDE * 0.8, "it lets go at the crown's edge")
+		_check(far.normalized().dot(Vector2(1, 1).normalized()) > -0.15, "on the side that is seen")
 	_check(waits.min() >= 1.4 and waits.max() <= 2.6, "one tree lets one go about every two seconds (%s)" % [waits])
 	life.leaves.free()
 	life.leaves = FallingLeaves.new()
