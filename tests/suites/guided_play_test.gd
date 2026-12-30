@@ -185,7 +185,7 @@ func test_669_a_player_who_only_follows_the_arrow_finishes_the_guided_start() ->
 			continue
 		var task := hud.guide.current_task()
 		if str(task.get("do", "")) == "move":
-			await _tap(target + Vector2(0, 14), 0.7, target + Vector2(120, 74))
+			await _tap(target + Vector2(0, 14), 0.7, _open_grass(grid, view, target))   # (dropped where there is room)
 		else:
 			await _tap(target + Vector2(0, 14))
 		await get_tree().create_timer(0.4).timeout
@@ -203,6 +203,20 @@ func test_669_a_player_who_only_follows_the_arrow_finishes_the_guided_start() ->
 		print("GAPLIST ", g)
 	main.queue_free()
 	await get_tree().process_frame
+
+
+## The middle of the open tile nearest to `from` on the screen that a finger dragging a small thing would let go on.
+func _open_grass(grid: FarmGrid, view: Rect2, from: Vector2) -> Vector2:
+	var best := from + Vector2(120, 74)
+	var least := INF
+	for i in Game.plots.size():
+		if Game.on_farm(i) and Game.can_place("hay_bale", GameState.row_of(i), GameState.col_of(i)):
+			var at: Vector2 = grid.to_screen(grid.center_of(i))
+			var far := at.distance_to(from)
+			if far > 60.0 and far < least and view.grow(-90).has_point(at):   # (not the tile it is on)
+				best = at
+				least = far
+	return best
 
 
 ## After the guided start (PLAY_DAYS=<n>: too long for every push): a player who opens his goals, taps Show me

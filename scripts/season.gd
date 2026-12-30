@@ -81,6 +81,8 @@ static func at(unix_time: int, bias_minutes: int, region_id := "") -> String:
 		return PLAIN
 	if held != "":
 		return held
+	if Game.first_sitting:   # (a new farm is met in summer, whatever the month: owner, 30 Dec)
+		return PLAIN
 	var all: Dictionary = data()["regions"]
 	var months: Array = all[region_id if all.has(region_id) else region()]["months"]
 	var date := Time.get_datetime_dict_from_unix_time(unix_time + bias_minutes * 60)

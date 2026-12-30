@@ -279,6 +279,8 @@ func test_668_the_guided_start_runs_a_step_at_a_time_with_real_taps() -> void:
 		await get_tree().create_timer(0.6).timeout
 	_eq(int(Game.goals.chain_step.get(HudGuide.CHAIN, -1)), 1, "Next collected the step")
 	_eq(str(hud.guide._count.text), "2 / %d" % steps, "and the strip moved on")
+	_eq(Game.starter.mended, 1, "the flowers by the house are back")
+	_check(hud.guide._looking(), "and the view is on them for a moment before the next step")
 	# The end: Maple's postcard of the farm (owner's pick C, 24 Dec), once a level-up is out of the way, and the ads come.
 	Game.modal_open = true
 	Game.goals.chain_step.erase(HudGuide.CHAIN)

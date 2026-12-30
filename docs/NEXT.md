@@ -6,6 +6,16 @@ numbers, what is not done. When this file passes about 300 lines, move its oldes
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
 
+## A new farm, run down and brought back (30 Dec)
+
+- data/starter_farm.json: what stands at first, the long grass, the dead crops, and what each of Maple's ten steps brings
+  back (the flowers, the lane, the hens' yard, at the end the pond and its ducks). `StarterMends` (`Game.starter`) does
+  it and saves how far it is; a farm saved before has nothing to come. `Overgrowth` draws the grass.
+- A piece is left out where the player has put something or plowed. `HudGuide._brought_back` takes the view there first.
+- The first sitting is a clear summer morning whatever the date and the hour (`Season.at`, `DayCycle.FIRST_LOOK`); the
+  clock and the calendar come back after an absence once the guided start is over.
+- Tests 1011 to 1014; 669 (the guided player) drags the hay bale to open grass. Not tried on a phone.
+
 ## Buildings put together the pack's way, dressed, and lighter (30 Dec)
 
 - The rules are in docs/ASSETS.md, "How a building is put together"; numbers in data/building_models.json.
@@ -13,7 +23,6 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   windows run into wings, the Barn's wing before its door.
 - Files: a third fewer triangles and a fifth fewer draws, shadows counted. The Farmhouse and Log Cabin turn, so they
   keep all their faces.
-- Next: the new first farm (layout A: the pond in front; run down at first, a part mended by each of Maple's steps).
 
 ## Colours that mix, and weather that gathers (30 Dec)
 

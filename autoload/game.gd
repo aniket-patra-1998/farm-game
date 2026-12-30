@@ -123,7 +123,11 @@ var unwither_day := -1  # the day the last free Unwither was given (_daily_unwit
 var rescued_day := -1  # the day of the last rescue: a farm still stuck the next day is rescued again (never locked)
 var keep_clock := false   # a new game keeps debug_time_offset (the play bot starts every farm on one date)
 # a new farm's first sitting, or its guided start still on: its light is the day's (DayCycle)
-var first_sitting := false
+var first_sitting := false:
+	set(v):
+		if v != first_sitting:
+			first_sitting = v
+			SurfaceWeather.forget_pack()   # (its summer is over, or begins: the day's snow and leaves are asked again)
 var born_day := -1     # the day this farm began (a young farm's daily help counts from it)
 var helped_day := -1   # the last day a young farm was helped to plant (once a day)
 var fertilize_alls := 0            # fertilize every growing crop at once
@@ -182,6 +186,7 @@ var mystery: MysterySystem
 var rewards: RewardRules            # where rewards come from and their rules (data/rewards.json): the one door
 var breeding: BreedingSystem        # breeding: one farm-wide system, a line per animal family (data/breeding.json)
 var zoo: ZooSystem                 # the Zoo's animals that are never sold (data/zoo.json)
+var starter: StarterMends       # a new farm, brought back step by step
 var landmarks: LandmarkSystem      # showpieces built in stages (data/landmarks.json): the castle first
 var orders: OrderSystem             # the neighbours' orders: goods for rewards, by rarity and rank (data/orders.json)
 var daily: DailySystem
@@ -307,11 +312,12 @@ func _init() -> void:
 	landmarks = LandmarkSystem.new(self)
 	orders = OrderSystem.new(self)
 	zoo = ZooSystem.new(self)
+	starter = StarterMends.new(self)
 	persistence = Persistence.new(self)
 	systems = [rewards, breeding, landmarks, field, drops, collectibles, shed, ribbons, land, specials, mystery, daily,
 		storage, bees, links, pigpen, vehicles, strays, crafting, homes, buildings, mastery, player, nurture, raising, finds,
 		feeds, adjacency, boosts, social, collecting, shop, helpers, vip, wear, builds, rolls, goals,
-		farm_pass, limited, offers, weather_fx, purchases, edits, orders, zoo]
+		farm_pass, limited, offers, weather_fx, purchases, edits, orders, zoo, starter]
 	StartMarks.mark("made")   # not-ui (the systems made)
 
 
@@ -432,7 +438,9 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_RESUMED:
 		clock.resumed()
 		if now() - _left_at > FIRST_SITTING_AWAY:
-			first_sitting = first_sitting and goals.guiding()
+			if first_sitting and not goals.guiding():
+				look_turn.start()   # (back to the clock's light and the calendar's season, turning there)
+				first_sitting = false
 		if self == get_node_or_null(^"/root/Game"):   # not-ui (the game's own, not a test's)
 			CrashWatch.in_front()
 		PhoneNotices.cancel_all()
@@ -1279,7 +1287,7 @@ func off_season(crop_id: String) -> bool:
 func weather_state_at(unix_time: int) -> String:
 	# Kept by block (a harvest asks about every block its crop grew through, a field of them the same ones over
 	# and over: 0.6 ms a harvest for a four-day crop before). Made again when the region or the switch changes.
-	var made_for := Season.region() + Season.held if Season.enabled() else ""
+	var made_for := Season.region() + Season.held + str(first_sitting) if Season.enabled() else ""
 	if made_for != _states_for or _states.size() > STATES_KEPT:
 		_states_for = made_for
 		_states.clear()
@@ -1766,14 +1774,15 @@ func _new_game() -> void:
 		_add_starter_object(WRECK_ID, WRECK_SPOT.x, WRECK_SPOT.y, {WRECK: true})
 	# The animals have their first collect waiting, so the first session also teaches collecting (a starter
 	# animal placed with a fresh timer stood a whole cycle, a day or more, before its first tap).
-	_add_starter_object("chicken", 9, 2, ready_now("chicken"))
-	_add_starter_object("chicken", 9, 3, ready_now("chicken"))
-	_add_starter_object("chicken", 8, 3, ready_now("chicken"))
+	for at in StarterFarm.HENS:
+		_add_starter_object("chicken", at.x, at.y, ready_now("chicken"))
 	_add_starter_object("apple_tree", STARTER_TREE.x, STARTER_TREE.y, ready_now("apple_tree"))
 	_add_starter_object("cow", StarterFarm.COW.x, StarterFarm.COW.y, ready_now("cow"))
-	if starter_scenery:   # the lane, the rail, the flowers and the yard round them
-		for piece: Array in StarterFarm.SCENERY:
-			_add_starter_object(str(piece[0]), int(piece[1]), int(piece[2]), {StarterFarm.MARK: true})
+	if starter_scenery:   # what is left of the lane and the yard, and the crops that withered (StarterMends)
+		for piece: Array in StarterFarm.scenery():
+			add_starter_piece(piece)
+		for at: Array in StarterFarm.data()["dead"]:
+			_set_starter(int(at[0]), int(at[1]), "wheat", 0)
 	parts = {}
 	for p in part_ids:
 		parts[p] = 0
@@ -1836,6 +1845,11 @@ func _add_starter_object(item_id: String, row: int, col: int, extra := {}) -> vo
 	obj.merge(extra, true)   # (an extra "t" replaces the fresh timer)
 	add_object(obj)
 	next_uid += 1
+
+
+## One piece of a new farm's own scenery, [item, row, column] (StarterFarm), marked as such.
+func add_starter_piece(piece: Array) -> void:
+	_add_starter_object(str(piece[0]), int(piece[1]), int(piece[2]), {StarterFarm.MARK: true})
 
 
 ## A starter thing's timer set one cycle back: ready to collect from the first minute.

@@ -638,6 +638,7 @@ func _claim_chain(id: String) -> Dictionary:
 		chain_step.erase(id)
 		progress.erase("chain:" + id)
 		chains_done.append(id)
+	game.starter.step_done(id, step)
 	return reward
 
 

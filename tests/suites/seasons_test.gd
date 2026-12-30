@@ -299,7 +299,7 @@ func test_919_a_new_farm_is_met_by_day() -> void:
 		var lit := DayCycle.lit_hour(hour)
 		_eq(DayCycle.darkness(lit), 0.0, "never dark at %.0f" % hour)
 		_check(DayCycle.sample(lit)["light"].get_luminance() > 0.8, "bright at %.0f" % hour)
-	_eq(DayCycle.lit_hour(12.0), 12.0, "by day the clock's own hour")
+	_eq(DayCycle.lit_hour(10.0), 10.0, "in the morning the clock's own hour")
 	Game._left_at = Game.now()
 	Game.notification(NOTIFICATION_APPLICATION_RESUMED)
 	_check(Game.first_sitting, "a look at a message does not end it")
@@ -309,6 +309,29 @@ func test_919_a_new_farm_is_met_by_day() -> void:
 	_eq(DayCycle.lit_hour(21.0), 21.0, "come back later: the clock's own hour")
 	Game.reset_game()
 	_check(not Game.first_sitting, "rule tests' open farm is lit by the clock")
+
+
+## ..and in summer whatever the month (owner, 30 Dec): no snow, no bare trees, no fallen leaves, until it is over.
+func test_1014_a_new_farm_is_met_in_summer() -> void:
+	Season.active = true
+	var was := Season.region()
+	Season.set_region("north", false)
+	var january := 1768435200   # not-ui (15 January 2026)
+	var october := 1792022400   # not-ui (15 October 2026)
+	var real := [Season.at(january, 0), Season.at(october, 0)]
+	_check(real[0] != Season.PLAIN and real[1] != Season.PLAIN, "neither is summer there (%s)" % [real])
+	Game.first_sitting = true
+	for t: int in [january, october]:
+		_eq(Season.at(t, 0), Season.PLAIN, "summer")
+		_eq(SurfaceWeather.snow_pack(t), 0.0, "no snow lies")
+		_eq(Autumn.turned(t), 0.0, "the trees are green")
+		_eq(Autumn.carpet(t), 0.0, "no leaves have fallen")
+	Game.first_sitting = false
+	_eq([Season.at(january, 0), Season.at(october, 0)], real, "then the calendar's own")
+	_check(Autumn.turned(october) > 0.0, "with its trees")
+	Season.set_region(was, false)
+	SurfaceWeather.forget_pack()
+	Season.active = false
 
 
 ## No snow lies on an animal or the farmer (owner, 15 Dec: only on trees and buildings).

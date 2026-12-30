@@ -655,10 +655,15 @@ func spots_of(kind: String) -> Array[Dictionary]:
 				is_it = kind.begins_with(ITEM_SPOT) and (str(o["id"]) == id
 					or (o.get("inside", {}) as Dictionary).has(id))
 		if is_it:
-			var fp := Game.footprint(o["id"])
-			var box := corners_of(int(o["row"]), int(o["col"]), fp.x, fp.y)
-			out.append({"key": "o%d" % int(o["uid"]), "at": (box[0] + box[2]) / 2.0, "uid": int(o["uid"])})   # not-ui
+			out.append({"key": "o%d" % int(o["uid"]), "at": place_of(o), "uid": int(o["uid"])})   # not-ui
 	return out
+
+
+## The middle of thing `o` on the ground (this node's coordinates).
+func place_of(o: Dictionary) -> Vector2:
+	var fp := Game.footprint(o["id"])
+	var box := corners_of(int(o["row"]), int(o["col"]), fp.x, fp.y)
+	return (box[0] + box[2]) / 2.0
 
 
 ## Everything with something to take right now: each ripe plot and each ready thing.

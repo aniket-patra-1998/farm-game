@@ -69,6 +69,7 @@ var helpers: HudHelpers   # the helpers' flower, bottom left
 var interface_hidden := false
 var camera: FarmCamera              # set by Main, for the zoom buttons
 var grid: FarmGrid                  # set by Main: what is being moved (the placing bar's Turn button)
+var travel_to: Callable             # set by Main: goes to a spot {at} (FarmGrid.spots_of)
 var go_to: Callable                 # set by Main: goes to the nearest thing of a kind ("ripe", "hungry"...)
 var resting := false                # the interface has faded away over an idle farm (set_resting)
 var next_ready: Callable            # set by Main: goes to the next thing ready to take
