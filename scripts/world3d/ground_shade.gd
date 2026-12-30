@@ -17,6 +17,7 @@ const MAX_SIDE := 1.6         # tiles: anything wider has its tile shaded alread
 var _shades: ContactShades
 var _slot := -1
 var _foot := false
+var _follows := false         # it is under something that moves
 var _size := Vector2.ONE
 var _at := Vector3.INF        # where it was last put (a following shade is put again only when it has moved)
 
@@ -33,7 +34,6 @@ static func round_foot(foot: Rect2) -> GroundShade:
 	shade.position = Vector3(foot.get_center().x, LIFT, foot.get_center().y)
 	shade._size = foot.size + Vector2.ONE * PAST * 2.0
 	shade._foot = true
-	shade.set_process(false)
 	return shade
 
 
@@ -43,7 +43,7 @@ static func under(box: AABB, follow := false) -> GroundShade:
 	var shade := GroundShade.new()
 	shade.position = Vector3(box.get_center().x, LIFT, box.get_center().z)
 	shade._size = Vector2(box.size.x, box.size.z) * SPREAD
-	shade.set_process(follow)
+	shade._follows = follow
 	return shade
 
 
@@ -54,7 +54,10 @@ func _process(_delta: float) -> void:
 
 func _notification(what: int) -> void:
 	match what:
-		NOTIFICATION_READY, NOTIFICATION_VISIBILITY_CHANGED:
+		NOTIFICATION_READY:
+			set_process(_follows)   # (told here: a script with a _process is switched on as it is ready)
+			_push()
+		NOTIFICATION_VISIBILITY_CHANGED:
 			_push()
 		NOTIFICATION_EXIT_TREE:
 			if _shades != null and is_instance_valid(_shades):

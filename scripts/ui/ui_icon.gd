@@ -27,6 +27,7 @@ const RENDER_RECHECK := 0.3   # seconds before looking again for a rendered pict
 ## Drawn icons that drew smaller than the set's one visual size (the vector icons are fitted by
 ## tools/make_ui_icons.py): the music note and the lock sat about 12% smaller than the speaker and eye beside them.
 const GROW := {"note": 1.12, "lock": 1.12}
+const PRESS_ROOM := 1.24   # a drawn icon's picture is this much wider than it (its outline and shadow reach past it)
 const GLOW_PX := 64   # the shared glow image's side (drawn scaled, filtered: soft at any size)
 
 static var _glow_tex: ImageTexture   # the one soft round image every icon's glow is drawn from
@@ -44,6 +45,8 @@ static var _glow_tex: ImageTexture   # the one soft round image every icon's glo
 var _s := 1.0   # the icon's size this draw
 var _c := Vector2.ZERO
 var _r := 1.0
+var _pen := PackedStringArray()   # its shapes as they are written into its picture (`_pressed`)
+var _pressing := false
 var _edge_pass := false   # this draw's first pass: only the shadows (see `_painted`)
 
 
@@ -165,35 +168,33 @@ func _shape(pts: PackedVector2Array, fill: Color, _gloss := true, _shadow := tru
 	closed.append(pts[0])
 	if _edge_pass:
 		var drop := Transform2D(0.0, Vector2(_s, _s) * SHADOW_AT)
-		draw_set_transform_matrix(drop)
-		draw_polyline(closed, SHADOW, w, true)
-		draw_colored_polygon(pts, SHADOW)
-		draw_set_transform_matrix(Transform2D.IDENTITY)
+		_wire(drop * closed, SHADOW, w, true)
+		_fill(drop * pts, SHADOW)
 		return
-	draw_polyline(closed, fill.darkened(RIM), w, true)
-	draw_colored_polygon(pts, fill)
+	_wire(closed, fill.darkened(RIM), w, true)
+	_fill(pts, fill)
 
 
 ## A thick stroke that stands out like a shape: the white sticker edge round it, then the stroke (a speaker's
 ## sound waves, a lock's shackle: without the edge they vanished on the panels' brown).
 func _arc(at: Vector2, radius: float, from: float, to: float, width: float, col: Color) -> void:
 	if _edge_pass:
-		draw_arc(at + Vector2(_s, _s) * SHADOW_AT, radius, from, to, ARC_POINTS, SHADOW, width, true)
+		_bow(at + Vector2(_s, _s) * SHADOW_AT, radius, from, to, ARC_POINTS, SHADOW, width, true)
 		return
-	draw_arc(at, radius, from, to, ARC_POINTS, col, width, true)
+	_bow(at, radius, from, to, ARC_POINTS, col, width, true)
 
 
 ## A line of detail in the outline's ink (or `col`).
 func _line(a: Vector2, b: Vector2, width := 0.06, col := Color(0, 0, 0, 0)) -> void:
 	if _edge_pass:   # (a detail line lies on a shape: no edge of its own)
 		return
-	draw_line(a, b, col if col.a > 0.0 else UiTheme.color("icon_outline"), maxf(1.2, _s * width), true)
+	_stroke(a, b, col if col.a > 0.0 else UiTheme.color("icon_outline"), maxf(1.2, _s * width), true)
 
 
 func _dot(at: Vector2, rr: float, col: Color) -> void:
 	if _edge_pass:
 		return
-	draw_circle(at, rr * _r, col)
+	_disc(at, rr * _r, col)
 
 
 func _draw() -> void:
@@ -212,10 +213,101 @@ func _draw() -> void:
 ## shadow lies under the whole silhouette and never across a part laid on another (a hat's
 ## crown on its brim, a coin's star on its face). Subclasses paint in `_paint`.
 func _painted() -> void:
+	var picture := _pressed()
+	if picture != null:
+		draw_texture_rect(picture, Rect2(_c - Vector2.ONE * _s * PRESS_ROOM / 2.0, Vector2.ONE * _s * PRESS_ROOM), false)
+		return
+	_paint_both()
+
+
+func _paint_both() -> void:
 	_edge_pass = true
 	_paint()
 	_edge_pass = false
 	_paint()
+
+
+## What this icon draws, in words: two that say the same are one picture (`_pressed`). "" when it must be drawn here
+## each time.
+func _says() -> String:
+	return "%s|%s|%s" % [kind, tint.to_html(), struck]
+
+
+## The drawn icon as one picture, made once from the very shapes `_paint` draws (as a vector file: UiSvg.drawn) and
+## shared by every icon that says the same: drawn shape by shape a ribbon was some twenty draws, and the ribbons' page
+## nine hundred (30 Dec).
+func _pressed() -> Texture2D:
+	var says := _says()
+	if says == "":
+		return null
+	return UiSvg.drawn(says, _s * PRESS_ROOM, func() -> String:
+		var kept := [_s, _c, _r]
+		_c = Vector2.ONE * UiSvg.UNITS / 2.0
+		_r *= UiSvg.UNITS / PRESS_ROOM / _s
+		_s = UiSvg.UNITS / PRESS_ROOM
+		_pen = PackedStringArray()
+		_pressing = true
+		_paint_both()
+		_pressing = false
+		_s = kept[0]
+		_c = kept[1]
+		_r = kept[2]
+		return "".join(_pen))
+
+
+# The strokes every icon is drawn with: onto the screen, or, while its picture is made, into it.
+
+
+func _fill(pts: PackedVector2Array, col: Color) -> void:
+	if _pressing:
+		_pen.append('<path d="%s Z" %s/>' % [_path(pts), _ink("fill", col)])
+	else:
+		draw_colored_polygon(pts, col)
+
+
+func _wire(pts: PackedVector2Array, col: Color, width: float, smooth := false) -> void:
+	if not _pressing:
+		draw_polyline(pts, col, width, smooth)
+		return
+	var closed := pts.size() > 2 and pts[0].is_equal_approx(pts[-1])
+	_pen.append('<path d="%s%s" fill="none" stroke-width="%.2f" %s/>' % [_path(pts), " Z" if closed else "", width,
+		_ink("stroke", col)])
+
+
+func _bow(at: Vector2, radius: float, from: float, to: float, points: int, col: Color, width := -1.0,
+		smooth := false) -> void:
+	if not _pressing:
+		draw_arc(at, radius, from, to, points, col, width, smooth)
+		return
+	var pts := PackedVector2Array()
+	for k in points:
+		pts.append(at + Vector2.from_angle(lerpf(from, to, float(k) / (points - 1))) * radius)
+	_wire(pts, col, maxf(width, 1.0))
+
+
+func _stroke(a: Vector2, b: Vector2, col: Color, width := -1.0, smooth := false) -> void:
+	if _pressing:
+		_wire(PackedVector2Array([a, b]), col, maxf(width, 1.0))
+	else:
+		draw_line(a, b, col, width, smooth)
+
+
+func _disc(at: Vector2, radius: float, col: Color) -> void:
+	if _pressing:
+		_pen.append('<circle cx="%.2f" cy="%.2f" r="%.2f" %s/>' % [at.x, at.y, radius, _ink("fill", col)])
+	else:
+		draw_circle(at, radius, col)
+
+
+static func _path(pts: PackedVector2Array) -> String:
+	var out := PackedStringArray()
+	for p in pts:
+		out.append("%.2f %.2f" % [p.x, p.y])
+	return "M" + " L".join(out)
+
+
+static func _ink(what: String, col: Color) -> String:
+	return '%s="#%s" %s-opacity="%.3f"' % [what, col.to_html(false), what, col.a]
 
 
 ## The drawn icon (called once per pass: see `_painted`).
@@ -224,15 +316,15 @@ func _paint() -> void:
 	match kind:
 		"coin":
 			_shape(_ring(0, 0, 0.92), UiTheme.color("coin"))
-			draw_arc(_c, _r * 0.62, 0.0, TAU, ROUND * 2, UiTheme.color("coin_edge"), maxf(1.0, _s * 0.05), true)
+			_bow(_c, _r * 0.62, 0.0, TAU, ROUND * 2, UiTheme.color("coin_edge"), maxf(1.0, _s * 0.05), true)
 			_shape(star_points(_c + Vector2(0, _r * 0.04), _r * 0.36), UiTheme.color("coin").lightened(0.15), false,
 				false)
 		"gem":
 			var outline := _pts([-0.85, -0.25, -0.45, -0.8, 0.45, -0.8, 0.85, -0.25, 0.0, 0.9])
 			_shape(outline, UiTheme.color("gem"), false)
-			draw_colored_polygon(_pts([-0.45, -0.8, 0.0, -0.25, -0.85, -0.25]), Color(1, 1, 1, 0.45))
-			draw_colored_polygon(_pts([0.45, -0.8, 0.85, -0.25, 0.0, -0.25]), UiTheme.color("gem").darkened(0.15))
-			draw_colored_polygon(_pts([0.0, -0.25, 0.85, -0.25, 0.0, 0.9]), UiTheme.color("gem").darkened(0.25))
+			_fill(_pts([-0.45, -0.8, 0.0, -0.25, -0.85, -0.25]), Color(1, 1, 1, 0.45))
+			_fill(_pts([0.45, -0.8, 0.85, -0.25, 0.0, -0.25]), UiTheme.color("gem").darkened(0.15))
+			_fill(_pts([0.0, -0.25, 0.85, -0.25, 0.0, 0.9]), UiTheme.color("gem").darkened(0.25))
 			_line(_p(-0.85, -0.25), _p(0.85, -0.25), 0.04, UiTheme.color("gem_edge"))
 			_line(_p(-0.45, -0.8), _p(0.0, -0.25), 0.035, UiTheme.color("gem_edge"))
 			_line(_p(0.45, -0.8), _p(0.0, -0.25), 0.035, UiTheme.color("gem_edge"))
@@ -317,8 +409,8 @@ func _paint() -> void:
 			for k in 5:
 				_dot(_p(-0.4 + k * 0.2, -0.22 - absf(k - 2) * -0.04), 0.07, UiTheme.color("coin_edge"))
 		"turn":   # a curved arrow (turn a thing round)
-			draw_arc(_c, _r * 0.55, PI * 0.15, PI * 1.6, 20, UiTheme.color("icon_outline"), maxf(4.0, _s * 0.2), true)
-			draw_arc(_c, _r * 0.55, PI * 0.15, PI * 1.6, 20, UiTheme.color("gem"), maxf(2.0, _s * 0.11), true)
+			_bow(_c, _r * 0.55, PI * 0.15, PI * 1.6, 20, UiTheme.color("icon_outline"), maxf(4.0, _s * 0.2), true)
+			_bow(_c, _r * 0.55, PI * 0.15, PI * 1.6, 20, UiTheme.color("gem"), maxf(2.0, _s * 0.11), true)
 			_shape(_pts([0.25, -0.05, 0.85, -0.05, 0.55, 0.45]), UiTheme.color("gem"))
 		"info":   # ⓘ: more words behind a tap (BookPanel.info)
 			_shape(_ring(0, 0, 0.85), UiTheme.color("sky_ink"))
@@ -334,7 +426,7 @@ func _paint() -> void:
 			_shape(_pts([0, -0.25, 0.36, 0, 0, 0.25, -0.36, 0]), UiTheme.color("wood_light"), false, false)
 		"lock":
 			_arc(_p(0, -0.2), _r * 0.4, PI, TAU, maxf(2.5, _s * 0.16), UiTheme.color("icon_outline"))
-			draw_arc(_p(0, -0.2), _r * 0.4, PI, TAU, 16, UiTheme.color("metal"), maxf(1.2, _s * 0.07), true)
+			_bow(_p(0, -0.2), _r * 0.4, PI, TAU, 16, UiTheme.color("metal"), maxf(1.2, _s * 0.07), true)
 			_shape(_pts([-0.65, -0.2, 0.65, -0.2, 0.65, 0.85, -0.65, 0.85]), UiTheme.color("coin"))
 			_dot(_p(0, 0.25), 0.13, UiTheme.color("icon_outline"))
 			_line(_p(0, 0.3), _p(0, 0.55), 0.08)
@@ -506,7 +598,7 @@ func _draw_tool(light: Color) -> void:
 		"tag":
 			_shape(_pts([-0.9, 0.08, -0.08, -0.82, 0.82, -0.82, 0.82, 0.02, -0.02, 0.9]), UiTheme.color("coin"))
 			_shape(_ring(0.5, -0.5, 0.13), UiTheme.color("icon_light"), false, false)
-			draw_arc(_p(0.5, -0.5), _r * 0.13, 0.0, TAU, 12, UiTheme.color("icon_outline"), maxf(1.0, _s * 0.04), true)
+			_bow(_p(0.5, -0.5), _r * 0.13, 0.0, TAU, 12, UiTheme.color("icon_outline"), maxf(1.0, _s * 0.04), true)
 			_shape(star_points(_p(0.0, 0.08), _r * 0.3), UiTheme.color("coin_edge"), false, false)
 
 
@@ -530,7 +622,7 @@ func _draw_menu(light: Color) -> void:
 			_shape(awning, light)
 			for k in 3:   # its red stripes
 				var x := -0.95 + 0.76 * k
-				draw_colored_polygon(_pts([x, -0.78, x + 0.38, -0.78, x + 0.38, -0.12, x, -0.12]),
+				_fill(_pts([x, -0.78, x + 0.38, -0.78, x + 0.38, -0.12, x, -0.12]),
 					UiTheme.color("barn_red"))
 			_line(_p(-0.95, -0.78), _p(0.95, -0.78), 0.06)
 		"album":
@@ -543,7 +635,7 @@ func _draw_menu(light: Color) -> void:
 		"gift":   # the free gift (rewarded ads, owner's pick 1, 28 Nov): a box with a ribbon and a bow
 			_shape(_pts([-0.78, -0.18, 0.78, -0.18, 0.78, 0.9, -0.78, 0.9]), UiTheme.color("barn_red"))
 			_shape(_pts([-0.9, -0.46, 0.9, -0.46, 0.9, -0.12, -0.9, -0.12]), UiTheme.color("barn_red").lightened(0.15))
-			draw_colored_polygon(_pts([-0.14, -0.46, 0.14, -0.46, 0.14, 0.9, -0.14, 0.9]), UiTheme.color("coin"))
+			_fill(_pts([-0.14, -0.46, 0.14, -0.46, 0.14, 0.9, -0.14, 0.9]), UiTheme.color("coin"))
 			for k in 2:   # the bow's two loops
 				var sx := -1.0 if k == 0 else 1.0
 				_shape(_pts([0.0, -0.48, sx * 0.5, -0.92, sx * 0.62, -0.58, sx * 0.2, -0.46]), UiTheme.color("coin"),
@@ -568,7 +660,7 @@ func _draw_menu(light: Color) -> void:
 				_shape(hair, UiTheme.color("wood_light").darkened(0.15 + 0.2 * k), false, false)
 				for e in 2:
 					_dot(_p(x - 0.11 + 0.22 * e, -0.16), 0.045, UiTheme.color("icon_outline"))
-				draw_arc(_p(x, -0.12), _r * 0.13, 0.4, PI - 0.4, 8, UiTheme.color("icon_outline"), maxf(1.0, _s * 0.03), true)
+				_bow(_p(x, -0.12), _r * 0.13, 0.4, PI - 0.4, 8, UiTheme.color("icon_outline"), maxf(1.0, _s * 0.03), true)
 		"gear":
 			var teeth := PackedVector2Array()
 			for k in 32:
@@ -577,7 +669,7 @@ func _draw_menu(light: Color) -> void:
 				teeth.append(_p(cos(a) * out, sin(a) * out))
 			_shape(teeth, UiTheme.color("metal").darkened(0.15))
 			_shape(_ring(0, 0, 0.3), light, false, false)
-			draw_arc(_c, _r * 0.3, 0.0, TAU, ROUND, UiTheme.color("icon_outline"), maxf(1.2, _s * 0.05), true)
+			_bow(_c, _r * 0.3, 0.0, TAU, ROUND, UiTheme.color("icon_outline"), maxf(1.2, _s * 0.05), true)
 
 
 ## Lets go of the glow's image at exit (Game: nothing held by a static outlives the renderer).

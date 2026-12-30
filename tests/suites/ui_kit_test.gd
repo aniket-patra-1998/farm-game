@@ -601,3 +601,96 @@ func test_787_every_gem_price_button_asks_first() -> void:
 			if b != "hud" and not text.contains("GemAsk.on_press(%s," % b):
 				bare.append("%s: %s" % [f, b])
 	_eq(bare, [] as Array[String], "each gem price button spends through GemAsk.on_press (docs/QOL.md)")
+
+
+func test_1000_a_drawn_icon_is_one_picture_shared() -> void:
+	var made: Array[UiIcon] = []
+	for k in 2:
+		var icon := UiIcon.make("ribbon", 48.0, Color("#d24a3a"))
+		add_child(icon)
+		made.append(icon)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var pressed: Texture2D = made[0]._pressed()
+	_check(pressed != null, "a ribbon is pressed into a picture, not drawn shape by shape")
+	_check(pressed == made[1]._pressed(), "and two alike share it")
+	made[1].tint = Color("#3d7dd8")
+	_check(pressed != made[1]._pressed(), "one of another colour has its own")
+	var img := pressed.get_image()
+	var middle := img.get_pixel(img.get_width() / 2, int(img.get_height() * 0.36))
+	_check(middle.a > 0.9 and middle.r > middle.b, "in its colour (%s)" % middle.to_html())
+	_check(absf(img.get_pixel(0, 0).a - 0.0) <= 0.01, "and nothing drawn to its corner: nothing is cut off")
+	for icon in made:
+		icon.free()
+
+
+func test_1001_a_card_popping_in_is_drawn_once() -> void:
+	var was := UiFx.calm()
+	UiFx.set_calm(false)
+	var card := Control.new()
+	card.custom_minimum_size = Vector2(100, 120)
+	card.position = Vector2(30, 40)
+	var drawn := [0]
+	card.draw.connect(func() -> void: drawn[0] += 1)
+	add_child(card)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	drawn[0] = 0
+	UiFx.pop_now(card, 1)
+	_check(absf(card.modulate.a - 0.0) <= 0.001, "it starts unseen")
+	_check(await _until(func() -> bool: return card.modulate.a >= 1.0), "it pops in")
+	for k in 20:
+		await get_tree().process_frame
+	_check(drawn[0] <= 1, "without being drawn again on the way (%d times)" % drawn[0])
+	_eq(card.scale, Vector2.ONE, "its own size untouched")
+	card.free()
+	UiFx.set_calm(was)
+
+
+func test_1002_the_overlay_rests_while_nothing_on_it_changes() -> void:
+	Game.reset_game()
+	var main: Node = MAIN_SCENE.instantiate()
+	add_child(main)
+	var grid: FarmGrid = main.get("grid")
+	await _until(func() -> bool: return grid.overlay.draws > 0)
+	for k in 20:
+		await get_tree().process_frame
+	var before := grid.overlay.draws
+	for k in 40:
+		await get_tree().process_frame
+	_eq(grid.overlay.draws, before, "a farm at rest never draws it again")
+	Game.farm_size += 2
+	_check(await _until(func() -> bool: return grid.overlay.draws > before), "more land draws it (its border has moved)")
+	main.free()
+	Game.reset_game()
+
+
+func test_1003_only_a_shade_under_something_moving_works_each_frame() -> void:
+	var still := GroundShade.round_foot(Rect2(-0.3, -0.3, 0.6, 0.6))
+	add_child(still)
+	await get_tree().process_frame
+	_check(not still.is_processing(), "a tree's shade is laid once and rests")
+	still.free()
+
+
+func test_1005_cards_pop_in_from_the_first() -> void:
+	Game.reset_game()
+	var main: Node = MAIN_SCENE.instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	var hud: FarmHud = main.get("hud")
+	hud.show_ribbons()
+	var list: CardList = null
+	for n in hud.book.page().get_children():
+		list = n as CardList if n is CardList else list
+	var first := func() -> Control: return list.card_of(list.ids[0])
+	_check(await _until(func() -> bool: return first.call() != null and first.call().modulate.a > 0.2),
+		"the first comes in")
+	var ahead := true
+	for id: String in list.ids.slice(1):
+		var card := list.card_of(id)
+		ahead = ahead and (card == null or card.modulate.a <= first.call().modulate.a)
+	_check(ahead, "before any other (laid out twice as it opened, they came last to first)")
+	hud.close_panels()
+	main.free()
+	Game.reset_game()

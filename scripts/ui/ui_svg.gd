@@ -7,6 +7,7 @@ extends RefCounted
 const DIR := "res://art/icons/ui/"
 const LEAST := 32        # the smallest drawing; sizes go up in powers of two, so an icon swelling in a pulse
                          # never draws itself again for every size it passes (mipmaps take it down smoothly)
+const UNITS := 128       # a file's own width and height
 const OVERSAMPLE := 1.5  # drawn this much larger than shown, then smoothed down (mipmaps)
 
 static var _cache := {}  # "path:px" -> ImageTexture
@@ -41,6 +42,23 @@ static func file(path: String, px: float) -> Texture2D:
 	var tex := ImageTexture.create_from_image(img)
 	_cache[key] = tex
 	return tex
+
+
+## A picture `px` pixels across of what `write` writes (the shapes of a vector file UNITS wide, without its frame), made
+## once and kept under `says`: an icon drawn in code (UiIcon), as one picture and not shape by shape.
+static func drawn(says: String, px: float, write: Callable) -> Texture2D:
+	var side := maxi(LEAST, nearest_po2(int(ceil(px * OVERSAMPLE))))
+	var key := "%s:%d" % [says, side]
+	if not _cache.has(key):
+		var img := Image.new()
+		var text := '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d">%s</svg>' \
+			% [UNITS, UNITS, UNITS, UNITS, write.call()]
+		if img.load_svg_from_string(text, side / float(UNITS)) == OK:
+			img.generate_mipmaps()
+			_cache[key] = ImageTexture.create_from_image(img)
+		else:
+			_cache[key] = null
+	return _cache[key]
 
 
 static func _text(path: String) -> String:

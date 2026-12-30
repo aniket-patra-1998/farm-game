@@ -238,12 +238,20 @@ static func load_on() -> void:
 	for path: String in _loading:
 		busy += int(ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS)
 	for path: String in _asked.keys():
-		if busy >= maxi(OS.get_processor_count() - LEAVES_FREE, 1):
+		if busy >= _at_once():
 			return
 		_asked.erase(path)
 		if ResourceLoader.load_threaded_request(path, "PackedScene") == OK:   # not-ui (a type name)
 			_loading[path] = true
 			busy += 1
+
+
+## How many files are read together: as many as the device has cores and the engine has workers (project.godot fixes
+## those, so a phone of ten cores has no more of them than one of eight), but for those left free.
+static func _at_once() -> int:
+	var workers := int(ProjectSettings.get_setting("threading/worker_pool/max_threads", -1))
+	var cores := OS.get_processor_count()
+	return maxi((mini(cores, workers) if workers > 0 else cores) - LEAVES_FREE, 1)
 
 
 ## Whether item `id`'s file is read and ready to build from, at once (always, without threads or a file of its

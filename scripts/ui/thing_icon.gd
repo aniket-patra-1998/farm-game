@@ -62,6 +62,10 @@ func _paint() -> void:
 	_thing()
 
 
+func _says() -> String:
+	return "thing|%s|%s|%s" % [shape, colour.to_html(), accent.to_html()]
+
+
 ## A handle from (x0, y0) to (x1, y1) as a thick stick of `col`.
 func _stick(x0: float, y0: float, x1: float, y1: float, w: float, col: Color) -> void:
 	var a := Vector2(x0, y0)
@@ -97,7 +101,7 @@ func _thing() -> void:
 			_shape(_ring(0, 0.05, 0.78), a)
 			if shape == "ball":
 				for k in 3:
-					draw_arc(_p(0, 0.05), _r * (0.3 + 0.18 * k), -2.4 + k * 0.4, 0.2 + k * 0.4, 10, b,
+					_bow(_p(0, 0.05), _r * (0.3 + 0.18 * k), -2.4 + k * 0.4, 0.2 + k * 0.4, 10, b,
 						maxf(1.0, _s * 0.035), true)
 			else:
 				for k in 3:
@@ -152,7 +156,7 @@ func _thing() -> void:
 					_line(_p(-0.62, -0.55), _p(0.62, -0.55), 0.05)
 				"quilt":
 					for k in 4:
-						draw_colored_polygon(_pts([-0.62 + 0.62 * (k % 2), -0.8 + 0.8 * (k / 2), 0.62 * (k % 2), -0.8 + 0.8 * (k / 2),
+						_fill(_pts([-0.62 + 0.62 * (k % 2), -0.8 + 0.8 * (k / 2), 0.62 * (k % 2), -0.8 + 0.8 * (k / 2),
 							0.62 * (k % 2), 0.8 * (k / 2), -0.62 + 0.62 * (k % 2), 0.8 * (k / 2)]), b if (k % 3) == 0 else a)
 					_line(_p(0, -0.8), _p(0, 0.8), 0.03)
 					_line(_p(-0.62, 0), _p(0.62, 0), 0.03)
@@ -235,9 +239,9 @@ func _thing() -> void:
 				_shape(_ring(-0.6, 0.1, 0.18), b)
 			else:
 				_stick(0.0, 0.95, 0.0, 0.1, 0.13, b)
-				draw_arc(_p(0.25, -0.2), _r * 0.32, PI * 0.1, PI * 1.05, 14, UiTheme.color("icon_outline"),
+				_bow(_p(0.25, -0.2), _r * 0.32, PI * 0.1, PI * 1.05, 14, UiTheme.color("icon_outline"),
 					maxf(2.5, _s * 0.14), true)
-				draw_arc(_p(0.25, -0.2), _r * 0.32, PI * 0.1, PI * 1.05, 14, a, maxf(1.5, _s * 0.07), true)
+				_bow(_p(0.25, -0.2), _r * 0.32, PI * 0.1, PI * 1.05, 14, a, maxf(1.5, _s * 0.07), true)
 		"clover", "flower", "daisies", "rose", "pad":
 			_bloom(a, b)
 		"crown":
@@ -293,10 +297,10 @@ func _thing() -> void:
 			_shape(_pts([-0.5, 0.35, -0.42, -0.3, -0.2, -0.5, 0.2, -0.5, 0.42, -0.3, 0.5, 0.35]), a.lightened(0.05))
 			_shape(_pts([-0.47, 0.05, 0.47, 0.05, 0.5, 0.3, -0.5, 0.3]), b, false)
 		"horseshoe":
-			draw_arc(_p(0, 0.05), _r * 0.58, PI * 0.95, PI * 2.05, 18, UiTheme.color("icon_outline"), maxf(4.0, _s * 0.3),
+			_bow(_p(0, 0.05), _r * 0.58, PI * 0.95, PI * 2.05, 18, UiTheme.color("icon_outline"), maxf(4.0, _s * 0.3),
 				true)
-			draw_arc(_p(0, 0.05), _r * 0.58, PI * 0.95, PI * 2.05, 18, a, maxf(2.5, _s * 0.2), true)
-			draw_arc(_p(0, 0.05), _r * 0.58, PI * 0.95, PI * 1.25, 8, a.lightened(0.3), maxf(1.0, _s * 0.05), true)
+			_bow(_p(0, 0.05), _r * 0.58, PI * 0.95, PI * 2.05, 18, a, maxf(2.5, _s * 0.2), true)
+			_bow(_p(0, 0.05), _r * 0.58, PI * 0.95, PI * 1.25, 8, a.lightened(0.3), maxf(1.0, _s * 0.05), true)
 			for k in 6:
 				var ang := PI * (1.05 + 0.18 * k)
 				_dot(_p(cos(ang) * 0.58, 0.05 + sin(ang) * 0.58), 0.05, b)
@@ -374,11 +378,11 @@ func _vessel(a: Color, b: Color, light: Color) -> void:
 		"jug":
 			_shape(_pts([-0.25, -0.85, 0.25, -0.85, 0.25, -0.45, 0.7, -0.1, 0.7, 0.75, 0.5, 0.9, -0.5, 0.9, -0.7, 0.75,
 				-0.7, -0.1, -0.25, -0.45]), a)
-			draw_arc(_p(0.7, 0.15), _r * 0.25, -PI / 2.0, PI / 2.0, 10, UiTheme.color("icon_outline"), maxf(2.0, _s * 0.1),
+			_bow(_p(0.7, 0.15), _r * 0.25, -PI / 2.0, PI / 2.0, 10, UiTheme.color("icon_outline"), maxf(2.0, _s * 0.1),
 				true)
 			_shape(_pts([-0.5, 0.1, 0.5, 0.1, 0.5, 0.4, -0.5, 0.4]), b, false, false)
 		"pail", "can":
-			draw_arc(_p(0, -0.25), _r * 0.6, PI, TAU, 14, UiTheme.color("icon_outline"), maxf(2.0, _s * 0.07), true)
+			_bow(_p(0, -0.25), _r * 0.6, PI, TAU, 14, UiTheme.color("icon_outline"), maxf(2.0, _s * 0.07), true)
 			_shape(_pts([-0.7, -0.3, 0.7, -0.3, 0.55, 0.88, -0.55, 0.88]), a)
 			_line(_p(-0.66, 0.0), _p(0.66, 0.0), 0.04, a.darkened(0.25))
 			if shape == "can":
@@ -398,7 +402,7 @@ func _vessel(a: Color, b: Color, light: Color) -> void:
 			_shape(_ring(0.45, -0.85, 0.15), b, false)
 			_shape(_pts([-0.25, -0.55, 0.25, -0.55, 0.2, -0.2, 0.6, 0.3, 0.4, 0.88, -0.4, 0.88, -0.6, 0.3, -0.2, -0.2]), a)
 		"lantern":
-			draw_arc(_p(0, -0.65), _r * 0.25, PI, TAU, 10, UiTheme.color("icon_outline"), maxf(2.0, _s * 0.07), true)
+			_bow(_p(0, -0.65), _r * 0.25, PI, TAU, 10, UiTheme.color("icon_outline"), maxf(2.0, _s * 0.07), true)
 			_shape(_pts([-0.5, -0.65, 0.5, -0.65, 0.4, -0.45, -0.4, -0.45]), a)
 			_shape(_pts([-0.4, -0.45, 0.4, -0.45, 0.45, 0.6, -0.45, 0.6]), b.lerp(light, 0.4))
 			_shape(_ring(0, 0.1, 0.18, 1.4), b, false, false)
@@ -479,15 +483,15 @@ func _blade(a: Color, b: Color) -> void:
 			_line(_p(-0.5, -0.7), _p(0.25, 0.25), 0.03, Color(1, 1, 1, 0.7))
 		"sickle":
 			_stick(0.1, 0.95, 0.05, 0.35, 0.11, b)
-			draw_arc(_p(-0.1, -0.15), _r * 0.55, -PI * 0.1, PI * 0.95, 18, UiTheme.color("icon_outline"), maxf(3.0,
+			_bow(_p(-0.1, -0.15), _r * 0.55, -PI * 0.1, PI * 0.95, 18, UiTheme.color("icon_outline"), maxf(3.0,
 				_s * 0.2), true)
-			draw_arc(_p(-0.1, -0.15), _r * 0.55, -PI * 0.1, PI * 0.95, 18, a, maxf(2.0, _s * 0.12), true)
+			_bow(_p(-0.1, -0.15), _r * 0.55, -PI * 0.1, PI * 0.95, 18, a, maxf(2.0, _s * 0.12), true)
 		"saw":
 			var pts := _pts([-0.85, -0.2, 0.45, -0.55, 0.45, 0.05, -0.85, 0.2])
 			_shape(pts, a)
 			for k in 8:
 				var x := -0.8 + 0.16 * k
-				draw_colored_polygon(_pts([x, 0.18 - 0.05 * k * 0.6, x + 0.08, 0.32 - 0.05 * k * 0.6, x + 0.16,
+				_fill(_pts([x, 0.18 - 0.05 * k * 0.6, x + 0.08, 0.32 - 0.05 * k * 0.6, x + 0.16,
 					0.15 - 0.05 * k * 0.6]), a.darkened(0.2))
 			_shape(_pts([0.4, -0.65, 0.9, -0.75, 0.95, 0.15, 0.4, 0.15]), b)
 			_shape(_ring(0.68, -0.25, 0.12), UiTheme.color("icon_light"), false, false)

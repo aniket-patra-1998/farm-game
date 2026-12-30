@@ -130,13 +130,7 @@ func show_news() -> void:
 	if not is_instance_valid(menu):   # (a HUD that has gone: the game's signals outlive it)
 		return
 	if _news.has("MARKET"):
-		var seen := int(PlayerSettings.value(SEEN, "market_level", Game.level()))
-		var fresh := false
-		for id: String in Game.item_order:
-			var at := int(Game.item_data(id).get("unlock_level", 0))
-			if at > seen and at <= Game.level() and Release.has(id):
-				fresh = true
-				break
+		var fresh := _opened_since(int(PlayerSettings.value(SEEN, "market_level", Game.level())))
 		(_news["MARKET"] as Label).get_parent().visible = fresh
 		_glow(buttons.get("MARKET"), fresh)
 	if _news.has("COLLECTIONS"):
@@ -145,6 +139,15 @@ func show_news() -> void:
 			full = full or Game.collectibles.can_trade_in(coll)
 		(_news["COLLECTIONS"] as Label).get_parent().visible = full
 		_glow(buttons.get("COLLECTIONS"), full)
+
+
+## Whether the Market has opened anything between level `seen` and the farm's own.
+func _opened_since(seen: int) -> bool:
+	if seen >= Game.level():
+		return false
+	return Game.item_order.any(func(id: String) -> bool:
+		var at := int(Game.item_data(id).get("unlock_level", 0))
+		return at > seen and at <= Game.level() and Release.has(id))
 
 
 ## How many things are ready, on the Next ready button (the button is away when nothing is). Not counted while

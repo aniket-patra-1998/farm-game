@@ -144,6 +144,8 @@ var _tray_saved := []         # [tool, crop] in hand before the tray's press
 var _tray_at := Vector2.ZERO  # where the tray's drag was last seen (screen)
 var _tray_moved := false
 var _swipe_spent := false    # a swipe stopped working plots: something was refused, and said once
+var _any_stray := false      # a lost animal is on the farm, asked again when its things change (overlay_moves)
+var _strays_seen := -1
 var _touch_tile := -1        # the plot under a finger that has just landed, lit at once (-1 none)
 var _dragged := false
 
@@ -305,6 +307,23 @@ func _col(i: int) -> int:
 
 
 ## Overlay: vehicle area, count signs, twinkles and hearts, and the ghost of what's being placed.
+## Whether anything on the overlay moves by itself just now: something in hand (its homes glow), a stray's bobbing
+## heart, a vehicle's flash; or the 2D farm's signs are up.
+func overlay_moves() -> bool:
+	if _strays_seen != Game.objects_revision:
+		_strays_seen = Game.objects_revision
+		_any_stray = Game.objects.any(func(o: Dictionary) -> bool: return o.get("stray", false))
+	return not placing.is_empty() or _any_stray or not pieces.three_d \
+		or (not _vehicle_flash.is_empty() and Time.get_ticks_msec() < int(_vehicle_flash["until"]))
+
+
+## What the overlay shows that stands still, to tell when it has changed: the plots waiting for the farmer, the one
+## under a finger, the next land's border.
+func overlay_shows() -> Array:
+	return [Game.player.queued_plots().keys() if not Game.player.queue.is_empty() else [], touched_plot(), Game.farm_size,
+		next_land_size()]
+
+
 func draw_overlay_on(ci: CanvasItem) -> void:
 	if not _vehicle_flash.is_empty() and Time.get_ticks_msec() < int(_vehicle_flash["until"]):
 		OverlayArt.draw_footprint(ci, corners_of(int(_vehicle_flash["row"]), int(_vehicle_flash["col"]),
@@ -318,7 +337,7 @@ func draw_overlay_on(ci: CanvasItem) -> void:
 	# In 3D a building shows how full it is on itself; the numbers come up only while you're placing
 	# something (deciding which home it goes in). So most frames only strays need a look at each object.
 	var counts_shown := not pieces.three_d or not placing.is_empty()
-	for o in Game.objects:
+	for o in (Game.objects if counts_shown or _any_stray else []):
 		if int(o["uid"]) == lifted or not (counts_shown or o.get("stray", false)):
 			continue
 		var fp := Game.footprint(o["id"])
