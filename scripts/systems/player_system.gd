@@ -179,7 +179,8 @@ func enqueue(job: Dictionary) -> Refused:
 	if not can_do(job):
 		return Refused.NOTHING_TO_DO
 	# Everything queued can be paid for: a job never fails for coins or supplies when its turn comes.
-	if cost(job) > 0 and game.coins < committed() + cost(job):
+	var owed := owed_for(queue + _alone(job))
+	if owed > committed() and game.coins < owed:
 		return Refused.COINS
 	queue.append(job)
 	queue_changed.emit()
@@ -234,12 +235,32 @@ func is_walking() -> bool:
 
 ## Coins the queued jobs will cost when their turns come.
 func committed() -> int:
+	return owed_for(queue)
+
+
+## What `jobs` cost done in this order, with what is free used up first as the work itself does (FieldSystem.plant,
+## fertilize): a goal's gift seeds and pollinated ones, a bag of fertilizer. Each is free for one job only.
+func owed_for(jobs: Array[Dictionary]) -> int:
+	var free := {}   # what is left of each free thing: a crop's id, or "" for fertilizer -> how many
 	var total := 0
-	for job in queue:
+	for job in jobs:
+		var kind := str(job["kind"])
+		if kind in ["plant", "fertilize"]:
+			var of := str(job.get("crop", "")) if kind == "plant" else ""
+			if not free.has(of):
+				free[of] = game.fertilizer_bags if of == "" else game.goals.seeds_of(of) + game.bees.pollinated_seeds(of)
+			if int(free[of]) > 0:
+				free[of] -= 1
+				continue
 		total += cost(job)
 	return total
 
 
+static func _alone(job: Dictionary) -> Array[Dictionary]:
+	return [job]
+
+
+## The coins a job takes when nothing free covers it (owed_for).
 func cost(job: Dictionary) -> int:
 	match str(job["kind"]):
 		"plow":
@@ -313,7 +334,7 @@ func _replant(harvested: Dictionary) -> void:
 	var job := {"kind": "plant", "plot": int(harvested["plot"]), "crop": str(harvested["then"]), "replant": true}
 	if not can_do(job) or not game.can_plant(str(job["crop"])):
 		return
-	if game.coins < committed() + cost(job):
+	if game.coins < owed_for(_alone(job) + queue):   # (it goes first, so what is free is its own)
 		game.message.emit(tr("NOT_ENOUGH_COINS_FOR_SEEDS") % game.crops[str(job["crop"])]["name"])
 		return
 	queue.push_front(job)

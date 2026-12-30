@@ -6,6 +6,13 @@ numbers, what is not done. When this file passes about 300 lines, move its oldes
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
 
+## An outside audit, checked (30 Dec)
+
+- Fixed: the queue charged for free seeds and fertilizer bags (`PlayerSystem.owed_for`, test 1015); the lamp of eight
+  homes' largest size had lost its glass in its file (`ModelKit.LIVE_LAMP`, test 1016).
+- True and open: no VIP or orders player in the balance simulator; level 20 comes on day 9 to 11, not 14 (docs/BALANCE.md).
+- Already done when it was read: the review it says was missed (29 Dec), quests, orders, feeding in the simulator.
+
 ## A new farm, run down and brought back (30 Dec)
 
 - data/starter_farm.json: what stands at first, the long grass, the dead crops, and what each of Maple's ten steps brings

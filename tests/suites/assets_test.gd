@@ -318,6 +318,7 @@ func test_389_harvesting_buildings_follow_their_rules() -> void:
 	var objects := Objects3D.new()
 	var shared: Array = [ModelKit.glass(), ModelKit.glow_material(), ModelKit.shade_material(), ModelKit.water(),
 		ModelKit.yard_material(),
+		DecorModel.lamp_glass(Color("#ffe066")),   # (the lamp posts by the largest homes)
 		ModelKit.frame_material(),
 		ModelKit.pond_water(),
 		ModelKit.sprays(),

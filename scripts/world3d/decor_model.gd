@@ -1453,12 +1453,19 @@ static func fire_glow(col: Color) -> ShaderMaterial:
 	return _glow(col, true)
 
 
+## The glass a model's file names (ModelKit.LIVE_LAMP, its colour and kind).
+static func glow_named(named: String) -> ShaderMaterial:
+	var key := named.trim_prefix(ModelKit.LIVE_LAMP).split("_")
+	return _glow(Color.html(key[0]), key[1] == str(true))
+
+
 static func _glow(col: Color, fire := false) -> ShaderMaterial:
 	# Shared per colour and kind, so the bake merges every glowing part alike into one draw.
-	var key := "%s:%s" % [col.to_html(), fire]
+	var key := "%s_%s" % [col.to_html(), fire]   # (as its file keeps the name: a glTF one has no colons)
 	if not _glows.has(key):
 		var m := ShaderMaterial.new()
 		m.shader = load(LAMP_SHADER)
+		m.resource_name = ModelKit.LIVE_LAMP + key
 		m.set_shader_parameter("colour", col)
 		m.set_shader_parameter("fire", 1.0 if fire else 0.0)
 		_glows[key] = m

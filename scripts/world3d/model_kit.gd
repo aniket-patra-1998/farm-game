@@ -40,6 +40,7 @@ const LIVE_ICE_FOOT := "kit_ice_foot"
 const LIVE_POWDER := "kit_powder"
 const LIVE_TUFTS := "kit_tufts"     # (Tufts: a thing's grass)
 const LIVE_BLOOM := "kit_bloom:"    # ..and a painted flower's card, by its picture (PaintedBloom.card_material)
+const LIVE_LAMP := "kit_lamp_"      # ..and a lamp's glass, by its colour (DecorModel.lamp_glass)
 const SHADE_STRENGTH := 0.5   # how dark the soft shade round a building's foot is at its middle
 const SHADE := "shade_only"     # not-ui: the part of a file that casts the shadow and is not seen (is_shade)..
 const BODY := "body"            # not-ui: the parts it casts it for..
@@ -552,7 +553,7 @@ static func file_name_of(mat: Material) -> String:
 		return LIVE_FRAME
 	if mat == yard_material():
 		return LIVE_YARD
-	if mat != null and mat.resource_name.begins_with(LIVE_BLOOM):
+	if mat != null and (mat.resource_name.begins_with(LIVE_BLOOM) or mat.resource_name.begins_with(LIVE_LAMP)):
 		return mat.resource_name
 	if mat != null and mat.resource_name in [LIVE_ICE, LIVE_ICE_FOOT, LIVE_POWDER]:
 		return mat.resource_name
@@ -1491,6 +1492,8 @@ static func _live(m: Material) -> Material:
 			return SnowDrifts.lasting()
 	if m.resource_name.begins_with(LIVE_BLOOM):
 		return PaintedBloom.material_named(m.resource_name)
+	if m.resource_name.begins_with(LIVE_LAMP):
+		return DecorModel.glow_named(m.resource_name)
 	return m
 
 

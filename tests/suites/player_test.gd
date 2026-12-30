@@ -276,3 +276,41 @@ func test_855_only_a_seed_in_hand_replants() -> void:
 	_eq(grid.job_for(i), {"kind": "harvest", "plot": i}, "and so does the tool with no seed picked")
 	grid.free()
 	Game.reset_game()
+
+
+## What is free is not asked for in coins (an outside audit, 30 Dec): with none in hand a bag of fertilizer, a goal's
+## gift seed and a pollinated one each cover one queued job, and a second is refused.
+func test_1015_the_queue_knows_what_is_free() -> void:
+	var g := _farm()
+	var p := g.player
+	g.farm_size = GameState.MAX_SIZE
+	var seed_cost := int(g.crops["wheat"]["seed_cost"])
+	var plowed: Array[int] = []
+	var growing: Array[int] = []
+	for c in 4:
+		plowed.append(g.index_of(20, 3 + c))
+		g.plots[plowed[c]] = {"state": "plowed"}
+		growing.append(g.index_of(22, 3 + c))
+		g.plots[growing[c]] = {"state": "planted", "crop": "wheat", "planted_at": g.now()}
+	g.coins = 0
+	g.fertilizer_bags = 1
+	_eq(p.enqueue({"kind": "fertilize", "plot": growing[0]}), PlayerSystem.Refused.NONE, "a bag in hand is enough")
+	_eq(p.enqueue({"kind": "fertilize", "plot": growing[1]}), PlayerSystem.Refused.COINS, "one bag, one plot")
+	g.goals.give_seeds("wheat", 1)
+	g.bees.pollinated["wheat"] = [1, g.now() + 86400]
+	for c in 2:
+		_eq(p.enqueue({"kind": "plant", "plot": plowed[c], "crop": "wheat"}), PlayerSystem.Refused.NONE,
+			"a gift seed, then a pollinated one (%d)" % c)
+	_eq(p.enqueue({"kind": "plant", "plot": plowed[2], "crop": "wheat"}), PlayerSystem.Refused.COINS, "and no third")
+	_eq(p.committed(), 0, "nothing is owed")
+	g.coins = seed_cost
+	_eq(p.enqueue({"kind": "plant", "plot": plowed[2], "crop": "wheat"}), PlayerSystem.Refused.NONE, "a third is paid for")
+	_eq(p.enqueue({"kind": "plant", "plot": plowed[3], "crop": "wheat"}), PlayerSystem.Refused.COINS, "a fourth is not")
+	_check(p.cancel({"kind": "plant", "plot": plowed[0], "crop": "wheat"}), "one taken back")
+	_eq(p.enqueue({"kind": "plant", "plot": plowed[3], "crop": "wheat"}), PlayerSystem.Refused.NONE, "frees its seed")
+	p.advance(120.0)
+	_check(g.field.is_fertilized(growing[0]) and g.fertilizer_bags == 0, "the bag was used")
+	for c in [1, 2, 3]:
+		_eq(g.field.phase(plowed[c]), GameState.Phase.GROWING, "every job taken was done (%d)" % c)
+	_eq(g.coins, 0, "for one seed's price")
+	_done(g)
