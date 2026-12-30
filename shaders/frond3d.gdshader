@@ -40,6 +40,9 @@ varying float lit_by;
 varying float its_own;       // a number of this thing's own (finish_own): two of a kind differ a little
 uniform int touch = 0;   // a limited tree's touch on its leaves (leaf_touch.gdshaderinc); 0: none
 
+const float FROND_BOBS = 2.2;      // how much more it bobs than its tree used to lean
+const float FROND_STREAMS = 7.0;   // how far a gust carries a frond's tip, of its tree's sway
+
 void vertex() {
 	tint = COLOR.rgb;
 	lit_by = COLOR.a;
@@ -47,10 +50,14 @@ void vertex() {
 		tint = leaf_touch(touch, tint, (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - MODEL_MATRIX[3].xyz, TIME);
 	}
 	if (sway > 0.0) {
-		float blows = wind + gust_here(MODEL_MATRIX[3].xz).x * 0.6;
-		VERTEX += wind_bend(VERTEX.y, sway, MODEL_MATRIX, 1.0, TIME);
-		float own = sin(TIME * bob_pace + UV.y * 6.2832) * bob + sin(TIME * bob_pace * 4.1 + UV.y * 12.0) * shiver * blows;
-		VERTEX.y += own * sway * (0.4 + blows) * UV.x * UV.x;
+		vec2 gust = gust_here(MODEL_MATRIX[3].xz);
+		float blows = wind + gust.x * 0.6;
+		float own = sin(TIME * bob_pace + UV.y * 6.2832) * bob + sin(TIME * bob_pace * 2.6 + UV.y * 12.0) * shiver * blows;
+		VERTEX.y += own * FROND_BOBS * sway * (0.4 + blows) * UV.x * UV.x;
+		// A gust streams its fronds out from their base the way it blows, each a little after the next; the trunk stands.
+		vec3 way = vec3(GUST_WAY.x, 0.0, GUST_WAY.y) * gust.y * (0.8 + 0.2 * sin(TIME * 3.1 + UV.y * 9.0)) * sway * FROND_STREAMS * UV.x * UV.x;
+		VERTEX += vec3(dot(MODEL_MATRIX[0].xyz, way), dot(MODEL_MATRIX[1].xyz, way), dot(MODEL_MATRIX[2].xyz, way))
+			/ max(dot(MODEL_MATRIX[0].xyz, MODEL_MATRIX[0].xyz), 0.0001);
 	}
 	height = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
 	its_own = finish_own(MODEL_MATRIX[3].xyz);

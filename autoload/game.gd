@@ -140,6 +140,7 @@ var weather_override := "":        # force a weather state (screenshots, testing
 	set(state):
 		weather_override = state
 		weather_held_until = 0
+var look_turn := LookTurn.new()   # a look changed at once by hand, turning over a few seconds
 var weather_held_until := 0        # unix time it is let go of by itself (hold_weather; 0: held till changed)
 var debug_time_offset := 0         # seconds; only changed by the debug skip button
 var skipped := 0                   # seconds of the offset from Skip 1 hour: timers move, the sky doesn't
@@ -249,6 +250,7 @@ var _states_for := "?"
 var _forecast := {}               # the last answer of forecast(), and the weather block it was made in
 var _forecast_block := -1
 var _weather_at := -1
+var _weather_shown := {}          # ..and as it was shown, on its way there (look_turn)
 var _weather_for := "?"
 var _holding := 0          # hold_updates depth
 var _held_update := false  # an objects_updated came while held
@@ -561,6 +563,7 @@ func debug_skip(seconds: int) -> void:
 		return
 	debug_time_offset += seconds
 	skipped += seconds
+	look_turn.start()
 	strays.check_strays()
 	daily.check_daily_gift()
 	wear.spoil()
@@ -1354,8 +1357,11 @@ func weather() -> Dictionary:
 	if weather_held_until > 0 and t >= weather_held_until:
 		weather_override = ""
 		weather_fx.try_weather("")
+		look_turn.start()
 	var forced := weather_override if weather_override != "" else ("clear" if t < clear_until else "")
 	if t != _weather_at or forced != _weather_for:
+		if _weather_for == "clear" and forced == "" and _weather_at < clear_until:   # (a new farm's clear spell is over)
+			look_turn.start()
 		_weather_at = t
 		_weather_for = forced
 		_weather = Weather.current(
@@ -1364,7 +1370,8 @@ func weather() -> Dictionary:
 			DayCycle.local_hour(t, DayCycle.device_bias_minutes()),
 			forced
 		)
-	return _weather
+	_weather_shown = look_turn.toward_all(&"weather", _weather_shown, _weather)
+	return _weather_shown
 
 
 # ---------------------------------------------------------------- unwither

@@ -1449,9 +1449,17 @@ func _dress(holder: Node3D, node: Node3D, o: Dictionary, fp: Vector2i) -> void:
 
 
 ## A standing decoration's contact shade on the grass (GroundShade), as animals have; `box` is round it in this
-## node's space. Joined pieces (fences, paths), flat and large things get none.
+## node's space. What has a foot of its own (Feet: a tree too) has it shaded right there. Joined pieces (fences, paths),
+## flat and large things get none.
 func _ground(holder: Node3D, o: Dictionary, box: AABB) -> void:
-	if Game.kind_of(o) != "decor" or Game.links.group_of(str(o["id"])) != "":
+	if not Game.kind_of(o) in Feet.KINDS or Game.links.group_of(str(o["id"])) != "":
+		return
+	var foot := Feet.under(o)
+	if foot.has_area():
+		var to_here := holder.transform.affine_inverse()
+		var from := to_here * Vector3(foot.position.x, 0.0, foot.position.y)
+		var to := to_here * Vector3(foot.end.x, 0.0, foot.end.y)
+		holder.add_child(GroundShade.round_foot(Rect2(from.x, from.z, to.x - from.x, to.z - from.z).abs()))
 		return
 	var local := holder.transform.affine_inverse() * box
 	if GroundShade.fits(local):

@@ -88,6 +88,12 @@ func put(slot: int, where: Transform3D, strength: float) -> bool:
 	return true
 
 
+## The shade in `slot` is a foot's: dark up to its edge (contact3d draws an instance with no green so).
+func hug(slot: int) -> void:
+	if slot >= 0 and slot < multimesh.instance_count:
+		multimesh.set_instance_color(slot, Color(1, 0, 1, _strength[slot]))
+
+
 ## A sun shade in a slot (an animal's shadow where animals cast none: contact3d draws a red-less instance so):
 ## `where` already stretched along the sun's way, `strength` 0..1.
 func put_sun(slot: int, where: Transform3D, strength: float) -> void:

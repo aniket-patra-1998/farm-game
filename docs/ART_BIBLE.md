@@ -44,6 +44,8 @@ changed.
 - **Outline**: a thin dark outline round the silhouette and along inner steps (a leg in front of a body), drawn by
   the master shader, never modelled.
 - **Grounding**: every asset sits on a soft contact shade (`ContactShades`); real sun shadows on mid and up.
+  The ground is darkened and grass grows round its real foot (`Feet`, measured by `tools/feet.tscn`), never its whole tile.
+- **Wind**: only leaves move. Trunks, stems, crowns and fruit stand still, in a gust too (owner, 11 and 30 Dec).
 
 ## Motion
 

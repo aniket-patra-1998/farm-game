@@ -31,6 +31,7 @@ var _tiles := {}               # the tiles leaves lie on: index -> true
 var _todo: Array = []          # what still has to have its leaves laid: [thing, how many leaves]
 var _cards := PackedFloat32Array()   # the cards laid so far
 var _wait := 0.0
+var _there := 0.0              # how much of the carpet shows, on its way to the season's (LookTurn)
 var _was: Array[Vector2] = []  # where those going by were last frame
 var _stir := PackedFloat32Array()   # ..and how hard each stirs them now
 var _told_some := false
@@ -55,7 +56,7 @@ func plot_changed(i: int) -> void:
 
 
 func _process(delta: float) -> void:
-	_wait -= delta
+	_wait = 0.0 if Game.look_turn.on() else _wait - delta
 	if _wait <= 0.0:
 		_wait = LOOK_EVERY
 		look()
@@ -72,7 +73,8 @@ func _process(delta: float) -> void:
 ## Has the leaves laid out again if the farm has changed (`_work`, over the next frames), and clears them away outside
 ## autumn.
 func look() -> void:
-	var share := Autumn.carpet(Game.now())
+	var share := Game.look_turn.toward(&"carpet", _there, Autumn.carpet(Game.now()))
+	_there = share
 	if share <= 0.0 or life == null:
 		_todo.clear()
 		_laid_for = 0
@@ -160,7 +162,7 @@ func _show() -> void:
 	_floating = _batch(_cards, 2)
 	_cards = PackedFloat32Array()
 	for part: MultiMeshInstance3D in [_lying, _floating]:
-		(part.material_override as ShaderMaterial).set_shader_parameter("there", Autumn.carpet(Game.now()))
+		(part.material_override as ShaderMaterial).set_shader_parameter("there", _there)
 
 
 ## One draw of `cards`, `does` as leaf3d has it.

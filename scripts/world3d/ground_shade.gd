@@ -7,6 +7,7 @@ extends Node3D
 ## (the farmer, a vehicle at work) moves with what it is under.
 ## Flat things (paths, beds) and large ones (whose tile already shades the grass, Ground3D) get none: `fits`.
 
+const PAST := 0.16             # a foot's shade reaches this far past it (tiles)
 const SPREAD := 1.5           # the shade reaches this far past the thing's footprint (the falloff hides its rim)
 const LIFT := 0.012           # just above the grass, as an animal's (Animal3D.CONTACT_LIFT)
 const STRENGTH := 1.0         # of the shade's own darkness (contact3d's strength), as an animal's on the ground
@@ -15,6 +16,7 @@ const MAX_SIDE := 1.6         # tiles: anything wider has its tile shaded alread
 
 var _shades: ContactShades
 var _slot := -1
+var _foot := false
 var _size := Vector2.ONE
 var _at := Vector3.INF        # where it was last put (a following shade is put again only when it has moved)
 
@@ -22,6 +24,17 @@ var _at := Vector3.INF        # where it was last put (a following shade is put 
 ## Whether a thing whose box (in its holder's space) is `box` gets a contact shade.
 static func fits(box: AABB) -> bool:
 	return box.size.y >= MIN_TALL and maxf(box.size.x, box.size.z) <= MAX_SIDE
+
+
+## A shade hugging a foot (`foot`: a rect on the ground, in the space of the node it will be added to): dark right up to
+## its edge and gone a little past it, so what shows of it is outside the thing and not under it.
+static func round_foot(foot: Rect2) -> GroundShade:
+	var shade := GroundShade.new()
+	shade.position = Vector3(foot.get_center().x, LIFT, foot.get_center().y)
+	shade._size = foot.size + Vector2.ONE * PAST * 2.0
+	shade._foot = true
+	shade.set_process(false)
+	return shade
 
 
 ## A shade for the thing whose box (in the space of the node it will be added to) is `box`.
@@ -59,3 +72,5 @@ func _push() -> void:
 	var basis := Basis.from_scale(Vector3(_size.x, 1.0, _size.y))
 	_at = global_position
 	_shades.put(_slot, Transform3D(basis, _at), STRENGTH if is_visible_in_tree() else 0.0)
+	if _foot:
+		_shades.hug(_slot)

@@ -1136,13 +1136,15 @@ func test_957_the_shader_and_the_trimming_agree() -> void:
 			"res://shaders/easy/crown_picture3d.gdshader"]:
 		_check(FileAccess.get_file_as_string(path).contains("leaf_strips.gdshaderinc"), path + " reads them by it")
 	var crown := FileAccess.get_file_as_string(ModelKit.CROWN_SHADER)
-	_check(crown.contains("+ 0.5 * sin(TIME * 8.7") and crown.contains("* (0.5 + blows) * breath"), "how a clump trembles")
+	_check(crown.contains("+ 0.5 * sin(TIME * LEAF_PACE * 1.7")
+		and crown.contains("* (0.5 + blows) * breath"), "how a clump trembles")
 	var windy := 0.0
 	var weather: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/weather.json"))["looks"]
 	for state: String in weather:
 		if weather[state] is Dictionary:
 			windy = maxf(windy, float((weather[state] as Dictionary)["wind"]))
 	var moves := 0.5 * 1.5 * _number_after(crown, "uniform float flutter = ") * (0.5 + windy)
+	_check(crown.contains("+ beat * 0.5)"), "and a ripple takes neighbouring clumps nearly together, so none is uncovered")
 	_check(windy > 1.0 and moves <= LeafCull.SPARE + LeafCull.EDGE,
 		"a clump's edge trembles no further than was left on (%.3f of a card, in a storm between its gusts)" % moves)
 
@@ -1199,3 +1201,14 @@ func _leaf_drawn(b: LeafClumps.Batch) -> float:
 		var other := LeafCull.on_card(b.uv[b.i[k + 2]]) - at
 		out += absf(one.cross(other)) / 2.0 * minf(b.uv2[b.i[k]].x, 0.0) ** 2
 	return out
+
+
+func test_993_the_wind_moves_a_trees_leaves_and_not_the_tree() -> void:
+	# (owner, 11 Dec: "a very subtle movement of only the leaves"; 30 Dec: "they sway the entire thing but only the leaves
+	# should sway": the gusts of 23 Dec had whole crowns leaning)
+	for part: String in ["crown3d", "crown_card3d", "fruit3d", "frond3d", "star3d"]:
+		var code := FileAccess.get_file_as_string("res://shaders/%s.gdshader" % part)
+		_check(not code.contains("wind_bend("), "%s: nothing leans with the wind as a whole" % part)
+	for part: String in ["crown3d", "crown_card3d", "frond3d", "painted3d"]:
+		_check(FileAccess.get_file_as_string("res://shaders/%s.gdshader" % part).contains("gust_here("),
+			"%s: its leaves feel a gust" % part)

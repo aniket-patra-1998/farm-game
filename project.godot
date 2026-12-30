@@ -207,3 +207,7 @@ night_light_count={
 "type": "int",
 "value": 0
 }
+
+[threading]
+
+worker_pool/max_threads=8

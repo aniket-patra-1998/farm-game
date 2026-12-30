@@ -110,6 +110,7 @@ func test_978_the_showcase_steps_through_the_seasons() -> void:
 	_eq(seen, Season.data()["seasons"], "each season in turn")
 	ShowcaseFarm.step_season()
 	_eq(Season.held, "", "then the calendar's own")
+	Game.look_turn = LookTurn.new()   # (none under way: held by itself, as a farm opened in it)
 	Season.held = "Autumn"
 	var weather := SurfaceWeather.new()
 	weather.advance(Game.weather(), 0.1)
@@ -317,3 +318,56 @@ func test_984_nut_trees_love_leaf_fall_and_it_is_sunny_too() -> void:
 		var model := LeafFindModel.build(id)
 		_check(model != null and model.get_child_count() > 0, "%s has a look of its own" % id)
 		model.free()
+
+
+func test_991_a_look_picked_by_hand_turns_over_a_few_seconds() -> void:
+	# (owner, 30 Dec: "the transition in the game has no animation, it's like an abrupt start")
+	var turn := Game.look_turn
+	var real := turn.clock
+	var time := [0]
+	turn.clock = func() -> int: return int(time[0])
+	var whole := int(1000.0 * Balance.f("weather.turn_seconds"))
+	Season.active = true
+	Season.set_region("monsoon", false)
+	Season.held = "Summer"
+	Game.weather_override = "clear"
+	SurfaceWeather.forget_pack()
+	var sky := SurfaceWeather.new()
+	sky.advance(Game.weather(), 0.1)
+	var before := float(Game.weather()["cover"])
+	ShowcaseFarm.try_weather("leaf_fall")
+	sky.advance(Game.weather(), 0.1)
+	_check(float(ShaderGlobals.value(&"autumn")) < 0.01, "the trees are still green as it begins")
+	_check(absf(float(Game.weather()["cover"]) - before) < 0.01 and float(Game.weather()["leaves"]) < 0.01,
+		"and the sky is as it was")
+	time[0] = whole / 2
+	sky.advance(Game.weather(), 0.1)
+	var half := float(ShaderGlobals.value(&"autumn"))
+	_check(half > 0.3 and half < 0.7, "half way they have half turned (%.2f)" % half)
+	time[0] = whole + 1
+	sky.advance(Game.weather(), 0.1)
+	_eq(float(ShaderGlobals.value(&"autumn")), 1.0, "and then altogether")
+	_eq(Game.weather(), Game._weather, "with the weather in full")
+	_check(not turn.on(), "and the turn is over")
+	ShowcaseFarm.try_weather("snow")
+	time[0] += whole / 2
+	sky.advance(Game.weather(), 0.1)
+	_check(sky.snow > 0.0 and sky.snow < float(WeatherEvents.rule("snow", "most")), "snow comes on little by little")
+	ShowcaseFarm.try_weather("")
+	time[0] += whole * 2
+	sky.advance(Game.weather(), 0.1)
+	sky.free()
+	turn.clock = real
+	Season.held = ""
+	Season.set_region("", false)
+	Season.active = false
+	Game.weather_override = ""
+	SurfaceWeather.forget_pack()
+
+
+func test_992_every_weather_button_brings_the_season() -> void:
+	# (owner, 30 Dec: leaves fell and the trees stayed green: Settings' own weather button set the weather by itself)
+	for path: String in ["res://scripts/hud.gd", "res://scripts/hud/hud_settings.gd"]:
+		var code := FileAccess.get_file_as_string(path)
+		_check(not code.contains("Game.weather_override = "), "%s tries a weather through ShowcaseFarm" % path)
+		_check(code.contains("ShowcaseFarm.try_weather("), "%s has its weather button" % path)

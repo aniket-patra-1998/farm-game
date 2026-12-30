@@ -88,6 +88,8 @@ func stop() -> void:
 ## Whether autumn has turned the leaves since the pictures were taken: they are forgotten, for the trees to be
 ## shown and dressed again (Objects3D).
 func outdated() -> bool:
+	if not wanted() or Game.look_turn.on():   # (a season picked by hand: once it has turned, not at each step)
+		return false
 	var now := float(ShaderGlobals.value(&"autumn"))
 	if absf(now - _autumn) < TURNS_ON and (now > 0.0) == (_autumn > 0.0):
 		return false
@@ -265,6 +267,7 @@ func _taken(image: Image) -> void:
 	var m := ShaderMaterial.new()
 	m.shader = load(CARD_SHADER)
 	m.set_shader_parameter("picture", ImageTexture.create_from_image(image))
+	m.set_shader_parameter("across", float(_across))
 	for i in taken.size():
 		var mesh: ArrayMesh = taken[i]["mesh"]
 		_keep(mesh, _with_card(taken[i], Rect2(Vector2(i % _across, i / _across) / _across, Vector2.ONE / _across), m))

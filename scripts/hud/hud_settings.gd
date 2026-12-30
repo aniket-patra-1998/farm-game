@@ -98,7 +98,10 @@ func quality_card() -> PanelContainer:
 		func(name: String) -> void: UiTheme.choose_text_size(name)), tr("TEXT_SIZE_SAYS")))
 	inner.add_child(BookPanel.row(tr("REDUCE_MOTION"), BookPanel.switch(UiFx.calm(), UiFx.set_calm),
 		tr("REDUCE_MOTION_SAYS")))
-	inner.add_child(BookPanel.row(tr("ALWAYS_DAYTIME"), BookPanel.switch(DayCycle.always_day(), DayCycle.set_always_day)))
+	inner.add_child(BookPanel.row(tr("ALWAYS_DAYTIME"), BookPanel.switch(DayCycle.always_day(),
+		func(on: bool) -> void:
+			Game.look_turn.start()   # (the light goes there, it does not jump)
+			DayCycle.set_always_day(on))))
 	inner.add_child(BookPanel.row(tr("NOTIFY_SETTING"), BookPanel.switch(PhoneNotices.wanted(), PhoneNotices.set_wanted)))
 	inner.add_child(BookPanel.row(tr("GEM_ASK_SETTING"), BookPanel.switch(GemAsk.wanted(), GemAsk.set_wanted),
 		UiTheme.tidy(tr("GEM_ASK_SETTING_SAYS") % UiTheme.number(Balance.i("gems.ask_always_from")))))
@@ -152,7 +155,9 @@ func _weather_button() -> Button:
 	words.call()
 	b.pressed.connect(func() -> void:
 		var at := Weather.STATES.find(Game.weather_override)
-		Game.weather_override = str(Weather.STATES[at + 1]) if at + 1 < Weather.STATES.size() else ""
+		# (as the showcase's clock does it: Leaf Fall brings autumn's trees, snow its winter; set by itself, leaves fell
+		# from summer's green trees: owner, 30 Dec)
+		ShowcaseFarm.try_weather(str(Weather.STATES[at + 1]) if at + 1 < Weather.STATES.size() else "")
 		words.call())
 	return b
 
