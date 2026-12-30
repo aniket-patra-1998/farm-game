@@ -389,10 +389,10 @@ func _rebuild(o: Dictionary) -> void:
 		_views[uid]["rect"] = Rect2i(int(o["col"]), int(o["row"]), fp.x, fp.y)
 	var fill := fill_of(uid)
 	_views[uid]["fill"] = fill
-	if BuildingSpec.has(str(o["id"])) and _plot_of(str(o["id"]), Game.look_level(o))["tree"] != {}:
-		trees_stood.emit(uid)   # (it has a small tree of its own)
-	if fill != null and fill.planted.get_connections().is_empty():
-		fill.planted.connect(_show_orchard.bind(uid))
+	if BuildingSpec.has(str(o["id"])):
+		trees_stood.emit(uid)   # (new here, or moved: any trees of its own stand elsewhere now)
+	if fill != null and not fill.planted.is_connected(_show_orchard):
+		fill.planted.connect(_show_orchard)
 		_show_orchard(fill.orchard(), uid)   # (those that stood before)
 	_ground(node, o, _views[uid]["box"])
 	_dress_water(uid, o)

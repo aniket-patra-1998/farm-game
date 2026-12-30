@@ -18,7 +18,7 @@ func test_1020_the_farm_opens_a_step_a_frame_behind_the_cover() -> void:
 		await get_tree().process_frame
 		frames += 1
 	_check(main.built, "it is all made after %d frames" % frames)
-	_check(frames > main.world_3d.steps().size(), "a frame passed between any two steps")
+	_check(frames >= main.steps().size(), "a frame passed between any two steps")
 	_check(main.can_process() and Game.is_processing(), "then it runs")
 	_check(main.world_3d.visible and main.world_3d.objects.is_inside_tree(), "and the farm is seen")
 	await Objects3D.until_settled(get_tree())
@@ -31,6 +31,19 @@ func test_1020_the_farm_opens_a_step_a_frame_behind_the_cover() -> void:
 	_eq(at_once.world_3d.objects.find_children("*", "MeshInstance3D", true, false).size(), stood, "the same farm")
 	at_once.free()
 	Game.reset_game()
+
+
+## Left while it was opening, the game's own clock goes on.
+func test_1024_a_start_that_is_cut_short_leaves_the_game_running() -> void:
+	Game.saving_enabled = false
+	Game.reset_game()
+	var main := MAIN_SCENE.instantiate() as FarmMain
+	main.opens_in_steps = true
+	add_child(main)
+	await get_tree().process_frame
+	_check(not Game.is_processing(), "held still while it opens")
+	main.free()
+	_check(Game.is_processing(), "and running again")
 
 
 ## The cover's bar never goes back: its first half fills as the farm's parts are made, the rest as its things stand.
@@ -46,14 +59,28 @@ func test_1021_the_loading_bar_only_fills() -> void:
 		_check(bar > last and bar < LoadingCover.MAKING, "%.1f made: %.2f" % [made, bar])
 		_check(cover.can_process() and not cover._fading, "it moves, and stays up however quick the frames are")
 		last = cover._bar.value
+	cover._shown = LoadingCover.MOST_SECONDS + 1.0
+	cover._process(0.016)
+	_check(not cover._fading, "a slow phone is never shown a farm half made")
 	cover.lift_from(null)
 	cover._process(0.016)
 	_check(cover._bar.value >= LoadingCover.MAKING, "all made: the second half")
 	cover.free()
 
 
-## One plain material of the files stays alive, so the engine's program for them is made once (test: the masters' own).
-func test_1022_the_files_plain_material_is_kept() -> void:
-	AssetRegistry.instance("cow").free()
-	_check(not AssetRegistry._masters.is_empty(), "a cow's file has a plain material")
-	_check(AssetRegistry._kept.size() >= AssetRegistry._masters.size(), "each one a master stands in for is kept")
+## A file's own plain material stays alive once a master stands in for it, whatever becomes of the file: with the last
+## of them the engine throws its program away and makes it again for the next file.
+func test_1022_a_file_s_plain_material_is_kept() -> void:
+	var box := BoxMesh.new()
+	var plain := StandardMaterial3D.new()
+	plain.albedo_color = Color(0.123, 0.456, 0.789)
+	box.material = plain
+	var mi := MeshInstance3D.new()
+	mi.mesh = box
+	AssetRegistry._to_masters(mi)
+	_check(box.surface_get_material(0) is ShaderMaterial, "a master stands in for it")
+	var still: WeakRef = weakref(plain)
+	plain = null
+	mi.free()
+	box = null
+	_check(still.get_ref() != null, "and it is still there with its model gone")

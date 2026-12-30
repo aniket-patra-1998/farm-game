@@ -319,3 +319,31 @@ func test_813_a_fed_animal_says_when_and_a_greyed_treat_says_why() -> void:
 	g.set_objects(was[0])
 	g.feeds.stock = was[1]
 	g.feeds.active = was[2]
+
+
+## In the showcase every trough is full: nobody goes round its homes to feed them (owner, 30 Dec: "food trough is
+## empty"). And where one is empty, nobody eats out of it.
+func test_1027_the_showcase_s_animals_are_fed_and_none_eats_from_an_empty_trough() -> void:
+	Game.saving_enabled = false
+	Game.open_showcase()
+	var homes := 0
+	for o in Game.objects:
+		if Game.feeds.is_feedable(o):
+			homes += 1
+			_check(not Game.feeds.is_hungry(o), "%s is fed" % o["id"])
+	_check(homes > 5, "every home and animal (%d)" % homes)
+	var coop: Dictionary = Game.objects.filter(func(o: Dictionary) -> bool: return Game.feeds.is_feedable(o))[0]
+	coop["t"] = Game.now()
+	_check(not Game.feeds.is_hungry(coop), "and again after a collect")
+	Game.open_own_farm()
+	var mind := AnimalBehaviour.new(AnimalRig.of(Game.item_data("cow")), 5, Vector2(4, 4))
+	mind.habit = "eat"
+	mind.offset = Vector2.ZERO
+	for hungry: bool in [true, false]:
+		mind.hungry = hungry
+		mind._enter(AnimalBehaviour.State.LOOK)
+		var ate := 0
+		for k in 40:
+			mind._keep_habit()
+			ate += int(mind.state == AnimalBehaviour.State.GRAZE)
+		_eq(ate > 0, not hungry, "hungry %s: it eats %d times" % [hungry, ate])

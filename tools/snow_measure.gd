@@ -1,6 +1,6 @@
 extends Node
 ## Holds the snow to what the owner approved, with a real renderer (CI's Screenshots job; `tools/dev.sh shot
-## tools/snow_measure.tscn`). On a starter farm, by night and by day, with no flakes falling:
+## tools/snow_measure.tscn`). On a starter farm brought back whole, by night and by day, with no flakes falling:
 ##  - how much white the lying snow adds to the ground on the farm and on the land around it (each held to
 ##    tests/snow_refs.json within TOLERANCE, the land around never above the farm): the owner, 15 Dec, no snow on
 ##    the ground, only on the trees and buildings (14 Dec: about 30%); and before that the picked look drifted unseen;
@@ -33,6 +33,8 @@ func _ready() -> void:
 	add_child(main)
 	await get_tree().process_frame
 	Game.reset_game()
+	# (Snow lies on trees and buildings, and a run-down new farm has few: measured with everything brought back.)
+	Game.starter.step_done(str(StarterFarm.data()["chain"]), StarterFarm.mends().size() - 1)
 	Game.clear_until = 0
 	Game.weather_override = "clear"   # (no flakes: only the snow that lies is measured)
 	Game.farm_opened.emit()

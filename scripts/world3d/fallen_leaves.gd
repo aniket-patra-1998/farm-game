@@ -1,12 +1,12 @@
 class_name FallenLeaves
 extends Node3D
-## Autumn's leaves once down (the owner approved the look and the motion from a film, 27 Dec 2026): thick at the foot of
-## each tree that has turned and thin away from it, a few blown downwind, none on plots or under anything else; and
-## on every water near such trees, drifting, most by the bank the wind blows to. Two batches, one lying, one floating,
-## and all their moving is the shader's (shaders/leaf3d.gdshader): a gust makes them hop as it passes, someone walking
-## through stirs them up, wet ones stick. They build up and go with the season (`Autumn.carpet`). Laid out again only
-## when the farm changes in autumn; outside it there is nothing. Numbers: data/autumn.json; how many: Quality
-## `fallen_leaves`.
+## Autumn's leaves once down (the owner approved the look and the motion from a film, 27 Dec 2026): thick at the foot
+## of each tree, from when it has turned, and thin away from it, a few blown downwind, none on plots or under anything
+## else; and on every water near such trees, drifting, most by the bank the wind blows to. Two batches, one lying, one
+## floating, and all their moving is the shader's (shaders/leaf3d.gdshader): a gust makes them hop as it passes,
+## someone walking through stirs them up, wet ones stick. They build up and go with the season (`Autumn.carpet`). Laid
+## out again only when the farm changes in autumn; outside it there is nothing. Numbers: data/autumn.json; how many:
+## Quality `fallen_leaves`.
 
 const JUMPS := 0.5             # tiles: nobody goes so far in a frame, so this is another, newly come
 const LOOK_EVERY := 0.5        # seconds between looks at the farm and the season
@@ -18,6 +18,7 @@ const STIRS := 1.0             # tiles a second someone must go for the leaves t
 const SETTLES := 2.5           # how quickly they settle after (per second)
 const SURFACE := 0.008         # a leaf floats this far over the water
 const WITHIN := 0.72           # how far out from a water's middle they float, of its reach (its shore wanders)
+const LAST_COMES := 0.9        # a tree's last leaves lie once autumn is shown this far
 const FLOATS := 20             # numbers a card of a batch is told by: where it is, its colour, its own
 
 var life: TreeLife             # which trees have turned, and who goes by (Farm3D)
@@ -162,7 +163,7 @@ func _fingerprint() -> int:
 	_waters_seen = hash(life.objects.waters()) if life.objects != null else 0
 	_stood_seen = life.stood
 	var parts: Array = [Game.farm_size, Quality.value("fallen_leaves"), _waters_seen,
-		hash(life.turned().map(func(o: Dictionary) -> String: return str(o["id"])))]
+		hash(life.shedding().map(func(o: Dictionary) -> String: return str(o["id"])))]
 	_stood.clear()
 	for o: Dictionary in Game.objects:
 		var place := _place_of(int(o["uid"]))
@@ -172,7 +173,7 @@ func _fingerprint() -> int:
 	return hash(parts)
 
 
-## Lists what is to have leaves, and how many each: every turned tree by how far its crown reaches.
+## Lists what is to have leaves, and how many each: every tree by how far its crown reaches.
 func _begin() -> void:
 	_laid_for = _fingerprint()
 	_plowed = false
@@ -182,8 +183,10 @@ func _begin() -> void:
 	spots.clear()
 	var a_tile := float(Autumn.rule("carpet", "a_tile")) * float(Autumn.rule("carpet", "reach"))
 	var wanted := 0.0
-	for o: Dictionary in life.turned():
-		_todo.append([o, life.top_of(o) * a_tile])
+	for o: Dictionary in life.shedding():
+		# (one that keeps its leaves drops some all the same, in its own green)
+		var turns := Autumn.hue_of(TreeLife.item_of(o)) > 0
+		_todo.append([o, life.top_of(o) * a_tile * (1.0 if turns else float(Autumn.rule("carpet", "stays")))])
 		wanted += _todo[-1][1]
 	var share := minf(1.0, float(Quality.value("fallen_leaves")) / maxf(wanted, 1.0))
 	for row: Array in _todo:
@@ -235,20 +238,22 @@ func _batch(cards: PackedFloat32Array, does: int) -> MultiMeshInstance3D:
 	return part
 
 
-## A leaf of `hue` and `shape` at `at`, as wide as `size` says and tipped up to `tilt`, added to the cards.
-func _lay(at: Vector3, hue: int, shape: int, size: Array, tilt: float, luck: RandomNumberGenerator) -> void:
+## A leaf off tree `o` at `at`, as wide as `size` says and tipped up to `tilt`, added to the cards. It comes once its
+## tree has turned (`from`: how far autumn is shown by then, each leaf a little later than the last).
+func _lay(at: Vector3, o: Dictionary, size: Array, tilt: float, luck: RandomNumberGenerator) -> void:
+	var it := TreeLife.item_of(o)
+	var hue := Autumn.hue_of(it)
 	var across := luck.randf_range(float(size[0]), float(size[1]))
-	var col := Autumn.fallen(hue, luck)
+	var col := Autumn.fallen(hue, luck) if hue > 0 else life.leaf_colour(o, luck) * FallingLeaves.painted()
+	var own := luck.randf()
+	var from := lerpf(Autumn.lies_from(hue, life.crown_of(o)), LAST_COMES, own) if hue > 0 else 0.0
 	_cards.append_array(PackedFloat32Array([across, 0, 0, at.x, 0, 1, 0, at.y, 0, 0, 1, at.z,
-		col.r, col.g, col.b, luck.randf(), luck.randf() * TAU, shape, luck.randf_range(-tilt, tilt), 0]))
+		col.r, col.g, col.b, own, luck.randf() * TAU, Autumn.shape_of(it), luck.randf_range(-tilt, tilt), from]))
 
 
 ## `count` leaves round the foot of tree `o`, whose crown reaches `reach` tiles, as far as the ground there is open. A
 ## tree in an orchard or by a home is laid under as one standing alone is (owner, 30 Dec: "one system only").
 func _under(o: Dictionary, reach: float, count: int, luck: RandomNumberGenerator) -> void:
-	var it := TreeLife.item_of(o)
-	var hue := Autumn.hue_of(it)
-	var shape := Autumn.shape_of(it)
 	var foot := life.crown_of(o)
 	var size: Array = Autumn.rule("carpet", "size")
 	var tilt := float(Autumn.rule("carpet", "tilt"))
@@ -263,7 +268,7 @@ func _under(o: Dictionary, reach: float, count: int, luck: RandomNumberGenerator
 		if ground >= 0.0:
 			_tiles[Game.index_of(floori(at.y), floori(at.x))] = true
 			spots.append(Vector3(at.x, 0, at.y))
-			_lay(Vector3(at.x, ground + luck.randf_range(FallingLeaves.LAND.x, FallingLeaves.LAND.y), at.y), hue, shape,
+			_lay(Vector3(at.x, ground + luck.randf_range(FallingLeaves.LAND.x, FallingLeaves.LAND.y), at.y), o,
 				size, tilt, luck)
 
 
@@ -288,16 +293,16 @@ func _ground(at: Vector2, luck: RandomNumberGenerator) -> float:
 	if Game.field.phase(i) != Game.Phase.GRASS:
 		return -1.0
 	var there := Game.object_at(i)
-	if there.is_empty() or Game.kind_of(there) == "tree" or Autumn.hue_of(Game.item_data(str(there["id"]))) > 0:
+	if there.is_empty() or Game.kind_of(there) == "tree" or Autumn.sheds(Game.item_data(str(there["id"]))):
 		return 0.0
 	if Game.links.group_of(str(there["id"])) == "path":
 		return 0.0 if luck.randf() < float(Autumn.rule("carpet", "on_path")) else -1.0
 	return life.objects.yard_at(int(there["uid"]), at) if life.objects != null else -1.0
 
 
-## The leaves on every water near a turned tree, in the colours of the trees nearest.
+## The leaves on every water near trees, theirs.
 func _float() -> void:
-	var all := life.turned()
+	var all := life.shedding()
 	if life.objects == null:
 		return
 	var luck := RandomNumberGenerator.new()
@@ -321,9 +326,8 @@ func _float() -> void:
 			if luck.randf() < float(Autumn.rule("floating", "to_bank")):
 				a = atan2(TreeLife.BLOWS.z, TreeLife.BLOWS.x) + luck.randf_range(-0.9, 0.9)
 				d = luck.randf_range(0.8, 1.0) * WITHIN
-			var it := TreeLife.item_of(by[luck.randi() % by.size()])
-			_lay(middle + Vector3(cos(a) * d * reach.x, SURFACE, sin(a) * d * reach.y), Autumn.hue_of(it),
-				Autumn.shape_of(it), Autumn.rule("floating", "size"), 0.0, luck)
+			_lay(middle + Vector3(cos(a) * d * reach.x, SURFACE, sin(a) * d * reach.y), by[luck.randi() % by.size()],
+				Autumn.rule("floating", "size"), 0.0, luck)
 
 
 ## Tells the lying leaves who goes through them, and how fast: they fly up to each side and settle after. One going by

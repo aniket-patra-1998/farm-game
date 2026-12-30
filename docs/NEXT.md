@@ -6,6 +6,15 @@ numbers, what is not done. When this file passes about 300 lines, move its oldes
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
 
+## Leaves the colour of their own tree (30 Dec, the owner's picture)
+
+- What falls and lies went by the date, and was pink from the first second of Leaf Fall; the trees turn over 45 seconds. Both
+  go by what the trees show now: `Autumn.shown`, `turned_at` (the crown shader's own sum) and `lies_from` (a lying leaf comes
+  once its tree has turned; leaf3d INSTANCE_CUSTOM.w). Evergreens drop a few of their own colour (`carpet.stays`).
+- Every tree in view lets one go about every three seconds in Leaf Fall (data/autumn.json `falling`), not one for the screen.
+- The showcase's homes are fed for good, so their troughs are full; one at an empty trough looks about and does not eat.
+- Tests 1025 to 1027. Pictures taken through the whole change, high and mid. Not tried on a phone.
+
 ## The loading screen first (30 Dec)
 
 - A player's own start (`FarmMain._open`): the cover goes up as soon as there is code to draw it, then the farm is made
@@ -16,7 +25,8 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - Left: about 3 s of a mid phone's start is code loading (328 scripts: everything names everything; tools/start_lines.py).
 - The reviews of #256 and #257: each duck is seen once (`DuckLodge.share`), a change in autumn looks at one home's trees
   (`TreeLife._due`), a new farm's dead crops are not cleared by Clear or a Harvester, a free replant is never refused.
-- Tests 1020 to 1023. Not tried on a phone.
+- Tests 1020 to 1024. Not tried on a phone: read "cover" against "main_built" in the next phone run (30 Dec, nightly).
+- The snow check (`tools/snow_measure.gd`) measures the new farm brought back whole: run down, it has little for snow to lie on.
 
 ## Every tree sheds, and the duck house (30 Dec)
 

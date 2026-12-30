@@ -163,6 +163,7 @@ func _farm_of(things: Array) -> TreeLife:
 	Season.active = true
 	Season.held = "Autumn"
 	Autumn.forget()
+	ShaderGlobals.set_value(&"autumn", 1.0)   # (the trees shown turned, as a farm opened in autumn has them)
 	var life := TreeLife.new()
 	add_child(life)
 	return life
@@ -172,6 +173,7 @@ func _put_back(life: TreeLife) -> void:
 	life.free()
 	Season.held = ""
 	Season.active = false
+	ShaderGlobals.set_value(&"autumn", 0.0)
 	SurfaceWeather.forget_pack()
 	Game.reset_game()
 
@@ -188,13 +190,15 @@ func test_979_leaves_lie_under_turned_trees_and_never_on_plots() -> void:
 	var spots := fallen.spots.duplicate()
 	_check(spots.size() > 60 and spots.size() <= int(Quality.value("fallen_leaves")), "leaves lie (%d)" % spots.size())
 	var by_lemon := 0
+	var by_maple := 0
 	for s in spots:
 		var i := Game.index_of(floori(s.z), floori(s.x))
 		_check(Game.field.phase(i) == Game.Phase.GRASS, "never on a plot")
 		var there := Game.object_at(i)
 		_check(there.get("id", "") != "bench", "nor under a bench")
-		by_lemon += int(Vector2(s.x, s.z).distance_to(Vector2(12.5, 5.5)) < 1.0)
-	_eq(by_lemon, 0, "and none under an evergreen")
+		by_lemon += int(Vector2(s.x, s.z).distance_to(Vector2(12.5, 5.5)) < 2.5)
+		by_maple += int(Vector2(s.x, s.z).distance_to(Vector2(5.5, 12.5)) < 2.5)
+	_check(by_lemon > 0 and by_lemon * 2 < by_maple, "and a few under an evergreen (%d, %d)" % [by_lemon, by_maple])
 	_eq(fallen.get_child_count(), 2, "all of them two draws: those that lie, those that float")
 	Game.set_objects(Game.objects.slice(1))   # (the cherry is sold)
 	Game.objects_updated()
@@ -306,7 +310,7 @@ func test_983_leaf_fall_sends_more_leaves_down_and_whirls_them_over_open_grass()
 		var far := Vector2(off.x, off.z)
 		_check(far.length() >= life.top_of(tree) * TreeLife.CROWN_WIDE * 0.8, "it lets go at the crown's edge")
 		_check(far.normalized().dot(Vector2(1, 1).normalized()) > -0.15, "on the side that is seen")
-	_check(waits.min() >= 1.4 and waits.max() <= 2.6, "one tree lets one go about every two seconds (%s)" % [waits])
+	_check(waits.min() >= 0.8 and waits.max() <= 1.6, "one tree alone lets one go about every second (%s)" % [waits])
 	life.leaves.free()
 	life.leaves = FallingLeaves.new()
 	life.add_child(life.leaves)
@@ -603,6 +607,14 @@ func test_1023_one_change_looks_at_one_home_s_trees() -> void:
 	_check(all >= 6 * 6, "every orchard's trees shed (%d)" % all)
 	_eq(all, life._trees.size() + life._loose.size() + farm.stands().size(), "and none is counted twice")
 	var before := life.looked
+	things[5]["col"] = 14
+	Game.objects_updated(9805)
+	life.shedding()   # (asked before its picture has moved)
+	await Objects3D.until_settled(get_tree())
+	await get_tree().process_frame
+	for o: Dictionary in life.shedding():
+		_check(int(o["uid"]) != 9805 or o["crown"].x > 14.0, "one moved takes its trees with it (%.1f)" % o["crown"].x)
+	before = life.looked
 	Game.remove_object(things[0])
 	Game.objects_updated(9800)
 	life.shedding()
@@ -614,3 +626,99 @@ func test_1023_one_change_looks_at_one_home_s_trees() -> void:
 	life.free()
 	farm.free()
 	Game.reset_game()
+
+
+## A leaf is the colour of the tree it comes from, all the while the trees turn (owner, 30 Dec: "there are pink
+## leaves on the pond but the tree has not turned pink"): green off a green tree, and none of its autumn leaves lie
+## before it has turned. The trees turned over 45 seconds; what fell and lay went by the date, and was pink from the
+## first.
+func test_1025_a_leaf_is_the_colour_its_tree_shows() -> void:
+	var life := _farm_of([["cherry_tree", 3, 3], ["cherry_tree", 9, 14], ["maple_tree", 14, 4], ["lemon_tree", 15, 15]])
+	var code := FileAccess.get_file_as_string("res://shaders/autumn.gdshaderinc")
+	for said: String in ["AUTUMN_LATE = %s" % Autumn.LATE, "AUTUMN_FOOT = %s" % Autumn.FOOT,
+			"0.5 + 0.25 * sin(at.x * 0.61 + at.z * 0.23 + hue * 1.9) + 0.25 * sin(at.z * 0.57 - at.x * 0.31 + hue)"]:
+		_check(code.contains(said), "the crown's shader and the leaves agree: %s" % said)
+	var fallen := FallenLeaves.new()
+	fallen.life = life
+	add_child(fallen)
+	var last := {}   # each tree -> how far it had turned when last looked at
+	for step in 11:
+		var far := step / 10.0
+		ShaderGlobals.set_value(&"autumn", far)
+		for o: Dictionary in life.shedding():
+			var hue := Autumn.hue_of(TreeLife.item_of(o))
+			life.shed(o)
+			var k := posmod(life.leaves._next - 1, FallingLeaves.CAPACITY)
+			var col: Color = life.leaves._tint[k]
+			var turned := Autumn.turned_at(hue, life.leaves._pos[k])
+			if turned <= 0.0:
+				_check(_near_any(col, _own(life, o)), "%s at %.1f: its own colour before it turns" % [o["id"], far])
+			elif turned >= 1.0:
+				_check(_near_any(col, _hues(hue)), "%s at %.1f: its autumn's after" % [o["id"], far])
+			_check(turned >= float(last.get(o["uid"], 0.0)) - 0.2, "it only turns on")
+			last[o["uid"]] = turned
+	_eq([life.shedding().size(), last.values().min(), last.values().max()], [4, 0.0, 1.0], "all but the lemon turned")
+	fallen.look()
+	while fallen._todo.size() > 1:   # (all but showing them: there is no screen to read them back from)
+		fallen._work(1000000 if fallen._todo.size() > 5 else 1)
+	var lemon := _own(life, life.shedding().filter(func(o: Dictionary) -> bool: return o["id"] == "lemon_tree")[0])
+	var stays := 0
+	var cards := fallen._cards
+	var many := floori(cards.size() / float(FallenLeaves.FLOATS))
+	for k in many:
+		var c := k * FallenLeaves.FLOATS
+		var col := Color(cards[c + 12], cards[c + 13], cards[c + 14])
+		var from := cards[c + 19]
+		if from <= 0.0:
+			stays += 1
+			_check(_near_any(col, lemon), "what lies from the first is the lemon's, its own colour")
+		else:
+			_check(from >= 0.39 and from < 0.95, "an autumn leaf waits for its tree (%.2f)" % from)
+	_check(stays > 0 and stays < many / 2.0, "a few of them (%d of %d)" % [stays, many])
+	for o: Dictionary in life.turned():
+		var hue := Autumn.hue_of(TreeLife.item_of(o))
+		ShaderGlobals.set_value(&"autumn", Autumn.lies_from(hue, life.crown_of(o)))
+		var shows := Autumn.turned_at(hue, life.crown_of(o))
+		_check(absf(shows - Autumn.ALL_BUT) < 0.01, "%s has turned by the time its leaves lie (%.2f)" % [o["id"], shows])
+	fallen.free()
+	_put_back(life)
+
+
+## The colours a leaf of tree `o` has on the tree before autumn, as the screen shows them.
+func _own(life: TreeLife, o: Dictionary) -> Array[Color]:
+	var out: Array[Color] = []
+	for k in 12:
+		out.append(life.leaf_colour(o) * FallingLeaves.painted())
+	return out
+
+
+func _hues(hue: int) -> Array[Color]:
+	var out: Array[Color] = []
+	for k in 12:
+		out.append(Autumn.fallen(hue, RandomNumberGenerator.new()))
+	return out
+
+
+func _near_any(col: Color, all: Array[Color]) -> bool:
+	return all.any(func(c: Color) -> bool: return Vector3(c.r - col.r, c.g - col.g, c.b - col.b).length() < 0.2)
+
+
+## Every tree in view lets a leaf go every few seconds in Leaf Fall, however many stand there (owner, 30 Dec: "all trees
+## should have the fall animation"): one for the whole screen, each tree's came once a minute.
+func test_1026_every_tree_in_view_lets_leaves_go() -> void:
+	var things := []
+	for k in 24:
+		var id: String = ["cherry_tree", "pine_tree", "lemon_tree"][k % 3]
+		things.append([id, 1 + 3 * (k % 6), 1 + 4 * floori(k / 6.0)])
+	var life := _farm_of(things)
+	life.leaf_fall = 1.0
+	life._whirl_in = 1000.0
+	var fell := 0
+	var was := life.leaves._next
+	for step in 600:   # (thirty seconds)
+		life._autumn(0.05)
+		fell += posmod(life.leaves._next - was, FallingLeaves.CAPACITY)
+		was = life.leaves._next
+	var each := fell / 24.0
+	_check(each > 6.0 and each < 14.0, "about one every three seconds a tree (%.1f in thirty)" % each)
+	_put_back(life)

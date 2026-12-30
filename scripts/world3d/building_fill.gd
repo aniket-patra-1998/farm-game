@@ -10,7 +10,7 @@ extends Node3D
 ## to show comes from the building's description (data/building_models.json "fill").
 
 ## Trees of an orchard stand in `plants` that did not before (Objects3D shows their crowns as the level draws them).
-signal planted(plants: Node3D)
+signal planted(plants: Node3D, uid: int)
 
 const COMPANY_TURN := -0.6   # how a vehicle of a store's company is turned where it stands, in radians
 const SWIM_WITHIN := 0.9     # an animal this far out from a pond's middle (1: its shore) or less is on the water
@@ -562,7 +562,7 @@ func _show_company(company: Array, o: Dictionary) -> void:
 				pivot.add_child(car)
 				_props.add_child(pivot)
 	_stand_residents(picks, spots, 1.0)
-	planted.emit(null)
+	planted.emit(null, uid)
 
 
 ## Where an animal standing at `at` goes in out of the rain, from there, in the farm grid's px
@@ -1067,7 +1067,7 @@ func _plant_kind(id: String) -> void:
 			Objects3D.ripen(tree, _plants_cycle[0], _plants_cycle[1])   # (their fruit grows by the orchard's cycle)
 		_trees.append_array(stood)
 		_note_crowns("orchard", here, _tall(stood), it)
-	planted.emit(holder)
+	planted.emit(holder, uid)
 
 
 ## Stands the wood round a Zoo (ZooKit), a tree at a time as an orchard's kinds are.
@@ -1085,7 +1085,7 @@ func _plant_wood() -> void:
 				return
 			var stood := Instancer.place(_wood, Instancer.parts_of(str(tree["key"]), tree["build"]), tree["at"])
 			_note_crowns("wood", tree["at"], _tall(stood), tree["it"])
-			planted.emit(_wood))
+			planted.emit(_wood, uid))
 	_set_planting(true)
 	_plant_some()
 
