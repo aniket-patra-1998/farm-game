@@ -15,6 +15,18 @@ file, and one thing that must be true before the next begins. The numbers (price
 
 Nothing unpicked is pushed. A picked look goes in exactly as it was shown.
 
+## Animals at a window or in a room
+
+One way only, for every home (the owner's rules, from 16 to 30 Dec; breaking them has been sent back each time):
+- A wide open room with real depth, built with `ZooKit.room`; never a small window, never a black or painted panel.
+- `Habitat.rooms` says where the rooms are and `ZooLife` stands the animals in them. No home has a system of its own.
+- Two or three of a kind side by side behind a low half door, the second a little higher; none touches the frame, a post, a
+  beam or its neighbour. One alone looks empty; one behind a corner post is wasted.
+- They stand right at the half door: the farm is seen from above, and one further in loses its head behind the beam or the
+  eaves. No porch roof before a room.
+- They only blink and turn their heads. At night the rooms are empty.
+- Look at it from the farm's view and close up, by day and night, before showing it.
+
 ## 1. Idea
 Say for each candidate: how the player gets it, where it lives, what it does, and what it costs to draw. Check
 docs/OPEN_ITEMS.md and the Project's design docs first: it may have been decided already.

@@ -6,6 +6,17 @@ numbers, what is not done. When this file passes about 300 lines, move its oldes
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
 
+## Every tree sheds, and the duck house (30 Dec)
+
+- Autumn: one rule for all trees. `Objects3D.stands` lists those at buildings (orchards, woods, the Barn's company, a small
+  garden tree: `BuildingFill.crowns`, `BuildingGreens.tree_of`), `TreeLife.shedding`/`turned` take them with the rest,
+  `FallenLeaves._under` lays under each. Leaves are rounded and a fifth fewer; they fall slowly, about one every two
+  seconds in Leaf Fall and at most one every 0.7 (data/autumn.json `falling`).
+- Duck Pond: a cherry in its corner (`wood`), no feed tub; its house has a habitat's netted room on each storey
+  (`DuckLodge`, a `ZooLife`). The rules for animals at windows are in docs/PIPELINE.md: read them first.
+- The review of the new farm: its dead crops are nobody's loss (test 1019), its steps say what changed, pictures in CI.
+- Tests 1017 to 1019. Not tried on a phone.
+
 ## An outside audit, checked (30 Dec)
 
 - Fixed: the queue charged for free seeds and fertilizer bags (`PlayerSystem.owed_for`, test 1015); the lamp of eight

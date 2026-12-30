@@ -11,7 +11,7 @@ const INSET := 0.1                 # tiles: how far from a tile's edge they stan
 const LIFT := 0.01
 const GOES := 0.4                  # seconds for pulled grass to be gone
 
-var tiles := {}                    # the tiles it stands on: plot index -> true
+var tiles: Array[int] = []         # the plots it stands on (StarterMends.overgrown)
 var _stands: Array[MeshInstance3D] = []
 var _asked := false
 
@@ -20,6 +20,7 @@ func _ready() -> void:
 	Game.objects_changed.connect(queue_look)
 	Game.plot_changed.connect(queue_look.unbind(1))
 	Game.farm_opened.connect(queue_look)
+	Game.starter.brought_back.connect(queue_look.unbind(3))
 	look()
 
 
@@ -33,28 +34,16 @@ func queue_look() -> void:
 ## Stands on the tiles still overgrown now; what has gone since the last look shrinks away.
 func look() -> void:
 	_asked = false
-	var now := wanted()
-	if now.hash() == tiles.hash():
+	var left := Game.starter.overgrown()
+	if left == tiles:
 		return
-	var gone := tiles.keys().filter(func(i: int) -> bool: return not now.has(i))
-	tiles = now
+	var gone := tiles.filter(func(i: int) -> bool: return not left.has(i))
+	tiles = left
 	for mi in _stands:
 		mi.queue_free()
-	_stands = _grass(tiles.keys())
+	_stands = _grass(tiles)
 	if not gone.is_empty():
 		_pull(gone)
-
-
-## The tiles overgrown on the player's farm now: those not brought back yet and still bare grass.
-static func wanted() -> Dictionary:
-	var out := {}
-	if not Game.starter.run_down():
-		return out
-	for at: Array in StarterFarm.weeds(Game.starter.mended):
-		var i := Game.index_of(int(at[0]), int(at[1]))
-		if not Game.is_occupied(i) and Game.field.phase(i) == GameState.Phase.GRASS:
-			out[i] = true
-	return out
 
 
 func _grass(on: Array) -> Array[MeshInstance3D]:

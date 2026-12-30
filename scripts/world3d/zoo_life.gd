@@ -26,6 +26,7 @@ const BIG := 0.3             # one taller than this stands on a low bed of straw
 # how high their straw is, and how much higher the middle one's
 const BED := {"big": Vector2(0.1, 0.0), "small": Vector2(0.2, 0.1), "loft": Vector2(0.05, 0.06)}   # how high
 const BED_DEEP := 0.42
+const STRAW_BACK := 0.05     # (straw never reaches through a half door)
 const BED_BACK := 0.07       # their chests, and the straw, this far behind the half door
 const LOOK_FOR := Vector2(2.5, 7.0)   # seconds a head keeps the way it is turned..
 const LOOK_FAR := 0.55       # ..how far it turns, and how fast
@@ -136,7 +137,7 @@ func cheer() -> void:
 func _fill_rooms() -> void:
 	var places := Habitat.rooms(_yard.spec(), _yard.footprint())
 	for k in places.size():
-		if _groups.any(func(group: Dictionary) -> bool: return group["room"] == k):
+		if not _open(k, places.size()) or _groups.any(func(group: Dictionary) -> bool: return group["room"] == k):
 			continue
 		var living := _living()
 		var room := living - mini(KEPT_OUT, _kept_out(living)) - looking_out().size()
@@ -152,6 +153,16 @@ func _fill_rooms() -> void:
 		var which := RollSystem.weighted_index(_rng, weights)
 		if which >= 0:
 			_groups.append(_group(k, places[k], ids[which], many[which]))
+
+
+## Whether room `k` of `many` has anyone in it now.
+func _open(_k: int, _many: int) -> bool:
+	return true
+
+
+## The straw of room `place` for one of `id`: how high, and how much higher the middle one's.
+static func _bed(place: Dictionary, id: String) -> Vector2:
+	return place.get("bed", BED["loft" if place["loft"] else ("big" if BuildingFill.height_of(id) >= BIG else "small")])
 
 
 ## How many of `living` are left for outside: one alone looks out of a Zoo's window.
@@ -174,12 +185,12 @@ func _fits_well(places: Array[Dictionary], k: int, id: String, n: int) -> float:
 ## Savanna's roof; `tall` is a room's height, where its kit says it).
 func _slots(place: Dictionary, id: String) -> int:
 	var high := BuildingFill.height_of(id)
-	var bed: Vector2 = BED["loft" if place["loft"] else ("big" if high >= BIG else "small")]
+	var bed := _bed(place, id)
 	if not (place["loft"] and _lies(id)) and high + bed.x + bed.y > float(place.get("tall", INF)):
 		return 0
 	if place["loft"] and not _lies(id) and BuildingFill.height_of(id) >= BIG:
 		return 0
-	var most := GROUP if int(Quality.value("yard_most")) > KEPT_OUT else GROUP_WEAK
+	var most := mini(int(place.get("most", GROUP)), GROUP if int(Quality.value("yard_most")) > KEPT_OUT else GROUP_WEAK)
 	return mini(most, int((float(place["wide"]) - OFF_WALL * 2.0) / BuildingFill.size_of(id).y))
 
 
@@ -188,15 +199,16 @@ func _group(k: int, place: Dictionary, id: String, n: int) -> Dictionary:
 	var back := SET_BACK if SLIM.has(_kind(id)) else 0.0
 	var each := minf((float(place["wide"]) - OFF_WALL * 2.0) / n, wide + APART)
 	var left := OFF_WALL + each / 2.0 - float(place["wide"]) / 2.0
-	var bed: Vector2 = BED["loft" if place["loft"] else ("big" if BuildingFill.height_of(id) >= BIG else "small")]
-	var at: Vector3 = place["at"] - Vector3(0, 0, BED_BACK)
+	var bed := _bed(place, id)
+	var at: Vector3 = place["at"] - Vector3(0, 0, float(place.get("back", BED_BACK)))
+	var deep := float(place.get("deep", BED_DEEP))
 	var lies: bool = place["loft"] and _lies(id)
 	if lies:   # (on the boards, their chins over the rail)
 		bed = Vector2(float(place["leaf"]) - LYING_DROP, 0.0)
 		at.z += BED_BACK + LIES_AHEAD
-	var straw := Node3D.new() if lies else Instancer.copy_of(Instancer.key_of(["room_straw", n, each, bed]),
-		_straw.bind(n, each, bed))
-	straw.position = at + Vector3(left, 0, 0)
+	var straw := Node3D.new() if lies else Instancer.copy_of(Instancer.key_of(["room_straw", n, each, bed, deep]),
+		_straw.bind(n, each, bed, deep))
+	straw.position = Vector3(at.x + left, at.y, minf(at.z, (place["at"] as Vector3).z - STRAW_BACK))
 	_yard.add_child(straw)
 	var kin: Array[Dictionary] = []
 	for i in n:
@@ -222,11 +234,11 @@ static func _straw_high(i: int, n: int, bed: Vector2) -> float:
 
 
 ## The straw `n` of them stand on, each on its own block, the first's front in the middle of it at the origin.
-static func _straw(n: int, each: float, bed: Vector2) -> Node3D:
+static func _straw(n: int, each: float, bed: Vector2, deep: float) -> Node3D:
 	var made := Node3D.new()
 	for i in n:
 		var x := (i - 0.5) * each
-		ModelKit.box(made, Vector3(x + 0.004, 0, -BED_DEEP), Vector3(x + each - 0.004, _straw_high(i, n, bed), 0),
+		ModelKit.box(made, Vector3(x + 0.004, 0, -deep), Vector3(x + each - 0.004, _straw_high(i, n, bed), 0),
 			ModelKit.paint(ZooKit.STRAW.darkened(0.06 * (i % 2))))
 	return ModelKit.bake(made)
 

@@ -39,10 +39,14 @@ static func life_of(s: Dictionary) -> ZooLife:
 	return _lives[s["habitat"]].new() if is_one(s) else null
 
 
-## The rooms of the home of record `s` on a plot of `fp` (`places`), none for another building.
+## The rooms of the home of record `s` on a plot of `fp` (`places`), none but a duck house's for another
+## building.
 static func rooms(s: Dictionary, fp: Vector2i) -> Array[Dictionary]:
 	if is_one(s):
 		return _kits[s["habitat"]].rooms(s, fp)
+	var lodge := ZooKit.of(s, "duck_lodge")
+	if not lodge.is_empty():
+		return DuckLodge.rooms(lodge, fp)
 	return []
 
 
@@ -56,6 +60,8 @@ static func doorstep(s: Dictionary, fp: Vector2i) -> Vector3:
 static func growing(s: Dictionary, fp: Vector2i) -> Array[Dictionary]:
 	if is_one(s):
 		return _kits[s["habitat"]].growing(s, fp)
+	if s.has("wood"):   # (another home with trees of its own: the Duck Pond's)
+		return ZooKit.trees_of(s)
 	return []
 
 

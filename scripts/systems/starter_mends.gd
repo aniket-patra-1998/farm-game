@@ -1,12 +1,14 @@
 class_name StarterMends
 extends GameSystem
-## A new farm is run down, and every one of Maple's steps brings a part of it back (owner, 30 Dec, idea 4: "a
-## run-down farm you bring back"; data/starter_farm.json): the flowers by the house, the lane, the hens' yard,
-## at the end the pond and its ducks. A piece is left out where the player has put something of their own; it is
-## never in the way and never asked for. `mended` counts the steps done; a farm saved before this, or with rule
-## tests' open start, has no more to come. Reached as `Game.starter`.
+## A new farm (our own touch: FarmVille began on a tidy one) is run down, and every one of Maple's steps brings a
+## part of it back (owner, 30 Dec, idea 4: "a run-down farm you bring back"; data/starter_farm.json): the flowers
+## by the house, the lane, the hens' yard, at the end the pond and its ducks. A piece is left out where the
+## player has put something of their own; it is never in the way and never asked for. `mended` counts the steps
+## done; a farm saved before this, or with rule tests' open start, has no more to come. Reached as
+## `Game.starter`.
 
-signal brought_back(step: int, uids: Array)   ## step `step`'s part is back: the things that came with it
+## Step `step`'s part is back: the things that came with it, and the tiles whose long grass went.
+signal brought_back(step: int, uids: Array, tiles: Array)
 
 var mended := 0
 
@@ -42,6 +44,7 @@ func step_done(chain: String, step: int) -> void:
 
 func _bring_back(step: int) -> void:
 	var part: Dictionary = StarterFarm.mends()[step]
+	var tiles := overgrown()
 	mended = step + 1   # (first: what is told below asks how far it is)
 	var uids := []
 	for piece: Array in part.get("add", []):
@@ -53,9 +56,22 @@ func _bring_back(step: int) -> void:
 			var i := game.index_of(int(at[0]), int(at[1]))
 			if game.field.phase(i) == GameState.Phase.WITHERED:
 				game.plots[i] = {"state": "grass"}
-				game.plot_changed.emit(i)
-	game.objects_changed.emit()
-	brought_back.emit(step, uids)
+				game.plot_updated(i)
+	if not uids.is_empty():
+		game.objects_updated(uids[-1])   # (one word for all that came: Game knows what was added)
+	var left := overgrown()
+	brought_back.emit(step, uids, tiles.filter(func(i: int) -> bool: return not left.has(i)))
+
+
+## The plots still under long grass: those not brought back yet, on the farm's bare lawn.
+func overgrown() -> Array[int]:
+	var out: Array[int] = []
+	if run_down():
+		for at: Array in StarterFarm.weeds(mended):
+			var i := game.index_of(int(at[0]), int(at[1]))
+			if not game.is_occupied(i) and game.field.phase(i) == GameState.Phase.GRASS:
+				out.append(i)
+	return out
 
 
 ## Whether piece `id` can stand at `row`, `col` without touching anything of the player's: a plowed plot is theirs too.

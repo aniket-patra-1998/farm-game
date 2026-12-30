@@ -18,7 +18,6 @@ const STIRS := 1.0             # tiles a second someone must go for the leaves t
 const SETTLES := 2.5           # how quickly they settle after (per second)
 const SURFACE := 0.008         # a leaf floats this far over the water
 const WITHIN := 0.72           # how far out from a water's middle they float, of its reach (its shore wanders)
-const YARD_HIGH := 0.045       # an orchard's own ground
 const FLOATS := 20             # numbers a card of a batch is told by: where it is, its colour, its own
 
 var life: TreeLife             # which trees have turned, and who goes by (Farm3D)
@@ -44,6 +43,7 @@ var _was: Array[Vector2] = []  # where those going by were last frame
 var _by := PackedVector2Array()     # where each of them last was, for the leaves still settling
 var _stir := PackedFloat32Array()   # ..and how hard each stirs them now
 var _told_some := false
+var _stood_seen := 0           # ..and TreeLife's count of looks at the trees by its homes
 var _waters_seen := 0          # the farm's waters when last looked at (they come as their things go up)
 
 
@@ -141,7 +141,9 @@ func look() -> void:
 		if _lying != null:
 			_clear()
 		return
-	if _changed or _laid_for == 0 or (life.objects != null and hash(life.objects.waters()) != _waters_seen):
+	life.turned()   # (the trees at homes looked at again, if any has come up since)
+	if _changed or _laid_for == 0 or life.stood != _stood_seen \
+			or (life.objects != null and hash(life.objects.waters()) != _waters_seen):
 		_changed = false
 		if _fingerprint() != _laid_for or _plowed:
 			_begin()
@@ -158,7 +160,9 @@ func _clear() -> void:
 ## What the leaves lie by, as one number: each thing and where it stands, the waters and the level.
 func _fingerprint() -> int:
 	_waters_seen = hash(life.objects.waters()) if life.objects != null else 0
-	var parts: Array = [Game.farm_size, Quality.value("fallen_leaves"), _waters_seen]
+	_stood_seen = life.stood
+	var parts: Array = [Game.farm_size, Quality.value("fallen_leaves"), _waters_seen,
+		hash(life.turned().map(func(o: Dictionary) -> String: return str(o["id"])))]
 	_stood.clear()
 	for o: Dictionary in Game.objects:
 		var place := _place_of(int(o["uid"]))
@@ -168,7 +172,7 @@ func _fingerprint() -> int:
 	return hash(parts)
 
 
-## Lists what is to have leaves, and how many each: every turned tree by how far its crown reaches, every orchard.
+## Lists what is to have leaves, and how many each: every turned tree by how far its crown reaches.
 func _begin() -> void:
 	_laid_for = _fingerprint()
 	_plowed = false
@@ -181,10 +185,6 @@ func _begin() -> void:
 	for o: Dictionary in life.turned():
 		_todo.append([o, life.top_of(o) * a_tile])
 		wanted += _todo[-1][1]
-	for o: Dictionary in Game.objects:
-		if Game.special_of(o) == "orchard":
-			_todo.append([o, float(Autumn.rule("carpet", "orchard"))])
-			wanted += _todo[-1][1]
 	var share := minf(1.0, float(Quality.value("fallen_leaves")) / maxf(wanted, 1.0))
 	for row: Array in _todo:
 		row[1] = int(row[1] * share)
@@ -201,11 +201,8 @@ func _work(usec: int) -> void:
 			return
 		# (its own luck: a tree's leaves stay where they lie when something else on the farm changes)
 		var luck := RandomNumberGenerator.new()
-		luck.seed = int(row[0].get("uid", 0))
-		if Game.special_of(row[0]) == "orchard":
-			_among(row[0], row[1], luck)
-		else:
-			_under(row[0], life.top_of(row[0]) * float(Autumn.rule("carpet", "reach")), row[1], luck)
+		luck.seed = hash(row[0]["crown"]) if row[0].has("crown") else int(row[0].get("uid", 0))
+		_under(row[0], life.top_of(row[0]) * float(Autumn.rule("carpet", "reach")), row[1], luck)
 
 
 ## All of the work at once (a test).
@@ -246,9 +243,10 @@ func _lay(at: Vector3, hue: int, shape: int, size: Array, tilt: float, luck: Ran
 		col.r, col.g, col.b, luck.randf(), luck.randf() * TAU, shape, luck.randf_range(-tilt, tilt), 0]))
 
 
-## `count` leaves round the foot of tree `o`, whose crown reaches `reach` tiles, as far as the grass there is open.
+## `count` leaves round the foot of tree `o`, whose crown reaches `reach` tiles, as far as the ground there is open. A
+## tree in an orchard or by a home is laid under as one standing alone is (owner, 30 Dec: "one system only").
 func _under(o: Dictionary, reach: float, count: int, luck: RandomNumberGenerator) -> void:
-	var it := Game.item_data(str(o["id"]))
+	var it := TreeLife.item_of(o)
 	var hue := Autumn.hue_of(it)
 	var shape := Autumn.shape_of(it)
 	var foot := life.crown_of(o)
@@ -261,26 +259,12 @@ func _under(o: Dictionary, reach: float, count: int, luck: RandomNumberGenerator
 		if luck.randf() < float(Autumn.rule("carpet", "trail")):
 			var far := luck.randf_range(0.3, float(Autumn.rule("carpet", "trail_far")))
 			at += Vector2(TreeLife.BLOWS.x, TreeLife.BLOWS.z) * far
-		if _open(at, int(o["uid"]), luck):
+		var ground := _ground(at, luck)
+		if ground >= 0.0:
 			_tiles[Game.index_of(floori(at.y), floori(at.x))] = true
 			spots.append(Vector3(at.x, 0, at.y))
-			_lay(Vector3(at.x, luck.randf_range(FallingLeaves.LAND.x, FallingLeaves.LAND.y), at.y), hue, shape, size, tilt,
-				luck)
-
-
-## `count` leaves on an orchard's ground, of the trees that live in it and turn.
-func _among(o: Dictionary, count: int, luck: RandomNumberGenerator) -> void:
-	var kinds := (o.get("inside", {}) as Dictionary).keys().filter(func(id: String) -> bool:
-		return Autumn.hue_of(Game.item_data(id)) > 0)
-	if kinds.is_empty():
-		return
-	var fp := Game.footprint(str(o["id"]))
-	for k in count:
-		var it := Game.item_data(kinds[luck.randi() % kinds.size()])
-		var at := Vector3(int(o["col"]) + luck.randf_range(0.2, fp.x - 0.2), YARD_HIGH, int(o["row"])
-			+ luck.randf_range(0.2, fp.y - 0.2))
-		_lay(at, Autumn.hue_of(it), Autumn.shape_of(it), Autumn.rule("carpet", "size"), float(Autumn.rule("carpet", "tilt")),
-			luck)
+			_lay(Vector3(at.x, ground + luck.randf_range(FallingLeaves.LAND.x, FallingLeaves.LAND.y), at.y), hue, shape,
+				size, tilt, luck)
 
 
 ## Whether `at` is open grass: on the farm, nothing on it, not a plot.
@@ -293,21 +277,22 @@ static func open_grass(at: Vector2) -> bool:
 	return Game.field.phase(i) == Game.Phase.GRASS and Game.object_at(i).is_empty()
 
 
-## Whether a leaf may lie at `at`: on the farm's grass, on a path now and then, never on a plot or in what stands there.
-static func _open(at: Vector2, own: int, luck: RandomNumberGenerator) -> bool:
+## How high the ground is that a leaf may lie on at `at`: the farm's grass, a path now and then, a building's open yard;
+## under 0 where none may (a plot, whatever stands there, water).
+func _ground(at: Vector2, luck: RandomNumberGenerator) -> float:
 	var row := floori(at.y)
 	var col := floori(at.x)
 	if row < 0 or col < 0 or row >= Game.farm_size or col >= Game.farm_size:
-		return false
+		return -1.0
 	var i := Game.index_of(row, col)
 	if Game.field.phase(i) != Game.Phase.GRASS:
-		return false
+		return -1.0
 	var there := Game.object_at(i)
-	if there.is_empty() or int(there.get("uid", -1)) == own:
-		return true
+	if there.is_empty() or Game.kind_of(there) == "tree" or Autumn.hue_of(Game.item_data(str(there["id"]))) > 0:
+		return 0.0
 	if Game.links.group_of(str(there["id"])) == "path":
-		return luck.randf() < float(Autumn.rule("carpet", "on_path"))
-	return Game.kind_of(there) == "tree"
+		return 0.0 if luck.randf() < float(Autumn.rule("carpet", "on_path")) else -1.0
+	return life.objects.yard_at(int(there["uid"]), at) if life.objects != null else -1.0
 
 
 ## The leaves on every water near a turned tree, in the colours of the trees nearest.
@@ -320,7 +305,8 @@ func _float() -> void:
 		var middle: Vector3 = water[0]
 		var reach: Vector2 = water[1]
 		var by := all.filter(func(o: Dictionary) -> bool:
-			return Vector2(middle.x, middle.z).distance_to(Vector2(float(o["col"]) + 0.5, float(o["row"]) + 0.5)) \
+			var crown := life.crown_of(o)
+			return Vector2(middle.x, middle.z).distance_to(Vector2(crown.x, crown.z)) \
 				< float(Autumn.rule("floating", "near")))
 		if by.is_empty():
 			continue
@@ -335,7 +321,7 @@ func _float() -> void:
 			if luck.randf() < float(Autumn.rule("floating", "to_bank")):
 				a = atan2(TreeLife.BLOWS.z, TreeLife.BLOWS.x) + luck.randf_range(-0.9, 0.9)
 				d = luck.randf_range(0.8, 1.0) * WITHIN
-			var it := Game.item_data(str(by[luck.randi() % by.size()]["id"]))
+			var it := TreeLife.item_of(by[luck.randi() % by.size()])
 			_lay(middle + Vector3(cos(a) * d * reach.x, SURFACE, sin(a) * d * reach.y), Autumn.hue_of(it),
 				Autumn.shape_of(it), Autumn.rule("floating", "size"), 0.0, luck)
 

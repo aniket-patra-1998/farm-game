@@ -398,6 +398,7 @@ func _shots_3d(dir: String) -> void:
 	Autumn.forget()
 	Game.weather_override = "clear"
 	await _shots_progress(dir, cam, grid)
+	await _shots_new_farm(dir, cam, grid)
 	Game.weather_override = ""
 	ProjectSettings.set_setting(Farm3D.SETTING, false)
 
@@ -473,3 +474,16 @@ func _shots_progress(dir: String, cam: FarmCamera, grid: FarmGrid) -> void:
 		await _frames(60)   # (the item pictures are drawn a few a frame)
 		_shot(dir + "/showcase_breeding.png")
 		hud.close_panels()
+
+
+## A new farm: run down as it opens, and brought back (StarterMends). The last of the farm's pictures: it starts anew.
+func _shots_new_farm(dir: String, cam: FarmCamera, grid: FarmGrid) -> void:
+	for whole: bool in [false, true]:
+		Game.starter_scenery = true
+		Game.reset_game()
+		Game.starter_scenery = false
+		if whole:
+			Game.starter.step_done("welcome", StarterFarm.mends().size() - 1)
+		cam.snap(grid.to_global(grid.center_of(Game.index_of(6, 6))), 1.3)
+		await _frames(60)
+		_shot(dir + "/world3d_new_farm_%s.png" % ("whole" if whole else "run_down"))

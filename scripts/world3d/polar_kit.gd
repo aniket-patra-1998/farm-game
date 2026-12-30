@@ -107,7 +107,7 @@ static func growing(s: Dictionary, _fp: Vector2i) -> Array[Dictionary]:
 		at.append(Transform3D(Basis.from_scale(Vector3.ONE * float(row[2])), Vector3(float(row[0]), 0.03, float(row[1]))))
 	var out: Array[Dictionary] = []
 	if not at.is_empty():
-		out.append({"at": at, "key": "snowy_pine", "build": IceKit.pine})
+		out.append({"at": at, "key": "snowy_pine", "build": IceKit.pine, "it": Game.item_data("pine_tree")})
 	return out
 
 

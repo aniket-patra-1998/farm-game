@@ -25,6 +25,11 @@ const GUST_TREES := 8         # ..from this many of the trees it is passing at m
 const GUST_PUSH := 1.9        # how fast a gust carries a leaf (tiles a second)
 const BLOWS := Vector3(0.7071, 0, -0.7071)   # the way the wind blows: across the screen
 const CROWN_AT := 0.68        # where a tree's crown is, of its height..
+const CROWN_WIDE := 0.4       # ..how far out it reaches, of the tree's height..
+const RIM := Vector2(0.12, 0.24)   # its lower rim is this far under its middle, of the tree's height
+const FRONT := PI / 4.0       # the way to the eye over the ground, and how far to each side of it still shows
+const FRONT_WIDE := 1.2
+const HIDES := 0.4            # a tree this little to one side of another's front stands before it (tiles)
 const CROWN_R := 0.5          # ..and how far out its leaves reach (tiles)
 const LEAF_SIZE := Vector2(0.045, 0.07)   # a falling leaf's radius (tiles)
 const LEAF_VARY := 0.12       # how much lighter or darker one fallen leaf is than the next
@@ -41,6 +46,8 @@ const WHIRL_LEAVES := 18      # ..how many leaves are in it..
 const WHIRL_GOES := 3.2       # ..how far it goes (tiles)..
 const WHIRL_FROM := 2.2       # ..and how far from its tree it starts
 const WHIRL_HIGH := Vector2(0.35, 1.3)
+const TO_WATER := 0.5         # how often a leaf of a tree at a home with water sets off over it..
+const TO_WATER_PUSH := Vector2(0.4, 0.9)   # ..and how fast (tiles a second)
 const RINGS_MOST := 6         # leaves about to land on water that are watched at once
 const RING_WIDE := 0.55       # how wide a ring a leaf landing on water makes (tiles, of a pond's splash)
 const SHIVER_PUSH := 0.5      # ..and how fast they leave the crown (tiles a second)
@@ -55,12 +62,17 @@ var front := 0.0              # how far along the way it blows its front is (til
 var passers := Callable()     # -> who is moving about the farm now: their places on the ground (Array[Vector2])
 var leaves := FallingLeaves.new()
 var fruit := FallingBits.new()
+var stood := 0                # how often the trees at buildings have been looked at again (FallenLeaves)
 var bird := Hummingbird.new()
 
 var _rng := RandomNumberGenerator.new()
 var _trees: Array = []        # the farm's lone trees, kept until the farm changes
 var _shade: Array = []        # ..and its shade trees that turn in autumn
 var _turning: Array = []      # ..and all of both that do
+var _shedding: Array = []     # ..and every tree there is, those at buildings too (Objects3D.stands)
+var _open: Array = []         # ..and of those the ones whose near side is seen (_hidden)
+var _homes: Array = []        # those at buildings that turn
+var _homes_stale := true
 var _rings: Array = []        # leaves about to land on water: [where, seconds left]
 var _stale := true
 var _leaf_in := 2.0
@@ -80,11 +92,18 @@ func _ready() -> void:
 	add_child(leaves)
 	add_child(fruit)
 	add_child(bird)
-	Game.objects_changed.connect(func() -> void: _stale = true)
+	Game.objects_changed.connect(_look_again)
+	if objects != null:
+		objects.trees_stood.connect(_look_again)
 	Game.farm_opened.connect(func() -> void:
-		_stale = true
+		_look_again()
 		bird.leave())
 	_rng.randomize()
+
+
+func _look_again() -> void:
+	_stale = true
+	_homes_stale = true
 
 
 func _exit_tree() -> void:
@@ -132,16 +151,53 @@ func trees() -> Array:
 	return _trees
 
 
-## The trees autumn has turned, fruit trees and shade trees alike (none outside it).
+## The trees autumn has turned, fruit trees and shade trees alike, and those that stand at buildings (none outside it).
 func turned() -> Array:
 	if Autumn.turned(Game.now()) <= 0.0:
 		return []
-	trees()   # (looked up again if the farm has changed)
-	return _turning
+	_look_at_homes()
+	return _turning + _homes
 
 
-## In autumn each turned tree in view lets a leaf go now and then (data/autumn.json `falling`), and one that lands on
-## water rings it.
+## Every tree there is, whether it turns or not: in autumn all of them shed (owner, 30 Dec).
+func shedding() -> Array:
+	_look_at_homes()
+	return _shedding
+
+
+## The farm's trees and those at its buildings, looked up again if the farm has changed. Only autumn asks.
+func _look_at_homes() -> void:
+	trees()
+	if not _homes_stale:
+		return
+	_homes_stale = false
+	var at_homes: Array = objects.stands() if objects != null else []
+	_homes = at_homes.filter(func(o: Dictionary) -> bool: return Autumn.hue_of(o["it"]) > 0)
+	_shedding = _trees + Game.objects.filter(func(o: Dictionary) -> bool:
+		return Game.kind_of(o) == "decor" and Autumn.sheds(Game.item_data(str(o["id"])))) + at_homes
+	_open = _shedding.filter(func(o: Dictionary) -> bool: return not _hidden(o, at_homes))
+	stood += 1
+
+
+## Whether another tree of the same home stands before tree `o`, toward the eye: one deep in an orchard, whose leaves
+## fall where nobody sees them.
+func _hidden(o: Dictionary, at_homes: Array) -> bool:
+	if not o.has("crown"):
+		return false
+	var at := Vector2(o["crown"].x, o["crown"].z)
+	var way := Vector2.from_angle(FRONT)
+	return at_homes.any(func(by: Dictionary) -> bool:
+		var off := Vector2(by["crown"].x, by["crown"].z) - at
+		return by["uid"] == o["uid"] and off.dot(way) > 0.1 and absf(off.cross(way)) < HIDES)
+
+
+## What kind of tree `o` is: one at a building says itself (Objects3D.stands).
+static func item_of(o: Dictionary) -> Dictionary:
+	return o["it"] if o.has("it") else Game.item_data(str(o["id"]))
+
+
+## In autumn every tree in view lets a leaf go now and then (data/autumn.json `falling`), in the colour it has, those
+## at buildings too; one that lands on water rings it.
 func _autumn(delta: float) -> void:
 	for k in range(_rings.size() - 1, -1, -1):
 		_rings[k][1] -= delta
@@ -149,22 +205,31 @@ func _autumn(delta: float) -> void:
 			if objects != null:
 				objects.ring_at(_rings[k][0], RING_WIDE)
 			_rings.remove_at(k)
-	var all := turned()
+	var season := maxf(Autumn.turned(Game.now()), leaf_fall)
+	if season <= 0.0:
+		return
+	var all := shedding()
 	if all.is_empty():
 		return
 	_whirl_in -= delta * minf(leaf_fall * 2.0, 1.0)
 	if _whirl_in <= 0.0:
 		_whirl_in = _rng.randf_range(WHIRL_EVERY.x, WHIRL_EVERY.y)
-		whirl(all[_rng.randi() % all.size()])
-	var rush := lerpf(1.0, float(Autumn.rule("falling", "leaf_fall")), leaf_fall)
-	_autumn_in -= delta * minf(all.size() * Autumn.turned(Game.now()) * rush, float(Autumn.rule("falling", "most")))
+		var bright := turned()   # (a whirl is of leaves that lie: the turned trees')
+		if not bright.is_empty():
+			whirl(bright[_rng.randi() % bright.size()])
+	_autumn_in -= delta
 	if _autumn_in > 0.0:
 		return
-	_autumn_in = float(Autumn.rule("falling", "every")) * _rng.randf_range(0.5, 1.5)
-	var o: Dictionary = all[_rng.randi() % all.size()]
+	# (a slow, even fall: owner, 30 Dec, "slow and soothing". The more trees in view, the more leaves, never a rush)
 	var camera := get_viewport().get_camera_3d()
-	if camera == null or camera.is_position_in_frustum(global_transform * crown_of(o)):
-		shed(o)
+	var seen := _open.filter(func(o: Dictionary) -> bool:
+		return camera == null or camera.is_position_in_frustum(global_transform * crown_of(o)))
+	var often := seen.size() * season * lerpf(1.0, float(Autumn.rule("falling", "leaf_fall")), leaf_fall)
+	_autumn_in = clampf(float(Autumn.rule("falling", "every")) / maxf(often, 0.01), float(Autumn.rule("falling", "least")),
+		lerpf(float(Autumn.rule("falling", "longest")), float(Autumn.rule("falling", "longest_leaf_fall")), leaf_fall)) \
+		* _rng.randf_range(0.75, 1.25)
+	if not seen.is_empty():
+		shed(seen[_rng.randi() % seen.size()])
 
 
 ## Leaves lying by turned tree `o` go up in a small whirl that crosses the open grass, and come down again (Leaf Fall).
@@ -179,7 +244,7 @@ func whirl(o: Dictionary) -> bool:
 	var camera := get_viewport().get_camera_3d()
 	if camera != null and not camera.is_position_in_frustum(global_transform * Vector3(from.x, 0.5, from.y)):
 		return false
-	var it := Game.item_data(str(o["id"]))
+	var it := item_of(o)
 	for k in WHIRL_LEAVES:
 		leaves.whirl(Vector3(from.x, _rng.randf_range(WHIRL_HIGH.x, WHIRL_HIGH.y), from.y),
 			Autumn.fallen(Autumn.hue_of(it), _rng), _rng.randf_range(LEAF_SIZE.x, LEAF_SIZE.y), _rng.randf(),
@@ -189,13 +254,22 @@ func whirl(o: Dictionary) -> bool:
 
 ## A leaf leaves tree `o`'s crown: let go (`push`), or carried off by the wind (`blown`).
 func shed(o: Dictionary, push := 0.0, blown := 0.0) -> void:
-	var a := _rng.randf() * TAU
+	# (from the crown's own edge, and one let go on the side the farm is seen from: from inside it, the tree hid them all)
+	var a := _rng.randf() * TAU if push > 0.0 or blown > 0.0 else FRONT + _rng.randf_range(-FRONT_WIDE, FRONT_WIDE)
 	var out := Vector3(cos(a), 0, sin(a))
 	var crown := crown_of(o)
-	var at := crown + out * CROWN_R * _rng.randf_range(0.55, 1.0) + Vector3(0, _rng.randf_range(-0.12, 0.15), 0)
-	var it := Game.item_data(str(o["id"]))
+	var reach := maxf(CROWN_R, top_of(o) * CROWN_WIDE)
+	var at := crown + out * reach * _rng.randf_range(0.85, 1.05) + Vector3(0, _rng.randf_range(-0.12, 0.15), 0)
+	if push <= 0.0 and blown <= 0.0:   # (off its lower rim: against its own crown a leaf cannot be told)
+		at.y = crown.y - top_of(o) * _rng.randf_range(RIM.x, RIM.y)
+	var it := item_of(o)
 	var hue := Autumn.hue_of(it) if Autumn.turned(Game.now()) > _rng.randf() else 0
-	var lands := leaves.drop(at, out * push * _rng.randf_range(0.4, 1.0) + Vector3(0, push * 0.5, 0) + BLOWS * blown,
+	var over := Vector3.ZERO
+	if o.has("to") and _rng.randf() < TO_WATER:
+		over = ((o["to"] as Vector3) - crown) * Vector3(1, 0, 1)
+		over = over.normalized() * _rng.randf_range(TO_WATER_PUSH.x, TO_WATER_PUSH.y)
+	var lands := leaves.drop(at, out * push * _rng.randf_range(0.4, 1.0) + Vector3(0, push * 0.5, 0) + BLOWS * blown
+		+ over,
 		Autumn.fallen(hue, _rng) if hue > 0 else leaf_colour(o), _rng.randf_range(LEAF_SIZE.x, LEAF_SIZE.y),
 		_rng.randf(), Autumn.shape_of(it), hue > 0)
 	if objects != null and _rings.size() < RINGS_MOST:
@@ -252,6 +326,8 @@ func blow() -> void:
 
 ## Where tree `o`'s crown is, in the farm's space.
 func crown_of(o: Dictionary) -> Vector3:
+	if o.has("crown"):
+		return o["crown"]
 	var fp := Game.footprint(str(o["id"]))
 	return Vector3(int(o["col"]) + fp.x * 0.5, top_of(o) * CROWN_AT, int(o["row"]) + fp.y * 0.5)
 
@@ -260,6 +336,8 @@ func crown_of(o: Dictionary) -> Vector3:
 ## is built to find it: a leaf falls every few seconds and dozens in a gust, and measuring a kind builds its whole
 ## model (ScaleGuide). Only with no farm to ask (tests, tools) is its kind measured, once.
 func top_of(o: Dictionary) -> float:
+	if o.has("top"):
+		return o["top"]
 	var top := objects.height_of(int(o["uid"])) if objects != null else 0.0
 	if top > 0.0:
 		return top
@@ -276,18 +354,19 @@ func fruit_colour(o: Dictionary) -> Color:
 
 ## ..and of its leaves, each a shade of its own (a limited tree's: one of its variety's colours).
 func leaf_colour(o: Dictionary) -> Color:
-	var variety := str(Game.item_data(str(o["id"])).get("variety", ""))
+	var own := item_of(o)
+	var variety := str(own.get("variety", ""))
 	var hues := Varieties.leaves(variety)
 	var toned: Color
 	if hues.is_empty():
-		toned = TreeSpec.builder().call(&"tone", _picks(o)[0])
+		toned = TreeSpec.builder().call(&"tone", Color.html(own["leaf_tone"]) if own.has("leaf_tone") else _picks(o)[0])
 	else:
 		toned = hues[_rng.randi() % hues.size()].darkened(float(Varieties.of(variety).get("darken", 0.0)))
 	return toned.lightened(_rng.randf_range(-LEAF_VARY, LEAF_VARY))
 
 
 func _picks(o: Dictionary) -> Array:
-	var it := Game.item_data(str(o["id"]))
+	var it := item_of(o)
 	var look := Instancer.variant(int(o["row"]), int(o["col"])) % Objects3D.TREE_LOOKS
 	return TreeSpec.builder().call(&"picks", it, TreeSpec.shape_of(it), look)
 
@@ -336,7 +415,7 @@ func _blow_on(delta: float, trees: Array) -> void:
 	if gust <= 0.0 or _blown < GUST_LEAF_EVERY:
 		return
 	_blown = 0.0
-	var passing := (trees + (_shade if Autumn.turned(Game.now()) > 0.0 else [])).filter(func(o: Dictionary) -> bool:
+	var passing := (shedding() if Autumn.turned(Game.now()) > 0.0 else trees).filter(func(o: Dictionary) -> bool:
 		var behind := front - along(Vector3(float(o["col"]) + 0.5, 0, float(o["row"]) + 0.5))
 		return behind > 0.0 and behind < GUST_BLOWS)
 	for k in mini(passing.size(), GUST_TREES):

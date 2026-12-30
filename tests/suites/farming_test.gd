@@ -104,6 +104,19 @@ func test_1011_maples_steps_bring_the_farm_back() -> void:
 	_done(g)
 
 
+## The dead crops of a new farm are its scenery (the review of 30 Dec): nobody is offered an ad or an Unwither for them.
+func test_1019_a_new_farms_dead_crops_are_not_the_players_loss() -> void:
+	var g := _farm(false, true)
+	_eq(g.withered_count(), 0, "nothing of the player's has withered")
+	_check(not g.use_unwither(), "nothing to unwither")
+	var dead: Array = StarterFarm.data()["dead"][0]
+	var i := g.index_of(int(dead[0]), int(dead[1]))
+	_eq(g.field.phase(i), GameState.Phase.WITHERED, "they stand there all the same")
+	g.plots[i] = {"state": "planted", "crop": "wheat", "planted_at": 0}
+	_eq(g.withered_count(), 1, "one of the player's own counts")
+	_done(g)
+
+
 ## What the player has put somewhere stays: a part that comes back leaves that tile out, and plots they use.
 func test_1012_the_player_comes_first() -> void:
 	var g := _farm(false, true)

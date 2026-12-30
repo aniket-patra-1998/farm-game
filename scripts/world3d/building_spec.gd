@@ -32,7 +32,7 @@ const TROUGH_OFF_FENCE := 0.05     # ..standing this far in from the left fence
 const YARD_INSET := 0.06        # a yard's fence stands this far in from its plot's edge (BuildingModel._yard)
 const WOOD := Color("#8a5a36")
 const HAY := Color("#e2c25a")
-const LODGE := Vector3(0.38, 0.5, 0.3)    # a duck lodge: half its width, its ground floor's height, half its depth..
+const LODGE := Vector3(0.46, 0.5, 0.38)   # a duck lodge: half its width, its ground floor's height, half its depth..
 const LODGE_STILTS := 0.15                # ..its floor this high on posts, a ramp up to it this many times as long
 const POND_BRIDGE := 0.22                  # a walled pond's bridge: this wide, its arch rising this share of its run
 const POND_ARCH := 0.14
@@ -116,6 +116,11 @@ static func _classed(s: Dictionary, cls: String) -> void:
 		body["at"] = [float(at[0]) - w * (1.0 - k) / 2.0, float(at[1]) - d * (1.0 - k) / 2.0]
 		body["w"] = w * k
 		body["d"] = d * k
+
+
+static func has(id: String) -> bool:
+	_load()
+	return (_data["buildings"] as Dictionary).has(id)
 
 
 static func spec(id: String, level := 1) -> Dictionary:
@@ -234,7 +239,8 @@ static func taken(s: Dictionary, fp: Vector2i) -> Array[Rect2]:
 				out.append(Rect2(spot - half, half * 2.0 + Vector2(0.0, 0.1)))
 			"duck_lodge":
 				var spot := yard_spot(f, fw, fd)
-				out.append(Rect2(spot.x - 0.42, spot.y - 0.34, 0.84, 0.9))   # (its ramp out in front)
+				var half := Vector2(LODGE.x, LODGE.z) + Vector2.ONE * 0.04
+				out.append(Rect2(spot - half, half * 2.0 + Vector2(0.0, 0.22)))   # (its ramp out in front)
 			"duck_house":
 				var p: Array = f.get("at", [0.82, 0.2])
 				out.append(Rect2(float(p[0]) * fw - 0.24, float(p[1]) * fd - 0.2, 0.48, 0.8))
