@@ -10,12 +10,14 @@ const FILE := "res://data/feet.json"
 const TOUCHES := 0.07          # what of a model is this near the ground is its foot (tiles)
 const KINDS: Array[String] = ["decor", "tree"]
 
+static var _read := false
 static var _feet: Dictionary = {}   # id -> Rect2, from its middle
 
 
 ## The foot of `id` as it stands unturned, from its middle; an empty one when none is kept.
 static func of(id: String) -> Rect2:
-	if _feet.is_empty():
+	if not _read:
+		_read = true
 		var kept: Dictionary = DataFile.read(FILE).get("feet", {})
 		for k: String in kept:
 			var f: Array = kept[k]

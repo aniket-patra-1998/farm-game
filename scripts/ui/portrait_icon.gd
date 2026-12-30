@@ -55,6 +55,10 @@ func _draw() -> void:
 	_painted()
 
 
+func _says() -> String:
+	return ""   # (a face of many choices, one of each on the screen)
+
+
 func _paint() -> void:
 	var skin := _col("skin", "#f1c7a1")
 	var hair := _col("hair", "#6b4423")
@@ -85,7 +89,7 @@ func _paint() -> void:
 		_dot(_p(side * 0.2, -0.02), 0.075, UiTheme.color("icon_outline"))
 		_dot(_p(side * 0.2 - 0.025, -0.05), 0.025, Color.WHITE)
 		_dot(_p(side * 0.33, 0.18), 0.09, Color(0.95, 0.45, 0.45, 0.35))
-	draw_arc(_p(0, 0.16), _r * 0.18, 0.35, PI - 0.35, 10, UiTheme.color("icon_outline"), maxf(1.2, _s * 0.035), true)
+	_bow(_p(0, 0.16), _r * 0.18, 0.35, PI - 0.35, 10, UiTheme.color("icon_outline"), maxf(1.2, _s * 0.035), true)
 
 
 ## The top of the head covered from `y` up (a cap of hair or a hat's crown), `w` wide.

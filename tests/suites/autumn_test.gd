@@ -409,3 +409,18 @@ func test_995_a_harvest_lays_no_leaves_again() -> void:
 	_eq(Array(fallen._stir), [0.0, 0.0, 0.0, 0.0], "one gone and one come: nobody ran")
 	fallen.free()
 	_put_back(life)
+
+
+func test_1004_a_turn_of_one_thing_leaves_the_rest() -> void:
+	var turn := LookTurn.new()
+	var clock := [0]
+	turn.clock = func() -> int: return clock[0]
+	turn.start(&"hour")
+	_check(turn.on(&"hour") and not turn.on(&"snow"), "always daytime turns the hour, not the snow")
+	turn.toward(&"hour", 0.0, 1.0)
+	clock[0] = int(500.0 * Balance.f("weather.turn_seconds"))
+	_check(absf(turn.toward(&"hour", 0.0, 1.0) - 0.5) <= 0.01, "the hour is on its way")
+	_check(absf(turn.toward(&"snow", 0.0, 1.0) - 1.0) <= 0.001, "the rest is simply what it is")
+	turn.start()
+	turn.start(&"hour")
+	_check(turn.on(&"snow"), "a weather already on its way still gets there")

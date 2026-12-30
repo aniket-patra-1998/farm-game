@@ -9,17 +9,25 @@ extends RefCounted
 
 var clock: Callable = Time.get_ticks_msec   # (a test turns its own)
 var _at := -1                  # when it began (msec), -1: none
+var _only := &""               # the one thing that turns, "": all
 var _from := {}                # what each thing showed as it began, by name
 
 
-func start() -> void:
+## `only`: the one thing that turns ("Always daytime" the hour), the rest going its own pace; all of it when not given,
+## and when all of it is on its way already.
+func start(only := &"") -> void:
+	_only = &"" if on() and _only == &"" else only
 	_at = int(clock.call())
 	_from.clear()
 
 
-## Whether a turn is under way.
-func on() -> bool:
-	return _at >= 0 and share() < 1.0
+## Whether a turn is under way (of thing `key`, when given).
+func on(key := &"") -> bool:
+	return _at >= 0 and (key == &"" or _turns(key)) and share() < 1.0
+
+
+func _turns(key: StringName) -> bool:
+	return _only == &"" or _only == key
 
 
 ## How far the turn is, 0 to 1 (1: over, or none); it sets off and arrives gently.
@@ -37,7 +45,7 @@ func share() -> float:
 ## it).
 func toward(key: StringName, shown: float, target: float) -> float:
 	var u := share()
-	if u >= 1.0:
+	if u >= 1.0 or not _turns(key):
 		return target
 	if not _from.has(key):
 		_from[key] = shown
@@ -47,7 +55,7 @@ func toward(key: StringName, shown: float, target: float) -> float:
 ## The same for a look of many numbers (a weather): each on its way; its words are the new one's at once.
 func toward_all(key: StringName, shown: Dictionary, target: Dictionary) -> Dictionary:
 	var u := share()
-	if u >= 1.0 or shown.is_empty():
+	if u >= 1.0 or shown.is_empty() or not _turns(key):
 		return target
 	if not _from.has(key):
 		_from[key] = shown

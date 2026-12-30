@@ -59,7 +59,7 @@ func _lay_again() -> void:
 ## The farm changed: looked at again soon, if what changed can move a leaf. A tree harvested or a building collected
 ## from stands where it stood, so nothing is asked of the rest of the farm (the review of autumn, 27 Dec).
 func queue_rebuild() -> void:
-	if _changed or Autumn.carpet(Game.now()) <= 0.0 and _there <= 0.0:
+	if _changed or (Autumn.carpet(Game.now()) <= 0.0 and _there <= 0.0):
 		_changed = true
 		return
 	if Game.changed_uids.is_empty():   # (it does not say what: anything may have)
@@ -115,7 +115,7 @@ func look() -> void:
 		if _lying != null:
 			_clear()
 		return
-	if _changed or _laid_for == 0 or life.objects != null and hash(life.objects.waters()) != _waters_seen:
+	if _changed or _laid_for == 0 or (life.objects != null and hash(life.objects.waters()) != _waters_seen):
 		_changed = false
 		if _fingerprint() != _laid_for or _plowed:
 			_begin()

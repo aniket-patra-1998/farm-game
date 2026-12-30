@@ -41,6 +41,8 @@ func _process(delta: float) -> void:
 	hour = fposmod(_goes, 24.0)
 	if not Game.look_turn.on():
 		_goes = hour
+	if not _canvas.is_visible_in_tree():   # (the 3D farm has its own sky: this one is behind it, unseen)
+		return
 	var w := get_viewport().get_visible_rect().size.x
 	for c in _clouds:
 		var cloud_scale: float = c["scale"]

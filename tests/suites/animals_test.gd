@@ -1625,7 +1625,7 @@ func test_888_a_yard_is_never_still_its_rabbits_least_of_all() -> void:
 		var tricks := 0
 		var walks := 0
 		var doing := {}
-		for step in 2400:   # (two minutes)
+		for step in 4800:   # (four minutes: a goat's trick comes about once in one, and two were once missed)
 			fill._life.step(0.05)
 			for a in fill.residents:
 				a.behaviour.update(0.05)
@@ -1635,9 +1635,9 @@ func test_888_a_yard_is_never_still_its_rabbits_least_of_all() -> void:
 				tricks += int(now[0] and not before[0])
 				walks += int(now[1] and not before[1])
 				doing[a] = now
-		_check(tricks >= 2, "%s: they do their tricks at home (%d in two minutes)" % [h[0], tricks])
+		_check(tricks >= 2, "%s: they do their tricks at home (%d in four minutes)" % [h[0], tricks])
 		if h[1] == "rabbit":
-			_check(walks >= 8, "the rabbits are up and about (%d hops off in two minutes)" % walks)
+			_check(walks >= 16, "the rabbits are up and about (%d hops off in four minutes)" % walks)
 		root.free()
 	Game.reset_game()
 	AnimalBehaviour.night = was[0]
@@ -1852,13 +1852,16 @@ func test_996_an_animal_is_posed_again_once_it_would_show() -> void:
 	var here := cow.position
 	var body := cow._body_at
 	cow._file_bones.shifted = 0.001
-	_eq(cow._turns_unseen(here, cow.heading, body, 1.0 / 60.0), Animal3D.HARDLY_MOST,
+	var frame := 1.0 / 60.0
+	_eq(cow._turns_unseen(here, cow.heading, body, frame, frame), Animal3D.HARDLY_MOST,
 		"a breath of a tenth of a pixel waits")
 	cow._file_bones.shifted = 0.05
-	_eq(cow._turns_unseen(here, cow.heading, body, 1.0 / 60.0), 1, "a head going down is posed every turn")
+	_eq(cow._turns_unseen(here, cow.heading, body, frame, frame), 1, "a head going down is posed every turn")
 	cow._file_bones.shifted = 0.0
-	_eq(cow._turns_unseen(here - Vector3(0.02, 0, 0), cow.heading, body, 1.0 / 60.0), 1, "and so is a walk")
+	_eq(cow._turns_unseen(here - Vector3(0.02, 0, 0), cow.heading, body, frame, frame), 1, "and so is a walk")
+	_eq(cow._turns_unseen(here - Vector3(0.004, 0, 0), cow.heading, body, frame, frame * 4.0), 1,
+		"a slow one is posed at every turn when its turns come seldom")
 	Animal3D._eye_px = 300.0
-	_eq(cow._turns_unseen(here, cow.heading, body, 1.0 / 60.0), Animal3D.HARDLY_MOST - 1, "close up it waits less")
+	_eq(cow._turns_unseen(here, cow.heading, body, frame, frame), Animal3D.HARDLY_MOST - 1, "close up it waits less")
 	Animal3D._eye_px = px
 	cow.free()

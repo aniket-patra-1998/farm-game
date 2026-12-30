@@ -17,6 +17,7 @@ extends Control
 
 const SPARE_ROWS := 1     # rows kept ready above and below the view
 const ROW_GUESS := 64.0   # a row's height until the first row on screen is measured
+const OPENING_FRAMES := 2  # laid out again this soon after its cards began to pop in, they begin again
 const DIVIDER := 1.0      # the line between rows, px
 
 var ids: Array[String] = []        # the ids shown now (all of them, or what a search found)
@@ -39,6 +40,7 @@ var _shown := {}           # index -> its card or row
 var _searching := false    # showing what a search found
 var _spare: Array[Control] = []
 var _due := false
+var _popped_at := -1       # the frame its first cards began to pop in (-1: none did)
 var _pop := false          # the panel is opening: the first cards pop in (UiFx)
 var _row_high := 0.0       # rows: the tallest row measured so far
 var _card_high := 0.0      # cards: the tallest face measured so far (at least the theme's card height)
@@ -253,6 +255,10 @@ func _lay_out() -> void:
 		if k < lo or k > hi:
 			_put_away(k)
 	var wide := 0.0 if _is_rows() else maxf(0.0, (size.x - (columns * step().x - UiTheme.size("hud_gap"))) / 2.0)
+	if _pop:
+		_popped_at = Engine.get_process_frames()
+	# (laid out again as it opens, its width just known: its cards change places, and pop in anew, first to last)
+	var pops := _popped_at >= 0 and Engine.get_process_frames() - _popped_at <= OPENING_FRAMES
 	var order := 0
 	var taller := false
 	for k in range(lo, hi + 1):
@@ -279,7 +285,7 @@ func _lay_out() -> void:
 				_card_high = need_card
 				taller = true
 			card.size.y = maxf(high, need_card)
-		if _pop:
+		if pops:
 			UiFx.pop_now(card, order)
 			order += 1
 	_pop = false

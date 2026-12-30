@@ -14,6 +14,7 @@ const PRESS_TIME := 0.07
 const SPRING_TIME := 0.28
 const POP_FROM := 0.82            # a card pops in from this size
 const POP_TIME := 0.32
+const POP_FADE := 0.6             # ..and is whole by this share of that
 const POP_STAGGER := 0.035        # each next card starts this much later..
 const POP_MOST := 0.5             # ..but none later than this
 const OPEN_FROM := 0.94           # a surface opens from this size..
@@ -71,13 +72,27 @@ static func press_bounce(control: BaseButton) -> void:
 ## `control` (in the tree) pops in now, `order` cards after the first (a CardList's cards as a panel opens).
 static func pop_now(control: Control, order: int) -> void:
 	control.pivot_offset = control.custom_minimum_size / 2.0
-	control.scale = Vector2.ONE * (1.0 if calm() else POP_FROM)
-	control.modulate.a = 0.0
-	var t := control.create_tween().set_parallel()
-	var wait := minf(order * POP_STAGGER, POP_MOST)
-	t.tween_property(control, "scale", Vector2.ONE, POP_TIME).set_delay(wait).set_trans(Tween.TRANS_BACK) \
-		.set_ease(Tween.EASE_OUT)
-	t.tween_property(control, "modulate:a", 1.0, POP_TIME * 0.6).set_delay(wait)
+	if control.has_meta(&"fx_pop"):   # (begun again before it was in: the first stops)
+		_stop(control.get_meta(&"fx_pop"))
+	var m := Motion.new()
+	control.set_meta(&"fx_pop", m)
+	m.look = func(share: float) -> void:
+		control.modulate.a = minf(share / POP_FADE, 1.0)
+		grow(control, 1.0 if calm() else float(Tween.interpolate_value(POP_FROM, 1.0 - POP_FROM, share, 1.0,
+			Tween.TRANS_BACK, Tween.EASE_OUT)))
+	m.look.call(0.0)
+	_run(control, m, 1.0, POP_TIME, Tween.EASE_OUT, Tween.TRANS_LINEAR)
+	m.elapsed = -minf(order * POP_STAGGER, POP_MOST)
+
+
+## Shows `control` at `share` of its size about its pivot, without drawing it again: a control whose `scale` is set
+## draws itself anew each time, and a page of cards popping in drew every card some eighteen times (the ribbons,
+## 30 Dec). For a motion only; at 1 it stands where its own numbers say.
+static func grow(control: Control, share: float) -> void:
+	var at := Transform2D(control.rotation, control.position)
+	if share != 1.0:
+		at = at * Transform2D(0.0, Vector2.ONE * share, 0.0, control.pivot_offset * (1.0 - share))
+	RenderingServer.canvas_item_set_transform(control.get_canvas_item(), at)
 
 
 ## Opens `host` (shows it) in the one motion: `moving` (the host itself when not given) fades in, grows and rises

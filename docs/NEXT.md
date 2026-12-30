@@ -6,6 +6,16 @@ numbers, what is not done. When this file passes about 300 lines, move its oldes
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
 
+## The interface and its background work (30 Dec)
+
+- Drawn icons (ribbons, gift, lock...) are pressed into one picture each (`UiIcon._pressed`, `UiSvg.drawn`): the ribbons'
+  page 898 draws to 186, the pass 476 to 261, the main screen 75 to 52.
+- The overlay (`OverlayLayer`) is drawn only when what it shows moves or changes; before, 30 times a second.
+- A card popping in is no longer drawn again each frame (`UiFx.grow`), and they pop first to last (it was the reverse).
+- At rest: foot shades no longer run each frame, nor does the 2D sky behind the 3D farm.
+- `LookTurn.start(only)`: "Always daytime" turns the hour alone. Animals' waited turns count what a turn really takes.
+- Not done: the pass and Settings still take one long frame to build as they open. Tests 1000 to 1005.
+
 ## 30 Dec 2026: breeding, luck and a better pair (tests 997, 998)
 - `BreedingSystem.luck` and `suggest` (docs/BREEDING.md, data/breeding.json `luck`), built from the owner's picks 1 and 3.
 - Next, shown to him before they go in: colours that mix (a table in the coat library, about 6% a try), and the young born

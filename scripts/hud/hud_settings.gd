@@ -100,7 +100,7 @@ func quality_card() -> PanelContainer:
 		tr("REDUCE_MOTION_SAYS")))
 	inner.add_child(BookPanel.row(tr("ALWAYS_DAYTIME"), BookPanel.switch(DayCycle.always_day(),
 		func(on: bool) -> void:
-			Game.look_turn.start()   # (the light goes there, it does not jump)
+			Game.look_turn.start(&"hour")   # (the light goes there, it does not jump)
 			DayCycle.set_always_day(on))))
 	inner.add_child(BookPanel.row(tr("NOTIFY_SETTING"), BookPanel.switch(PhoneNotices.wanted(), PhoneNotices.set_wanted)))
 	inner.add_child(BookPanel.row(tr("GEM_ASK_SETTING"), BookPanel.switch(GemAsk.wanted(), GemAsk.set_wanted),

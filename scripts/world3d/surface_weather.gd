@@ -91,7 +91,7 @@ func advance(weather: Dictionary, delta: float) -> void:
 		snow = pack
 		ice = ice_for(pack)
 	var settle := float(WeatherEvents.rule("snow", "settle_per_minute")) / 60.0
-	if turn.on():
+	if turn.on(&"snow"):
 		snow = turn.toward(&"snow", snow, maxf(pack, falling))
 	else:
 		snow = ease_toward(snow, maxf(pack, falling), delta, SNOW_RISE * most, most * tried_rate if tried else settle)

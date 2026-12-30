@@ -932,14 +932,15 @@ func animate(delta: float, cam: Camera3D, think := false, now := -1.0) -> void:
 	var stood := _body_at
 	var by := minf(_pending, PENDING_MOST)
 	update(by)
-	_hardly = _turns_unseen(was, faced, stood, by)
+	_hardly = _turns_unseen(was, faced, stood, by, stride_for(_seen_last) * delta)
 	_pending = 0.0
 
 
-## How many turns it may wait till it is posed again: as many as it takes, moving on as it just did (from `was`, facing
-## `faced`, its body at `stood`, `by` seconds ago), before any of it has gone SHOWS pixels on the screen. One that only
-## breathes and swishes its tail was posed sixty times a second, moving a tenth of a pixel each (30 Dec).
-func _turns_unseen(was: Vector3, faced: float, stood: Transform3D, by: float) -> int:
+## How many turns, each of `a_turn` seconds, it may wait till it is posed again: as many as it takes, moving on as it
+## just did (from `was`, facing `faced`, its body at `stood`, `by` seconds ago), before any of it has gone SHOWS pixels
+## on the screen. One that only breathes and swishes its tail was posed sixty times a second, moving a tenth of a pixel
+## each (30 Dec).
+func _turns_unseen(was: Vector3, faced: float, stood: Transform3D, by: float, a_turn: float) -> int:
 	if _eye_px <= 0.0 or by <= 0.0 or _file_bones == null:
 		return 1
 	if _shaking > 0.0:   # (a long coat's shake is its mesh's, not its bones')
@@ -950,7 +951,7 @@ func _turns_unseen(was: Vector3, faced: float, stood: Transform3D, by: float) ->
 	var gone := position.distance_to(was) + absf(angle_difference(faced, heading)) * _r.x + _file_bones.shifted * _size \
 		+ _body_at.origin.distance_to(stood.origin) + _body_at.basis.x.distance_to(stood.basis.x) * _r.x \
 		+ _body_at.basis.y.distance_to(stood.basis.y) * (_leg + _r.y * 2.0)
-	return clampi(int(SHOWS * by * POSED_A_SECOND / maxf(gone * _eye_px, 0.0001)), 1, most)
+	return clampi(int(SHOWS * by / maxf(gone * _eye_px * a_turn, 0.0001)), 1, most)
 
 
 ## Just past the view's edge: it stands where its mind has it and faces its way, unposed, so that scrolling to it never

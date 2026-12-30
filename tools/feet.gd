@@ -7,7 +7,7 @@ extends Node
 
 func _ready() -> void:
 	var feet := {}
-	var kept: Dictionary = DataFile.read(Feet.FILE)["feet"]
+	var kept: Dictionary = DataFile.read(Feet.FILE).get("feet", {}) if FileAccess.file_exists(Feet.FILE) else {}
 	var packs := FileAccess.get_file_as_string("res://data/pack_looks.json")
 	for id: String in Feet.kinds():
 		if packs.contains('"%s": {"pack"' % id) and not ResourceLoader.exists("res://art/licensed/%s.scn" % id):
