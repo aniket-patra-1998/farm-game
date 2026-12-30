@@ -41,7 +41,6 @@ const WHIRL_LEAVES := 18      # ..how many leaves are in it..
 const WHIRL_GOES := 3.2       # ..how far it goes (tiles)..
 const WHIRL_FROM := 2.2       # ..and how far from its tree it starts
 const WHIRL_HIGH := Vector2(0.35, 1.3)
-const IN_VIEW_TRIES := 4      # trees looked at for one in view to let its leaf go
 const TO_WATER := 0.5         # how often a leaf of a tree at a home with water sets off over it..
 const TO_WATER_PUSH := Vector2(0.4, 0.9)   # ..and how fast (tiles a second)
 const RINGS_MOST := 6         # leaves about to land on water that are watched at once
@@ -199,17 +198,19 @@ func _autumn(delta: float) -> void:
 		var bright := turned()   # (a whirl is of leaves that lie: the turned trees')
 		if not bright.is_empty():
 			whirl(bright[_rng.randi() % bright.size()])
-	var rush := lerpf(1.0, float(Autumn.rule("falling", "leaf_fall")), leaf_fall)
-	_autumn_in -= delta * minf(all.size() * season * rush, float(Autumn.rule("falling", "most")))
+	_autumn_in -= delta
 	if _autumn_in > 0.0:
 		return
-	_autumn_in = float(Autumn.rule("falling", "every")) * _rng.randf_range(0.5, 1.5)
+	# (a slow, even fall: owner, 30 Dec, "slow and soothing". The more trees in view, the more leaves, never a rush)
 	var camera := get_viewport().get_camera_3d()
-	for k in IN_VIEW_TRIES:
-		var o: Dictionary = all[_rng.randi() % all.size()]
-		if camera == null or camera.is_position_in_frustum(global_transform * crown_of(o)):
-			shed(o)
-			return
+	var seen := all.filter(func(o: Dictionary) -> bool:
+		return camera == null or camera.is_position_in_frustum(global_transform * crown_of(o)))
+	var often := seen.size() * season * lerpf(1.0, float(Autumn.rule("falling", "leaf_fall")), leaf_fall)
+	_autumn_in = clampf(float(Autumn.rule("falling", "every")) / maxf(often, 0.01), float(Autumn.rule("falling", "least")),
+		lerpf(float(Autumn.rule("falling", "longest")), float(Autumn.rule("falling", "longest_leaf_fall")), leaf_fall)) \
+		* _rng.randf_range(0.75, 1.25)
+	if not seen.is_empty():
+		shed(seen[_rng.randi() % seen.size()])
 
 
 ## Leaves lying by turned tree `o` go up in a small whirl that crosses the open grass, and come down again (Leaf Fall).

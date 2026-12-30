@@ -4,6 +4,9 @@ class_name FarmParts
 ## fence is the same fence wherever it stands. A building that builds from these says so in its description
 ## (`kit` in data/building_models.json); the sizes are the laid fence's own (LinkModels).
 
+const NET := Color("#a08c68")   # a net's cord, its diamonds' width along its edge, half its thickness
+const NET_MESH := 0.125
+const NET_CORD := 0.0019
 const TROUGH_WALL := 0.035   # a trough's planks, thick enough to read at the playing zoom..
 const TROUGH_FOOT := 0.18    # ..standing on feet this share of its height..
 const TROUGH_LIP := 0.012    # ..its end boards this much proud of its sides and rim..
@@ -325,3 +328,27 @@ static func fence_arm(a: Node3D, len: float, half: float, style: String, col: Co
 			var yy := y + rng.randf_range(-0.004, 0.004)
 			ModelKit.bar(a, Vector3(-RAIL_THICK, yy, -len), Vector3(RAIL_THICK, yy + RAIL_DEEP, -half),
 				ModelKit.surface(col.darkened(rng.randf() * 0.14), "boards", 0.0))   # (each rail its own shade)
+
+
+## A net stretched upright over an opening from `lo` to `hi` (its lowest and highest corner, facing the farm's front):
+## slim cords crossing in diamonds. For a home with birds (owner, 30 Dec: the duck house's rooms).
+static func net(root: Node3D, lo: Vector3, hi: Vector3) -> void:
+	var cord := ModelKit.paint(NET)
+	var wide := hi.x - lo.x
+	var tall := hi.y - lo.y
+	for lean: float in [-1.0, 1.0]:
+		var k := NET_MESH / 2.0
+		while k < wide + tall:   # (each cord runs at 45 degrees, cut where it meets the opening's edge)
+			var from := Vector2(minf(k, wide), maxf(k - wide, 0.0))
+			var to := Vector2(maxf(k - tall, 0.0), minf(k, tall))
+			k += NET_MESH
+			var long := from.distance_to(to)
+			if long < NET_MESH / 2.0:
+				continue
+			var mid := (from + to) / 2.0
+			var x := mid.x if lean < 0.0 else wide - mid.x
+			var half := Vector3(long / 2.0, NET_CORD, NET_CORD)
+			var bar := ModelKit.plain_box(root, -half, half, cord, false)
+			bar.position = Vector3(lo.x + x, lo.y + mid.y, lo.z)
+			bar.rotation.z = lean * PI / 4.0
+

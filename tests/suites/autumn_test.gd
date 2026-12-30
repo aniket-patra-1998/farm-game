@@ -289,7 +289,17 @@ func test_983_leaf_fall_sends_more_leaves_down_and_whirls_them_over_open_grass()
 		return life.leaves._pos.filter(func(p: Vector3) -> bool: return p != Vector3.ZERO).size()
 	var calm: int = count.call(0.0)
 	var blows: int = count.call(1.0)
-	_check(blows > calm * 4, "many more in Leaf Fall (%d, %d on a calm day)" % [blows, calm])
+	_check(blows > calm * 2 and calm > 3, "more in Leaf Fall (%d, %d on a calm day)" % [blows, calm])
+	var last := 0
+	var waits: Array[float] = []   # (slow and even: owner, 30 Dec)
+	life.leaf_fall = 1.0
+	for step in 400:
+		life._autumn(0.1)
+		if life.leaves._next != last:
+			last = life.leaves._next
+			waits.append(life._autumn_in)
+	waits = waits.slice(1)   # (the first was the calm day's)
+	_check(waits.min() >= 1.4 and waits.max() <= 2.6, "one tree lets one go about every two seconds (%s)" % [waits])
 	life.leaves.free()
 	life.leaves = FallingLeaves.new()
 	life.add_child(life.leaves)

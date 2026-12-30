@@ -61,7 +61,9 @@ const DUCK_TIMBER := Color("#c08a55")
 # A Duck Pond's lodge and bridge (claude/duck-pond-design-2026-12-16), sized against the farm: a duck stands
 # 0.27, a fence 0.33, a lamp post 1.25, the hutch and coop 1.35 and 1.51 (tools/scale_probe.tscn).
 const LODGE := BuildingSpec.LODGE        # the lodge: half its width, its ground floor's height, half its depth..
-const LODGE_EAVES := 0.035                # ..the lodge's roof reaches out less: it hid the ducks upstairs
+const LODGE_WINDOW := Vector2(0.15, 0.17) # a window in each storey's side, its sill this far over the floor
+const LODGE_SILL := 0.09
+const LODGE_EAVES := 0.045                # ..the lodge's roof reaches out less: it hid the ducks upstairs
 const LODGE_STILTS := BuildingSpec.LODGE_STILTS   # ..its floor this high on posts (a ramp up), a floor this thick..
 const LODGE_FLOOR := 0.03
 const LODGE_PILLAR := 0.02                # ..half a pillar's width; its ramps this wide, with a cleat this often
@@ -2317,10 +2319,28 @@ static func _duck_lodge(ctx: Dictionary, f: Dictionary) -> void:
 		var b: Vector3 = floors[k][1]
 		var room: Array = fronts[k]
 		ZooKit.room(root, room[0], room[1], DuckLodge.LEAF, wood, walls, DUCK_TIMBER.darkened(LINING_DARK), ROOM_POST)
-		_house_box(root, Vector3(a.x, room[1].y, a.z), b, walls, batten, wood)
+		var open_lo := Vector3(room[0].x + ROOM_POST, room[0].y + DuckLodge.LEAF, room[1].z + DuckLodge.NET_AT)
+		FarmParts.net(root, open_lo, Vector3(room[1].x - ROOM_POST, room[1].y, open_lo.z))
+		_house_box(root, Vector3(a.x, room[1].y, a.z), b - Vector3(0, HOUSE_POST, 0), walls, batten, wood)
+		if k > 0:   # (down through the roof below it)
+			ModelKit.plain_box(root, Vector3(a.x, house_hi.y - 0.02, a.z), Vector3(b.x, a.y, b.z), walls)
 		if room[0].x > a.x:
 			_house_box(root, a, Vector3(room[0].x, room[1].y, b.z), walls, batten, wood)
-		ModelKit.plain_box(root, a, Vector3(b.x, room[1].y, a.z + 0.01), walls)
+		ModelKit.plain_box(root, a - Vector3(0, 0, 0.003), Vector3(b.x + 0.003, room[1].y, a.z + 0.026), walls)
+		# (its side: boarded as the rest, with the farm's own window, lit at night)
+		var boards := maxi(2, roundi((b.z - a.z) / HOUSE_BOARD))
+		var head: float = a.y + LODGE_WINDOW.y + LODGE_SILL
+		var free := Vector3(a.z + HOUSE_POST * 2.0, b.z - ROOM_POST * 2.0, 0.0)
+		for i in range(1, boards):
+			var z := lerpf(a.z, b.z, float(i) / boards)
+			if absf(z - (free.x + free.y) / 2.0) > LODGE_WINDOW.x / 2.0 + 0.03:
+				ModelKit.box(root, Vector3(b.x, a.y, z - HOUSE_BATTEN), Vector3(b.x + 0.006, room[1].y, z + HOUSE_BATTEN),
+					batten, false)
+		var side := {"root": root, "lo": a, "hi": b, "spec": {"dress": "none"}, "it": ctx["it"]}
+		_window_row(side, 1, BRIDGE_DECK, head, LODGE_WINDOW, free)
+		var spots: Array = ctx.get("window_at", [])
+		spots.append_array(side["window_at"])
+		ctx["window_at"] = spots
 	var door_x := (lo.x + (fronts[0][0] as Vector3).x) / 2.0
 	ModelKit.box(root, Vector3(door_x - HOUSE_DOOR.x, floor_y, house_hi.z), Vector3(door_x + HOUSE_DOOR.x,
 		floor_y + HOUSE_DOOR.y, house_hi.z + 0.006), ModelKit.paint(DARK), false)

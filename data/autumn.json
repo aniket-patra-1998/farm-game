@@ -20,8 +20,8 @@
  "shapes": {"maple_tree": "maple", "oak_tree": "oak", "willow_tree": "slim", "willow": "slim", "cherry": "slim",
   "peach": "slim", "almond": "slim"},
  "season": {"turn_days": 12, "return_days": 10, "carpet_days": 25, "thin_days": 10, "gone_days": 3},
- "carpet": {"first": 0.2, "last": 0.55, "reach": 0.36, "spread": 0.62, "a_tile": 150, "trail": 0.18, "trail_far": 2.2,
+ "carpet": {"first": 0.2, "last": 0.55, "reach": 0.36, "spread": 0.62, "a_tile": 120, "trail": 0.18, "trail_far": 2.2,
   "on_path": 0.3, "size": [0.14, 0.20], "tilt": 0.22},
- "floating": {"near": 7.0, "a_tile": 4.0, "most": 14, "basin": 2, "size": [0.13, 0.17], "to_bank": 0.55},
- "falling": {"every": 14.0, "leaf_fall": 9.0, "most": 280.0}
+ "floating": {"near": 7.0, "a_tile": 3.2, "most": 11, "basin": 2, "size": [0.13, 0.17], "to_bank": 0.55},
+ "falling": {"every": 16.0, "leaf_fall": 2.0, "least": 0.7, "longest": 5.0, "longest_leaf_fall": 2.0}
 }

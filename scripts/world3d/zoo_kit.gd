@@ -215,7 +215,7 @@ static func _wall() -> Material:
 static func room(root: Node3D, lo: Vector3, hi: Vector3, leaf: float, trim: Material,
 		wall := _wall(), lining := INSIDE, post := POST) -> void:
 	var inside := ModelKit.surface(lining, "boards")
-	ModelKit.plain_box(root, lo, Vector3(hi.x, lo.y + FLOOR, hi.z), ModelKit.paint(STRAW), false)
+	ModelKit.plain_box(root, lo, Vector3(hi.x, lo.y + FLOOR, hi.z - 0.01), ModelKit.paint(STRAW), false)
 	# (square: every edge of these is covered by a post, the floor or the beam)
 	ModelKit.plain_box(root, lo, Vector3(hi.x, hi.y, lo.z + 0.02), inside)
 	for x: float in [lo.x, hi.x - post]:

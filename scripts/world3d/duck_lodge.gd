@@ -5,17 +5,17 @@ extends ZooLife
 ## (Habitat.rooms, ZooKit.room, ZooLife: two or three side by side behind a low half door, the middle one higher, only
 ## blinking and turning their heads), only smaller. The rest of the ducks are the yard's, as ever.
 
-const DEPTH := 0.5         # the house takes this share of the platform's depth (the porch the rest)
+const DEPTH := 0.6         # the house takes this share of the platform's depth (the porch the rest)
 const SKIRT := 0.3         # the roof round the ground floor under another: its rise over half its span..
-const RISES := 0.6         # ..and how far up it the next floor starts
-const UPPER := 0.47        # the upper floor this high, this much narrower (owner: tapering)
-const TAPER := 0.72
-const DOOR_BAY := 0.19     # the ground floor's left end is its door's, the rest its room
+const RISES := 1.05        # ..and how far up it the next floor starts (over its peak: it stood in the room)
+const UPPER := 0.5         # the upper floor this high, this much narrower (owner: tapering)
+const TAPER := 0.86         # (less looked thin: owner, 30 Dec)
+const DOOR_BAY := 0.22     # the ground floor's left end is its door's, the rest its room
 const LEAF := 0.065        # a room's half door..
-const TALLS := [0.41, 0.42]   # ..and each storey's opening, floor to beam
-const SIDE_BY_SIDE := 2    # (a third would stand behind the corner post)
-const BACK := -0.03        # the ducks stand right at the half door, their beaks just over it: from above, one
-							# further in loses its head behind the beam
+const TALLS := [0.41, 0.425]  # ..and each storey's opening, floor to beam
+const SIDE_BY_SIDE := 3
+const NET_AT := -0.012     # a net closes each opening, this far from its front (owner, 30 Dec)..
+const BACK := 0.022        # ..and the ducks stand right behind it: one further in loses its head behind the beam
 const BED_LOW := Vector2(0.02, 0.035)   # the straw they stand on, and how much higher the middle one's
 const OPENS_AT := 0.5      # the first room has ducks when the home is this full of its share; every one when it is full
 
