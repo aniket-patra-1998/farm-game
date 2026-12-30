@@ -17,7 +17,6 @@ uniform float specular = 0.1;
 uniform float span = 0.4;          // the part of the cycle one fruit takes to grow from nothing to full
 uniform float small = 0.3;         // the size a fruit appears at, of its full size
 uniform float sway = 0.0;          // how far its tree bends, by height above its foot; 0: still
-uniform float lean = 0.3;          // (crown3d's: how much of that the crown as a whole leans)
 uniform float flutter = 0.045;     // how far it trembles (radians) in a breeze
 #include "res://shaders/leaf_tones.gdshaderinc"
 uniform float leaf_mid = 0.85;     // (its leaves: crown3d's middle lightness and darkest leaves)
@@ -73,7 +72,6 @@ void vertex() {
 	if (sway > 0.0) {
 		float blows = wind + gust_here(MODEL_MATRIX[3].xz).x;
 		tilt += sin(TIME * 2.6 + own * 6.2832 + MODEL_MATRIX[3].x) * flutter * (0.5 + blows);
-		VERTEX += wind_bend(VERTEX.y, sway, MODEL_MATRIX, lean, TIME);
 	}
 	out_by = vec2(out_by.x * cos(tilt) - out_by.y * sin(tilt), out_by.x * sin(tilt) + out_by.y * cos(tilt));
 	VERTEX += (vec4(out_by, 0.0, 0.0) * MODELVIEW_MATRIX).xyz / length(MODELVIEW_MATRIX[0].xyz);

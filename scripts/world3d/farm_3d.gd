@@ -84,8 +84,10 @@ func _ready() -> void:
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = SHADOW_DISTANCE
-	sun.shadow_blur = 1.5
-	sun.shadow_normal_bias = 1.2
+	sun.shadow_blur = 1.0
+	# (more of these, and a short thing's shadow was gone and a tall one's began a tile from its foot)
+	sun.shadow_bias = 0.022
+	sun.shadow_normal_bias = 0.15
 	add_child(sun)
 	fill = DirectionalLight3D.new()
 	fill.shadow_enabled = false

@@ -19,6 +19,8 @@ const float CORE_SHARE = 0.4;      // ..and its share of the darkness
 const float NIGHT_MORE = 0.9;      // how much stronger the shade is drawn in full night
 const float MOST = 0.85;           // it never blots the ground out
 const float SUN_SHARE = 0.6;       // a sun shade's darkness, of the contact patch's
+const float FOOT_DARK = 0.6;       // a foot's shade..
+const float FOOT_EDGE = 0.5;       // ..and from where, of its reach, it fades
 const float SUN_EDGE = 0.55;       // of its reach, where a sun shade's rim starts
 
 void fragment() {
@@ -26,6 +28,8 @@ void fragment() {
 	ALBEDO = SHADE;
 	if (COLOR.r < 0.5) {
 		ALPHA = min(strength * SUN_SHARE * COLOR.a * (1.0 - smoothstep(SUN_EDGE, 1.0, r)), MOST);
+	} else if (COLOR.g < 0.5) {   // (a foot's: dark to its edge, gone a little past it)
+		ALPHA = min(FOOT_DARK * COLOR.a * (1.0 - smoothstep(FOOT_EDGE, 1.0, r)) * (1.0 + NIGHT_MORE * dark), MOST);
 	} else {
 		float soft = 1.0 - smoothstep(0.15, 1.0, r);
 		float core = 1.0 - smoothstep(0.0, CORE, r);

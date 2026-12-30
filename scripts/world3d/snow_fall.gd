@@ -55,7 +55,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_fit()
-	_wait -= delta
+	_wait = 0.0 if Game.look_turn.on() else _wait - delta
 	if _wait > 0.0:
 		return
 	_wait = LOOK_EVERY

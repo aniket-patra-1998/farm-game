@@ -15,6 +15,7 @@ extends Node
 const WET_RISE := 1.0 / 30.0      # per second while it rains
 const SNOW_RISE := 1.0 / 60.0      # of the most snow, per second, while a snowfall tops it up
 const DAY := 86400
+const LAST_SNOW := Vector2(0.15, 0.3)   # of the most: below the first none is shown, from the second all of it
 const WINTER := "Winter"           # not-ui: the season snow builds up in
 const SEASON_DAYS_MAX := 120       # how far back a season's start is looked for, in days
 const ICE_EASE := 1.0 / 20.0       # how fast the ice forms and goes, per second (a day's change, not a jump)
@@ -61,12 +62,15 @@ static func apply_budget() -> void:
 
 ## Eases wetness and snow toward `weather` (the Weather dictionary) over `delta` seconds, and tells the shaders.
 func advance(weather: Dictionary, delta: float) -> void:
-	if _held != Season.held:   # (another season by hand: it is all here at once)
+	var turn := Game.look_turn
+	if _held != Season.held:   # (another season by hand: it is all here at once, or over the look's turn)
 		_held = Season.held
 		forget_pack()
-		_started = false
+		_started = _started and turn.on()
 		_keep_at = -1
 	var turned := Autumn.turned(Game.now())
+	if _started:
+		turned = turn.toward(&"autumn", maxf(_sent_autumn, 0.0), turned)
 	if absf(turned - _sent_autumn) > MIN_CHANGE:
 		_sent_autumn = turned
 		Autumn.tell_hues()
@@ -87,7 +91,10 @@ func advance(weather: Dictionary, delta: float) -> void:
 		snow = pack
 		ice = ice_for(pack)
 	var settle := float(WeatherEvents.rule("snow", "settle_per_minute")) / 60.0
-	snow = ease_toward(snow, maxf(pack, falling), delta, SNOW_RISE * most, most * tried_rate if tried else settle)
+	if turn.on():
+		snow = turn.toward(&"snow", snow, maxf(pack, falling))
+	else:
+		snow = ease_toward(snow, maxf(pack, falling), delta, SNOW_RISE * most, most * tried_rate if tried else settle)
 	if absf(wet - _sent_wet) > MIN_CHANGE:
 		_sent_wet = wet
 		ShaderGlobals.set_value(&"wetness", wet)
@@ -95,9 +102,10 @@ func advance(weather: Dictionary, delta: float) -> void:
 	if absf(ice - _sent_ice) > MIN_CHANGE:
 		_sent_ice = ice
 		ShaderGlobals.set_value(&"water_ice", ice)
-	if absf(snow - _sent_snow) > MIN_CHANGE:
-		_sent_snow = snow
-		ShaderGlobals.set_value(&"snow_cover", snow)
+	var shown := shown_snow(snow, most)
+	if absf(shown - _sent_snow) > MIN_CHANGE:
+		_sent_snow = shown
+		ShaderGlobals.set_value(&"snow_cover", shown)
 	flakes = ease_toward(flakes, minf(float(weather.get("snow", 0.0)) / SNOW_FOR_FULL, 1.0), delta, RAIN_EASE, RAIN_EASE)
 	if absf(flakes - _sent_flakes) > MIN_CHANGE:
 		_sent_flakes = flakes
@@ -144,6 +152,12 @@ func _bow(raining: float, delta: float) -> void:
 	if absf(rainbow - _sent_bow) > MIN_CHANGE or (rainbow == 0.0 and _sent_bow > 0.0):
 		_sent_bow = rainbow
 		ShaderGlobals.set_value(&"rainbow", rainbow)
+
+
+## The snow the farm shows of `lying`: the last of it goes altogether, as a few white grains on every roof read as
+## faults in the picture and not as snow.
+static func shown_snow(lying: float, most: float) -> float:
+	return lying * smoothstep(LAST_SNOW.x, LAST_SNOW.y, lying / maxf(most, 0.001))
 
 
 ## `current` moved toward `target` at `rise` per second going up, `fall` going down.

@@ -6,6 +6,17 @@ numbers, what is not done. When this file passes about 300 lines, move its oldes
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
 
+## 30 Dec 2026: only leaves blow, things stand in the grass, looks turn (tests 990 to 993)
+- Wind (owner's yes from a film): crowns, fruit, stars and trunks stand; leaves tremble and ripple (crown3d, crown_card3d),
+  fronds stream from their base (frond3d), a crop's stem gives a quarter and its picture's leaves stir (painted3d).
+- Ground (owner's yes from a sheet): `Feet` (data/feet.json, made by `tools/dev.sh regen`) says where a tree or a standing
+  decoration touches the ground; the shade map, the grass and the contact shade go round that, not the whole tile.
+  The sun's shadow starts nearer the foot (farm_3d `shadow_bias`); an animal wears the grass less; no last specks of snow.
+- `LookTurn` (`Game.look_turn`): a weather, season or hour changed by hand turns over `weather.turn_seconds`, sky, sun, snow,
+  leaves and all. Settings' weather button brings the season too. The low level turns its crowns once, at the end.
+- project.godot: eight workers on every phone; with two cores the first start could still freeze.
+- Not done: the stone well (bought model) lost stones of its wall in the import; no phone has run this.
+
 ## 30 Dec 2026: a first start that cannot freeze, and lighter dialogs (tests 988, 989)
 - On a machine with few processors a first start with no shader cache froze for good: `AssetRegistry.preload_files` gave every
   worker a file; each waited for the renderer, which waited for shaders the same workers make. Files now leave two workers

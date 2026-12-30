@@ -25,6 +25,10 @@ uniform float gust_share = 0.6;   // of that lean, how much is the gust rolling 
                                   // plant's own flutter)
 uniform float dried = 0.0;        // 1: the whole picture is withered (a card on its own: a flower; a plot says so itself)
 #include "res://shaders/gust.gdshaderinc"
+const float STEM_GIVES = 0.25;   // how much of the old lean its stem keeps: the leaves do the moving
+const float LEAF_STIRS = 0.0045; // how far its leaves stir, of the picture
+varying float stirs;
+varying float beat;
 const float GUST_LAYS = 0.9;   // how far a gust leans a crop before it, of its sway
 global uniform float wetness;
 
@@ -65,7 +69,10 @@ void vertex() {
 	float roll = 0.5 + 0.5 * sin(TIME * 0.8 - (root.x + root.z) * 0.45);
 	float flutter = sin(TIME * 1.9 + root.x * 1.3 + root.z * 0.9);
 	float lean = mix(flutter, roll, gust_share);
-	VERTEX.x += (lean * (0.3 + wind) + gust_here(root.xz).y * GUST_LAYS + tap_here(root.xz)) * up * up * sway * (1.0 - 0.6 * withered);
+	vec2 gust = gust_here(root.xz);
+	VERTEX.x += ((lean * (0.3 + wind) + gust.y * GUST_LAYS) * STEM_GIVES + tap_here(root.xz)) * up * up * sway * (1.0 - 0.6 * withered);
+	stirs = (0.35 + wind + gust.x) * (1.0 - 0.6 * withered);
+	beat = root.x * 1.3 + root.z * 0.9;
 	if (feet_in_mesh) {
 		// Turned to the eye through the model's own matrix (which sizes it twice by the model's scale: undone).
 		vec2 corner = (VERTEX.xy + from_foot) * UV2.x;
@@ -80,7 +87,11 @@ void vertex() {
 #define EASY_FINISH
 #include "res://shaders/easy_light.gdshaderinc"
 void fragment() {
-	vec4 paint = texture(picture, pic);
+	// Its leaves stir each on their own, more towards the top, in ripples that run the way the wind blows; its stem stands.
+	float high = clamp(1.0 - pic.y, 0.0, 1.0);
+	float run = TIME * 2.1 - pic.x * 9.0 - beat;
+	vec2 leaf = vec2(sin(run + pic.y * 17.0) + 0.6 * sin(run * 1.6 + pic.x * 31.0), 0.5 * cos(run * 1.2 + pic.x * 23.0 + pic.y * 9.0));
+	vec4 paint = texture(picture, pic + leaf * LEAF_STIRS * stirs * high);
 	ALPHA = paint.a;
 	ALPHA_SCISSOR_THRESHOLD = cutoff;
 	vec3 col = paint.rgb;

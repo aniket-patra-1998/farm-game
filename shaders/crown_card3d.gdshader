@@ -9,14 +9,14 @@ uniform sampler2D picture : source_color, filter_linear_mipmap, repeat_disable;
 uniform float ripe_from = -1000000.0;
 uniform float ripe_len = 1.0;
 uniform float cutoff = 0.5;
-uniform float sway = 0.03;         // how far the top of the crown leans in the wind, of the card's half
+uniform float across = 1.0;        // crowns to a side of the picture
 uniform float flat_light = 0.75;   // (crown3d's: how far the crown's facing is turned towards the sky)
 uniform float round_at = 0.94;     // how much of the card's half the round of the crown fills
 uniform float snow_from = 0.62;    // (crown3d's: how far up a crown must face before snow lies on it)
 uniform float snow_rise = 1.6;
 global uniform float wetness;
 #include "res://shaders/gust.gdshaderinc"
-const float CARD_LEANS = 0.11;     // how far a gust leans the top of the crown, tiles
+const float LEAVES_STIR = 0.005;   // how far its leaves stir in the wind, of its own picture
 const vec2 CLUMP_SIZES = vec2(1.5, 5.0);   // a clump of leaves is told from its crown: the picture this many sizes
                                            // smaller, against this many
 const float SNOW_RAGGED = 2.2;     // how far the clumps break the line the snow lies to
@@ -31,6 +31,7 @@ const float SNOW_LEAFY = 1.6;      // how much of the leaves' own light and shad
 
 varying vec2 on_card;   // -1..1 across the card and up it
 varying float its_own;
+varying float blows;
 varying float in_autumn;   // how far autumn has turned it (COLOR.b: whether it turns at all)
 
 void vertex() {
@@ -39,15 +40,15 @@ void vertex() {
 	in_autumn = COLOR.b * autumn;
 	on_card = COLOR.rg * 2.0 - 1.0;
 	vec3 root = MODEL_MATRIX[3].xyz;
-	float up = COLOR.g;
-	corner.x += sin(TIME * 1.4 + root.x * 1.7 + root.z * 1.1) * up * up * sway * (0.4 + wind) * abs(UV2.y);
-	corner.x += gust_here(root.xz).y * CARD_LEANS * (0.35 + 0.65 * up);   // (the wind blows across the view)
+	blows = wind + gust_here(root.xz).x;
 	VERTEX += (vec4(corner, 0.0, 0.0) * MODELVIEW_MATRIX).xyz / length(MODELVIEW_MATRIX[0].xyz);
 	its_own = finish_own(root);
 }
 
 void fragment() {
-	vec4 leaf = texture(picture, UV);
+	// (its leaves stir, in ripples over the crown; the tree itself stands still, as crown3d's)
+	vec2 stirs = vec2(sin(TIME * 2.9 + on_card.y * 9.0 + on_card.x * 5.0), cos(TIME * 2.3 + on_card.x * 8.0));
+	vec4 leaf = texture(picture, UV + stirs * LEAVES_STIR * (0.4 + blows) / across);
 	if (leaf.a < cutoff) {
 		discard;
 	}

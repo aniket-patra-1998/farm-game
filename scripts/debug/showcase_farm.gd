@@ -347,6 +347,7 @@ static func step_sizes(g: GameState, by: int) -> void:
 ## winter (owner, 30 Dec: "I don't see the autumn weather in the game", out of autumn). The next one that any season
 ## has gives back the season there was.
 static func try_weather(state: String) -> void:
+	Game.look_turn.start()
 	if _lent:
 		Season.held = _season_was
 		_lent = false
@@ -371,6 +372,7 @@ static func _has(season: String, state: String) -> bool:
 static func step_season() -> void:
 	var all: Array = Season.data()["seasons"]
 	var at := all.find(Season.held) + 1
+	Game.look_turn.start()
 	_lent = false   # (chosen now, not lent by a weather)
 	Season.held = str(all[at]) if at < all.size() else ""
 

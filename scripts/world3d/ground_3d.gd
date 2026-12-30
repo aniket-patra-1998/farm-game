@@ -14,12 +14,19 @@ const MEADOW := 40.0               # tiles of countryside around the farm
 const MEADOW_TUFTS_PER_TILE := 2
 const TUFT_REACH := 6.0            # meadow tufts only this far out (further, they're too small to see)
 const EARTH := Color("#7a5232")
+## Round a thing's own foot (Feet): how dark the ground is right against it and how far out that fades (tiles), and the
+## grass that grows hard against it: how many tufts a tile of its edge, how far out, and their size of the lawn's.
+const FOOT_SHADE := 0.66
+const FOOT_FADES := 0.3
+const FOOT_TUFTS := 15.0
+const FOOT_TUFT_OUT := 0.05
+const FOOT_TUFT_SIZE := 0.75
 const SHADE_RES := 6               # shade-map texels per tile
 const SHADE_PAD := 2               # tiles of margin round the farm in the shade map
 ## What stands on a tile, by kind: [how much it shades the grass, how much it wears it].
 const SHADE_BY_KIND := {
 	"building": [0.75, 0.9], "vehicle": [0.55, 0.4], "tree": [0.5, 0.15], "decor": [0.45, 0.0],
-	"animal": [0.0, 0.55]}
+	"animal": [0.0, 0.3]}
 const FOREST_RECT := Rect2(-16.0, -16.0, 66.0, 66.0)  # tiles the forest floor map covers
 const FOREST_RES := 3              # its texels per tile
 const FOREST_REACH := 2.6          # how far the woods' floor spreads from a tree (tiles)
@@ -144,6 +151,7 @@ func _ready() -> void:
 	_slab = MeshInstance3D.new()
 	_slab.name = "Lawn"   # not-ui
 	_slab.layers = ModelKit.GROUND_LAYER
+	_slab.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # (its side lies along the sun: it would stripe)
 	add_child(_slab)
 	_slab.set_meta("grass", grass)
 	_tufts = MultiMeshInstance3D.new()
@@ -456,9 +464,13 @@ static func shade_image(n: int, kinds: Array[String]) -> Image:
 	var side := (n + SHADE_PAD * 2) * SHADE_RES
 	var shade := Image.create_empty(side, side, false, Image.FORMAT_L8)
 	var wear := Image.create_empty(side, side, false, Image.FORMAT_L8)
+	var feet := {}
 	for r in n:
 		for c in n:
 			var kind: String = kinds[r * n + c]
+			if "@" in kind:   # (it says where its foot is: the ground is shaded and trodden round that, not its whole tile)
+				feet[kind.get_slice("@", 1)] = true
+				continue
 			if not SHADE_BY_KIND.has(kind):
 				continue
 			var spec: Array = SHADE_BY_KIND[kind]
@@ -468,6 +480,8 @@ static func shade_image(n: int, kinds: Array[String]) -> Image:
 			_raise(wear, cell.grow(SHADE_RES if kind == "animal" else 0), float(spec[1]))
 	blur(shade, SHADE_BLUR)
 	blur(wear, WEAR_REACH)
+	for foot: String in feet:
+		_shade_foot(shade, foot.split_floats(","))
 	var s_data := shade.get_data()
 	var w_data := wear.get_data()
 	var data := PackedByteArray()
@@ -476,6 +490,21 @@ static func shade_image(n: int, kinds: Array[String]) -> Image:
 		data[i * 2] = s_data[i]
 		data[i * 2 + 1] = w_data[i]
 	return Image.create_from_data(side, side, false, Image.FORMAT_RG8, data)
+
+
+## Darkens the shade map round a foot ([left, back, right, front], tiles), most hard against it.
+static func _shade_foot(shade: Image, foot: PackedFloat64Array) -> void:
+	var from := Vector2(foot[0], foot[1])
+	var to := Vector2(foot[2], foot[3])
+	var a := ((from + Vector2.ONE * (SHADE_PAD - FOOT_FADES)) * SHADE_RES).floor()
+	var b := ((to + Vector2.ONE * (SHADE_PAD + FOOT_FADES)) * SHADE_RES).ceil()
+	for y in range(maxi(int(a.y), 0), mini(int(b.y), shade.get_height())):
+		for x in range(maxi(int(a.x), 0), mini(int(b.x), shade.get_width())):
+			var p := (Vector2(x, y) + Vector2(0.5, 0.5)) / SHADE_RES - Vector2.ONE * SHADE_PAD
+			var off := p.distance_to(p.clamp(from, to))
+			var v := FOOT_SHADE * (1.0 - smoothstep(0.0, FOOT_FADES, off))
+			if v > shade.get_pixel(x, y).r:
+				shade.set_pixel(x, y, Color(v, v, v))
 
 
 ## Puts a painted shade on the ground; the grass the change wore or freed is laid again (only near what changed).
@@ -515,7 +544,11 @@ func _apply_shade(n: int, kinds: Array[String], image: Image) -> void:
 static func _kinds(n: int) -> Array[String]:
 	var by_uid := {}
 	for o in Game.objects:
-		by_uid[int(o["uid"])] = "animal" if o.get("stray", false) else Game.kind_of(o)
+		var kind := "animal" if o.get("stray", false) else Game.kind_of(o)
+		var foot := Feet.under(o)
+		if foot.has_area():   # (where its foot is, for `shade_image`: a worker cannot ask the game)
+			kind += "@%.2f,%.2f,%.2f,%.2f" % [foot.position.x, foot.position.y, foot.end.x, foot.end.y]
+		by_uid[int(o["uid"])] = kind
 	var out: Array[String] = []
 	out.resize(n * n)
 	for r in n:
@@ -730,8 +763,10 @@ func _lay_tufts() -> void:
 ## each, its transform as 3 rows of 4 floats, then its colour.
 func _tile_tufts(r: int, c: int, on_farm: bool) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
+	var here := Game.object_at(Game.index_of(r, c)) if on_farm else {}
+	var foot := Feet.under(here)
 	if on_farm and (Game.plots[Game.index_of(r, c)].get("state", "grass") != "grass"
-			or COVERS_GRASS.has(_kind_at(r, c))):
+			or (not foot.has_area() and COVERS_GRASS.has(_kind_at(r, c)))):
 		return out
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(Vector2i(r, c))
@@ -753,6 +788,9 @@ func _tile_tufts(r: int, c: int, on_farm: bool) -> PackedFloat32Array:
 			var plot := next == PLOT
 			if not plot and not COVERS_GRASS.has(next):
 				continue
+			if not plot:
+				if Feet.under(Game.object_at(Game.index_of(r + side.y, c + side.x))).has_area():
+					continue   # (the grass grows on, up to its foot)
 			for k in EDGE_TUFTS:
 				var along := rng.randf()
 				if rng.randf() < EDGE_TUFT_GAPS:
@@ -766,8 +804,20 @@ func _tile_tufts(r: int, c: int, on_farm: bool) -> PackedFloat32Array:
 			for k in TREE_TUFTS:
 				var a := TAU * k / TREE_TUFTS + rng.randf()
 				spots.append(Vector2(c + 0.5, r + 0.5) + Vector2(cos(a), sin(a)) * rng.randf_range(0.1, 0.28))
-	for p: Vector2 in spots:
+	var by_foot := spots.size()
+	if foot.has_area():   # (hard against its foot, so it stands in the grass)
+		spots = spots.filter(func(p: Vector2) -> bool: return not foot.has_point(p))
+		by_foot = spots.size()
+		var round_it := (foot.size.x + foot.size.y) * 2.0
+		for k in ceili(round_it * FOOT_TUFTS):
+			var p := Feet.on_edge(foot, rng.randf() * round_it, rng.randf_range(0.0, FOOT_TUFT_OUT))
+			if int(p.x) == c and int(p.y) == r:
+				spots.append(p)
+	for k in spots.size():
+		var p := spots[k]
 		var sc := lerpf(TUFT_LEAST, TUFT_MOST, pow(rng.randf(), TUFT_SKEW)) * lerpf(0.9, 1.1, thick)
+		if k >= by_foot:
+			sc *= FOOT_TUFT_SIZE
 		var b := rng.randf_range(0.94, 1.05)
 		out.append_array([sc, 0.0, 0.0, p.x, 0.0, sc, 0.0, y, 0.0, 0.0, sc, p.y,
 			b * (1.0 + 0.05 * hue + worn * 0.15), b * (1.0 - worn * 0.05),

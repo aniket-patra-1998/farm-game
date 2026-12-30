@@ -658,3 +658,35 @@ func test_905_a_phone_is_asked_for_the_rate_the_game_wants() -> void:
 	PhoneSpeed.best_hz = 0.0
 	_check(not Quality.fps_choices(60.0).has(120), "120 is not offered on a 60 Hz screen")
 	PhoneSpeed.best_hz = was
+
+
+func test_990_things_stand_on_their_own_foot() -> void:
+	# (owner, 30 Dec: "feels like glass as if objects are floating": the grass was shaded and worn by whole tiles)
+	var packed: Dictionary = DataFile.read("res://data/pack_looks.json")
+	var stale: Array[String] = []
+	for id: String in Feet.kinds():
+		if JSON.stringify(packed).contains('"%s"' % id):
+			continue   # (measured from its bought model, which is not in this repo)
+		var now := Feet.measure(id)
+		var kept := Feet.of(id)
+		if now.position.distance_to(kept.position) > 0.02 or now.size.distance_to(kept.size) > 0.02:
+			stale.append(id)
+	_check(stale.is_empty(), "every kept foot is its model's (run tools/feet.tscn): %s" % [stale])
+	var bench := {"id": "bench", "row": 4, "col": 7}
+	var straight := Feet.under(bench)
+	_check(straight.has_area() and Rect2(7, 4, 1, 1).encloses(straight), "a bench's foot is on its tile (%s)" % straight)
+	bench["turn"] = 1
+	var turned := Feet.under(bench)
+	_check(Rect2(7, 4, 1, 1).encloses(turned) and turned.size.is_equal_approx(Vector2(straight.size.y, straight.size.x)),
+		"and turns with it (%s)" % turned)
+	_check(not Feet.under({"id": "wooden_fence", "row": 1, "col": 1}).has_area(), "a fence, joined to the next, has none")
+	var kinds: Array[String] = []
+	kinds.resize(64)
+	kinds.fill("")
+	kinds[3 * 8 + 3] = "decor@3.40,3.40,3.60,3.60"
+	var shade := Ground3D.shade_image(8, kinds)
+	var at := func(p: Vector2) -> float:
+		var texel := Vector2i(((p + Vector2.ONE * Ground3D.SHADE_PAD) * Ground3D.SHADE_RES).floor())
+		return shade.get_pixelv(texel).r
+	_check(float(at.call(Vector2(3.5, 3.5))) > 0.5, "the ground is dark at its foot")
+	_check(float(at.call(Vector2(3.05, 3.05))) < 0.05, "and is lawn by the edge of its tile")

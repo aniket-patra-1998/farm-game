@@ -622,6 +622,10 @@
    "v": 1200,
    "note": "A block's weather fades in and out over this long at its edges."
   },
+  "turn_seconds": {
+   "v": 4.0,
+   "note": "A weather or season picked by hand, an hour skipped or a held weather let go turns the farm's look over this long (LookTurn), not in one frame."
+  },
   "spells": {
    "v": {"snow": {"on": 2, "off": 2, "between": "partly_cloudy"}, "rain": {"on": 4, "off": 1, "between": "cloudy"},
     "leaf_fall": {"on": 2, "off": 2, "between": "partly_cloudy"}},

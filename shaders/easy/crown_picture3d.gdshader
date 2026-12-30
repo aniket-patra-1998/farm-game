@@ -14,7 +14,6 @@ uniform float specular = 0.1;
 uniform float ground_ao = 0.32;
 uniform float ao_reach = 0.22;
 uniform float sway = 0.0;
-uniform float lean = 0.3;         // how much of that the crown as a whole leans
 uniform float flutter = 0.09;     // how far a clump of leaves trembles (radians) in a breeze (LeafCull.SPARE allows for it)
 uniform sampler2D clump : source_color, filter_linear_mipmap, repeat_disable;   // art/textures/leaf_clump.png
 uniform float leaf_dark = 0.6;   // the clump's darkest leaves, of its lightest (owner, 15 Dec: bold, was 0.8)
@@ -66,7 +65,15 @@ varying float in_autumn;          // how far autumn has turned these leaves (aut
 varying float its_own;       // a number of this thing's own (finish_own): two of a kind differ a little
 uniform int touch = 0;   // a limited tree's touch on its leaves (leaf_touch.gdshaderinc); 0: none
 
+// A crown in the wind: each clump of leaves trembles, and ripples run over them (tiles, seconds, light).
+const float LEAF_PACE = 2.9;
+const float RIPPLE_PACE = 1.9;
+const float RIPPLE_CLOSE = 5.5;
+const float RIPPLE_FAR = 0.016;
+const float RIPPLE_LIGHT = 0.045;
+
 void vertex() {
+	float gives = 0.0;
 	float hue = floor(UV2.y / AUTUMN_MARK);
 	float beat = UV2.y - hue * AUTUMN_MARK;
 	in_autumn = autumn_turned(hue, (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, NORMAL.y);
@@ -77,9 +84,8 @@ void vertex() {
 	lit_by = COLOR.a;
 	float blows = wind;
 	if (sway > 0.0) {
-		// (the crown as a whole barely rocks: in a breeze it is the leaves that move, below; a gust leans all of it)
+		// (the tree stands still: in a breeze and in a gust it is its leaves that move, below. Owner, 11 and 30 Dec)
 		blows = wind + gust_here(MODEL_MATRIX[3].xz).x;
-		VERTEX += wind_bend(VERTEX.y, sway, MODEL_MATRIX, lean, TIME);
 	}
 	card = UV2.x < 0.0 ? 1.0 : 0.0;   // (a clump; the plain shape under them has none)
 	faces_up = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz).y;
@@ -105,12 +111,18 @@ void vertex() {
 			float own_beat = beat * beat_spread + MODEL_MATRIX[3].x;
 			float breath = 0.35 + 0.65 * smoothstep(-0.2, 0.9, sin(TIME * 0.9 - (MODEL_MATRIX[3].x + VERTEX.x) * breath_wave.x
 				- VERTEX.z * breath_wave.y));
-			float tremble = (sin(TIME * 5.3 + own_beat) + 0.5 * sin(TIME * 8.7 + own_beat * 1.7)) * flutter
+			float tremble = (sin(TIME * LEAF_PACE + own_beat) + 0.5 * sin(TIME * LEAF_PACE * 1.7 + own_beat * 1.7)) * flutter
 				* (0.5 + blows) * breath;
 			turn += tremble * (1.0 - hangs);
+			// ..and gives a little before each ripple that runs over the crown the way the wind blows, then comes back.
+			vec2 on_farm = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+			float ripple = sin(TIME * RIPPLE_PACE - dot(on_farm, GUST_WAY) * RIPPLE_CLOSE + VERTEX.y * 2.0 + beat * 0.5);   // (neighbours go nearly together)
+			gives = ripple * breath * (0.35 + blows);
 			corner.x += tremble * hangs * (0.5 - UV.y) * -UV2.x * kept * swing;
 		}
 		corner = vec2(corner.x * cos(turn) - corner.y * sin(turn), corner.x * sin(turn) + corner.y * cos(turn));
+		corner += vec2(gives, gives * -0.4) * RIPPLE_FAR * kept;
+		lit_by += gives * RIPPLE_LIGHT;
 		VERTEX += (vec4(corner, 0.0, 0.0) * MODELVIEW_MATRIX).xyz / length(MODELVIEW_MATRIX[0].xyz);
 	}
 	height = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;

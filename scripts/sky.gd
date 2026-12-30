@@ -9,6 +9,7 @@ const STAR_COUNT := 70
 
 var hour := 12.0
 var weather := {}  # from Weather.current, set by main
+var _goes := -1.0  # the hour as it turns (past midnight, past 24), -1: not looked yet
 var _canvas: Node2D
 var _clouds: Array = []   # {x, y, scale, speed, puffs:[Vector3(dx, dy, r)]}
 var _stars: Array = []    # Vector3(x 0..1, y 0..1, phase)
@@ -34,7 +35,12 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	var local := DayCycle.local_hour(Game.look_now(), DayCycle.device_bias_minutes())
-	hour = DayCycle.lit_hour(DayCycle.summer_hour(local, Game.season()))
+	var to := DayCycle.lit_hour(DayCycle.summer_hour(local, Game.season()))
+	# (the sun goes the short way round to an hour skipped to or another season's: LookTurn)
+	_goes = to if _goes < 0.0 else Game.look_turn.toward(&"hour", _goes, _goes + wrapf(to - _goes, -12.0, 12.0))
+	hour = fposmod(_goes, 24.0)
+	if not Game.look_turn.on():
+		_goes = hour
 	var w := get_viewport().get_visible_rect().size.x
 	for c in _clouds:
 		var cloud_scale: float = c["scale"]
