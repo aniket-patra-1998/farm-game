@@ -16,7 +16,8 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - Left: about 3 s of a mid phone's start is code loading (328 scripts: everything names everything; tools/start_lines.py).
 - The reviews of #256 and #257: each duck is seen once (`DuckLodge.share`), a change in autumn looks at one home's trees
   (`TreeLife._due`), a new farm's dead crops are not cleared by Clear or a Harvester, a free replant is never refused.
-- Tests 1020 to 1023. Not tried on a phone.
+- Tests 1020 to 1024. Not tried on a phone: read "cover" against "main_built" in the next phone run (30 Dec, nightly).
+- The snow check (`tools/snow_measure.gd`) measures the new farm brought back whole: run down, it has little for snow to lie on.
 
 ## Every tree sheds, and the duck house (30 Dec)
 

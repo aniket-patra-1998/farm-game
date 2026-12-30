@@ -603,6 +603,14 @@ func test_1023_one_change_looks_at_one_home_s_trees() -> void:
 	_check(all >= 6 * 6, "every orchard's trees shed (%d)" % all)
 	_eq(all, life._trees.size() + life._loose.size() + farm.stands().size(), "and none is counted twice")
 	var before := life.looked
+	things[5]["col"] = 14
+	Game.objects_updated(9805)
+	life.shedding()   # (asked before its picture has moved)
+	await Objects3D.until_settled(get_tree())
+	await get_tree().process_frame
+	for o: Dictionary in life.shedding():
+		_check(int(o["uid"]) != 9805 or o["crown"].x > 14.0, "one moved takes its trees with it (%.1f)" % o["crown"].x)
+	before = life.looked
 	Game.remove_object(things[0])
 	Game.objects_updated(9800)
 	life.shedding()

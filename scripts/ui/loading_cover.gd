@@ -63,7 +63,7 @@ func lift_from(world: Node3D) -> void:
 	process_mode = Node.PROCESS_MODE_INHERIT
 	_world = world
 	_shown = 0.0
-	_process(0.0)   # (at once, not a frame later: a farm not built yet is not drawn)
+	_show_progress()   # (at once, not a frame later: a farm not built yet is not drawn)
 
 
 func _build(farm_name: String) -> void:
@@ -139,11 +139,8 @@ static func settled_frame(ms: float, last_ms: float) -> bool:
 	return last_ms > 0.0 and ms <= STEADY_MOST_MS and absf(ms - last_ms) <= last_ms * STEADY_RATIO
 
 
-func _process(delta: float) -> void:
-	_shown += delta
-	if _fading:
-		return
-	_word.modulate.a = 0.55 + 0.45 * sin(_shown * PULSE_RATE)
+## Fills the bar as far as the farm is; returns how much of its things stand (0 while its parts are being made).
+func _show_progress() -> float:
 	var built := Objects3D.progress_in(get_tree()) if made >= 1.0 else 0.0
 	var share := lerpf(MAKING, 1.0, built) if _parts and made >= 1.0 else (made * MAKING if _parts else built)
 	_bar.value = share
@@ -152,6 +149,17 @@ func _process(delta: float) -> void:
 		# gives its time to building. Built, it is drawn under the cover (its materials made) until frames settle.
 		_world.visible = built >= 1.0
 	_word.text = tr("LOADING_FARM_PERCENT") % UiTheme.number(roundi(share * 100.0)) if built < 1.0 else tr("LOADING_FARM")
+	return built
+
+
+func _process(delta: float) -> void:
+	_shown += delta
+	if _fading:
+		return
+	_word.modulate.a = 0.55 + 0.45 * sin(_shown * PULSE_RATE)
+	var built := _show_progress()
+	if made < 1.0:
+		return   # (however long the parts take, there is nothing to uncover yet)
 	var ms := delta * 1000.0
 	_quick = _quick + 1 if built >= 1.0 and settled_frame(ms, _last_ms) else 0
 	_last_ms = ms

@@ -114,7 +114,8 @@ func _finish() -> void:
 func steps() -> Array[Callable]:
 	var out: Array[Callable] = [_add_grid, _add_layers]
 	if Farm3D.enabled():
-		world_3d = Farm3D.new()
+		if world_3d == null:
+			world_3d = Farm3D.new()   # (once, whoever asks again)
 		out.append(_add_world)
 		out.append_array(world_3d.steps())
 		out.append(_hide_2d)
@@ -259,6 +260,10 @@ func _on_farm_opened() -> void:
 ## Leaving: nothing static may keep a callable into this scene. A lambda kept in a static outlives the scene's
 ## script and corrupts the heap when the engine shuts down (the crash on every quit, a freeze on a computer).
 func _exit_tree() -> void:
+	if not built:
+		Game.set_process(true)   # (left while it was opening: the game is not left standing still, _open)
+		if world_3d != null and not world_3d.is_inside_tree():
+			world_3d.free()   # (made, and never put on the farm)
 	ItemSearch.show_on_farm = Callable()
 
 

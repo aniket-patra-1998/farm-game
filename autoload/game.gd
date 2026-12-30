@@ -1431,8 +1431,6 @@ func revive_withered() -> void:
 	queue_save()
 
 
-## Every withered plot cleared and plowed, free, ready to plant again (the away card's Clear: a return should be
-## a harvest, not a repair job; owner's pick 2B, 29 Nov). Returns how many.
 ## Clears one withered plot to plowed, for nothing (a Harvester passing). Whether it was withered.
 func clear_withered_at(i: int) -> bool:
 	if not _withered_own(i):
@@ -1442,6 +1440,8 @@ func clear_withered_at(i: int) -> bool:
 	return true
 
 
+## Every withered plot cleared and plowed, free, ready to plant again (the away card's Clear: a return should be
+## a harvest, not a repair job; owner's pick 2B, 29 Nov). Returns how many.
 func clear_withered() -> int:
 	var gone := withered_plots()
 	var n := gone.size()
