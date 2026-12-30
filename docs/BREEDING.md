@@ -32,6 +32,11 @@ building. The design and its reasons: the project doc `claude/sheep-breeding-des
 - The young wears its mother's coat. Its father's pattern and mark pass only by chance, by tier: common 20%,
   uncommon 10%, rare 5%, seasonal and weather 3% (twice as likely in its season or weather); otherwise plain. One
   young in 33 is a colour neither parent has. Mother or father to be, half and half.
+- Luck (owner, 30 Dec: a middle ground, "careful not to be too generous", as players breed for years): from the third
+  young in a row with nothing new, each adds 2 points to the chance of a common or uncommon coat not in the book yet (or,
+  where the pair has none to give, to the colour surprise), 10 at most; less the fuller the book, none from 30 coats.
+  Played by the numbers for a year: 83 coats, not 75; dry spells of the first two months ten days, not fifteen.
+- The page opens with the ready pair likeliest to give something new (`suggest`); in the lists "New!" marks who would.
 - A mother rests three days after a young, a father one. A home has a stall at size 1, one more every two sizes, at
   most three.
 - The young lives in the home (it takes a space) and grows up after its first collection; with no room it goes to

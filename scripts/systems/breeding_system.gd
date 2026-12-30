@@ -21,6 +21,7 @@ const PER_CENT := 100.0
 var data := {}
 var potions := 0          # Love Potions held (one kind for every line)
 var xp := {}              # line -> breeder XP
+var misses := {}          # line -> how many young since the last with something new in it (`luck`)
 var book := {}            # line -> {book key: true}: every coat the player has bred (kept after selling)
 
 
@@ -31,6 +32,7 @@ func load_data() -> void:
 func reset() -> void:
 	potions = 0
 	xp = {}
+	misses = {}
 	book = {}
 
 
@@ -38,7 +40,7 @@ func save_to(d: Dictionary) -> void:
 	var books := {}
 	for line in book:
 		books[line] = (book[line] as Dictionary).keys()
-	d["breeding"] = {"potions": potions, "xp": xp.duplicate(), "book": books}
+	d["breeding"] = {"potions": potions, "xp": xp.duplicate(), "misses": misses.duplicate(), "book": books}
 
 
 func load_from(d: Dictionary) -> void:
@@ -48,6 +50,7 @@ func load_from(d: Dictionary) -> void:
 		var held: Variant = SaveCheck.whole(b.get("potions", 0))
 		potions = maxi(0, int(held)) if held != null else 0
 		xp = int_map(b.get("xp", {}))
+		misses = int_map(b.get("misses", {}))
 		var books: Variant = b.get("book", {})
 		if typeof(books) == TYPE_DICTIONARY:
 			for line in books:
@@ -307,6 +310,7 @@ func collect(uid: int, k: int) -> String:
 	(o["stalls"] as Array)[k] = {}
 	_tidy_resting(o)
 	var fresh := _add_to_book(name, BreedId.look_of(young))
+	misses[name] = 0 if fresh else int(misses.get(name, 0)) + 1
 	_add_xp(name, int(tier(str(BreedId.look_of(young)["pattern"])).get("xp", 0)))
 	game.record("breed", name)   # (goals and analytics: a young born)
 	game.objects_updated(uid)
@@ -367,6 +371,45 @@ func pass_chance(pattern: String, n: int) -> int:
 	return mini(chance, int(PER_CENT))
 
 
+## The points line `name`'s luck adds to the chance of something new (data/breeding.json `luck`): it grows with each
+## young that had nothing new in it, and fades as the book fills, so those who breed for years are left with the plain
+## odds.
+func luck(name: String) -> int:
+	var rule: Dictionary = data["luck"]
+	var dry := int(misses.get(name, 0)) - int(rule["after"]) + 1
+	var grown := mini(maxi(dry, 0) * int(rule["step"]), int(rule["most"]))
+	return int(grown * maxf(0.0, 1.0 - float(found(name)) / float(rule["gone_at"])))
+
+
+## The pair for home `o` with the best chance of a young that is new to its book, of those ready: ["mother", "father"]
+## ("" where none is ready). One already chosen (`mother`, `father`) stays, and the other is found for it.
+func suggest(o: Dictionary, mother := "", father := "") -> Array[String]:
+	var name := line_of_home(str(o["id"]))
+	var mothers: Array[String] = ready_parents(o, false)
+	var fathers: Array[String] = ready_parents(o, true)
+	if mother != "":
+		mothers = [mother]
+	if father != "":
+		fathers = [father]
+	var best: Array[String] = [mothers[0] if not mothers.is_empty() else "", fathers[0] if not fathers.is_empty() else ""]
+	var most := 0.0
+	for m in mothers:
+		for f in fathers:
+			var fresh := new_chance(name, m, f)
+			if fresh > most:
+				most = fresh
+				best = [m, f]
+	return best
+
+
+## The percent chance that `mother` and `father` give a young new to line `name`'s book (the colour surprise aside).
+func new_chance(name: String, mother: String, father: String) -> float:
+	var out := 0.0
+	for one: Dictionary in outcomes(name, mother, father, 0):
+		out += float(one["chance"]) if not in_book(name, one["look"]) else 0.0
+	return out
+
+
 ## What a pairing can give, the likeliest first: [{"look", "chance" (percent)}]. The colour surprise is not
 ## listed (it is a surprise); a line with a second trait gives either parent's, half and half.
 func outcomes(name: String, mother: String, father: String, n: int) -> Array:
@@ -377,6 +420,10 @@ func outcomes(name: String, mother: String, father: String, n: int) -> Array:
 	if bool(line(name).get("second", false)) and str(f.get("second", "")) != seconds[0]:
 		seconds.append(str(f.get("second", "")))
 	var out: Array = []
+	if passes > 0 and str(CoatLook.pattern(str(f["pattern"])).get("tier", "")) in (data["luck"]["tiers"] as Array) \
+			and seconds.any(func(s: String) -> bool: return not in_book(name, {"pattern": f["pattern"],
+				"coat": m.get("coat", ""), "mark": f.get("mark", ""), "second": s})):
+		passes = mini(passes + luck(name), int(PER_CENT))
 	for second: String in seconds:
 		var share := 1.0 / seconds.size()
 		var plain := {"pattern": BreedId.PLAIN, "coat": m.get("coat", ""), "mark": "", "second": second}
@@ -396,7 +443,10 @@ func _young(name: String, mother: String, father: String, n: int) -> String:
 	var all := outcomes(name, mother, father, n)
 	var chosen: Dictionary = (all[maxi(0, RollSystem.weighted_index(game.rng, all.map(func(o: Dictionary) -> float:
 		return float(o["chance"]))))]["look"] as Dictionary).duplicate()
-	if game.rolls.roll("breed_surprise", float(data["surprise"]) / PER_CENT):
+	var surprise := int(data["surprise"])
+	if all.all(func(one: Dictionary) -> bool: return in_book(name, one["look"])):
+		surprise += luck(name)   # (this pair has nothing new to give but a colour)
+	if game.rolls.roll("breed_surprise", float(surprise) / PER_CENT):
 		var others: Array = (l["colours"] as Array).filter(func(c: String) -> bool:
 			return c != str(look(name, mother).get("coat", "")) and c != str(look(name, father).get("coat", "")))
 		if not others.is_empty():

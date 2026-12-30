@@ -27,6 +27,7 @@ const SUN_MAX_ELEVATION := deg_to_rad(58.0)
 const SUN_MIN_ELEVATION := deg_to_rad(9.0)
 const MOON_ELEVATION := deg_to_rad(40.0)
 const FILL_ELEVATION := deg_to_rad(35.0)
+const LIFT_STEP := 0.003         # ..or the shadows' lift this much (Leaf Fall's gold and rain's blue breathe)
 const GRADE_STEP := 0.04         # the colour grade is rebuilt only when its warmth moves this much
 const SUN_CAST_MOST := 2.0      # an animal's sun shade is at most this many times its height long (a low sun)
 const TONEMAP_WHITE := 6.0   # the brightest light the screen still shows as white (light colours keep their colour)
@@ -430,7 +431,7 @@ func _show_haze() -> void:
 func set_screen_grade(saturation: float, contrast: float, lift: Vector3) -> void:
 	_grade_sat = saturation
 	_grade_contrast = contrast
-	if not lift.is_equal_approx(_grade_lift):
+	if lift.distance_to(_grade_lift) > LIFT_STEP or (lift == Vector3.ZERO and _grade_lift != Vector3.ZERO):
 		_grade_lift = lift
 		_grade_warmth = -1.0   # (the grade's lookup is rebuilt with the new lift)
 

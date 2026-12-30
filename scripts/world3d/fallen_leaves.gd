@@ -10,6 +10,8 @@ extends Node3D
 
 const JUMPS := 0.5             # tiles: nobody goes so far in a frame, so this is another, newly come
 const LOOK_EVERY := 0.5        # seconds between looks at the farm and the season
+const QUIET := 0.7             # ..once it has been left alone so long, in seconds, or so long after it first changed
+const WAITS := 2.0
 const WORK_USEC := 1500        # laying them out is spread over frames: this much of each
 const PASSERS := 4             # how many going by stir the leaves at once (leaf3d `passing`)
 const STIRS := 1.0             # tiles a second someone must go for the leaves to fly up in full
@@ -33,6 +35,8 @@ var _tiles := {}               # the tiles leaves lie on: index -> true
 var _todo: Array = []          # what still has to have its leaves laid: [thing, how many leaves]
 var _cards := PackedFloat32Array()   # the cards laid so far
 var _wait := 0.0
+var _since := 0.0              # seconds since the farm last changed, and since the first change not yet laid out
+var _waited := 0.0
 var _there := 0.0              # how much of the carpet shows, on its way to the season's (LookTurn)
 var _was: Array[Vector2] = []  # where those going by were last frame
 var _by := PackedVector2Array()     # where each of them last was, for the leaves still settling
@@ -63,6 +67,7 @@ func queue_rebuild() -> void:
 		return
 	for uid: int in Game.changed_uids:
 		if _place_of(uid) != _stood.get(uid, 0):
+			_since = 0.0
 			_changed = true
 			return
 
@@ -76,13 +81,17 @@ func _place_of(uid: int) -> int:
 ## Plot `i` changed (-1: the field): looked at again only if leaves lie there.
 func plot_changed(i: int) -> void:
 	if i < 0 or _tiles.has(i):
+		_since = 0.0
 		_changed = true
 		_plowed = true
 
 
 func _process(delta: float) -> void:
 	_wait = 0.0 if Game.look_turn.on() else _wait - delta
-	if _wait <= 0.0:
+	_since += delta
+	_waited = _waited + delta if _changed else 0.0
+	# (a field being plowed: laid out once it is done, or after WAITS, not again at every furrow)
+	if _wait <= 0.0 and (not _changed or _lying == null or _since > QUIET or _waited > WAITS):
 		_wait = LOOK_EVERY
 		look()
 	if not _todo.is_empty():
