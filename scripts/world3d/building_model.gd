@@ -23,6 +23,20 @@ const BANK_HIGH := 0.028      # ..and this high
 const AWNING_REACH := 0.09   # an awning's outer edge stands this far past its middle, and hangs..
 const AWNING_DROP := 0.034    # ..this much lower than it
 const AWNING_POST := 0.016    # half the thickness of the posts it stands on
+const CORNER_BOARD := 0.04    # half a corner board's width
+const ROOF_UNDER := 0.035     # a corner board ends this far below the roof over it
+const CASING := 0.028         # a window's casing, and half its bars
+const BAR := 0.007
+const WINDOW_TALL := 1.3      # a window's height against its width..
+const WINDOW_WALL := 0.6      # ..at most this share of its storey, and it takes this share of its bay
+const WINDOW_LEAST := 0.36    # a wall narrower than this has no window
+const WINDOW_BAY := 0.5
+const EAVE_HIDES := 0.62      # how much of the wall an eave hides, seen from the camera, for each tile it hangs out
+const BRACKET_EVERY := 0.62     # about how far apart the brackets under an eave stand
+const SHUTTER_LEAST := 0.05
+const DOOR_UNDER_GABLE := 0.1
+const RAIL_WIDE := 0.032      # a barn door's rails, and its X
+const X_THICK := 0.026
 const FRAME_OUT := 0.025      # a window's frame stands this proud of its wall
 const WINDOWS := BuildingSpec.WINDOWS
 const DOOR := BuildingSpec.DOOR
@@ -778,9 +792,10 @@ static func _body(ctx: Dictionary) -> void:
 	else:
 		ModelKit.box(root, Vector3(lo.x, maxf(lo.y, PLINTH * 0.5), lo.z), hi, wall_mat)
 	# White corner boards.
-	var t := 0.035 * BuildingSpec.look_of("trim")
+	var t := CORNER_BOARD
+	var under := hi.y - _roof_drop(s, bw, bd, t)   # (they end under the roof, which is already lower out there)
 	for corner: Vector2 in [Vector2(lo.x, lo.z), Vector2(hi.x, lo.z), Vector2(hi.x, hi.z), Vector2(lo.x, hi.z)]:
-		ModelKit.box(root, Vector3(corner.x - t, lo.y, corner.y - t), Vector3(corner.x + t, hi.y, corner.y + t),
+		ModelKit.box(root, Vector3(corner.x - t, lo.y, corner.y - t), Vector3(corner.x + t, under, corner.y + t),
 			ModelKit.paint(trim))
 	# A frieze board round the top of the walls, and the shadow the eaves throw under it.
 	ModelKit.box(root, Vector3(lo.x - 0.014, hi.y - FRIEZE, lo.z - 0.014), Vector3(hi.x + 0.014, hi.y, hi.z + 0.014),
@@ -803,6 +818,7 @@ static func _body(ctx: Dictionary) -> void:
 			0.0)
 		ModelKit.trim_scale = float(r.get("trim", 1.0))   # (a small home's thin roof: its edges as slim, owner 16 Dec)
 		top = ModelKit.roof(root, kind, lo, hi, rise, float(r.get("overhang", 0.1)), roof_mat, wall_mat)
+		GableKit.told(ctx, kind, lo, hi, rise, float(r.get("overhang", 0.1)))
 		ModelKit.trim_scale = 1.0
 		if TimberKit.on(s):
 			if str(r.get("style", "")) == "planks":
@@ -813,7 +829,37 @@ static func _body(ctx: Dictionary) -> void:
 	ctx["hi"] = hi
 	_door(ctx, trim)
 	_windows(ctx, int(s.get("windows", 2)), trim, int(s.get("window_rows", 1)))
+	_dress_roof(ctx, trim)
 	_settle(ctx)
+
+
+## The roof's timbers (GableKit): a truss in the topmost gable, a bracket under the eave at each corner and between each
+## two windows. A small or thatched one, or one that says `"truss": false`, wears none.
+static func _dress_roof(ctx: Dictionary, trim: Color) -> void:
+	var r := GableKit.crest(ctx)
+	if r.is_empty() or not bool((ctx["spec"] as Dictionary)["roof"].get("truss", true)):
+		return
+	GableKit.truss(ctx, r, trim)
+	var lo: Vector3 = r["lo"]
+	var hi: Vector3 = r["hi"]
+	var from := lo.z if bool(r["front"]) else lo.x
+	var to := hi.z if bool(r["front"]) else hi.x
+	var n := maxi(2, roundi((to - from) / BRACKET_EVERY))
+	var spots: Array[float] = []
+	for k in n + 1:
+		spots.append(clampf(lerpf(from, to, float(k) / n), from + 0.02, to - 0.02))
+	GableKit.brackets(ctx, r, trim, spots)
+
+
+## How far below the walls' top a building's roof is, `out` past its walls (a gable's or a gambrel's slope).
+static func _roof_drop(s: Dictionary, bw: float, bd: float, out: float) -> float:
+	var r: Dictionary = s["roof"]
+	return 0.0 if s.has("upper") else _drop(str(r.get("type", "gable")), float(r.get("pitch", 0.7)), minf(bw, bd) / 2.0,
+		float(r.get("overhang", 0.1)), out)
+
+
+static func _drop(kind: String, pitch: float, half: float, over: float, out: float) -> float:
+	return out * pitch * half / (half + over) + ROOF_UNDER if kind in ["gable", "gambrel"] else 0.0
 
 
 ## A round tower instead of a block (a windmill): BuildingDress builds it, and its door hangs in the flat case
@@ -876,9 +922,14 @@ static func _upper_storey(ctx: Dictionary, lo: Vector3, hi: Vector3, wall_mat: M
 	ModelKit.box(root, ulo - Vector3(0.02, 0, 0.02), Vector3(uhi.x + 0.02, ulo.y + 0.04, uhi.z + 0.02),
 		ModelKit.paint(trim))
 	var t := 0.03
+	var under := uhi.y
+	if not upper.has("upper"):
+		var own: Dictionary = upper.get("roof", {})
+		under -= _drop(str(own.get("type", r.get("type", "gable"))), float(own.get("pitch", r.get("pitch", 0.7))),
+			minf(uw, ud) / 2.0, float(r.get("overhang", 0.08)), t)
 	for corner: Vector2 in [Vector2(ulo.x, ulo.z), Vector2(uhi.x, ulo.z), Vector2(uhi.x, uhi.z), Vector2(ulo.x,
 		uhi.z)]:
-		ModelKit.box(root, Vector3(corner.x - t, ulo.y, corner.y - t), Vector3(corner.x + t, uhi.y, corner.y + t),
+		ModelKit.box(root, Vector3(corner.x - t, ulo.y, corner.y - t), Vector3(corner.x + t, under, corner.y + t),
 			ModelKit.paint(trim))
 	var up_roof: Dictionary = upper.get("roof", {})
 	var kind := str(up_roof.get("type", r.get("type", "gable")))
@@ -898,6 +949,7 @@ static func _upper_storey(ctx: Dictionary, lo: Vector3, hi: Vector3, wall_mat: M
 			mat = ModelKit.surface(Color.html(str(up_roof["color"])), str(r.get("style", "shingles")), 0.0)
 		top = ModelKit.roof(root, kind, ulo, uhi, pitch * minf(uw, ud) / 2.0, float(r.get("overhang", 0.08)), mat,
 			own_wall)
+		GableKit.told(ctx, kind, ulo, uhi, pitch * minf(uw, ud) / 2.0, float(r.get("overhang", 0.08)))
 		if TimberKit.on(s):
 			if str(r.get("style", "")) == "planks":
 				TimberKit.roof_boards(root, kind, ulo, uhi, pitch * minf(uw, ud) / 2.0, float(r.get("overhang", 0.08)),
@@ -912,6 +964,10 @@ static func _upper_storey(ctx: Dictionary, lo: Vector3, hi: Vector3, wall_mat: M
 	sub["lo"] = ulo
 	sub["hi"] = uhi
 	_windows(sub, int(upper.get("windows", 2)), trim, 1)
+	var fronted := (s.get("features", []) as Array).any(func(f: Dictionary) -> bool:
+		return f.get("type") in ["balcony", "loft_front"])
+	if ud > uw and not fronted:   # (its gable end looks to the front: windows there too)
+		_front_windows(ctx, ulo, uhi, int(upper.get("front", 2)), trim)
 	return top
 
 
@@ -947,11 +1003,12 @@ static func _door(ctx: Dictionary, trim: Color) -> void:
 	# A barn's big doors grow with its walls (up to half again); a house door stays a house door.
 	var h := float(d["tall"]) if d.has("tall") else float(d.get("h", 0.55)) * (clampf((hi.y - lo.y) / DOOR_WALL, 1.0,
 		1.5) if style == "barn" else 1.0)
-	if style == "barn":
-		h = minf(h, hi.y - lo.y - DOOR_HEAD)
+	if style == "barn":   # (under an eave it keeps clear of it; in a gable end there is wall above it)
+		h = minf(h, hi.y - lo.y - (DOOR_HEAD if hi.x - lo.x >= hi.z - lo.z else DOOR_UNDER_GABLE))
 	var x := (lo.x + hi.x) / 2.0 + float(d.get("shift", 0.0)) * bw   # (a shop's stands beside its window)
 	var z := hi.z
 	var y0 := lo.y + (PLINTH if lo.y <= 0.0 else 0.0)
+	ctx["door_head"] = y0 + h
 	# A dark doorway behind the door itself, which hangs on hinges (kept whole when the building is baked)
 	# so it can swing open when you collect.
 	if not ((ctx["spec"] as Dictionary)["body"] as Dictionary).has("room"):
@@ -961,21 +1018,8 @@ static func _door(ctx: Dictionary, trim: Color) -> void:
 			for side: float in [-1.0, 1.0]:
 				# Each half hinges at its outer edge and swings out toward you.
 				var leaf := _hinge(root, Vector3(x + side * w / 2.0, y0, z), side)
-				var cx := x + side * w / 4.0
-				ModelKit.box(leaf, Vector3(cx - w / 4.0, y0, z + 0.004), Vector3(cx + w / 4.0, y0 + h, z + 0.029),
-					# (painted like its braces: a leaf is one draw)
-					ModelKit.paint((ctx["wall"] as Color).darkened(0.25)))
-				# The white X-braces of a barn door.
-				var brace := ModelKit.paint(trim)
-				ModelKit.box(leaf, Vector3(cx - w / 4.0, y0, z + 0.029), Vector3(cx + w / 4.0, y0 + 0.04, z + 0.044),
-					brace)
-				ModelKit.box(leaf, Vector3(cx - w / 4.0, y0 + h - 0.04, z + 0.029),
-					Vector3(cx + w / 4.0, y0 + h, z + 0.044), brace)
-				var diag := ModelKit.box(leaf, Vector3(cx - 0.02, y0, z + 0.029), Vector3(cx + 0.02, y0 + h * 1.05,
-					z + 0.044),
-					brace)
-				if diag != null:
-					diag.rotation.z = side * atan2(w / 2.0, h)
+				var from := minf(x, x + side * w / 2.0)
+				BuildingModel.leaf(leaf, Vector3(from, y0, z), Vector2(w / 2.0, h), (ctx["wall"] as Color).darkened(0.18), trim)
 			# Its frame: a post each side and a heavy lintel.
 			ModelKit.box(root, Vector3(x - w / 2 - 0.06, y0 + h, z), Vector3(x + w / 2 + 0.06, y0 + h + 0.06,
 				z + 0.06),
@@ -1040,6 +1084,27 @@ static func _door(ctx: Dictionary, trim: Color) -> void:
 
 
 
+## One leaf of a barn's doors, its back lower left corner at `at`: boards in a frame, a rail across it, and an X in the
+## square panel under the rail (in both, when it is tall enough): the pack's barn doors.
+static func leaf(parent: Node3D, at: Vector3, size: Vector2, wall: Color, trim: Color) -> void:
+	var white := ModelKit.paint(trim)
+	var face := at.z + 0.029
+	var end := at + Vector3(size.x, size.y, 0.0)
+	ModelKit.box(parent, at + Vector3(0, 0, 0.004), Vector3(end.x, end.y, face), ModelKit.paint(wall))
+	for x: float in [at.x, end.x - RAIL_WIDE]:
+		ModelKit.box(parent, Vector3(x, at.y, face), Vector3(x + RAIL_WIDE, end.y, face + 0.012), white)
+	var panels := 2 if size.y > size.x * 1.6 else 1
+	var panel := size.y / 2.0 if panels == 2 else size.y
+	for k in panels + 1:
+		var y := clampf(at.y + panel * k - RAIL_WIDE / 2.0, at.y, end.y - RAIL_WIDE)
+		ModelKit.box(parent, Vector3(at.x, y, face), Vector3(end.x, y + RAIL_WIDE, face + 0.012), white)
+	for k in panels:
+		var lo := Vector3(at.x + RAIL_WIDE, at.y + panel * k + RAIL_WIDE, face + 0.004)
+		var hi := Vector3(end.x - RAIL_WIDE, at.y + panel * (k + 1) - RAIL_WIDE, face + 0.004)
+		TimberKit.beam(parent, lo, hi, X_THICK, white)
+		TimberKit.beam(parent, Vector3(lo.x, hi.y, lo.z), Vector3(hi.x, lo.y, hi.z), X_THICK, white)
+
+
 ## A hinge for a door at `at` (on its outer edge, at the foot): returns the node to build the door under,
 ## in the building's own coordinates. `swing` is which way it opens (+1 or -1 turns, 0 for none).
 static func _hinge(root: Node3D, at: Vector3, swing: float) -> Node3D:
@@ -1054,53 +1119,115 @@ static func _hinge(root: Node3D, at: Vector3, swing: float) -> Node3D:
 	return inner
 
 
-## Windows on the side the camera sees (+x): `count` to a row, a row to a floor.
+## Windows on the side the camera sees (+x): `count` to a row, a row to a floor. The wall is shared out in as many equal
+## bays as it has windows and each stands in the middle of its own, taller than wide, the tops of all of them level with
+## the door's where the eave leaves room (how the pack lays out a wall: owner, 30 Dec, "poorly assembled").
 static func _windows(ctx: Dictionary, count: int, trim: Color, rows := 1) -> void:
 	if count <= 0:
 		return
-	var wall_h: float = (ctx["hi"] as Vector3).y - (ctx["lo"] as Vector3).y
-	var size := minf(0.2, wall_h * (0.3 if rows == 1 else 0.42 / rows)) * BuildingSpec.look_of("window")
-	var cls := str((ctx["spec"] as Dictionary).get("class", ""))
+	var lo: Vector3 = ctx["lo"]
+	var hi: Vector3 = ctx["hi"]
+	var foot := lo.y + (PLINTH if lo.y <= 0.0 else 0.0)
+	var s: Dictionary = ctx["spec"]
+	var roof: Dictionary = s.get("roof", {})
+	# (the eave hangs out over the wall's top: a window under it would be cut by it, seen from above)
+	var clear := hi.y - FRIEZE - CASING * 2.0
+	if hi.z - lo.z > hi.x - lo.x or str(roof.get("type", "gable")) not in ["gable", "gambrel"]:   # (not in a gable's end)
+		clear -= (float(roof.get("overhang", 0.1)) + ModelKit.FLARE) * EAVE_HIDES
+	var free := _free_wall(ctx)
+	clear = minf(clear, free.z)
+	if free.y - free.x < WINDOW_LEAST or clear - foot < WINDOW_LEAST / 2.0:
+		return
+	count = mini(count, maxi(1, floori((free.y - free.x) / WINDOW_LEAST)))
+	var storey := (clear - foot) / rows
+	var bay := (free.y - free.x) / count
+	var size := 0.2 * BuildingSpec.look_of("window")
+	var cls := str(s.get("class", ""))
 	if cls != "":   # (a building of a class has its class's windows, from the scale bible)
 		size = ScaleGuide.bible(cls + "_window")
-	size = minf(size, wall_h * 0.5 / rows)   # (big, but inside its wall)
+	var tall := minf(minf(size * WINDOW_TALL, storey * WINDOW_WALL), bay * WINDOW_BAY * WINDOW_TALL)
 	for row in rows:
-		var share := 0.58 if rows == 1 else lerpf(0.32, 0.74, row / (rows - 1.0))
-		_window_row(ctx, count, trim, share, size)
+		var head := foot + storey * (row + 1)
+		if rows == 1 and ctx.has("door_head"):
+			head = clampf(float(ctx["door_head"]), foot + storey * WINDOW_WALL + CASING * 2.0, clear)
+		_window_row(ctx, count, trim, head, Vector2(tall / WINDOW_TALL, tall), free)
 
 
-static func _window_row(ctx: Dictionary, count: int, trim: Color, share: float, size: float) -> void:
+## `count` windows on the front of the storey `lo`..`hi`, as `_windows` sets them on its side.
+static func _front_windows(ctx: Dictionary, lo: Vector3, hi: Vector3, count: int, trim: Color) -> void:
+	var turned := Node3D.new()
+	turned.transform = Transform3D(Basis(Vector3.UP, -PI / 2.0), Vector3((lo.x + hi.x) / 2.0, 0, hi.z))
+	(ctx["root"] as Node3D).add_child(turned)
+	var half := (hi.x - lo.x) / 2.0
+	var sub := ctx.duplicate()
+	sub["root"] = turned
+	sub["lo"] = Vector3(-half * 2.1, lo.y, -half)   # (told as wider than long: this wall is a gable's end)
+	sub["hi"] = Vector3(0, hi.y, half)
+	sub["window_at"] = []
+	_windows(sub, count, trim)
+
+
+## The part of the side wall nothing is built against: from, to (along z), and how high it is clear (a wing takes its
+## span, a lean-to all that is over its roof).
+static func _free_wall(ctx: Dictionary) -> Vector3:
+	var lo: Vector3 = ctx["lo"]
+	var hi: Vector3 = ctx["hi"]
+	var free := Vector3(lo.z, hi.z, hi.y)
+	if lo.y > PLINTH:   # (an upper floor stands over both)
+		return free
+	for f: Dictionary in (ctx["spec"] as Dictionary).get("features", []):
+		if f.get("type") == "wing" and str(f.get("side", "right")) == "right":
+			var mid := (lo.z + hi.z) / 2.0 + _wing_shift(ctx, f)
+			var half := (hi.z - lo.z) * float(f.get("span", 0.7)) / 2.0 + 0.04
+			if mid > (lo.z + hi.z) / 2.0:
+				free.y = minf(free.y, mid - half)
+			else:
+				free.x = maxf(free.x, mid + half)
+		elif f.get("type") == "ell":
+			free.x = maxf(free.x, lerpf(lo.z, hi.z, float(f.get("to", 0.5))) + 0.04)
+		elif f.get("type") == "lean_to":
+			free.z = minf(free.z, lo.y + (hi.y - lo.y) * 0.8 - 0.1)
+	return free
+
+
+## Where along the wall a side wing's middle stands: at the back of it, so the front keeps its window, unless it says.
+static func _wing_shift(ctx: Dictionary, f: Dictionary) -> float:
+	var long := (ctx["hi"] as Vector3).z - (ctx["lo"] as Vector3).z
+	return float(f.get("shift", -(1.0 - float(f.get("span", 0.7))) * long / 2.0))
+
+
+static func _window_row(ctx: Dictionary, count: int, trim: Color, head: float, size: Vector2, free: Vector3) -> void:
 	var root: Node3D = ctx["root"]
 	var lo: Vector3 = ctx["lo"]
 	var hi: Vector3 = ctx["hi"]
-	var y := lo.y + (hi.y - lo.y) * share
+	var y := head - size.y / 2.0
+	var half := size / 2.0
 	var spots: Array = ctx.get("window_at", [])
 	# (where along the wall, clear of what stands there)
 	var given: Array = (ctx["spec"] as Dictionary).get("window_z", [])
 	ctx["window_at"] = spots
+	var white := ModelKit.paint(trim)
 	for k in count:
-		var z := lerpf(lo.z, hi.z, (k + 1.0) / (count + 1.0))
-		if given.size() > k:
+		var z := lerpf(free.x, free.y, (k + 0.5) / count)
+		if given.size() > k and free.x == lo.z:
 			z = lerpf(lo.z, hi.z, float(given[k]))
-		spots.append({"at": Vector3(hi.x, y, z), "size": size})
-		var frame := 0.03 * BuildingSpec.look_of("trim")
-		# A thick frame standing proud of the wall, the glass set back in it behind a cross of bars.
-		ModelKit.box(root, Vector3(hi.x, y - size / 2 - frame, z - size / 2 - frame),
-			Vector3(hi.x + FRAME_OUT, y + size / 2 + frame, z + size / 2 + frame), ModelKit.paint(trim))
-		ModelKit.box(root, Vector3(hi.x + FRAME_OUT, y - size / 2, z - size / 2), Vector3(hi.x + FRAME_OUT + 0.004,
-			y + size / 2, z + size / 2), ModelKit.glass())
-		ModelKit.box(root, Vector3(hi.x + FRAME_OUT, y - 0.011, z - size / 2), Vector3(hi.x + FRAME_OUT + 0.014,
-			y + 0.011,
-			z + size / 2), ModelKit.paint(trim), false)
-		ModelKit.box(root, Vector3(hi.x + FRAME_OUT, y - size / 2, z - 0.011), Vector3(hi.x + FRAME_OUT + 0.014,
-			y + size / 2, z + 0.011), ModelKit.paint(trim), false)
-		# A header over it and a deep sill under it.
-		ModelKit.box(root, Vector3(hi.x, y + size / 2 + frame, z - size / 2 - frame - 0.025),
-			Vector3(hi.x + FRAME_OUT + 0.025, y + size / 2 + frame + 0.035,
-				z + size / 2 + frame + 0.025), ModelKit.paint(trim))
-		ModelKit.box(root, Vector3(hi.x, y - size / 2 - frame - 0.035, z - size / 2 - frame - 0.035),
-			Vector3(hi.x + 0.095, y - size / 2 - frame, z + size / 2 + frame + 0.035), ModelKit.paint(trim))
-		_dress_window(ctx, Vector3(hi.x, y, z), size, k)
+		spots.append({"at": Vector3(hi.x, y, z), "size": size.x})
+		# A slim casing standing proud of the wall, the glass set back in it behind a cross of bars.
+		ModelKit.box(root, Vector3(hi.x, y - half.y - CASING, z - half.x - CASING), Vector3(hi.x + FRAME_OUT,
+			y + half.y + CASING, z + half.x + CASING), white)
+		ModelKit.box(root, Vector3(hi.x + FRAME_OUT, y - half.y, z - half.x), Vector3(hi.x + FRAME_OUT + 0.004,
+			y + half.y, z + half.x), ModelKit.glass())
+		ModelKit.box(root, Vector3(hi.x + FRAME_OUT, y + half.y * 0.2 - BAR, z - half.x), Vector3(hi.x + FRAME_OUT + 0.014,
+			y + half.y * 0.2 + BAR, z + half.x), white, false)
+		ModelKit.box(root, Vector3(hi.x + FRAME_OUT, y - half.y, z - BAR), Vector3(hi.x + FRAME_OUT + 0.014, y + half.y,
+			z + BAR), white, false)
+		# A slim header over it and a sill under it, each a little wider.
+		ModelKit.box(root, Vector3(hi.x, y + half.y + CASING, z - half.x - CASING * 1.5), Vector3(hi.x + FRAME_OUT + 0.014,
+			y + half.y + CASING * 1.7, z + half.x + CASING * 1.5), white)
+		ModelKit.box(root, Vector3(hi.x, y - half.y - CASING * 1.8, z - half.x - CASING * 1.6), Vector3(hi.x + 0.06,
+			y - half.y - CASING, z + half.x + CASING * 1.6), white)
+		ctx["bay"] = (free.y - free.x) / count
+		_dress_window(ctx, Vector3(hi.x, y, z), size.x, k)
 
 
 ## What a window wears (the building's "dress" in data/building_models.json): shutters at its sides, a box of
@@ -1116,14 +1243,15 @@ static func _dress_window(ctx: Dictionary, at: Vector3, size: float, index: int)
 		var shutter := ModelKit.surface(Color.html(str(spec.get("shutter",
 			"#" + roof_col.darkened(0.05).to_html(false)))),
 			"boards", 0.0)
-		for side: float in [-1.0, 1.0]:
-			var z0 := at.z + side * (size / 2.0 + 0.03)
-			var z1 := z0 + side * size * 0.38
-			ModelKit.box(root, Vector3(at.x, at.y - size / 2.0, minf(z0, z1)),
-				Vector3(at.x + 0.03, at.y + size / 2.0, maxf(z0, z1)), shutter)
+		var wide := minf(size * 0.38, (float(ctx["bay"]) - size) / 2.0 - CASING * 2.5)
+		for side: float in ([-1.0, 1.0] if wide >= SHUTTER_LEAST else []):   # (each has its own half of the bay's wall)
+			var z0 := at.z + side * (size / 2.0 + CASING)
+			var z1 := z0 + side * wide
+			ModelKit.box(root, Vector3(at.x, at.y - size * WINDOW_TALL / 2.0, minf(z0, z1)),
+				Vector3(at.x + 0.03, at.y + size * WINDOW_TALL / 2.0, maxf(z0, z1)), shutter)
 	if dress in ["flower_boxes", "both"]:
 		var wood := ModelKit.surface(WOOD, "boards")
-		var y := at.y - size / 2.0 - 0.1
+		var y := at.y - size * WINDOW_TALL / 2.0 - 0.1
 		ModelKit.box(root, Vector3(at.x, y, at.z - size / 2.0 - 0.03),
 			Vector3(at.x + 0.08, y + 0.05, at.z + size / 2.0 + 0.03), wood)
 		var blooms: Array[Color] = [Color("#e8506e"), Color("#f5c518"), Color("#f7f2e8"), Color("#9b7be0")]
@@ -1215,27 +1343,8 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 				else:
 					_silo_top(part, f, base, r, h, sides)
 		"loft_door":
-			var y := float(ctx.get("hi", c).y) + 0.12
-			var x := (lo.x + hi.x) / 2.0
-			ModelKit.box(root, Vector3(x - 0.12, y - 0.02, hi.z - 0.05), Vector3(x + 0.12, y + 0.22, hi.z + 0.03),
-				ModelKit.paint(Color("#f3eee2")))
-			ModelKit.box(
-				root,
-				Vector3(x - 0.09, y, hi.z + 0.03),
-				Vector3(x + 0.09, y + 0.19, hi.z + 0.04),
-				ModelKit.paint(DARK)
-			)
-			ModelKit.box(
-				root,
-				Vector3(x - 0.02, y + 0.08, hi.z + 0.04),
-				Vector3(x + 0.02, y + 0.18, hi.z + 0.08),
-				ModelKit.paint(HAY)
-			)
-			# Straw spilling over the sill.
-			ModelKit.ball(root, Vector3(x - 0.04, y - 0.01, hi.z + 0.06), 0.045, ModelKit.paint(HAY), Vector3(1.6,
-				0.7, 1))
-			ModelKit.ball(root, Vector3(x + 0.05, y - 0.03, hi.z + 0.07), 0.035, ModelKit.paint(HAY.darkened(0.1)),
-				Vector3(1.4, 0.8, 1))
+			GableKit.loft_door(ctx, Color.html(str((ctx["spec"] as Dictionary).get("trim", "#f3eee2"))),
+				(ctx["wall"] as Color).darkened(0.18))
 		"balcony":
 			# A railed deck out from the upper floor's front, on brackets.
 			var ulo: Vector3 = ctx.get("upper_lo", lo)
@@ -1264,23 +1373,7 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 				ModelKit.box(root, Vector3(px - 0.007, y + 0.025, uhi.z + out - 0.014),
 					Vector3(px + 0.007, y + 0.12, uhi.z + out), rail)
 		"hoist":
-			# A barn's hay hoist: a beam out from under the gable peak, a pulley wheel and a hanging rope.
-			var ulo: Vector3 = ctx.get("upper_lo", lo)
-			var uhi: Vector3 = ctx.get("upper_hi", hi)
-			var x := (ulo.x + uhi.x) / 2.0
-			var y := uhi.y + float(f.get("up", 0.12))
-			var out := float(f.get("depth", 0.24))
-			var wood := ModelKit.paint(WOOD)
-			ModelKit.box(root, Vector3(x - 0.015, y, uhi.z - 0.02), Vector3(x + 0.015, y + 0.03, uhi.z + out), wood)
-			ModelKit.box(root, Vector3(x - 0.012, y - 0.1, uhi.z + out * 0.15), Vector3(x + 0.012, y,
-				uhi.z + out * 0.15 + 0.02),
-				wood)
-			ModelKit.cylinder(root, Vector3(x - 0.02, y - 0.03, uhi.z + out), 0.03, 0.04,
-				ModelKit.paint(Color("#3a3a3a")),
-				-1.0, 10).rotation.z = PI / 2.0
-			ModelKit.box(root, Vector3(x - 0.004, y - 0.2, uhi.z + out - 0.004), Vector3(x + 0.004, y,
-				uhi.z + out + 0.004),
-				ModelKit.paint(Color("#c8a96a")))
+			pass   # (a hayloft door comes with its hoist: GableKit)
 		"dormers":
 			# Small gabled windows poking out of the roof's front slope.
 			var ulo: Vector3 = ctx.get("upper_lo", lo)
@@ -1593,14 +1686,14 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 			# A home at its biggest: its own animal in gold on a rod at its roof's top (owner, 15 Dec: the tower that
 			# carried it is gone; the cosmetics stay). The vane itself is the game's GoldVane, hung on the mark.
 			# (along the ridge toward its left end: the farm's star floats over the middle)
-			var tip := Vector3(lerpf(lo.x, hi.x, GOLD_VANE_ALONG), float(ctx.get("top", hi.y)), (lo.z + hi.z) / 2.0)
+			var tip := GableKit.on_ridge(ctx, 1.0 - GOLD_VANE_ALONG)
 			ModelKit.box(root, tip + Vector3(-0.01, 0, -0.01), tip + Vector3(0.01, VANE_ROD, 0.01),
 				ModelKit.paint(Color("#2e2e2e"), 0.3))
 			ModelKit.ball(root, tip + Vector3(0, 0.02, 0), VANE_BALL, ModelKit.gold(GOLD))
 			_vane_mark(root, str(f.get("animal", "")), tip + Vector3(0, VANE_ROD, 0), float(f.get("h", VANE_TALL)))
 		"weathervane":
 			var top: float = ctx.get("top", hi.y)
-			var x := (lo.x + hi.x) / 2.0 + float(f.get("shift", 0.0))
+			var x := (lo.x + hi.x) / 2.0
 			var z := (lo.z + hi.z) / 2.0
 			var iron := ModelKit.paint(Color("#2e2e2e"), 0.3)
 			ModelKit.box(root, Vector3(x - 0.008, top, z - 0.008), Vector3(x + 0.008, top + 0.34, z + 0.008), iron)
@@ -1737,7 +1830,8 @@ static func _crown_tower(ctx: Dictionary, f: Dictionary) -> void:
 	shaft["lo"] = Vector3(tlo.x, foot, tlo.z)
 	shaft["hi"] = thi
 	shaft["window_at"] = []
-	_window_row(shaft, 1, trim_col, TOWER_WINDOW, hw * 0.95)
+	_window_row(shaft, 1, trim_col, lerpf(foot, th, TOWER_WINDOW) + hw * 0.475, Vector2.ONE * hw * 0.95,
+		Vector3(tlo.z, thi.z, th))
 	var pane := hw * TOWER_PANE
 	var py := lerpf(foot, th, TOWER_WINDOW)
 	ModelKit.box(root, Vector3(spot.x - pane - 0.03, py - pane - 0.03, thi.z), Vector3(spot.x + pane + 0.03,
@@ -1902,7 +1996,11 @@ static func _signature(ctx: Dictionary, f: Dictionary) -> void:
 			# A baby's mobile hanging in the loft: pastel stars and moons on a little cross.
 			var lo: Vector3 = ctx["lo"]
 			var hi: Vector3 = ctx["hi"]
+			var end := GableKit.crest(ctx)
 			var top := Vector3((lo.x + hi.x) / 2.0, hi.y + 0.3, hi.z + 0.06)
+			if GableKit.ridged(end) and bool(end["front"]):   # (from the beam under the peak)
+				top = Vector3(top.x, (end["hi"] as Vector3).y + float(end["rise"]) * GableKit.TRUSS_AT, (end["hi"] as Vector3).z
+					+ float(end["over"]) - GableKit.TRUSS_IN)
 			var string := ModelKit.paint(Color("#f6f1e6"))
 			ModelKit.box(root, top - Vector3(0.004, 0.12, 0.004), top + Vector3(0.004, 0.0, 0.004), string)
 			# (`turns`: the cross and what hangs from it go slowly round, at a Nursery Barn's biggest size)
@@ -1937,7 +2035,7 @@ static func _wing(ctx: Dictionary, f: Dictionary) -> void:
 		wlo = Vector3(xc - half, lo.y, hi.z - 0.02)
 		whi = Vector3(xc + half, lo.y + h, minf(hi.z + depth, float(ctx["fd"]) - 0.08))
 	else:
-		var zc := (lo.z + hi.z) / 2.0 + float(f.get("shift", 0.0))
+		var zc := (lo.z + hi.z) / 2.0 + _wing_shift(ctx, f)
 		var half := (hi.z - lo.z) * span / 2.0
 		wlo = Vector3(hi.x - 0.02, lo.y, zc - half)
 		whi = Vector3(minf(hi.x + depth, float(ctx["fw"]) - 0.08), lo.y + h, zc + half)

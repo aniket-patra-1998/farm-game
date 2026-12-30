@@ -932,3 +932,51 @@ func test_899_the_farmhouse_grows_with_the_farmer() -> void:
 		seen[AssetRegistry.triangles(model)] = true
 		model.free()
 	_eq(seen.size(), Balance.a("feel.farmhouse_levels").size() + 1, "each of its stages is a look of its own")
+
+
+## Owner, 30 Dec: "basically they seem poorly assembled": the pack's way of laying a building out, held for every one of
+## ours at every size.
+func test_1008_every_building_is_laid_out_and_not_strewn() -> void:
+	var kinds: Array[String] = ["farmhouse", "log_cabin"]
+	for id in Game.item_order:
+		if Game.is_building_item(id):
+			kinds.append(id)
+	for id in kinds:
+		var tops := {}
+		for level: int in [1] + BuildingModel.sizes_of(id):
+			var ctx := BuildingModel._assemble(Game.item_data(id), Game.footprint(id), level, false, false, 0)
+			var said := "%s %d" % [id, level]
+			if ctx.has("lo") and str((ctx["spec"]["body"] as Dictionary).get("shape", "block")) != "tower":
+				var spots: Array = ctx.get("window_at", [])
+				for k in spots.size():
+					var at: Vector3 = spots[k]["at"]
+					var half := float(spots[k]["size"]) / 2.0
+					_check(at.z - half > (ctx["lo"] as Vector3).z and at.z + half < (ctx["hi"] as Vector3).z,
+						"%s: window %d is inside its wall" % [said, k])
+					for n in range(k + 1, spots.size()):
+						var other: Vector3 = spots[n]["at"]
+						_check(absf(other.y - at.y) > half or absf(other.z - at.z) > half * 2.0 + BuildingModel.CASING * 2.0,
+							"%s: windows %d and %d do not run into each other" % [said, k, n])
+				tops[level] = float(ctx.get("top", 0.0))
+			(ctx["root"] as Node3D).free()
+		var last := 0.0
+		for level: int in tops:
+			_check(tops[level] >= last - 0.001, "%s %d is no lower than the size before (%.2f, %.2f)" % [id, level,
+				tops[level], last])
+			last = tops[level]
+
+
+## The strip at the eave was drawn turned away, on every building: a hole between the roof and its edge board.
+func test_1009_every_slope_of_a_roof_faces_the_sky() -> void:
+	for kind: String in ["gable", "gambrel", "hip"]:
+		for rise: float in [0.08, 0.3, 0.9]:
+			var root := Node3D.new()
+			ModelKit.roof(root, kind, Vector3(0, 0, 0), Vector3(1.4, 1, 2), rise, 0.12, ModelKit.paint(Color.RED),
+				ModelKit.paint(Color.WHITE))
+			var down := 0
+			var slopes := root.get_child(0) as MeshInstance3D
+			for n: Vector3 in slopes.mesh.surface_get_arrays(0)[Mesh.ARRAY_NORMAL]:
+				down += int(n.y <= 0.0)
+			_eq(down, 0, "%s, %.2f high: no slope looks down" % [kind, rise])
+			root.free()
+

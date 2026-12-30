@@ -700,7 +700,7 @@ static func draw_cost(root: Node) -> Vector2i:
 			copies = mm.visible_instance_count if mm.visible_instance_count >= 0 else mm.instance_count
 		if mesh == null or copies <= 0:
 			continue
-		var passes := 2 if g.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF else 1
+		var passes := 2 if g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON else 1
 		for k in mesh.get_surface_count():
 			draws += passes
 			var arrays := mesh.surface_get_arrays(k)
@@ -1782,7 +1782,9 @@ static func _tint(node: Node, col: Color) -> void:
 
 
 static func _tint_with(node: Node, m: Material) -> void:
-	if node is GeometryInstance3D:
+	if ModelKit.is_shade(node):
+		(node as Node3D).visible = false
+	elif node is GeometryInstance3D:
 		(node as GeometryInstance3D).material_override = m
 		(node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for c in node.get_children():

@@ -3,6 +3,8 @@ extends TestSuite
 ## its states the one way; the registry draws an unlisted or missing one as its stand-in; states show and hide
 ## the right parts; plain materials become the master material.
 
+const EXPORTER := "res://tools/export_buildings.gd"
+
 const TEST_FILE := "user://test_asset.scn"
 const GOOD_TRIANGLES := 420   # the most one of the goods on a shelf may take
 const FIXTURE := "res://tests/fixtures/asset_fixture.glb"   # made by tools/make_asset_fixture.gd
@@ -255,8 +257,7 @@ func test_388_crafting_buildings_are_gltf_files_that_follow_the_art_rules() -> v
 		_check(AssetRegistry.has_site(id), "%s going up is made as files" % id)
 		for stage in Objects3D.BUILD_STAGES:
 			var going_up := AssetRegistry.instance(id, {"stage": stage})
-			var site := ModelKit.bake(BuildingModel.build_site(Game.item_data(id), Game.footprint(id),
-				stage / float(Objects3D.BUILD_STAGES)))
+			var site: Node3D = load(EXPORTER).site(id, stage)
 			_check(going_up != null and AssetRegistry.triangles(going_up) == AssetRegistry.triangles(site),
 				"%s stage %d: its file shows what the builder makes" % [id, stage])
 			if going_up != null:
@@ -276,12 +277,13 @@ func test_388_crafting_buildings_are_gltf_files_that_follow_the_art_rules() -> v
 	_eq(objects.state_of(busy)["working"], true, "one with something in a slot is at work")
 	_eq(objects.state_of(full)["fill"], BuildingDress.FULL, "one with every slot finished is full")
 	var node := AssetRegistry.instance("feed_mill", objects.state_of(mill))
-	var built := ModelKit.bake(BuildingModel.build(Game.item_data("feed_mill"), Game.footprint("feed_mill"), 4, true))
-	_eq(AssetRegistry.triangles(node), AssetRegistry.triangles(built), "empty, the file shows what the builder makes")
+	var built: Node3D = load(EXPORTER).building("feed_mill", 4)   # (what the tool writes: the faces that are seen)
+	AssetRegistry.apply_state(built, objects.state_of(mill))
+	_eq(_solid(node), _solid(built), "empty, the file shows what the builder makes")
 	for state: Dictionary in [objects.state_of(busy), objects.state_of(full)]:
 		AssetRegistry.apply_state(node, state)
-		BuildingModel.show_state(built, state["working"], state["fill"])
-		_eq(AssetRegistry.triangles(node), AssetRegistry.triangles(built), "and the same at work %s, fill %d"
+		AssetRegistry.apply_state(built, state)
+		_eq(_solid(node), _solid(built), "and the same at work %s, fill %d"
 			% [state["working"], state["fill"]])
 	AssetRegistry.apply_state(node, objects.state_of(busy))
 	var spinners := node.find_children("*", "Spinner", true, false)
@@ -426,7 +428,7 @@ func test_389_harvesting_buildings_follow_their_rules() -> void:
 	var fill := BuildingFill.create(dairy, node)
 	node.add_child(fill)
 	add_child(node)
-	_check(fill._doors.size() == 2 and fill._windows.size() >= 2, "its file names its doors and windows (%d, %d)"
+	_check(fill._doors.size() == 2 and fill._windows.size() >= 1, "its file names its doors and windows (%d, %d)"
 		% [fill._doors.size(), fill._windows.size()])
 	_check(fill.residents.size() > 0 and fill.residents.all(func(a: Animal3D) -> bool: return a.visible),
 		"by day its cows are out in the yard")
@@ -534,9 +536,9 @@ func test_390_storing_buildings_are_gltf_files_too() -> void:
 			_eq(wrong, 0, "%s look %d draws with the master shader and the kit's shared materials only" % [id, level])
 			_check(AssetRegistry.draws(node) <= AssetRegistry.budget_of(id, "draws"), "%s look %d: %d draws within %d"
 				% [id, level, AssetRegistry.draws(node), AssetRegistry.budget_of(id, "draws")])
-			var built := ModelKit.bake(BuildingModel.build(Game.item_data(id), Game.footprint(id), level))
+			var built: Node3D = load(EXPORTER).building(id, level)
 			AssetRegistry.apply_state(built, {"level": level, "vip": true})
-			_eq(AssetRegistry.triangles(node), AssetRegistry.triangles(built), "%s look %d: the file is what the builder makes"
+			_eq(_solid(node), _solid(built), "%s look %d: the file is what the builder makes"
 				% [id, level])
 			seen[JSON.stringify(BuildingModel.spec(id, level))] = true
 			built.free()
@@ -944,3 +946,51 @@ func test_898_a_buildings_leaves_come_back_from_its_file() -> void:
 				leafy = leafy or mi.get_active_material(k) == ModelKit.sprays()
 		_check(leafy, "the Bakery at %d has its plants" % level)
 		model.free()
+
+
+## Owner, 30 Dec: "make buildings even lighter while keeping the looks": a file has the faces the camera sees, and one
+## plain shape that casts its shadow.
+func test_1010_a_building_file_has_what_is_seen_and_a_shape_for_its_shadow() -> void:
+	for id: String in ["cow_shed", "bakery", "barn"]:
+		var file := AssetRegistry.instance(id, {"level": 1})
+		var whole := ModelKit.bake(BuildingModel.build(Game.item_data(id), Game.footprint(id), 1, false))
+		var shades := 0
+		for c in file.get_children():
+			if ModelKit.is_shade(c):
+				shades += 1
+				_eq((c as MeshInstance3D).cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY,
+					"%s: its shade is seen in the shadow alone" % id)
+			elif String(c.name).begins_with(ModelKit.BODY):
+				_eq((c as MeshInstance3D).cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,
+					"%s: its body casts no second one" % id)
+		_eq(shades, 1, "%s has one shape for its shadow" % id)
+		_check(AssetRegistry.triangles(file) < AssetRegistry.triangles(whole) * 0.95, "%s: fewer triangles (%d, whole %d)"
+			% [id, AssetRegistry.triangles(file), AssetRegistry.triangles(whole)])
+		ModelKit.no_shadows(file)
+		_check(not (file.get_node(ModelKit.SHADE) as Node3D).visible, "%s: with no shadow to cast it is not drawn" % id)
+		file.free()
+		whole.free()
+
+
+## The triangles of building `node` that its file holds: not those of an effect the game starts under a named part, at
+## any depth.
+static func _solid(node: Node) -> int:
+	var n := AssetRegistry.triangles(node)
+	if (node is Node3D and not (node as Node3D).visible) or n == 0:
+		return 0
+	for part in node.find_children("*", "Node3D", true, false):
+		if DecorMotion.is_part(part) and _shown_in(part, node):
+			for c in part.get_children():
+				n -= AssetRegistry.triangles(c)
+	return n
+
+
+static func _shown_in(part: Node, root: Node) -> bool:
+	var up := part
+	while up != root:
+		if up is Node3D and not (up as Node3D).visible:
+			return false
+		up = up.get_parent()
+		if DecorMotion.is_part(up):
+			return false   # (counted with the one it is under)
+	return true
