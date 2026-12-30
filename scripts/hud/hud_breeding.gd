@@ -192,13 +192,13 @@ func _pick(o: Dictionary, uid: int, k: int) -> Dictionary:
 	if not _picks.has(key):
 		_picks[key] = {"mother": "", "father": "", "potions": 0}
 	var p: Dictionary = _picks[key]
-	for side: String in ["mother", "father"]:   # (one gone, sold or busy elsewhere is let go; an empty side gets the
-		var fathers := side == "father"           # first one ready, so the pair is there when the tab opens)
+	for side: String in ["mother", "father"]:   # (one gone, sold or busy elsewhere is let go)
 		if str(p[side]) != "" and Game.breeding.free_count(o, str(p[side])) <= 0:
 			p[side] = ""
-		if str(p[side]) == "":
-			var ready := Game.breeding.ready_parents(o, fathers)
-			p[side] = ready[0] if not ready.is_empty() else ""
+	if str(p["mother"]) == "" or str(p["father"]) == "":   # (the pair likeliest to give something new is there
+		var pair := Game.breeding.suggest(o, str(p["mother"]), str(p["father"]))   # when the tab opens: owner, 30 Dec)
+		p["mother"] = pair[0]
+		p["father"] = pair[1]
 	p["potions"] = mini(int(p["potions"]), Game.breeding.potions)
 	return p
 
@@ -312,7 +312,16 @@ func _likely(name: String, p: Dictionary) -> Control:
 	col.add_theme_constant_override("separation", int(UiTheme.size("hud_gap") * 0.5))
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var young := str(Game.breeding.line(name)["young"])
-	col.add_child(BookPanel.text(tr("BREED_LIKELY_HEAD") % Game.name_of(young), UiTheme.HEADING))
+	var head := HBoxContainer.new()
+	var title := BookPanel.text(tr("BREED_LIKELY_HEAD") % Game.name_of(young), UiTheme.HEADING)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	if Game.breeding.luck(name) > 0:
+		var lucky := _line(tr("BREED_LUCK"), UiTheme.CAPTION, BookPanel.GOOD)
+		lucky.name = "Luck"   # not-ui (a node's name)
+		lucky.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		head.add_child(lucky)
+	col.add_child(head)
 	var all := Game.breeding.outcomes(name, str(p["mother"]), str(p["father"]), int(p["potions"]))
 	for i in mini(all.size(), LIKELY_MOST):
 		var look: Dictionary = all[i]["look"]
@@ -482,8 +491,13 @@ func _chooser(card: VBoxContainer, o: Dictionary, p: Dictionary, key: String, na
 			pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			inner.add_child(pic)
 			inner.add_child(_caption(coat_words(id), "ink"))
-			inner.add_child(_caption(tr("BREED_READY_N") % Game.breeding.free_count(o, id) if away <= 0
-				else tr("BREED_BACK_IN") % FarmGrid.format_duration(away), "soft"))
+			var says := tr("BREED_READY_N") % Game.breeding.free_count(o, id) if away <= 0 \
+				else tr("BREED_BACK_IN") % FarmGrid.format_duration(away)
+			var other := str(p["mother" if fathers else "father"])
+			if away <= 0 and other != "" and Game.breeding.new_chance(name, other if fathers else id,
+					id if fathers else other) > 0.0:
+				says = tr("BREED_ODDS_LINE") % [tr("BREED_NEW_TAG"), says]   # (with the one across, something new)
+			inner.add_child(_caption(says, "soft"))
 			b.disabled = away > 0
 			if away > 0:
 				b.modulate.a = LOCKED_ALPHA

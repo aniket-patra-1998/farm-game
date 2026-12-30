@@ -435,3 +435,70 @@ func test_822_every_place_a_bred_animal_shows_wears_its_coat() -> void:
 			var meanwhile := ItemIcons._meanwhile(id)
 			_check(meanwhile.get_data() == ItemIcons.image_of(ItemIcons.STICKER + id).get_data(),
 				"%s: its photo, until made, is the coat picture too" % kind)
+
+
+## Owner, 30 Dec: young one after another with nothing new in them make the next likelier to have it, but "careful not
+## to be too generous", as players breed for years: it starts late, stops at a little, never helps the rare patterns,
+## and fades as the book fills.
+func test_997_luck_grows_with_nothing_new_and_fades_as_the_book_fills() -> void:
+	var g := _farm()
+	g.weather_override = "cloudy"
+	var b := g.breeding
+	var dots := BreedId.make("ram", {"pattern": "dots", "coat": "white", "mark": "plum"})
+	var stars := BreedId.make("ram", {"pattern": "stars", "coat": "white", "mark": "gold"})
+	b.know(dots)
+	b.know(stars)
+	b._add_to_book("sheep", {"pattern": "plain", "coat": "white"})
+	var marked := func(father: String) -> int:
+		return roundi(100.0 - float(b.outcomes("sheep", "sheep", father, 0)[0]["chance"]))
+	b.misses["sheep"] = 2
+	_eq([b.luck("sheep"), marked.call(dots)], [0, 20], "two with nothing new: the plain odds")
+	b.misses["sheep"] = 5
+	_eq([b.luck("sheep"), marked.call(dots)], [5, 25], "after five, a little better")
+	_eq(marked.call(stars), 5, "but never for a rare pattern")
+	b.misses["sheep"] = 500
+	_check(b.luck("sheep") <= int(b.data["luck"]["most"]), "and only so far (%d)" % b.luck("sheep"))
+	b._add_to_book("sheep", {"pattern": "dots", "coat": "white", "mark": "plum"})
+	_eq(marked.call(dots), 20, "nothing is added to a coat already found")
+	for k in 30:
+		b.book["sheep"]["filled/%d" % k] = true
+	_eq(b.luck("sheep"), 0, "a full book is left with the plain odds")
+	# It counts young with nothing new, and starts again with a new one.
+	b.book.clear()
+	b.misses["sheep"] = 4
+	var o := _pen(g)
+	o["inside"] = {"sheep": 2, "ram": 1}
+	b.start(int(o["uid"]), 0, "sheep", "ram", 0)
+	_skip(g, int(b.data["wait"]))
+	b.collect(int(o["uid"]), 0)
+	_eq(int(b.misses["sheep"]), 0, "a new coat: it starts again")
+	var kept := {}
+	b.misses["sheep"] = 6
+	b.save_to(kept)
+	b.reset()
+	b.load_from(kept)
+	_eq(int(b.misses.get("sheep", 0)), 6, "it is saved")
+	_done(g)
+
+
+## Owner, 30 Dec: the page put white and white together, which can only give white.
+func test_998_the_page_suggests_the_pair_that_can_give_something_new() -> void:
+	var g := _farm()
+	g.weather_override = "cloudy"
+	var b := g.breeding
+	var dots := BreedId.make("ram", {"pattern": "dots", "coat": "white", "mark": "plum"})
+	var mint := BreedId.make("sheep", {"pattern": "plain", "coat": "mint"})
+	for id in [dots, mint]:
+		b.know(id)
+	var o := _pen(g)
+	o["inside"] = {"sheep": 2, mint: 1, "ram": 1, dots: 1}
+	for coat: String in ["white", "mint"]:
+		b._add_to_book("sheep", {"pattern": "plain", "coat": coat})
+	b._add_to_book("sheep", {"pattern": "dots", "coat": "white", "mark": "plum"})
+	_eq(b.suggest(o), [mint, dots] as Array[String], "the dotted ram with the ewe whose dots are not found yet")
+	_eq(b.suggest(o, "sheep"), ["sheep", "ram"] as Array[String], "one already chosen stays, and any will do for it")
+	b._add_to_book("sheep", {"pattern": "dots", "coat": "mint", "mark": "plum"})
+	_eq(b.suggest(o), ["sheep", "ram"] as Array[String], "nothing new to be had: the first ready")
+	o["inside"] = {"sheep": 1}
+	_eq(b.suggest(o), ["sheep", ""] as Array[String], "no ram: his place is left empty")
+	_done(g)

@@ -6,6 +6,8 @@
  "_boost": "a weather pattern passes this many times as often while its weather is out, a seasonal one in its season",
  "surprise": 3,
  "_surprise": "percent of young whose coat is a colour of the line neither parent has",
+ "luck": {"after": 3, "step": 2, "most": 10, "gone_at": 30, "tiers": ["common", "uncommon"]},
+ "_luck": "young one after another with nothing new in them make the next likelier to have it (owner, 30 Dec: a middle ground, not too generous, as players breed for a very long time): from the `after`th on, `step` points each, `most` at most, on a coat of these tiers not in the book yet, or, where the pair has none to give, on the colour surprise; less the fuller the line's book, and none from `gone_at` coats. A year of it ends with about a tenth more coats than without; its first two months have dry spells of ten days, not fifteen",
  "rest": {"mother": 259200, "father": 86400},
  "_rest": "seconds a mother and a father rest after a young is born (they are busy in the stall while it comes)",
  "stall_every": 2,

@@ -6,6 +6,11 @@ numbers, what is not done. When this file passes about 300 lines, move its oldes
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
 
+## 30 Dec 2026: breeding, luck and a better pair (tests 997, 998)
+- `BreedingSystem.luck` and `suggest` (docs/BREEDING.md, data/breeding.json `luck`), built from the owner's picks 1 and 3.
+- Next, shown to him before they go in: colours that mix (a table in the coat library, about 6% a try), and the young born
+  beside its mother in the pen.
+
 ## 30 Dec 2026: what is lifted and put back is all there (test 999)
 - The see-through copy in hand is all its own now (`Objects3D.IN_HAND`): it had taken the lifted thing's places in the farm's
   batches, so a home put back lost its fences, hay bales and lamps, and a bench itself.
