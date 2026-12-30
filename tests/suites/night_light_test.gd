@@ -262,3 +262,24 @@ func test_923_homes_spill_warm_light_at_night() -> void:
 	_check(lit.is_equal_approx(ModelKit.GLASS_LIT), "at night it is golden")
 	_eq(float(ModelKit.halo_material().get_shader_parameter("strength")), 1.0, "and the air by it glows")
 	ModelKit.set_window_glow(0.0)
+
+
+## Every part of a building's file knows what it is drawn with (an outside audit, 30 Dec: the lamp on the largest of
+## eight homes had lost its glass in the file, and was plain and dark at night).
+func test_1016_a_lamp_keeps_its_glass_in_a_buildings_file() -> void:
+	var lamps := 0
+	for file in DirAccess.get_files_at("res://art/models/buildings"):
+		if not file.trim_suffix(".import").ends_with(".glb") or file.ends_with(".glb"):
+			continue
+		var node := (load("res://art/models/buildings/" + file.trim_suffix(".import")) as PackedScene).instantiate()
+		for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+			for k in (mi.mesh.get_surface_count() if mi.mesh != null else 0):
+				var m := mi.get_active_material(k)
+				var known := m is ShaderMaterial or (m != null and m.resource_name != "")   # (put back, or named for it)
+				_check(known, "%s: %s surface %d has its material" % [file, mi.name, k])
+				if m != null and m.resource_name.begins_with(ModelKit.LIVE_LAMP):
+					lamps += 1
+					_check(ModelKit.live(m) == DecorModel.lamp_glass(Color.html(m.resource_name.get_slice("_", 2))),
+						"%s: its lamp is the game's own, lit after dark" % file)
+		node.free()
+	_check(lamps >= 8, "the homes' lamps are in their files (%d)" % lamps)
