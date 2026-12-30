@@ -6,6 +6,7 @@ extends Node3D
 
 signal transformed(at: Vector3, grand: bool)  # a building grew or was finished: sparkles there (grand: the big sound)
 signal snapped(at: Vector3, fresh: bool)  # fence pieces joined up: a click there
+signal trees_stood   ## a home's trees have come up (an orchard's, a wood's): TreeLife looks at them again
 signal landed(at: Vector3)  # something dropped onto the farm: a puff of dust there
 
 
@@ -76,6 +77,9 @@ const SCENERY_Y := -Ground3D.SLAB
 ## across, a farm of 30 five and one of 60 ten; and the closest play is some 17 of them, not half the farm (24 Dec).
 const BLOCK := 6
 const NEAR := 3.0             # tiles past the view's edge that still count as near it (as far as a young one's mother)
+const FENCE_IN := 0.15        # tiles: a yard's fence stands this near its edge (yard_at)..
+const SHORE := 1.25           # ..its water's kerb this far out, of the water's reach..
+const YARD_HIGH := 0.027      # ..and its own ground is this high
 const SCENERY_CELL := 14.0    # woods are baked in squares this many tiles across
 const GROVE_MASK := 0xff       # woods stand shoulder to shoulder: their trees are drawn crowded on every side
 
@@ -107,6 +111,8 @@ const TREE_CENTRE_BIAS := 0.6  # tiles of depth a tap at the crown's very edge i
 
 static var _ghost_materials := {}   # tint name -> the shared see-through material
 static var _timed := {}             # material and times -> the material's copy that ripens then (`timed_material`)
+
+static var _plots := {}   # what TreeLife asks of a building's plot, by its id and look (_plot_of)
 
 var decor: DecorLayer   # draws the standalone decorations in batches
 var ready_shown := 0    # how many things wear a ready sign now (the Next ready button's count asks nothing twice)
@@ -311,6 +317,7 @@ func _show_crowns(again := false) -> void:
 
 ## An orchard has new trees (BuildingFill.planted): their crowns as the graphics level draws them.
 func _show_orchard(plants: Node3D) -> void:
+	trees_stood.emit()
 	if plants != null and CrownPictures.wanted():
 		_crowns.dress(plants)
 
@@ -374,6 +381,8 @@ func _rebuild(o: Dictionary) -> void:
 		_views[uid]["rect"] = Rect2i(int(o["col"]), int(o["row"]), fp.x, fp.y)
 	var fill := fill_of(uid)
 	_views[uid]["fill"] = fill
+	if BuildingSpec.has(str(o["id"])) and _plot_of(str(o["id"]), Game.look_level(o))["tree"] != {}:
+		trees_stood.emit()   # (it has a small tree of its own)
 	if fill != null and not fill.planted.is_connected(_show_orchard):
 		fill.planted.connect(_show_orchard)
 		_show_orchard(fill.orchard())   # (those that stood before)
@@ -1935,6 +1944,79 @@ func waters() -> Array:
 		var reach: Vector2 = water["reach"]
 		var sides := (node.transform.basis * Vector3(reach.x, 0, reach.y)).abs()
 		out.append([node.transform * (water["at"] as Vector3), Vector2(sides.x, sides.z), water["pond"]])
+	return out
+
+
+## What TreeLife asks of building `id`'s plot at look `level`, worked out once: its small tree, and what stands there.
+static func _plot_of(id: String, level: int) -> Dictionary:
+	var key := "%s:%d" % [id, level]
+	if not _plots.has(key):
+		var fp := Game.footprint(id)
+		var s := BuildingSpec.spec(id, level)
+		var yard := (s.get("features", []) as Array).any(func(f: Dictionary) -> bool: return f.get("type") == "yard")
+		_plots[key] = {"tree": BuildingGreens.tree_of(s, fp), "taken": BuildingSpec.taken(s, fp), "yard": yard}
+	return _plots[key]
+
+
+## Where the plan of building `uid` lies on the farm: it is measured from its plot's corner, and stands about its
+## middle.
+func _plan_of(uid: int) -> Transform3D:
+	var fp := Game.footprint(str(Game.object_by_uid(uid)["id"]))
+	var at := _node(uid).transform * Transform3D(Basis.IDENTITY, Vector3(-fp.x / 2.0, 0, -fp.y / 2.0))
+	at.origin.y = 0.0
+	return at
+
+
+## How high the open ground of building `uid`'s plot is at `at` (on the farm: x, z); under 0 where something of it
+## stands, at its fence, in its water, or for a thing that is no building (FallenLeaves).
+func yard_at(uid: int, at: Vector2) -> float:
+	var o := Game.object_by_uid(uid)
+	if not _views.has(uid) or o.is_empty() or not BuildingSpec.has(str(o["id"])):
+		return -1.0
+	var plot := _plot_of(str(o["id"]), Game.look_level(o))
+	var there := _plan_of(uid).affine_inverse() * Vector3(at.x, 0, at.y)
+	var on := Vector2(there.x, there.z)
+	if not Rect2(Vector2.ZERO, Vector2(Game.footprint(str(o["id"])))).grow(-FENCE_IN).has_point(on) \
+			or (plot["taken"] as Array).any(func(r: Rect2) -> bool: return r.has_point(on)):
+		return -1.0
+	var water: Dictionary = _views[uid].get("water", {})
+	if not water.is_empty():
+		var off := _node(uid).transform.affine_inverse() * Vector3(at.x, 0, at.y) - (water["at"] as Vector3)
+		var reach: Vector2 = water["reach"]
+		if Vector2(off.x / maxf(reach.x, 0.01), off.z / maxf(reach.y, 0.01)).length() < SHORE:
+			return -1.0
+	return YARD_HIGH if plot["yard"] else 0.0
+
+
+## Every tree that stands at a building, of its own or kept in it (BuildingFill.crowns, BuildingGreens.tree_of), as
+## TreeLife takes a tree: {"uid" (the building's), "id", "it" (its kind), "row", "col", "crown" (its middle, in the
+## farm's space), "top", "to" (the middle of the home's water, if it has any)}.
+func stands() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for uid: int in _views:
+		var o := Game.object_by_uid(uid)
+		if o.is_empty() or Game.under_construction(o) or not BuildingSpec.has(str(o["id"])):
+			continue
+		var v: Dictionary = _views[uid]
+		var plot := _plot_of(str(o["id"]), Game.look_level(o))
+		var rows: Array = []
+		var fill := v.get("fill") as BuildingFill
+		if fill != null and is_instance_valid(fill):
+			for by: String in fill.crowns:
+				rows.append_array(fill.crowns[by])
+		if not (plot["tree"] as Dictionary).is_empty():
+			rows.append(plot["tree"])
+		if rows.is_empty():
+			continue
+		var home := _plan_of(uid)
+		var water: Dictionary = v.get("water", {})
+		for row: Dictionary in rows:
+			var foot := home * (row["at"] as Vector3)
+			var stand := {"uid": uid, "id": str(row["it"]["id"]), "it": row["it"], "row": floori(foot.z), "col": floori(foot.x),
+				"crown": foot + Vector3(0, float(row["top"]) * TreeLife.CROWN_AT, 0), "top": row["top"]}
+			if not water.is_empty():
+				stand["to"] = _node(uid).transform * (water["at"] as Vector3)
+			out.append(stand)
 	return out
 
 

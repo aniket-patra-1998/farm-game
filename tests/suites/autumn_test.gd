@@ -467,3 +467,82 @@ func test_1006_fallen_leaves_gather_and_go_one_by_one() -> void:
 	Autumn.forget()
 	Game.look_turn = LookTurn.new()
 	_put_back(life)
+
+
+## Trees by a building and in an orchard are the farm's trees in autumn (owner, 30 Dec: "one system only"): each is
+## known where it stands, sheds, and has its own leaves under it, in its own colour; trees that stay green shed too.
+func test_1017_every_tree_sheds_wherever_it_stands() -> void:
+	var life := _farm_of([["orchard", 2, 2], ["duck_pond", 2, 8], ["bakery", 8, 2], ["lemon_tree", 8, 8],
+		["pine_tree", 8, 10]])
+	Game.objects[0]["inside"] = {"apple_tree": 3, "lemon_tree": 2}
+	Game.objects[2]["level"] = 3
+	var farm := Objects3D.new()
+	add_child(farm)
+	life.objects = farm
+	farm.trees_stood.connect(life._look_again)
+	life.shedding()   # (looked at before anything stands: what comes up later is told)
+	_check(await _until(func() -> bool: return farm._views.size() == 5 and BuildingFill.planting == 0), "all stand")
+	var ids := life.shedding().map(func(o: Dictionary) -> String: return str(o["id"]))
+	_eq([ids.count("apple_tree"), ids.count("lemon_tree"), ids.count("pine_tree"), ids.count("cherry_tree")], [4, 3, 1, 1],
+		"the orchard's, the Bakery's, the pond's and those alone all shed")
+	_eq(life.turned().size(), 5, "of them the apples and the cherry turn")
+	for o: Dictionary in farm.stands():
+		var at := Vector2(o["crown"].x, o["crown"].z)
+		var home := Game.object_by_uid(int(o["uid"]))
+		var fp := Game.footprint(str(home["id"]))
+		_check(Rect2(home["col"], home["row"], fp.x, fp.y).has_point(at), "%s stands on its building's plot" % o["id"])
+		_check(farm.yard_at(int(o["uid"]), at) >= 0.0, "on open ground")
+	var small := BuildingGreens.tree_of(BuildingSpec.spec("bakery", 3), Vector2i(3, 3))
+	var model := BuildingModel.build(Game.item_data("bakery"), Vector2i(3, 3), 3)
+	var trunk := false
+	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		var box := ModelKit.relative(model, mi) * mi.get_aabb()
+		var off := box.get_center() - (small["at"] as Vector3)
+		trunk = trunk or (box.size.x < 0.12 and box.size.y > 0.3 and Vector2(off.x, off.z).length() < 0.02)
+	model.free()
+	_check(trunk, "the Bakery's small tree is where it is said to be")
+	var fallen := FallenLeaves.new()
+	fallen.life = life
+	add_child(fallen)
+	fallen.look()
+	fallen.finish()
+	var in_orchard := 0
+	var by_pond := 0
+	for s in fallen.spots:
+		var there := Game.object_at(Game.index_of(floori(s.z), floori(s.x)))
+		in_orchard += int(there.get("id", "") == "orchard")
+		by_pond += int(there.get("id", "") == "duck_pond")
+		if there.get("id", "") == "duck_pond":
+			var pond: Array = farm.waters()[0]
+			var off := (Vector2(s.x, s.z) - Vector2(pond[0].x, pond[0].z)) / (pond[1] as Vector2)
+			_check(off.length() >= Objects3D.SHORE, "none lies in the water")
+	_check(in_orchard > 30 and by_pond > 5, "leaves lie in the orchard and by the pond (%d, %d)" % [in_orchard, by_pond])
+	_check(fallen._floating.multimesh.instance_count > 0, "and float on it")
+	fallen.free()
+	farm.free()
+	_put_back(life)
+
+
+## The duck house has a habitat's open room on every storey: ducks stand in them, all of them when the home is full, no
+## goose (too tall for a room), and nobody at night (owner, 30 Dec).
+func test_1018_ducks_look_out_of_the_duck_houses_rooms() -> void:
+	Game.reset_game()
+	for level: int in [1, 3]:
+		var pond := {"uid": 9700, "id": "duck_pond", "row": 2, "col": 2, "t": Game.now(), "level": level, "inside": {}}
+		Game.set_objects([pond])
+		var room := Game.capacity(pond)
+		var fill := BuildingFill.create(pond, Node3D.new())
+		add_child(fill)
+		var rooms := Habitat.rooms(fill.spec(), fill.footprint())
+		_eq(rooms.size(), 1 if level == 1 else 2, "size %d has a room to a storey" % level)
+		_eq(fill._lodgers.looking_out().size(), 0, "nobody at home")
+		pond["inside"] = {"duck": room - 1, "goose": 1}
+		fill._lodgers.live_here(pond["inside"])
+		var out := fill._lodgers.looking_out()
+		_check(out.size() >= rooms.size() * 2 and out.count("duck") == out.size(), "full: ducks in each, no goose %s" % [out])
+		AnimalBehaviour.night = true
+		fill._lodgers.step(0.1, false, null)
+		_eq(fill._lodgers.looking_out().size(), 0, "in bed at night")
+		AnimalBehaviour.night = false
+		fill.free()
+	Game.reset_game()

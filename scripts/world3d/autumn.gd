@@ -35,6 +35,12 @@ static func hue_of(it: Dictionary) -> int:
 	return number_of(str(it.get("autumn", own)))
 
 
+## Whether item `it` is a tree that lets leaves go in autumn: one that turns, or one that keeps its colour all the
+## same (`stays`; owner, 30 Dec: "all trees should shed leaves, they might not change leaf color").
+static func sheds(it: Dictionary) -> bool:
+	return it.get("kind") == "tree" or hue_of(it) > 0 or str(it.get("id", "")) in data()["stays"]
+
+
 ## Hue `id`'s number (0: none of that name).
 static func number_of(id: String) -> int:
 	return (data()["hues"] as Dictionary).keys().find(id) + 1

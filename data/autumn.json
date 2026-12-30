@@ -21,7 +21,7 @@
   "peach": "slim", "almond": "slim"},
  "season": {"turn_days": 12, "return_days": 10, "carpet_days": 25, "thin_days": 10, "gone_days": 3},
  "carpet": {"first": 0.2, "last": 0.55, "reach": 0.36, "spread": 0.62, "a_tile": 150, "trail": 0.18, "trail_far": 2.2,
-  "on_path": 0.3, "size": [0.14, 0.20], "tilt": 0.22, "orchard": 90},
+  "on_path": 0.3, "size": [0.14, 0.20], "tilt": 0.22},
  "floating": {"near": 7.0, "a_tile": 4.0, "most": 14, "basin": 2, "size": [0.13, 0.17], "to_bank": 0.55},
  "falling": {"every": 14.0, "leaf_fall": 9.0, "most": 280.0}
 }

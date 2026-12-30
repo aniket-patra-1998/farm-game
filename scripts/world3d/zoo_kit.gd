@@ -48,7 +48,8 @@ const PENT_RISE := 0.13      # the stalls' roof
 const PENT_OVER := 0.06
 const PENT_BOARDS := 18
 const POST := 0.045
-const POST_TRIM := 0.052     # (a little more than the wall behind it, so no two faces lie in one plane)
+const POST_OVER := 0.007     # (its trim a little more than the wall behind it: no two faces lie in one plane)
+const BEAM := 0.08           # the beam over a room, with posts as thick as POST
 const STRAWS := 12
 const GABLE_BOARDS := 6
 const BRIDGE_WIDE := 0.52
@@ -122,7 +123,8 @@ static func trees_of(s: Dictionary) -> Array[Dictionary]:
 		(places[row[2]] as Array[Transform3D]).append(Transform3D(Basis.IDENTITY, Vector3(float(row[0]), 0.0, float(row[1]))))
 	for look: String in places:
 		var how: Dictionary = s["wood"][look]
-		out.append({"at": places[look], "key": Instancer.key_of(["zoo_tree", how]), "build": _tree.bind(how)})
+		out.append({"at": places[look], "key": Instancer.key_of(["zoo_tree", how]), "build": _tree.bind(how),
+			"it": _kind_of(how)})
 	return out
 
 
@@ -135,11 +137,18 @@ static func _flowers(s: Dictionary, fp: Vector2i) -> Node3D:
 	return ModelKit.bake(made)
 
 
+## What kind of tree the look `how` is: the farm's own, with this wood's leaf and its own way in autumn.
+static func _kind_of(how: Dictionary) -> Dictionary:
+	var it := Game.item_data(str(how["kind"])).duplicate()
+	it["autumn"] = str(how.get("autumn", ""))   # (a savanna's stay green)
+	it["leaf_tone"] = str(how["leaf"])
+	return it
+
+
 ## A tree of the look `how` (the record's `wood`): one of the farm's kinds, its leaf and its fruit this wood's own.
 static func _tree(how: Dictionary) -> Node3D:
 	var made := Node3D.new()
-	var it := Game.item_data(str(how["kind"])).duplicate()
-	it["autumn"] = str(how.get("autumn", ""))   # (a savanna's stay green)
+	var it := _kind_of(how)
 	var fruit := how.has("fruit")   # (a savanna's bear none)
 	if fruit:
 		it["color"] = str(how["fruit"])
@@ -204,24 +213,26 @@ static func _wall() -> Material:
 ## An open room from `lo` to `hi` (its front is `hi`'s z): a straw floor, boarded sides and back, a half door `leaf`
 ## high with the kit's cross before it, posts and a beam in the trim.
 static func room(root: Node3D, lo: Vector3, hi: Vector3, leaf: float, trim: Material,
-		wall := _wall(), lining := INSIDE) -> void:
+		wall := _wall(), lining := INSIDE, post := POST) -> void:
 	var inside := ModelKit.surface(lining, "boards")
 	ModelKit.plain_box(root, lo, Vector3(hi.x, lo.y + FLOOR, hi.z), ModelKit.paint(STRAW), false)
 	# (square: every edge of these is covered by a post, the floor or the beam)
 	ModelKit.plain_box(root, lo, Vector3(hi.x, hi.y, lo.z + 0.02), inside)
-	for x: float in [lo.x, hi.x - POST]:
-		ModelKit.plain_box(root, Vector3(x, lo.y - 0.06, lo.z), Vector3(x + POST, hi.y, hi.z), wall)
-	for x: float in [lo.x + POST, hi.x - 0.05]:
+	for x: float in [lo.x, hi.x - post]:
+		ModelKit.plain_box(root, Vector3(x, lo.y - 0.06, lo.z), Vector3(x + post, hi.y, hi.z), wall)
+	for x: float in [lo.x + post, hi.x - post - 0.005]:
 		ModelKit.plain_box(root, Vector3(x, lo.y, lo.z), Vector3(x + 0.005, hi.y, hi.z - 0.05), inside)
-	var a := lo.x + 0.05
-	var b := hi.x - 0.05
+	var a := lo.x + post + 0.005
+	var b := hi.x - post - 0.005
 	ModelKit.box(root, Vector3(a, lo.y, hi.z - 0.035), Vector3(b, lo.y + leaf, hi.z), ModelKit.surface(BOARD, "boards"))
 	ModelKit.box(root, Vector3(a, lo.y + leaf - 0.02, hi.z - 0.045), Vector3(b, lo.y + leaf + 0.015, hi.z + 0.012), trim)
 	if leaf > LOFT_LEAF:
 		TimberKit.stall_x(root, lo.x + 0.08, hi.x - 0.08, lo.y + 0.02, lo.y + leaf - 0.03, hi.z + 0.008)
+	var over := post + POST_OVER
 	for x: float in [lo.x, hi.x]:
-		ModelKit.box(root, Vector3(x - POST_TRIM, lo.y - 0.05, hi.z - POST), Vector3(x + POST_TRIM, hi.y, hi.z + 0.03), trim)
-	ModelKit.box(root, Vector3(lo.x - POST, hi.y, hi.z - 0.05), Vector3(hi.x + POST, hi.y + 0.08, hi.z + 0.035), trim)
+		ModelKit.box(root, Vector3(x - over, lo.y - 0.05, hi.z - post), Vector3(x + over, hi.y, hi.z + 0.03), trim)
+	ModelKit.box(root, Vector3(lo.x - post, hi.y, hi.z - 0.05), Vector3(hi.x + post, hi.y + BEAM * post / POST,
+		hi.z + 0.035), trim)
 	for q in STRAWS:
 		var straw := ModelKit.plain_box(root, Vector3(-0.06, 0, -0.005), Vector3(0.06, 0.006, 0.005),
 			ModelKit.paint(STRAW.lightened(0.2)), false)

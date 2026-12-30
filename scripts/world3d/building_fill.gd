@@ -83,8 +83,6 @@ const ORCHARD_VARIANTS := 2      # looks of each kind in an orchard (turned and 
 const PLANT_BUDGET_MS := 12      # an orchard builds new kinds of tree for at most this long a frame
 const TREE_CROWN := 0.3           # the crown radius an orchard tree is sized for; wider crowned kinds are drawn smaller
 const FEED_CHECK_MSEC := 5000    # between looks at whether a home is hungry
-const TROUGH := Vector3(0.15, 0.085, 0.055)   # a feed trough's half length, its height and half width, in tiles
-const FEED_GOLD := Color("#dcb548")           # the feed in it
 const EMPTY_DRESS := 0.12        # an empty yard's things (a trough, hay, a feed pan) are this big, in tiles
 const EMPTY_TUFTS := 6            # and this many tufts of grass grow in it
 const BLOOM_SIZE := 0.95          # a bloom in a Bloom Garden, against one on its own tile (1.6): a bed of them
@@ -92,6 +90,9 @@ const BLOOM_SIZE := 0.95          # a bloom in a Bloom Garden, against one on it
 static var planting := 0          # orchards still standing their trees, over frames
 static var _head_meshes := {}  # animal id -> its head cut from its file (_head_mesh), or null
 
+## The trees that stand here: by what (its company, its orchard, its wood) -> rows of {"at" (its foot, in the plot),
+## "top", "it" (its item)} (TreeLife: whose leaves fall).
+var crowns := {}
 var uid := -1
 var residents: Array[Animal3D] = []
 var in_sight := false           # the camera sees its yard
@@ -149,6 +150,7 @@ var _company_look := -1        # the look the yard's company was last shown for 
 var _props: Node3D             # ..and what of it stands still: its trees, its vehicle
 var _water := {}               # the pond its animals swim on, here: {"at": its middle, "reach": its half sizes}
 var _paths: PondPaths          # that pond's places: its open water, its bridge (null without a pond)
+var _lodgers: DuckLodge       # ..and the ducks in its rooms (null without one)
 var _lodge := {}               # its duck lodge (BuildingSpec.lodge_of), {} for a home without one
 var _rings: WaterRings         # where its swimmers' rings go (Objects3D's)
 var _wake_in := 0.0
@@ -173,6 +175,7 @@ static func create(o: Dictionary, model: Node3D) -> BuildingFill:
 			c.set_meta("rest_y", (c as Node3D).position.y)
 	f._roof = RoofPerch.of(f, f._id, Game.look_level(o))
 	f._zoo = ZooLife.of(f, model)
+	f._lodgers = DuckLodge.in_yard(f)
 	f._calls = HomeCalls.of(f.uid)
 	f.refresh(o)
 	f._plant_wood()
@@ -246,10 +249,12 @@ func refresh(o: Dictionary) -> void:
 	elif who != _who:
 		_show_residents(o)
 		_dress_empty_yard(Game.inside_total(o) == 0)
+		if _lodgers != null:
+			_lodgers.live_here(inside)
 	if stage != _stage and not _own_ready:
 		_show_produce(str(fill.get("produce", "")), step, fill.get("at", [0.78, 0.9]), o)
 	if not fill.has("plants") and (_feed != _trough_feed or who != _who):
-		_show_trough(fill.get("at", [0.78, 0.9]))   # (only when fed or hungry turned, or who lives here did)
+		_show_trough()   # (only when fed or hungry turned, or who lives here did)
 	if stage != _stage or who != _who:
 		var due: bool = Game.is_ready(o)
 		for a in residents:
@@ -531,6 +536,7 @@ func _show_company(company: Array, o: Dictionary) -> void:
 		_props.queue_free()
 	_props = Node3D.new()
 	add_child(_props)
+	crowns["company"] = []
 	var picks: Array = []
 	var spots: Array = []
 	for one: Dictionary in company:
@@ -547,6 +553,8 @@ func _show_company(company: Array, o: Dictionary) -> void:
 				_keep_look(tree)
 				tree.position = Vector3(spot.x - 0.5, 0, spot.y - 0.5)   # (a tree's look stands in its own tile)
 				_props.add_child(tree)
+				_note_crowns("company", [Transform3D(Basis.IDENTITY, Vector3(spot.x, 0, spot.y))],
+					ScaleGuide.height_of(str(one["id"])), it)
 			"vehicle":
 				var pivot := Node3D.new()
 				pivot.position = Vector3(spot.x, 0, spot.y)
@@ -556,6 +564,7 @@ func _show_company(company: Array, o: Dictionary) -> void:
 				pivot.add_child(car)
 				_props.add_child(pivot)
 	_stand_residents(picks, spots, 1.0)
+	planted.emit(null)
 
 
 ## Where an animal standing at `at` goes in out of the rain, from there, in the farm grid's px
@@ -1014,6 +1023,7 @@ func _plant_trees(holder: Node3D, stand: Dictionary) -> void:
 	_plant_stand = stand
 	_plant_detail = ModelKit.detail
 	_plant_into = holder
+	crowns["orchard"] = []
 	_to_plant.assign(stand.keys().map(func(id: String) -> Callable: return _plant_kind.bind(id)))
 	_set_planting(not _to_plant.is_empty())
 	_plant_some()
@@ -1058,6 +1068,7 @@ func _plant_kind(id: String) -> void:
 		for tree in stood:
 			Objects3D.ripen(tree, _plants_cycle[0], _plants_cycle[1])   # (their fruit grows by the orchard's cycle)
 		_trees.append_array(stood)
+		_note_crowns("orchard", here, _tall(stood), it)
 	planted.emit(holder)
 
 
@@ -1074,10 +1085,27 @@ func _plant_wood() -> void:
 			if tree.has("whole"):
 				add_child(Instancer.copy_of(str(tree["key"]), tree["build"]))
 				return
-			Instancer.place(_wood, Instancer.parts_of(str(tree["key"]), tree["build"]), tree["at"])
+			var stood := Instancer.place(_wood, Instancer.parts_of(str(tree["key"]), tree["build"]), tree["at"])
+			_note_crowns("wood", tree["at"], _tall(stood), tree["it"])
 			planted.emit(_wood))
 	_set_planting(true)
 	_plant_some()
+
+
+## The trees `it` standing at `here`, each `top` tall at its own size, kept with the rest of `by`'s (`crowns`).
+func _note_crowns(by: String, here: Array, top: float, it: Dictionary) -> void:
+	if not crowns.has(by):
+		crowns[by] = []
+	for at: Transform3D in here:
+		(crowns[by] as Array).append({"at": at.origin, "top": top * at.basis.get_scale().y, "it": it})
+
+
+## How tall the tallest of these batches' models is.
+static func _tall(stood: Array[MultiMeshInstance3D]) -> float:
+	var top := 0.0
+	for part in stood:
+		top = maxf(top, part.multimesh.mesh.get_aabb().end.y)
+	return top
 
 
 ## What an orchard's trees, or a Zoo's wood, stand in (null for another home, a store, a garden of blooms).
@@ -1148,11 +1176,11 @@ static func _roll(up: float, hinge: Node3D) -> void:
 # ---------------------------------------------------------------- produce
 
 
-## The feed in the home's food trough: heaped up while the animals are fed, bare boards when they are hungry. A home
-## that eats but has no such trough in its yard (a pond) has a small tub across the gate from its produce (`at`).
+## The feed in the home's food trough: heaped up while the animals are fed, bare boards when they are hungry (a pond has
+## none: owner, 30 Dec).
 ## Hungry animals look up from the grass and about (AnimalBehaviour.hungry), so hunger is seen in the yard, not only
 ## in a bubble.
-func _show_trough(at: Array) -> void:
+func _show_trough() -> void:
 	_trough_feed = _feed
 	if _trough != null:
 		_trough.queue_free()
@@ -1163,21 +1191,12 @@ func _show_trough(at: Array) -> void:
 	if _feed < 0 or Game.inside_total(Game.object_by_uid(uid)) == 0:
 		return
 	var trough := feature("food_trough")
-	if not trough.is_empty():
-		if _feed == 1:
-			var spot := BuildingSpec.trough_at(trough, _fp.x, _fp.y)
-			_trough = ModelKit.bake(FarmParts.feed_heap(Vector3(spot.x, 0, spot.y), BuildingSpec.trough_size(trough),
-				str(trough.get("feed", "hay"))))
-			_trough.visible = _lod <= 0
-			add_child(_trough)
-		return
-	var root := Node3D.new()
-	var p := Vector3((1.0 - float(at[0])) * _fp.x, 0, float(at[1]) * _fp.y)
-	ModelKit.tub(root, p + Vector3(-TROUGH.x, 0, -TROUGH.z), p + Vector3(TROUGH.x, TROUGH.y, TROUGH.z), 0.018,
-		ModelKit.surface(BuildingSpec.WOOD, "boards", 0.2), ModelKit.paint(FEED_GOLD) if _feed == 1 else null, 0.85)
-	_trough = ModelKit.bake(root)
-	_trough.visible = _lod <= 0   # (a detail of the near view, like the yard's far animals: _set_lod)
-	add_child(_trough)
+	if not trough.is_empty() and _feed == 1:
+		var spot := BuildingSpec.trough_at(trough, _fp.x, _fp.y)
+		_trough = ModelKit.bake(FarmParts.feed_heap(Vector3(spot.x, 0, spot.y), BuildingSpec.trough_size(trough),
+			str(trough.get("feed", "hay"))))
+		_trough.visible = _lod <= 0   # (a detail of the near view, like the yard's far animals: _set_lod)
+		add_child(_trough)
 
 
 func _show_produce(kind: String, step: int, at: Array, o: Dictionary) -> void:
@@ -1226,6 +1245,9 @@ func _show_flag(full: bool) -> void:
 		return
 	var root := Node3D.new()
 	var at := Vector3(_fp.x - 0.14, 0, 0.3)   # (by the right corner: never in front of its animals)
+	var own: Array = (_spec.get("fill", {}) as Dictionary).get("flag", [])
+	if not own.is_empty():   # (a tree stands in that corner: the Duck Pond's)
+		at = Vector3(float(own[0]) * _fp.x, 0, float(own[1]) * _fp.y)
 	ModelKit.box(root, at - Vector3(0.012, 0, 0.012), at + Vector3(0.012, 0.62, 0.012), ModelKit.paint(Color("#4a4a4a")))
 	# The pennant streams out from the pole and flutters in the wind (swung by the GPU, like a weathervane).
 	var pennant := Node3D.new()
@@ -1296,6 +1318,8 @@ func _process(delta: float) -> void:
 			_lod = -1
 	if not _water.is_empty():
 		_swim(delta)
+	if _lodgers != null:
+		_lodgers.step(delta, true, null)
 
 
 ## A Zoo's frame: its animals, and at night the "z z z" before its door.

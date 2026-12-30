@@ -118,6 +118,11 @@ static func _classed(s: Dictionary, cls: String) -> void:
 		body["d"] = d * k
 
 
+static func has(id: String) -> bool:
+	_load()
+	return (_data["buildings"] as Dictionary).has(id)
+
+
 static func spec(id: String, level := 1) -> Dictionary:
 	_load()
 	var out: Dictionary = (_data["default"] as Dictionary).duplicate(true)

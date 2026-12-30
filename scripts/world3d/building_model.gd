@@ -61,8 +61,7 @@ const DUCK_TIMBER := Color("#c08a55")
 # A Duck Pond's lodge and bridge (claude/duck-pond-design-2026-12-16), sized against the farm: a duck stands
 # 0.27, a fence 0.33, a lamp post 1.25, the hutch and coop 1.35 and 1.51 (tools/scale_probe.tscn).
 const LODGE := BuildingSpec.LODGE        # the lodge: half its width, its ground floor's height, half its depth..
-const LODGE_UPPER := 0.4                  # ..its upper floor this high, this much narrower (owner: tapering)..
-const LODGE_TAPER := 0.72
+const LODGE_EAVES := 0.035                # ..the lodge's roof reaches out less: it hid the ducks upstairs
 const LODGE_STILTS := BuildingSpec.LODGE_STILTS   # ..its floor this high on posts (a ramp up), a floor this thick..
 const LODGE_FLOOR := 0.03
 const LODGE_PILLAR := 0.02                # ..half a pillar's width; its ramps this wide, with a cleat this often
@@ -74,7 +73,8 @@ const LODGE_PITCH := 0.7                  # its roof's rise against half its dep
 const LODGE_OVER := 0.045
 # The duck house's parts at the pack's proportions (farmstructures_16 measured: posts about 2% of its height,
 # planks 1.3% thick, spindles 0.5%; tools/_lowpoly/islands.gd), against its walls' height.
-const HOUSE_DEPTH := 0.5                  # the house takes this share of the platform's depth (the porch the rest)
+const LINING_DARK := 0.42                 # a room's inside, against its walls; its posts this wide
+const ROOM_POST := 0.02
 const HOUSE_POST := 0.013                 # half a post's width, a brace's thickness, a sill's and a plate's height
 const HOUSE_BRACE := 0.012
 const HOUSE_PLATE := 0.018
@@ -82,8 +82,6 @@ const HOUSE_BOARD := 0.09                 # a wall board's width (a batten at ea
 const HOUSE_BATTEN := 0.004
 const HOUSE_DOOR := Vector2(0.06, 0.22)   # half the doorway's width, its height
 const HOUSE_EAVES := 0.07                 # the roof's long eaves
-const PORCH_HIGH := 0.92                  # the porch roof's low edge against the walls' height, falling this much
-const PORCH_FALL := 0.05
 const RAIL_HIGH := 0.12                   # the porch railing's height
 const POND_BRIDGE := BuildingSpec.POND_BRIDGE   # a walled pond's bridge (its sizes are BuildingSpec's, for PondPaths)
 const POND_ARCH := BuildingSpec.POND_ARCH
@@ -2311,38 +2309,37 @@ static func _duck_lodge(ctx: Dictionary, f: Dictionary) -> void:
 		TimberKit.beam(root, pair[0], pair[1], HOUSE_BRACE, wood)
 	# The house at the back: boarded walls (battens over plain paint: a board look without another surface),
 	# posts at its corners, a doorway onto the porch, a window on the side the camera sees.
-	var house_hi := Vector3(hi.x, floor_y + LODGE.y, lo.z + (hi.z - lo.z) * HOUSE_DEPTH)
-	_house_box(root, Vector3(lo.x, floor_y, lo.z), house_hi, walls, batten, wood)
-	var door_x := (lo.x + hi.x) / 2.0
+	var floors := DuckLodge.storeys(f, ctx["fw"], ctx["fd"])
+	var fronts := DuckLodge.openings(f, ctx["fw"], ctx["fd"])
+	var house_hi: Vector3 = floors[0][1]
+	for k in floors.size():   # (an open room to a storey, the house boarded over it and beside it: DuckLodge)
+		var a: Vector3 = floors[k][0]
+		var b: Vector3 = floors[k][1]
+		var room: Array = fronts[k]
+		ZooKit.room(root, room[0], room[1], DuckLodge.LEAF, wood, walls, DUCK_TIMBER.darkened(LINING_DARK), ROOM_POST)
+		_house_box(root, Vector3(a.x, room[1].y, a.z), b, walls, batten, wood)
+		if room[0].x > a.x:
+			_house_box(root, a, Vector3(room[0].x, room[1].y, b.z), walls, batten, wood)
+		ModelKit.plain_box(root, a, Vector3(b.x, room[1].y, a.z + 0.01), walls)
+	var door_x := (lo.x + (fronts[0][0] as Vector3).x) / 2.0
 	ModelKit.box(root, Vector3(door_x - HOUSE_DOOR.x, floor_y, house_hi.z), Vector3(door_x + HOUSE_DOOR.x,
 		floor_y + HOUSE_DOOR.y, house_hi.z + 0.006), ModelKit.paint(DARK), false)
 	var top_lo := Vector3(lo.x, floor_y, lo.z)
 	var top_hi := house_hi
 	if storeys > 1:   # (a thin pent roof round the house, a narrower floor rising from it)
-		var skirt := SKIRT_PITCH * (house_hi.z - lo.z) / 2.0
+		var skirt := DuckLodge.SKIRT * (house_hi.z - lo.z) / 2.0
 		ModelKit.trim_scale = SMALL_TRIM
 		ModelKit.roof(root, "hip", Vector3(lo.x, floor_y, lo.z), house_hi, skirt, LODGE_OVER, roof_mat, walls)
 		ModelKit.trim_scale = 1.0
-		var mid := (Vector3(lo.x, 0, lo.z) + house_hi) / 2.0
-		var up := Vector3((hi.x - lo.x), 0, (house_hi.z - lo.z)) / 2.0 * LODGE_TAPER
-		top_lo = Vector3(mid.x - up.x, house_hi.y + skirt * 0.6, mid.z - up.z)
-		top_hi = Vector3(mid.x + up.x, house_hi.y + skirt * 0.6 + LODGE_UPPER, mid.z + up.z)
-		_house_box(root, top_lo, top_hi, walls, batten, wood)
+		top_lo = floors[1][0]
+		top_hi = floors[1][1]
 	var rise := (top_hi.z - top_lo.z) / 2.0 * LODGE_PITCH
 	ModelKit.trim_scale = SMALL_TRIM
-	ModelKit.roof(root, "gable", top_lo, top_hi, rise, HOUSE_EAVES, roof_mat, walls)
+	ModelKit.roof(root, "gable", top_lo, top_hi, rise, LODGE_EAVES, roof_mat, walls)
 	ModelKit.trim_scale = 1.0
-	TimberKit.roof_boards(root, "gable", top_lo, top_hi, rise, HOUSE_EAVES, DUCK_ROOF)
-	# The porch in front: two posts carrying a lean-to roof off the house's wall, a spindle railing round it but
-	# where the ramp comes up.
-	var porch_top := floor_y + LODGE.y * PORCH_HIGH
-	for x: float in [lo.x + HOUSE_POST, hi.x - HOUSE_POST]:
-		ModelKit.bar(root, Vector3(x - HOUSE_POST, floor_y, hi.z - HOUSE_POST * 2.0), Vector3(x + HOUSE_POST,
-			porch_top, hi.z), wood, ModelKit.BAR_BEVEL, false)
-	ModelKit.trim_scale = SMALL_TRIM
-	ModelKit.roof(root, "shed", Vector3(lo.x, porch_top, house_hi.z), Vector3(hi.x, porch_top, hi.z), PORCH_FALL,
-		HOUSE_EAVES * 0.6, roof_mat, wood)
-	ModelKit.trim_scale = 1.0
+	TimberKit.roof_boards(root, "gable", top_lo, top_hi, rise, LODGE_EAVES, DUCK_ROOF)
+	# The porch in front: an open deck (its roof hid the ducks in the room behind it), a spindle railing round it but where
+	# the ramp comes up.
 	var door: Vector2 = lodge["door"]
 	var gap := Vector2(door.x - LODGE_RAMP / 2.0 - 0.02, door.x + LODGE_RAMP / 2.0 + 0.02)
 	TimberKit.balustrade(root, Vector3(lo.x, floor_y, hi.z), Vector3(gap.x, floor_y, hi.z), RAIL_HIGH, wood)
