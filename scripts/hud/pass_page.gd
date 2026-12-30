@@ -36,6 +36,7 @@ static func open(hud: FarmHud) -> void:
 	if fp.open():
 		title = TranslationServer.translate("PASS_TITLE") % [title,
 			TranslationServer.translate(str(fp.theme().get("name", "PASS_THEME_HARVEST")))]
+	PassTrack.start_where_due()
 	hud.book.open_panel(title, func(content: VBoxContainer) -> void: build(content, hud))
 
 

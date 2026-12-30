@@ -29,6 +29,7 @@ const LAND := "@land"       # not-ui (the land card among the buildings)
 const PAGE_KEY := "@page:"   # not-ui (a front tile's key among the cards, for the guide's arrow)
 const LAND_PICTURE := "ui:land"   # more land: the expansion's own icon (as on the farm's expand tag)
 const BOX := "@box"         # not-ui (the Mystery Box among the decorations)
+const COUNT_USEC := 1500           # a frame, for counting what can be bought
 ## The front page's tiles: [page, title key, picture (an item id, or "ui:<icon>")].
 const PAGES := [[SEEDS, "SEED_LIST", "strawberries"], ["tree", "TREES", "apple_tree"], ["animal", "ANIMALS", "cow"],
 	["building", "BUILDINGS", "chicken_coop"], ["decor", "DECORATIONS", "fountain"], ["vehicle", "VEHICLES", "tractor"],
@@ -46,6 +47,10 @@ var _cards := {}            # id -> its card on the page now (the guide's arrow 
 var _frame: Control
 var _body: VBoxContainer
 var _detail: Control
+var _to_count: Array = []          # the front page's tiles still to count: [page, its ids, the label]
+var _counted := 0                  # of the first of them, how many ids are done..
+var _able := 0                     # ..and can be bought
+var _could_buy := {}               # page -> how many could be bought when last counted
 
 
 func _init(owner: FarmHud) -> void:
@@ -290,13 +295,14 @@ func _results() -> void:
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	UiKit.keep_place(scroll, "market_found:" + query)
-	var cards := HBoxContainer.new()
+	var cards := LateCards.new()
 	cards.add_theme_constant_override("separation", int(CARD_GAP))
 	scroll.add_child(cards)
 	_body.add_child(scroll)
 	var w := (_body.size.x - (CARDS_SEEN - 1.0) * CARD_GAP) / CARDS_SEEN
 	for id: String in ids:
-		cards.add_child(_tall_card(id, Vector2(w, w * CARD_TALL)))
+		_late_card(cards, id, Vector2(w, w * CARD_TALL))
+	cards.begin(UiKit.kept_place("market_found:" + query).x, _body.size.x)
 	if ids.is_empty():
 		cards.add_child(_words(tr("SEARCH_NONE"), UiTheme.HEADING, BookPanel.SOFT))
 
@@ -315,11 +321,11 @@ func card_of(id: String) -> Control:
 	if card == null and id != "" and query == "":   # (not on this page: its page's tile, or back to the tiles)
 		var back := find_child("MarketBack", true, false) as Control   # not-ui (a node name)
 		card = _cards.get(PAGE_KEY + page_of(id)) as Control if page == "" else back
-	var scroll: ScrollContainer = null
-	if card != null:
-		scroll = card.get_parent().get_parent() as ScrollContainer
-	if scroll != null:
-		UiKit.bring_into_view(scroll, card)
+	if card is Container:   # (a card's room in the row: the card itself, made now if it was not yet)
+		var scroll := card.get_parent().get_parent() as ScrollContainer
+		if scroll != null:
+			UiKit.bring_into_view(scroll, card)
+		return LateCards.card_in(card)
 	return card
 
 
@@ -344,6 +350,9 @@ func scene_word() -> String:
 
 
 func _front() -> void:
+	_to_count.clear()
+	_counted = 0
+	_able = 0
 	var grid := GridContainer.new()
 	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", int(CARD_GAP))
@@ -367,6 +376,31 @@ func _front() -> void:
 		grid.add_child(_tile(p, tr(str(row[1])), str(row[2]), Vector2(w, h)))
 	_body.add_child(grid)
 	_body.move_child(strip, -1)
+	set_process(true)
+
+
+## How many of each page can be bought is counted a few things a frame (every rule of several hundred things is asked:
+## at once it stopped the game as the Market opened); till then a tile says what it said last time.
+func _process(_delta: float) -> void:
+	var began := Time.get_ticks_usec()
+	while not _to_count.is_empty():
+		var tile: Array = _to_count[0]
+		var ids: Array = tile[1]
+		if not is_instance_valid(tile[2]):
+			_to_count.clear()
+			break
+		if _counted >= ids.size():
+			_could_buy[tile[0]] = _able
+			(tile[2] as Label).text = tr("MARKET_CAN_BUY") % _able
+			_to_count.pop_front()
+			_counted = 0
+			_able = 0
+			continue
+		if Time.get_ticks_usec() - began > COUNT_USEC:
+			return
+		_able += int(bool(_face(ids[_counted]).get("buyable", false)))
+		_counted += 1
+	set_process(false)
 
 
 func _tile(p: String, title: String, picture: String, at: Vector2) -> Control:
@@ -382,8 +416,10 @@ func _tile(p: String, title: String, picture: String, at: Vector2) -> Control:
 	col.add_child(head)
 	if p != GEMS:
 		var ids := ids_of(p)
-		var can := ids.filter(func(id: String) -> bool: return bool(_face(id).get("buyable", false))).size()
-		col.add_child(_words(tr("MARKET_CAN_BUY") % can, UiTheme.BODY, BookPanel.SOFT))
+		var told := _words(tr("MARKET_CAN_BUY") % int(_could_buy[p]) if _could_buy.has(p) else " ", UiTheme.BODY,
+			BookPanel.SOFT)
+		col.add_child(told)
+		_to_count.append([p, ids, told])
 		var fresh := ids.filter(func(id: String) -> bool:
 			return int(_data(id).get("unlock_level", 0)) == Game.level()).size()
 		if fresh > 0:
@@ -480,8 +516,9 @@ func _category() -> void:
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	UiKit.keep_place(scroll, "market_cards:%s:%s:%s" % [page, section, can_buy_only])
-	var cards := HBoxContainer.new()
+	var place := "market_cards:%s:%s:%s" % [page, section, can_buy_only]   # not-ui
+	UiKit.keep_place(scroll, place)
+	var cards := LateCards.new()
 	cards.add_theme_constant_override("separation", int(CARD_GAP))
 	scroll.add_child(cards)
 	row.add_child(scroll)
@@ -492,8 +529,9 @@ func _category() -> void:
 		if id != LAND and id != BOX and (not _in_section(id) or (can_buy_only and not bool(_face(id).get("buyable",
 				false)))):
 			continue
-		cards.add_child(_tall_card(id, card))
+		_late_card(cards, id, card)
 		shown += 1
+	cards.begin(UiKit.kept_place(place).x, _body.size.x)
 	if shown == 0:
 		cards.add_child(_words(tr("MARKET_NONE_HERE"), UiTheme.HEADING, BookPanel.SOFT))
 	var foot := HBoxContainer.new()
@@ -506,6 +544,12 @@ func _category() -> void:
 	foot.add_child(only)
 	foot.add_child(_words(tr("MARKET_SWIPE"), UiTheme.BODY, BookPanel.SOFT))
 	_body.add_child(foot)
+
+
+## A card's room in the row `cards`; the card is made when it comes into view (LateCards).
+func _late_card(cards: LateCards, id: String, at: Vector2) -> void:
+	_cards[id] = cards.add(at, _tall_card.bind(id, at))
+	Spotlight.tag(_cards[id], id)
 
 
 func _data(id: String) -> Dictionary:
@@ -555,8 +599,6 @@ func _tall_card(id: String, at: Vector2) -> Control:
 			_buy(id)   # (a seed: one tap and it is in hand, FarmVille's way; a locked one still says why)
 		else:
 			show_detail(id))
-	_cards[id] = b
-	Spotlight.tag(b, id)
 	return b
 
 

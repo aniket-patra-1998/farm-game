@@ -123,6 +123,32 @@ func test_978_the_showcase_steps_through_the_seasons() -> void:
 	SurfaceWeather.forget_pack()
 
 
+## Out of autumn the showcase's Leaf Fall brings autumn's trees with it, its snow winter, and the next weather gives
+## back the season there was (owner, 30 Dec: "I don't see the autumn weather in the game").
+func test_987_a_tried_weather_comes_with_its_season() -> void:
+	Season.active = true
+	Season.set_region("monsoon", false)
+	Season.held = "Summer"
+	ShowcaseFarm.try_weather("leaf_fall")
+	_eq(Game.season(), "Autumn", "Leaf Fall comes with autumn")
+	_eq(Autumn.turned(Game.now()), 1.0, "and its trees have turned")
+	ShowcaseFarm.try_weather("rain")
+	_eq(Season.held, "Summer", "rain gives back the season there was")
+	ShowcaseFarm.try_weather("snow")
+	_eq(Game.season(), "Winter", "snow comes with winter")
+	ShowcaseFarm.try_weather("")
+	_eq([Season.held, Game.weather_override], ["Summer", ""], "and the real weather with the season there was")
+	Season.held = "Autumn"
+	ShowcaseFarm.try_weather("leaf_fall")
+	ShowcaseFarm.try_weather("clear")
+	_eq(Season.held, "Autumn", "a season chosen by hand stays")
+	Season.held = ""
+	Season.set_region("", false)
+	Season.active = false
+	Game.weather_override = ""
+	SurfaceWeather.forget_pack()
+
+
 ## A farm of 20 with these things on it: [id, row, col] each.
 func _farm_of(things: Array) -> TreeLife:
 	Game.reset_game()

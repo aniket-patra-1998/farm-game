@@ -31,6 +31,8 @@ const ROOM := 5.0               # room over and under the cards for that glow
 const CLAIMED_FADE := 0.45      # a claimed reward's picture
 const CLAIMED_WASH := 0.35      # a claimed premium card, this far to paper
 const FADE := 56.0              # the track fades out this far from its right edge while there is more
+const VIEW_WIDE := 0.55          # about how much of the screen's width the track is seen in
+const PLACE := "pass_track"     # not-ui: where it is scrolled to (UiKit.keep_place)
 const BREATHE := 1.05           # a reward to claim swells to this..
 const BREATHE_TIME := 0.7       # ..and back, every this many seconds each way
 
@@ -60,7 +62,8 @@ static func road(hud: FarmHud) -> Control:
 	holder.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	outer.add_child(holder)
-	var scroll := ScrollContainer.new()   # (not kept: it opens at this tier on purpose)
+	var scroll := ScrollContainer.new()   # (opens where there is something to do; a claim leaves it where it is)
+	UiKit.keep_place(scroll, PLACE)
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER   # (dragged, as a phone does)
 	scroll.custom_minimum_size.y = size.y * 2.0 + band() + ROOM * 2.0
@@ -70,31 +73,40 @@ static func road(hud: FarmHud) -> Control:
 	for side: String in ["margin_top", "margin_bottom", "margin_left", "margin_right"]:
 		room.add_theme_constant_override(side, int(ROOM))
 	scroll.add_child(room)
-	var road := HBoxContainer.new()
+	var road := LateCards.new()
 	road.add_theme_constant_override("separation", int(BETWEEN))
 	room.add_child(road)
 	road.draw.connect(func() -> void: _draw_rail(road))
-	var focus: Control = null
 	for t in range(1, fp.tiers() + 1):
-		var column := VBoxContainer.new()
-		column.add_theme_constant_override("separation", 0)
-		column.add_child(_reward(t, true, hud))
-		var between := Control.new()
-		between.custom_minimum_size.y = band()
-		between.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		column.add_child(between)
-		column.add_child(_reward(t, false, hud))
-		road.add_child(column)
-		if focus == null and (fp.can_claim(t, false) or fp.can_claim(t, true)):
-			focus = column
-	if focus == null and road.get_child_count() > 0:
-		focus = road.get_child(clampi(fp.reached() - 1, 0, road.get_child_count() - 1))
-	var keep := focus
-	scroll.ready.connect(func() -> void:   # (opened where there is something to do, a tier before it in view)
-		await scroll.get_tree().process_frame
-		if is_instance_valid(keep):
-			scroll.scroll_horizontal = int(maxf(0.0, keep.position.x - size.x - BETWEEN)), CONNECT_ONE_SHOT)
+		road.add(Vector2(size.x, size.y * 2.0 + band()), _tier.bind(t, hud))
+	var screen := hud.get_viewport().get_visible_rect().size.x if hud.is_inside_tree() else size.x
+	road.begin(UiKit.kept_place(PLACE).x, screen * VIEW_WIDE)
 	return outer
+
+
+## A tier's two rewards, over and under the rail.
+static func _tier(t: int, hud: FarmHud) -> Control:
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 0)
+	column.add_child(_reward(t, true, hud))
+	var between := Control.new()
+	between.custom_minimum_size.y = band()
+	between.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(between)
+	column.add_child(_reward(t, false, hud))
+	return column
+
+
+## The track opens where there is something to do (the first reward waiting, else the farm's own tier), a tier before
+## it in view.
+static func start_where_due() -> void:
+	var fp := Game.farm_pass
+	var at := clampi(fp.reached(), 1, maxi(fp.tiers(), 1))
+	for t in range(1, fp.tiers() + 1):
+		if fp.can_claim(t, false) or fp.can_claim(t, true):
+			at = t
+			break
+	UiKit.open_at(PLACE, Vector2i(int(maxf(0.0, (at - 2) * (card().x + BETWEEN))), 0))
 
 
 ## A reward's card: room for its picture, its count and Claim under it, in this screen's type.

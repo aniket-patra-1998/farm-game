@@ -349,10 +349,10 @@ func _sky_tapped() -> void:
 		var states: Array = Weather.ORDER + ["fog"]
 		var at := states.find(Game.weather_override)
 		if at + 1 < states.size():
-			Game.weather_override = str(states[at + 1])
+			ShowcaseFarm.try_weather(str(states[at + 1]))
 			show_message(tr("SHOWCASE_WEATHER") % tr(str(Weather.NAMES[Game.weather_override])))
 		else:
-			Game.weather_override = ""
+			ShowcaseFarm.try_weather("")
 			show_message(tr("SHOWCASE_WEATHER_REAL"))
 		Game.weather_fx.try_weather(Game.weather_override)   # (its spoiling shows at once: WeatherEffects)
 		return

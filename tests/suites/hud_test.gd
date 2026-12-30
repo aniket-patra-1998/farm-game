@@ -2535,7 +2535,7 @@ func test_819_every_seed_card_says_its_time() -> void:
 	for id: String in Game.crops:
 		if not cards.has(id):
 			continue
-		var card: BaseButton = cards[id]
+		var card: BaseButton = LateCards.card_in(cards[id])
 		var words := "\n".join(card.find_children("*", "Label", true, false).map(
 			func(l: Label) -> String: return l.text))
 		var grow := FarmGrid.format_duration(int(Game.crops[id].get("grow_seconds", 0)))

@@ -36,9 +36,9 @@ func build() -> void:
 func update() -> void:
 	var fresh := Game.goals.reveal_now()
 	for b: String in buttons:
-		var button: Button = buttons[b]
-		if not is_instance_valid(button):
+		if not is_instance_valid(buttons[b]):
 			continue
+		var button: Button = buttons[b]
 		button.visible = Game.goals.shows(b)
 		if fresh.has(b):
 			var ref: WeakRef = weakref(button)   # (after the row has made room for it, if it is still there then)
