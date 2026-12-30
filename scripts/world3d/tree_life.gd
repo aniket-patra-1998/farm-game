@@ -241,7 +241,7 @@ func _autumn(delta: float) -> void:
 			if objects != null:
 				objects.ring_at(_rings[k][0], RING_WIDE)
 			_rings.remove_at(k)
-	var season := maxf(Autumn.turned(Game.now()), leaf_fall)
+	var season := maxf(Autumn.shown(), leaf_fall)
 	if season <= 0.0:
 		return
 	var all := shedding()
@@ -250,13 +250,15 @@ func _autumn(delta: float) -> void:
 	_whirl_in -= delta * minf(leaf_fall * 2.0, 1.0)
 	if _whirl_in <= 0.0:
 		_whirl_in = _rng.randf_range(WHIRL_EVERY.x, WHIRL_EVERY.y)
-		var bright := turned()   # (a whirl is of leaves that lie: the turned trees')
+		# (a whirl is of leaves that lie: those of the trees that show their colour)
+		var bright := turned().filter(func(o: Dictionary) -> bool:
+			return Autumn.turned_at(Autumn.hue_of(item_of(o)), crown_of(o)) >= Autumn.ALL_BUT)
 		if not bright.is_empty():
 			whirl(bright[_rng.randi() % bright.size()])
 	_autumn_in -= delta
 	if _autumn_in > 0.0:
 		return
-	# (a slow, even fall: owner, 30 Dec, "slow and soothing". The more trees in view, the more leaves, never a rush)
+	# (a slow, even fall: owner, 30 Dec, "slow and soothing". Every tree in view lets one go every few seconds)
 	var camera := get_viewport().get_camera_3d()
 	var seen := _open.filter(func(o: Dictionary) -> bool:
 		return camera == null or camera.is_position_in_frustum(global_transform * crown_of(o)))
@@ -299,15 +301,13 @@ func shed(o: Dictionary, push := 0.0, blown := 0.0) -> void:
 	if push <= 0.0 and blown <= 0.0:   # (off its lower rim: against its own crown a leaf cannot be told)
 		at.y = crown.y - top_of(o) * _rng.randf_range(RIM.x, RIM.y)
 	var it := item_of(o)
-	var hue := Autumn.hue_of(it) if Autumn.turned(Game.now()) > _rng.randf() else 0
 	var over := Vector3.ZERO
 	if o.has("to") and _rng.randf() < TO_WATER:
 		over = ((o["to"] as Vector3) - crown) * Vector3(1, 0, 1)
 		over = over.normalized() * _rng.randf_range(TO_WATER_PUSH.x, TO_WATER_PUSH.y)
 	var lands := leaves.drop(at, out * push * _rng.randf_range(0.4, 1.0) + Vector3(0, push * 0.5, 0) + BLOWS * blown
 		+ over,
-		Autumn.fallen(hue, _rng) if hue > 0 else leaf_colour(o), _rng.randf_range(LEAF_SIZE.x, LEAF_SIZE.y),
-		_rng.randf(), Autumn.shape_of(it), hue > 0)
+		leaf_shown(o, at), _rng.randf_range(LEAF_SIZE.x, LEAF_SIZE.y), _rng.randf(), Autumn.shape_of(it), true)
 	if objects != null and _rings.size() < RINGS_MOST:
 		var on := objects.water_at(lands[0])
 		if on != Vector3.INF:
@@ -389,7 +389,7 @@ func fruit_colour(o: Dictionary) -> Color:
 
 
 ## ..and of its leaves, each a shade of its own (a limited tree's: one of its variety's colours).
-func leaf_colour(o: Dictionary) -> Color:
+func leaf_colour(o: Dictionary, luck: RandomNumberGenerator = _rng) -> Color:
 	var own := item_of(o)
 	var variety := str(own.get("variety", ""))
 	var hues := Varieties.leaves(variety)
@@ -397,8 +397,18 @@ func leaf_colour(o: Dictionary) -> Color:
 	if hues.is_empty():
 		toned = TreeSpec.builder().call(&"tone", Color.html(own["leaf_tone"]) if own.has("leaf_tone") else _picks(o)[0])
 	else:
-		toned = hues[_rng.randi() % hues.size()].darkened(float(Varieties.of(variety).get("darken", 0.0)))
-	return toned.lightened(_rng.randf_range(-LEAF_VARY, LEAF_VARY))
+		toned = hues[luck.randi() % hues.size()].darkened(float(Varieties.of(variety).get("darken", 0.0)))
+	return toned.lightened(luck.randf_range(-LEAF_VARY, LEAF_VARY))
+
+
+## The colour of a leaf off tree `o` that hung at `at`, as the screen shows it: the tree's own there now, green, turning
+## or turned (owner, 30 Dec: "the falling leaves color is not matching the tree leaf color").
+func leaf_shown(o: Dictionary, at: Vector3) -> Color:
+	var own := leaf_colour(o)
+	var green := Color(own.r, own.g, own.b) * FallingLeaves.painted()
+	green.a = 1.0
+	var hue := Autumn.hue_of(item_of(o))
+	return green.lerp(Autumn.fallen(hue, _rng), Autumn.turned_at(hue, at)) if hue > 0 else green
 
 
 func _picks(o: Dictionary) -> Array:

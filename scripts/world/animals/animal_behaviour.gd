@@ -466,7 +466,7 @@ func _keep_habit() -> void:
 	elif habit == "rest":
 		_look_to = _rng.randf_range(-1.0, 1.0)
 		_enter(State.REST if can_rest and rain <= 0.0 else State.LOOK)
-	elif state == State.GRAZE:
+	elif state == State.GRAZE or (hungry and habit == "eat"):   # (nothing in the trough: it looks about for its feed)
 		_look_to = _rng.randf_range(0.0, 1.0)
 		_enter(State.LOOK)
 	else:

@@ -18,6 +18,7 @@ const DATA := "res://data/feeds.json"
 const FED := "feed_fx"
 const RICH := "rich_"       # a stock key for the Rich kind of a feed: "rich_grain"
 const DAY := 86400
+const SHOWN_FED := 3650 * DAY   # how long the showcase's homes are fed for
 
 var stock := {}             # feed id (or RICH + feed id) -> units kept
 ## While an animal or home is being collected: the chance multiplier its feed gives to rare finds (1 when none).
@@ -129,6 +130,11 @@ func showcase() -> void:
 	for feed in feed_ids():
 		stock[feed] = cap() / 2
 		stock[RICH + feed] = cap() / 10
+	for o in game.objects:   # (and everyone is fed, for good: nobody goes round its homes)
+		if is_feedable(o):
+			var gives := power(1.0, false)
+			o[FED] = {"power": gives["power"], "rare": gives["rare"], "t": int(o.get("t", 0)),
+				"until": game.now() + SHOWN_FED}
 
 
 ## Takes `n` units of plain `feed` out of the Barn for something that is not an animal's meal (a gopher's treat).

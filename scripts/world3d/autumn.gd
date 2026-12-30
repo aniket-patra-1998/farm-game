@@ -8,6 +8,9 @@ extends RefCounted
 const DATA := "res://data/autumn.json"
 const SEASON := "Autumn"   # not-ui
 const MARK := 4.0          # a clump's own beat (under 4: TreeModel.HANGS) carries its hue in steps of this
+const LATE := 1.1          # (shaders/autumn.gdshaderinc AUTUMN_LATE, AUTUMN_FOOT)
+const FOOT := 0.45
+const ALL_BUT := 0.8       # a tree this far turned looks its autumn colour
 const DAY := 86400
 const SHAPES: Array[String] = ["maple", "oval", "slim", "oak"]   # not-ui (as art/textures/fallen_leaves.png has them)
 
@@ -64,6 +67,30 @@ static func turned(unix_time: int) -> float:
 	elif Season.at(unix_time - (into + 1) * DAY, bias) == SEASON:
 		_turned = clampf(1.0 - (into + 1) / float(days["return_days"]), 0.0, 1.0)
 	return _turned
+
+
+## How far the farm's trees are shown turned now, 0 to 1: a season picked by hand comes over them bit by bit
+## (SurfaceWeather), and what falls from them goes by what they show, not by the date.
+static func shown() -> float:
+	return float(ShaderGlobals.value(&"autumn", 0.0))
+
+
+## How far leaves of hue `hue` at `at` on the farm have turned as shown, `up` how far they face the sky: what the
+## crown's own shader works out there (shaders/autumn.gdshaderinc autumn_turned, the same numbers: test 1025).
+static func turned_at(hue: int, at: Vector3, up := 0.0) -> float:
+	if hue == 0 or shown() <= 0.0:
+		return 0.0
+	return clampf(shown() * (1.0 + LATE + FOOT) - late(hue, at) * LATE - (0.5 - 0.5 * up) * FOOT, 0.0, 1.0)
+
+
+## How late the tree at `at` turns among the farm's, 0 (first) to 1 (last).
+static func late(hue: int, at: Vector3) -> float:
+	return 0.5 + 0.25 * sin(at.x * 0.61 + at.z * 0.23 + hue * 1.9) + 0.25 * sin(at.z * 0.57 - at.x * 0.31 + hue)
+
+
+## How far autumn is shown when the tree of hue `hue` at `at` has all but turned: from then on its leaves lie under it.
+static func lies_from(hue: int, at: Vector3) -> float:
+	return 0.0 if hue == 0 else (ALL_BUT + late(hue, at) * LATE + 0.5 * FOOT) / (1.0 + LATE + FOOT)
 
 
 ## How much of its carpet of fallen leaves the farm has at `unix_time`, 0 to 1: it builds up through the season, thins

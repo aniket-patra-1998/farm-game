@@ -423,7 +423,7 @@ func test_605_a_cotton_candy_tree_shivers_and_sheds_petals() -> void:
 	for k in life.leaves.live():
 		var near := false
 		for hue in pale:
-			near = near or _far(life.leaves._tint[k], hue) < TreeLife.LEAF_VARY * 2.0
+			near = near or _far(life.leaves._tint[k], hue * FallingLeaves.painted()) < TreeLife.LEAF_VARY * 2.0
 		_check(near, "in its variety's colours")
 		_check(life.leaves._pos[k].distance_to(life.crown_of(candy)) < 1.0, "from its own crown")
 	# Left to itself, only the Cotton Candy tree shivers (the others shed a leaf now and then, as any tree).
