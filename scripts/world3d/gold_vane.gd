@@ -62,6 +62,6 @@ static func material(animal: String) -> ShaderMaterial:
 	if not _materials.has(animal):
 		var m := ShaderMaterial.new()
 		m.shader = load(SHADER)
-		m.set_shader_parameter("picture", ItemIcons.of(animal))
+		m.set_shader_parameter("picture", ItemIcons.drawn_of(animal))
 		_materials[animal] = m
 	return _materials[animal]

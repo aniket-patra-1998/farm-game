@@ -24,12 +24,15 @@ const CALM := 0.01
 const MAKER := "res://scripts/ui/icon_maker.gd"
 const SIZED := "#"            # "cow_shed#3": the picture of a building at that size (see `sized`; "@" is a bred
                               # animal's: BreedId)
-## "3d:cow": the picture of an item photographed from its model even when it has a drawn one (`photo_of`: the Breed
-## tab's animals, owner 6 Dec: "the actual animals' pictures"). A bred animal is always photographed, coat and all.
-const PHOTO := "3d:"
+## An item of the farm (an animal, a tree, a building, a decoration, a vehicle: IconFrame.rule_of) is pictured from its
+## own 3D model (the owner, 30 Dec): made ahead of time by tools/make_photos.tscn, a small WebP each, kept in the game.
+const PHOTOS := "res://art/icons/photos/%s.photo"
+const PHOTO_SIDE := 320        # each this many pixels wide
+const PHOTO_QUALITY := 0.78
+const PEN := "drawn:"         # "drawn:cow": its drawn picture, for what is painted by its colours (`drawn_of`)
 const STICKER := "coat:"      # (a key of `_images`: an animal's sticker in its coat, `sticker_of`)
 ## An item's drawn picture (tools/make_item_icons.py: the look the owner picked 2 Dec, "bold sticker"): a vector
-## file, drawn here at the screen's size. An item with one never has its model photographed.
+## file, drawn here at the screen's size: a crop's, a good's, a flower's; and what a photo stands in for.
 const DRAWN := "res://art/icons/items/%s.svg"
 const DRAWN_UNIT := 128.0     # the size a drawn picture's file gives itself: drawn `side() / DRAWN_UNIT` as large
 const DRAW_MS := 4            # drawing them stops after this much of a frame (one at least)
@@ -52,7 +55,7 @@ static var _sticker_wait := {}   # kind -> ids whose coat sticker waits on the k
 ## The picture for `item_id`: from disk when it was made before, else a texture that is blank until its turn
 ## comes, then shows the item.
 static func of(item_id: String) -> Texture2D:
-	if not _textures.has(item_id) and FileAccess.file_exists(_drawn(item_id)):
+	if not _textures.has(item_id) and _ahead(item_id) != "":
 		_textures[item_id] = ImageTexture.create_from_image(Image.create(side(), side(), false, Image.FORMAT_RGBA8))
 		_drawing.append(item_id)
 	if not _textures.has(item_id):
@@ -87,15 +90,15 @@ static func _meanwhile(item_id: String) -> Image:
 	return Image.create(side(), side(), false, Image.FORMAT_RGBA8)
 
 
-## Animal `id`'s sticker (its kind's drawn picture) wearing its coat: the one picture of a breeding animal for every
-## card (CoatSticker). Painted once a look and kept; until its kind's own picture is drawn it shows that, and is
+## Animal `id`'s sticker (its kind's drawn picture) wearing its coat (CoatSticker): what its card shows until its own
+## portrait is made. Painted once a look and kept; until its kind's own picture is drawn it shows that, and is
 ## painted the moment it is (`draw_some`), on the same texture, so the cards showing it change with it.
 static func sticker_of(id: String) -> Texture2D:
 	if _stickers.has(id):
 		return _stickers[id]
 	var kind := BreedId.kind_of(id)
-	of(kind)
-	var plain: Image = _images.get(kind)
+	drawn_of(kind)
+	var plain: Image = _images.get(PEN + kind)
 	var tex := ImageTexture.create_from_image(Image.create(side(), side(), false, Image.FORMAT_RGBA8))
 	_stickers[id] = tex
 	if plain != null:
@@ -108,16 +111,15 @@ static func sticker_of(id: String) -> Texture2D:
 	return tex
 
 
-## The picture of `item_id` photographed from its 3D model, never its drawn picture (an animal as the farm shows
-## it: a bred one wears its coat).
-static func photo_of(item_id: String) -> Texture2D:
-	return of(item_id if BreedId.is_bred(item_id) else PHOTO + item_id)
+## `item_id`'s drawn picture, for what needs its few flat colours: a gate's sign, a vane, a coat's stand-in.
+static func drawn_of(item_id: String) -> Texture2D:
+	return of(PEN + item_id)
 
 
-## The item a picture is of: `id` without its photo mark or its size ("3d:cow" and "cow_shed#3" are of "cow" and
+## The item a picture is of: `id` without its mark or its size ("drawn:cow" and "cow_shed#3" are of "cow" and
 ## "cow_shed").
 static func base_of(id: String) -> String:
-	return id.trim_prefix(PHOTO).split(SIZED)[0]
+	return id.trim_prefix(PEN).split(SIZED)[0]
 
 
 ## The picture of building `id` at size `level` (made once and kept, like any item's).
@@ -149,29 +151,60 @@ static func is_made(item_id: String) -> bool:
 		and not _shown_making(item_id)
 
 
-## An item's drawn picture file (a building at any of its sizes has the building's own).
-static func _drawn(item_id: String) -> String:
-	if item_id.begins_with(PHOTO) or BreedId.is_bred(item_id):
-		return ""   # (photographed: a bred animal's drawn picture would be its plain kind's, every coat alike)
-	return DRAWN % item_id.split(SIZED)[0]
+## The file `item_id`'s picture is read from, made ahead of time: its photo, or for a thing of no such kind (or by its
+## mark) its drawn one; "" when its model is still to be photographed (a bred animal, in its coat).
+static func _ahead(item_id: String) -> String:
+	if BreedId.is_bred(item_id) or item_id.begins_with(UI):
+		return ""
+	if not item_id.begins_with(PEN) and not IconFrame.rule_of(base_of(item_id)).is_empty():
+		return photo_file(item_id) if FileAccess.file_exists(photo_file(item_id)) else ""
+	var drawn := DRAWN % base_of(item_id)
+	return drawn if FileAccess.file_exists(drawn) else ""
 
 
-## Draws the drawn pictures that were asked for, the latest first (the cards on screen), for `DRAW_MS` of this
+static func photo_file(item_id: String) -> String:
+	return PHOTOS % item_id.replace(SIZED, ".")
+
+
+static func keep_photo(item_id: String, picture: Image) -> void:
+	DirAccess.make_dir_recursive_absolute(PHOTOS.get_base_dir())
+	var f := FileAccess.open(photo_file(item_id), FileAccess.WRITE)
+	f.store_buffer(picture.save_webp_to_buffer(true, PHOTO_QUALITY))
+	f.close()
+
+
+## The picture in `file` at the screen's size, or null.
+static func _read_ahead(file: String) -> Image:
+	var img := Image.new()
+	if file.ends_with(".svg"):
+		var drawn := img.load_svg_from_string(FileAccess.get_file_as_string(file), side() / DRAWN_UNIT)
+		return img if drawn == OK else null
+	if img.load_webp_from_buffer(FileAccess.get_file_as_bytes(file)) != OK:
+		return null
+	if img.get_width() != side():
+		var larger := img.get_width() < side()
+		img.resize(side(), side(), Image.INTERPOLATE_CUBIC if larger else Image.INTERPOLATE_TRILINEAR)
+	return img
+
+
+## Reads the pictures made ahead that were asked for, the latest first (the cards on screen), for `DRAW_MS` of this
 ## frame: the renderer calls it every frame, so opening a shelf never waits on its pictures.
 static func draw_some() -> void:
 	var started := Time.get_ticks_msec()
 	var drawn := 0
 	while not _drawing.is_empty() and (drawn == 0 or Time.get_ticks_msec() - started < DRAW_MS):
 		var id: String = _drawing.pop_back()
-		var img := Image.new()
-		if img.load_svg_from_string(FileAccess.get_file_as_string(_drawn(id)), side() / DRAWN_UNIT) == OK:
+		var img := _read_ahead(_ahead(id))
+		if img != null:
 			img.generate_mipmaps()
 			(_textures[id] as ImageTexture).set_image(img)
 			_images[id] = img
-			for waiting: String in _sticker_wait.get(id, []):   # (their coats, now the kind's picture is here)
+			var coats: Array = _sticker_wait.get(id.trim_prefix(PEN), []) if id.begins_with(PEN) else []
+			for waiting: String in coats:   # (their coats, now the kind's picture is here)
 				_images[STICKER + waiting] = CoatSticker.painted(img, waiting)
 				(_stickers[waiting] as ImageTexture).set_image(_images[STICKER + waiting])
-			_sticker_wait.erase(id)
+			if id.begins_with(PEN):
+				_sticker_wait.erase(id.trim_prefix(PEN))
 		drawn += 1
 
 
@@ -202,7 +235,7 @@ static func _shipped(item_id: String) -> String:
 
 static func _key(item_id: String) -> int:
 	# (a building at one of its sizes, "id@size", is keyed by the building's data and that size's numbers)
-	var sized := item_id.trim_prefix(PHOTO).split(SIZED)
+	var sized := item_id.trim_prefix(PEN).split(SIZED)
 	var data: Variant = Game.item_data(sized[0])
 	if sized.size() > 1:
 		data = [data, BuildingSpec.spec(sized[0], int(sized[1]))]

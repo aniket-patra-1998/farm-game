@@ -388,7 +388,7 @@ func test_649_a_gate_sign_hangs_its_market_picture_and_animal_homes_have_none() 
 				var board := GateSign.hang(model)
 				_check(board != null and board.get_parent() == mark and GateSign.hang(model) == board, "..hung once")
 				var shown := board.material_override as ShaderMaterial
-				_check(shown.get_shader_parameter("picture") == ItemIcons.of(animal), "..with the Market's own picture")
+				_check(shown.get_shader_parameter("picture") == ItemIcons.drawn_of(animal), "..with its drawn picture")
 				_check(shown == GateSign.material(animal), "..on the one material all its kind share")
 			model.free()
 	var sign_code := FileAccess.get_file_as_string(GateSign.SHADER)

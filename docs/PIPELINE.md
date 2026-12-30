@@ -62,12 +62,12 @@ were refused for that. Put an animal the owner knows in every picture, for size.
 **An animal**, in this order:
 1. Its row in data/catalog/animals.json, in the family of its home; its name in the home's `holds`.
 2. `tools/dev.sh animals "<name>"`: its file, then the lists made from it, each after what it reads.
-3. Its five gem types: a row in tools/make_limited.py. Its icon: tools/icon_art.
+3. Its five gem types: a row in tools/make_limited.py. Its picture: tools/make_photos.tscn (it makes what is missing).
 4. Its size (data/scale_guide.json) beside a cow. Its voice (data/sounds.json): a real recording, or `quiet` until there is one.
 5. `tools/dev.sh ready <id>`.
 
 **A home**: its row in data/catalog/buildings.json, its life in data/zoo.json, its name in
-tools/content_rules.json `homes`; `godot --headless --path . res://tools/export_buildings.tscn`; its icon; then `ready`.
+tools/content_rules.json `homes`; `godot --headless --path . res://tools/export_buildings.tscn`; its pictures (tools/make_photos.tscn); then `ready`.
 
 The rules it is held to:
 

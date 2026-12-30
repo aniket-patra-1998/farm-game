@@ -4,6 +4,7 @@ extends Node
 ## first screen), never named, so the start does not compile it or the models it builds pictures from.
 
 const MARGIN := 1.12          # room round the model inside the picture
+const AWAY := 30.0            # how far off the camera stands (it sees without perspective)
 const SLOTS := 4              # pictures drawn in one frame at most
 const BUDGET_MS := 8          # building models for pictures stops after this much of a frame
 const DEVELOP_US := 4000      # developing pictures (IconDevelop) stops after this much of a frame
@@ -15,9 +16,9 @@ const PICTURE_PLANTS := 4         # trees or blooms standing in a home for them,
 const PICTURE_SPREAD := 0.2       # ..this share of its footprint out from the middle each way..
 const PICTURE_PLANT_SIZE := 0.8   # ..at this share of their own size
 ## The studio's lights: [pitch°, yaw°, colour, energy, shadows]: key, fill, rim.
-const LIGHTS := [[-48.0, 28.0, Color(1.0, 0.96, 0.88), 0.85, true], [-20.0, -120.0, Color(0.75, 0.84, 1.0), 0.18,
-	false], [-25.0, 200.0, Color(1.0, 0.97, 0.9), 0.35, false]]
-const AMBIENT := Color(0.42, 0.42, 0.48)
+const LIGHTS := [[-42.0, 20.0, Color(1.0, 0.96, 0.88), 1.15, true], [-15.0, -110.0, Color(0.75, 0.86, 1.0), 0.35,
+	false], [-20.0, 205.0, Color(1.0, 0.95, 0.85), 0.7, false]]
+const AMBIENT := Color(0.52, 0.52, 0.56)
 const STUDIO_UNSEEN := 0x80000   # the layer its camera does not see (shaders/soft_light.gdshaderinc)
 const STAGE := &"Stage"   # not-ui (the node holding the model in a slot)
 
@@ -29,6 +30,7 @@ var _pass: Array[int] = []        # each slot's render under way: 0 on black, 1 
 var _read: Array[int] = []        # each slot's read back: 0 not asked, 1 under way (GpuRead), 2 come
 var _got: Array = []              # each slot's image read back
 var _blacks: Array[Image] = []    # each slot's render on black, kept until the one on white comes
+var _frames: Array = []           # each slot's IconFrame (null: an icon drawn flat)
 var _stand_in: Array[bool] = []   # each slot's item drawn by its stand-in (its file's pack is not here): not kept
 var _developing: Array[IconDevelop] = []
 
@@ -49,6 +51,7 @@ func _ready() -> void:
 		_read.append(0)
 		_got.append(null)
 		_blacks.append(null)
+		_frames.append(null)
 		_stand_in.append(false)
 	if AssetPacks.shared != null and not AssetPacks.shared.arrived.is_connected(remake):
 		AssetPacks.shared.arrived.connect(remake)   # (a static: connected once, whichever renderer is first)
@@ -150,7 +153,9 @@ func _finish(k: int, keep: bool) -> void:
 	var id := _making[k]
 	_making[k] = ""
 	if image != null and not image.is_empty() and _blacks[k] != null:
-		_developing.append(IconDevelop.new(id, _blacks[k], image, ItemIcons.side(), keep, false))   # (flat: no shadow)
+		var job := IconDevelop.new(id, _blacks[k], image, ItemIcons.side(), keep, false)   # (its shadow: IconStyle)
+		job.frame = _frames[k]
+		_developing.append(job)
 	_blacks[k] = null
 	var stage: Node = _slots[k].get_node_or_null(NodePath(STAGE))
 	if stage != null:
@@ -182,7 +187,10 @@ func _show_and_keep(job: IconDevelop) -> void:
 	(ItemIcons._textures[job.id] as ImageTexture).update(job.picture)
 	if job.keep and ItemIcons.shipping:
 		DirAccess.make_dir_recursive_absolute(ItemIcons.SHIPPED)
-		ResourceSaver.save(job.picture, ItemIcons._shipped(job.id), ResourceSaver.FLAG_COMPRESS)
+		if job.frame != null:
+			ItemIcons.keep_photo(job.id, job.picture)
+		else:
+			ResourceSaver.save(job.picture, ItemIcons._shipped(job.id), ResourceSaver.FLAG_COMPRESS)
 	elif job.keep:
 		# Kept on disk off the main thread (writing a PNG is a frame's worth of work).
 		var path := ItemIcons._file(job.id)
@@ -222,16 +230,23 @@ func _set_up(k: int, id: String) -> bool:
 	_slots[k].add_child(stage)
 	EasyLight.engine_lit(model)   # (the studio's own lights, whatever the farm is lit by)
 	stage.add_child(model)
+	var camera: Camera3D = _slots[k].get_meta(&"camera")
+	var rule := IconFrame.rule_of(ItemIcons.base_of(id))
+	_frames[k] = null if id.begins_with(ItemIcons.UI) or rule.is_empty() else IconFrame.of(model, rule)
+	if _frames[k] != null:
+		var frame: IconFrame = _frames[k]
+		camera.size = frame.size
+		camera.transform = Transform3D(frame.basis, frame.middle + frame.basis.z * AWAY)
+		return true
 	var box := SpaceFit.reach(model, model.transform)
 	var top := ScaleGuide._top(model, Transform3D.IDENTITY)   # (_top applies the model's own transform itself)
 	var centre := Vector3(box.get_center().x, top * 0.45, box.get_center().y)
 	var span := maxf(maxf(box.size.x, box.size.y) * 1.2, top * 1.3)
 	if id.begins_with(ItemIcons.UI):
 		span *= UI_CLOSE   # (an interface icon fills its button: no ground around it to show)
-	var camera: Camera3D = _slots[k].get_meta(&"camera")
 	camera.size = maxf(span, 0.3) * MARGIN
 	var back := Basis.from_euler(Vector3(ItemIcons.PITCH, ItemIcons.YAW, 0.0)) * Vector3(0, 0, 1)
-	camera.look_at_from_position(centre + back * 30.0, centre, Vector3.UP)
+	camera.look_at_from_position(centre + back * AWAY, centre, Vector3.UP)
 	return true
 
 
@@ -250,12 +265,13 @@ static func _coated(id: String) -> Node3D:
 static func model(id: String) -> Node3D:
 	if id.begins_with(ItemIcons.UI):
 		return UiModels.build(id.trim_prefix(ItemIcons.UI))   # an interface icon (UiIcon draws it)
-	id = id.trim_prefix(ItemIcons.PHOTO)   # (photographed: the model is the item's own)
 	if BreedId.is_bred(id):
 		return _coated(id)
 	if id.contains(ItemIcons.SIZED):   # a building at one of its sizes (what its next size looks like)
 		var sized := id.split(ItemIcons.SIZED)
-		return Objects3D.building_look(sized[0], int(sized[1]))   # (shared with the farm's: built once)
+		var stands := Objects3D.building_look(sized[0], int(sized[1]))   # (shared with the farm's: built once)
+		_plant_picture(stands, Game.item_data(sized[0]), Game.footprint(sized[0]))
+		return stands
 	# (crops and flowers are painted pictures: so are their pictures, on a card facing the picture's camera)
 	var towards := Basis.from_euler(Vector3(ItemIcons.PITCH, ItemIcons.YAW, 0.0))
 	if str(Game.item_data(id).get("kind", "")) == "bloom":
@@ -268,6 +284,7 @@ static func model(id: String) -> Node3D:
 		return leaf
 	var art := AssetRegistry.instance(id, PICTURED)   # (made as a file: its picture is of the file)
 	if art != null:
+		_plant_picture(art, Game.item_data(id), Game.footprint(id))
 		return art
 	var it := Game.item_data(id)
 	if it.is_empty():

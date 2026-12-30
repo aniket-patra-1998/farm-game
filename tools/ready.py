@@ -56,8 +56,9 @@ class Ready:
             note.append("no home holds it (data/catalog/buildings.json `holds`)")
         if not a.get("look") and not a.get("limited"):
             note.append("no `look`: the line its picture is described by (docs/CATALOG.md)")
-        if not os.path.exists(os.path.join(ROOT, "art/icons/items/%s.svg" % name)):
-            note.append("no icon of its own (tools/make_item_icons.py): its card shows the model")
+        # (a bee has a drawn one; test 1028 holds every photo to its model as it is)
+        if not any(os.path.exists(os.path.join(ROOT, "art/icons", p % name)) for p in ("photos/%s.photo", "items/%s.svg")):
+            bad.append("no picture for its card: run tools/make_photos.tscn")
         self._file(name, a, bad, note)
         if a["family"] in self.rules["strict_families"]:
             self._money(name, a, bad)

@@ -807,25 +807,63 @@ func test_609_a_thing_bought_waits_for_its_file_without_stopping_the_game() -> v
 	AssetRegistry.forget()
 
 
-func test_679_every_item_has_its_drawn_picture() -> void:
+func test_679_every_item_has_its_picture() -> void:
 	var missing: Array[String] = []
 	for id: String in Game.item_order:
-		if not FileAccess.file_exists(ItemIcons.DRAWN % id):
+		var needs := ItemIcons.photo_file(id) if not IconFrame.rule_of(id).is_empty() else ItemIcons.DRAWN % id
+		if not FileAccess.file_exists(needs):
 			missing.append(id)
-	_eq(missing.size(), 0, "every item has a drawn picture (tools/make_item_icons.py), missing: %s"
+	_eq(missing.size(), 0, "every item has its picture (tools/make_photos.tscn, or tools/make_item_icons.py), missing: %s"
 		% ", ".join(missing.slice(0, 5)))
 	ItemIcons._textures.erase("cow")
 	var tex := ItemIcons.of("cow") as ImageTexture
-	_check(not ItemIcons.is_made("cow"), "a drawn picture is blank until its turn")
+	_check(not ItemIcons.is_made("cow"), "a picture made ahead is blank until its turn")
 	ItemIcons.draw_some()
-	_check(ItemIcons.is_made("cow"), "..then drawn, inside a frame's budget")
+	_check(ItemIcons.is_made("cow"), "..then there, inside a frame's budget")
 	_eq(tex.get_width(), ItemIcons.side(), "..at the screen's own picture size")
 	var img := Image.new()
 	_eq(img.load_svg_from_string(FileAccess.get_file_as_string(ItemIcons.DRAWN % "cow"), 1.0), OK, "its file reads")
 	var mid := int(ItemIcons.DRAWN_UNIT * 0.5)
 	_check(img.get_pixel(mid, mid).a > 0.5, "..as the cow itself, not a blank")
-	_eq(ItemIcons._drawn("cow_shed" + ItemIcons.SIZED + "3"), ItemIcons.DRAWN % "cow_shed",
-		"a building at any size shows the building's picture")
+	_check(ItemIcons.image_of("cow").get_pixel(ItemIcons.side() / 2, ItemIcons.side() / 2).a > 0.9, "the cow's own face")
+	_eq(ItemIcons._ahead("cow_shed" + ItemIcons.SIZED + "3"), ItemIcons.photo_file("cow_shed" + ItemIcons.SIZED + "3"),
+		"a building at any size shows that size")
+
+
+## The owner's pick (30 Dec 2026, "can't we create 2d icons from the 3d trees, animals"): the farm's things are pictured
+## from their own models, so a picture is out of date once its model has changed.
+func test_1028_the_photos_are_of_the_models_as_they_are() -> void:
+	var maker: GDScript = load("res://tools/make_photos.gd")
+	var made: Dictionary = maker.call(&"made")
+	var old: Array[String] = []
+	for id: String in maker.call(&"wanted"):
+		if str(made.get(id, "")) != str(maker.call(&"made_from", id)):
+			old.append(id)
+	_eq(old.size(), 0, "run tools/make_photos.tscn (its head says how): out of date: %s" % ", ".join(old.slice(0, 8)))
+	for id: String in made:
+		_check(FileAccess.file_exists(ItemIcons.photo_file(id)), "%s's is there" % id)
+	for preset: String in ["art/painted/*, art/icons/photos/*"]:
+		_eq(FileAccess.get_file_as_string("res://export_presets.cfg").count(preset),
+			FileAccess.get_file_as_string("res://export_presets.cfg").count("include_filter="), "every build takes them along")
+
+
+## An animal's portrait is of its head, whatever its shape: found by what moves when it looks round.
+func test_1029_a_portrait_is_of_the_head() -> void:
+	for id: String in ["cow", "chick", "giraffe", "turtle", "penguin", "galaxy_chicken"]:
+		var model: Node3D = ItemIcons._model(id)
+		add_child(model)
+		var rule := IconFrame.rule_of(id)
+		var frame := IconFrame.of(model, rule)
+		rule["portrait"] = false
+		var whole := IconFrame.of(model, rule)
+		_check(frame.portrait and not whole.portrait, "%s is shown by its head" % id)
+		_check(frame.size < whole.size * 0.9 and frame.size > whole.size * 0.15, "%s: closer than all of it (%.2f of %.2f)"
+			% [id, frame.size, whole.size])
+		var seen := frame.basis.inverse()
+		_check((seen * frame.middle).y > (seen * whole.middle).y, "%s: and higher up" % id)
+		model.free()
+	_check(not IconFrame.rule_of("barn").get("portrait", false), "a barn is shown whole")
+	_check(IconFrame.rule_of("rose_bloom").is_empty(), "a flower keeps its painted picture")
 
 
 func test_684_every_collection_thing_has_its_drawn_picture() -> void:

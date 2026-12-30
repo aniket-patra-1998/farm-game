@@ -6,6 +6,16 @@ numbers, what is not done. When this file passes about 300 lines, move its oldes
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
 
+## Cards show the farm's own things (31 Dec, the owner's pick C of the icon sheet)
+
+- Animals (their heads, in a round frame), trees, buildings at every size, decorations and vehicles are pictured from their
+  own 3D models: art/icons/photos/<id>.photo (WebP), made by tools/make_photos.tscn, framed by data/icon_frames.json
+  (`IconFrame`: a head is what moves in `look_left`), finished by shaders/icon_photo.gdshader. Test 1028 names those out of
+  date after a model changes; run the tool then (it makes only those). Crops, goods and flowers keep their drawings.
+- A bred animal's portrait is made on the phone, in its coat; until then its card shows the drawn sticker in that coat.
+- Gate signs and weather vanes keep the flat drawings (`ItemIcons.drawn_of`). Tests 679, 1028, 1029.
+- Not done: the drawings of trees, buildings and decorations are no longer shown and could go. Not tried on a phone.
+
 ## Leaves the colour of their own tree (30 Dec, the owner's picture)
 
 - What falls and lies went by the date, and was pink from the first second of Leaf Fall; the trees turn over 45 seconds. Both

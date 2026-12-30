@@ -5,7 +5,8 @@ extends SubViewport
 ## and a white edge) before it is shown and kept, so the cards, sheets and the Barn all show it and nothing costs
 ## anything while playing. One picture a turn: `take` gives it, two frames later `finished` hands it back.
 
-const SHADER := preload("res://shaders/icon_flat.gdshader")
+const FLAT := preload("res://shaders/icon_flat.gdshader")     # the interface's own icons, and what drifts down
+const PHOTO := preload("res://shaders/icon_photo.gdshader")   # an item of the farm (IconFrame.rule_of)
 const WAIT_FRAMES := 2   # frames from asking for a draw to its image being ready to read
 
 var _rect: TextureRect
@@ -20,7 +21,7 @@ func _init() -> void:
 	render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_rect = TextureRect.new()
 	var mat := ShaderMaterial.new()
-	mat.shader = SHADER
+	mat.shader = FLAT
 	_rect.material = mat
 	_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	add_child(_rect)
@@ -42,6 +43,13 @@ func take(job: IconDevelop) -> void:
 	size = job.picture.get_size()
 	_rect.size = Vector2(size)
 	_rect.texture = ImageTexture.create_from_image(job.picture)
+	var mat := _rect.material as ShaderMaterial
+	mat.shader = FLAT if job.frame == null else PHOTO
+	if job.frame != null:
+		var used := Rect2(job.picture.get_used_rect())
+		var side := float(job.picture.get_width())
+		mat.set_shader_parameter("portrait", job.frame.portrait)
+		mat.set_shader_parameter("used", Vector4(used.position.x, used.position.y, used.size.x, used.size.y) / side)
 	render_target_update_mode = SubViewport.UPDATE_ONCE
 	_wait = WAIT_FRAMES
 
