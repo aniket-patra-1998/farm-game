@@ -104,18 +104,19 @@ static func _opening(root: Node3D, at: Vector3, size: Vector2, trim: Material, f
 	ModelKit.box(root, at + Vector3(-half, 0, FRAME * 0.7), at + Vector3(half, size.y, FRAME), fill, false)
 
 
-## A round window with a cross of bars high in the gable you see.
+## A round window with a cross of bars high in the topmost gable the camera sees.
 static func _gable_window(ctx: Dictionary) -> void:
-	var root: Node3D = ctx["root"]
-	var hi: Vector3 = ctx.get("upper_hi", ctx["hi"])
-	var lo: Vector3 = ctx.get("upper_lo", ctx["lo"])
-	var top: float = ctx.get("top", hi.y)
-	var r := minf((top - hi.y) * 0.24, 0.085)
-	var at := Vector3(hi.x, hi.y + (top - hi.y) * 0.34, (lo.z + hi.z) / 2.0)
+	var r := GableKit.crest(ctx)
+	if not GableKit.ridged(r):
+		return
+	var rise := float(r["rise"])
+	var wide := minf(rise * 0.2, 0.085)
+	var holder := GableKit.face(ctx["root"], r)
+	var at := Vector3(0, rise * 0.27, 0)
 	var trim := ModelKit.paint(_trim_of(ctx))
-	for ring: Array in [[r + 0.02, 0.03, trim], [r, 0.036, ModelKit.glass()]]:
-		var disc := ModelKit.cylinder(root, Vector3.ZERO, ring[0], ring[1], ring[2], -1.0, 12)
-		disc.rotation.z = -PI / 2.0
+	for ring: Array in [[wide + 0.02, 0.03, trim], [wide, 0.036, ModelKit.glass()]]:
+		var disc := ModelKit.cylinder(holder, Vector3.ZERO, ring[0], ring[1], ring[2], -1.0, 12)
+		disc.rotation.x = PI / 2.0
 		disc.position = at
-	ModelKit.box(root, at + Vector3(0.036, -r, -0.007), at + Vector3(0.044, r, 0.007), trim, false)
-	ModelKit.box(root, at + Vector3(0.036, -0.007, -r), at + Vector3(0.044, 0.007, r), trim, false)
+	ModelKit.box(holder, at + Vector3(-0.007, -wide, 0.036), at + Vector3(0.007, wide, 0.044), trim, false)
+	ModelKit.box(holder, at + Vector3(-wide, -0.007, 0.036), at + Vector3(wide, 0.007, 0.044), trim, false)

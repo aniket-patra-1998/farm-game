@@ -158,8 +158,8 @@ static func budget_of(id: String, what := "triangles") -> int:
 
 ## Surfaces drawn under `node` (a draw each, before shadows).
 static func draws(node: Node) -> int:
-	if node is Node3D and not (node as Node3D).visible:
-		return 0   # (a part for another state)
+	if (node is Node3D and not (node as Node3D).visible) or ModelKit.is_shade(node):
+		return 0   # (a part for another state; or only a shadow's, cast once in place of all the rest's)
 	if node.name == FarmParts.YARD:
 		return 0   # (a yard's parts: the farm draws them in its batches, each with every other alike)
 	var n := 0
@@ -172,8 +172,8 @@ static func draws(node: Node) -> int:
 
 ## Triangles drawn at the nearest level of detail under `node`.
 static func triangles(node: Node) -> int:
-	if node is Node3D and not (node as Node3D).visible:
-		return 0   # (a part for another state)
+	if (node is Node3D and not (node as Node3D).visible) or ModelKit.is_shade(node):
+		return 0   # (a part for another state; or only a shadow's, cast once in place of all the rest's)
 	var n := 0
 	if node is MeshInstance3D and (node as MeshInstance3D).mesh != null:
 		var mesh := (node as MeshInstance3D).mesh

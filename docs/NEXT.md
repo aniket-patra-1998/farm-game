@@ -6,6 +6,15 @@ numbers, what is not done. When this file passes about 300 lines, move its oldes
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
 
+## Buildings put together the pack's way, dressed, and lighter (30 Dec)
+
+- The rules are in docs/ASSETS.md, "How a building is put together"; numbers in data/building_models.json.
+- New: `GableKit` (trusses, brackets, hayloft doors). Fixed: holes at every eave and pent roof, corner boards through roofs,
+  windows run into wings, the Barn's wing before its door.
+- Files: a third fewer triangles and a fifth fewer draws, shadows counted. The Farmhouse and Log Cabin turn, so they
+  keep all their faces.
+- Next: the new first farm (layout A: the pond in front; run down at first, a part mended by each of Maple's steps).
+
 ## Colours that mix, and weather that gathers (30 Dec)
 
 - Breeding: `BreedingSystem.mix_of`/`mixes`/`colour_found`; the pale coat colours are stronger (data/coats.json).

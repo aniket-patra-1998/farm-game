@@ -19,6 +19,8 @@ const BUILDINGS := "res://art/models/buildings/"
 const KINDS: Array[String] = ["crafting"]   # the kinds of building made as files so far..
 const TYPES: Array[String] = ["harvesting", "storing"]   # ..and the types (Game.building_type)
 
+const SOLID: Array[String] = [ModelKit.FILE_PAINT, ModelKit.FILE_WALL, ModelKit.LIVE_GLASS]   # not-ui
+const SHADE_LEAST := 0.0025   # a face smaller than this (square tiles) is left out of the shape the shadow is cast from
 const GROUNDS := "grounds"   # not-ui (a budget of data/assets.json)
 const BACK := -0.02          # a face turned this far from every eye that looks at it is left out
 const APART: Array[String] = [ModelKit.LIVE_LEAVES, ModelKit.LIVE_POWDER, ModelKit.LIVE_ICE_FOOT]
@@ -63,6 +65,62 @@ static func budget_of(id: String) -> String:
 	return GROUNDS if fp.x * fp.y > barn.x * barn.y else "building"
 
 
+## `built` with the faces nobody can see left out: a building never turns and the farm's camera neither, so half of
+## every board faces away from it for good, and from the water that mirrors it (WaterMirror's eye: the same way from
+## below). Its shadow, which such faces do cast, comes from a shape of its own (ModelKit.SHADE): the big faces of
+## everything, without the bevels and beads no shadow shows, in one surface (owner, 30 Dec: "even lighter while
+## keeping the looks").
+static func _seen_only(built: Node3D) -> Node3D:
+	var eye := PaintedCrops.facing().z
+	var eyes: Array[Vector3] = [eye, eye * Vector3(1, -1, 1)]
+	var shade := SurfaceTool.new()
+	shade.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var any := false
+	var parts := built.get_children()
+	for c in built.get_children():   # (what shows in one state only: small things, whose shadows are left out)
+		if String(c.name).begins_with(AssetRegistry.STATE):
+			parts.append_array(c.get_children())
+	for c in parts:
+		var mi := c as MeshInstance3D
+		if mi == null or DecorMotion.is_part(mi) or mi.get_child_count() > 0:
+			continue
+		var out := ArrayMesh.new()
+		for k in mi.mesh.get_surface_count():
+			var arrays := mi.mesh.surface_get_arrays(k)
+			var mat := mi.mesh.surface_get_material(k)
+			if not str(mat.resource_name) in SOLID or arrays[Mesh.ARRAY_INDEX] == null:
+				out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+				out.surface_set_material(out.get_surface_count() - 1, mat)
+				continue
+			var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+			var kept := PackedInt32Array()
+			for t in range(0, index.size(), 3):
+				var a := points[index[t]]
+				var across := (points[index[t + 2]] - a).cross(points[index[t + 1]] - a)
+				var way := across.normalized()   # (its outside)
+				if eyes.any(func(e: Vector3) -> bool: return way.dot(e) > BACK):
+					kept.append_array(index.slice(t, t + 3))
+				if across.length() / 2.0 >= SHADE_LEAST and mi.get_parent() == built:
+					any = true
+					for n in 3:
+						shade.add_vertex(mi.transform * points[index[t + n]])
+			if kept.is_empty():
+				continue
+			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _only(arrays, kept))
+			out.surface_set_material(out.get_surface_count() - 1, mat)
+		mi.mesh = out
+	if any:
+		shade.index()
+		var part := MeshInstance3D.new()
+		part.name = ModelKit.SHADE
+		part.mesh = shade.commit()
+		part.mesh.surface_set_material(0, _plain_for(ModelKit.FILE_PAINT))
+		built.add_child(part)
+		part.owner = built
+	return built
+
+
 ## A surface's `arrays` with only the triangles of `index`, and only the points those use.
 static func _only(arrays: Array, index: PackedInt32Array) -> Array:
 	var place := {}   # a point's old number -> its new one
@@ -88,34 +146,6 @@ static func _only(arrays: Array, index: PackedInt32Array) -> Array:
 	return out
 
 
-## Leaves out of the parts that cast no shadow the faces nobody can see: a building never turns and the farm's camera
-## neither, so half of every pebble, reed and straw faces away from it for good, and from the water that mirrors it
-## (WaterMirror's eye: the same way from below).
-static func _leave_out_backs(root: Node3D) -> void:
-	var eye := PaintedCrops.facing().z
-	var eyes: Array[Vector3] = [eye, eye * Vector3(1, -1, 1)]
-	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
-		if mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or mi.material_override != null \
-				or not mi.mesh is ArrayMesh:
-			continue
-		var out := ArrayMesh.new()
-		for k in mi.mesh.get_surface_count():
-			var arrays := mi.mesh.surface_get_arrays(k)
-			var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-			var index: Variant = arrays[Mesh.ARRAY_INDEX]
-			if index != null and ModelKit.file_name_of(mi.get_active_material(k)) == ModelKit.FILE_PAINT:
-				var kept := PackedInt32Array()
-				for t in range(0, index.size(), 3):
-					var a := points[index[t]]
-					var way := (points[index[t + 2]] - a).cross(points[index[t + 1]] - a).normalized()   # (its outside)
-					if eyes.any(func(e: Vector3) -> bool: return way.dot(e) > BACK):
-						kept.append_array(index.slice(t, t + 3))
-				arrays = _only(arrays, kept)
-			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-			out.surface_set_material(k, mi.get_active_material(k))
-		mi.mesh = out
-
-
 ## Whether building `id` is made as files.
 static func exported(id: String) -> bool:
 	return str(Game.items[id].get("kind", "")) in KINDS or Game.building_type(id) in TYPES
@@ -125,17 +155,15 @@ static func exported(id: String) -> bool:
 static func building(id: String, level: int) -> Node3D:
 	var built := ModelKit.bake(BuildingModel.build(Game.item_data(id), Game.footprint(id), level, false))
 	built.name = "%s_%d" % [id, level]
-	if budget_of(id) == GROUNDS:
-		_leave_out_backs(built)
 	_name_fill_parts(built)
-	return _filed(built)
+	return _seen_only(_filed(built))
 
 
 ## Building `id` standing broken (the starter Barn before its repair), as its file holds it.
 static func broken(id: String) -> Node3D:
 	var built := ModelKit.bake(BuildingModel.build(Game.item_data(id), Game.footprint(id), 1, false, true))
 	built.name = "%s_broken" % id
-	return _filed(built)
+	return _seen_only(_filed(built))
 
 
 ## Building `id` going up, at `stage` of Objects3D.BUILD_STAGES, as its file holds it.
@@ -143,7 +171,7 @@ static func site(id: String, stage: int) -> Node3D:
 	var built := ModelKit.bake(BuildingModel.build_site(Game.item_data(id), Game.footprint(id),
 		stage / float(Objects3D.BUILD_STAGES)))
 	built.name = "%s_site_%d" % [id, stage]
-	return _filed(built)
+	return _seen_only(_filed(built))
 
 
 ## Names what the yard's life needs of a building (BuildingFill, through Objects3D.mark_parts): its doors, and a

@@ -41,6 +41,10 @@ const LIVE_POWDER := "kit_powder"
 const LIVE_TUFTS := "kit_tufts"     # (Tufts: a thing's grass)
 const LIVE_BLOOM := "kit_bloom:"    # ..and a painted flower's card, by its picture (PaintedBloom.card_material)
 const SHADE_STRENGTH := 0.5   # how dark the soft shade round a building's foot is at its middle
+const SHADE := "shade_only"     # not-ui: the part of a file that casts the shadow and is not seen (is_shade)..
+const BODY := "body"            # not-ui: the parts it casts it for..
+const SHADED := &"shaded"      # not-ui: ..and on the parts it casts it for
+const SKYWARD := 100.0        # a point this far under a roof is under every slope of it
 const RAKE_COLOUR := Color("#f3eee2")   # barge boards up a roof's sloped ends
 const RAKE_WIDTH := 0.032
 const EDGE_DARKEN := 0.22     # a roof's thick edges and ridge caps: its own colour this much darker..
@@ -565,7 +569,13 @@ static func file_name_of(mat: Material) -> String:
 ## for them: window glass and pools of light (their glow changes with the hour), the shade at its foot, water.
 ## Those are drawn blended on the ground or lit from inside: they cast no shadow.
 static func adopt(node: Node) -> void:
-	if node is MeshInstance3D:
+	if is_shade(node):
+		(node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		for c in node.get_parent().get_children():
+			if c is MeshInstance3D and String(c.name).begins_with(BODY):   # (its leaves cast their own)
+				c.set_meta(SHADED, true)
+				(c as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	elif node is MeshInstance3D:
 		var mi := node as MeshInstance3D
 		var live := false
 		for k in (mi.mesh.get_surface_count() if mi.mesh != null else 0):
@@ -586,6 +596,12 @@ static func adopt(node: Node) -> void:
 			mi.layers = NIGHT_LAYER
 	for c in node.get_children():
 		adopt(c)
+
+
+## Whether `node` is the plain shape a building's shadow is cast from (tools/export_buildings `_seen_only`): the model
+## beside it has only the faces the camera sees, and casts none of its own.
+static func is_shade(node: Node) -> bool:
+	return node is MeshInstance3D and String(node.name).begins_with(SHADE)
 
 
 ## The shared material of polished metal that glimmers (shaders/shine3d: the Barn's VIP badge while VIP is
@@ -718,7 +734,9 @@ static func no_shadows(node: Node) -> void:
 
 ## Makes everything under `node` cast a shadow, or none.
 static func shadows(node: Node, cast: bool) -> void:
-	if node is GeometryInstance3D:
+	if is_shade(node):   # (drawn in the shadow alone: with none cast it is not drawn at all)
+		(node as Node3D).visible = cast
+	elif node is GeometryInstance3D and not (cast and node.has_meta(SHADED)):
 		(node as GeometryInstance3D).cast_shadow = (GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast
 			else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	for c in node.get_children():
@@ -1221,13 +1239,16 @@ static func roof(parent: Node3D, kind: String, lo: Vector3, hi: Vector3, rise: f
 			var both := _ridge_roof(kind, lo, hi, rise, over)
 			var slopes: Array = both[0]
 			var ends: Array = both[1]
-			faces(parent, slopes, inside, mat)
+			# (a slope faces the sky, whatever its pitch: the shallow strip at the eave was turned by a point under the
+			# ridge, which lies above it, and left a hole between the roof and its edge board; owner, 30 Dec)
+			faces(parent, slopes, inside - Vector3(0, SKYWARD, 0), mat)
 			faces(parent, ends, inside, gable_mat)
 			_roof_edges(parent, slopes, mat)
 			_rake_boards(parent, slopes)
 			var crest: Array = slopes[slopes.size() - 1]
 			_ridge_cap(parent, crest[3], crest[2], mat)
 		"hip":
+			var sky := inside - Vector3(0, SKYWARD, 0)   # (as the gable's: a low one lies wholly under `inside`)
 			var cx := (x0 + x1) / 2.0
 			var cz := (z0 + z1) / 2.0
 			var half := minf(x1 - x0, z1 - z0) / 2.0
@@ -1239,18 +1260,16 @@ static func roof(parent: Node3D, kind: String, lo: Vector3, hi: Vector3, rise: f
 			var c11 := Vector3(x1, e, z1)
 			var c01 := Vector3(x0, e, z1)
 			if along_x:
-				faces(parent, [[c00, c10, r1, r0], [c01, c11, r1, r0], [c00, c01, r0], [c10, c11, r1]], inside, mat)
+				faces(parent, [[c00, c10, r1, r0], [c01, c11, r1, r0], [c00, c01, r0], [c10, c11, r1]], sky, mat)
 			else:
-				faces(parent, [[c00, c01, r1, r0], [c10, c11, r1, r0], [c00, c10, r0], [c01, c11, r1]], inside, mat)
+				faces(parent, [[c00, c01, r1, r0], [c10, c11, r1, r0], [c00, c10, r0], [c01, c11, r1]], sky, mat)
 			# The eaves kick out all round, with a thick edge under them; a cap along the ridge and down each hip.
 			var k := e - FLARE * FLARE_DROP * rise / maxf(half, 0.01)
 			var k00 := Vector3(x0 - FLARE, k, z0 - FLARE)
 			var k10 := Vector3(x1 + FLARE, k, z0 - FLARE)
 			var k11 := Vector3(x1 + FLARE, k, z1 + FLARE)
 			var k01 := Vector3(x0 - FLARE, k, z1 + FLARE)
-			faces(parent, [[k00, k10, c10, c00], [k10, k11, c11, c10], [k11, k01, c01, c11], [k01, k00, c00, c01]],
-				inside,
-				mat)
+			faces(parent, [[k00, k10, c10, c00], [k10, k11, c11, c10], [k11, k01, c01, c11], [k01, k00, c00, c01]], sky, mat)
 			var dark := _darker(mat)
 			for side: Array in [[k00, k10], [k10, k11], [k11, k01], [k01, k00]]:
 				_edge_board(parent, side[0], side[1], dark)

@@ -82,6 +82,18 @@ shade at a building's foot and water are the kit's single shared materials, put 
 gives them (`kit_glass`, `kit_glow`, `kit_shade`, `kit_water`, `kit_pond`, `kit_shine`, `kit_frame`: `ModelKit.adopt`). A crafting building is 6 to
 10 draws: walls, paint and glass, the yard's lawn, the light pools, the shade, its storage look and its animated parts.
 
+### How a building is put together (30 Dec, measured from the buildings pack; the owner: "poorly assembled")
+- Walls carry the building: seen under the eave they stand about as tall as the roof or taller. No size is lower than
+  the one before it.
+- The side wall is shared out in equal bays, a window in the middle of each, taller than wide, the tops level with the
+  door's (`BuildingModel._windows`). A wing, a lean-to or an ell takes its part of the wall and no window stands there
+  (`_free_wall`). Main doors go in the gable end where the building allows it: a body deeper than wide turns it to the front.
+- Every part ends where the next begins: a corner board under the roof (`_drop`), a slope facing the sky (test 1009).
+- What dresses a roof is `GableKit`, told by the roof itself (`crest`): the truss, the brackets, the hayloft door. A small
+  or busy gable says `"truss": false`.
+- A file has only the faces the camera sees (a building never turns) and one plain shape, `shade_only`, that casts its
+  shadow (`ExportBuildings._seen_only`). Tests 1008 to 1010.
+
 ## 4. Animation: clips, blended, with layers; crowds on the GPU
 
 - **Near animals** (on screen and close): a `Skeleton3D` driven by an `AnimationTree` state machine
