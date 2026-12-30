@@ -623,7 +623,7 @@
    "note": "A block's weather fades in and out over this long at its edges."
   },
   "turn_seconds": {
-   "v": 4.0,
+   "v": 8.0,
    "note": "A weather or season picked by hand, an hour skipped or a held weather let go turns the farm's look over this long (LookTurn), not in one frame."
   },
   "spells": {

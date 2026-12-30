@@ -402,6 +402,25 @@ func suggest(o: Dictionary, mother := "", father := "") -> Array[String]:
 	return best
 
 
+## The colour that colours `a` and `b` mix to in line `name`, "" when they do not (data/coats.json `mixes`).
+func mix_of(name: String, a: String, b: String) -> String:
+	for m: Array in mixes(name):
+		if (a == m[0] and b == m[1]) or (a == m[1] and b == m[0]):
+			return m[2]
+	return ""
+
+
+## The mixes of line `name`, [one colour, the other, what they make] each: those whose colours are all its own.
+func mixes(name: String) -> Array:
+	var own: Array = line(name)["colours"]
+	return CoatLook.mixes().filter(func(m: Array) -> bool: return m.all(func(c: String) -> bool: return c in own))
+
+
+## Whether the player has bred colour `coat` in line `name`, in any pattern (its mix is told in the book from then on).
+func colour_found(name: String, coat: String) -> bool:
+	return (book.get(name, {}) as Dictionary).keys().any(func(key: String) -> bool: return key.get_slice("/", 1) == coat)
+
+
 ## The percent chance that `mother` and `father` give a young new to line `name`'s book (the colour surprise aside).
 func new_chance(name: String, mother: String, father: String) -> float:
 	var out := 0.0
@@ -410,8 +429,9 @@ func new_chance(name: String, mother: String, father: String) -> float:
 	return out
 
 
-## What a pairing can give, the likeliest first: [{"look", "chance" (percent)}]. The colour surprise is not
-## listed (it is a surprise); a line with a second trait gives either parent's, half and half.
+## What a pairing can give, the likeliest first: [{"look", "chance" (percent), "mix" (its coat is the parents' colours
+## mixed)}]. The colour surprise is not listed (it is a surprise); a line with a second trait gives either parent's,
+## half and half.
 func outcomes(name: String, mother: String, father: String, n: int) -> Array:
 	var m := look(name, mother)
 	var f := look(name, father)
@@ -424,13 +444,17 @@ func outcomes(name: String, mother: String, father: String, n: int) -> Array:
 			and seconds.any(func(s: String) -> bool: return not in_book(name, {"pattern": f["pattern"],
 				"coat": m.get("coat", ""), "mark": f.get("mark", ""), "second": s})):
 		passes = mini(passes + luck(name), int(PER_CENT))
+	var coat := str(m.get("coat", ""))
+	var mixed := mix_of(name, coat, str(f.get("coat", "")))
+	var mixes_in := float(data["mix"]) / PER_CENT if mixed != "" else 0.0
 	for second: String in seconds:
-		var share := 1.0 / seconds.size()
-		var plain := {"pattern": BreedId.PLAIN, "coat": m.get("coat", ""), "mark": "", "second": second}
-		if passes > 0:
-			var marked := {"pattern": f["pattern"], "coat": m.get("coat", ""), "mark": f.get("mark", ""), "second": second}
-			out.append({"look": marked, "chance": passes * share})
-		out.append({"look": plain, "chance": (PER_CENT - passes) * share})
+		for c: String in ([coat, mixed] if mixed != "" else [coat]):
+			var share := (mixes_in if c == mixed else 1.0 - mixes_in) / seconds.size()
+			var plain := {"pattern": BreedId.PLAIN, "coat": c, "mark": "", "second": second}
+			if passes > 0:
+				var marked := {"pattern": f["pattern"], "coat": c, "mark": f.get("mark", ""), "second": second}
+				out.append({"look": marked, "chance": passes * share, "mix": c == mixed})
+			out.append({"look": plain, "chance": (PER_CENT - passes) * share, "mix": c == mixed})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["chance"]) > float(b["chance"]))
 	return out
 

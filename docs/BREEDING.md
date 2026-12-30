@@ -36,6 +36,9 @@ building. The design and its reasons: the project doc `claude/sheep-breeding-des
   young in a row with nothing new, each adds 2 points to the chance of a common or uncommon coat not in the book yet (or,
   where the pair has none to give, to the colour surprise), 10 at most; less the fuller the book, none from 30 coats.
   Played by the numbers for a year: 83 coats, not 75; dry spells of the first two months ten days, not fifteen.
+- Colours mix (owner, 30 Dec; data/coats.json `mixes`, data/breeding.json `mix`): where the mother's and the father's
+  colours make a third of the line's, 6 young in 100 wear that. Until the colour is found the page says only "A new
+  colour?"; from then on the book shows the mix. Played for a year: 92 coats, not 82; first dry spells the same.
 - The page opens with the ready pair likeliest to give something new (`suggest`); in the lists "New!" marks who would.
 - A mother rests three days after a young, a father one. A home has a stall at size 1, one more every two sizes, at
   most three.

@@ -323,21 +323,23 @@ func _likely(name: String, p: Dictionary) -> Control:
 		head.add_child(lucky)
 	col.add_child(head)
 	var all := Game.breeding.outcomes(name, str(p["mother"]), str(p["father"]), int(p["potions"]))
-	for i in mini(all.size(), LIKELY_MOST):
+	for i in _shown_of(name, all):
 		var look: Dictionary = all[i]["look"]
+		var secret: bool = all[i].get("mix", false) and not Game.breeding.colour_found(name, str(look["coat"]))
 		var id := BreedId.make(young, look)
 		Game.breeding.know(id)
 		var fresh := not Game.breeding.in_book(name, look)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
-		var pic := _photo(id, LIKELY_SIDE)
+		var pic := _pale(young) if secret else _photo(id, LIKELY_SIDE)
+		pic.custom_minimum_size = Vector2.ONE * LIKELY_SIDE
 		pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(pic)
 		var says := VBoxContainer.new()
 		says.add_theme_constant_override("separation", 0)
 		says.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		says.alignment = BoxContainer.ALIGNMENT_CENTER
-		var coat := BookPanel.text(coat_words(id), UiTheme.BODY)
+		var coat := BookPanel.text(tr("BREED_MIX_SECRET") if secret else coat_words(id), UiTheme.BODY)
 		coat.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		says.add_child(coat)
 		says.add_child(_line(tr("BREED_ODDS_LINE") % [tr("BREED_MOST" if i == 0 else "BREED_SOME"),
@@ -350,6 +352,19 @@ func _likely(name: String, p: Dictionary) -> Control:
 		var rare := fresh and str(look.get("pattern", BreedId.PLAIN)) != BreedId.PLAIN
 		col.add_child(_box(row, "card_face", rare))
 	return col
+
+
+## Which of the likely young `all` are shown: the likeliest, and always a mix of the parents' colours not found yet,
+## the thing to hope for though it seldom comes.
+func _shown_of(name: String, all: Array) -> Array[int]:
+	var out: Array[int] = []
+	for i in all.size():
+		var secret: bool = all[i].get("mix", false) and not Game.breeding.colour_found(name, str(all[i]["look"]["coat"]))
+		if out.size() < LIKELY_MOST or (secret and out.size() == LIKELY_MOST):
+			out.append(i)
+			if secret:
+				break
+	return out
 
 
 ## A chance in a player's words: "3 in 4" (the plainest fraction within ODDS_NEAR points of it), "always" at 100.
@@ -860,6 +875,7 @@ func build_book(page: VBoxContainer, o: Dictionary) -> void:
 	scroll.ready.connect(fit, CONNECT_ONE_SHOT)
 	grid.minimum_size_changed.connect(fit)
 	card.add_child(scroll)
+	card.add_child(_mixes(name))
 	if not locked.is_empty():
 		card.add_child(_line(tr("BREED_BOOK_MORE"), UiTheme.CAPTION, UiTheme.color("soft")))
 		var flow := HFlowContainer.new()
@@ -876,6 +892,29 @@ func build_book(page: VBoxContainer, o: Dictionary) -> void:
 			flow.add_child(_band(chip, "track", LOCKED_ALPHA))
 		card.add_child(flow)
 	page.add_child(card)
+
+
+## The colours that mix (BreedingSystem.mixes): how many are known, and each known one as its three colours.
+func _mixes(name: String) -> Control:
+	var col := VBoxContainer.new()
+	col.name = "Mixes"   # not-ui (a node's name)
+	var all := Game.breeding.mixes(name)
+	var known := all.filter(func(m: Array) -> bool: return Game.breeding.colour_found(name, m[2]))
+	col.add_child(_line(tr("BREED_MIXES") % [known.size(), all.size()], UiTheme.CAPTION, UiTheme.color("soft")))
+	var flow := HFlowContainer.new()
+	flow.add_theme_constant_override("h_separation", int(UiTheme.size("section_gap")))
+	for m: Array in known:
+		var row := HBoxContainer.new()
+		for part: String in [m[0], "+", m[1], "=", m[2]]:
+			if part.length() == 1:
+				row.add_child(_line(part, UiTheme.BODY, UiTheme.color("soft")))
+				continue
+			var dot := _swatch(part)
+			dot.tooltip_text = tr(BreedingSystem.COAT_WORD + part.to_upper())
+			row.add_child(dot)
+		flow.add_child(row)
+	col.add_child(flow)
+	return col
 
 
 ## The book's head: the breeder level, how many coats are found, and a bar to the next potions the book gives.

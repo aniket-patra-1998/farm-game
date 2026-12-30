@@ -4,7 +4,8 @@ extends RefCounted
 ## spell or a held weather running out. The day's own changes are slow (Weather blends its blocks), but these used to
 ## jump in one frame, light, cloud, sun, snow and leaves together (owner, 30 Dec: "it's like an abrupt start"). Whoever
 ## makes such a change calls `start`; each thing that shows it asks `toward` for where it is on the way, from what it
-## showed before to what it is now, all over the same `weather.turn_seconds`. With no turn under way a thing is simply
+## showed before to what it is now, all over the same `weather.turn_seconds` (what gathers on the ground, leaves, snow
+## and wet, takes its own longer time: Autumn and SurfaceWeather). With no turn under way a thing is simply
 ## what it is.
 
 var clock: Callable = Time.get_ticks_msec   # (a test turns its own)

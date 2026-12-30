@@ -210,6 +210,7 @@ func test_979_leaves_lie_under_turned_trees_and_never_on_plots() -> void:
 	_eq(stayed, left.size(), "and the others' lie where they lay")
 	Season.held = "Winter"
 	Autumn.forget()
+	fallen._process(float(WeatherEvents.rule("gather", "leaves_go")))
 	fallen.look()
 	await get_tree().process_frame
 	_eq(fallen.get_child_count(), 0, "and there is nothing of it outside autumn")
@@ -341,17 +342,18 @@ func test_991_a_look_picked_by_hand_turns_over_a_few_seconds() -> void:
 	_check(absf(float(Game.weather()["cover"]) - before) < 0.01 and float(Game.weather()["leaves"]) < 0.01,
 		"and the sky is as it was")
 	time[0] = whole / 2
-	sky.advance(Game.weather(), 0.1)
+	var trees := float(WeatherEvents.rule("gather", "trees"))
+	sky.advance(Game.weather(), trees / 2.0)
 	var half := float(ShaderGlobals.value(&"autumn"))
 	_check(half > 0.3 and half < 0.7, "half way they have half turned (%.2f)" % half)
 	time[0] = whole + 1
-	sky.advance(Game.weather(), 0.1)
+	sky.advance(Game.weather(), trees)
 	_eq(float(ShaderGlobals.value(&"autumn")), 1.0, "and then altogether")
 	_eq(Game.weather(), Game._weather, "with the weather in full")
 	_check(not turn.on(), "and the turn is over")
 	ShowcaseFarm.try_weather("snow")
 	time[0] += whole / 2
-	sky.advance(Game.weather(), 0.1)
+	sky.advance(Game.weather(), 5.0)
 	_check(sky.snow > 0.0 and sky.snow < float(WeatherEvents.rule("snow", "most")), "snow comes on little by little")
 	ShowcaseFarm.try_weather("")
 	time[0] += whole * 2
@@ -424,3 +426,44 @@ func test_1004_a_turn_of_one_thing_leaves_the_rest() -> void:
 	turn.start()
 	turn.start(&"hour")
 	_check(turn.on(&"snow"), "a weather already on its way still gets there")
+
+
+func test_1006_fallen_leaves_gather_and_go_one_by_one() -> void:
+	# (owner, 30 Dec: "the leaves accumulate all instant, ideally they should accumulate with time")
+	var life := _farm_of([["cherry_tree", 5, 5]])
+	var fallen := FallenLeaves.new()
+	fallen.life = life
+	add_child(fallen)
+	fallen.set_process(false)
+	Season.held = "Summer"
+	Autumn.forget()
+	fallen._process(0.1)
+	_eq(fallen._there, 0.0, "a summer farm has none")
+	ShowcaseFarm.try_weather("")
+	Season.held = "Autumn"
+	Autumn.forget()
+	var whole := float(WeatherEvents.rule("gather", "leaves"))
+	fallen._process(whole * 0.1)
+	_check(fallen._there > 0.05 and fallen._there < 0.15, "picked by hand: a few lie at first (%.2f)" % fallen._there)
+	fallen.finish()
+	fallen._process(whole * 0.4)
+	_check(absf(fallen._there - 0.5) < 0.05, "more and more of them (%.2f)" % fallen._there)
+	fallen._process(whole)
+	_eq(fallen._there, 1.0, "till the carpet lies")
+	Season.held = "Summer"
+	Autumn.forget()
+	fallen._process(1.0)
+	_check(fallen._there > 0.9 and fallen._there < 1.0, "and they go little by little too")
+	fallen.free()
+	var opened := FallenLeaves.new()
+	opened.life = life
+	add_child(opened)
+	Season.held = "Autumn"
+	Autumn.forget()
+	opened._process(0.1)
+	_eq(opened._there, 1.0, "a farm opened in autumn has its carpet at once")
+	opened.free()
+	Season.held = ""
+	Autumn.forget()
+	Game.look_turn = LookTurn.new()
+	_put_back(life)
