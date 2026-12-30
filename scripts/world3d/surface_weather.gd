@@ -45,6 +45,7 @@ var _sent_ice := -1.0
 var _sent_autumn := -1.0
 var _started := false
 var _held := ""                   # the season held by hand when this last looked (Season.held)
+var _by_hand := false             # a season or an hour was picked by hand: its snow comes and goes in a minute
 var _keep := 1.0                  # the share of the season's snow that still lies (SnowPack)
 var _keep_at := -1                # the second it was last asked for (-1: ask anew)
 
@@ -67,10 +68,12 @@ func advance(weather: Dictionary, delta: float) -> void:
 		_held = Season.held
 		forget_pack()
 		_started = _started and turn.on()
+		_by_hand = _started
 		_keep_at = -1
 	var turned := Autumn.turned(Game.now())
-	if _started:
-		turned = turn.toward(&"autumn", maxf(_sent_autumn, 0.0), turned)
+	if _started:   # (the trees turn one after another: the season's own change is by the day)
+		var trees := 1.0 / float(WeatherEvents.rule("gather", "trees"))
+		turned = ease_toward(maxf(_sent_autumn, 0.0), turned, delta, trees, trees)
 	if absf(turned - _sent_autumn) > MIN_CHANGE:
 		_sent_autumn = turned
 		Autumn.tell_hues()
@@ -91,10 +94,10 @@ func advance(weather: Dictionary, delta: float) -> void:
 		snow = pack
 		ice = ice_for(pack)
 	var settle := float(WeatherEvents.rule("snow", "settle_per_minute")) / 60.0
-	if turn.on(&"snow"):
-		snow = turn.toward(&"snow", snow, maxf(pack, falling))
-	else:
-		snow = ease_toward(snow, maxf(pack, falling), delta, SNOW_RISE * most, most * tried_rate if tried else settle)
+	_by_hand = _by_hand or turn.on(&"snow")
+	var lies := maxf(pack, falling)
+	snow = ease_toward(snow, lies, delta, SNOW_RISE * most, most * tried_rate if tried or _by_hand else settle)
+	_by_hand = _by_hand and (snow != lies or turn.on(&"snow"))
 	if absf(wet - _sent_wet) > MIN_CHANGE:
 		_sent_wet = wet
 		ShaderGlobals.set_value(&"wetness", wet)

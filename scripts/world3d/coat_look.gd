@@ -46,6 +46,12 @@ static func colour(name: String) -> Color:
 	return Color(str(_data["colours"][name]))
 
 
+## Which two colours mix to which: [one, the other, what they make] each (BreedingSystem.mixes).
+static func mixes() -> Array:
+	_load()
+	return _data["mixes"]
+
+
 ## A colour as three numbers (a shader's vec3: a canvas compares colours as the file gives them, not as light).
 static func rgb(c: Color) -> Vector3:
 	return Vector3(c.r, c.g, c.b)

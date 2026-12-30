@@ -6,6 +6,14 @@ numbers, what is not done. When this file passes about 300 lines, move its oldes
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
 
+## Colours that mix, and weather that gathers (30 Dec)
+
+- Breeding: `BreedingSystem.mix_of`/`mixes`/`colour_found`; the pale coat colours are stronger (data/coats.json).
+- A season or weather picked by hand: the sky turns over `weather.turn_seconds` (8 s); the trees turn over 45 s, leaves come
+  to lie one by one over 90 s (gone in 30 s), snow and wet take a minute (data/weather.json `gather`, `snow.tried_seconds`).
+- Next: the young born beside its mother in the pen (show it first); a new player's first farm (ideas first).
+  Tests 1006, 1007.
+
 ## The interface and its background work (30 Dec)
 
 - Drawn icons (ribbons, gift, lock...) are pressed into one picture each (`UiIcon._pressed`, `UiSvg.drawn`): the ribbons'

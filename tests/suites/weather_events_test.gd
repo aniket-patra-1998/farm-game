@@ -281,7 +281,7 @@ func test_829_one_warmth_melts_and_freezes_the_snow() -> void:
 
 
 ## Lying snow goes (owner, 27 Dec: "i switched the weather in showcase farm from snow to rain then to sunny but the
-## ice is still there"): a weather tried by hand clears it within half a minute in rain and in sun, a cloudy sky
+## ice is still there"): a weather tried by hand clears it within a minute in rain and in sun, a cloudy sky
 ## leaves it, snow brings it back; and in real play rain and warm sun take it over hours, a snowfall returns it.
 func test_973_rain_and_sun_take_the_lying_snow() -> void:
 	var was_offset := Game.debug_time_offset
@@ -304,9 +304,9 @@ func test_973_rain_and_sun_take_the_lying_snow() -> void:
 		Game.hold_weather("snow", 0)
 		w.advance(looks["snow"], 60.0)
 		Game.hold_weather(id, 0)
-		for k in 30:
+		for k in 60:
 			w.advance(looks[id], 1.0)
-		_check(w.snow < 0.005, "half a minute of tried %s clears it (%.3f)" % [id, w.snow])
+		_check(w.snow < 0.005, "a minute of tried %s clears it (%.3f)" % [id, w.snow])
 	_check(w.wet < 0.01, "and the ground dries in the tried sun (%.2f)" % w.wet)
 	Game.hold_weather("", 0)
 	w.advance(looks["cloudy"], 600.0)

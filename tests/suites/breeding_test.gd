@@ -502,3 +502,30 @@ func test_998_the_page_suggests_the_pair_that_can_give_something_new() -> void:
 	o["inside"] = {"sheep": 1}
 	_eq(b.suggest(o), ["sheep", ""] as Array[String], "no ram: his place is left empty")
 	_done(g)
+
+
+## Owner, 30 Dec: colours that mix, now and then.
+func test_1007_two_colours_mix_now_and_then() -> void:
+	var g := _farm()
+	g.weather_override = "cloudy"
+	var b := g.breeding
+	var coral := BreedId.make("ram", {"pattern": "plain", "coat": "coral"})
+	b.know(coral)
+	_eq([b.mix_of("sheep", "white", "coral"), b.mix_of("sheep", "coral", "white")], ["pink", "pink"], "either way round")
+	_eq(b.mix_of("sheep", "white", "mint"), "", "two that do not mix")
+	_eq(b.mix_of("sheep", "white", "chestnut"), "", "nor a colour that is not the line's")
+	var odds := {}
+	var whole := 0.0
+	for one: Dictionary in b.outcomes("sheep", "sheep", coral, 0):
+		odds[one["look"]["coat"]] = one["chance"]
+		whole += float(one["chance"])
+	_eq([float(odds["pink"]), whole], [float(b.data["mix"]), 100.0], "white and coral: now and then a pink lamb")
+	_eq(b.outcomes("sheep", "sheep", "ram", 0).size(), 1, "two whites only give white")
+	_check(not b.colour_found("sheep", "pink"), "what it makes is a secret at first")
+	b._add_to_book("sheep", {"pattern": "dots", "coat": "pink", "mark": "plum"})
+	_check(b.colour_found("sheep", "pink"), "and known once bred, in any pattern")
+	for name: String in b.lines():
+		_check(b.mixes(name).size() >= 3, "%s has colours that mix (%d)" % [name, b.mixes(name).size()])
+	for m: Array in CoatLook.mixes():
+		_check(m.size() == 3 and m.all(func(c: String) -> bool: return c in CoatLook.colours()), "%s are colours" % [m])
+	_done(g)
