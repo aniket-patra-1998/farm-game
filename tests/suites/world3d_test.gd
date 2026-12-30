@@ -1762,6 +1762,7 @@ func test_321_ready_things_wear_the_one_sign_and_the_broken_barn_looks_broken() 
 	var marks := objects.ready_marks_node()
 	var beast := objects.view_of(int(cow["uid"])) as Animal3D
 	beast.position += Vector3(1.5, 0, 0.5)
+	beast._wait_turns = 0   # (moved, so posed: one waiting for its turn has not)
 	marks.follow_animals()
 	var sign_at := marks.where(0)
 	var want := beast.position + Vector3(0, beast.reach().y + ReadyMarks.ABOVE, 0)

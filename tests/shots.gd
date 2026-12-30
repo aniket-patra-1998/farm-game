@@ -384,6 +384,19 @@ func _shots_3d(dir: String) -> void:
 	cam.snap(grid.to_global(grid.center_of(Game.index_of(21, 11))), 1.3)
 	await _frames(12)
 	_shot(dir + "/world3d_homes.png")
+	# Autumn: the trees turned, leaves under them and coming down (Leaf Fall).
+	var seasons := Season.active
+	Season.active = true
+	Season.held = "Autumn"
+	Autumn.forget()
+	Game.weather_override = "leaf_fall"
+	cam.snap(grid.to_global(grid.center_of(Game.index_of(10, 10))), 1.0)
+	await _frames(60)
+	_shot(dir + "/world3d_autumn.png")
+	Season.held = ""
+	Season.active = seasons
+	Autumn.forget()
+	Game.weather_override = "clear"
 	await _shots_progress(dir, cam, grid)
 	Game.weather_override = ""
 	ProjectSettings.set_setting(Farm3D.SETTING, false)

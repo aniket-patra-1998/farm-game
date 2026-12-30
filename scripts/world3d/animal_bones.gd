@@ -18,13 +18,14 @@ const AFRESH := 240             # poses after which the sum is made anew (adding
 
 
 var moves: Moves
+var shifted := 0.0                  # how far the last pose moved any part of it, at most (its file's units)
 var _skeleton := RID()
-var _want := PackedFloat32Array()   # how much of each move is wanted now
+var _want := PackedFloat64Array()   # how much of each move is wanted now
 var _place := Transform3D.IDENTITY  # where the mesh was when its hair last moved
 var _swing: HairSwing               # its loose hair's weight (null: it has none)
 var _stale := true                  # the bones are not yet where `_want` puts them
 var _at := PackedVector3Array()     # where the bones are (`places`), kept from pose to pose..
-var _in := PackedFloat32Array()     # ..with how much of each move in it..
+var _in := PackedFloat64Array()     # ..with how much of each move in it..
 var _moved := PackedInt32Array()    # ..and the moves whose strength has changed since
 var _touched := PackedByteArray()   # the bones moved in this pose (1 each): only they are told to the renderer
 var _poses := AFRESH                # poses since the sum was made anew
@@ -43,9 +44,27 @@ class Moves:
 	var hair_of := PackedInt32Array()           # ..the bone each hangs from..
 	var hair_at := PackedVector3Array()         # ..and the middle of its hair
 	var box := AABB()                           # the animal as it stands (what its sizes are measured by)
+	var built := AABB()                         # ..and its mesh's own, before its bones stand it up
+	var reaches := PackedFloat64Array()          # how far each move carries anything (`reach`), below 0: not asked yet
 
 	func bones() -> int:
 		return rest.size() / AnimalBones.AXES
+
+	## How far move `k` at full strength carries any point of the animal, at most: a bone's change is a straight sum, so
+	## no point inside the mesh's box goes further than one of its corners. Worked out when first asked.
+	func reach(k: int) -> float:
+		if reaches.size() != names.size():   # (none kept with its kind: Animal3D.kept_reach)
+			reaches.resize(names.size())
+			reaches.fill(-1.0)
+		if reaches[k] < 0.0:
+			var most := 0.0
+			var far := change[k]
+			for c in range(0, far.size(), AnimalBones.AXES):
+				for corner in 8:
+					var p := built.get_endpoint(corner)
+					most = maxf(most, (far[c] * p.x + far[c + 1] * p.y + far[c + 2] * p.z + far[c + 3]).length_squared())
+			reaches[k] = sqrt(most)
+		return reaches[k]
 
 	## Where the point `at`, following `bones` by `weights` (four of each, from `first`), is with move `k` at
 	## full strength and no other (k -1: as the animal stands).
@@ -129,6 +148,7 @@ static func moves_of(mi: MeshInstance3D) -> Moves:
 	var box: Array = wrote["box"]
 	var low := Vector3(float(box[0][0]), float(box[0][1]), float(box[0][2]))
 	kind.box = AABB(low, Vector3(float(box[1][0]), float(box[1][1]), float(box[1][2])) - low)
+	kind.built = mi.mesh.get_aabb()
 	mi.mesh.set_meta(KEPT, kind)
 	return kind
 
@@ -195,6 +215,7 @@ func pose(mi: MeshInstance3D, place := Transform3D.IDENTITY, delta := 0.0, near 
 		for o in moves.hair:   # (back with the bones they hang from)
 			_touched[o / AXES] = 1
 		_stale = true
+	shifted = 0.0
 	if not _stale and not swings:
 		return
 	_stale = false
@@ -226,6 +247,7 @@ func _add_up() -> void:
 		if w == 0.0:
 			continue
 		_in[k] = _want[k]
+		shifted += absf(w) * moves.reach(k)
 		var bones := moves.where[k]
 		var far := moves.change[k]
 		var c := 0

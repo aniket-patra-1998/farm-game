@@ -12,6 +12,10 @@ const TILE_BUDGET := 2500     # triangles a tile of footprint, as the decoration
 const MOST := 15000           # ..up to a building's
 const WELD := 0.0005          # corners nearer than this are one (a piece is triangles joined through corners)
 
+const WELL_STONES := 12        # stones to a course of a mended well (mend_well), and the triangles they take
+const WELL_TRIS := 200
+const WELL_COURSES := 2
+const WELL_WALL := Vector2(0.12, 0.25)   # from its step to under its rim
 const WHITE := Color("#f2ece2")
 const STONE := Color("#8f8b84")
 const WOOD := Color("#8c5d36")
@@ -103,7 +107,11 @@ func _make(holder: Node3D, id: String, look: Dictionary) -> Dictionary:
 		root.add_child(part)
 	var fp := Game.footprint(id)
 	var budget := mini(TILE_BUDGET * fp.x * fp.y, MOST)
-	_simplify(root, budget)
+	if str(paint["kind"]) == "well":
+		_simplify(root, budget - WELL_TRIS)
+		mend_well(root)
+	else:
+		_simplify(root, budget)
 	var baked := ModelKit.bake(root)
 	var cost := _cost(baked)
 	cost["budget"] = budget
@@ -117,6 +125,55 @@ func _make(holder: Node3D, id: String, look: Dictionary) -> Dictionary:
 		printerr("pack_import: could not save %s (%s)" % [id, error_string(err)])
 		return {}
 	return cost
+
+
+## A well's ring of stones made whole: the simplifier drops some of them, and one saw the grass through its wall. Its
+## wall between its step and its rim is laid anew, whole, with dark water in it; what lies flat on the ground, which
+## nobody sees, goes too.
+static func mend_well(root: Node3D) -> void:
+	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		var arrays := mi.mesh.surface_get_arrays(0)
+		var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var kept := PackedInt32Array()
+		var all: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		for t in range(0, all.size(), 3):
+			var three := [v[all[t]], v[all[t + 1]], v[all[t + 2]]]
+			var on_ground := three.all(func(p: Vector3) -> bool: return p.y <= 0.005)
+			var in_wall := three.all(func(p: Vector3) -> bool:
+				return p.y >= WELL_WALL.x - 0.01 and p.y <= WELL_WALL.y + 0.005 and Vector2(p.x, p.z).length() < 0.33)
+			if not on_ground and not in_wall:
+				kept.append_array(all.slice(t, t + 3))
+		if kept.is_empty() or kept.size() == all.size():
+			continue
+		arrays[Mesh.ARRAY_INDEX] = kept
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		mesh.surface_set_material(0, mi.mesh.surface_get_material(0))
+		mi.mesh = mesh
+	var stones := [STONE, STONE.darkened(0.1), STONE.darkened(0.18)]
+	for course in WELL_COURSES:
+		var low := Vector3.UP * lerpf(WELL_WALL.x - 0.02, WELL_WALL.y + 0.05, float(course) / WELL_COURSES)
+		var high := Vector3.UP * lerpf(WELL_WALL.x - 0.02, WELL_WALL.y + 0.05, float(course + 1) / WELL_COURSES)
+		for k in WELL_STONES:
+			var from := TAU * (k + 0.5 * (course % 2)) / WELL_STONES
+			var to := from + TAU / WELL_STONES
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			for side: Array in [[0.298, 1.0], [0.2, -1.0]]:
+				var a := Vector3(cos(from), 0, sin(from)) * float(side[0])
+				var b := Vector3(cos(to), 0, sin(to)) * float(side[0])
+				var out := ((a + b) * float(side[1])).normalized()
+				var quad := [a + low, a + high, b + high, a + low, b + high, b + low]
+				if float(side[1]) > 0.0:
+					quad.reverse()
+				for p: Vector3 in quad:
+					st.set_normal(out)
+					st.add_vertex(p)
+			var part := MeshInstance3D.new()
+			part.mesh = st.commit()
+			part.mesh.surface_set_material(0, ModelKit.paint(stones[(k * 7 + course * 5) % 3]))
+			root.add_child(part)
+	ModelKit.cylinder(root, Vector3(0, 0.12, 0), 0.21, 0.01, ModelKit.paint(Color("#2f4650")), -1.0, 12)
 
 
 ## Over its budget (a well of many separate stones): the heaviest part (one colour's pieces) is simplified first,

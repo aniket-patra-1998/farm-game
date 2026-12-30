@@ -274,6 +274,7 @@ static func _scene(path: String) -> PackedScene:
 	var scene: PackedScene = (ResourceLoader.load_threaded_get(path) if _loading.has(path) else load(path)) as PackedScene
 	_loading.erase(path)
 	_asked.erase(path)   # (read here before a worker came to it)
+	load_on()   # (and the next is handed out at once, not a frame later)
 	if scene == null:
 		_say(path, "is not a scene")   # not-ui (a log line)
 		return null

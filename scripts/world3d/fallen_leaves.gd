@@ -8,6 +8,7 @@ extends Node3D
 ## when the farm changes in autumn; outside it there is nothing. Numbers: data/autumn.json; how many: Quality
 ## `fallen_leaves`.
 
+const JUMPS := 0.5             # tiles: nobody goes so far in a frame, so this is another, newly come
 const LOOK_EVERY := 0.5        # seconds between looks at the farm and the season
 const WORK_USEC := 1500        # laying them out is spread over frames: this much of each
 const PASSERS := 4             # how many going by stir the leaves at once (leaf3d `passing`)
@@ -27,12 +28,14 @@ var _floating: MultiMeshInstance3D
 var _laid_for := 0             # the farm it was laid out for (`_fingerprint`; 0: not laid out)
 var _changed := true
 var _plowed := false           # a tile leaves lie on was plowed
+var _stood := {}               # each thing the leaves were laid by, as `_place_of` had it
 var _tiles := {}               # the tiles leaves lie on: index -> true
 var _todo: Array = []          # what still has to have its leaves laid: [thing, how many leaves]
 var _cards := PackedFloat32Array()   # the cards laid so far
 var _wait := 0.0
 var _there := 0.0              # how much of the carpet shows, on its way to the season's (LookTurn)
 var _was: Array[Vector2] = []  # where those going by were last frame
+var _by := PackedVector2Array()     # where each of them last was, for the leaves still settling
 var _stir := PackedFloat32Array()   # ..and how hard each stirs them now
 var _told_some := false
 var _waters_seen := 0          # the farm's waters when last looked at (they come as their things go up)
@@ -40,12 +43,34 @@ var _waters_seen := 0          # the farm's waters when last looked at (they com
 
 func _ready() -> void:
 	_stir.resize(PASSERS)
-	Quality.notifier.emitted.connect(queue_rebuild)
+	_by.resize(PASSERS)
+	Quality.notifier.emitted.connect(_lay_again)
 
 
-## The farm changed: looked at again soon.
-func queue_rebuild() -> void:
+## The graphics level changed: another number of leaves.
+func _lay_again() -> void:
 	_changed = true
+
+
+## The farm changed: looked at again soon, if what changed can move a leaf. A tree harvested or a building collected
+## from stands where it stood, so nothing is asked of the rest of the farm (the review of autumn, 27 Dec).
+func queue_rebuild() -> void:
+	if _changed or Autumn.carpet(Game.now()) <= 0.0 and _there <= 0.0:
+		_changed = true
+		return
+	if Game.changed_uids.is_empty():   # (it does not say what: anything may have)
+		_changed = true
+		return
+	for uid: int in Game.changed_uids:
+		if _place_of(uid) != _stood.get(uid, 0):
+			_changed = true
+			return
+
+
+## What the leaves have to do with thing `uid`, as one number: what it is and where it stands (0: nothing).
+func _place_of(uid: int) -> int:
+	var o := Game.object_by_uid(uid)
+	return 0 if o.is_empty() or not o.has("row") or Game.kind_of(o) == "animal" else hash([o["id"], o["row"], o["col"]])
 
 
 ## Plot `i` changed (-1: the field): looked at again only if leaves lie there.
@@ -101,9 +126,12 @@ func _clear() -> void:
 func _fingerprint() -> int:
 	_waters_seen = hash(life.objects.waters()) if life.objects != null else 0
 	var parts: Array = [Game.farm_size, Quality.value("fallen_leaves"), _waters_seen]
+	_stood.clear()
 	for o: Dictionary in Game.objects:
-		if o.has("row") and Game.kind_of(o) != "animal":
-			parts.append([o["id"], o["row"], o["col"]])
+		var place := _place_of(int(o["uid"]))
+		if place != 0:
+			_stood[int(o["uid"])] = place
+			parts.append(place)
 	return hash(parts)
 
 
@@ -280,21 +308,30 @@ func _float() -> void:
 				Autumn.shape_of(it), Autumn.rule("floating", "size"), 0.0, luck)
 
 
-## Tells the lying leaves who goes through them, and how fast: they fly up to each side and settle after.
+## Tells the lying leaves who goes through them, and how fast: they fly up to each side and settle after. One going by
+## is the one that was nearest to where it is a frame ago (the list is made anew each frame, and shifts as one stops).
 func _stirred(delta: float) -> void:
 	var going: Array[Vector2] = []
 	if life.passers.is_valid():
 		going = life.passers.call()
+	if going.is_empty() and not _told_some:
+		_was.clear()
+		return
 	var told: Array[Vector4] = []
+	var stirs := false
 	for k in PASSERS:
 		var fast := 0.0
-		if k < going.size() and k < _was.size():
-			fast = clampf(going[k].distance_to(_was[k]) / maxf(delta, 0.001) / STIRS, 0.0, 1.0)
+		if k < going.size() and not _was.is_empty():
+			var near := INF
+			for was in _was:
+				near = minf(near, going[k].distance_to(was))
+			fast = clampf(near / maxf(delta, 0.001) / STIRS, 0.0, 1.0) if near < JUMPS else 0.0
 		_stir[k] = maxf(fast, _stir[k] - SETTLES * delta)
-		var at := going[k] if k < going.size() else (_was[k] if k < _was.size() else Vector2.ZERO)
-		told.append(Vector4(at.x, at.y, _stir[k], 0.0))
-	if not going.is_empty():
-		_was = going
-	if _stir[0] > 0.0 or _stir[1] > 0.0 or _told_some:
+		stirs = stirs or _stir[k] > 0.0
+		if k < going.size():
+			_by[k] = going[k]
+		told.append(Vector4(_by[k].x, _by[k].y, _stir[k], 0.0))
+	_was = going
+	if stirs or _told_some:
 		(_lying.material_override as ShaderMaterial).set_shader_parameter("passing", told)
-	_told_some = _stir[0] > 0.0 or _stir[1] > 0.0
+	_told_some = stirs

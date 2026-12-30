@@ -391,7 +391,7 @@ func _process(_delta: float) -> void:
 			break
 		if _counted >= ids.size():
 			_could_buy[tile[0]] = _able
-			(tile[2] as Label).text = tr("MARKET_CAN_BUY") % _able
+			(tile[2] as Label).text = UiTheme.tidy(tr("MARKET_CAN_BUY") % _able)
 			_to_count.pop_front()
 			_counted = 0
 			_able = 0
