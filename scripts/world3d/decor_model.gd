@@ -1453,9 +1453,12 @@ static func fire_glow(col: Color) -> ShaderMaterial:
 	return _glow(col, true)
 
 
-## The glass a model's file names (ModelKit.LIVE_LAMP, its colour and kind).
+## The glass a model's file names: ModelKit.LIVE_LAMP, then what _glow calls it (its colour and kind).
 static func glow_named(named: String) -> ShaderMaterial:
 	var key := named.trim_prefix(ModelKit.LIVE_LAMP).split("_")
+	if key.size() != 2 or not Color.html_is_valid(key[0]):
+		push_warning("%s names no lamp's glass" % named)   # not-ui (a log line)
+		return _glow(Color.WHITE)
 	return _glow(Color.html(key[0]), key[1] == str(true))
 
 

@@ -67,6 +67,7 @@ Kept in the order we agreed: stress round done first, then visual detail, then t
 - The book's 80th milestone: a father of the player's choosing. The Flock Book page itself (patterns down, coats
   across). The reveal moment for a new coat (now said in the stall and a message).
 - The balance sim's breeding player: a free player finds a new coat at least every few days.
+- The balance sim's VIP player; and level 20 comes on day 9 to 11, against a target of 14 (outside audit, 30 Dec).
 - A session probe run with every home full of patterned animals, and the Firebase phones.
 
 ## Parked ideas and open looks (owner, 27 Nov)

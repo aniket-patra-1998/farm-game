@@ -247,11 +247,8 @@ func refresh(o: Dictionary) -> void:
 			_show_plants(o, int(fill["plants"]))
 		_ripen_plants(o)
 	elif who != _who:
-		_show_residents(o)
+		_show_residents(o, _lodgers.share(inside, Game.capacity(o)) if _lodgers != null else inside)
 		_dress_empty_yard(Game.inside_total(o) == 0)
-		if _lodgers != null:
-			_lodgers.holds = Game.capacity(o)
-			_lodgers.live_here(inside)
 	if stage != _stage and not _own_ready:
 		_show_produce(str(fill.get("produce", "")), step, fill.get("at", [0.78, 0.9]), o)
 	if not fill.has("plants") and (_feed != _trough_feed or who != _who):
@@ -393,9 +390,9 @@ static func grouped(ids: Array[String], sorted := false) -> Array[String]:
 	return out
 
 
-func _show_residents(o: Dictionary) -> void:
+func _show_residents(o: Dictionary, inside: Dictionary = o.get("inside", {})) -> void:
 	var cap := mini(shown_cap(Game.level_of(o), Game.max_level(_id)), int(Quality.value("yard_most")))
-	var picks := rarest(o.get("inside", {}), cap)
+	var picks := rarest(inside, cap)
 	picks.sort_custom(func(a: String, b: String) -> bool:   # (grown ones first: the door and the best places)
 		return int(AnimalRig.of(item_of(a)).young) < int(AnimalRig.of(item_of(b)).young))
 	var over := picks.size()   # how many of the first can look out of a home's doorway or over a stall's lower leaf
@@ -1285,6 +1282,8 @@ func _process(delta: float) -> void:
 	var seen := _look(cam)
 	if _events != null:   # (its moments: only while it is seen near enough to tell; else one ends at once)
 		_events.step(delta, seen and _lod < 2)
+	if _lodgers != null:
+		_lodgers.step(delta, seen and _lod < 2, cam)
 	_calls.step(delta, seen and _lod < 2)
 	if seen and _life != null and _lod < 2:
 		_life.step(delta)
@@ -1319,8 +1318,6 @@ func _process(delta: float) -> void:
 			_lod = -1
 	if not _water.is_empty():
 		_swim(delta)
-	if _lodgers != null:
-		_lodgers.step(delta, true, null)
 
 
 ## A Zoo's frame: its animals, and at night the "z z z" before its door.

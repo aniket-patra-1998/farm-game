@@ -29,6 +29,7 @@ const CROWN_WIDE := 0.4       # ..how far out it reaches, of the tree's height..
 const RIM := Vector2(0.12, 0.24)   # its lower rim is this far under its middle, of the tree's height
 const FRONT := PI / 4.0       # the way to the eye over the ground, and how far to each side of it still shows
 const FRONT_WIDE := 1.2
+const BEFORE := 0.1           # ..and at least this far before it
 const HIDES := 0.4            # a tree this little to one side of another's front stands before it (tiles)
 const CROWN_R := 0.5          # ..and how far out its leaves reach (tiles)
 const LEAF_SIZE := Vector2(0.045, 0.07)   # a falling leaf's radius (tiles)
@@ -62,6 +63,7 @@ var front := 0.0              # how far along the way it blows its front is (til
 var passers := Callable()     # -> who is moving about the farm now: their places on the ground (Array[Vector2])
 var leaves := FallingLeaves.new()
 var fruit := FallingBits.new()
+var looked := 0               # how many buildings' trees have been looked at (tests)
 var stood := 0                # how often the trees at buildings have been looked at again (FallenLeaves)
 var bird := Hummingbird.new()
 
@@ -73,6 +75,10 @@ var _shedding: Array = []     # ..and every tree there is, those at buildings to
 var _open: Array = []         # ..and of those the ones whose near side is seen (_hidden)
 var _homes: Array = []        # those at buildings that turn
 var _homes_stale := true
+var _at_homes := {}           # a building's uid -> its trees (Objects3D.stands_of), each marked `deep` when _hidden
+var _due := {}                # the buildings whose trees are looked at again: their uids..
+var _all_due := true          # ..or every one's
+var _loose: Array = []        # the shade trees that shed
 var _rings: Array = []        # leaves about to land on water: [where, seconds left]
 var _stale := true
 var _leaf_in := 2.0
@@ -94,16 +100,27 @@ func _ready() -> void:
 	add_child(bird)
 	Game.objects_changed.connect(_look_again)
 	if objects != null:
-		objects.trees_stood.connect(_look_again)
+		objects.trees_stood.connect(_home_stood)
 	Game.farm_opened.connect(func() -> void:
 		_look_again()
+		_all_due = true
 		bird.leave())
 	_rng.randomize()
 
 
+## The farm has changed: what the change says it touched is looked at again, or everything.
 func _look_again() -> void:
 	_stale = true
 	_homes_stale = true
+	_all_due = _all_due or Game.changed_uids.is_empty()
+	for uid: int in Game.changed_uids:
+		_due[uid] = true
+
+
+## The trees of building `uid` have come up.
+func _home_stood(uid: int) -> void:
+	_homes_stale = true
+	_due[uid] = true
 
 
 func _exit_tree() -> void:
@@ -146,6 +163,8 @@ func trees() -> Array:
 		_trees = Game.objects.filter(func(o: Dictionary) -> bool: return Game.kind_of(o) == "tree")
 		_shade = Game.objects.filter(func(o: Dictionary) -> bool:
 			return Game.kind_of(o) == "decor" and Autumn.hue_of(Game.item_data(str(o["id"]))) > 0)
+		_loose = Game.objects.filter(func(o: Dictionary) -> bool:
+			return Game.kind_of(o) == "decor" and Autumn.sheds(Game.item_data(str(o["id"]))))
 		_turning = _shade + _trees.filter(func(o: Dictionary) -> bool:
 			return Autumn.hue_of(Game.item_data(str(o["id"]))) > 0)
 	return _trees
@@ -171,24 +190,41 @@ func _look_at_homes() -> void:
 	if not _homes_stale:
 		return
 	_homes_stale = false
-	var at_homes: Array = objects.stands() if objects != null else []
+	if _all_due:
+		_at_homes.clear()
+	if objects != null:
+		for uid: int in (objects.standing() if _all_due else _due.keys()):
+			_look_at_home(uid)
+	_all_due = false
+	_due.clear()
+	var at_homes: Array = []
+	for uid: int in _at_homes:
+		at_homes.append_array(_at_homes[uid])
 	_homes = at_homes.filter(func(o: Dictionary) -> bool: return Autumn.hue_of(o["it"]) > 0)
-	_shedding = _trees + Game.objects.filter(func(o: Dictionary) -> bool:
-		return Game.kind_of(o) == "decor" and Autumn.sheds(Game.item_data(str(o["id"])))) + at_homes
-	_open = _shedding.filter(func(o: Dictionary) -> bool: return not _hidden(o, at_homes))
+	_shedding = _trees + _loose + at_homes
+	_open = _shedding.filter(func(o: Dictionary) -> bool: return not o.get("deep", false))
 	stood += 1
 
 
-## Whether another tree of the same home stands before tree `o`, toward the eye: one deep in an orchard, whose leaves
-## fall where nobody sees them.
-func _hidden(o: Dictionary, at_homes: Array) -> bool:
-	if not o.has("crown"):
-		return false
+func _look_at_home(uid: int) -> void:
+	looked += 1
+	var theirs := objects.stands_of(uid)
+	if theirs.is_empty():
+		_at_homes.erase(uid)
+		return
+	for o in theirs:
+		o["deep"] = _hidden(o, theirs)
+	_at_homes[uid] = theirs
+
+
+## Whether another of the same home's trees (`theirs`) stands before tree `o`, toward the eye: one deep in an orchard,
+## whose leaves fall where nobody sees them.
+func _hidden(o: Dictionary, theirs: Array) -> bool:
 	var at := Vector2(o["crown"].x, o["crown"].z)
 	var way := Vector2.from_angle(FRONT)
-	return at_homes.any(func(by: Dictionary) -> bool:
+	return theirs.any(func(by: Dictionary) -> bool:
 		var off := Vector2(by["crown"].x, by["crown"].z) - at
-		return by["uid"] == o["uid"] and off.dot(way) > 0.1 and absf(off.cross(way)) < HIDES)
+		return off.dot(way) > BEFORE and absf(off.cross(way)) < HIDES)
 
 
 ## What kind of tree `o` is: one at a building says itself (Objects3D.stands).

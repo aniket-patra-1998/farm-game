@@ -18,6 +18,7 @@ signal look_changed
 
 enum Refused { NONE, FULL, QUEUED, NOTHING_TO_DO, COINS, SUPPLY }
 
+const FERTILIZER := "#fertilizer"   # not-ui (owed_for: the bags among the free seeds)
 const WALK_SPEED := 4.5          # tiles a second
 const ACTION_SECONDS := 0.75     # the farmer works this long at each job
 const REPLANT_SECONDS := 0.25    # and this long to put the next seed in a plot they have just harvested (job `then`)
@@ -179,8 +180,7 @@ func enqueue(job: Dictionary) -> Refused:
 	if not can_do(job):
 		return Refused.NOTHING_TO_DO
 	# Everything queued can be paid for: a job never fails for coins or supplies when its turn comes.
-	var owed := owed_for(queue + _alone(job))
-	if owed > committed() and game.coins < owed:
+	if not _affords(queue + _alone(job)):
 		return Refused.COINS
 	queue.append(job)
 	queue_changed.emit()
@@ -241,14 +241,14 @@ func committed() -> int:
 ## What `jobs` cost done in this order, with what is free used up first as the work itself does (FieldSystem.plant,
 ## fertilize): a goal's gift seeds and pollinated ones, a bag of fertilizer. Each is free for one job only.
 func owed_for(jobs: Array[Dictionary]) -> int:
-	var free := {}   # what is left of each free thing: a crop's id, or "" for fertilizer -> how many
+	var free := {}   # what is left of each free thing: a crop's id, or FERTILIZER -> how many
 	var total := 0
 	for job in jobs:
 		var kind := str(job["kind"])
 		if kind in ["plant", "fertilize"]:
-			var of := str(job.get("crop", "")) if kind == "plant" else ""
+			var of := str(job.get("crop", "")) if kind == "plant" else FERTILIZER
 			if not free.has(of):
-				free[of] = game.fertilizer_bags if of == "" else game.goals.seeds_of(of) + game.bees.pollinated_seeds(of)
+				free[of] = game.fertilizer_bags if of == FERTILIZER else game.goals.seeds_of(of) + game.bees.pollinated_seeds(of)
 			if int(free[of]) > 0:
 				free[of] -= 1
 				continue
@@ -256,6 +256,13 @@ func owed_for(jobs: Array[Dictionary]) -> int:
 	return total
 
 
+## Whether the queue may become `jobs`: there are coins for all of it, or it costs no more than it did.
+func _affords(jobs: Array[Dictionary]) -> bool:
+	var owed := owed_for(jobs)
+	return game.coins >= owed or owed <= committed()
+
+
+## `job` as a queue of its own, to be added to another.
 static func _alone(job: Dictionary) -> Array[Dictionary]:
 	return [job]
 
@@ -334,7 +341,7 @@ func _replant(harvested: Dictionary) -> void:
 	var job := {"kind": "plant", "plot": int(harvested["plot"]), "crop": str(harvested["then"]), "replant": true}
 	if not can_do(job) or not game.can_plant(str(job["crop"])):
 		return
-	if game.coins < owed_for(_alone(job) + queue):   # (it goes first, so what is free is its own)
+	if not _affords(_alone(job) + queue):   # (it goes first, so what is free is its own)
 		game.message.emit(tr("NOT_ENOUGH_COINS_FOR_SEEDS") % game.crops[str(job["crop"])]["name"])
 		return
 	queue.push_front(job)

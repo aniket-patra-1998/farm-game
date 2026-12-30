@@ -23,8 +23,18 @@ const MOST_SECONDS := 30.0    # never cover the farm longer than this
 const FADE_SECONDS := 0.35
 const PULSE_RATE := 3.0
 
+const MAKING := 0.5          # the share of the bar that fills while the farm's parts are made (`made`)
+
 static var covering := 0      # covers on the screen now (Objects3D builds at full speed while any is)
 
+## How far along the making of the farm's parts is (FarmMain._open), 0..1; after it its things are built (progress_in).
+var made := 1.0:
+	set(share):
+		made = share
+		_parts = true
+		process_mode = Node.PROCESS_MODE_ALWAYS   # (all around it stands still meanwhile)
+
+var _parts := false   # it has been up since before the farm was made
 var _world: Node3D   # the 3D farm: not drawn while it is still being built under the cover (frames stay cheap)
 var _quick := 0
 var _last_ms := -1.0
@@ -45,6 +55,15 @@ static func cover(parent: Node, farm_name: String, world: Node3D = null) -> Load
 	parent.add_child(c)
 	c._build(farm_name)
 	return c
+
+
+## The farm's parts are all made: `world` is watched from here on, and uncovered once its things stand.
+func lift_from(world: Node3D) -> void:
+	made = 1.0
+	process_mode = Node.PROCESS_MODE_INHERIT
+	_world = world
+	_shown = 0.0
+	_process(0.0)   # (at once, not a frame later: a farm not built yet is not drawn)
 
 
 func _build(farm_name: String) -> void:
@@ -125,13 +144,14 @@ func _process(delta: float) -> void:
 	if _fading:
 		return
 	_word.modulate.a = 0.55 + 0.45 * sin(_shown * PULSE_RATE)
-	var built := Objects3D.progress_in(get_tree())
-	_bar.value = built
+	var built := Objects3D.progress_in(get_tree()) if made >= 1.0 else 0.0
+	var share := lerpf(MAKING, 1.0, built) if _parts and made >= 1.0 else (made * MAKING if _parts else built)
+	_bar.value = share
 	if _world != null:
 		# Drawing a farm half built is work nobody sees: while it builds, frames draw only the cover, so each
 		# gives its time to building. Built, it is drawn under the cover (its materials made) until frames settle.
 		_world.visible = built >= 1.0
-	_word.text = tr("LOADING_FARM_PERCENT") % UiTheme.number(roundi(built * 100.0)) if built < 1.0 else tr("LOADING_FARM")
+	_word.text = tr("LOADING_FARM_PERCENT") % UiTheme.number(roundi(share * 100.0)) if built < 1.0 else tr("LOADING_FARM")
 	var ms := delta * 1000.0
 	_quick = _quick + 1 if built >= 1.0 and settled_frame(ms, _last_ms) else 0
 	_last_ms = ms

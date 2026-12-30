@@ -114,6 +114,11 @@ func test_1019_a_new_farms_dead_crops_are_not_the_players_loss() -> void:
 	_eq(g.field.phase(i), GameState.Phase.WITHERED, "they stand there all the same")
 	g.plots[i] = {"state": "planted", "crop": "wheat", "planted_at": 0}
 	_eq(g.withered_count(), 1, "one of the player's own counts")
+	_eq(g.clear_withered(), 1, "and it alone is cleared by the away card's Clear")
+	for at: int in g.plots.size():
+		if g.plots[at].has(StarterFarm.MARK):
+			_check(not g.clear_withered_at(at), "a Harvester passing leaves the old farm's to Maple")
+			_eq(g.field.phase(at), GameState.Phase.WITHERED, "so it can still be brought back")
 	_done(g)
 
 

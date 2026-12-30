@@ -269,7 +269,7 @@ func test_923_homes_spill_warm_light_at_night() -> void:
 func test_1016_a_lamp_keeps_its_glass_in_a_buildings_file() -> void:
 	var lamps := 0
 	for file in DirAccess.get_files_at("res://art/models/buildings"):
-		if not file.trim_suffix(".import").ends_with(".glb") or file.ends_with(".glb"):
+		if not file.ends_with(".glb.import"):   # (one a model, in the app too, where only these are)
 			continue
 		var node := (load("res://art/models/buildings/" + file.trim_suffix(".import")) as PackedScene).instantiate()
 		for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
