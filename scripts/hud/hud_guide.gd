@@ -255,12 +255,16 @@ func _frame_step() -> void:
 
 ## A step brought back a part of the farm (StarterMends): the view goes there first and stays a moment, so what the
 ## step was worth is seen; then on to the next.
-func _brought_back(_step: int, uids: Array) -> void:
-	if uids.is_empty() or hud.grid == null or not hud.travel_to.is_valid() or Game.player.guide_skipped:
+func _brought_back(_step: int, uids: Array, tiles: Array) -> void:
+	if (uids.is_empty() and tiles.is_empty()) or hud.grid == null or not hud.travel_to.is_valid() \
+			or Game.player.guide_skipped:
 		return
 	var middle := Vector2.ZERO
 	for uid: int in uids:
 		middle += hud.grid.place_of(Game.object_by_uid(uid)) / uids.size()
+	if uids.is_empty():   # (only its long grass went: there, then)
+		for i: int in tiles:
+			middle += hud.grid.center_of(i) / tiles.size()
 	_clear_arrows()
 	_looking_until = Time.get_ticks_msec() + LOOK_AT_IT
 	hud.travel_to.call({"at": middle})

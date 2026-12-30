@@ -240,13 +240,16 @@ func _transformed(at: Vector3, _grand: bool) -> void:
 
 
 ## A part of a run-down new farm is back (StarterMends): what came drops in by itself; sparkles over each, one chime.
-func _brought_back(_step: int, uids: Array) -> void:
+func _brought_back(_step: int, uids: Array, tiles: Array) -> void:
 	for uid: int in uids:
 		var o := Game.object_by_uid(uid)
 		var fp := Game.footprint(str(o["id"]))
 		var middle := Vector3(int(o["col"]) + fp.x / 2.0, 0, int(o["row"]) + fp.y / 2.0)
 		grid.world_fx.burst("sparkle", IsoProjection.grid_of(middle))
-	if not uids.is_empty():
+	for i: int in tiles:
+		var middle := Vector3(GameState.col_of(i) + 0.5, 0, GameState.row_of(i) + 0.5)
+		grid.world_fx.burst("sparkle", IsoProjection.grid_of(middle))
+	if not uids.is_empty() or not tiles.is_empty():
 		Feedback.moment("farm_mended")
 
 

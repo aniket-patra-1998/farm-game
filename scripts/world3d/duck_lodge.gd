@@ -19,6 +19,8 @@ const BACK := 0.022        # ..and the ducks stand right behind it: one further 
 const BED_LOW := Vector2(0.02, 0.035)   # the straw they stand on, and how much higher the middle one's
 const OPENS_AT := 0.5      # the first room has ducks when the home is this full of its share; every one when it is full
 
+var holds := 0             # how many the home has room for (BuildingFill)
+
 
 ## The storeys of the lodge of feature `f` on a footprint `fw` by `fd`: [its lowest corner, its highest] each.
 static func storeys(f: Dictionary, fw: float, fd: float) -> Array:
@@ -68,9 +70,7 @@ static func in_yard(yard: BuildingFill) -> DuckLodge:
 
 ## The fuller the home, the more of its rooms have ducks at them: all of them when it is full.
 func _open(k: int, many: int) -> bool:
-	var o := Game.object_by_uid(_yard.uid)
-	var full := float(_living()) / maxi(Game.capacity(o) if not o.is_empty() else 0, 1)
-	return full >= (k + OPENS_AT) / many
+	return float(_living()) / maxi(holds, 1) >= (k + OPENS_AT) / many
 
 
 ## (Nobody goes on an outing from here: the pond is theirs.)

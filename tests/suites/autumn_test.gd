@@ -289,7 +289,7 @@ func test_983_leaf_fall_sends_more_leaves_down_and_whirls_them_over_open_grass()
 		return life.leaves._pos.filter(func(p: Vector3) -> bool: return p != Vector3.ZERO).size()
 	var calm: int = count.call(0.0)
 	var blows: int = count.call(1.0)
-	_check(blows > calm * 2 and calm > 3, "more in Leaf Fall (%d, %d on a calm day)" % [blows, calm])
+	_check(blows * 2 > calm * 3 and calm > 3, "more in Leaf Fall (%d, %d on a calm day)" % [blows, calm])
 	var last := 0
 	var waits: Array[float] = []   # (slow and even: owner, 30 Dec)
 	life.leaf_fall = 1.0

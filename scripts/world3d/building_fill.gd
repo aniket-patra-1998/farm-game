@@ -250,6 +250,7 @@ func refresh(o: Dictionary) -> void:
 		_show_residents(o)
 		_dress_empty_yard(Game.inside_total(o) == 0)
 		if _lodgers != null:
+			_lodgers.holds = Game.capacity(o)
 			_lodgers.live_here(inside)
 	if stage != _stage and not _own_ready:
 		_show_produce(str(fill.get("produce", "")), step, fill.get("at", [0.78, 0.9]), o)

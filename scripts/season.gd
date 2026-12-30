@@ -81,7 +81,9 @@ static func at(unix_time: int, bias_minutes: int, region_id := "") -> String:
 		return PLAIN
 	if held != "":
 		return held
-	if Game.first_sitting:   # (a new farm is met in summer, whatever the month: owner, 30 Dec)
+	# (our own touch: a new farm is met in summer, whatever the month: owner, 30 Dec. While it lasts the past reads as
+	# summer too, which is what the player saw; its own hour of clear weather is Game.clear_until's)
+	if Game.first_sitting:
 		return PLAIN
 	var all: Dictionary = data()["regions"]
 	var months: Array = all[region_id if all.has(region_id) else region()]["months"]

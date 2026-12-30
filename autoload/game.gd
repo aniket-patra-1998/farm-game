@@ -1386,12 +1386,19 @@ func weather() -> Dictionary:
 
 
 func withered_count() -> int:
-	var n := 0
+	return withered_plots().size()
+
+
+## The player's withered plots. (A new farm's dead crops are its scenery, StarterMends: nothing to save, by an
+## Unwither or by an ad.)
+func withered_plots() -> Array[int]:
+	var out: Array[int] = []
 	for r in farm_size:
 		for c in farm_size:
-			if field.phase(index_of(r, c)) == Phase.WITHERED:
-				n += 1
-	return n
+			var i := index_of(r, c)
+			if field.phase(i) == Phase.WITHERED and not bool(plots[i].get(StarterFarm.MARK, false)):
+				out.append(i)
+	return out
 
 
 ## Brings every withered crop back to ripe. Uses an Unwither item, or gems if none are left.
@@ -1410,14 +1417,10 @@ func use_unwither() -> bool:
 
 ## Every withered crop back to ripe, paid for already (an Unwither, gems, or a rescue ad: AdOffers).
 func revive_withered() -> void:
-	var count := withered_count()
-	var t := now()
-	for r in farm_size:
-		for c in farm_size:
-			var i := index_of(r, c)
-			if field.phase(i) == Phase.WITHERED:
-				plots[i]["planted_at"] = t - int(crops[plots[i]["crop"]]["grow_seconds"])
-	message.emit(tr("UNWITHERED_PLOTS_THEY_RE_READY_TO") % count)
+	var withered := withered_plots()
+	for i in withered:
+		plots[i]["planted_at"] = now() - int(crops[plots[i]["crop"]]["grow_seconds"])
+	message.emit(tr("UNWITHERED_PLOTS_THEY_RE_READY_TO") % withered.size())
 	inventory_changed.emit()
 	plot_changed.emit(-1)
 	_tiles_changed.clear()   # (the whole field has just been told)
@@ -1783,6 +1786,7 @@ func _new_game() -> void:
 			add_starter_piece(piece)
 		for at: Array in StarterFarm.data()["dead"]:
 			_set_starter(int(at[0]), int(at[1]), "wheat", 0)
+			plots[index_of(int(at[0]), int(at[1]))][StarterFarm.MARK] = true
 	parts = {}
 	for p in part_ids:
 		parts[p] = 0
