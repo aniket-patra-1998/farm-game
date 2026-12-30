@@ -254,7 +254,7 @@ static func tufts() -> Node3D:
 
 
 ## Dry grass standing about: the lawn's own tufts in gold.
-static func grass(root: Node3D, feet: Array, size: float) -> void:
+static func grass(root: Node3D, feet: Array, size: float) -> MeshInstance3D:
 	if _tufts == null:
 		_tufts = Tufts.grass_material().duplicate() as ShaderMaterial
 		_tufts.set_shader_parameter("lawn_rect", Vector4.ZERO)
@@ -265,6 +265,7 @@ static func grass(root: Node3D, feet: Array, size: float) -> void:
 	if mi != null:
 		mi.material_override = _tufts
 		mi.mesh.surface_set_material(0, _tufts)
+	return mi
 
 
 ## A pile of boulders leaning on one another: `rocks`: [x, height of its middle, z, half sizes x y z, turn, lean].

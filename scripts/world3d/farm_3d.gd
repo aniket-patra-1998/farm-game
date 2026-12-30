@@ -157,6 +157,7 @@ func _ready() -> void:
 	var perches := Perches.new()  # (birds that come down to sit on fences, scarecrows, statues)
 	perches.farm = self
 	add_child(perches)
+	add_child(Overgrowth.new())   # (a new farm's long grass, until it is brought back)
 	var fallen := FallenLeaves.new()   # (autumn's leaves on the grass and the water)
 	fallen.life = trees
 	add_child(fallen)
@@ -215,6 +216,7 @@ func _ready() -> void:
 		grid.collected.connect(objects.celebrate)
 		grid.collected.connect(trees.harvested)
 		objects.landed.connect(_landed)
+		Game.starter.brought_back.connect(_brought_back)
 		objects.snapped.connect(_snapped)
 		objects.transformed.connect(_transformed)
 
@@ -235,6 +237,17 @@ func _transformed(at: Vector3, _grand: bool) -> void:
 	for look: String in ["dust", "sparkle"]:
 		grid.world_fx.burst(look, IsoProjection.grid_of(at))
 	Feedback.moment("building_grew")
+
+
+## A part of a run-down new farm is back (StarterMends): what came drops in by itself; sparkles over each, one chime.
+func _brought_back(_step: int, uids: Array) -> void:
+	for uid: int in uids:
+		var o := Game.object_by_uid(uid)
+		var fp := Game.footprint(str(o["id"]))
+		var middle := Vector3(int(o["col"]) + fp.x / 2.0, 0, int(o["row"]) + fp.y / 2.0)
+		grid.world_fx.burst("sparkle", IsoProjection.grid_of(middle))
+	if not uids.is_empty():
+		Feedback.moment("farm_mended")
 
 
 ## Something was tapped: it answers in its own way (TapReactions), and an animal looks round at you. One being

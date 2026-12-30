@@ -4,6 +4,8 @@ extends TestSuite
 const FREE_TILES := 84   # of a new farm's 144: what its buildings, plots, animals and scenery must leave to plow
                          # (84 since its tractor stands on two tiles: the scale bible, 15 Dec)
 
+const FREE_WHOLE := 55  # ..and of one brought back (its pond, yard and flowers)
+
 
 func test_01_new_farm_starts_like_the_classic_opening() -> void:
 	var g := _farm()
@@ -40,8 +42,8 @@ func test_676_a_new_farm_is_laid_out_and_leaves_room() -> void:
 	for o: Dictionary in g.objects:
 		if bool(o.get(StarterFarm.MARK, false)):
 			marked += 1
-	_eq(marked, StarterFarm.SCENERY.size(), "every piece of the layout was placed (none fell on another)")
-	for piece: Array in StarterFarm.SCENERY:
+	_eq(marked, StarterFarm.scenery().size(), "every piece of the layout was placed (none fell on another)")
+	for piece: Array in StarterFarm.scenery():
 		var at := g.object_at(g.index_of(int(piece[1]), int(piece[2])))
 		_check(str(at.get("id", "")) == str(piece[0]) and g.on_farm(g.index_of(int(piece[1]), int(piece[2]))),
 			"%s stands at row %d, column %d" % piece)
@@ -57,8 +59,89 @@ func test_676_a_new_farm_is_laid_out_and_leaves_room() -> void:
 	_done(g)
 
 
+## A run-down new farm is brought back a part at a time by Maple's steps (StarterMends): each finished step's pieces
+## arrive where the layout says and its long grass goes; the dead crops are cleared; everything it uses is in the
+## first release; and it is all kept in the save.
+func test_1011_maples_steps_bring_the_farm_back() -> void:
+	var g := _farm(false, true)
+	var mends := StarterFarm.mends()
+	_eq(mends.size(), (g.goals.chain_of(str(StarterFarm.data()["chain"]))["steps"] as Array).size(), "a part a step")
+	_check(g.starter.run_down(), "a new farm is run down")
+	for at: Array in StarterFarm.data()["dead"]:
+		_eq(g.field.phase(g.index_of(int(at[0]), int(at[1]))), GameState.Phase.WITHERED, "its crops died at %s" % [at])
+	for at: Array in StarterFarm.weeds(0):
+		var i := g.index_of(int(at[0]), int(at[1]))
+		_check(g.on_farm(i) and not g.is_occupied(i) and g.field.phase(i) == GameState.Phase.GRASS,
+			"long grass at %s stands on bare lawn" % [at])
+	var grass := StarterFarm.weeds(0).size()
+	for step in mends.size():
+		g.goals._claim_chain("welcome")
+		_eq(g.starter.mended, step + 1, "step %d brings its part" % (step + 1))
+		for piece: Array in mends[step].get("add", []):
+			var o := g.object_at(g.index_of(int(piece[1]), int(piece[2])))
+			_check(str(o.get("id", "")) == str(piece[0]) and bool(o.get(StarterFarm.MARK, false)), "%s stands" % [piece])
+			_check(Release.has(str(piece[0])), "%s is in the release" % piece[0])
+		var left := StarterFarm.weeds(step + 1).size()
+		_check(left < grass or mends[step].get("clear", false), "less long grass after step %d" % (step + 1))
+		grass = left
+		if step == 3:   # (kept half way)
+			var data := {}
+			g.starter.save_to(data)
+			g.starter.mended = 0
+			g.starter.load_from(data)
+			_eq(g.starter.mended, 4, "how far it is stays with the farm")
+	_eq(grass, 0, "no long grass at the end")
+	_check(not g.starter.run_down(), "and the farm is whole")
+	for at: Array in StarterFarm.data()["dead"]:
+		_check(g.field.phase(g.index_of(int(at[0]), int(at[1]))) != GameState.Phase.WITHERED, "the dead crops are gone")
+	var free := 0
+	for i in g.plots.size():
+		if g.on_farm(i) and not g.is_occupied(i) and g.field.phase(i) == GameState.Phase.GRASS:
+			free += 1
+	_check(free >= FREE_WHOLE, "a farm brought back leaves room (%d tiles, at least %d)" % [free, FREE_WHOLE])
+	g.starter.load_from({})
+	_check(not g.starter.run_down(), "a farm saved before this has nothing to come")
+	_done(g)
 
 
+## What the player has put somewhere stays: a part that comes back leaves that tile out, and plots they use.
+func test_1012_the_player_comes_first() -> void:
+	var g := _farm(false, true)
+	g.add_object({"uid": g.next_uid, "id": "hay_bale", "row": 1, "col": 3, "t": g.now()})
+	g.next_uid += 1
+	var i := g.index_of(2, 3)
+	g.plots[i] = {"state": "plowed"}
+	g.starter.step_done("welcome", 0)
+	_eq(str(g.object_at(g.index_of(1, 3))["id"]), "hay_bale", "their hay bale stays")
+	_check(not g.is_occupied(i) and g.field.phase(i) == GameState.Phase.PLOWED, "and their plot")
+	_eq(str(g.object_at(g.index_of(2, 4))["id"]), "yellow_flower_bed", "the rest comes")
+	g.starter.step_done("barley_coop", 3)
+	_eq(g.starter.mended, 1, "another neighbour's steps bring nothing")
+	_done(g)
+
+
+## The long grass drawn is what is still run down and bare: gone where the player plows, and all of it on a farm
+## brought back.
+func test_1013_long_grass_goes_as_the_farm_is_used() -> void:
+	Game.starter_scenery = true
+	Game.reset_game()
+	Game.starter_scenery = false
+	var over := Overgrowth.new()
+	add_child(over)
+	_eq(over.tiles.size(), StarterFarm.weeds(0).size(), "it stands where the layout says")
+	var i := Game.index_of(5, 0)
+	_check(over.tiles.has(i), "(there too)")
+	Game.plots[i] = {"state": "plowed"}
+	Game.plot_changed.emit(i)
+	await get_tree().process_frame
+	_check(not over.tiles.has(i), "plowed: gone")
+	Game.starter.mended = StarterFarm.mends().size()
+	Game.objects_changed.emit()
+	await get_tree().process_frame
+	_check(over.tiles.is_empty() and over._stands.is_empty(), "brought back: none, and nothing drawn")
+	over.queue_free()
+	Game.reset_game()
+	_check(not Game.starter.run_down(), "rule tests' open farm is not run down")
 
 
 ## The first visit closes on a level-up: harvesting the ripe plots, collecting the animals and plowing a field of

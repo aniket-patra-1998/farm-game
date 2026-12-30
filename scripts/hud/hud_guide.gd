@@ -15,6 +15,7 @@ const POINT_EVERY := 2.5             # seconds between looks for whether the arr
 const BUBBLE_Z := 101                # above the spotlight (GuideArrow: z 100)
 const WATCH_EVERY := 0.25            # seconds between looks for a panel or sheet opening or closing
 const ROW_REACH := 3.2   # a taught drag reaches this many guide_swipe lengths along the row at most
+const LOOK_AT_IT := 2200             # milliseconds the view stays on what a step brought back
 const DONE_PANEL := "GuideDone"      # not-ui (node names: tests find them)
 
 var hud: FarmHud
@@ -25,6 +26,7 @@ var _count: Label
 var _say: Label
 var _shown_done := -1    # the step whose Well done card is up (or was: it is not shown twice)
 var _was_guiding := false
+var _looking_until := 0  # the view stays on what a step brought back until this tick (_brought_back)
 var _scene := ""         # what was open at the last watch (the book, a sheet, a thing in hand)
 var _pips: HBoxContainer # a pip a step: done, this one, to come
 var _framed := -1       # the step the view last went to (once a step)
@@ -124,6 +126,7 @@ func build(root: Control, _y: float) -> void:
 	watch.timeout.connect(_watch)
 	strip.add_child(watch)
 	Game.goals_changed.connect(refresh)
+	Game.starter.brought_back.connect(_brought_back)
 	refresh.call_deferred()
 
 
@@ -193,7 +196,7 @@ func _watch() -> void:
 
 
 func _point_again() -> void:
-	if not _after_intro() or Time.get_ticks_msec() < GuideArrow.rest_until:
+	if not _after_intro() or _looking() or Time.get_ticks_msec() < GuideArrow.rest_until:
 		return
 	if not Game.player.queue.is_empty():
 		return   # (the farmer is still walking to work just asked for: it counts when done; pointing at more grass
@@ -250,6 +253,23 @@ func _frame_step() -> void:
 		hud.go_to.call(kind)
 
 
+## A step brought back a part of the farm (StarterMends): the view goes there first and stays a moment, so what the
+## step was worth is seen; then on to the next.
+func _brought_back(_step: int, uids: Array) -> void:
+	if uids.is_empty() or hud.grid == null or not hud.travel_to.is_valid() or Game.player.guide_skipped:
+		return
+	var middle := Vector2.ZERO
+	for uid: int in uids:
+		middle += hud.grid.place_of(Game.object_by_uid(uid)) / uids.size()
+	_clear_arrows()
+	_looking_until = Time.get_ticks_msec() + LOOK_AT_IT
+	hud.travel_to.call({"at": middle})
+
+
+func _looking() -> bool:
+	return Time.get_ticks_msec() < _looking_until
+
+
 func _busy() -> bool:
 	return Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 
@@ -298,7 +318,8 @@ func _show_done(step: int) -> void:
 ## The guided start is over and everything is open: Maple's postcard, once nothing else is up (the last step's
 ## level-up).
 func _show_ready() -> void:
-	while is_instance_valid(hud) and hud.is_inside_tree() and (Game.modal_open or hud.moments.big_up() or _busy()):
+	while is_instance_valid(hud) and hud.is_inside_tree() \
+			and (Game.modal_open or hud.moments.big_up() or _busy() or _looking()):
 		await hud.get_tree().create_timer(HudMoments.WAIT).timeout
 	if not is_instance_valid(hud) or not hud.is_inside_tree():
 		return

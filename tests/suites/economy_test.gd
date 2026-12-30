@@ -233,8 +233,8 @@ func test_31_storage_limits() -> void:
 	_eq(strays, 1, "a stray arrived to test with")
 	for k in g.storage.barn_capacity():
 		g.storage.stored.append({"uid": 9000 + k, "id": "chicken", "t": 0})
-	var kept_id := str(g.object_at(g.index_of(9, 3))["id"])
-	_check(g.storage.store_object(int(g.object_at(g.index_of(9, 3))["uid"])),
+	var kept_id := str(g.object_at(g.index_of(StarterFarm.HENS[0].x, StarterFarm.HENS[0].y))["id"])
+	_check(g.storage.store_object(int(g.object_at(g.index_of(StarterFarm.HENS[0].x, StarterFarm.HENS[0].y))["uid"])),
 		"past the barn's space it goes to the inbox")
 	_eq(g.storage.stored.size(), g.storage.barn_capacity(), "the Barn holds its own space, never more")
 	var sent: Dictionary = g.social.inbox.back()

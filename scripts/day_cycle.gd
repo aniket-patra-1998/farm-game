@@ -6,7 +6,7 @@ extends RefCounted
 const SEASON := "Summer"  # not-ui: a season id (ODDS key); shown as tr("SEASON_SUMMER")
 const SUNRISE := 5.5   # hours, local time (summer)
 const SUNSET := 18.75
-const FIRST_LOOK := Vector2(7.0, 16.5)   # the light a new farm's first sitting stays in, whatever the clock says
+const FIRST_LOOK := Vector2(9.0, 11.0)   # the bright morning a new farm's first sitting stays in (owner, 30 Dec)
 const SETTINGS := "graphics"
 const ALWAYS_DAY_KEY := "always_day"
 
