@@ -496,7 +496,7 @@ func test_1017_every_tree_sheds_wherever_it_stands() -> void:
 	var farm := Objects3D.new()
 	add_child(farm)
 	life.objects = farm
-	farm.trees_stood.connect(life._look_again)
+	farm.trees_stood.connect(life._home_stood)
 	life.shedding()   # (looked at before anything stands: what comes up later is told)
 	_check(await _until(func() -> bool: return farm._views.size() == 5 and BuildingFill.planting == 0), "all stand")
 	var ids := life.shedding().map(func(o: Dictionary) -> String: return str(o["id"]))
@@ -554,12 +554,63 @@ func test_1018_ducks_look_out_of_the_duck_houses_rooms() -> void:
 		_eq(rooms.size(), 1 if level == 1 else 2, "size %d has a room to a storey" % level)
 		_eq(fill._lodgers.looking_out().size(), 0, "nobody at home")
 		pond["inside"] = {"duck": room - 1, "goose": 1}
-		fill._lodgers.live_here(pond["inside"])
+		fill.refresh(pond)
 		var out := fill._lodgers.looking_out()
 		_check(out.size() >= rooms.size() * 2 and out.count("duck") == out.size(), "full: ducks in each, no goose %s" % [out])
 		AnimalBehaviour.night = true
 		fill._lodgers.step(0.1, false, null)
 		_eq(fill._lodgers.looking_out().size(), 0, "in bed at night")
 		AnimalBehaviour.night = false
+		for many in range(0, room + 1):   # (what you see is what you own)
+			pond["inside"] = {"duck": many}
+			fill.refresh(pond)
+			var shown := fill.residents.size() + fill._lodgers.looking_out().size()
+			_check(shown <= many, "%d ducks: %d seen" % [many, shown])
+			_check(many == 0 or not fill.residents.is_empty(), "%d ducks: some are on the pond" % many)
+		var kinds: Array = (Game.catalog.get_def("duck_pond") as BuildingDef).holds()
+		pond["inside"] = {}
+		for id: String in kinds:   # (a few of each: a kind in a window and on the pond too is where one shows twice)
+			pond["inside"][id] = ceili(room / 2.0 / kinds.size())
+		fill.refresh(pond)
+		var seen: Array = fill._lodgers.looking_out()
+		_check(not seen.is_empty(), "some of them are at the windows")
+		seen.append_array(fill.residents.map(func(a: Animal3D) -> String: return a.item_id()))
+		for id: String in kinds:
+			_check(seen.count(id) <= int(pond["inside"][id]), "%s: %d seen of %d" % [id, seen.count(id), pond["inside"][id]])
 		fill.free()
+	Game.reset_game()
+
+
+## In autumn a change to one thing looks at that thing's trees again, not at every building's (the review of 30 Dec:
+## each tap measured every home's trees against every other's).
+func test_1023_one_change_looks_at_one_home_s_trees() -> void:
+	Game.saving_enabled = false
+	Game.reset_game()
+	var things: Array[Dictionary] = []
+	for k in 6:
+		things.append({"uid": 9800 + k, "id": "orchard", "row": 1 + 5 * floori(k / 2.0), "col": 1 + 6 * (k % 2),
+			"t": Game.now(), "level": 1, "inside": {"apple_tree": 6}})
+	Game.set_objects(things)
+	Game.objects_updated()
+	var farm := Objects3D.new()
+	add_child(farm)
+	Game.objects_changed.connect(farm.queue_sync)
+	var life := TreeLife.new()
+	life.objects = farm
+	add_child(life)
+	await Objects3D.until_settled(get_tree())
+	var all := life.shedding().size()
+	_check(all >= 6 * 6, "every orchard's trees shed (%d)" % all)
+	_eq(all, life._trees.size() + life._loose.size() + farm.stands().size(), "and none is counted twice")
+	var before := life.looked
+	Game.remove_object(things[0])
+	Game.objects_updated(9800)
+	life.shedding()
+	_eq(life.looked - before, 1, "one orchard sold: no other's trees are looked at")
+	_eq(life.shedding().size(), all - 6, "and its own shed no more")
+	all -= 6
+	_check(life._open.size() < all and not life._open.is_empty(), "leaves fall from those nothing stands before (%d of %d)"
+		% [life._open.size(), all])
+	life.free()
+	farm.free()
 	Game.reset_game()

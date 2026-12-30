@@ -313,4 +313,14 @@ func test_1015_the_queue_knows_what_is_free() -> void:
 	for c in [1, 2, 3]:
 		_eq(g.field.phase(plowed[c]), GameState.Phase.GROWING, "every job taken was done (%d)" % c)
 	_eq(g.coins, 0, "for one seed's price")
+	# (Coins spent on something else while jobs waited: a replant with a gift seed costs nothing more, so it goes on.)
+	g.plots[plowed[0]] = {"state": "plowed"}
+	g.plots[plowed[1]] = {"state": "plowed"}
+	g.coins = seed_cost
+	_eq(p.enqueue({"kind": "plant", "plot": plowed[0], "crop": "wheat"}), PlayerSystem.Refused.NONE, "one paid for")
+	g.coins = 0
+	var other: String = g.crop_order.filter(func(id: String) -> bool: return id != "wheat" and g.is_unlocked(id))[0]
+	g.goals.give_seeds(other, 1)
+	p._replant({"plot": plowed[1], "then": other})
+	_check(p.is_queued({"kind": "plant", "plot": plowed[1]}), "a free replant is not refused for coins")
 	_done(g)

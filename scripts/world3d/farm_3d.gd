@@ -34,6 +34,8 @@ const TONEMAP_WHITE := 6.0   # the brightest light the screen still shows as whi
 const SUN_FULL := 1.15          # the sun's energy on a clear day (set_daylight): its shadows at full strength
 const FILL_ENERGY := 0.32        # of the sun's: the sky's light into the shade
 
+## Whether its parts are made as it enters the tree; else whoever made it takes the steps itself (FarmMain).
+var opens := true
 var grid: FarmGrid
 var camera_2d: Camera2D
 
@@ -73,6 +75,18 @@ static func enabled() -> bool:
 
 
 func _ready() -> void:
+	if opens:
+		for step in steps():
+			step.call()
+
+
+## The world's parts in the order they are made, each a piece of work of its own (FarmMain.steps), once this is in the
+## tree.
+func steps() -> Array[Callable]:
+	return [_add_light, _add_field, _add_objects, _build_objects, _add_farmer, _add_life, _add_weather, _wire]
+
+
+func _add_light() -> void:
 	ShaderGlobals.reset()   # a new farm starts from a calm day; its weather and clock set their own
 	camera = Camera3D.new()
 	camera.near = 1.0
@@ -111,6 +125,9 @@ func _ready() -> void:
 	world_env.environment = environment
 	add_child(world_env)
 	StartMarks.mark("w_env")   # not-ui (the start, finer: the 3D world's light and air)
+
+
+func _add_field() -> void:
 	_apply_quality()
 	Quality.notifier.emitted.connect(_apply_quality)
 	ground = Ground3D.new()
@@ -123,9 +140,13 @@ func _ready() -> void:
 	crops = PaintedCrops.new()
 	add_child(crops)
 	StartMarks.mark("w_crops")   # not-ui
+
+
+func _add_objects() -> void:
 	glints = Glints3D.new()   # (over ripe plots that hold a find)
 	add_child(glints)
 	objects = Objects3D.new()
+	objects.opens = false   # (its own step: _build_objects)
 	objects.life = grid.life if grid != null else null
 	if grid != null:
 		grid.life.drawn = true   # (each animal thinks as it is posed)
@@ -136,6 +157,10 @@ func _ready() -> void:
 		# from before the first thing is drawn.
 		AssetPacks.shared.arrived.connect(objects.remake, CONNECT_DEFERRED)
 	add_child(objects)
+
+
+func _build_objects() -> void:
+	objects.open()
 	add_child(LightPools.new())   # (the light fires and lamps throw on the ground at night)
 	water_mirror = WaterMirror.new()
 	water_mirror.source = camera
@@ -144,6 +169,9 @@ func _ready() -> void:
 	outline = Outline3D.new()
 	add_child(outline)
 	StartMarks.mark("w_objects")   # not-ui
+
+
+func _add_farmer() -> void:
 	farmer = Farmer3D.new()
 	add_child(farmer)
 	add_child(AmbientLife.new())
@@ -151,6 +179,9 @@ func _ready() -> void:
 	trees.objects = objects
 	add_child(trees)
 	StartMarks.mark("w_life")   # not-ui
+
+
+func _add_life() -> void:
 	add_child(SleepMarks.new())   # (a "z z z" at every sleeping animal's nose)
 	add_child(GopherPops.new())   # (a gopher popped up on a plot, waiting to be caught)
 	add_child(RareSights.new())   # (now and then a light over a pond at night, a wild gopher in the grass)
@@ -163,6 +194,9 @@ func _ready() -> void:
 	add_child(fallen)
 	Game.objects_changed.connect(fallen.queue_rebuild)
 	Game.plot_changed.connect(fallen.plot_changed)
+
+
+func _add_weather() -> void:
 	var surface := SurfaceWeather.new()
 	add_child(surface)
 	var fall := SnowFall.new()   # (falling powder snow in 3D, over the camera's view: owner, 14 Dec)
@@ -177,6 +211,9 @@ func _ready() -> void:
 	Game.objects_changed.connect(drifts.queue_rebuild)
 	Game.plot_changed.connect(drifts.plot_changed)
 	Game.farm_expanded.connect(drifts.queue_rebuild.unbind(1))   # (bound to the drifts: let go with them)
+
+
+func _wire() -> void:
 	var trails := Trails.new()
 	add_child(trails)
 	var runs := VehicleRuns.new()

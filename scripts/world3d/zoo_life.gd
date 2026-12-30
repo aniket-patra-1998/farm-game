@@ -137,7 +137,7 @@ func cheer() -> void:
 func _fill_rooms() -> void:
 	var places := Habitat.rooms(_yard.spec(), _yard.footprint())
 	for k in places.size():
-		if not _open(k, places.size()) or _groups.any(func(group: Dictionary) -> bool: return group["room"] == k):
+		if not _room_open(k) or _groups.any(func(group: Dictionary) -> bool: return group["room"] == k):
 			continue
 		var living := _living()
 		var room := living - mini(KEPT_OUT, _kept_out(living)) - looking_out().size()
@@ -155,8 +155,8 @@ func _fill_rooms() -> void:
 			_groups.append(_group(k, places[k], ids[which], many[which]))
 
 
-## Whether room `k` of `many` has anyone in it now.
-func _open(_k: int, _many: int) -> bool:
+## Whether room `k` has anyone in it now.
+func _room_open(_k: int) -> bool:
 	return true
 
 

@@ -6,12 +6,24 @@ numbers, what is not done. When this file passes about 300 lines, move its oldes
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
 
+## The loading screen first (30 Dec)
+
+- A player's own start (`FarmMain._open`): the cover goes up as soon as there is code to draw it, then the farm is made
+  behind it a step a frame (`FarmMain.steps`, `Farm3D.steps`), everything else held still. Inside a tool's or a test's scene
+  it is made at once, as before. The bar's first half is the parts, the second the things (`LoadingCover.made`, `lift_from`).
+  The phone's still picture was the whole start (13.2 s on the A069, 29 Dec); the start mark "cover" says where it ends now.
+- `AssetRegistry._kept`: one of each plain file material stays alive, or the engine makes its program again (0.4 s here).
+- Left: about 3 s of a mid phone's start is code loading (328 scripts: everything names everything; tools/start_lines.py).
+- The reviews of #256 and #257: each duck is seen once (`DuckLodge.share`), a change in autumn looks at one home's trees
+  (`TreeLife._due`), a new farm's dead crops are not cleared by Clear or a Harvester, a free replant is never refused.
+- Tests 1020 to 1023. Not tried on a phone.
+
 ## Every tree sheds, and the duck house (30 Dec)
 
 - Autumn: one rule for all trees. `Objects3D.stands` lists those at buildings (orchards, woods, the Barn's company, a small
   garden tree: `BuildingFill.crowns`, `BuildingGreens.tree_of`), `TreeLife.shedding`/`turned` take them with the rest,
   `FallenLeaves._under` lays under each. Leaves are rounded and a fifth fewer; they fall slowly, about one every two
-  seconds in Leaf Fall and at most one every 0.7 (data/autumn.json `falling`).
+  seconds in Leaf Fall and never a rush (data/autumn.json `falling`).
 - Duck Pond: a cherry in its corner (`wood`), no feed tub; its house has a habitat's netted room on each storey
   (`DuckLodge`, a `ZooLife`). The rules for animals at windows are in docs/PIPELINE.md: read them first.
 - The review of the new farm: its dead crops are nobody's loss (test 1019), its steps say what changed, pictures in CI.

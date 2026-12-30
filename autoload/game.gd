@@ -1396,9 +1396,13 @@ func withered_plots() -> Array[int]:
 	for r in farm_size:
 		for c in farm_size:
 			var i := index_of(r, c)
-			if field.phase(i) == Phase.WITHERED and not bool(plots[i].get(StarterFarm.MARK, false)):
+			if _withered_own(i):
 				out.append(i)
 	return out
+
+
+func _withered_own(i: int) -> bool:
+	return field.phase(i) == Phase.WITHERED and not bool(plots[i].get(StarterFarm.MARK, false))
 
 
 ## Brings every withered crop back to ripe. Uses an Unwither item, or gems if none are left.
@@ -1431,7 +1435,7 @@ func revive_withered() -> void:
 ## a harvest, not a repair job; owner's pick 2B, 29 Nov). Returns how many.
 ## Clears one withered plot to plowed, for nothing (a Harvester passing). Whether it was withered.
 func clear_withered_at(i: int) -> bool:
-	if field.phase(i) != Phase.WITHERED:
+	if not _withered_own(i):
 		return false
 	plots[i] = {"state": "plowed"}
 	plot_changed.emit(i)
@@ -1439,13 +1443,10 @@ func clear_withered_at(i: int) -> bool:
 
 
 func clear_withered() -> int:
-	var n := 0
-	for r in farm_size:
-		for c in farm_size:
-			var i := index_of(r, c)
-			if field.phase(i) == Phase.WITHERED:
-				plots[i] = {"state": "plowed"}   # (free: a return or a Harvester clears what withered)
-				n += 1
+	var gone := withered_plots()
+	var n := gone.size()
+	for i in gone:
+		plots[i] = {"state": "plowed"}   # (free: a return or a Harvester clears what withered)
 	if n > 0:
 		message.emit(tr("CLEARED_WITHERED") % n)
 		plot_changed.emit(-1)

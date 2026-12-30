@@ -17,9 +17,9 @@ const SIDE_BY_SIDE := 3
 const NET_AT := -0.012     # a net closes each opening, this far from its front (owner, 30 Dec)..
 const BACK := 0.022        # ..and the ducks stand right behind it: one further in loses its head behind the beam
 const BED_LOW := Vector2(0.02, 0.035)   # the straw they stand on, and how much higher the middle one's
-const OPENS_AT := 0.5      # the first room has ducks when the home is this full of its share; every one when it is full
+const OPENS_AT := 0.5      # a room has ducks once the home is this full of its share (the last of two: 3/4 full)
 
-var holds := 0             # how many the home has room for (BuildingFill)
+var _rooms_open := 0       # how many of its rooms have ducks now (share)
 
 
 ## The storeys of the lodge of feature `f` on a footprint `fw` by `fd`: [its lowest corner, its highest] each.
@@ -68,9 +68,43 @@ static func in_yard(yard: BuildingFill) -> DuckLodge:
 	return life
 
 
-## The fuller the home, the more of its rooms have ducks at them: all of them when it is full.
-func _open(k: int, many: int) -> bool:
-	return float(_living()) / maxi(holds, 1) >= (k + OPENS_AT) / many
+## Takes the ducks that look out of its rooms from those who live `inside` a home with room for `holds`, and returns the
+## rest, the yard's to show: every duck is seen once. The fuller the home, the more of its rooms have ducks at them; at
+## least half of them stay on the pond.
+func share(inside: Dictionary, holds: int) -> Dictionary:
+	var rest := inside.duplicate()
+	var living := 0
+	for id: String in inside:
+		living += int(inside[id])
+	var places := Habitat.rooms(_yard.spec(), _yard.footprint())
+	var theirs := {}
+	var left := floori(living / 2.0)
+	_rooms_open = 0
+	for k in places.size():
+		if float(living) / maxi(holds, 1) < (k + OPENS_AT) / places.size():
+			break
+		var most := ""   # (of the kind there are most of, that fits the room)
+		for id: String in rest:
+			if _slots(places[k], id) > 0 and (most == "" or int(rest[id]) > int(rest[most])):
+				most = id
+		var n := mini(mini(_slots(places[k], most), int(rest[most])), left) if most != "" else 0
+		if n <= 0:
+			break
+		_rooms_open += 1
+		left -= n
+		rest[most] -= n
+		theirs[most] = int(theirs.get(most, 0)) + n
+	live_here(theirs)
+	return rest
+
+
+func _room_open(k: int) -> bool:
+	return k < _rooms_open
+
+
+## (The yard's were left out before: share.)
+func _kept_out(_living_here: int) -> int:
+	return 0
 
 
 ## (Nobody goes on an outing from here: the pond is theirs.)

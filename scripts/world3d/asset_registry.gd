@@ -51,6 +51,9 @@ static var _scenes := {}     # path -> PackedScene, its materials already made m
 static var _masters := {}    # colour and texture -> the master material instance for them
 static var _said := {}       # paths already reported missing or broken
 static var _extra := {}      # entries added at run time (tests)
+## The files' own materials the masters stand in for. The engine makes one program for all plain materials alike and
+## throws it away with the last of them: with none kept, the next file's made it again (0.3 s each time on a PC).
+static var _kept: Array[Material] = []
 static var _loading := {}    # paths asked of the loader's threads (preload_files), not yet taken
 static var _asked := {}      # paths still to be handed to them, in order (load_on)
 
@@ -325,6 +328,7 @@ static func master_for(m: BaseMaterial3D) -> ShaderMaterial:
 	var key := "%s|%s|%.2f|%.2f|%s" % [m.albedo_color.to_html(), tex.get_rid() if tex != null else "", m.roughness,
 		m.metallic, named if NAMED.has(named) else ""]
 	if not _masters.has(key):
+		_kept.append(m)
 		var sm := ShaderMaterial.new()
 		sm.shader = MASTER
 		sm.set_shader_parameter("albedo", Color(m.albedo_color.r, m.albedo_color.g, m.albedo_color.b))

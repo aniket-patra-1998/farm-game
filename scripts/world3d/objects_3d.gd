@@ -6,7 +6,7 @@ extends Node3D
 
 signal transformed(at: Vector3, grand: bool)  # a building grew or was finished: sparkles there (grand: the big sound)
 signal snapped(at: Vector3, fresh: bool)  # fence pieces joined up: a click there
-signal trees_stood   ## a home's trees have come up (an orchard's, a wood's): TreeLife looks at them again
+signal trees_stood(uid: int)   ## a home's trees have come up (an orchard's, a wood's): TreeLife looks at them again
 signal landed(at: Vector3)  # something dropped onto the farm: a puff of dust there
 
 
@@ -114,6 +114,8 @@ static var _timed := {}             # material and times -> the material's copy 
 
 static var _plots := {}   # what TreeLife asks of a building's plot, by its id and look (_plot_of)
 
+## Whether its things begin to stand as it enters the tree; else whoever made it says when (Farm3D.steps).
+var opens := true
 var decor: DecorLayer   # draws the standalone decorations in batches
 var ready_shown := 0    # how many things wear a ready sign now (the Next ready button's count asks nothing twice)
 var life: FarmLife  # the animals' minds (shared with the 2D world)
@@ -199,6 +201,12 @@ func _ready() -> void:
 	add_child(_fireworks)
 	_rings = WaterRings.new()
 	add_child(_rings)
+	if opens:
+		open()
+
+
+## The farm's things begin to stand: as many as one frame has time for, the rest over the next (sync).
+func open() -> void:
 	sync()
 	Game.farm_expanded.connect(func(_n: int) -> void: _build_scenery())
 	Game.plan_shown.connect(func(uid: int, was: int) -> void:
@@ -316,8 +324,8 @@ func _show_crowns(again := false) -> void:
 
 
 ## An orchard has new trees (BuildingFill.planted): their crowns as the graphics level draws them.
-func _show_orchard(plants: Node3D) -> void:
-	trees_stood.emit()
+func _show_orchard(plants: Node3D, uid: int) -> void:
+	trees_stood.emit(uid)
 	if plants != null and CrownPictures.wanted():
 		_crowns.dress(plants)
 
@@ -382,10 +390,10 @@ func _rebuild(o: Dictionary) -> void:
 	var fill := fill_of(uid)
 	_views[uid]["fill"] = fill
 	if BuildingSpec.has(str(o["id"])) and _plot_of(str(o["id"]), Game.look_level(o))["tree"] != {}:
-		trees_stood.emit()   # (it has a small tree of its own)
-	if fill != null and not fill.planted.is_connected(_show_orchard):
-		fill.planted.connect(_show_orchard)
-		_show_orchard(fill.orchard())   # (those that stood before)
+		trees_stood.emit(uid)   # (it has a small tree of its own)
+	if fill != null and fill.planted.get_connections().is_empty():
+		fill.planted.connect(_show_orchard.bind(uid))
+		_show_orchard(fill.orchard(), uid)   # (those that stood before)
 	_ground(node, o, _views[uid]["box"])
 	_dress_water(uid, o)
 	if Game.catalog.get_def(str(o["id"])) is TreeDef:
@@ -1994,29 +2002,41 @@ func yard_at(uid: int, at: Vector2) -> float:
 func stands() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for uid: int in _views:
-		var o := Game.object_by_uid(uid)
-		if o.is_empty() or Game.under_construction(o) or not BuildingSpec.has(str(o["id"])):
-			continue
-		var v: Dictionary = _views[uid]
-		var plot := _plot_of(str(o["id"]), Game.look_level(o))
-		var rows: Array = []
-		var fill := v.get("fill") as BuildingFill
-		if fill != null and is_instance_valid(fill):
-			for by: String in fill.crowns:
-				rows.append_array(fill.crowns[by])
-		if not (plot["tree"] as Dictionary).is_empty():
-			rows.append(plot["tree"])
-		if rows.is_empty():
-			continue
-		var home := _plan_of(uid)
-		var water: Dictionary = v.get("water", {})
-		for row: Dictionary in rows:
-			var foot := home * (row["at"] as Vector3)
-			var stand := {"uid": uid, "id": str(row["it"]["id"]), "it": row["it"], "row": floori(foot.z), "col": floori(foot.x),
-				"crown": foot + Vector3(0, float(row["top"]) * TreeLife.CROWN_AT, 0), "top": row["top"]}
-			if not water.is_empty():
-				stand["to"] = _node(uid).transform * (water["at"] as Vector3)
-			out.append(stand)
+		out.append_array(stands_of(uid))
+	return out
+
+
+## The things that stand on the farm now, by uid.
+func standing() -> Array:
+	return _views.keys()
+
+
+## The trees of `stands` at building `uid` alone.
+func stands_of(uid: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var o := Game.object_by_uid(uid)
+	if o.is_empty() or not _views.has(uid) or Game.under_construction(o) or not BuildingSpec.has(str(o["id"])):
+		return out
+	var v: Dictionary = _views[uid]
+	var plot := _plot_of(str(o["id"]), Game.look_level(o))
+	var rows: Array = []
+	var fill := v.get("fill") as BuildingFill
+	if fill != null and is_instance_valid(fill):
+		for by: String in fill.crowns:
+			rows.append_array(fill.crowns[by])
+	if not (plot["tree"] as Dictionary).is_empty():
+		rows.append(plot["tree"])
+	if rows.is_empty():
+		return out
+	var home := _plan_of(uid)
+	var water: Dictionary = v.get("water", {})
+	for row: Dictionary in rows:
+		var foot := home * (row["at"] as Vector3)
+		var stand := {"uid": uid, "id": str(row["it"]["id"]), "it": row["it"], "row": floori(foot.z), "col": floori(foot.x),
+			"crown": foot + Vector3(0, float(row["top"]) * TreeLife.CROWN_AT, 0), "top": row["top"]}
+		if not water.is_empty():
+			stand["to"] = _node(uid).transform * (water["at"] as Vector3)
+		out.append(stand)
 	return out
 
 

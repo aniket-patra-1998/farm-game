@@ -42,6 +42,10 @@ var weather_fx: WeatherLayer
 var weather_events: WeatherEvents
 var world_3d: Farm3D        # the farm in real 3D (project setting farm/world/use_3d), behind the 2D layers
 
+## Whether the farm is all there: until then (a player's own start: _open) there may be no HUD and no camera yet.
+var built := false
+var opens_in_steps := false   # opened as a player's own start is, though inside another scene (tests)
+
 var _base_zoom := 1.0       # zoom that shows the whole farm (you can pull back a little past it)
 var _leave_asked := 0.0     # when Back on the bare farm last said "again to leave" (0: not lately)
 var _warm_at := 0         # frames into the weather warm-up under the first cover (-1: done)
@@ -62,11 +66,70 @@ func _ready() -> void:
 	StartMarks.mark("main_made")   # not-ui (the main scene loaded)
 	PerfReadout.show_in(get_tree(), PerfReadout.wanted())   # debug builds, when switched on in Settings
 	Display.apply()   # full screen if chosen (a computer opens maximised: project.godot's window mode)
+	if opens_in_steps or get_tree().current_scene == self:
+		_open()
+		return
+	for step in steps():   # (inside a tool's or a test's own scene: all at once)
+		step.call()
+	_finish()
+
+
+## The game itself starting: the loading cover first, so a moving picture is up as soon as there is code to draw it,
+## and the farm made behind it a step a frame. (Made all at once and covered after, a mid phone showed the still start
+## picture for 13 s: 29 Dec.) Nothing half made runs, takes a touch or changes meanwhile.
+func _open() -> void:
+	Game.set_process(false)
+	process_mode = Node.PROCESS_MODE_DISABLED
+	var cover := LoadingCover.cover(self, _farm_name())
+	var todo := steps()
+	for n in todo.size():
+		if cover != null:
+			cover.made = float(n) / todo.size()
+		await get_tree().process_frame
+		if n == 0:
+			await get_tree().process_frame   # (the first time round the cover has not been drawn yet)
+			StartMarks.mark("cover")   # not-ui (the loading picture up and moving)
+		todo[n].call()
+	process_mode = Node.PROCESS_MODE_INHERIT
+	Game.set_process(true)
+	_finish()
+	if cover != null:
+		cover.lift_from(world_3d)
+	OnlineGate.check(self)   # (the game plays only online: asked while the farm opens, docs/PACKS.md)
+	hud.intro.open_when_ready(self)   # (a brand-new farm: its name, farmer and region, once the cover lifts)
+	Game.farm_opened.connect(_on_farm_opened)
+	if StartMarks.benchmark_wanted():
+		load(StartMarks.BENCHMARK).start(self)   # (the benchmark build measures loading on the phone by itself, then quits)
+
+
+## All of it is made. (Under a cover its things have yet to stand, and until they do the cover keeps the 3D farm out
+## of the picture: drawn once here, half built, it cost a frame of its own.)
+func _finish() -> void:
+	built = true
+	if world_3d != null:
+		world_3d.visible = true
+
+
+## What the farm is made of, in order: each a piece of work of its own, so a frame can pass between two (_open).
+func steps() -> Array[Callable]:
+	var out: Array[Callable] = [_add_grid, _add_layers]
+	if Farm3D.enabled():
+		world_3d = Farm3D.new()
+		out.append(_add_world)
+		out.append_array(world_3d.steps())
+		out.append(_hide_2d)
+	out.append(_add_hud)
+	out.append(_wire)
+	return out
+
+
+func _farm_name() -> String:
+	return Game.player.farm_name if Game.player.farm_name != "" else tr("MY_FARM")
+
+
+func _add_grid() -> void:
 	sky = SkyLayer.new()
 	add_child(sky)
-	if Game.updates != null:
-		Game.updates.newer.connect(func(url: String) -> void: hud.offer_update(url))   # (testers' APK: a new build)
-
 	light = CanvasModulate.new()
 	add_child(light)
 
@@ -74,6 +137,8 @@ func _ready() -> void:
 	add_child(grid)
 	StartMarks.mark("grid")   # not-ui (the start, finer: the 2D farm and its layers)
 
+
+func _add_layers() -> void:
 	shadows = CloudShadows.new()
 	shadows.grid = grid
 	add_child(shadows)
@@ -109,14 +174,19 @@ func _ready() -> void:
 	add_child(camera)
 	camera.make_current()
 	StartMarks.mark("layers")   # not-ui (weather, night, camera)
-	if Farm3D.enabled():
-		_use_3d()
-	StartMarks.mark("world")   # not-ui (the farm's layers and its 3D world made)
 
+
+func _add_hud() -> void:
+	StartMarks.mark("world")   # not-ui (the farm's layers and its 3D world made)
 	hud = FarmHud.new()
 	add_child(hud)
 	StartMarks.mark("hud")   # not-ui (the HUD made)
 
+
+## Joins the parts up: the farm's taps to the HUD, the HUD's asks to the farm and the camera.
+func _wire() -> void:
+	if Game.updates != null:
+		Game.updates.newer.connect(func(url: String) -> void: hud.offer_update(url))   # (testers' APK: a new build)
 	var fx := FxLayer.new()
 	fx.hud = hud
 	add_child(fx)
@@ -173,16 +243,7 @@ func _ready() -> void:
 	FrameClock.start_in(self)    # (this frame's script time, for AutoQuality and the benchmark)
 	PhoneSpeed.start_in(self)    # (an Android screen's full rate, and a chip that keeps up with it)
 	AutoQuality.start_in(self)   # keeps the device smooth: steps down when frames stay slow (until the player chooses)
-	# The farm is built; its first frames, while the renderer prepares every material, stay under a cover (only
-	# when the game itself is running: the screenshot and probe tools load this scene inside their own).
 	StartMarks.mark("main_built")   # not-ui (the farm laid out, before its first frame)
-	if get_tree().current_scene == self:
-		LoadingCover.cover(self, Game.player.farm_name if Game.player.farm_name != "" else tr("MY_FARM"), world_3d)
-		OnlineGate.check(self)   # (the game plays only online: asked while the farm opens, docs/PACKS.md)
-		hud.intro.open_when_ready(self)   # (a brand-new farm: its name, farmer and region, once the cover lifts)
-		Game.farm_opened.connect(_on_farm_opened)
-		if StartMarks.benchmark_wanted():
-			load(StartMarks.BENCHMARK).start(self)   # (the benchmark build measures loading on the phone by itself, then quits)
 
 
 ## Another farm laid out in place of this one (the showcase, or back to your own): it is covered while it is
@@ -191,12 +252,8 @@ func _on_farm_opened() -> void:
 	_fit_camera()
 	if not Game.in_showcase():
 		PhoneNotices.ask_permission()   # (Android 13+: asked once, with the farm already on screen behind it)
-	LoadingCover.cover(self, Game.player.farm_name if Game.player.farm_name != "" else tr("MY_FARM"), world_3d)
+	LoadingCover.cover(self, _farm_name(), world_3d)
 	hud.intro.open_when_ready(self)   # (a new farm started in Settings gets its first screen too)
-
-
-## The farm drawn in 3D: its world goes behind every 2D layer; the 2D sky, ground and the pieces that
-## now have 3D models step aside; taps, highlights, signs and effects stay in 2D on top.
 
 
 ## Leaving: nothing static may keep a callable into this scene. A lambda kept in a static outlives the scene's
@@ -210,11 +267,18 @@ func show_item_on_farm(id: String) -> void:
 	hud.close_panels()
 	go_to_kind(FarmGrid.ITEM_SPOT + id)
 
-func _use_3d() -> void:
-	world_3d = Farm3D.new()
+
+## The farm drawn in 3D: its world goes behind every 2D layer; the 2D sky, ground and the pieces that
+## now have 3D models step aside; taps, highlights, signs and effects stay in 2D on top.
+func _add_world() -> void:
 	world_3d.grid = grid
 	world_3d.camera_2d = camera
+	world_3d.opens = false     # (its parts are steps of the opening: steps)
+	world_3d.visible = false   # (nothing of it is drawn before it is whole: _finish)
 	add_child(world_3d)
+
+
+func _hide_2d() -> void:
 	sky.visible = false
 	shadows.visible = false
 	grid.shadows.visible = false
@@ -444,7 +508,7 @@ func _process(_delta: float) -> void:
 ## Android's Back (and Escape): HUD.go_back closes what is on top; on the bare farm a second press within
 ## LEAVE_WINDOW leaves the game, the first says so.
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and built:
 		_back()
 
 
