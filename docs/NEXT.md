@@ -6,6 +6,15 @@ numbers, what is not done. When this file passes about 300 lines, move its oldes
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
 
+## 30 Dec 2026: what is lifted and put back is all there (test 999)
+- The see-through copy in hand is all its own now (`Objects3D.IN_HAND`): it had taken the lifted thing's places in the farm's
+  batches, so a home put back lost its fences, hay bales and lamps, and a bench itself.
+- The owner says the game is very slow in autumn: not found. Scripts, draws and a wood of 64 trees on the high level cost
+  within 3% of summer here, and the nightly phones run the autumn scene as fast as a still one. Two small costs gone: the
+  colour grade made anew each second, the leaves laid again at each furrow (`FallenLeaves.QUIET`).
+- Nor is the lag he sees growing as the showcase runs: 14 minutes left alone, and rounds of weathers, seasons, pages, pans,
+  hours skipped and lifts, leave frame time, nodes, draws and video memory flat here. Asked: his device and its readout.
+
 ## 30 Dec 2026: lighter animals, autumn's leaves, the well (tests 994 to 996)
 - An animal is posed again once any of it would have gone a pixel on the screen (`Animal3D._turns_unseen`), at most three
   turns on (two close up): 33 to 42% less work an animal here, no larger a jump than one lying down already made. Each move's

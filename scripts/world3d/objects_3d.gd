@@ -29,6 +29,10 @@ const REPAIRING := "fix"         # not-ui: written after a vehicle's rust while 
 const FARMHOUSE := "farmhouse"   # not-ui
 const STAGE := "stage"           # not-ui: how the farmhouse's stage is written in its look ("stage3")
 const PIECES := &"pieces"       # meta on a batched decoration's stand-in: the pieces the DecorLayer draws it from
+## Marks what is built as the see-through copy in hand: it is all its own (its yard in its model), and stands nothing in
+## the farm's batches. It has the uid of the thing that was lifted, so its fences took the place of that one's there and
+## went when it did: a home put back where it stood had none (owner, 30 Dec: "it's fences are gone").
+const IN_HAND := "in_hand"
 const YARD_IDS := 1 << 40     # the DecorLayer's numbers for yards' parts start past this..
 const YARD_MOST := 1024       # ..with room for this many parts a yard
 const BOX := &"box"               # on a batched thing's stand-in: the box round its model, in the model's space
@@ -1327,7 +1331,7 @@ func _build(o: Dictionary) -> Node3D:
 					# eight times over, the same each time, and so many looks overflowed what the Instancer keeps.)
 					var look := Instancer.variant(int(o["row"]), int(o["col"])) if VARIED_DECOR.has(str(o["id"])) else 0
 					var shows := shows_of(o)
-					if VARIED_DECOR.has(str(o["id"])) or stands_alone(str(o["id"])):
+					if VARIED_DECOR.has(str(o["id"])) or stands_alone(str(o["id"])) or o.has(IN_HAND):
 						node = decor_look(str(o["id"]), look, shows)
 					else:
 						# Drawn in a batch with every other of its look (DecorLayer): here it is only a stand-in,
@@ -1371,8 +1375,9 @@ func _build(o: Dictionary) -> Node3D:
 	holder.add_child(node)
 	if not batch.is_empty():
 		_batch(holder, node, o, batch, batch_look)
-	_dress(holder, node, o, fp)
-	_stand_yard(holder, node, o, fp)
+	if not o.has(IN_HAND):
+		_dress(holder, node, o, fp)
+		_stand_yard(holder, node, o, fp)
 	return holder
 
 
@@ -1630,6 +1635,7 @@ func _update_placing() -> void:
 			fake = Game.object_by_uid(lifted).duplicate()
 			fake["row"] = 0
 			fake["col"] = 0
+		fake[IN_HAND] = true
 		fake["turn"] = turn   # (the hand's turn: a lifted piece keeps its own until it lands)
 		fake.erase("flip")
 		if group != "":
@@ -1725,7 +1731,7 @@ func _update_row_ghost(placing: Dictionary) -> void:
 	for copy_name: String in wanted:
 		var t: Vector2i = wanted[copy_name]
 		var copy := _build({"uid": -1, "id": item, "row": t.x, "col": t.y, "level": 1,
-			"turn": int(placing.get("turn", 0))})
+			"turn": int(placing.get("turn", 0)), IN_HAND: true})
 		copy.name = copy_name
 		_tint_with(copy, _ghost_material("ok" if copy_name.ends_with("_1") else "bad"))
 		_ghost.add_child(copy)

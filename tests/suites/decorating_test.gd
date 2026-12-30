@@ -518,3 +518,38 @@ func test_734_undoing_a_take_out_puts_it_back_exactly_a_gifts_ready_harvest_too(
 	_check(Game.edits.undo().ok(), "undone")
 	_check(Game.object_by_uid(9700).is_empty(), "off the farm")
 	_eq(Game.storage.stored[Game.storage.index_of_uid(9700)], before, "in the Barn exactly as it lay: still ready")
+
+
+## Owner, 30 Dec: "when I select a building and drop it it's fences are gone": the see-through copy in hand took the
+## places of the lifted thing's own fences, hay bales and lamps in the farm's batches, and they went when it did.
+func test_999_what_is_lifted_and_put_back_is_all_there() -> void:
+	Game.saving_enabled = false
+	Game.reset_game()
+	Game.farm_size = 24
+	Game.set_objects([{"uid": 7, "id": "cow_shed", "row": 6, "col": 6, "t": Game.now(), "level": 2, "inside": {}},
+		{"uid": 8, "id": "bench", "row": 14, "col": 14, "t": Game.now()}])
+	Game.next_uid = 9
+	var main := MAIN_SCENE.instantiate()
+	add_child(main)
+	await Objects3D.until_settled(get_tree())
+	var objects := (main.get("world_3d") as Farm3D).objects
+	var grid: FarmGrid = main.get("grid")
+	var layer := objects.decor
+	var yard: Array = (objects._yards[7] as Array).duplicate()
+	_check(yard.size() > 4, "the shed has a yard of parts (%d)" % yard.size())
+	for thing: Array in [["cow_shed", 7, yard.map(func(one: Array) -> int: return int(one[0]))], ["bench", 8, [8]]]:
+		var ids: Array = thing[2]
+		var stood := ids.map(func(id: int) -> Transform3D: return layer.transform_of(id))
+		var all := layer.counts().y
+		grid.start_placing(str(thing[0]), int(thing[1]))
+		for k in 3:
+			await get_tree().process_frame
+		_eq(layer.counts().y, all, "%s in hand: its copy stands nothing on the farm" % thing[0])
+		var seen := objects._ghost.find_children("*", "MeshInstance3D", true, false)
+		_check(not seen.is_empty(), "and is there to be seen")
+		grid.cancel_placing()
+		for k in 6:
+			await get_tree().process_frame
+		_check(ids.all(func(id: int) -> bool: return layer.has_piece(id)), "%s put back: all of it stands" % thing[0])
+		_eq(ids.map(func(id: int) -> Transform3D: return layer.transform_of(id)), stood, "as it stood")
+	main.queue_free()
