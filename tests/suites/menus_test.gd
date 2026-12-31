@@ -488,6 +488,10 @@ func test_1031_the_main_screen_is_a_few_tiles() -> void:
 	var left := hud.doors.doors.values().map(func(b: Button) -> int: return int(b.get_global_rect().get_center().x))
 	_eq(left.max() - left.min() <= 2, true, "all four in one column (%s)" % [left])
 	_eq(hud.top.xp.level, 12, "the level is on the farmer's picture")
+	# What stands over the farm is drawn under every box that opens (31 Dec: the Revive pill stood on the hub's page).
+	for over: Control in [hud.doors.column, hud.goals.column, hud.ads.rescue, hud.side.menu, hud.side.orders]:
+		for box: Control in [hud.bubble, hud.tray, hud.moments, hud.sell_check, hud.login, hud.quests, hud.hub, hud.book]:
+			_check(over.get_index() < box.get_index(), "%s is under %s" % [over.name, box.name])
 	var barn: Button = hud.side.buttons["BARN"]
 	barn.pressed.emit()
 	await get_tree().process_frame

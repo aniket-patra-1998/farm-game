@@ -220,12 +220,12 @@ func _ready() -> void:
 	book = BookPanel.new()
 	root.add_child(book)
 	goals.build(root)   # (after the book: a goal change refreshes an open sheet)
-	root.move_child(goals.column, book.get_index())   # ..but drawn under it: an open panel covers the faces (owner)
+	root.move_child(goals.column, expand_tag.get_index())   # ..but drawn under every box that opens (owner)
 	doors.build(root)
-	root.move_child(doors.column, book.get_index())
+	root.move_child(doors.column, expand_tag.get_index())
 	ads = HudAds.new(self)   # (the Free gift door's, and Revive over the tools)
 	ads.build(root)
-	root.move_child(ads.rescue, book.get_index())
+	root.move_child(ads.rescue, expand_tag.get_index())
 	# One window at a time: a panel opened from the HUD (Seeds, Market, the album...) puts a building's sheet away,
 	# as a sheet opening closes the panel (show_building); else the sheet stayed drawn over the panel.
 	book.opened.connect(func() -> void:
