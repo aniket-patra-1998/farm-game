@@ -6,6 +6,7 @@ extends RefCounted
 
 
 ## A wooden panel's style (the frame of the HUD's bars and of every panel).
+const SWITCH_HIGH := 0.72     # a switch's track, of a chip's height
 const TILE_ICON := 0.68       # a tile's picture, of its side..
 const TILE_ROUND := 0.30      # ..its corners..
 const TILE_LIP := 0.5         # ..how plain the lip under it..
@@ -360,13 +361,16 @@ static func sky_button(words: String, px: int) -> Button:
 
 ## Makes `b` the one main action of what it stands in (Collect, Make, Buy...): lantern gold with a darker gold
 ## edge and a soft warm shadow, bold ink words (no hard dark line under it: the owner, 3 Dec). A panel or sheet
-## has at most one.
-static func primary(b: Button) -> Button:
+## has at most one. `green`: what is ready to be taken (a building's Collect: the owner's pick, 31 Dec).
+static func primary(b: Button, green := false) -> Button:
+	var edge := UiTheme.color("done" if green else "primary_edge")
 	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		var sb := StyleBoxFlat.new()
 		var down := state.contains("pressed")
 		sb.bg_color = UiTheme.color("primary_face_down" if down else "primary_face")
-		sb.border_color = UiTheme.color("primary_edge")
+		if green:
+			sb.bg_color = edge.lightened(0.1) if down else UiTheme.color("accent")
+		sb.border_color = edge
 		sb.set_border_width_all(PRIMARY_EDGE)
 		if state == "hover":
 			sb.bg_color = sb.bg_color.lightened(0.1)
@@ -374,7 +378,7 @@ static func primary(b: Button) -> Button:
 			sb.bg_color = UiTheme.color("track")
 			sb.border_color = UiTheme.color("track").darkened(0.08)
 		elif not down:
-			sb.shadow_color = Color(UiTheme.color("primary_edge"), PRIMARY_SHADE)
+			sb.shadow_color = Color(edge, PRIMARY_SHADE)
 			sb.shadow_size = PRIMARY_SHADOW
 			sb.shadow_offset = Vector2(0, 3)
 		sb.set_corner_radius_all(int(UiTheme.size("button_radius")) + 6)
@@ -382,7 +386,7 @@ static func primary(b: Button) -> Button:
 		sb.content_margin_right = 18
 		b.add_theme_stylebox_override(state, sb)
 	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
-		b.add_theme_color_override(state, UiTheme.color("primary_text"))
+		b.add_theme_color_override(state, UiTheme.color("accent_text" if green else "primary_text"))
 	b.add_theme_color_override("font_disabled_color", UiTheme.color("soft"))
 	b.add_theme_font_override("font", UiTheme.heavy())
 	return b
@@ -804,6 +808,27 @@ static func chip_button(words: String, on: bool) -> Button:
 	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
 		b.add_theme_color_override(state, UiTheme.color("accent_text" if on else "tab_text"))
 	UiFx.press_bounce(b)
+	return b
+
+
+## A switch with its words beside it: green and to the right when on.
+static func switch(words: String, on: bool) -> Button:
+	var b := chip_button(words, false)
+	var high := UiTheme.size("chip_height") * SWITCH_HIGH
+	var wide := high * 1.8
+	for state in ["normal", "hover", "pressed", "hover_pressed"]:
+		var room := StyleBoxEmpty.new()
+		room.content_margin_left = wide + UiTheme.size("hud_gap") * 2.0
+		room.content_margin_right = UiTheme.size("hud_gap")
+		b.add_theme_stylebox_override(state, room)
+	b.draw.connect(func() -> void:
+		var at := Rect2(UiTheme.size("hud_gap"), (b.size.y - high) / 2.0, wide, high)
+		var back := StyleBoxFlat.new()
+		back.bg_color = UiTheme.color("accent" if on else "card_locked")
+		back.set_corner_radius_all(int(high))
+		b.draw_style_box(back, at)
+		var x := at.end.x - high / 2.0 if on else at.position.x + high / 2.0
+		b.draw_circle(Vector2(x, at.get_center().y), high * 0.38, UiTheme.color("card_face"), true, -1.0, true))
 	return b
 
 

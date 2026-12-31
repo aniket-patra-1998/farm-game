@@ -6,7 +6,7 @@ numbers, what is not done. When this file passes about 300 lines, move its oldes
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
 
-## The main screen as a few tiles (31 Dec, the owner's pick)
+## The main screen, the Market and the building panel redone (31 Dec, the owner's picks 1, 2 and 3)
 
 - Every button over the farm is one kind of tile (`UiKit.tile`, `tile_face`; sizes tile, tile_big): on the right Market, Barn,
   Inbox and More (`HudMore`: collections, ribbons, Settings), on the left the doors (daily, quests, Pass, Free gift), below left
@@ -14,7 +14,11 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - `PlayerBadge` (scripts/hud/player_badge.gd) is the farmer's picture with the XP as a green ring and the level's star; it took
   the place of the XP bar and the player's card (UiXpBar is gone). Held, it says the XP. VIP is a tag on it; its page is in the hub.
 - The coin and gem pills open the Market and the gems by a tap anywhere on them. The sky's sign stands on the farm's name.
-- One Free gift button, not two (the same offer, count and cap). Test 1031. Not tried on a phone.
+- One Free gift button, not two (the same offer, count and cap). Test 1031.
+- The Market (docs/MARKET.md): pages down the left, a grid of cards that scrolls down, a price that buys at one tap. Counting
+  what can be bought on every page is gone with the front page. Test 1032.
+- The building panel (docs/UI.md): wide, its picture on a lawn under the sky at the left. Test 1033.
+- Not done: the panels' opening and closing, coins flying to the counter (next). None of it tried on a phone.
 
 ## Cards show the farm's own things (31 Dec, the owner's pick C of the icon sheet)
 

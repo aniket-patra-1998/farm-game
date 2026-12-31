@@ -74,7 +74,7 @@ static func road(hud: FarmHud) -> Control:
 		room.add_theme_constant_override(side, int(ROOM))
 	scroll.add_child(room)
 	var road := LateCards.new()
-	road.add_theme_constant_override("separation", int(BETWEEN))
+	road.add_theme_constant_override("h_separation", int(BETWEEN))
 	room.add_child(road)
 	road.draw.connect(func() -> void: _draw_rail(road))
 	for t in range(1, fp.tiers() + 1):

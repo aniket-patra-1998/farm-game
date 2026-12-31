@@ -48,7 +48,6 @@ func build(root: Control) -> void:
 	(_catch as ColorRect).color = Color(UiTheme.color("frame"), SHADE)
 	_catch.visible = false
 	_catch.z_index = 1
-	z_index = 1
 	_catch.mouse_filter = Control.MOUSE_FILTER_STOP
 	_catch.gui_input.connect(func(e: InputEvent) -> void:
 		if (e is InputEventMouseButton or e is InputEventScreenTouch) and e.is_pressed():
@@ -88,6 +87,7 @@ func open() -> void:
 	if is_open:
 		return
 	is_open = true
+	z_index = 1   # (over the tiles round it while it is open, and under every panel otherwise)
 	_catch.visible = true
 	var shown := _shown()
 	var side := UiTheme.size("tile")
@@ -134,6 +134,7 @@ func shut() -> void:
 	if not is_open:
 		return
 	is_open = false
+	z_index = 0
 	_catch.visible = false
 	var centre := Vector2(UiTheme.size("tile"), UiTheme.size("tile")) / 2.0
 	_restart()

@@ -82,6 +82,10 @@ tiers, the Market under the sky, coin and gem 3). It grew from the paper look of
   (`HudSide`, `HudMore`: collections, ribbons, Settings).
 - Bottom left: the boosts (`HudHelpers`: a flower of tiles) and the order board once it is open. Bottom right: Select, Plow,
   Fertilize, Harvest and, largest in the corner, Seeds (`HudTools`); above them Repair all, Next ready and the whole farm.
+- A building's panel (`BuildingSheet`) is wide: on the left, on a lawn under the farm's sky, its name, its size in stars, its
+  picture and the one big button, green (or the ring of the time to wait); on the right its tabs, Move, Turn and Sell, a bar
+  with its words beside it, who lives there with a free place to fill, and the next size with Upgrade. One sky goes round
+  the corner (`SkyBand.round_corner`).
 - A new farm sees only what its goals need (`HudReveal`, data/reveal.json). On a short screen a column folds inward.
 
 ## Phases
