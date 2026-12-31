@@ -167,7 +167,7 @@ func _pay(pay: Dictionary) -> Control:
 		row.add_child(BookPanel.text(UiTheme.tidy(words), UiTheme.BODY))
 	if int(pay.get("coins", 0)) > 0:
 		add.call(UiIcon.make("coin", px), UiTheme.number(int(pay["coins"])))
-	add.call(UiIcon.make("star", px), tr("XP") % int(pay.get("xp", 0)))
+	add.call(UiIcon.make("star", px), tr("PLUS_XP") % int(pay.get("xp", 0)))
 	add.call(UiIcon.make("seal", px), "+%d" % int(pay.get("points", 0)))
 	if int(pay.get("pass", 0)) > 0 and Game.farm_pass.open():
 		add.call(UiIcon.make("ticket", px), tr("PASS_PLUS") % int(pay["pass"]))

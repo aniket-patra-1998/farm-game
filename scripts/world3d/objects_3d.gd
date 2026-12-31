@@ -7,6 +7,8 @@ extends Node3D
 signal transformed(at: Vector3, grand: bool)  # a building grew or was finished: sparkles there (grand: the big sound)
 signal snapped(at: Vector3, fresh: bool)  # fence pieces joined up: a click there
 signal trees_stood(uid: int)   ## a home's trees have come up (an orchard's, a wood's): TreeLife looks at them again
+signal knocked(at: Vector3)  # the builders at work on an upgraded building (BuildingWorks): a little dust, a knock
+signal unveiled(at: Vector3)  # ..and done: a cloud, and behind it the new building
 signal landed(at: Vector3)  # something dropped onto the farm: a puff of dust there
 
 
@@ -340,6 +342,8 @@ func _shown_in_place(o: Dictionary) -> bool:
 		_ripen_view(v, o)   # (a tree just harvested: its fruit starts over; nothing when its cycle is as it was)
 	if v.get("file", false) or v.get("states", false):
 		_show_state(v, o)   # (ready, at work... shown in place)
+	if Game.builds.upgrading(o) and _unveils(o):
+		_works_at(v["node"], o)   # (its upgrade has begun: the scaffolding goes up)
 	var fill := v.get("fill") as BuildingFill   # (kept with the view: finding it took a look through the node)
 	if fill != null and is_instance_valid(fill):
 		fill.refresh(o)  # who's in, how near ready: shown without rebuilding the building
@@ -366,10 +370,15 @@ func remake(paths: Array[String]) -> void:
 func _rebuild(o: Dictionary) -> void:
 	var uid := int(o["uid"])
 	var v: Dictionary = _views.get(uid, {})
-	if v.has("node"):
+	var unveils := v.has("node") and _synced_once and _step(o) > int(v.get("step", _step(o))) and _unveils(o)
+	if v.has("node") and not unveils:
 		(v["node"] as Node3D).queue_free()
 	var node := _build(o)
 	add_child(node)
+	if unveils:
+		_works_at(v["node"], o, true).unveil(v["node"], node)
+	elif Game.builds.upgrading(o) and _unveils(o):
+		_works_at(node, o, true)   # (moved, or the farm just opened: they are at it already)
 	if _unopened.has(uid):
 		node.visible = false   # (what a mystery is opening into: shown when it opens, _shake_open)
 	var fresh := not v.has("node")
@@ -404,7 +413,7 @@ func _rebuild(o: Dictionary) -> void:
 	elif Game.catalog.get_def(str(o["id"])) is BloomDef:
 		_views[uid]["blooms"] = true
 		_ripen_view(_views[uid], o)
-	if not fresh and _synced_once and step > int(v.get("step", step)):
+	if not fresh and not unveils and _synced_once and step > int(v.get("step", step)):
 		grow_in(uid, int(v.get("step", step)) == 0)  # upgraded or finished: it swells in with a flourish
 	if fresh and _synced_once and not _unopened.has(uid):
 		drop_in(uid)  # newly bought or placed: it drops onto the farm
@@ -2257,6 +2266,29 @@ func bounce(uid: int, rock := false) -> void:
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	tw.tween_property(node, "scale", Vector3.ONE, DecorLayer.TAP_TIME / 2.0).set_trans(Tween.TRANS_SINE) \
 		.set_ease(Tween.EASE_IN_OUT)
+
+
+## Whether `o` is unveiled when it is finished or grown (BuildingWorks), not only swelled up: a building of the model
+## the building site is made from, and not with Reduce motion.
+func _unveils(o: Dictionary) -> bool:
+	return BuildingSpec.has(str(o["id"])) and not Game.landmarks.is_landmark(o) and not UiFx.calm()
+
+
+## Seconds until building `uid`, finished or grown just now, is seen (its words and its card wait as long).
+func unveils_in(uid: int) -> float:
+	var o := Game.object_by_uid(uid)
+	return BuildingWorks.lead() if not o.is_empty() and _views.has(uid) and _unveils(o) else 0.0
+
+
+## The works at `node`, the building `o`: those there, or new ones (`standing`: up already).
+func _works_at(node: Node3D, o: Dictionary, standing := false) -> BuildingWorks:
+	var works := BuildingWorks.of(node)
+	if works == null:
+		var id := str(o["id"])
+		works = BuildingWorks.start(node, Game.item_data(id), Game.footprint(id), Game.level_of(o), standing)
+		works.knocked.connect(func(at: Vector3) -> void: knocked.emit(at))
+		works.unveiled.connect(func(at: Vector3) -> void: unveiled.emit(at))
+	return works
 
 
 ## Finished or upgraded: it swells up past its size and settles back, with sparkles at its feet.

@@ -37,6 +37,17 @@ const KINDS := {
 		"spread": 180.0,
 		"up": false
 	},
+	"cloud":   {   # (the builders' dust, that a new building is unveiled behind: BuildingWorks)
+		"colors": ["#f3ebda", "#dccfb4"],
+		"amount": 44,
+		"speed": [14.0, 66.0],
+		"gravity": -16.0,
+		"size": [24.0, 50.0],
+		"life": 1.0,
+		"spread": 180.0,
+		"up": false,
+		"over": [58.0, 44.0]   # it starts all over a patch this far each way, not at one point
+	},
 	"sparkle": {
 		"colors": ["#fff3b0", "#ffd23f", "#ffffff"],
 		"amount": 16,
@@ -90,6 +101,9 @@ func _make_emitter(spec: Dictionary) -> CPUParticles2D:
 	e.texture = _dot
 	e.direction = Vector2(0, -1) if spec["up"] else Vector2(1, 0)
 	e.spread = float(spec["spread"])
+	if spec.has("over"):
+		e.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+		e.emission_rect_extents = Vector2(spec["over"][0], spec["over"][1])
 	e.initial_velocity_min = spec["speed"][0]
 	e.initial_velocity_max = spec["speed"][1]
 	e.gravity = Vector2(0, float(spec["gravity"]))

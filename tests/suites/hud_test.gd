@@ -2651,7 +2651,7 @@ func test_885_a_grown_buildings_card_waits_for_its_show() -> void:
 	Game.tell({"big": true, "grew": true, "title": "Grown!", "words": "Two."})
 	await get_tree().create_timer(HudMoments.WAIT + 0.4).timeout
 	_check(not hud.moments.busy(), "no card while the show is on")
-	await get_tree().create_timer(Fireworks3D.TIME).timeout
+	await get_tree().create_timer(BuildingWorks.lead() + Fireworks3D.TIME).timeout
 	_check(hud.moments.busy(), "then the cards come")
 	hud.moments.call("_collect_big")
 	hud.queue_free()

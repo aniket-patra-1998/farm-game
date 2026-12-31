@@ -6,6 +6,15 @@ numbers, what is not done. When this file passes about 300 lines, move its oldes
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
 
+## Building as an event (31 Dec, the owner's yes to proposal 4)
+
+- `BuildingWorks` (scripts/world3d/building_works.gd): a building being upgraded stands in the building site's own scaffolding
+  until it is done (`BuildingModel.scaffold_round`; an open home, a pond or a garden, has none); then knocks, a cloud
+  (`WorldFx` "cloud"), and the new one behind it. It hangs on the building's node. Reduce motion: simply changed.
+- Its words, fireworks and card wait until it is seen (`Objects3D.unveils_in`, `FarmGrid.unveils_in`).
+- A card wrote "+%d XP": a word that was also another text's key was translated twice. Tests 1037 to 1040.
+- The first start: more worker threads were tried on two phones and did not clearly help (not used).
+
 ## The opening and a camera that takes part (31 Dec, the owner's yes to proposals 1 and 2)
 
 - The loading screen lifts onto a farm seen from a little further out, which settles in while the interface comes in after

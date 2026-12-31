@@ -237,6 +237,7 @@ func _wire() -> void:
 		grid.picker = func(screen_pos: Vector2) -> int: return objects.pick(camera, screen_pos)
 		grid.rust_picker = func(screen_pos: Vector2) -> String: return objects.pick_rust(camera, screen_pos)
 		grid.fireworks = objects.fireworks_over
+		grid.unveils_in = objects.unveils_in
 		grid.ready_things = func() -> int: return objects.ready_shown
 		grid.hatcher = func(young: int, grown: int, then: Callable) -> void: objects.hatch(young, grown, then)
 		grid.outliner = func(uid: int) -> PackedVector2Array: return objects.outline_of(uid)
@@ -256,6 +257,8 @@ func _wire() -> void:
 		Game.starter.brought_back.connect(_brought_back)
 		objects.snapped.connect(_snapped)
 		objects.transformed.connect(_transformed)
+		objects.knocked.connect(_knocked)
+		objects.unveiled.connect(_unveiled)
 
 
 ## Something dropped onto the farm: a puff of dust where it touched down, a thud, a jolt in the hand.
@@ -273,6 +276,18 @@ func _snapped(_at: Vector3, _fresh: bool) -> void:
 func _transformed(at: Vector3, _grand: bool) -> void:
 	for look: String in ["dust", "sparkle"]:
 		grid.world_fx.burst(look, IsoProjection.grid_of(at))
+	Feedback.moment("building_grew")
+
+
+## The builders at work on a building (BuildingWorks): a blow of the hammer, and a little dust at its foot.
+func _knocked(at: Vector3) -> void:
+	grid.world_fx.burst("dust", IsoProjection.grid_of(at))
+	Feedback.moment("snap")
+
+
+## They are done: a cloud over it, that it changes behind, and the chime.
+func _unveiled(at: Vector3) -> void:
+	grid.world_fx.burst("cloud", IsoProjection.grid_of(at))
 	Feedback.moment("building_grew")
 
 
