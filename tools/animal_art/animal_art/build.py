@@ -110,7 +110,7 @@ def build(template, res=None, splits=None, **more):
                           tris=tris)
     if tris:   # (the phone's: thinned)
         V, T, cols, wh = _thin(V, T, cols, wh, limit)
-        hard = [(_thin_part(item[0]),) + tuple(item[1:]) for item in hard]
+        hard = [item if len(item) > 2 and item[2] == "whole" else (_thin_part(item[0]),) + tuple(item[1:]) for item in hard]
     cloth = [np.array(h[0][0], float) for h in hard if len(h[0][1]) > CLOTH_FROM]
     if cloth:   # (the skin drawn in a little under cloth, so none of it comes through)
         from scipy.spatial import cKDTree

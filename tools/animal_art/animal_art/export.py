@@ -208,7 +208,7 @@ WEAVES = {"sheep": "wool", "camelid": "wool", "chicken": "feathers", "turkey": "
           "songbird": ""}   # (the rest: hair)
 WEAVE_ROWS = {"zebra": "", "elephant": "", "hippo": "", "giraffe": "", "flamingo": "feathers", "flamingo one": "feathers", "woolly pig": "wool", "woolly piglet": "wool", "angora goat": "wool", "boar": "hair", "mouflon sheep": "hair", "llama": "hair",
               "rubber duck": "", "chick": "hair", "duckling": "hair", "baby turkey": "hair", "ugly duckling": "hair", "silkie chicken": "hair",
-              "barn owl": "hair", "snowy owl": "feathers"}
+              "barn owl": "feathers", "snowy owl": "feathers"}
 WEAVE_HEAD = 0.55        # how much of its coat shows on the head, round the face
 
 
@@ -228,8 +228,8 @@ def weave_of(name):
 BARE_LEGS = {"flamingo": 0.45, "flamingo one": 0.45}      # a wader's long legs wear no feathers: up to this much of its height
 LOCKS = {"ring tailed lemur": "short", "shorn sheep": "sleek", "shorn lamb": "sleek", "highland cow": "shaggy", "highland calf": "shaggy", "pony": "shaggy", "black pony": "shaggy", "boar": "shaggy", "mouflon sheep": "soft",
          "indie dog": "sleek", "chick": "down", "duckling": "down", "baby turkey": "down", "ugly duckling": "down", "silkie chicken": "down",
-         "fox": "soft", "raccoon": "soft", "squirrel": "soft", "fawn": "soft", "tiger": "short", "lion": "short", "lioness": "short", "leopard": "short", "black panther": "short", "wolf": "soft", "barn owl": "short", "brown bear": "shaggy", "moose": "shaggy",
-         "polar bear": "soft", "polar cub": "soft", "arctic fox": "soft", "reindeer": "soft", "penguin": "short", "penguin chick": "down", "snowy owl": "short", "seal": "short", "seal pup": "down",
+         "fox": "soft", "raccoon": "soft", "squirrel": "soft", "fawn": "soft", "tiger": "short", "lion": "short", "lioness": "short", "leopard": "short", "black panther": "short", "wolf": "soft", "barn owl": "feathers", "brown bear": "shaggy", "moose": "shaggy",
+         "polar bear": "soft", "polar cub": "soft", "arctic fox": "soft", "reindeer": "soft", "penguin": "short", "penguin chick": "down", "snowy owl": "feathers", "seal": "short", "seal pup": "down",
          "walrus": "short"}
 
 

@@ -6,6 +6,16 @@ numbers, what is not done. When this file passes about 300 lines, move its oldes
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
 
+## 31 Dec: the animals' faces and coats (branch animal-faces-2)
+- Owner: the faces were "very bad" zoomed in; his rooster, duck, pegasus and dog models were the guide. All farm animals: the
+  face runs in one mass from brow to nose (`anatomy.run`), calmer eyes (`face.face`). Fowl, turkey, duck and goose heads are
+  `bird._fowl_head` / `softbill`, made of `geometry.loft` and `blade` (hard parts tagged "whole" are never thinned).
+- **Kept as they were, his word:** the horse family's faces and eyes, the pigs' heads (only the lid changed), the songbirds.
+- Coats were "too haphazard and coarse": `tools/make_coat_grain.py` draws fine combed hair, even wool and feathers with no
+  hard edges, and `locks.KINDS` lie one way, fewer of them (the horse, cow, sheep and goat about 15% lighter).
+- Both owls redrawn (`wild.owl`, `polar.snowy`). Lower legs: a foot follows its own leg only (`rig.SHIN_REACH`).
+- Not done: seen on a phone. After a change to the art tool: `tools/remake_animals.sh`, then `tools/make_photos.tscn`.
+
 ## The book's pages as one family (31 Dec, the owner's pick of the pages' sheet)
 
 - `PageKit` (scripts/ui/page_kit.gd): cards, coloured bands, pills, a good's ring, a corner count. `BookPanel.set_head(parts)`:

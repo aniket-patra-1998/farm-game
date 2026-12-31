@@ -5,7 +5,7 @@ import numpy as np
 from ..anatomy import fine
 from ..geometry import cone, hx, sphere, tube
 from ..shapes import C, E, both
-from .wild import CANIDS, DEER, OWLS, _by, _fore, _hind, _paws, _toes, canid, deer, owl
+from .wild import CANIDS, DEER, OWL_HEAD, OWLS, _by, _fore, _hind, _paws, _toes, canid, deer, owl
 
 INK = (0.07, 0.06, 0.07)
 
@@ -164,15 +164,13 @@ FOXES = {"arctic fox": dict(CANIDS["fox"], ear=0.4, muzzle=0.54, tail=(1.16, 0.3
 
 
 def snowy(b):
-    """The Zoo's owl in white: no dark rim to its face, golden eyes, small dark bars over its crown and back."""
-    s, hard, opt = owl(b); rim = tuple(np.array(hx(b["coat"])) * 0.93); dark = tuple(hx(b["dark"])); hy = 2.517
-    for q in s:
-        if q.get("head") and np.ndim(q["col"]) and max(q["col"]) < 0.6:
-            q["col"] = rim
-    opt["gaze"].update(iris=hx("d8961a"), size=1.12, lid=tuple(np.array(hx(b["coat"])) * 0.86))
-    bars = [((sx * x, y, z), (sx * x * 1.4, y - hy + 0.35, z - 0.1), (0.055, 0.022), dark, 0) for sx in (-1, 1) for x, y, z in ((0.12, hy + 0.56, 0.2), (0.32, hy + 0.46, 0.12), (0.2, hy + 0.54, -0.1), (0.46, hy + 0.3, -0.06))]
-    bars += [((sx * 0.74, y, z), (sx, 0.1, 0.1), (0.06, 0.024), dark, 0) for sx in (-1, 1) for y, z in ((1.75, 0.06), (1.62, -0.24), (1.42, 0.0), (1.28, -0.28), (1.08, -0.08), (0.92, -0.34))]
-    opt["spots"] = list(opt["spots"]) + bars
+    """A snowy owl: the round white head without a heart, small golden eyes under a level lid, a dark beak sunk in its
+    down, and rows of small grey bars over its crown and folded wings."""
+    s, hard, opt = owl(b); dark = tuple(hx(b["dark"])); hy = OWL_HEAD
+    opt["gaze"] = dict(kind="snowy", at=(0.25, hy + 0.08, 0.66), dir=(0.2, 0.0, 1.0), size=1.22, iris=hx("e0a01e"), lid=tuple(np.array(hx(b["coat"])) * 0.9))
+    bars = [((sx * x, y, z), (sx * x * 1.4, y - hy + 0.35, z - 0.1), (0.07, 0.026), dark, 0) for sx in (-1, 1) for x, y, z in ((0.14, hy + 0.49, 0.16), (0.34, hy + 0.4, 0.1), (0.0, hy + 0.52, -0.04), (0.22, hy + 0.46, -0.14), (0.48, hy + 0.27, -0.04))]
+    bars += [((sx * 0.74, y, z), (sx, 0.1, 0.1), (0.075, 0.028), dark, 0) for sx in (-1, 1) for y, z in ((1.86, 0.1), (1.8, -0.18), (1.62, 0.02), (1.56, -0.26), (1.38, -0.08), (1.3, -0.34), (1.12, -0.2))]
+    opt["spots"] = bars
     return s, hard, opt
 
 
@@ -191,7 +189,7 @@ def reindeer(b):
 
 
 REINDEER = {"reindeer": dict(DEER["stag"], ear=0.28, antlers=1.1, coat="6b5140", pale="efe6d4", dark="3f2f25", rel=0.72)}
-SNOWY = {"snowy owl": dict(OWLS["barn owl"], coat="eef0ee", pale="ffffff", dark="6b655e", rel=0.1)}
+SNOWY = {"snowy owl": dict(OWLS["barn owl"], coat="eef0ee", pale="ffffff", dark="8b867f", beak="3a3632", round=True, rel=0.1)}
 
 POLAR = {}
 for _rows, _fn in ((PENGUINS, penguin), (BEARS, bear), (SEALS, seal), (WALRUSES, walrus), (FOXES, snow_fox), (REINDEER, reindeer), (SNOWY, snowy)):

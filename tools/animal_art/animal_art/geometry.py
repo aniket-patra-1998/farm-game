@@ -87,3 +87,48 @@ def sphere(center, radii, basis=None, n=10):
     if basis is not None:
         vs = vs @ np.array(basis)
     return vs + np.array(center), np.array(ts)
+
+
+def _outward(vs, ts, core):
+    """Every triangle turned to face away from the part's own middle line (`core` points)."""
+    V, T, C = np.array(vs), np.array(ts), np.array(core); a, b, c = V[T[:, 0]], V[T[:, 1]], V[T[:, 2]]
+    m = (a + b + c) / 3; near = C[((m[:, None, :] - C[None, :, :]) ** 2).sum(2).argmin(1)]
+    bad = (np.cross(b - a, c - a) * (m - near)).sum(1) < 0
+    T[bad] = T[bad][:, [0, 2, 1]]
+    return V, T
+
+
+def loft(path, wide, high, n=8, rooted=False):
+    """A soft bar along a path in the animal's middle plane ((x, y, z) each), with its half width and half height at
+    each point: a hooked beak, a wattle (`rooted`: it starts inside the animal, so that end is left open)."""
+    P = np.array(path, float); vs, ts = [], []; X = np.array([1.0, 0, 0]); k = len(P)
+    for i in range(k):
+        d = P[min(i + 1, k - 1)] - P[max(i - 1, 0)]; d = d / np.linalg.norm(d); up = np.cross(d, X); up /= np.linalg.norm(up)
+        for j in range(n):
+            a = 2 * math.pi * j / n; vs.append(P[i] + X * wide[i] * math.cos(a) + up * high[i] * math.sin(a))
+    for i in range(k - 1):
+        for j in range(n):
+            a0, a1, b0, b1 = i * n + j, i * n + (j + 1) % n, (i + 1) * n + j, (i + 1) * n + (j + 1) % n
+            ts += [[a0, b0, a1], [a1, b0, b1]]
+    c0, c1 = len(vs), len(vs) + 1; vs += [P[0], P[-1]]
+    for j in range(n):
+        ts += ([] if rooted else [[j, (j + 1) % n, c0]]) + [[(k - 1) * n + (j + 1) % n, (k - 1) * n + j, c1]]
+    fine = [P[i] + (P[i + 1] - P[i]) * f for i in range(k - 1) for f in np.linspace(0, 1, 9)]
+    inside = [P[0] + (P[1] - P[0]) * 0.02] + fine[1:-1]
+    return _outward(vs, ts, inside)
+
+
+def blade(root, tip, thick):
+    """An upright leaf of flesh along the middle (a comb): its root line and its edge ((y, z) each), thick at the root
+    and thin at the edge."""
+    vs, ts = [], []; k = len(root)
+    for (ry, rz), (ty, tz), w in zip(root, tip, thick):
+        for f, x in ((0.0, w), (1.0, w * 0.22)):
+            for sx in (-1, 1):
+                vs.append([sx * x, ry + (ty - ry) * f, rz + (tz - rz) * f])
+    for i in range(k - 1):
+        a, b = i * 4, (i + 1) * 4
+        ts += [[a, b, a + 2], [b, b + 2, a + 2], [a + 1, a + 3, b + 1], [b + 1, a + 3, b + 3], [a + 2, b + 2, a + 3], [b + 2, b + 3, a + 3]]
+    e = (k - 1) * 4; ts += [[0, 2, 1], [1, 2, 3], [e, e + 1, e + 2], [e + 1, e + 3, e + 2]]
+    core = [[0.0, r[0] + (t[0] - r[0]) * f, r[1] + (t[1] - r[1]) * f] for r, t in zip(root, tip) for f in (0.0, 0.25, 0.5, 0.8)]
+    return _outward(vs, ts, core)

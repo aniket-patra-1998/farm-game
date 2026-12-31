@@ -117,4 +117,4 @@ def pig(b):
                   legs=[(sx * lx, z) for sx in (-1, 1) for z in (lz, -lz)],
                   neck=(0.0, yb + ry * 0.08, rz * 0.8), neck_r=ry * 0.98, neck_dir=(0.0, 0.3, 1.0))
         hard = list(hard) + regalia(at, b["dress"].partition(":")[2] or "crimson")
-    return s, hard, fine(eye_k=1.25 * b.get("eye", 1.0))
+    return s, hard, fine(eye_k=1.25 * b.get("eye", 1.0), calm=True, lash=0.6)   # (his pig is as it was but for the lid, which frowned: owner, 31 Dec)

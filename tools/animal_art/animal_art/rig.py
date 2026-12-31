@@ -7,6 +7,9 @@ from .shapes import sdf
 
 
 # ---------------------------------------------------------------- which part each point follows
+SHIN_REACH = 0.8   # below the knee a leg takes in points this much further out
+
+
 def weights(P, rig, a=None):
     """Bones: 0 body, 1 neck, 2 head, 3 tail, then two per leg (upper, lower). From position alone, so it works for
     the skin, the hard parts (horns, beak, feet) and the face drawings alike."""
@@ -40,6 +43,7 @@ def weights(P, rig, a=None):
         F = np.array([l["foot"] for l in rig["legs"]]); near = np.argmin(np.hypot(P[:, None, 0] - F[None, :, 0], P[:, None, 2] - F[None, :, 2]), 1)
         for k in range(nl):
             W[:, 4 + 2 * k] = np.where(near == k, legness, 0.0)
+    tailed = W[:, 3].copy()
     for k, leg in enumerate(rig["legs"] if not stubs else []):
         H, K, F = (np.array(leg[q], float) for q in ("hip", "knee", "foot"))
         f = np.clip((H[1] - P[:, 1]) / max(H[1] - F[1], 1e-6), 0, 1)                 # 0 at the hip .. 1 at the foot
@@ -47,7 +51,12 @@ def weights(P, rig, a=None):
         kf = (H[1] - K[1]) / (H[1] - F[1])
         axis = np.where((f < kf)[:, None], H + (K - H) * (f / kf)[:, None], K + (F - K) * ((f - kf) / (1 - kf))[:, None])
         hd = np.hypot(P[:, 0] - axis[:, 0], P[:, 2] - axis[:, 2])
+        if len(rig["legs"]) == 4:        # (below the knee there is only leg: a point at its edge left to the body tugged at each step)
+            own = (P[:, 0] * np.sign(F[0]) > 0.5 * abs(F[0])) & (tailed < 0.5)     # (not the other side's leg, nor the tail)
+            R = R * (1.0 + SHIN_REACH * sstep(kf, kf + 0.15, f) * own)
         inleg = (1 - sstep(R * 0.85, R * 1.3, hd)) * sstep(H[1] + 0.12, H[1] - 0.3, P[:, 1])
+        if len(rig["legs"]) == 4:        # (..and below the knee none of the leg beside it)
+            inleg = inleg * (1 - sstep(kf, kf + 0.15, f) * sstep(0.0, -0.35 * abs(F[0]), P[:, 0] * np.sign(F[0])))
         soft = 0.12
         if rig.get("clear_legs"):        # (a wild animal's: thick legs with nothing else between them, so all that hangs
             #  under the belly nearest this leg is this leg, whole; else skin left behind pinched it at each step)

@@ -2,7 +2,7 @@
 import numpy as np
 import math
 from ..geometry import hx
-from ..anatomy import NEW, fine, topline, fore_leg, hind_leg, lit, muscles, stick_leg, strands
+from ..anatomy import NEW, run, fine, topline, fore_leg, hind_leg, lit, muscles, stick_leg, strands
 from ..shapes import C, E, both
 from ..dress import regalia
 
@@ -44,8 +44,8 @@ def goat_t(b):
     s = [E((0, yb, 0), (rx * puff, ry * puff, rz), bodyc), E((0, yb + 0.02, rz * 0.52), (rx * 0.97 * puff, ry * 1.03 * puff, rz * 0.48), bodyc),
          E((0, yb + 0.06, -rz * 0.58), (rx * 1.0 * puff, ry * 1.0 * puff, rz * 0.47), bodyc), C(nb, nt, b["neck"] * 1.3, b["neck"], neckc, k=0.28),
          E((0, hy, hz), (skw, skh, skl), headc, head=True, rx=0.35),
-         E((0, hy - skh * 0.56, hz + skl * 0.92), (mw * 0.8, mh * 0.82, ml), headc, head=True, rx=0.3, k=0.2),
-         E((0, hy - skh * 0.56 - ml * 0.22, hz + skl * 0.92 + ml * 0.68), (mw * 0.58, mh * 0.52, ml * 0.42), muzc, head=True, k=0.1)]
+         *run((hy, hz + skl * 0.3), (hy - skh * 0.7, hz + skl * 1.24), (skw * 0.76, skh * 0.76), (mw * 0.62, mh * 0.66), headc, rx=0.5),
+         E((0, hy - skh * 0.8, hz + skl * 1.38), (mw * 0.6, mh * 0.56, ml * 0.46), muzc, head=True, k=0.09)]
     lx, lz = rx * 0.58, rz * 0.7; top = yb - ry * 0.35; mid = 0.3 + (top - 0.3) * 0.46
     if NEW:
         s += fore_leg(lx, top, mid, lz, lr, legc, foot=0.28, slim=0.8) + hind_leg(lx, top, mid, lz, lr, legc, foot=0.28, back=0.2, rise=0.1, toe=0.03)

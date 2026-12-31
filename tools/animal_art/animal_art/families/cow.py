@@ -3,7 +3,7 @@ import numpy as np
 import math
 from ..geometry import cone, hx, torus, tube
 from ..paint import second
-from ..anatomy import NEW, fine, topline, fore_leg, hind_leg, lit, muscles, stick_leg, strands
+from ..anatomy import NEW, run, toned, fine, topline, fore_leg, hind_leg, lit, muscles, stick_leg, strands
 from ..shapes import C, E, both
 
 
@@ -85,8 +85,11 @@ def cow(b):
     s = [E((0, yb, 0), (rx, ry, rz), bodyc), E((0, yb - 0.02, rz * 0.56), (rx * 0.98, ry * 1.04, rz * 0.45), bodyc),
          E((0, yb + 0.08, -rz * 0.6), (rx * 1.02, ry * 1.02, rz * 0.47), bodyc), C(nb, nt, b["neck"] * 1.15, b["neck"], headc if pat != "spots" else tuple(coat), k=0.3),
          E((0, hy, hz), (skw, skh, skl), headc, head=True, rx=0.35),
-         E((0, hy - skh * 0.55, hz + skl * 0.95), (mw, mh, ml), muzc, head=True, rx=0.3, k=0.2),
-         E((0, hy - skh * 0.68, hz + skl * 0.95 + ml * 0.72), (mw * 0.95, mh * 0.82, ml * 0.5), pink, head=True, k=0.12)]
+         *run((hy + skh * 0.02, hz + skl * 0.3), (hy - skh * 0.66, hz + skl * 1.32), (skw * 0.8, skh * 0.78), (mw * 0.78, mh * 0.86), toned(muzc, headc, hz + skl * 0.98) if pat != "whiteface" else muzc)]
+    # the nose: broad and square, two lobes with the nostrils in them, over a pale lip and a chin
+    ny, nz = hy - skh * 0.72, hz + skl * 1.32
+    s += both(E, (mw * 0.36, ny + mh * 0.1, nz + ml * 0.3), (mw * 0.5, mh * 0.6, ml * 0.42), pink, head=True, rx=0.3, k=0.1)
+    s.append(E((0, ny - mh * 0.34, nz + ml * 0.12), (mw * 0.7, mh * 0.5, ml * 0.44), tuple(np.array(pink) * 0.55 + 0.44), head=True, k=0.16))
     # a tuft of curls on the poll, between the horns, in the coat's second tone
     for dx, dz, rr in ((0.0, 0.0, 0.3), (-0.2, -0.16, 0.24), (0.2, -0.16, 0.24)):
         s.append(E((dx, hy + skh * 0.88, hz - skl * 0.12 + dz), (rr, rr * 0.8, rr), second(tuple(coat)), k=0.05))
@@ -100,8 +103,6 @@ def cow(b):
         s += topline(rx, ry, rz, yb, bodyc)
         # (no dewlap: owner, 17 Dec, the lump under the neck read as a bent leg)
         s += both(E, (skw * 0.62, hy - skh * 0.38, hz + skl * 0.08), (skw * 0.46, skh * 0.56, skl * 0.5), headc, head=True, k=0.1)   # cheeks
-        nose = np.array([0.0, hy - skh * 0.68, hz + skl * 0.95 + ml * 0.72])
-        s += both(E, tuple(nose + np.array([mw * 0.42, mh * 0.22, ml * 0.36])), (0.1, 0.11, 0.09), tuple(np.array(pink) * 0.55), head=True, k=0.03)
     else:
         s += both(C, (lx, top, lz), (lx, mid, lz + 0.04), lr * 1.45, lr * 1.05, legc) + both(C, (lx, mid, lz + 0.04), (lx, 0.3, lz), lr * 1.05, lr * 0.9, legc)
         s += both(E, (lx, mid, lz + 0.08), (lr * 1.12, lr * 1.2, lr * 1.12), legc, k=0.1)
@@ -148,5 +149,5 @@ def cow(b):
             else:
                 hard.append((cone(base, base + np.array([sx * hl * sweep[0], hl * sweep[1], sweep[2]]), 0.11 + 0.045 * min(hl, 1.2)), hx("ece3cf")))
     if b.get("ring"):
-        hard.append((torus((0, hy - skh * 0.68 - mh * 0.8, hz + skl * 0.95 + ml * 1.2), 0.27, 0.055), (0.93, 0.74, 0.22)))
-    return s, hard, fine(eye_k=1.4 * b.get("eye", 1.0))
+        hard.append((torus((0, hy - skh * 0.72 - mh * 0.72, hz + skl * 1.32 + ml * 0.62), 0.27, 0.055), (0.93, 0.74, 0.22)))
+    return s, hard, fine(eye_k=1.4 * b.get("eye", 1.0), nostril=(0.95, 0.52))

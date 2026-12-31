@@ -4,7 +4,7 @@ bigger than life as all our animals' are. No part of a pack file is used. Their 
 import math
 import numpy as np
 from ..anatomy import fine, lit
-from ..geometry import cone, hx, sphere, tube
+from ..geometry import cone, hx, loft, sphere, tube
 from ..shapes import C, E, both
 
 HOOF, NOSE, LINE = (0.13, 0.1, 0.09), (0.08, 0.06, 0.06), (0.16, 0.1, 0.08)
@@ -483,28 +483,38 @@ def squirrel(b):
     return s, [(sphere((0, hy - 0.11, hz + 0.68), (0.06, 0.048, 0.045), None, 5), NOSE)], fine(res=58, light=46, gaze=eye)
 
 
-OWLS = {"barn owl": dict(coat="c87222", pale="fdf6ea", dark="783f12", rel=0.044)}
+OWLS = {"barn owl": dict(coat="c9853a", pale="fbf4e8", dark="8a5320", beak="e2b78c", rel=0.044)}
+OWL_HEAD = 2.6         # how high the middle of its head is
 
 
 def owl(b):
-    """Upright and long-winged, a white heart for a face with small black eyes set in it."""
-    coat, pale, dark = (np.array(hx(b[k])) for k in ("coat", "pale", "dark")); rx, ry, rz = 0.6, 1.02, 0.6; ll = 0.42; yb = ll + ry * 0.92
-    hy, hz = yb + ry * 0.92 + 0.22, 0.08; hw, hh, hl = 0.66, 0.6, 0.56; rs = np.random.RandomState(4)
-    flecks = [((x + rs.uniform(-0.04, 0.04), y, rz), (x * 0.9, 0, 1), (0.035, 0.035), tuple(dark), 0)
-              for y, xs in ((yb + 0.42, (-0.24, 0.02, 0.26)), (yb + 0.16, (-0.14, 0.15)), (yb - 0.1, (-0.27, 0.0, 0.27)), (yb - 0.36, (-0.14, 0.14))) for x in xs]
-    bodyc = _by(lambda P: P[:, 2] > rz * 0.1 + np.abs(P[:, 0]) * 0.4, pale, coat)
-    s = [E((0, yb, 0), (rx, ry, rz), bodyc, rx=-0.14), E((0, yb + ry * 0.36, 0.08), (rx * 0.96, ry * 0.66, rz * 0.94), bodyc), E((0, hy, hz), (hw, hh, hl), tuple(coat), head=True)]
+    """Upright: broad shoulders tapering to the tail, long folded wings, and a round head that stands clear of them
+    (owner, 31 Dec: "owls look horrible": a lump with eyes on it). A barn owl's face is a flat white heart with a thin
+    dark rim, a ridge down its middle to a small hooked beak and black almond eyes; `round`: a snowy owl's, no heart."""
+    coat, pale, dark = (np.array(hx(b[k])) for k in ("coat", "pale", "dark")); ll = 0.42; yb = 1.36; round_face = b.get("round")
+    hy, hz = OWL_HEAD, 0.1; hw, hh, hl = (0.68, 0.54, 0.56) if round_face else (0.7, 0.58, 0.5); rs = np.random.RandomState(4); front = hz + hl
+    bodyc = _by(lambda P: P[:, 2] > 0.1 + np.abs(P[:, 0]) * 0.34, pale, coat)
+    s = [E((0, yb + 0.02, 0.0), (0.54, 0.92, 0.52), bodyc, rx=-0.16), E((0, yb + 0.44, 0.05), (0.62, 0.5, 0.54), bodyc),
+         E((0, hy, hz), (hw, hh, hl), tuple(coat), head=True, k=0.07)]
+    if round_face:         # (only a shallow bowl round each eye)
+        s += both(E, (0.25, hy - 0.01, front - 0.15), (0.37, 0.43, 0.13), tuple(coat * 0.86), head=True, ry=0.24, k=0.04)
+        s += both(E, (0.245, hy - 0.01, front - 0.11), (0.32, 0.38, 0.13), tuple(pale), head=True, ry=0.24, k=0.04)
+    else:
+        s += both(E, (0.235, hy - 0.01, front - 0.14), (0.4, 0.5, 0.13), tuple(dark), head=True, rz=-0.36, ry=0.2, k=0.03)
+        s += both(E, (0.23, hy - 0.01, front - 0.1), (0.345, 0.445, 0.13), tuple(pale), head=True, rz=-0.36, ry=0.2, k=0.03)
+        s.append(C((0, hy + 0.2, front - 0.03), (0, hy - 0.16, front + 0.07), 0.05, 0.075, tuple(pale), head=True, k=0.07))
+    # the wings: a broad shoulder and two long feathers under it, each darker, that meet over the tail
+    for (x, y, z), r, lean, tone in (((0.55, yb + 0.26, -0.04), (0.16, 0.56, 0.42), -0.2, 1.0), ((0.5, yb - 0.12, -0.2), (0.13, 0.62, 0.3), -0.34, 0.88), ((0.36, yb - 0.42, -0.4), (0.11, 0.56, 0.2), -0.42, 0.74)):
+        s += both(E, (x, y, z), r, tuple(coat * tone), rx=lean, k=0.045, part="wing")
+    s.append(E((0, yb - 0.66, -0.5), (0.26, 0.44, 0.1), tuple(coat * 0.8), rx=-0.5, k=0.06))
+    s += both(C, (0.22, ll + 0.26, 0.1), (0.22, 0.13, 0.15), 0.2, 0.115, tuple(pale), k=0.08)
+    by, bz = hy - (0.1 if round_face else 0.17), front + (0.02 if round_face else 0.05); bk = tuple(hx(b["beak"]))
+    hard = [(loft([(0, by + 0.05, bz - 0.06), (0, by, bz + 0.05), (0, by - 0.1, bz + 0.09), (0, by - 0.19, bz + 0.06)], (0.075, 0.07, 0.05, 0.012), (0.06, 0.06, 0.045, 0.012), 6, True), bk, "whole")]
     for sx in (-1, 1):
-        s.append(E((sx * 0.24, hy + 0.02, hz + hl * 0.66), (0.37, 0.47, 0.17), tuple(dark), head=True, rz=sx * -0.34, ry=sx * 0.26, k=0.03))
-        s.append(E((sx * 0.235, hy + 0.02, hz + hl * 0.74), (0.32, 0.42, 0.17), tuple(pale), head=True, rz=sx * -0.34, ry=sx * 0.26, k=0.02))
-    s += both(E, (rx * 0.92, yb + 0.02, -0.1), (0.16, ry * 0.86, rz * 0.7), tuple(coat * 0.92), rx=-0.22, k=0.06, part="wing")
-    s += both(E, (rx * 0.7, yb - ry * 0.56, -rz * 0.66), (0.12, ry * 0.5, 0.22), tuple(dark), rx=-0.36, k=0.05, part="wing")
-    s.append(E((0, yb - ry * 0.58, -rz * 0.92), (0.28, 0.42, 0.13), tuple(dark), rx=-0.5, k=0.07))
-    s += both(C, (0.24, ll + 0.24, 0.1), (0.24, 0.14, 0.16), 0.14, 0.075, tuple(pale), k=0.07)
-    hard = [(cone((0, hy - 0.04, hz + hl * 0.96), (0, hy - 0.3, hz + hl * 1.22), 0.085, 8), hx("e0a070"))]
-    for sx in (-1, 1):
-        hard += [(sphere((sx * 0.24 + dx, 0.05, 0.28 - abs(dx) * 0.4), (0.042, 0.045, 0.14), None, 5), hx("b89068")) for dx in (-0.085, 0.0, 0.085)]
-    eye = dict(kind="owl", at=(0.24, hy + 0.07, hz + hl), dir=(0.3, 0.0, 1.0), size=0.98, iris=hx("1c120c"))
+        hard += [(sphere((sx * 0.22 + dx, 0.05, 0.28 - abs(dx) * 0.4), (0.042, 0.045, 0.14), None, 5), hx("b89068")) for dx in (-0.085, 0.0, 0.085)]
+    flecks = [((x + rs.uniform(-0.03, 0.03), y, 0.6), (x * 0.9, 0, 1), (0.026, 0.045), tuple(dark), 0)
+              for y, xs in ((yb + 0.5, (-0.26, 0.0, 0.26)), (yb + 0.24, (-0.14, 0.14)), (yb - 0.02, (-0.27, 0.0, 0.27)), (yb - 0.28, (-0.14, 0.14))) for x in xs]
+    eye = dict(kind="owl", at=(0.245, hy + 0.04, front), dir=(0.2, 0.0, 1.0), iris=hx("241710"), lid=tuple(pale * 0.93))
     return s, hard, fine(res=56, light=46, most=1200, spots=flecks, gaze=eye)
 
 

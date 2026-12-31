@@ -13,9 +13,28 @@ LID_OPEN = 0.4      # every family's lid is lifted this share of the way to wide
 DARK_FACE = 0.32  # a face darker than this (its colour's mean) gets the light eye: a pale rim and an amber iris
 
 
+def _on_skin(m, V, Th, p, u, up, out, oval, col, n=20, rings=3, clear=0.011):
+    """An oval laid point by point on the skin itself (wider than the eye, it would sink into a curve under it)."""
+    a, b, cx, cy = oval; pts, tri = [], []
+    for k in range(rings + 1):
+        for i in range(n):
+            t = 2 * np.pi * i / n; f = k / rings
+            q0 = p + u * (cx + a * f * np.cos(t)) + up * (cy + b * f * np.sin(t))
+            q, qn, _k = cast(V, Th, q0 + out * 0.6, -out)
+            pts.append(q + qn * clear if q is not None else q0)
+    for k in range(rings):
+        for i in range(n):
+            a0, a1, b0, b1 = k * n + i, k * n + (i + 1) % n, (k + 1) * n + i, (k + 1) * n + (i + 1) % n
+            tri += [[a0, b0, a1], [a1, b0, b1]]
+    P = np.array(pts); T = np.array(tri); N = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); bad = N @ out < 0; T[bad] = T[bad][:, [0, 2, 1]]
+    m.add(P, T, col)
+
+
 def face(m, V, T, cols, wh, mouth=True, nostril=True, lashes=True, eye_k=1.0, lid=0.38, brow=None, eye_set="side", blaze=None, cleft=False,
-         eye_t=None, eye_s=None, wrap=False):
+         eye_t=None, eye_s=None, wrap=False, calm=False, iris=None, ring=None, blush=True, lash=LASH, skin=None, keep=False):
     """The measured face: the eye by proportion of the head, seated on its surface; then blush, nostrils and mouth."""
+    if not calm and not keep:   # (the calmer eye for every farm animal: owner, 31 Dec; `keep`: the songbirds', as he liked them)
+        calm, eye_k, lash, lid, blush = True, eye_k * 0.86, 0.8, 0.46, False
     hd = Head(V, T, wh, None)
     lid += (1.0 - lid) * LID_OPEN
     if wrap:
@@ -51,10 +70,10 @@ def face(m, V, T, cols, wh, mouth=True, nostril=True, lashes=True, eye_k=1.0, li
             y, z = hd.at(1.0, sv)
             q, n, _k = cast(V, T, np.array([0.0, y, z]) + hd.d3 * 6.0, -hd.d3)
             if q is not None:
-                pts3.append(q + n * 0.03)
+                pts3.append(q + n * 0.012)
         if len(pts3) > 1:
             w = np.array([0.045 * r / 0.2, 0.0, 0.0]); k = len(pts3)
-            m.add([q + w for q in pts3] + [q - w for q in pts3], [t for j in range(k - 1) for t in ([j, j + 1, k + j], [j + 1, k + j + 1, k + j])], DARK)
+            m.add([q + w for q in pts3] + [q - w for q in pts3], [t for j in range(k - 1) for t in ([j, j + 1, k + j], [j + 1, k + j + 1, k + j])], tuple(np.array(cols[_k]) * 0.6) if _k is not None else DARK)
     for sx in (-1, 1):
         h = find_eye(V, T, hd, sx, t0, Th, eye_s)
         if h is not None:
@@ -96,12 +115,14 @@ def face(m, V, T, cols, wh, mouth=True, nostril=True, lashes=True, eye_k=1.0, li
                         d = P - p0; x_, y_ = d @ u_, d @ up_
                         return p0 + u_ * x_ + up_ * y_ + o_ * (cf @ np.array([1.0, x_, y_, x_ * x_, x_ * y_, y_ * y_]) + lf)
                     decal.PROJ = proj
+            if skin is not None:   # (a fowl's bare skin round the eye, toward the beak: a drawing, so its edge is clean)
+                _on_skin(m, V, Th, p, u, up, out, (1.6 * r, 1.4 * r, 0.3 * r, -0.1 * r), skin)
             _e0 = m.n
-            eye(m, p, u, up, out, r, lidc, lashes=lashes, lid=lid, pupil=0.82, lash=LASH,
-                iris=(decal.CHESTNUT if fc.mean() < DARK_FACE else (0.2, 0.12, 0.08)),
-                rim=(decal.PALE_RIM if fc.mean() < DARK_FACE else None))
+            eye(m, p, u, up, out, r, lidc, lashes=lashes, lid=lid, pupil=0.82, lash=lash, calm=calm,
+                iris=iris if iris is not None else (decal.CHESTNUT if fc.mean() < DARK_FACE else (0.2, 0.12, 0.08)),
+                rim=ring if ring is not None else (decal.PALE_RIM if fc.mean() < DARK_FACE else None))
             EYES.append((_e0, m.n, p.copy(), up.copy()))        # this eye's own points, so it can blink
-            if fc.mean() >= DARK_FACE:   # (a blush is lost on a dark face, and reads as a stray mark)
+            if blush and fc.mean() >= DARK_FACE:   # (a blush is lost on a dark face, and reads as a stray mark)
                 fan(m, p, u, up, out, ell(0.4 * r, 0.27 * r, -0.3 * r, -1.62 * r, 16), 0, tuple(fc * 0.68 + np.array([0.98, 0.5, 0.56]) * 0.32))
             decal.PROJ = None
         if brow is not None:
@@ -112,7 +133,11 @@ def face(m, V, T, cols, wh, mouth=True, nostril=True, lashes=True, eye_k=1.0, li
         if nostril:
             y, z = hd.at(1.0, 0.55)
             p2, o2, k2 = cast(V, T, np.array([sx * hd.half * 0.3, y, z]) + hd.d3 * 6.0, -hd.d3)
-            if p2 is not None:
+            wide = None if nostril is True else side_hit(V, T, hd, sx, *nostril)   # (a broad nose's sit on its sides: (along, up))
+            if wide is not None:
+                u2, up2 = frame(wide[1], np.array([1.0, 0.0, 0.0])); k2 = int(((V[T].mean(1) - wide[0]) ** 2).sum(1).argmin())
+                _on_skin(m, V, T, wide[0], u2, up2, wide[1], (0.3 * r, 0.27 * r, 0.0, 0.0), tuple(np.array(cols[k2]) * 0.38), 10, 1, 0.03)
+            elif p2 is not None:
                 u2, up2 = frame(o2, np.array([1.0, 0.0, 0.0]))
                 fan(m, p2, u2, up2, o2, ell(0.2 * r, 0.3 * r, n=12), 0, tuple(np.array(cols[k2]) * 0.6))
         if mouth:

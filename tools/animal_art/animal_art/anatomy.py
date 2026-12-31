@@ -96,3 +96,21 @@ def topline(rx, ry, rz, yb, bodyc, hooks=0.3):
 def strands(root, ends, r0, r1, col, k=0.04):
     """Hair as locks: one tapered strand from `root` to each of `ends`, each kept its own."""
     return [C(root, e, r0, r1, col, k=k) for e in ends]
+
+
+def toned(front, back, z0):
+    """A colour for a face: `back` behind the depth `z0`, `front` before it (a muzzle's own colour stays on the muzzle)."""
+    def f(P):
+        a, b = (c(P) if callable(c) else np.array(c, float)[None, :] for c in (front, back))
+        return np.where((P[:, 2] > z0)[:, None], a, b)
+    return f
+
+
+def run(a, b, ra, rb, col, n=4, k=0.14, rx=0.5):
+    """A face's run from its brow `a` to its nose `b` ((y, z) each): one mass that narrows from half width and height
+    `ra` to `rb`, so the nose grows out of the forehead instead of being stuck on it (owner, 31 Dec)."""
+    out = []; a, b = np.array(a, float), np.array(b, float); step = np.linalg.norm(b - a) / max(1, n - 1)
+    for i in range(n):
+        f = i / (n - 1); p = a + (b - a) * f; w = ra[0] + (rb[0] - ra[0]) * f; h = ra[1] + (rb[1] - ra[1]) * f
+        out.append(E((0, p[0], p[1]), (w, h, max(step * 0.95, h * 0.8)), col, head=True, rx=rx, k=k))
+    return out

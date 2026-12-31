@@ -1,7 +1,7 @@
 """One bird template, many kinds: chickens, turkeys, ducks, the swan and the goose. A kind is a row of settings."""
 import numpy as np
 import math
-from ..geometry import cone, hx, sphere, tube
+from ..geometry import blade, cone, hx, loft, sphere, tube
 from ..shapes import C, E, both, plumage, shingle
 from ..dress import regalia
 
@@ -106,6 +106,71 @@ BIRDS["chick"] = dict(body=(0.8, 0.8, 0.9), legs=0.48, neck=(0.42, 0.46, 0.42), 
                       coat="f8dc5a", fluff=True, wing_k=0.55, eye_k=1.32, rel=0.17)
 
 
+def true_fowl(b, cock=False):
+    """A hen's or a rooster's head as it is (owner, 31 Dec, his rooster): small, one line from the breast up the neck
+    into the beak, the comb rooted along the skull, the wattles under the beak, bare red skin round the eye."""
+    y = dict(b); nl, _n1, _n2 = b["neck"]
+    y.update(fowl=True, head=(0.4, 0.43, 0.5), neck=(nl * (1.42 if cock else 1.12), 0.7 if cock else 0.68, 0.38),
+             neck_lean=0.26 if cock else 0.38, comb_n=6 if cock else 4, comb=0.46 if cock else 0.24, wattle=0.44 if cock else 0.22, eye_k=1.42, beak_col=b.get("beak_col", "e0a24a"))
+    return y
+
+
+def soft_bill(b, head, neck, **more):
+    """A duck's or a goose's head as it is (owner, 31 Dec, his duck): the forehead runs in one curve into a broad bill
+    held a little down, on a slim curved neck, and the body itself runs out into the tail."""
+    return dict(b, softbill=True, head=head, neck=neck, s_neck=True, eye_k=0.94, tail="taper", **more)
+
+
+def bare_head(b):
+    """A turkey's: a small bare head on a bare curved neck, a snood over the hooked beak and a full red wattle."""
+    nl = b["neck"][0]
+    return dict(b, fowl=True, head=(0.33, 0.35, 0.42), neck=(nl * 1.12, 0.46, 0.22), s_neck=True, comb=0.0, comb_n=0,
+                wattle=0.5, eye_k=1.34)
+
+
+for _n in list(BIRDS):
+    if _n.endswith("chicken") or _n == "rooster":
+        BIRDS[_n] = true_fowl(BIRDS[_n], _n == "rooster")
+for _n in ("turkey", "wild turkey"):
+    BIRDS[_n] = bare_head(BIRDS[_n])
+for _n in ("duck", "belted duck"):
+    BIRDS[_n] = soft_bill(BIRDS[_n], (0.39, 0.43, 0.47), (1.12, 0.5, 0.24), body=(0.86, 0.82, 1.2), legs=0.66)
+BIRDS["goose"] = soft_bill(BIRDS["goose"], (0.34, 0.37, 0.44), (1.85, 0.48, 0.21), beak_k=1.05, eye_t=0.42)
+
+
+def _fowl_head(b, hy, hz, hw, hh, hl, acc, beakc):
+    """The hard parts of a fowl's head: its hooked beak, comb, wattles and ear lobes."""
+    red = np.array(acc) * 0.92; out = []; by, bz = hy - 0.02, hz + hl * 0.86
+    out.append((loft([(0, by + 0.02, bz - 0.14), (0, by + 0.02, bz + 0.04), (0, by - 0.03, bz + 0.2), (0, by - 0.13, bz + 0.33), (0, by - 0.22, bz + 0.36)],
+                     (0.15, 0.13, 0.09, 0.05, 0.012), (0.12, 0.105, 0.08, 0.05, 0.012), 6, True), beakc))
+    out.append((loft([(0, by - 0.1, bz - 0.12), (0, by - 0.115, bz + 0.05), (0, by - 0.15, bz + 0.21)], (0.11, 0.09, 0.02), (0.06, 0.05, 0.015), 6, True),
+                tuple(np.array(beakc) * 0.8)))
+    if b.get("snood"):   # (over the beak and down one side)
+        out.append((loft([(0, by + 0.12, bz - 0.06), (0.07, by + 0.13, bz + 0.1), (0.13, by - 0.02, bz + 0.2), (0.14, by - 0.24, bz + 0.2), (0.13, by - 0.4, bz + 0.17)],
+                         (0.05, 0.065, 0.065, 0.07, 0.03), (0.05, 0.065, 0.065, 0.07, 0.03)), tuple(red)))
+    ck, n = b["comb"], b["comb_n"]; root, tip, thick = [], [], []; steps = n * 2 + 1 if n else 0
+    for i in range(steps):
+        f = i / (steps - 1); a = math.radians(22 + 146 * f); ca, sa = math.cos(a), math.sin(a)
+        ry, rz = hy + hh * 0.9 * sa, hz + hl * 0.92 * ca
+        tall = ck * (0.4 + 0.8 * math.sin(math.pi * (0.1 + 0.78 * f))) * (1.0 if i % 2 else 0.56)
+        if i in (0, steps - 1):
+            tall = ck * 0.12
+        lean = math.radians(-14 + 74 * f); up = 0.75 * np.array([math.cos(lean), -math.sin(lean)]) + 0.25 * np.array([sa, ca]); up /= np.linalg.norm(up)   # (upright over the beak, swept back behind)
+        root.append((ry - 0.05 * sa, rz - 0.05 * ca)); tip.append((ry + tall * up[0], rz + tall * up[1]))
+        thick.append(0.085 * (0.7 + 0.5 * math.sin(math.pi * f)))
+    if n:
+        out.append((blade(root, tip, thick), tuple(red)))
+    w = b["wattle"]
+    for sx in (-1, 1):
+        x = sx * 0.095; y0, z0 = hy - hh * 0.36, hz + hl * 0.84
+        out.append((loft([(x, y0 + 0.06, z0 - 0.02), (x * 1.1, y0 - w * 0.3, z0 + 0.03), (x * 1.15, y0 - w * 0.75, z0 + 0.02), (x * 1.05, y0 - w * 1.05, z0 - 0.02)],
+                         (0.04, 0.065, 0.085, 0.03), (0.07, 0.11, 0.16, 0.05), 5, True), tuple(red)))
+        if n:
+            lx, ly, lz = sx * hw * 0.93, hy - hh * 0.3, hz - hl * 0.22
+            out.append((loft([(lx, ly + 0.1, lz), (lx, ly, lz), (lx, ly - 0.1, lz)], (0.02, 0.05, 0.02), (0.05, 0.085, 0.05), 6), (0.95, 0.9, 0.84)))
+    return [tuple(q) + ("whole",) for q in out]
+
+
 def bird_t(b):
     coat = np.array(hx(b["coat"])); rx, ry, rz = b["body"]; ll = b["legs"]; pat = b.get("pattern", "solid")
     acc = hx(b.get("accent", "e2453c")); legc = hx(b.get("leg_col", "f2a33a")); beakc = hx(b.get("beak_col", "f2a33a"))
@@ -139,6 +204,8 @@ def bird_t(b):
     nb = np.array([0.0, yb + ry * 0.42, rz * 0.65])
     if b.get("neck_curve"):
         pts = [nb + nl * np.array([0.0, yy, zz]) for yy, zz in ((0, 0), (0.15, 0.2), (0.36, 0.27), (0.58, 0.17), (0.78, 0.06), (0.94, 0.05), (1.02, 0.15))]
+    elif b.get("s_neck"):   # (up from a full chest, back a little, and forward into the head: owner's duck, 31 Dec)
+        pts = [nb + nl * np.array([0.0, yy, zz]) for yy, zz in ((-0.14, -0.1), (0.14, 0.1), (0.38, 0.12), (0.6, 0.02), (0.8, -0.04), (0.98, 0.02))]
     else:
         pts = [nb, nb + nl * np.array([0.0, math.cos(lean), math.sin(lean)])]
     if b.get("snood"):
@@ -166,11 +233,16 @@ def bird_t(b):
     # mass that tapers the head toward its front, and the beak's own root in the skin, so the beak grows out of it
     # (part "face": the face is drawn on the skin without them, so the eyes are exactly as before: owner, "keep the
     # eyes as is"; build's bare_face)
-    if b["beak"] == "bill":
+    if b.get("softbill"):
+        s.append(C((0, hy + hh * 0.1, hz + hl * 0.1), (0, hy - hh * 0.16, hz + hl * 0.86), hh * 0.76, 0.19, headf, head=True, k=0.14))
+    elif b["beak"] == "bill":
         s.append(E((0, hy - 0.06 * f, hz + hl * 0.55), (hw * 0.62, hh * 0.55, hl * 0.6), headf, k=0.14, part="face"))
         s.append(E((0, hy - 0.12 * f, hz + hl * 0.88), (0.2 * f * b.get("beak_k", 1.0), 0.1 * f * b.get("beak_k", 1.0),
                    0.14 * f * b.get("beak_k", 1.0)), beakc, k=0.07, part="face"))
-    if b["beak"] == "beak":
+    if b.get("fowl"):   # (the brow runs down into the beak: no ball)
+        s.append(C((0, hy + hh * 0.05, hz + hl * 0.2), (0, hy - 0.02, hz + hl * 0.92), hh * 0.72, 0.13, headf, head=True, k=0.12))
+        s.append(C(nt - (nt - nb) * 0.35, (0, hy - hh * 0.1, hz - hl * 0.25), nr2 * 1.12, hh * 0.8, neckc, k=0.16))
+    elif b["beak"] == "beak":
         s.append(E((0, hy - 0.05 * f, hz + hl * 0.5), (hw * 0.6, hh * 0.58, hl * 0.62), headf, k=0.14, part="face"))
         s.append(E((0, hy - 0.1 * f, hz + hl * 0.86), (0.15 * f * b.get("beak_k", 1.0), 0.12 * f * b.get("beak_k", 1.0),
                    0.16 * f * b.get("beak_k", 1.0)), beakc, k=0.07, part="face"))
@@ -244,6 +316,8 @@ def bird_t(b):
         for side, shade in ((-1.0, 0.92), (1.0, 0.92), (0.0, 1.0)):   # two outer feathers a little apart under a middle one
             s.append(E(base + L * 0.5 * np.array([side * rx * 0.2, 0.26 + 0.03 * abs(side), -0.96]), (rx * 0.24, 0.08, L * (0.62 - 0.05 * abs(side))),
                        tuple(tailc * shade), rx=-0.26, ry=side * 0.16, k=0.05, part="tail"))
+    elif tail == "taper":   # (the body itself runs out into the tail, a little up)
+        s.append(C((0, yb + ry * 0.12, -rz * 0.45), (0, yb + ry * 0.62, -rz * 1.42), ry * 0.66, 0.1, bodyc, k=0.2))
     elif tail == "duck":
         s.append(E((0, yb + ry * 0.38, -rz * 0.95), (rx * 0.42, 0.22, 0.52), tuple(tailc), rx=0.45, k=0.12))
     elif tail == "swan":
@@ -282,33 +356,36 @@ def bird_t(b):
             hard.append((cone((x, 0.07, zl), (x, 0.02, zl - 0.24 * fk), 0.065 * fk, 6), legc))
     # beak or bill, and what hangs off the head
     bk = b.get("beak_k", 1.0) * f; by, bz = hy - 0.08 * f, hz + hl * 0.84
-    if b["beak"] == "beak":
+    if b.get("fowl"):
+        hard += _fowl_head(b, hy, hz, hw, hh, hl, acc, beakc)
+    elif b["beak"] == "beak":
         bl, bt = b.get("beak_long", 1.0), b.get("beak_thin", 1.0)   # (a hummingbird's: long and thin)
         bl *= b.get("beak_short", 1.0); bt *= 1.0 + 0.6 * (1.0 - b.get("beak_short", 1.0))   # (a hen's: short and broad)
         hard.append((cone((0, by, bz - 0.06), (0, by - 0.13 * bk, bz + 0.5 * bk * bl), 0.18 * bk * bt, 8), beakc))
         hard.append((cone((0, by - 0.1 * bk, bz - 0.06), (0, by - 0.17 * bk, bz + 0.3 * bk * bl), 0.12 * bk * bt, 8), tuple(np.array(beakc) * 0.85)))
+    elif b.get("softbill"):
+        q = bk * 1.18; dk = tuple(np.array(beakc) * 0.82); x0 = hz + hl * 0.72; y0 = hy - hh * 0.2
+        top = [(0.06, -0.12, 0.17, 0.15), (0.035, 0.04, 0.17, 0.12), (-0.015, 0.16, 0.155, 0.085), (-0.05, 0.28, 0.165, 0.06), (-0.055, 0.39, 0.185, 0.048),
+               (-0.04, 0.48, 0.165, 0.04), (-0.02, 0.535, 0.075, 0.022)]
+        hard.append((loft([(0, y0 + a * q, x0 + c * q) for a, c, _w, _h in top], [w * q for _a, _c, w, _h in top], [h * q for _a, _c, _w, h in top], 12), beakc, "whole"))
+        low = [(-0.08, -0.06, 0.145, 0.07), (-0.1, 0.15, 0.135, 0.045), (-0.11, 0.32, 0.145, 0.03), (-0.09, 0.44, 0.1, 0.018)]
+        hard.append((loft([(0, y0 + a * q, x0 + c * q) for a, c, _w, _h in low], [w * q for _a, _c, w, _h in low], [h * q for _a, _c, _w, h in low], 10), dk, "whole"))
     else:
         hard.append((sphere((0, by - 0.06 * bk, bz + 0.3 * bk), (0.3 * bk, 0.1 * bk, 0.44 * bk), None, 8), beakc))
         hard.append((sphere((0, by - 0.15 * bk, bz + 0.2 * bk), (0.23 * bk, 0.06 * bk, 0.32 * bk), None, 8), tuple(np.array(beakc) * 0.85)))
         if b.get("knob"):
             hard.append((sphere((0, by + 0.07, bz + 0.02), (0.15, 0.14, 0.15), None, 6), (0.14, 0.13, 0.14)))
-    ck = b.get("comb", 0.0); points = b.get("comb_n", 3)   # (a rooster's comb: five tall points)
-    for i in range(points if ck > 0 else 0):
-        if points > 3:
-            z, tall = 0.22 - 0.165 * i, 0.26 - 0.04 * abs(i - (points - 1) * 0.3)
-        else:
-            z, tall = 0.1 - 0.22 * i, 0.26 - 0.04 * i
-        hard.append((sphere((0, hy + (0.5 + 0.1 * ck) * f, hz + z * f), (0.1, tall * ck * f, 0.17 * f), None, 6), acc))
-    if b.get("wattle", 0) > 0:
-        for dx in ((-0.07, 0.07) if b.get("wattle", 0) > 1.2 else (0.0,)):   # (a rooster's hang in a pair)
-            hard.append((sphere((dx, hy - 0.4 * f, hz + 0.38 * f), (0.1, 0.21 * b["wattle"] * f, 0.12), None, 6), acc))
-    if b.get("snood"):
-        hard.append((sphere((0.05, by - 0.16, bz + 0.2), (0.085, 0.3, 0.1), None, 6), acc))
-        hard.append((sphere((0, hy - hh * 0.95, hz + hl * 0.35), (0.15, 0.28, 0.15), None, 6), acc))
     if b.get("dress"):   # (the castle's royal set, crimson, owner's pick 9 Dec: dress.py)
         at = dict(shapes=list(s), yb=yb, rx=rx, ry=ry, rz=rz, hy=hy, hz=hz, hw=hw, hh=hh, hl=hl, ankle=ll * 0.35, leg_r=0.1 * fk,
                   legs=[(sx * lx, zl) for sx in (-1, 1)], neck=tuple(nb + (nt - nb) * 0.5), neck_r=(nr1 + nr2) * 0.5 + 0.12,
                   neck_dir=tuple(nt - nb), mantle_front=0.55, mantle_back=0.75, cape=0.45)
         hard = list(hard) + regalia(at, b["dress"].partition(":")[2] or "crimson")
-    return s, hard, dict(mouth=False, nostril=False, eye_k=b.get("eye_k", 1.15), eye_t=0.56, eye_s=0.6, lid=b.get("lid", 0.6), wrap=True,
+    if b.get("fowl"):
+        cock = b["comb_n"] > 4
+        return s, hard, dict(mouth=False, nostril=False, eye_k=b["eye_k"], eye_t=0.6, eye_s=0.66, lid=0.5, wrap=True, calm=True, lashes=not cock, lash=0.75,
+                             iris=(0.86, 0.46, 0.1) if b["comb_n"] else (0.3, 0.17, 0.1), ring=(0.36, 0.08, 0.07) if b["comb_n"] else None, blush=False, skin=tuple(np.array(acc) * 0.95) if b["comb_n"] else None, res=56 if fs > 0 else None)
+    if b.get("softbill"):
+        return s, hard, dict(mouth=False, nostril=False, eye_k=b["eye_k"], eye_t=b.get("eye_t", 0.5), eye_s=0.6, lid=0.5, wrap=True,
+                             calm=True, lash=0.7, blush=False, res=56 if fs > 0 else None)
+    return s, hard, dict(mouth=False, nostril=False, eye_k=b.get("eye_k", 1.15), eye_t=0.56, eye_s=0.6, lid=b.get("lid", 0.6), wrap=True, keep=b["tail"] == "song",
                          res=56 if fs > 0 else None)
