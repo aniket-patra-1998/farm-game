@@ -16,7 +16,6 @@ const RING_GAP := 1.0        # a further ring this much further out, in petals, 
 const ARC := PI / 2.0        # the petals fan from straight up round to the right
 const SPIN := -PI / 2.0      # a petal turns in from this far as it opens
 const SHADE := 0.3           # how dark the farm goes behind the open flower
-const NONE_LEFT := Color(0.74, 0.72, 0.70)   # a petal with none left (whole, not see-through: tiles stand behind it)
 
 const UNWITHER_KEY := "petal:unwither"   # not-ui (GemAsk's key for the petal)
 var hud: FarmHud
@@ -187,7 +186,8 @@ func _show_count(k: int) -> void:
 	var badge := _counts[k]
 	badge.get_parent().visible = n >= 0
 	badge.text = UiTheme.number(n) if n >= 0 else ""
-	_petals[k].modulate = NONE_LEFT if n == 0 else Color.WHITE
+	# (none left: whole, not see-through, for tiles stand behind it)
+	_petals[k].modulate = UiTheme.color("none_left") if n == 0 else Color.WHITE
 	_petals[k].disabled = n == 0
 
 

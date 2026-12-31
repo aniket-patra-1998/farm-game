@@ -70,7 +70,10 @@ static func under(box: Control, header: Control) -> SkyBand:
 static func round_corner(box: Control, reach: Callable) -> SkyBand:
 	var band := add_to(box, UiKit.PAPER_RADIUS, func() -> float: return 1.0)
 	band.notch = reach
-	(band.material as ShaderMaterial).set_shader_parameter("base_px", CORNER_PX * UiTheme.scale())
+	var m := band.material as ShaderMaterial
+	m.set_shader_parameter("base_px", CORNER_PX * UiTheme.scale())
+	for part: String in ["lawn_top", "lawn_foot", "lawn_snow_top", "lawn_snow_foot"]:
+		m.set_shader_parameter(part, UiTheme.color(part))
 	band._size = Vector2.ZERO
 	band.fit()
 	return band
@@ -93,6 +96,7 @@ func fit() -> void:
 		var at: Vector2 = (notch.call() as Vector2) - Vector2(b, b)
 		if at != _notch:
 			_notch = at
+			queue_redraw()
 			(material as ShaderMaterial).set_shader_parameter("notch", at)
 	var reach := float(depth.call()) - b
 	var size := (Vector2(reach, box.size.y - 2.0 * b) if side else Vector2(box.size.x - 2.0 * b, reach)).max(Vector2.ONE)
@@ -129,6 +133,19 @@ func _draw() -> void:
 	var size := _size
 	if size.x <= 1.0 or size.y <= 1.0:
 		return
-	var white := PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE])
-	draw_primitive(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]), white,
-		PackedVector2Array([Vector2.ZERO, Vector2(1, 0), Vector2.ONE, Vector2(0, 1)]))
+	if notch.is_valid():   # (round a corner: the side and the top, never the paper between them)
+		_piece(Rect2(0, 0, minf(_notch.x, size.x), size.y), size)
+		_piece(Rect2(_notch.x, 0, size.x - _notch.x, minf(_notch.y, size.y)), size)
+	else:
+		_piece(Rect2(Vector2.ZERO, size), size)
+
+
+## Draws the part `r` of a sky `whole` big.
+func _piece(r: Rect2, whole: Vector2) -> void:
+	if not r.has_area():
+		return
+	var corners := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
+	var at := PackedVector2Array()
+	for c in corners:
+		at.append(c / whole)
+	draw_primitive(corners, PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE]), at)

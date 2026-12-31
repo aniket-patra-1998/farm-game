@@ -46,6 +46,8 @@ const SNAP := 48.0                     # px a drag must go to change height (or 
 const FLICK := 900.0                   # px a second: a quicker drag counts whatever its length
 const SETTLE := 0.2                    # seconds to settle at a height
 const SIDE_SHARE := 0.27               # its left part, of its width..
+const HALVES_GAP := MARGIN * 1.6          # between its two parts (the sky's edge runs down the middle of it)
+const UNDER_HEAD := 0.6                 # the sky reaches this share of a gap under the top row
 const SIDE_LEAST := 170.0              # ..and at the least
 const SIDE_HIGH := 0.44                # ..and at least this share of the screen high
 const STAR_PX := 0.42                  # a size's star, of panel_icon
@@ -61,7 +63,6 @@ const SPECIAL_TABS := {                # a building's own extras (catalog `speci
 	"garage": "SHEET_TAB_VEHICLES", "garden_shed": "SHEET_TAB_BLOOMS", "saplings": "SHEET_TAB_SAPLINGS",
 	"finds_home": "SHEET_TAB_FINDS", "zoo": "SHEET_TAB_ZOO",
 }
-const STAR_TO_COME := Color(0.55, 0.6, 0.7, 0.75)
 const ADDS := [["gold_vane", "ADDS_VANE"], ["crown_tower", "ADDS_VANE"], ["third", "ADDS_THIRD"],
 	["upper", "ADDS_FLOOR"], ["hut", "ADDS_HUT"],
 	["painted_hive", "ADDS_HIVES"], ["silo", "ADDS_SILO"], ["egg_chutes", "ADDS_CHUTE"], ["stall_doors", "ADDS_STALL"],
@@ -132,7 +133,7 @@ func _init(owner: FarmHud) -> void:
 	theme = UiKit.paper_theme()   # (the same paper as every panel: one look, docs/UI.md)
 	var gap := int(UiTheme.size("hud_gap"))
 	var halves := HBoxContainer.new()
-	halves.add_theme_constant_override("separation", int(MARGIN * 1.6))
+	halves.add_theme_constant_override("separation", int(HALVES_GAP))
 	add_child(halves)
 	halves.add_child(_build_side(gap))
 	var column := VBoxContainer.new()
@@ -252,6 +253,7 @@ func open(uid: int) -> void:
 	_refill()
 	if _uid < 0:
 		return
+	_ask_room()
 	if is_open():
 		return   # (already up: another home tapped, it only changes what it says)
 	# It slides by a share of the way, not to a point worked out now: it is sized by what it says, which settles
@@ -264,10 +266,21 @@ func close() -> void:
 	if _settle != null and _settle.is_valid():
 		_settle.kill()
 	_press_y = -1.0
+	if is_open() and hud.make_room.is_valid():
+		hud.make_room.call(-1, 0.0)
 	UiFx.close(self, func() -> void:
 		_drag = 0.0
 		_set_tall(false)
 		_uid = -1)
+
+
+## The view makes room for it (FarmMain._make_room), once it is as big as what it says (a frame later: wrapped lines).
+func _ask_room() -> void:
+	var asked := _uid
+	for k in 2:
+		await get_tree().process_frame
+	if is_inside_tree() and _uid == asked and is_open() and hud.make_room.is_valid():
+		hud.make_room.call(_uid, size.y + 2.0 * EDGE)
 
 
 ## The building it is about.
@@ -547,7 +560,8 @@ func _on_changed() -> void:
 func _sky_reach() -> Vector2:
 	if _side == null or _head == null or not _side.is_inside_tree():
 		return Vector2.ONE
-	return Vector2(MARGIN * 1.8 + _side.size.x, _head.position.y + MARGIN + _head.size.y + UiTheme.size("hud_gap") * 0.6)
+	return Vector2(MARGIN + _side.size.x + HALVES_GAP / 2.0,
+		_head.position.y + MARGIN + _head.size.y + UiTheme.size("hud_gap") * UNDER_HEAD)
 
 
 ## The left part: the name on its plate, the size in stars, the picture, its state, and the big button.
@@ -727,7 +741,7 @@ func _refill() -> void:
 		var pay := Game.object_payout(o)
 		_coins.text = UiTheme.signed(pay.x)
 		_xp.text = UiTheme.signed(pay.y)
-	var key := "%s %s" % [o.get("inside", {}), total < cap]
+	var key := "%s %s %d" % [o.get("inside", {}), total < cap, Game.level()]
 	if key != _inside_key:
 		_inside_key = key
 		for c in _inside.get_children():
@@ -812,7 +826,7 @@ func _sold_for(o: Dictionary) -> String:
 	if not _sold.has(home):
 		_sold[home] = ""
 		for id: String in hud.market.all_for_sale():
-			if int(Game.item_data(id).get("unlock_level", 99)) <= _sold_at and Game.building_accepts(o, id):
+			if Game.building_accepts(o, id) and not bool(hud.market.card_face(id).get("locked", true)):
 				_sold[home] = id
 				break
 	return _sold[home]
@@ -851,7 +865,7 @@ func _show_stars(level: int, most: int) -> void:
 	for k in _stars.get_child_count():
 		var star := _stars.get_child(k) as Control
 		star.visible = k < most
-		star.modulate = Color.WHITE if k < level else STAR_TO_COME
+		star.modulate = Color.WHITE if k < level else UiTheme.color("star_to_come")
 
 
 ## What the clock alone changes, set every second while the sheet is up: how long until ready (its line, its
@@ -895,7 +909,8 @@ func _next_size(o: Dictionary, cap: int) -> String:
 	var bigger := o.duplicate()
 	bigger["level"] = level + 1
 	_next_name.text = UiTheme.tidy(tr("SHEET_NEXT") % Game.size_name(bigger))
-	var line := tr("SHEET_NEXT_SPACES") % (Game.capacity(bigger) - cap)
+	var more := Game.capacity(bigger) - cap
+	var line := tr("SHEET_NEXT_SPACE") if more == 1 else tr("SHEET_NEXT_SPACES") % more
 	var now := BuildingSpec.spec(id, level)
 	var then := BuildingSpec.spec(id, level + 1)
 	for add: Array in ADDS:

@@ -25,6 +25,9 @@ func open_when_ready(main: Node) -> void:
 		return
 	while is_instance_valid(main) and not main.find_children("*", "LoadingCover", true, false).is_empty():   # not-ui
 		await main.get_tree().create_timer(WAIT_STEP).timeout
+	# (the view settles onto the farm first)
+	while is_instance_valid(main) and hud.camera != null and hud.camera.is_going():
+		await main.get_tree().create_timer(WAIT_STEP).timeout
 	if not is_instance_valid(main) or Game.player.introduced or Game.in_showcase() or _open:
 		return
 	_open = true

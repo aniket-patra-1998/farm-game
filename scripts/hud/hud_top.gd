@@ -1,9 +1,9 @@
 class_name HudTop
 extends RefCounted
 ## The top of the screen (the owner's pick, 31 Dec): at the left the farmer's picture with the level round it
-## (PlayerBadge) and beside it the coins and the gems (a tap on one opens where more come from); the farm's name in the
-## middle with the sky's sign on it (a tap says the season, the sky and what comes next). The counters' values are set
-## by FarmHud.
+## (PlayerBadge; our own touch: FarmVille had an XP bar) and beside it the coins and the gems (a tap on one opens
+## where more come from); the farm's name in the middle with the sky's sign on it (a tap says the season, the sky
+## and what comes next). The counters' values are set by FarmHud.
 
 signal sky_tapped   # the season and sky icons tapped: their words are shown (FarmHud)
 
@@ -56,7 +56,7 @@ func build(root: Control) -> void:
 	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(middle)
 	plaque = UiKit.plaque(farm_name())
-	_on_tap(plaque, sky_tapped.emit)
+	_on_tap(plaque, sky_tapped.emit, true)
 	middle.add_child(plaque)
 	var label := plaque.get_meta("label") as Label
 	var row := HBoxContainer.new()
@@ -90,12 +90,14 @@ func _counter(kind: String, width: String, where: Callable) -> PanelContainer:
 	return pill
 
 
-## `c` tapped (on the release, mouse only: one tap, one call; HudGoals) calls `what`.
-static func _on_tap(c: Control, what: Callable) -> void:
+## `c` tapped (on the release, mouse only: one tap, one call; HudGoals) calls `what`; `heard` when that makes no sound
+## of its own (a page that opens does).
+static func _on_tap(c: Control, what: Callable, heard := false) -> void:
 	c.mouse_filter = Control.MOUSE_FILTER_STOP
 	c.gui_input.connect(func(e: InputEvent) -> void:
 		if e is InputEventMouseButton and not e.pressed and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
-			Feedback.moment("tap")
+			if heard:
+				Feedback.moment("tap")
 			what.call())
 
 
