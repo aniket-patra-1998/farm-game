@@ -210,4 +210,5 @@ night_light_count={
 
 [threading]
 
-worker_pool/max_threads=8
+worker_pool/max_threads=24
+worker_pool/low_priority_thread_ratio=0.1
