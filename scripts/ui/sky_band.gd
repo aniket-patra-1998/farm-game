@@ -8,15 +8,18 @@ extends Node2D
 const NAME := "SkyBand"   # not-ui (a node's name)
 const META := &"sky_band"
 const SHADER := preload("res://shaders/sky_band.gdshader")
+const CORNER_PX := 92.0    # a sky round a corner has its sun and clouds as on a strip this tall
 const LOOK_EVERY := 15.0   # seconds between looks at the farm's hour and weather
 const LOW := "low"         # not-ui (the quality level with nothing moving)
 const BELOW_HEADER := 0.6  # how far the strip reaches under a header, of the gap to the next row (BookPanel's)
 
 var depth := Callable()   # the strip's lower edge, in its box (down its side: its right edge)
+var notch := Callable()   # () -> Vector2: down the left side to its x and across the top to its y, over a lawn
 var side := false         # down the box's left side (a pop-up's picture) instead of across its top
 var corner := 0.0         # the box's own corner
 
 var _look_in := 0.0
+var _notch := Vector2.ZERO
 var _size := Vector2.ZERO   # the strip as last drawn
 
 
@@ -62,6 +65,17 @@ static func under(box: Control, header: Control) -> SkyBand:
 	return band
 
 
+## Gives `box` its sky down its left side and across its top, one sky round the corner, with a lawn at the foot of the
+## side (a building's panel: the owner's pick, 31 Dec). `reach` () -> Vector2 is the side's width and the top's depth.
+static func round_corner(box: Control, reach: Callable) -> SkyBand:
+	var band := add_to(box, UiKit.PAPER_RADIUS, func() -> float: return 1.0)
+	band.notch = reach
+	(band.material as ShaderMaterial).set_shader_parameter("base_px", CORNER_PX * UiTheme.scale())
+	band._size = Vector2.ZERO
+	band.fit()
+	return band
+
+
 ## The sun's (by night the moon's) place along the strip for `hour`: 0..1.
 static func orb_at(hour: float) -> float:
 	var day := DayCycle.sun_progress(hour)
@@ -75,8 +89,15 @@ func fit() -> void:
 		return
 	var b := UiTheme.size("frame_border")
 	position = Vector2(b, b)
+	if notch.is_valid():
+		var at: Vector2 = (notch.call() as Vector2) - Vector2(b, b)
+		if at != _notch:
+			_notch = at
+			(material as ShaderMaterial).set_shader_parameter("notch", at)
 	var reach := float(depth.call()) - b
 	var size := (Vector2(reach, box.size.y - 2.0 * b) if side else Vector2(box.size.x - 2.0 * b, reach)).max(Vector2.ONE)
+	if notch.is_valid():
+		size = (box.size - Vector2(b, b) * 2.0).max(Vector2.ONE)
 	if size == _size:
 		return
 	_size = size
@@ -90,7 +111,9 @@ func look() -> void:
 	var m := material as ShaderMaterial
 	var local := DayCycle.local_hour(Game.look_now(), DayCycle.device_bias_minutes())
 	var hour := DayCycle.lit_hour(DayCycle.summer_hour(local, Game.season()))
-	m.set_shader_parameter("sun", lerpf(0.3, 0.7, orb_at(hour)))   # (clear of the title and the close button)
+	# (clear of the title and the close button; round a corner, over the building)
+	var across := Vector2(0.03, 0.2) if notch.is_valid() else Vector2(0.3, 0.7)
+	m.set_shader_parameter("sun", lerpf(across.x, across.y, orb_at(hour)))
 	m.set_shader_parameter("snowing", float(Game.weather().get("snow", 0.0)))
 	m.set_shader_parameter("still", 1.0 if Quality.level() == LOW else 0.0)
 

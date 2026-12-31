@@ -17,6 +17,8 @@ uniform float still = 0.0;               // 1: no clouds, stars, rain or snow (l
 uniform float base_px = 0.0;            // >0: the sun, moon and clouds sized as on a strip this tall (a tall stage: the Pass)
 uniform float bow_strength = 0.45;     // how much of a rainbow's colour shows over the sky
 uniform float drift = 0.2;               // the clouds' pace, strip heights a second
+uniform vec2 notch = vec2(0.0);          // >0: down the left side to x and across the top to y, a lawn at its foot
+uniform float lawn = 0.40;               // ..this share of the side high
 uniform float line = 3.0;                // the gold line under the strip
 uniform vec4 line_colour : source_color = vec4(0.95, 0.78, 0.35, 1.0);
 
@@ -139,11 +141,31 @@ void fragment() {
 		sky = mix(sky, vec3(1.0), step(0.35, hash(flake_cell + 2.0)) * smoothstep(2.4, 1.3, distance(g, flake)) * snow * 0.95);
 	}
 
+	bool corner_sky = notch.x > 0.0;
+	if (corner_sky && px.x < notch.x) {   // the lawn the building stands on: a low hill, white under snow, dim at night
+		float hill = size.y * (1.0 - lawn) + 10.0 * cos((px.x / notch.x - 0.45) * 2.6 + 3.14159);
+		float down = (px.y - hill) / (size.y * lawn);
+		vec3 grass = mix(vec3(0.62, 0.80, 0.38), vec3(0.45, 0.67, 0.27), clamp(down, 0.0, 1.0));
+		grass = mix(grass, mix(vec3(0.95, 0.97, 1.0), vec3(0.80, 0.86, 0.94), clamp(down, 0.0, 1.0)), snow * 0.9);
+		grass *= mix(vec3(1.0), vec3(0.42, 0.47, 0.66), night_k) * mix(vec3(1.0), vec3(0.96, 0.78, 0.74), dusk_k)
+			* (1.0 - 0.25 * wet);
+		sky = mix(sky, grass, smoothstep(-0.8, 0.8, px.y - hill));
+	}
 	// The gold line under the strip, warmer at night.
-	sky = mix(sky, mix(line_colour.rgb, vec3(1.0, 0.75, 0.35), dark * 0.6), step(mix(size.y, size.x, side) - line, mix(px.y, px.x, side)));
+	float edge = step(mix(size.y, size.x, side) - line, mix(px.y, px.x, side));
+	if (corner_sky) {
+		edge = px.x > notch.x - line && px.y > notch.y - line && (px.x < notch.x || px.y < notch.y) ? 1.0 : 0.0;
+	}
+	sky = mix(sky, mix(line_colour.rgb, vec3(1.0, 0.75, 0.35), dark * 0.6), edge);
 	// The frame's own round corners: the top's, or the left side's.
 	vec2 inner = mix(vec2(clamp(px.x, corner, size.x - corner), max(px.y, corner)),
 		vec2(max(px.x, corner), clamp(px.y, corner, size.y - corner)), side);
+	if (corner_sky) {
+		inner = clamp(px, vec2(corner), size - corner);
+	}
 	float inside = 1.0 - smoothstep(corner - 1.0, corner, distance(px, inner));
+	if (corner_sky && px.x > notch.x && px.y > notch.y) {
+		inside = 0.0;
+	}
 	COLOR = vec4(sky, inside);
 }

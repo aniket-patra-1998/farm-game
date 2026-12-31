@@ -264,8 +264,8 @@ func _sweep(root: Control, where: String, bad: Dictionary) -> void:
 		if c is BaseButton and minf(c.size.x, c.size.y) < UiTheme.size("panel_button_height") - TAP_SLACK:
 			bad["%s: %s \"%s\" is too small to tap (%dx%d)" % [where, c.get_class(), text.left(40), c.size.x,
 				c.size.y]] = true
-		if c is ProgressBar and c.size.x > page.size.x * LONG_BAR and c.get_parent() is HBoxContainer \
-				and c.get_parent().get_child_count() > 1:
+		if c is ProgressBar and not c.has_meta(&"across") and c.size.x > page.size.x * LONG_BAR \
+				and c.get_parent() is HBoxContainer and c.get_parent().get_child_count() > 1:
 			bad["%s: a bar across the panel (%d of %d px), a long line" % [where, c.size.x, page.size.x]] = true
 		if (c is Label or c is Container) and c.size.x > 0.0 and not _scrolls_sideways(c, root):
 			var r := c.get_global_rect()
@@ -458,6 +458,130 @@ func test_449_the_cards_over_the_farm_read_whole_on_every_screen() -> void:
 	_check(Game.unlock_ids_at(busiest).size() > 1, "the busiest level-up shows several unlocks (level %d)" % busiest)
 	for problem: String in bad:
 		_check(false, problem)
+	main.queue_free()
+	await get_tree().process_frame
+
+
+## The owner's pick (31 Dec 2026): every button over the farm is one kind of tile, four on the right with the quieter
+## ones folded into More, the level round the farmer's picture, and the doors in one column on a phone's screen.
+func test_1031_the_main_screen_is_a_few_tiles() -> void:
+	Game.saving_enabled = false
+	Game.reset_game()
+	Game.xp = Game.xp_for_level(12)
+	Game.goals.chain_step.erase(HudGuide.CHAIN)
+	Game.goals.chains_done.append(HudGuide.CHAIN)
+	Game.player.introduced = true
+	Game.player.guide_skipped = true
+	AdOffers.ads_ready = func() -> bool: return true
+	var main := MAIN_SCENE.instantiate()
+	add_child(main)
+	for k in 3:
+		await get_tree().process_frame
+	var hud: FarmHud = main.get("hud")
+	hud.ads.refresh()
+	hud.doors.refresh()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var shown := hud.side.menu.get_children().filter(func(c: Node) -> bool: return (c as Control).visible)
+	_eq(shown.size(), 4, "four tiles on the right")
+	_eq(hud.doors.doors.size(), 4, "four doors on the left")
+	var left := hud.doors.doors.values().map(func(b: Button) -> int: return int(b.get_global_rect().get_center().x))
+	_eq(left.max() - left.min() <= 2, true, "all four in one column (%s)" % [left])
+	_eq(hud.top.xp.level, 12, "the level is on the farmer's picture")
+	var barn: Button = hud.side.buttons["BARN"]
+	barn.pressed.emit()
+	await get_tree().process_frame
+	_check(hud.sheet != null and hud.sheet.is_open(), "the Barn's tile opens the Barn")
+	hud.go_back()
+	hud.side.more.open()
+	for key: String in ["COLLECTIONS", "RIBBONS", "SETTINGS"]:
+		_check((hud.side.buttons[key] as Button).is_visible_in_tree(), "More holds %s" % key)
+	_check(hud.get_viewport().get_visible_rect().encloses(hud.side.more.card.get_global_rect()), "whole on the screen")
+	_check(hud.go_back() and not hud.side.more.is_open(), "Back folds it away")
+	hud.side.more.open()
+	(hud.side.buttons["SETTINGS"] as Button).pressed.emit()
+	_check(hud.book.is_open() and not hud.side.more.is_open(), "a tap on one opens it and folds the rest away")
+	AdOffers.ads_ready = Callable()
+	main.queue_free()
+	await get_tree().process_frame
+
+
+## The owner's pick (31 Dec 2026): the Market is its pages down the left and a grid of cards that scrolls down; a price
+## that can be paid buys at one tap (and the card under it does not open too), the rest of the card opens its detail.
+func test_1032_the_market_is_pages_and_a_grid_and_a_price_buys() -> void:
+	Game.saving_enabled = false
+	Game.reset_game()
+	Game.xp = Game.xp_for_level(12)
+	Game.coins = 100000
+	var main := MAIN_SCENE.instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	var hud: FarmHud = main.get("hud")
+	var stall: Control = hud.stall()
+	stall.call(&"open", "animal")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var cards: Dictionary = stall.get("_cards")
+	var grid := stall.find_children("*", "LateCards", true, false)[0] as LateCards   # not-ui
+	_check(grid.across >= 3, "a grid (%d across)" % grid.across)
+	(cards[MarketStall.PAGE_KEY + "tree"] as Button).pressed.emit()
+	_eq(stall.get("page"), "tree", "a page's tab opens it")
+	stall.call(&"open", "animal")
+	var placed: Array[String] = []
+	hud.place_requested.connect(func(id: String) -> void: placed.append(id))
+	var card := LateCards.card_in((stall.get("_cards") as Dictionary)["duck"]) as Button
+	var price := card.find_child("CardPrice", true, false) as Button
+	price.pressed.emit()
+	card.pressed.emit()   # (the same tap, heard by the card under it)
+	_eq(placed, ["duck"] as Array[String], "the price puts it in hand, once")
+	_check(stall.get("_detail") == null and not stall.call(&"is_open"), "and nothing opens over the farm")
+	await get_tree().process_frame
+	stall.call(&"open", "animal")
+	card = LateCards.card_in((stall.get("_cards") as Dictionary)["duck"]) as Button
+	card.pressed.emit()
+	_check(stall.get("_detail") != null, "the rest of the card opens its detail")
+	stall.call(&"_close_detail")
+	(stall.find_child("CanBuyNow", true, false) as Button).pressed.emit()
+	var left: Array = (stall.get("_cards") as Dictionary).keys().filter(func(id: String) -> bool:
+		return not id.begins_with(MarketStall.PAGE_KEY))
+	_check(not left.is_empty() and left.all(func(id: String) -> bool:
+		return bool((stall.call(&"_face", id) as Dictionary).get("buyable", false))), "the switch leaves what can be bought")
+	stall.call(&"close")
+	main.queue_free()
+	await get_tree().process_frame
+
+
+## The owner's pick (31 Dec 2026): a home's panel shows its size in stars, a free place that goes to what the Market
+## sells for it, and its next size with Upgrade, which opens Grow.
+func test_1033_a_home_s_panel_shows_its_size_a_free_place_and_upgrade() -> void:
+	Game.saving_enabled = false
+	Game.reset_game()
+	Game.xp = Game.xp_for_level(12)
+	var main := MAIN_SCENE.instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	var hud: FarmHud = main.get("hud")
+	var uid := Game.next_uid
+	Game.next_uid += 1
+	Game.add_object({"uid": uid, "id": "chicken_coop", "row": 1, "col": 1, "t": Game.now(), "level": 2,
+		"inside": {"chicken": 3}})
+	hud.show_building(uid)
+	await _settle()
+	var sheet: BuildingSheet = hud.sheet
+	var stars := (sheet.get("_stars") as Control).get_children()
+	_eq(stars.size(), Game.max_level("chicken_coop"), "a star for each of its sizes")
+	_eq(stars.filter(func(s: Control) -> bool: return s.modulate == Color.WHITE).size(), 2, "two of them lit")
+	_eq((sheet.get("_inside") as Control).get_child_count(), 2, "its hens, and a free place")
+	var side := (sheet.get("_side") as Control).get_global_rect()
+	_check(sheet.size.x > sheet.get_parent_area_size().x * 0.75 and side.size.x < sheet.size.x * 0.35,
+		"wide, its picture's side about a quarter of it")
+	(sheet.get("_upgrade") as Button).pressed.emit()
+	_check((sheet.get("_page_scroll") as Control).visible, "Upgrade opens Grow")
+	sheet.show_page("SHEET_TAB_HOME")
+	(sheet.find_child("AddOne", true, false) as Button).pressed.emit()
+	_check(hud.stall_up() and not sheet.is_open(), "Add goes to the Market")
+	_eq(hud.stall().page, "animal", "to its animals")
+	hud.stall().close()
 	main.queue_free()
 	await get_tree().process_frame
 

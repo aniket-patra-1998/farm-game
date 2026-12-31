@@ -38,7 +38,7 @@ func build(root: Control) -> void:
 	var margin := UiTheme.size("hud_margin")
 	column = VBoxContainer.new()
 	column.name = "GoalFaces"   # not-ui (a node's name)
-	column.position = Vector2(margin, UiTheme.size("top_height") + margin + UiTheme.size("hud_gap"))
+	column.position = Vector2(margin, HudTop.below())
 	column.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
 	root.add_child(column)
 	Game.goals_changed.connect(update)

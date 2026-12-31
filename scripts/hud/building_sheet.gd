@@ -2,9 +2,10 @@ class_name BuildingSheet
 extends PanelContainer
 ## The sheet of a tapped thing that has more to it than a bubble: every building, and an animal to feed, a
 ## young one growing, a bloom, a vehicle short of fuel. A card that slides up from the bottom of the screen, the
-## farm still in view above it. One layout for all (its picture, name and state, a ring for the time to wait,
-## Move/Turn/Sell small at the top for a building, a line with a bar, what it holds, the one big button); only the
-## middle and the big button differ by its `Kind`:
+## farm still in view above it. One layout for all (the owner's pick, 31 Dec): on the left, on a lawn under the farm's
+## sky, its name, its size in stars, its picture and the one big button (or the ring of the time to wait); on the right
+## its tabs with Move, Turn and Sell, a bar, what it holds, its next size; only the middle and the big button differ
+## by its `Kind`:
 ## - a home: how full, what it pays (a coin and a star), who lives in it, Collect and Add N, what its next size adds;
 ## - a crafting building: its menu's tabs in the sheet (HudCrafting.tabs: Make with its slots, the recipe picked
 ##   and every recipe; Goods; Pantry); Collect N when any are done;
@@ -24,8 +25,8 @@ extends PanelContainer
 ## from below the screen as it fades in, and back down as it fades out; `is_open` is whether it is up.
 ##
 ## Two heights: compact (as tall as what it says) and, for a building with more to show (a crafting building's
-## recipes as a grid), tall (`TALL_SHARE` of the screen). It is dragged by its handle or any empty part of it: up
-## to tall, down to compact, down again to close; a tap on the handle switches; a quick flick counts as a drag.
+## recipes as a grid), tall (`TALL_SHARE` of the screen). It is dragged by any empty part of it: up
+## to tall, down to compact, down again to close; a tap on its picture's side switches; a quick flick counts too.
 ##
 ## Built once and kept: opening it for another home, and every change while it is open, only sets its words,
 ## bars and pictures (`_refill`); nothing is thrown away and built again. Its picture is ItemIcons' own (made
@@ -36,15 +37,21 @@ enum Kind { HOME, CRAFT, BUILD, BARN, OTHER, ANIMAL, YOUNG, BLOOM, VEHICLE }   #
 const MARGIN := 18.0                   # the paper's inside margin
 const BREED_TAB := "SHEET_TAB_BREED"   # not-ui (the tab that opens the breeding page: its key)
 const COUNT_UP := 0.6                  # seconds a collected sum takes to count up
-const WIDTH_SHARE := 0.5               # of the screen's width..
+const WIDTH_SHARE := 0.84              # of the screen's width..
 const WIDTH_LEAST := 480.0             # ..but never narrower than this
 const EDGE := 14.0                     # its gap from the bottom of the screen
 const TICK := 1.0                      # seconds between looks at the clock while open
 const TALL_SHARE := 0.78               # the tall sheet's height, of the screen's
 const SNAP := 48.0                     # px a drag must go to change height (or close)
 const FLICK := 900.0                   # px a second: a quicker drag counts whatever its length
-const HANDLE := Vector2(56, 6)         # the handle's size, before the UI's scale
 const SETTLE := 0.2                    # seconds to settle at a height
+const SIDE_SHARE := 0.27               # its left part, of its width..
+const SIDE_LEAST := 170.0              # ..and at the least
+const SIDE_HIGH := 0.44                # ..and at least this share of the screen high
+const STAR_PX := 0.42                  # a size's star, of panel_icon
+const BAR_HIGH := 0.65                 # its bar, of a word bar's height
+const NAME_LEAST := 0.72               # a long name is set smaller, down to this, to keep one line
+const ANIMAL_TILE := 0.92              # an animal's tile, of the theme's tile
 const PAGE_SHARE := 0.42               # a tab's page, compact: at most this share of the screen (it scrolls)
 const INSIDE_SHARE := 0.2              # who lives inside, as pictures: at most this share of the screen (it scrolls)
 const SPECIAL_TABS := {                # a building's own extras (catalog `special`) get a tab, named for them
@@ -54,6 +61,7 @@ const SPECIAL_TABS := {                # a building's own extras (catalog `speci
 	"garage": "SHEET_TAB_VEHICLES", "garden_shed": "SHEET_TAB_BLOOMS", "saplings": "SHEET_TAB_SAPLINGS",
 	"finds_home": "SHEET_TAB_FINDS", "zoo": "SHEET_TAB_ZOO",
 }
+const STAR_TO_COME := Color(0.55, 0.6, 0.7, 0.75)
 const ADDS := [["gold_vane", "ADDS_VANE"], ["crown_tower", "ADDS_VANE"], ["third", "ADDS_THIRD"],
 	["upper", "ADDS_FLOOR"], ["hut", "ADDS_HUT"],
 	["painted_hive", "ADDS_HIVES"], ["silo", "ADDS_SILO"], ["egg_chutes", "ADDS_CHUTE"], ["stall_doors", "ADDS_STALL"],
@@ -64,13 +72,21 @@ var hud: FarmHud
 var tall := false           # dragged up to its tall height
 var _uid := -1
 var _pic: TextureRect
+var _side: VBoxContainer    # the left part: name, stars, picture, big button
+var _head: Control          # the right part's top row: tabs, Move, Turn, Sell, close
+var _stars: HBoxContainer
+var _bar_words: Label
+var _next_name: Label
+var _upgrade: Button
 var _name: Label
 var _state: Label
 var _ring: ProgressRing
 var _bar: ProgressBar
-var _inside: HBoxContainer
+var _inside: HFlowContainer
 var _inside_scroll: ScrollContainer   # (a full orchard's every kind would push the sheet off the top)
 var _inside_key := ""
+var _sold := {}             # home id -> the first thing sold now that would live in it (`_sold_for`)..
+var _sold_at := -1          # ..at this level
 var _coins: Label
 var _xp: Label
 var _next: Label
@@ -115,17 +131,25 @@ func _init(owner: FarmHud) -> void:
 	UiKit.paper(self, MARGIN)
 	theme = UiKit.paper_theme()   # (the same paper as every panel: one look, docs/UI.md)
 	var gap := int(UiTheme.size("hud_gap"))
+	var halves := HBoxContainer.new()
+	halves.add_theme_constant_override("separation", int(MARGIN * 1.6))
+	add_child(halves)
+	halves.add_child(_build_side(gap))
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", gap)
-	add_child(column)
-	var handle := Handle.new()
-	handle.custom_minimum_size = HANDLE * UiTheme.scale() + Vector2(0, gap)
-	handle.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	column.add_child(handle)
-	var head := _build_head(gap)
-	column.add_child(head)
-	SkyBand.under(self, head)
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	halves.add_child(column)
 	_tabs = SheetTabs.new()
+	_tabs.alignment = BoxContainer.ALIGNMENT_BEGIN
+	_head = _build_head(gap)
+	column.add_child(_head)
+	var air := Control.new()   # (between the sky's edge and what stands under it)
+	air.custom_minimum_size.y = gap * 0.5
+	air.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(air)
+	SkyBand.round_corner(self, _sky_reach)
+	_head.resized.connect((get_meta(SkyBand.META) as SkyBand).fit)
+	_side.resized.connect((get_meta(SkyBand.META) as SkyBand).fit)
 	_tabs.picked.connect(func(i: int) -> void:
 		if i < _specs.size() and str(_specs[i][0]) == BREED_TAB:   # (breeding has its own page: the tab is its door)
 			var home := _uid
@@ -135,7 +159,6 @@ func _init(owner: FarmHud) -> void:
 		_page_due = true
 		_fill_page()
 		UiFx.crossfade(_page_scroll if _page_scroll.visible else _main))
-	column.add_child(_tabs)
 	_main = VBoxContainer.new()
 	_main.add_theme_constant_override("separation", gap)
 	column.add_child(_main)
@@ -145,10 +168,16 @@ func _init(owner: FarmHud) -> void:
 	# (dragged, no bar: a bar that came and went changed the width the two rows of animals wrap in, their height
 	# with it, and so the bar again, without end in one frame; a finger drags it anyway)
 	_inside_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	_inside = HBoxContainer.new()
+	_inside = HFlowContainer.new()
+	_inside.add_theme_constant_override("h_separation", gap)
+	_inside.add_theme_constant_override("v_separation", gap)
 	_inside.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_inside_scroll.add_child(_inside)
 	_main.add_child(_inside_scroll)
+	_fill = hud.panel_button("")   # (those loose on the farm that would move in)
+	_fill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_fill.pressed.connect(func() -> void: Game.homes.fill_building(_uid))
+	_main.add_child(_fill)
 	_detail = BookPanel.text("", UiTheme.BODY, UiTheme.color("soft"))
 	_main.add_child(_detail)
 	_extras = VBoxContainer.new()
@@ -157,6 +186,7 @@ func _init(owner: FarmHud) -> void:
 	_main.add_child(_build_next(gap))
 	_page_scroll = ScrollContainer.new()   # (not kept: made once with the sheet)
 	_page_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_page_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	_page_scroll.visible = false
 	_page = VBoxContainer.new()
 	_page.add_theme_constant_override("separation", gap)
@@ -165,7 +195,6 @@ func _init(owner: FarmHud) -> void:
 	column.add_child(_page_scroll)
 	_note = BookPanel.text("", UiTheme.BODY, UiTheme.color("price_short"))
 	column.add_child(_note)
-	column.add_child(_build_actions(gap))
 	Game.objects_changed.connect(func() -> void:
 		_on_changed()
 		_page_due = true)   # (the whole farm changed: everything is looked at again)
@@ -268,6 +297,7 @@ func _place() -> void:
 	var area := get_parent_area_size()
 	_area = area
 	custom_minimum_size = Vector2(width_for(area), 0.0)
+	_side.custom_minimum_size = Vector2(maxf(width_for(area) * SIDE_SHARE - MARGIN, SIDE_LEAST), area.y * SIDE_HIGH)
 	if _page_scroll.visible:   # compact: as tall as its page up to a share of the screen; tall: what is left
 		_page_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL if tall else Control.SIZE_FILL
 		_page_scroll.custom_minimum_size.y = 0.0 if tall \
@@ -437,7 +467,7 @@ func _gui_input(e: InputEvent) -> void:
 		if press.pressed:
 			_press_y = press.global_position.y
 			_press_at = Time.get_ticks_msec()
-			_on_handle = press.position.y < MARGIN + HANDLE.y * UiTheme.scale() + UiTheme.size("hud_gap")
+			_on_handle = press.position.x < MARGIN + _side.size.x
 			if _settle != null and _settle.is_valid():
 				_settle.kill()
 		elif _press_y >= 0.0:
@@ -513,38 +543,67 @@ func _on_changed() -> void:
 	_dirty = visible
 
 
-func _build_head(gap: int) -> Control:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", gap)
-	_pic = TextureRect.new()
-	_pic.custom_minimum_size = Vector2.ONE * UiTheme.size("panel_icon")
-	_pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	row.add_child(_pic)
-	var words := VBoxContainer.new()
-	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	words.alignment = BoxContainer.ALIGNMENT_CENTER
-	_name = BookPanel.text("", UiTheme.TITLE, UiTheme.color("ink"))
+## Where its sky ends (SkyBand.round_corner): the left part's edge, and under the right part's top row.
+func _sky_reach() -> Vector2:
+	if _side == null or _head == null or not _side.is_inside_tree():
+		return Vector2.ONE
+	return Vector2(MARGIN * 1.8 + _side.size.x, _head.position.y + MARGIN + _head.size.y + UiTheme.size("hud_gap") * 0.6)
+
+
+## The left part: the name on its plate, the size in stars, the picture, its state, and the big button.
+func _build_side(gap: int) -> Control:
+	_side = VBoxContainer.new()
+	_side.add_theme_constant_override("separation", gap)
+	_name = BookPanel.text("", UiTheme.HEADING, UiTheme.color("ink"))
 	_name.set_meta(&"title", true)
-	_state = BookPanel.text("", UiTheme.BODY, UiTheme.color("soft"))
+	_name.add_theme_font_override("font", UiTheme.heavy())
+	_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var title := HBoxContainer.new()   # (the name, and an ⓘ for its details: BookPanel.more_button)
-	_name.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	title.add_child(_name)
 	_more = BookPanel.more_button()
 	title.add_child(_more)
-	words.add_child(title)
-	words.add_child(_state)
-	var plate := UiKit.title_plate()   # (its name and state stand on paper over the sky: docs/UI.md)
-	plate.add_child(words)
-	row.add_child(plate)   # (as wide as its words: no empty paper strip after a short name)
-	var room := Control.new()
-	room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	room.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(room)
+	var plate := UiKit.title_plate()   # (its name stands on paper over the sky: docs/UI.md)
+	plate.add_child(title)
+	_side.add_child(plate)
+	_stars = HBoxContainer.new()
+	_stars.alignment = BoxContainer.ALIGNMENT_CENTER
+	_stars.add_theme_constant_override("separation", gap / 2)
+	_side.add_child(_stars)
+	_pic = TextureRect.new()
+	_pic.custom_minimum_size = Vector2.ONE * UiTheme.size("panel_icon")
+	_pic.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_side.add_child(_pic)
 	_ring = ProgressRing.new()
-	_ring.custom_minimum_size = Vector2.ONE * UiTheme.size("panel_icon") * 0.7
-	_ring.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(_ring)
+	_ring.custom_minimum_size = Vector2.ONE * UiTheme.size("panel_icon") * 0.8
+	_ring.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_ring.draw.connect(func() -> void:   # (on paper: its words read the same by night)
+		_ring.draw_circle(_ring.size / 2.0, minf(_ring.size.x, _ring.size.y) * 0.5, UiTheme.color("paper"), true, -1.0, true))
+	_side.add_child(_ring)
+	_state = BookPanel.text("", UiTheme.BODY, UiTheme.color("ink"))
+	_state.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var said := UiKit.title_plate()
+	said.add_child(_state)
+	_state.visibility_changed.connect(func() -> void: said.visible = _state.visible)
+	_side.add_child(said)
+	_side.add_child(_build_actions(gap))
+	return _side
+
+
+## The right part's top row: the tabs, and the building's small buttons.
+func _build_head(gap: int) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", gap)
+	var tabs := ScrollContainer.new()   # (not kept: made once with the sheet; dragged where they don't all fit)
+	tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tabs.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	tabs.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_tabs.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER
+	tabs.add_child(_tabs)
+	row.add_child(tabs)
 	_move = _small(tr("TOOL_MOVE"))
 	_move.pressed.connect(_on_move)
 	row.add_child(_move)
@@ -571,14 +630,23 @@ func _build_next(gap: int) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", gap)
 	_next_pic = TextureRect.new()
-	_next_pic.custom_minimum_size = Vector2.ONE * UiTheme.size("panel_icon") * 0.8
+	_next_pic.custom_minimum_size = Vector2.ONE * UiTheme.size("panel_icon") * 1.2
 	_next_pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_next_pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	row.add_child(_next_pic)
-	_next = BookPanel.text("", UiTheme.BODY, UiTheme.color("ink"))
-	_next.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_next.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(_next)
+	var words := VBoxContainer.new()
+	words.add_theme_constant_override("separation", 0)
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_next_name = BookPanel.text("", UiTheme.HEADING, UiTheme.color("ink"))
+	words.add_child(_next_name)
+	_next = BookPanel.text("", UiTheme.BODY, UiTheme.color("soft"))
+	words.add_child(_next)
+	row.add_child(words)
+	_upgrade = UiKit.primary(hud.panel_button(tr("UPGRADE")))
+	_upgrade.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_upgrade.pressed.connect(func() -> void: show_page("SHEET_TAB_GROW"))
+	row.add_child(_upgrade)
 	_next_card.add_child(row)
 	return _next_card
 
@@ -586,13 +654,20 @@ func _build_next(gap: int) -> Control:
 func _build_numbers(gap: int) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", gap)
-	var fill := VBoxContainer.new()   # (a short bar, not one across the sheet: owner, 19 Nov)
-	fill.alignment = BoxContainer.ALIGNMENT_CENTER
-	_bar = UiKit.word_bar()   # (the count on the bar itself: one thing, not words over a bar)
-	_bar.custom_minimum_size.x = UiTheme.size("sheet_bar_width")
-	fill.add_child(_bar)
-	row.add_child(fill)
-	_fill_block = fill
+	_fill_block = HBoxContainer.new()   # (the bar across, its words beside it: the owner's pick, 31 Dec)
+	_fill_block.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_fill_block.add_theme_constant_override("separation", gap * 2)
+	_bar = UiKit.word_bar()
+	(_bar.get_node(UiKit.WORD_BAR_LABEL) as Control).visible = false
+	_bar.custom_minimum_size.y *= BAR_HIGH
+	_bar.set_meta(&"across", true)   # (long on purpose: the owner's pick of 31 Dec, after "a short bar" of 19 Nov)
+	_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_fill_block.add_child(_bar)
+	_bar_words = BookPanel.text("", UiTheme.BODY, UiTheme.color("ink"))
+	_bar_words.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_fill_block.add_child(_bar_words)
+	row.add_child(_fill_block)
 	_pay = HBoxContainer.new()
 	_pay.add_theme_constant_override("separation", gap / 2)
 	row.add_child(_pay)
@@ -615,16 +690,13 @@ func _number(row: HBoxContainer, icon_kind: String) -> Label:
 
 
 func _build_actions(gap: int) -> Control:
-	var row := HBoxContainer.new()
+	var row := VBoxContainer.new()
 	row.add_theme_constant_override("separation", gap)
 	_collect = hud.panel_button(tr("COLLECT"))
 	_collect.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	UiKit.primary(_collect)   # (the one main action: the accent, as every panel's)
+	UiKit.primary(_collect, true)   # (the one main action, green: what is ready to take; Upgrade is gold)
 	_collect.pressed.connect(_on_main)
 	row.add_child(_collect)
-	_fill = hud.panel_button("")
-	_fill.pressed.connect(func() -> void: Game.homes.fill_building(_uid))
-	row.add_child(_fill)
 	return row
 
 
@@ -648,26 +720,26 @@ func _refill() -> void:
 	var ready := Game.is_ready(o)
 	_pic.texture = ItemIcons.of(id)
 	_name.text = Game.size_name(o) if Game.is_building_item(id) else Game.name_of(id)
+	_fit_name()
 	_clock(o, ready)
 	_numbers(o, total, cap)
 	if not _counting:
 		var pay := Game.object_payout(o)
 		_coins.text = UiTheme.signed(pay.x)
 		_xp.text = UiTheme.signed(pay.y)
-	var key := str(o.get("inside", {}))
+	var key := "%s %s" % [o.get("inside", {}), total < cap]
 	if key != _inside_key:
 		_inside_key = key
 		for c in _inside.get_children():
+			_inside.remove_child(c)
 			c.queue_free()
-		var held: Array = []
 		for kind: String in o.get("inside", {}):
-			var n := int(o["inside"][kind])   # (a count only from two: owner, 4 Dec, no "×1" on every picture)
-			held.append([kind, "×%d" % n if n > 1 else ""])   # not-ui (a count)
-		if not held.is_empty():
-			var held_row := UiKit.count_row(held, false)   # (the picture and the count: no cut-off names)
-			held_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			_inside.add_child(held_row)
-	_inside_scroll.visible = home and total > 0
+			_inside.add_child(_animal(kind, int(o["inside"][kind])))
+		var sells := _sold_for(o) if home and total < cap else ""
+		if sells != "":
+			_inside.add_child(_add_tile(sells))
+	_inside_scroll.visible = home and _inside.get_child_count() > 0
+	_show_stars(Game.level_of(o), Game.max_level(id) if Game.is_building_item(id) else 0)
 	_specs = _specs_for(o)
 	_tabs.set_tabs(_specs.map(func(spec: Array) -> String: return str(spec[0])))
 	_fill_extras(o)
@@ -696,8 +768,90 @@ func _refill() -> void:
 	_note.visible = not reasons.is_empty()
 	_next.text = _next_size(o, cap) if home else ""
 	_next_card.visible = _next.text != ""
+	_upgrade.visible = _specs.any(func(spec: Array) -> bool: return str(spec[0]) == "SHEET_TAB_GROW")
 	if _next_card.visible:
 		_next_pic.texture = ItemIcons.sized(id, Game.level_of(o) + 1)
+
+
+## An animal living in it: its picture on a card, and how many when more than one.
+func _animal(kind: String, n: int) -> Control:
+	var tile := PanelContainer.new()
+	tile.custom_minimum_size = Vector2.ONE * UiTheme.size("tile") * ANIMAL_TILE
+	tile.add_theme_stylebox_override("panel", UiKit.card_box())
+	tile.tooltip_text = Game.name_of(kind)
+	var pic := TextureRect.new()
+	pic.texture = ItemIcons.of(kind)
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tile.add_child(pic)
+	if n > 1:   # (a count only from two: owner, 4 Dec, no "×1" on every picture)
+		var count := Label.new()
+		count.text = "×%d" % n   # not-ui (a count)
+		var pill := StyleBoxFlat.new()
+		pill.bg_color = UiTheme.color("frame")
+		pill.set_corner_radius_all(int(UiTheme.size("button_radius")))
+		pill.content_margin_left = 6
+		pill.content_margin_right = 6
+		count.add_theme_stylebox_override("normal", pill)
+		count.add_theme_color_override("font_color", UiTheme.color("paper"))
+		count.add_theme_font_size_override("font_size", UiTheme.text_px("font_badge"))
+		count.size_flags_horizontal = Control.SIZE_SHRINK_END
+		count.size_flags_vertical = Control.SIZE_SHRINK_END
+		count.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tile.add_child(count)
+	return tile
+
+
+## The first thing the Market sells now that would live in home `o` ("" for none).
+func _sold_for(o: Dictionary) -> String:
+	if _sold_at != Game.level():   # (worked out once a kind of home and a level)
+		_sold_at = Game.level()
+		_sold.clear()
+	var home := str(o["id"])
+	if not _sold.has(home):
+		_sold[home] = ""
+		for id: String in hud.market.all_for_sale():
+			if int(Game.item_data(id).get("unlock_level", 99)) <= _sold_at and Game.building_accepts(o, id):
+				_sold[home] = id
+				break
+	return _sold[home]
+
+
+## A free place: a tap goes to the Market, to what would live in it (`sells`).
+func _add_tile(sells: String) -> Button:
+	var b := hud.panel_button(tr("SHEET_ADD"))
+	b.name = "AddOne"   # not-ui (a node's name)
+	b.custom_minimum_size = Vector2.ONE * UiTheme.size("tile") * ANIMAL_TILE
+	for state: String in ["normal", "hover", "pressed"]:
+		var sb := UiKit.card_box("tab_face" if state != "hover" else "card_face")
+		b.add_theme_stylebox_override(state, sb)
+	b.pressed.connect(func() -> void:
+		close()
+		hud.show_market_for(sells))
+	return b
+
+
+## The name in one line where it can be, a little smaller for it; else on two.
+func _fit_name() -> void:
+	var px := UiTheme.font(UiTheme.HEADING)
+	var room := _side.custom_minimum_size.x - UiTheme.size("panel_button_height") * 1.5
+	var wide := UiTheme.heavy().get_string_size(_name.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	if wide > room and room > 0.0:
+		px = maxi(int(px * maxf(room / wide, NAME_LEAST)), UiTheme.min_font())
+	_name.add_theme_font_size_override("font_size", px)
+
+
+## Its size as stars, lit and still to come (none for what has one size).
+func _show_stars(level: int, most: int) -> void:
+	_stars.visible = most > 1
+	while _stars.get_child_count() < most:
+		var px := UiTheme.size("panel_icon") * STAR_PX
+		_stars.add_child(UiIcon.make("star", px))
+	for k in _stars.get_child_count():
+		var star := _stars.get_child(k) as Control
+		star.visible = k < most
+		star.modulate = Color.WHITE if k < level else STAR_TO_COME
 
 
 ## What the clock alone changes, set every second while the sheet is up: how long until ready (its line, its
@@ -740,7 +894,8 @@ func _next_size(o: Dictionary, cap: int) -> String:
 		return ""
 	var bigger := o.duplicate()
 	bigger["level"] = level + 1
-	var line := tr("SHEET_NEXT_SPACES") % [Game.size_name(bigger), Game.capacity(bigger) - cap]
+	_next_name.text = UiTheme.tidy(tr("SHEET_NEXT") % Game.size_name(bigger))
+	var line := tr("SHEET_NEXT_SPACES") % (Game.capacity(bigger) - cap)
 	var now := BuildingSpec.spec(id, level)
 	var then := BuildingSpec.spec(id, level + 1)
 	for add: Array in ADDS:
@@ -865,6 +1020,7 @@ func _numbers(o: Dictionary, total: int, cap: int) -> void:
 				tr("OF_SPACES_USED") % [held, Game.storage.barn_capacity()])
 		_:
 			shown = false
+	_bar_words.text = (_bar.get_node(UiKit.WORD_BAR_LABEL) as Label).text
 	_fill_block.modulate.a = 1.0 if shown else 0.0   # (the pay beside it keeps the row's place)
 	(_fill_block.get_parent() as Control).visible = shown or _pay.visible
 
@@ -919,22 +1075,3 @@ func _clock_other(o: Dictionary) -> void:
 	_state.visible = state != ""
 	_detail.text = "\n".join(PackedStringArray(lines))
 	_detail.visible = not lines.is_empty()
-
-
-## The little bar at the top of the sheet that says it can be dragged.
-class Handle:
-	extends Control
-
-	func _init() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE   # (the sheet takes the drag)
-
-	func _draw() -> void:
-		var h := BuildingSheet.HANDLE.y * UiTheme.scale()
-		var r := Rect2(Vector2(0, 0), Vector2(size.x, h))
-		draw_style_box(_pill(h), r)
-
-	static func _pill(h: float) -> StyleBoxFlat:
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = UiTheme.color("track")
-		sb.set_corner_radius_all(int(h / 2.0))
-		return sb

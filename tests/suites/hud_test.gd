@@ -92,7 +92,7 @@ func test_147_the_hud_fits_every_screen_shape_without_overlaps() -> void:
 	var ids: Array[String] = []
 	for t: Array in HudTools.TOOLS:
 		ids.append(str(t[0]))
-	_eq(ids, ["hand", "plow", "plant", "harvest", "fertilize"], "the five tools (Store and Sell on the thing; hold lifts)")
+	_eq(ids, ["hand", "plow", "fertilize", "harvest", "plant"], "the five tools, seeds in the corner")
 	var window := get_tree().root
 	var was := window.size
 	for shape: Vector2i in [Vector2i(1280, 720), Vector2i(2340, 1080), Vector2i(1024, 768), Vector2i(2560, 1600)]:
@@ -148,8 +148,8 @@ func test_148_plant_asks_for_a_seed_and_the_eye_hides_the_interface() -> void:
 ## The Market opens on its shelves as tabs; every shelf is a grid with a card for every item of its kind, and
 ## tapping a card of something affordable puts it in hand to place.
 func test_149_the_market_stall_sells_every_item_on_its_page() -> void:
-	# (docs/MARKET.md, owner's picks 2 Dec: a front page of categories, a page of tall cards each, a detail card
-	# with Buy.) Every item for sale is on exactly one page, counted from the catalog's classes.
+	# (docs/MARKET.md, owner's picks 2 Dec: its pages down the left, a grid of cards each, a detail card
+	# with Buy; his pick of 31 Dec.) Every item for sale is on exactly one page, counted from the catalog's classes.
 	Game.saving_enabled = false
 	Game.reset_game()
 	Game.coins = 1000000
@@ -159,7 +159,10 @@ func test_149_the_market_stall_sells_every_item_on_its_page() -> void:
 	var hud: FarmHud = main.get("hud")
 	hud.show_market()
 	var st: MarketStall = hud.stall()
-	_check(st.is_open() and st.page == "", "the Market opens on its front page")
+	_check(st.is_open() and st.page == MarketStall.SEEDS, "the Market opens on its seeds the first time")
+	for p: Array in MarketStall.PAGES:
+		if str(p[0]) != HudMarket.LIMITED or not st.ids_of(str(p[0])).is_empty():
+			_check((st.get("_cards") as Dictionary).has(MarketStall.PAGE_KEY + str(p[0])), "%s has its tab" % p[0])
 	var want := {}
 	for id in Game.item_order:
 		var it := Game.item_data(id)
@@ -912,11 +915,11 @@ func test_366_a_home_sheet_fits_what_it_says_and_stays_on_the_screen() -> void:
 	# Says more, then less: it grows, then shrinks back, still at the bottom.
 	var note: Label = sheet.get("_note")
 	var before := sheet.size.y
-	note.text = "a\nb\nc\nd\ne"   # not-ui
+	note.text = "a\nb\nc\nd\ne\n".repeat(4)   # not-ui (more than the room its picture's side leaves)
 	note.visible = true
 	await get_tree().process_frame
 	await get_tree().process_frame
-	_check(sheet.size.y > before, "five more lines: taller (%d > %d)" % [sheet.size.y, before])
+	_check(sheet.size.y > before, "twenty more lines: taller (%d > %d)" % [sheet.size.y, before])
 	_sheet_fits(sheet, "taller")
 	note.text = ""
 	note.visible = false
@@ -1535,9 +1538,9 @@ func test_675_the_market_says_what_to_save_for() -> void:
 	Game.coins = 10
 	var t: Dictionary = hud.market.save_target()
 	_check(not t.is_empty() and int(t["coins"]) > Game.coins, "a target above what the farm has")
-	hud.show_market()
+	hud.show_market_for(hud.stall().page_of(str(t["id"])))
 	await get_tree().process_frame
-	_check(hud.stall().find_child("SaveFor", true, false) != null, "the Market's front shows it")
+	_check(hud.stall().find_child("SaveFor", true, false) != null, "the page that sells it shows it")
 	hud.stall().close()
 	Game.coins = 100000000
 	_check(hud.market.save_target().is_empty(), "nothing to save for when everything can be bought")
@@ -1734,7 +1737,6 @@ func test_689_back_the_things_buttons_and_the_hand_coming_back() -> void:
 	hud.stall().show_detail("chicken")
 	_check(hud.go_back(), "Back closes the detail card")
 	_check(hud.stall_up() and hud.stall().page != "", "..leaving the page")
-	_check(hud.go_back() and hud.stall().page == "", "then the page goes back to the tiles")
 	_check(hud.go_back() and not hud.stall().is_open(), "then the Market closes")
 	hud.show_quests()
 	_check(hud.go_back() and not hud.quests.is_open(), "Back closes the quests")

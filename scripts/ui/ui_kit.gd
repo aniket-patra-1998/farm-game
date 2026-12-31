@@ -6,6 +6,11 @@ extends RefCounted
 
 
 ## A wooden panel's style (the frame of the HUD's bars and of every panel).
+const SWITCH_HIGH := 0.72     # a switch's track, of a chip's height
+const TILE_ICON := 0.68       # a tile's picture, of its side..
+const TILE_ROUND := 0.30      # ..its corners..
+const TILE_LIP := 0.5         # ..how plain the lip under it..
+const TILE_WORDS_GAP := 2.0   # ..and the room over its words
 const FINGERS := {   # not-ui (a plain button's class: the script that gives it a fingertip's tap)
 	"Button": preload("res://scripts/ui/finger_button.gd"), "LinkButton": preload("res://scripts/ui/finger_link.gd"),
 	"CheckButton": preload("res://scripts/ui/finger_check.gd")}
@@ -356,13 +361,16 @@ static func sky_button(words: String, px: int) -> Button:
 
 ## Makes `b` the one main action of what it stands in (Collect, Make, Buy...): lantern gold with a darker gold
 ## edge and a soft warm shadow, bold ink words (no hard dark line under it: the owner, 3 Dec). A panel or sheet
-## has at most one.
-static func primary(b: Button) -> Button:
+## has at most one. `green`: what is ready to be taken (a building's Collect: the owner's pick, 31 Dec).
+static func primary(b: Button, green := false) -> Button:
+	var edge := UiTheme.color("done" if green else "primary_edge")
 	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		var sb := StyleBoxFlat.new()
 		var down := state.contains("pressed")
 		sb.bg_color = UiTheme.color("primary_face_down" if down else "primary_face")
-		sb.border_color = UiTheme.color("primary_edge")
+		if green:
+			sb.bg_color = edge.lightened(0.1) if down else UiTheme.color("accent")
+		sb.border_color = edge
 		sb.set_border_width_all(PRIMARY_EDGE)
 		if state == "hover":
 			sb.bg_color = sb.bg_color.lightened(0.1)
@@ -370,7 +378,7 @@ static func primary(b: Button) -> Button:
 			sb.bg_color = UiTheme.color("track")
 			sb.border_color = UiTheme.color("track").darkened(0.08)
 		elif not down:
-			sb.shadow_color = Color(UiTheme.color("primary_edge"), PRIMARY_SHADE)
+			sb.shadow_color = Color(edge, PRIMARY_SHADE)
 			sb.shadow_size = PRIMARY_SHADOW
 			sb.shadow_offset = Vector2(0, 3)
 		sb.set_corner_radius_all(int(UiTheme.size("button_radius")) + 6)
@@ -378,7 +386,7 @@ static func primary(b: Button) -> Button:
 		sb.content_margin_right = 18
 		b.add_theme_stylebox_override(state, sb)
 	for state: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
-		b.add_theme_color_override(state, UiTheme.color("primary_text"))
+		b.add_theme_color_override(state, UiTheme.color("accent_text" if green else "primary_text"))
 	b.add_theme_color_override("font_disabled_color", UiTheme.color("soft"))
 	b.add_theme_font_override("font", UiTheme.heavy())
 	return b
@@ -534,9 +542,86 @@ static func plaque(text: String) -> PanelContainer:
 	return box
 
 
-## The level meter with its star.
-static func xp_bar() -> UiXpBar:
-	return UiXpBar.make()
+## A tile over the farm (the owner's pick, 31 Dec: every button there is one kind of thing): a warm rounded square with
+## a gold edge and a soft lip under it, its picture, and `words` under that ("" for none). `big` for the one used most.
+## Its button is the meta "button" and its words the meta "words"; hiding the button hides it all.
+static func tile(kind: String, name_of: String, words := "", big := false) -> VBoxContainer:
+	var side := UiTheme.size("tile_big" if big else "tile")
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", int(TILE_WORDS_GAP))
+	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var b := tool_button(kind, name_of, side, side, 0.0, UiIcon.make(kind, side * TILE_ICON), false)
+	tile_face(b, side)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	stack.add_child(b)
+	stack.set_meta("button", b)
+	b.visibility_changed.connect(func() -> void: stack.visible = b.visible)
+	if words != "":
+		var label := BookPanel.text(words, UiTheme.CAPTION, UiTheme.color("hud_hint"))
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.autowrap_mode = TextServer.AUTOWRAP_OFF
+		label.add_theme_color_override("font_shadow_color", UiTheme.color("bar_text_shadow"))
+		label.add_theme_constant_override("shadow_offset_y", 1)
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		stack.add_child(label)
+		stack.set_meta("words", label)
+	return stack
+
+
+## A tile's face on button `b`, `side` across; the one in hand has a green edge.
+static func tile_face(b: Button, side: float) -> void:
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		var on := state.contains("pressed")
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = UiTheme.color("card_face" if on or state == "hover" else "tile_face")
+		sb.border_color = UiTheme.color("accent" if on else "frame_line")
+		sb.set_border_width_all(int(UiTheme.size("bar_border") + (1.0 if on else 0.0)))
+		sb.set_corner_radius_all(int(side * TILE_ROUND))
+		sb.shadow_color = Color(UiTheme.color("tile_lip"), TILE_LIP)
+		sb.shadow_size = 2
+		sb.shadow_offset = Vector2(0, 3)
+		b.add_theme_stylebox_override(state, sb)
+
+
+## The edge of a rounded square as points, clockwise from the middle of its top, `most` or so of them.
+static func round_edge(box: Rect2, radius: float, most: int) -> PackedVector2Array:
+	var line := PackedVector2Array([Vector2(box.get_center().x, box.position.y)])
+	var inner := box.grow(-radius)
+	var corners := [Vector2(inner.end.x, inner.position.y), inner.end, Vector2(inner.position.x, inner.end.y),
+		inner.position]
+	for k in 4:
+		for s in 7:
+			line.append((corners[k] as Vector2) + Vector2.from_angle(-PI / 2.0 + k * PI / 2.0 + s * PI / 12.0) * radius)
+	line.append(line[0])
+	var long := 0.0
+	for k in line.size() - 1:
+		long += line[k].distance_to(line[k + 1])
+	var out := PackedVector2Array()   # (evenly apart, so a share of the points is that share of the way round)
+	var at := 0
+	var gone := 0.0
+	for n in most + 1:
+		var want := long * n / most
+		while at < line.size() - 2 and gone + line[at].distance_to(line[at + 1]) < want:
+			gone += line[at].distance_to(line[at + 1])
+			at += 1
+		var step := maxf(line[at].distance_to(line[at + 1]), 0.001)
+		out.append(line[at].lerp(line[at + 1], clampf((want - gone) / step, 0.0, 1.0)))
+	return out
+
+
+## VIP's level as a small tag (its words are put in by whoever shows it).
+static func vip_tag() -> Label:
+	var tag := BookPanel.text("", UiTheme.CAPTION, UiTheme.color("accent_text"))
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tag.autowrap_mode = TextServer.AUTOWRAP_OFF
+	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var box := StyleBoxFlat.new()
+	box.bg_color = UiTheme.color("vip")
+	box.set_corner_radius_all(int(UiTheme.size("button_radius")))
+	box.content_margin_left = UiTheme.size("hud_gap")
+	box.content_margin_right = UiTheme.size("hud_gap")
+	tag.add_theme_stylebox_override("normal", box)
+	return tag
 
 
 ## A tool or menu button: an icon over a short label, floating (no face; a green halo round the tool in hand).
@@ -723,6 +808,27 @@ static func chip_button(words: String, on: bool) -> Button:
 	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
 		b.add_theme_color_override(state, UiTheme.color("accent_text" if on else "tab_text"))
 	UiFx.press_bounce(b)
+	return b
+
+
+## A switch with its words beside it: green and to the right when on.
+static func switch(words: String, on: bool) -> Button:
+	var b := chip_button(words, false)
+	var high := UiTheme.size("chip_height") * SWITCH_HIGH
+	var wide := high * 1.8
+	for state in ["normal", "hover", "pressed", "hover_pressed"]:
+		var room := StyleBoxEmpty.new()
+		room.content_margin_left = wide + UiTheme.size("hud_gap") * 2.0
+		room.content_margin_right = UiTheme.size("hud_gap")
+		b.add_theme_stylebox_override(state, room)
+	b.draw.connect(func() -> void:
+		var at := Rect2(UiTheme.size("hud_gap"), (b.size.y - high) / 2.0, wide, high)
+		var back := StyleBoxFlat.new()
+		back.bg_color = UiTheme.color("accent" if on else "card_locked")
+		back.set_corner_radius_all(int(high))
+		b.draw_style_box(back, at)
+		var x := at.end.x - high / 2.0 if on else at.position.x + high / 2.0
+		b.draw_circle(Vector2(x, at.get_center().y), high * 0.38, UiTheme.color("card_face"), true, -1.0, true))
 	return b
 
 
