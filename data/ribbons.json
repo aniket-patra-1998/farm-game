@@ -59,7 +59,7 @@
       "id": "collector",
       "name": "Collector",
       "stat": "collections_traded",
-      "what": "collections traded in",
+      "what": "sets traded in",
       "thresholds": [
         1,
         5,
@@ -71,7 +71,7 @@
       "id": "master_farmer",
       "name": "Master Farmer",
       "stat": "mastery_stars",
-      "what": "mastery stars earned",
+      "what": "mastery stars",
       "thresholds": [
         1,
         5,
@@ -215,7 +215,7 @@
       "id": "road_warrior",
       "name": "Road Warrior",
       "stat": "vehicle_plots",
-      "what": "plots worked by vehicles",
+      "what": "plots by vehicle",
       "thresholds": [
         50,
         500,
@@ -251,7 +251,7 @@
       "id": "regular",
       "name": "Regular",
       "stat": "daily_bonuses",
-      "what": "daily bonuses collected",
+      "what": "daily gifts",
       "thresholds": [
         5,
         20,

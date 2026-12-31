@@ -77,6 +77,7 @@
     "tab_text": "#3a2614",
     "tab_text_on": "#fbf6ea",
     "card_face": "#ffffff",
+    "band_common": "#dcefc9", "band_uncommon": "#cfe4f7", "band_rare": "#e6d9f6", "band_legendary": "#ffe9a8",
     "card_edge": "#e6dcc6",
     "glow_gold": "#ffcf4ad9",
     "glow_new": "#e2f1ffe6",

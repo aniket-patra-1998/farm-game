@@ -5,39 +5,186 @@ extends RefCounted
 
 const RARITY_KEYS := {"common": "RARITY_COMMON", "uncommon": "RARITY_UNCOMMON", "rare": "RARITY_RARE"}
 
-const RING_SHARE := 0.55   # a set card's ring against the card
+const SETS_ACROSS := 2          # sets side by side..
+const SET_WIDE := 6.4           # ..each at least this wide, in count tiles
+const ITEM := 0.86              # a set's item on its card, of a count tile..
+const ITEM_IN := 0.72           # ..and its picture, of that
+const MISSING := Color(0.55, 0.52, 0.48, 0.32)   # an item not found yet: its shape, pale
+const RIBBONS_ACROSS := 5       # ribbons side by side..
+const RIBBON_WIDE := 2.5        # ..each at least this wide, in count tiles..
+const MEDAL := 1.3              # ..and its medal's size
+const NOT_WON := 0.45           # the medal of a tier still to win: this strong
+const SHOWS := ["SETS_ALL", "SETS_READY", "SETS_NEAR"]   # which sets are shown: all, those to trade in, those near it
+const NEAR := 4                 # items held that make a set nearly whole
 const FINDS := "finds:"   # not-ui (a card id: a family of finds, not a collection)
 
 var hud: FarmHud
-
+var _shows := 0   # of SHOWS
 
 
 func _init(owner: FarmHud) -> void:
 	hud = owner
 
 
-## Collections as a grid of sets, each a card with a ring for how much of it you have ("3/5") and Ready once it
-## can be traded in; a tap opens the set (its items, Trade in and its prize: `build_collection`).
+## Collections: a card for each set with its items on it (what is missing as a pale shape), how many are held, and its
+## prize; Trade once it can be traded in. A tap opens the set (`build_collection`). The header picks which are shown.
 func build_collections(content: VBoxContainer) -> void:
 	content.add_child(BookPanel.info(
-		tr("ITEMS_TURN_UP_WHILE_YOU_FARM"), tr("ITEMS_TURN_UP_WHILE_YOU_FARM_INFO"), UiTheme.HEADING, BookPanel.SOFT))
-	var ids: Array[String] = []
-	for family: String in Game.finds.families:   # (what was found and has a home: shown here too, owner, 28 Nov)
-		if Game.finds.in_book(family) and Game.finds.total(family) > 0:
-			ids.append(FINDS + family)
-	for coll in Game.collectibles.collections:
-		ids.append(str(coll["id"]))
-	var list := CardList.make(ids, set_face, func(coll_id: String) -> void:
-		if coll_id.begins_with(FINDS):
-			var family := coll_id.trim_prefix(FINDS)
-			hud.book.open_panel(str(Game.finds.families[family]["name"]), func(c: VBoxContainer) -> void:
-				build_finds(c, family))
-			return
-		hud.book.open_panel(str(_set_of(coll_id)["name"]), func(c: VBoxContainer) -> void: build_collection(c, coll_id)),
-		hud.get_viewport().get_visible_rect().size.x)
+		tr("ITEMS_TURN_UP_WHILE_YOU_FARM"), tr("ITEMS_TURN_UP_WHILE_YOU_FARM_INFO"), UiTheme.BODY, BookPanel.SOFT))
+	var none := BookPanel.text(tr("SETS_NONE"), UiTheme.HEADING, BookPanel.SOFT)
+	content.add_child(none)
+	var list := CardList.tiles(_sets(), func() -> Control: return PageKit.card(),
+		func(card: Control, coll_id: String) -> void: CardList.refill(card, _set_card(coll_id)),
+		SETS_ACROSS, UiTheme.size("count_tile") * SET_WIDE)
 	list.search_menu = "collections"
+	list.search_words = func(coll_id: String) -> Dictionary: return {"name": str(set_face(coll_id)["name"]), "more": ""}
 	content.add_child(list)
-	BookPanel.set_live(content, list.refresh)
+	var update := func() -> void:
+		hud.book.set_head(_show_chips(), BoxContainer.ALIGNMENT_BEGIN)
+		list.set_ids(_sets())
+		none.visible = list.ids.is_empty()
+		list.refresh()
+	update.call()
+	BookPanel.set_live(content, update)
+
+
+## The sets shown now, by the header's choice.
+func _sets() -> Array[String]:
+	var ids: Array[String] = []
+	if _shows == 0:
+		for family: String in Game.finds.families:   # (what was found and has a home: shown here too, owner, 28 Nov)
+			if Game.finds.in_book(family) and Game.finds.total(family) > 0:
+				ids.append(FINDS + family)
+	for coll in Game.collectibles.collections:
+		if _shows == 0 or (_shows == 1 and Game.collectibles.can_trade_in(coll)) or (_shows == 2 and _held(coll) >= NEAR):
+			ids.append(str(coll["id"]))
+	return ids
+
+
+func _show_chips() -> Array:
+	var chips: Array = []
+	for k in SHOWS.size():
+		var chip := UiKit.chip_button(tr(SHOWS[k]), k == _shows)
+		chip.pressed.connect(func() -> void:
+			_shows = k
+			hud.book.refresh())
+		chips.append(chip)
+	return chips
+
+
+## How many of a set's items are held.
+static func _held(coll: Dictionary) -> int:
+	return (coll["items"] as Array).filter(func(item: Dictionary) -> bool:
+		return int(Game.collectibles.owned.get(item["id"], 0)) > 0).size()
+
+
+## Opens a set, or a family of finds.
+func _open_set(coll_id: String) -> void:
+	if coll_id.begins_with(FINDS):
+		var family := coll_id.trim_prefix(FINDS)
+		hud.book.open_panel(str(Game.finds.families[family]["name"]), func(c: VBoxContainer) -> void:
+			build_finds(c, family))
+		return
+	hud.book.open_panel(str(_set_of(coll_id)["name"]), func(c: VBoxContainer) -> void: build_collection(c, coll_id))
+
+
+## What a set's card holds: its name, how many are held (or Trade), its items and its prize.
+func _set_card(coll_id: String) -> Control:
+	var whole := MarginContainer.new()
+	var touch := Button.new()   # (the whole card is its button; Trade stands on it)
+	touch.flat = true
+	touch.focus_mode = Control.FOCUS_NONE
+	touch.mouse_filter = Control.MOUSE_FILTER_PASS
+	for state: String in ["normal", "hover", "pressed", "hover_pressed"]:
+		touch.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	touch.pressed.connect(func() -> void: _open_set(coll_id))
+	whole.add_child(touch)
+	var face := set_face(coll_id)
+	var col := VBoxContainer.new()
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
+	whole.add_child(col)
+	var coll := _set_of(coll_id)
+	var ready := not coll.is_empty() and Game.collectibles.can_trade_in(coll)
+	var head: Array = [PageKit.line(str(face["name"]), UiTheme.HEADING, BookPanel.INK, true)]
+	if ready:
+		var trade := UiKit.primary(hud.panel_button(tr("TRADE_IN")), true)
+		trade.name = "Trade_" + coll_id   # not-ui (a node's name)
+		trade.pressed.connect(func() -> void:
+			Game.collectibles.trade_in(coll_id)
+			hud.book.refresh())
+		head.append(trade)
+	else:
+		head.append(PageKit.line(tr("PAGE_OF") % Array((face["ring"][1] as String).split("/")), UiTheme.BODY, BookPanel.SOFT))
+	var top := PageKit.row(head)
+	top.custom_minimum_size.y = UiTheme.size("panel_button_height")   # (a card with Trade is no taller than one without)
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(top)
+	var items := PageKit.row(_find_tiles(coll_id) if coll.is_empty() else _item_tiles(coll))
+	items.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var room := Control.new()
+	room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	room.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	items.add_child(room)
+	if not coll.is_empty():
+		items.add_child(_prize_of(coll))
+	col.add_child(items)
+	return whole
+
+
+## A set's items on their tiles (uncommon and rare ones on their own colours), with how many are held.
+func _item_tiles(coll: Dictionary) -> Array:
+	var out: Array = []
+	for item: Dictionary in coll["items"]:
+		var rarity := str(item.get("rarity", "common"))
+		out.append(_small_tile(ThingIcon.of(item.get("look", []), UiTheme.size("count_tile") * ITEM * ITEM_IN),
+			int(Game.collectibles.owned.get(item["id"], 0)), str(item["name"]),
+			"count_tile" if rarity == "common" else "count_tile_" + rarity))
+	return out
+
+
+## The kinds of a family of finds, the same way.
+func _find_tiles(coll_id: String) -> Array:
+	var out: Array = []
+	for kind: Dictionary in Game.finds.families[coll_id.trim_prefix(FINDS)].get("kinds", []):
+		var id := str(kind["id"])
+		out.append(_small_tile(PageKit.picture(ItemIcons.of(id), UiTheme.size("count_tile") * ITEM * ITEM_IN),
+			Game.finds.count(id), str(kind.get("name", Game.name_of(id))), "count_tile"))
+	return out
+
+
+func _small_tile(picture: Control, held: int, name: String, face: String) -> Control:
+	var side := UiTheme.size("count_tile") * ITEM
+	var tile := PanelContainer.new()
+	var box := StyleBoxFlat.new()
+	box.bg_color = UiTheme.color(face)
+	box.set_corner_radius_all(int(UiTheme.size("panel_radius")))
+	tile.add_theme_stylebox_override("panel", box)
+	tile.custom_minimum_size = Vector2.ONE * side
+	tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tile.tooltip_text = name
+	picture.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	picture.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if held <= 0:
+		picture.modulate = MISSING
+	tile.add_child(picture)
+	if held > 1:
+		tile.add_child(PageKit.corner_count(held))
+	return tile
+
+
+## What trading the set in gives next.
+func _prize_of(coll: Dictionary) -> Control:
+	var prize: Array = Game.collectibles.coll_reward(coll)["prize"]
+	var px := UiTheme.size("count_tile") * ITEM
+	var picture: Control
+	if str(prize[0]) == "item" and not Game.item_data(str(prize[1])).is_empty():   # not-ui
+		picture = PageKit.picture(ItemIcons.of(str(prize[1])), px)
+	else:
+		picture = UiIcon.make("gift", px)
+	picture.tooltip_text = prize_text(prize)
+	return picture
 
 
 ## One set's card face: a ring (items held of the set's items) with the count in it, its name, and Ready once it
@@ -159,17 +306,51 @@ func prize_text(prize: Array) -> String:
 	return MysterySystem.prize_words(prize)
 
 
-## Each ribbon as one card: the medal of the tier being worked toward (or the last one won), its name, and a bar
-## for how far along it is ("12 / 25"). No legend of the four tiers and no intro: the medal's colour is the tier.
+## Each ribbon as one card: the medal of the tier being worked toward (or the last one won), its name, what it is for
+## and a bar to the next tier. In the header, how many are won of each tier: the medal's colour is the tier.
 func build_ribbons(content: VBoxContainer) -> void:
 	var ids: Array[String] = []
 	for r in Game.ribbons.ribbon_data.get("ribbons", []):
 		ids.append(str(r["id"]))
-	var list := CardList.make(ids, ribbon_face, func(_id: String) -> void: pass,
-		hud.get_viewport().get_visible_rect().size.x)
+	var list := CardList.tiles(ids, func() -> Control: return PageKit.card(),
+		func(card: Control, ribbon_id: String) -> void: CardList.refill(card, _ribbon_card(ribbon_id)),
+		RIBBONS_ACROSS, UiTheme.size("count_tile") * RIBBON_WIDE)
 	list.search_menu = "ribbons"
+	list.search_words = func(ribbon_id: String) -> Dictionary:
+		return {"name": str(ribbon_face(ribbon_id)["name"]), "more": ""}
 	content.add_child(list)
-	BookPanel.set_live(content, list.refresh)
+	var update := func() -> void:
+		hud.book.set_head([_won_pill()])
+		list.refresh()
+	update.call()
+	BookPanel.set_live(content, update)
+
+
+## How many ribbons stand at each tier, the best first.
+func _won_pill() -> Control:
+	var parts: Array = []
+	var tiers := (Game.ribbons.ribbon_data.get("tiers", []) as Array).size()
+	for t in range(tiers, 0, -1):
+		var n := Game.ribbons.ribbon_tiers.values().filter(func(won: int) -> bool: return won == t).size()
+		var medal := UiIcon.make("ribbon", UiTheme.size("tab_icon"), UiTheme.color("ribbon_tier_%d" % (t - 1)))
+		parts.append(PageKit.bit(medal, str(n)))
+	return PageKit.pill(parts)
+
+
+func _ribbon_card(ribbon_id: String) -> Control:
+	var face := ribbon_face(ribbon_id)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", int(UiTheme.size("card_pad") * 0.5))
+	var medal := UiIcon.make("ribbon", UiTheme.size("count_tile") * MEDAL, face["icon"][1])
+	medal.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	if bool(face["icon"][2]):
+		medal.modulate.a = NOT_WON
+	col.add_child(medal)
+	col.add_child(PageKit.middle(str(face["name"]), UiTheme.HEADING, BookPanel.INK, true))
+	col.add_child(PageKit.middle(str(face["what"]), UiTheme.CAPTION, BookPanel.SOFT, true))
+	col.add_child(UiKit.thin_bar(float(face["bar"][0]), 1.0))
+	col.add_child(PageKit.middle(str(face["bar"][1]), UiTheme.CAPTION, BookPanel.SOFT))
+	return col
 
 
 ## One ribbon's card face: the medal of the tier being worked toward (or the last one won, faded while still to
@@ -185,7 +366,8 @@ func ribbon_face(ribbon_id: String) -> Dictionary:
 		var value := Game.ribbons.stat(r["stat"])
 		var done := earned >= thresholds.size()
 		var shown := mini(earned, tier_names.size() - 1) if done else earned
-		var face := {"name": str(r["name"]), "icon": ["ribbon", UiTheme.color("ribbon_tier_%d" % shown), not done],
+		var face := {"name": str(r["name"]), "what": str(r["what"]),
+			"icon": ["ribbon", UiTheme.color("ribbon_tier_%d" % shown), not done],
 			"long": "%s: %s" % [r["name"], r["what"]]}
 		if done:
 			face["bar"] = [1.0, tr("RIBBON_DONE")]

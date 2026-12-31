@@ -6,6 +6,16 @@ numbers, what is not done. When this file passes about 300 lines, move its oldes
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
 
+## The book's pages as one family (31 Dec, the owner's pick of the pages' sheet)
+
+- `PageKit` (scripts/ui/page_kit.gd): cards, coloured bands, pills, a good's ring, a corner count. `BookPanel.set_head(parts)`:
+  a page's facts and main button in its header over the sky; they leave with the page.
+- `CardList.tiles`: cards of any make, a few across (the inbox, Collections, Ribbons); search and reuse as before.
+- Orders: a card an order, its goods in rings. Quests: a page in the middle of the screen, no longer a small pop-up.
+  Collections: every set's items on its card, Trade there, and which sets to show. Ribbons: medals won in the header. Daily
+  gift: seven cards, today's taller.
+- Tests 1041, 1042. Not done: Farm Pass, Breeding and My farm in the same style.
+
 ## Building as an event (31 Dec, the owner's yes to proposal 4)
 
 - `BuildingWorks` (scripts/world3d/building_works.gd): a building being upgraded stands in the building site's own scaffolding
