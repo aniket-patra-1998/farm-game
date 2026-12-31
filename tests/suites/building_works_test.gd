@@ -78,7 +78,9 @@ func test_1038_sold_or_kept_still_nothing_of_the_works_is_left() -> void:
 	await get_tree().process_frame
 	Game.remove_object(o)
 	Game.objects_changed.emit()
-	var gone: bool = await _within(func() -> bool: return not is_instance_valid(old), 0.5)
+	var kept: WeakRef = weakref(old)   # (a lambda that holds what is freed is an error in the log)
+	old = null
+	var gone: bool = await _within(func() -> bool: return kept.get_ref() == null, 0.5)
 	_check(objects._node(71) == null, "sold in the middle of it, it is gone")
 	_check(gone, "and the old one with it")
 	var calm := UiFx.calm()
