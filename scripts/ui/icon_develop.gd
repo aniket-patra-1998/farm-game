@@ -20,6 +20,7 @@ var keep := false
 var shadow := true
 var done := false
 var picture: Image
+var frame: IconFrame   # how it was framed, for an item photographed (IconStyle; null: an icon drawn flat)
 
 var _black: PackedByteArray
 var _white: PackedByteArray

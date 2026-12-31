@@ -2,7 +2,7 @@ class_name HudBreeding
 extends RefCounted
 ## The Breed tab and the Flock Book tab of a home with a breeding line (BreedingSystem). Owner, 6 Dec: the first
 ## breeding sheet's layout A, its animals a little smaller so it sits compact. The animals are their real models
-## wearing their coats (ItemIcons.photo_of), framed close.
+## wearing their coats (ItemIcons.of), their faces.
 ## A stall to fill: a green strip (which stall of how many, and when the next opens), the pair (father ♥ mother,
 ## each a card: picture, coat, kind), the likely young beside them (pictures and chances; gold round one new to the
 ## book), the Love Potions as bottles to tap (what they do, said in one line), a potion from an ad, the flock to swap
@@ -630,7 +630,7 @@ func _fathers_for_sale(card: VBoxContainer, name: String, open_now: bool) -> voi
 			if GemAsk.tap(FATHER_KEY + id, int(prices[id].get("gems", 0)), again, again):
 				Game.breeding.buy_father(name, id)
 				hud.refresh_panels(),
-		hud.get_viewport().get_visible_rect().size.x, ItemIcons.sticker_of))
+		hud.get_viewport().get_visible_rect().size.x, ItemIcons.of))
 	more.add_child(fathers[0])
 	var coming := pictures_coming(ids)
 	if coming != null:
@@ -990,7 +990,7 @@ func _photo(id: String, side: float, edge := false, face := "count_tile") -> Pan
 	stage.custom_minimum_size = Vector2.ONE * side
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var pic := TextureRect.new()
-	pic.texture = ItemIcons.sticker_of(id)   # (in its coat: CoatSticker, the one painting for every card)
+	pic.texture = ItemIcons.of(id)   # (its own portrait, in its coat: one picture for every card)
 	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

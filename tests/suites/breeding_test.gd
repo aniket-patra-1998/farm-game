@@ -296,22 +296,21 @@ func test_768_the_breed_tab_swaps_from_the_flock_and_the_book_shows_every_coat()
 	g.breeding.book = was[4]
 
 ## Owner, 6 Dec ("the actual animals' pictures"): a bred animal's picture is photographed from its model wearing its
-## coat, never its plain kind's drawing (a building's size used "@" too, so every coat got the plain picture), and
-## any animal can be photographed so (`photo_of`).
+## coat, never its plain kind's (a building's size used "@" too, so every coat got the plain picture).
 func test_769_a_bred_animal_s_picture_wears_its_coat() -> void:
 	var id := "sheep@dots@pink"
 	Game.breeding.know(id)
-	_eq(ItemIcons._drawn(id), "", "a bred sheep is photographed, not drawn")
-	_eq(ItemIcons._drawn(ItemIcons.PHOTO + "sheep"), "", "nor is a plain one asked for as a photo")
-	_check(ItemIcons._drawn("sheep").ends_with("sheep.svg"), "a plain sheep keeps its drawing elsewhere")
+	_eq(ItemIcons._ahead(id), "", "a bred sheep is photographed on the phone: no picture made ahead has its coat")
+	_eq(ItemIcons._ahead("sheep"), ItemIcons.photo_file("sheep"), "a plain one's photo comes with the game")
+	_check(ItemIcons._ahead(ItemIcons.PEN + "sheep").ends_with("sheep.svg"), "its drawing is there for a gate's sign")
 	var sized := "%s%s%d" % ["cow_shed", ItemIcons.SIZED, 3]
 	_check(not BreedId.is_bred(sized), "a building at a size is not taken for a bred animal")
 	_eq(ItemIcons.base_of(sized), "cow_shed", "it is of its building")
-	_eq(ItemIcons.base_of(ItemIcons.PHOTO + "cow"), "cow", "a photo is of its item")
+	_eq(ItemIcons.base_of(ItemIcons.PEN + "cow"), "cow", "a drawing is of its item")
 	_check(ItemIcons._key(id) != ItemIcons._key("sheep@dots@mint"), "each coat its own picture")
 	var maker: GDScript = load(ItemIcons.MAKER)
 	var coated: Node3D = maker.call(&"model", id)
-	var plain: Node3D = maker.call(&"model", ItemIcons.PHOTO + "sheep")
+	var plain: Node3D = maker.call(&"model", "sheep")
 	_check(coated != null and plain != null, "both have a model")
 	if coated != null and plain != null:
 		var worn := Animal3D._first_mesh(coated).get_surface_override_material(0)
@@ -329,7 +328,7 @@ func test_790_a_bred_animal_s_card_shows_its_animal_before_its_photo() -> void:
 	for name: String in g.breeding.lines():
 		for offer: Dictionary in g.breeding.father_offers(name):
 			var id := str(offer["id"])
-			var kind := BreedId.kind_of(id)
+			var kind := ItemIcons.PEN + BreedId.kind_of(id)
 			var kept: Variant = ItemIcons._textures.get(kind)
 			var plain := Image.create(ItemIcons.side(), ItemIcons.side(), false, Image.FORMAT_RGBA8)
 			plain.fill(Color.RED)   # (its kind's picture, made: on a phone, the one the game ships)
@@ -381,17 +380,17 @@ func test_801_a_breeding_card_wears_its_animals_own_coat() -> void:
 	_eq(page.coat_words(grey), tr(BreedingSystem.COAT_WORD + "GREY"), "and she is called grey")
 
 
-## The coat colour `id`'s picture is painted in (ItemIcons.sticker_of, the one picture of an animal for every card):
-## its kind's body pixels as painted, on average.
+## The coat colour `id`'s stand-in is painted in (ItemIcons.sticker_of, shown until its portrait is made): its kind's
+## body pixels as painted, on average.
 func _worn(id: String) -> Color:
 	var kind := BreedId.kind_of(id)
-	ItemIcons.of(kind)
+	ItemIcons.drawn_of(kind)
 	for k in 50:
-		if ItemIcons.is_made(kind):
+		if ItemIcons.is_made(ItemIcons.PEN + kind):
 			break
 		ItemIcons.draw_some()
 	ItemIcons.sticker_of(id)
-	var plain := ItemIcons.image_of(kind)
+	var plain := ItemIcons.image_of(ItemIcons.PEN + kind)
 	var worn := ItemIcons.image_of(ItemIcons.STICKER + id)
 	var body: Color = CoatSticker.body_of(kind)
 	var sum := Vector3.ZERO
@@ -415,8 +414,8 @@ func _near(a: Color, b: Color, what: String) -> void:
 
 
 ## Every place a bred animal shows wears its coat, not only the breeding page's own cards (the owner, 14 Dec: the
-## fathers for sale all showed the same plain horse; "any fix should fix all"): one picture, CoatSticker, for the
-## breeding cards, the fathers for sale and a bred animal's photo while it waits to be made. Every breeding kind.
+## fathers for sale all showed the same plain horse; "any fix should fix all"): one picture, its own portrait, for the
+## breeding cards and the fathers for sale, and CoatSticker's while that waits to be made. Every breeding kind.
 func test_822_every_place_a_bred_animal_shows_wears_its_coat() -> void:
 	ItemIcons.release_statics()
 	var page := HudBreeding.new(null)
@@ -429,12 +428,12 @@ func test_822_every_place_a_bred_animal_shows_wears_its_coat() -> void:
 			_near(_worn(id), CoatLook.colour(coat), "%s %s: its picture wears %s" % [name, kind, coat])
 			var tile := page._photo(id, 96.0)
 			var pics := tile.find_children("*", "TextureRect", true, false)
-			_check(not pics.is_empty() and (pics[0] as TextureRect).texture == ItemIcons.sticker_of(id),
-				"%s: the breeding card shows the one coat picture" % kind)
+			_check(not pics.is_empty() and (pics[0] as TextureRect).texture == ItemIcons.of(id),
+				"%s: the breeding card shows its own portrait" % kind)
 			tile.free()
 			var meanwhile := ItemIcons._meanwhile(id)
 			_check(meanwhile.get_data() == ItemIcons.image_of(ItemIcons.STICKER + id).get_data(),
-				"%s: its photo, until made, is the coat picture too" % kind)
+				"%s: which, until made, wears its coat too" % kind)
 
 
 ## Owner, 30 Dec: young one after another with nothing new in them make the next likelier to have it, but "careful not

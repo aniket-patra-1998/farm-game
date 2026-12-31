@@ -1,0 +1,15 @@
+{
+ "_doc": "How an item is pictured from its own 3D model for the cards (IconFrame; the owner's pick C, 30 Dec 2026: animals as portraits, everything else whole on a soft shadow). `kinds`: from where each kind of thing is seen (`turn` round it and `down` on it, degrees), and `portrait` for those shown by the head alone; `face` is how much of the head fills the portrait (1: all of it, ears and horns too; less: closer), `room` how much air a whole thing has, `up` and `right` move the middle (shares of what is seen). `families` and `ids` change any of it for one family or one item (a special one is framed as its plain kind). The pictures are made by tools/make_photos.tscn into art/icons/photos.",
+ "kinds": {
+  "animal": {"portrait": true, "turn": 52, "down": 10, "face": 1.95},
+  "tree": {"turn": 45, "down": 18},
+  "building": {"turn": 35, "down": 22}, "crafting": {"turn": 35, "down": 18}, "barn": {"turn": 35, "down": 18},
+  "vehicle": {"turn": 40, "down": 18},
+  "decor": {"turn": 40, "down": 22}
+ },
+ "families": {"camelid": {"turn": 38}, "chicken": {"turn": 38}, "donkey": {"turn": 38}, "duck": {"turn": 38}, "goat": {"turn": 38}, "goose": {"turn": 38}, "horse": {"turn": 38}, "ox": {"turn": 38}, "pig": {"turn": 38}, "rabbit": {"turn": 38}, "sheep": {"turn": 38}, "turkey": {"turn": 38}, "turtle": {"turn": 38}},
+ "ids": {"zebra": {"turn": 34, "up": 0.08, "right": -0.02, "face": 1.95},
+  "stag": {"face": 1.45, "up": -0.04}, "spotted_stag": {"face": 1.45, "up": -0.04}, "reindeer": {"face": 1.45, "up": -0.04},
+  "moose": {"face": 1.5, "up": -0.03}, "elephant": {"face": 1.35}, "longhorn": {"face": 1.5}, "longhorn_calf": {"face": 1.6},
+  "perfect_bunch": {"room": 1.45, "up": 0.16}, "spa": {"room": 0.98}}
+}
