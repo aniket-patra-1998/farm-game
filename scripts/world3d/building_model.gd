@@ -640,6 +640,22 @@ static func _posts(root: Node3D, lo: Vector3, hi: Vector3, timber: Material) -> 
 			ModelKit.box(root, p - Vector3(0.03, 0, 0.03), Vector3(p.x + 0.03, hi.y, p.z + 0.03), timber)
 
 
+## The scaffolding alone, round building `it` of `level` as tall as its walls (BuildingWorks): its corner at 0,0 as a
+## model's is, its height kept with it (BuildingWorks.TALL).
+static func scaffold_round(it: Dictionary, fp: Vector2i, level: int) -> Node3D:
+	var root := Node3D.new()
+	var body: Dictionary = spec(str(it.get("id", "")), level)["body"]
+	var w := maxf(float(body.get("w", 0.7)), 0.5) * fp.x
+	var d := maxf(float(body.get("d", 0.66)), 0.5) * fp.y
+	var tall := maxf(float(body.get("h", 0.85)), 0.6)
+	var at: Array = body.get("at", [0.5, 0.42])
+	var lo := Vector3(float(at[0]) * fp.x - w / 2.0, 0, float(at[1]) * fp.y - d / 2.0)
+	if float(body.get("h", 1.0)) > 0.0:   # (an open home, a pond or a garden, has no walls to stand it against)
+		_scaffold(root, lo, lo + Vector3(w, tall, d), tall, ModelKit.surface(Color("#c79a62"), "boards", 0.3))
+	root.set_meta(BuildingWorks.TALL, tall + SCAFFOLD_RAIL)
+	return root
+
+
 ## Scaffolding on the two sides the camera sees, as builders put it up (owner, 9 Dec: "more realistic"): two rows
 ## of steel poles on base plates, a tube along each row at every lift, a plank deck between the rows, cross
 ## braces bay by bay, a guard rail over the top deck, and a ladder leant against it.

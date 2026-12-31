@@ -91,7 +91,7 @@ func tell(card: Dictionary) -> void:
 			return
 	_queue.append(card)
 	if card.get("grew", false):
-		_hold(Fireworks3D.TIME)
+		_hold(BuildingWorks.lead() + Fireworks3D.TIME)   # (it is seen, then its fireworks, then its card)
 	_next()
 
 

@@ -113,7 +113,7 @@ func building_specials(b: Dictionary) -> Array[String]:
 			if game.drops_enabled and with_stallion and \
 					game.rolls.roll("stable_xp", Balance.f("specials.stable_xp_chance")):
 				game.add_xp(Balance.i("specials.stable_xp"))
-				out.append(tr("XP") % Balance.i("specials.stable_xp"))
+				out.append(tr("PLUS_XP") % Balance.i("specials.stable_xp"))
 		"nursery":
 			pass   # (babies grow on Animal Feed in the trough, RaisingSystem; the harvest gives feed: from_home)
 		"lambs":

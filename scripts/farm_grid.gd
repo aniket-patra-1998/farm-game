@@ -100,6 +100,7 @@ var life: FarmLife       # the animals' minds, read by the 2D and 3D worlds
 ## what the player sees, even an animal that has wandered off its tile.
 var picker := Callable()
 var rust_picker := Callable()   # the rusty vehicle whose sign is under a screen point ("" if none)
+var unveils_in := Callable()    # seconds until a building that has just grown is seen, by its uid (the 3D world's)
 var fireworks := Callable()     # fireworks over a building that has just grown, by its uid (the 3D world's)
 ## uid -> the outline of that building on screen (grid space), set by the 3D world; unset in the 2D fallback.
 var outliner := Callable()
@@ -1194,7 +1195,7 @@ func _show_vehicle(run: VehicleWork) -> void:
 	if coins_moved != 0:
 		float_words(at, ("+%d" if coins_moved > 0 else "%d") % coins_moved, "coins" if coins_moved > 0 else "cost")
 	if int(r["xp"]) > 0:
-		float_words(at + Vector2(0, -30), tr("XP") % int(r["xp"]), "xp")
+		float_words(at + Vector2(0, -30), tr("PLUS_XP") % int(r["xp"]), "xp")
 	float_words(at + Vector2(0, -60), tr("PLOTS_FUEL") % [int(r["plots"]), int(r["fuel"])], "part", 1.4)
 	var lift := -96
 	for d in r["drops"]:
@@ -1311,7 +1312,7 @@ func _show_harvest(i: int, job: Dictionary, result: Dictionary) -> void:
 		float_words(at, tr("ORDER_FOR") % str(result["crated"]), "part")
 	else:
 		float_words(at, "+%d" % result["coins"], "coins")
-	float_words(at + Vector2(0, -30), tr("XP") % result["xp"], "xp")
+	float_words(at + Vector2(0, -30), tr("PLUS_XP") % result["xp"], "xp")
 	if result.get("rain", false):   # (the rain that watered it, said where the coins are)
 		float_words(at + Vector2(0, 26), tr("RAINED_ON") % roundi(Balance.f("seasons.rain_bonus") * 100.0), RAIN_BLUE, 1.4)
 	if str(result.get("loved", "")) != "":   # (the weather it loves: WeatherEffects)
@@ -1377,7 +1378,7 @@ func _show_collect(uid: int, result: Dictionary) -> Vector2:
 	if int(result.get("crated", 0)) > 0:   # (some of it went to started orders' crates: OrderSystem)
 		float_words(at + Vector2(0, 32), tr("ORDER_CRATED"), "part")
 	if int(result["xp"]) > 0:
-		float_words(at + Vector2(0, -50), tr("XP") % result["xp"], "xp")
+		float_words(at + Vector2(0, -50), tr("PLUS_XP") % result["xp"], "xp")
 	if str(result.get("loved", "")) != "":   # (the weather it loves: WeatherEffects)
 		float_words(at + Vector2(0, 6), Game.weather_fx.loved_words(str(result["loved"]),
 			float(result.get("loved_share", 1.0))), "part", 1.4)
@@ -1774,6 +1775,9 @@ static func format_duration(seconds: int) -> String:
 ## Celebrates an upgrade on the building itself: fireworks over it (the 3D world's: `fireworks`; a burst of
 ## sparkles without it) and a level popup.
 func _on_building_upgraded(uid: int, level: int) -> void:
+	var wait: float = unveils_in.call(uid) if unveils_in.is_valid() else 0.0
+	if wait > 0.0:   # (the builders are still in front of it: said once it is seen)
+		await get_tree().create_timer(wait).timeout
 	var o := Game.object_by_uid(uid)
 	if o.is_empty():
 		return
