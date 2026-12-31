@@ -32,9 +32,9 @@ const NAMED := {
 	"snowy_wall": {"alpha_holds": 2, "snow_own": Vector2(0.46, 0.3)},
 	"swept_wall": {"alpha_holds": 2, "snow_own": Vector2(0.1, 0.1)},
 	"coat": {"snow_keep": 0.0},
-	"coat_hair": {"weave": Vector4(1, 0, 0, 1.1), "weave_deep": 0.7, "coat_grain": COAT_GRAIN, "snow_keep": 0.0},
-	"coat_wool": {"weave": Vector4(0, 1, 0, 0.85), "weave_deep": 0.5, "coat_grain": COAT_GRAIN, "snow_keep": 0.0},
-	"coat_feathers": {"weave": Vector4(0, 0, 1, 0.95), "weave_deep": 0.75, "coat_grain": COAT_GRAIN, "snow_keep": 0.0},
+	"coat_hair": {"weave": Vector4(1, 0, 0, 1.5), "weave_deep": 0.5, "coat_grain": COAT_GRAIN, "snow_keep": 0.0},
+	"coat_wool": {"weave": Vector4(0, 1, 0, 1.1), "weave_deep": 0.5, "coat_grain": COAT_GRAIN, "snow_keep": 0.0},
+	"coat_feathers": {"weave": Vector4(0, 0, 1, 1.15), "weave_deep": 0.5, "coat_grain": COAT_GRAIN, "snow_keep": 0.0},
 }
 # Files never take every worker: one reading a file waits for the renderer, which waits for shaders made by these same
 # workers, and with none left the game stood still for good at its first start after an install (30 Dec).

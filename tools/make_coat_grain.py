@@ -13,65 +13,58 @@ OUT = "art/textures/coat_grain.png"
 rng = np.random.RandomState(7)
 
 
-def lines(img, pts, col, wide):
-    """A line through `pts`, drawn wherever the tile's repeats of it fall."""
-    p = np.array(pts, float)
-    for dx in (-N, 0, N):
-        for dy in (-N, 0, N):
-            q = p + (dx, dy)
-            if q[:, 0].max() < -40 or q[:, 0].min() > N + 40 or q[:, 1].max() < -40 or q[:, 1].min() > N + 40:
-                continue
-            cv2.polylines(img, [np.round(q * 8).astype(np.int32)], False, float(col), max(1, int(round(wide))), cv2.LINE_AA, 3)
+def _soft(img, across, along):
+    """`img` smoothed by so many points across and along the tile, round its edges too (so it still repeats)."""
+    pad = int(3 * max(across, along)) + 1
+    big = cv2.copyMakeBorder(img, pad, pad, pad, pad, cv2.BORDER_WRAP)
+    return cv2.GaussianBlur(big, (0, 0), sigmaX=across, sigmaY=along)[pad:-pad, pad:-pad]
+
+
+def _even(img):
+    return (img - img.mean()) / img.std()
 
 
 def hair():
-    """Hairs in small locks: every lock one tone and one lean, its hairs a little apart, dark where one lies on the next."""
-    img = np.full((N, N), 0.42, np.float32).copy()
-    spots = [(x + 0.5 * (r % 2), r) for r in range(22) for x in range(16)]
-    for sx, r in spots:                                      # (from the root rows down, so tips lie over roots)
-        x0, y0 = (sx + rng.uniform(-0.3, 0.3)) * N / 16, (r + rng.uniform(-0.4, 0.4)) * N / 22
-        lean, tone = rng.uniform(-0.2, 0.2), rng.uniform(0.51, 0.56)
-        long = N * rng.uniform(0.11, 0.17)
-        for h in range(13):
-            off = (h - 6) * 3.9 + rng.uniform(-1.5, 1.5); L = long * (1 - 0.035 * abs(h - 6)) * rng.uniform(0.85, 1.05)
-            pts = [(x0 + off * (1 - 0.55 * t) + lean * L * t * t, y0 + L * t) for t in np.linspace(0, 1, 7)]
-            shade = tone + rng.uniform(-0.17, 0.17) - (0.12 if h in (0, 12) else 0.0)
-            lines(img, pts, shade, 2.6)
+    """Combed hair (owner, 31 Dec: the coat was "too haphazard and coarse"): long fine strands side by side that all
+    flow one way in a slow wave, in soft locks a little lighter and darker; no strand has an end or an edge."""
+    noise = lambda: rng.normal(0, 1, (N, N)).astype(np.float32)
+    fine, lock = _even(_soft(noise(), 2.3, 42)), _even(_soft(noise(), 9, 60))
+    y, x = np.mgrid[0:N, 0:N].astype(np.float32); turn = 2 * np.pi / N
+    bend = 5 * np.sin(y * turn * 2) + 3 * np.sin(y * turn * 3 + x * turn)
+    return cv2.remap(0.8 * fine + 0.25 * lock, (x + bend) % N, y, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
+
+
+def _rounds(at, shape):
+    """The highest of the soft rounds `at` ((x, y, how big)) at each point, by `shape` (of the way out from its middle)."""
+    y, x = np.mgrid[0:N, 0:N].astype(np.float32); img = np.zeros((N, N), np.float32)
+    for px, py, r in at:
+        dx, dy = np.abs(x - px), np.abs(y - py); dx, dy = np.minimum(dx, N - dx), np.minimum(dy, N - dy)
+        img = np.maximum(img, shape(np.sqrt(dx * dx + dy * dy) / r))
     return img
 
 
 def wool():
-    """Small round curls of different sizes, each a ring turning in on itself, dark between them."""
-    img = np.full((N, N), 0.38, np.float32).copy(); at = []
-    for want in range(5000):
-        r = rng.uniform(0.036, 0.062) * N; p = rng.uniform(0, N, 2)
-        if all(math.hypot(*(np.abs(np.abs(p - q) - N * (np.abs(p - q) > N / 2)))) > (r + s) * 0.6 for q, s in at):
-            at.append((p, r))
-    for p, r in at:
-        turn, way, tone = rng.uniform(0, 6.28), rng.choice((-1, 1)), rng.uniform(0.56, 0.7)
-        for wide, dark in ((r * 0.62, -0.16), (r * 0.34, 0.06)):
-            pts = [(p[0] + r * (1 - 0.74 * t) * 0.86 * math.cos(turn + way * 8.2 * t), p[1] + r * (1 - 0.74 * t) * 0.86 * math.sin(turn + way * 8.2 * t))
-                   for t in np.linspace(0, 1, 26)]
-            lines(img, pts, tone + dark, wide)
-    return img
+    """Fleece: soft round puffs close together, each fading into the next."""
+    at = []
+    for _want in range(60000):
+        r = rng.uniform(0.056, 0.064) * N; p = rng.uniform(0, N, 2)
+        if all(math.hypot(*np.minimum(np.abs(p - q[:2]), N - np.abs(p - q[:2]))) > (r + q[2]) * 0.62 for q in at):
+            at.append(np.array([p[0], p[1], r]))
+    return _soft(_rounds(at, lambda d: np.sqrt(np.clip(1 - (d / 1.35) ** 2, 0, 1))), 5, 5)
 
 
 def feathers():
-    """Round-ended feathers in rows, each over the root of the next row's: a dark edge, a pale shaft, fine barbs."""
-    img = np.full((N, N), 0.4, np.float32).copy(); cols, rows = 8, 10; w, h = N / cols, N / rows
-    for r in range(rows * 2, -2, -1):                         # (from the far rows up, so each lies over the one behind)
+    """Round-ended feathers in even rows, each paler to its tip, with the next row in its soft shade: no lines."""
+    img = np.zeros((N, N), np.float32); cols, rows = 8, 10; w, h = N / cols, N / rows
+    y, x = np.mgrid[0:N, 0:N].astype(np.float32)
+    for r in range(rows * 2, -3, -1):                         # (from the far rows up, so each lies over the one behind)
         for c in range(-1, cols + 1):
             cx, top = (c + 0.5 * (r % 2) + 0.5) * w, (r - rows * 0.5) * h
-            tone = 0.56 + 0.05 * math.sin((c % cols) * 2.4 + (r % rows) * 1.7)
-            t = np.linspace(0, math.pi, 24); rx, ry = w * 0.56, h * 0.95
-            shape = np.vstack([[(cx - rx, top)], np.stack([cx - rx * np.cos(t), top + h * 0.75 + ry * np.sin(t)], 1), [(cx + rx, top)]])
-            cv2.fillPoly(img, [np.round(shape * 8).astype(np.int32)], tone, cv2.LINE_AA, 3)
-            for k in range(-4, 5):                           # (barbs, out from the shaft towards the tip)
-                x = cx + rx * k / 5.0
-                cv2.line(img, (int(cx + (x - cx) * 0.3), int(top + h * 0.5)), (int(x), int(top + h * 1.62 - abs(k) * h * 0.08)), tone + (0.05 if k % 2 else -0.05), 3, cv2.LINE_AA)
-            cv2.line(img, (int(cx), int(top)), (int(cx), int(top + h * 1.6)), tone + 0.12, 4, cv2.LINE_AA)
-            cv2.polylines(img, [np.round(shape[1:-1] * 8).astype(np.int32)], False, 0.26, 7, cv2.LINE_AA, 3)
-    return img
+            u, v = (x - cx) / (w * 0.56), (y - top) / (h * 1.7)
+            inside = (np.abs(u) < 1) & (v > 0) & (v < 0.55 + 0.45 * np.sqrt(np.clip(1 - u * u, 0, 1)))
+            shade = 0.25 + 0.75 * np.clip(v, 0, 1) ** 1.6 - 0.1 * np.abs(u)
+            img = np.where(inside, shade, img)
+    return _soft(img, 4.5, 4.5)
 
 
 def levelled(img, reach):

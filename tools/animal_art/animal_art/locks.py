@@ -7,14 +7,14 @@ from scipy.spatial import cKDTree
 
 # how many of each the whole skin would carry; length and half width in the animal's heights; how far it stands off the
 # skin (0 lying, 1 straight up); how much each strays from the way the coat lies; its root's and its tip's light
-KINDS = {
-    "sleek": dict(n=620, long=0.062, wide=0.021, up=0.2, stray=0.22, root=0.93, tip=1.03),       # horses, cattle, goats, dogs
-    "shaggy": dict(n=640, long=0.115, wide=0.028, up=0.3, stray=0.26, root=0.86, tip=1.06),      # highland cattle, ponies
-    "soft": dict(n=660, long=0.075, wide=0.025, up=0.32, stray=0.35, root=0.92, tip=1.04),       # rabbits, foals
-    "short": dict(n=620, long=0.052, wide=0.021, up=0.18, stray=0.22, root=0.93, tip=1.03),      # the big cats
-    "down": dict(n=640, long=0.062, wide=0.027, up=0.42, stray=0.6, root=0.93, tip=1.03),        # chicks, a silkie hen
-    "wool": dict(n=640, long=0.085, wide=0.042, up=0.5, stray=2.5, root=0.86, tip=1.04),
-    "feathers": dict(n=460, long=0.13, wide=0.045, up=0.16, stray=0.1, root=0.86, tip=1.04),
+KINDS = {   # (combed: owner, 31 Dec, "too haphazard and coarse": each lies the way its neighbours do, close to the skin)
+    "sleek": dict(n=400, long=0.058, wide=0.02, up=0.1, stray=0.05, root=0.97, tip=1.02),        # horses, cattle, goats, dogs
+    "shaggy": dict(n=560, long=0.115, wide=0.027, up=0.2, stray=0.1, root=0.92, tip=1.04),       # highland cattle, ponies
+    "soft": dict(n=440, long=0.066, wide=0.024, up=0.17, stray=0.1, root=0.96, tip=1.02),        # rabbits, foals
+    "short": dict(n=440, long=0.05, wide=0.02, up=0.1, stray=0.06, root=0.96, tip=1.02),         # the big cats
+    "down": dict(n=460, long=0.056, wide=0.026, up=0.26, stray=0.2, root=0.96, tip=1.02),        # chicks, a silkie hen
+    "wool": dict(n=380, long=0.07, wide=0.045, up=0.2, stray=0.35, root=0.94, tip=1.03),
+    "feathers": dict(n=330, long=0.115, wide=0.05, up=0.06, stray=0.03, root=0.95, tip=1.02),
 }
 WIDEST = 0.62                     # how far along it a lock is widest: past that a short round end, never a point
 FALL = 0.3                        # how much of its lift its end keeps: it curves over and lies back down (owner, 22 Dec: straight
@@ -109,7 +109,7 @@ def grow(a, W, kind, share, tile, long_hair=None, some=1.0):
     nrm = (N[T[skin[f]]] * bary[:, :, None]).sum(1); nrm /= np.maximum(np.linalg.norm(nrm, axis=1, keepdims=True), 1e-9)
     w = (W[T[skin[f]]] * bary[:, :, None]).sum(1)
     head = w[:, 1:3].sum(1) > 0.5; legs = w[:, 4:12].sum(1) > 0.5
-    ok = (P[:, 1] > 0.07 * tall) & ~((w[:, 3] > 0.3) & (kind == "feathers"))   # (a bird's tail feathers are shaped whole)
+    ok = (P[:, 1] > 0.07 * tall) & ~(((w[:, 3] > 0.3) | head) & (kind == "feathers"))   # (a bird's tail feathers are shaped whole; its round head shows them as slivers)
     for e0, e1, at, _up in a["eyes"]:
         r = np.linalg.norm(V[e0:e1] - at, axis=1).max()
         ok &= (np.linalg.norm(P - at, axis=1) > EYE_CLEAR * r * 0.72) & ~(head & (P[:, 1] > at[1] + CROWN * r))   # (nor on horns)
@@ -141,7 +141,7 @@ def grow(a, W, kind, share, tile, long_hair=None, some=1.0):
     mid = root + along * WIDEST + lift * WIDEST * 1.25
     pts = np.stack([root, mid - across * wide, mid + across * wide, root + along + lift * FALL], 1)
     tris = [[0, 1, 2], [1, 3, 2]]; light = [k["root"], 1.0, 1.0, k["tip"]]
-    per = pts.shape[1]; base = len(V); tone = rng.uniform(0.94, 1.06, len(P))
+    per = pts.shape[1]; base = len(V); tone = rng.uniform(0.98, 1.02, len(P))
     more = (np.array(tris)[None, :, :] + (base + np.arange(len(P)) * per)[:, None, None]).reshape(-1, 3)
     out = dict(a, V=np.vstack([V, pts.reshape(-1, 3)]), vn=np.vstack([N, np.repeat(nrm, per, 0)]), T=np.vstack([T, more]),
                C=list(a["C"]) + [a["C"][skin[f[i]]] for i in range(len(P)) for _ in tris],

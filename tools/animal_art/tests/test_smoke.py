@@ -20,7 +20,7 @@ class Registry(unittest.TestCase):
     def test_every_game_animal_can_be_built(self):
         missing = [n for names in GAME.values() for n in names if n not in MADE]
         self.assertEqual(missing, [])
-        self.assertEqual(sum(len(v) for v in GAME.values()), 115 + sum(len(v) for v in limited.GAME.values()))
+        self.assertEqual(sum(len(v) for v in GAME.values()), 123 + sum(len(v) for v in limited.GAME.values()))
 
 
 class Limited(unittest.TestCase):
@@ -40,6 +40,65 @@ class Limited(unittest.TestCase):
             for name in limited.ROWS[family]:
                 self.assertIn(limited.baby_name(name, word), MADE)
         self.assertEqual(limited.baby_name("golden ram", "lamb"), "golden lamb")
+
+
+class Heads(unittest.TestCase):
+    """Heads as the owner asked for them (31 Dec): beak, comb, wattles and nose grow out of the head."""
+
+    def test_a_loft_and_a_blade_face_outward(self):
+        # (faces turned in are not drawn in the game: a beak came out as a shard)
+        from animal_art.geometry import blade, loft
+        for V, T in (loft([(0, 0, 0), (0, 0.1, 0.5), (0, -0.1, 1.0)], (0.2, 0.15, 0.02), (0.15, 0.1, 0.02)),
+                     blade([(0, 0), (0.1, 0.3), (0, 0.6)], [(0.4, 0), (0.6, 0.3), (0.4, 0.6)], (0.08, 0.1, 0.08))):
+            a, b, c = V[T[:, 0]], V[T[:, 1]], V[T[:, 2]]
+            self.assertGreater((np.cross(b - a, c - a) * (a + b + c)).sum() / 18.0, 0.0, "its volume is inside it")
+
+    def test_every_fowl_has_the_new_head_and_the_songbirds_their_own(self):
+        from animal_art.families.bird import BIRDS
+        for name, row in BIRDS.items():
+            with self.subTest(bird=name):
+                self.assertEqual(bool(row.get("fowl")), name.endswith("chicken") or name == "rooster" or
+                                 (name.endswith("turkey") and name != "baby turkey"))
+                self.assertEqual(bool(row.get("softbill")), name in ("duck", "belted duck", "goose"))
+
+    def test_a_foot_follows_its_own_leg_and_the_tail_none(self):
+        # (31 Dec: a cow's hind feet hung half on each leg, and its tail's tuft was dragged under the grass by one)
+        for name in ("cow", "goat", "horse"):
+            with self.subTest(animal=name):
+                model = lightest(MADE[name][0]); rig, W = rig_of(model, name); P = model["V"][:model["nsoft"]]; W = W[:len(P)]
+                feet = np.array([q["foot"] for q in rig["legs"]]); own = np.argmin(np.hypot(P[:, None, 0] - feet[None, :, 0], P[:, None, 2] - feet[None, :, 2]), 1)
+                low = (P[:, 1] < 0.35) & (np.abs(P[:, 0]) > 0.5 * np.abs(feet[own, 0]))
+                self.assertGreater(W[low][np.arange(low.sum()), 5 + 2 * own[low]].min(), 0.9)
+                tuft = P[:, 2] < P[:, 2].min() + 0.15
+                self.assertLess(W[tuft][:, 4:].sum(1).max(), 0.1)
+
+    def test_a_face_runs_from_the_brow_to_the_nose(self):
+        # (the head narrows all the way: nowhere does the nose stand wider than the face behind it)
+        from animal_art.anatomy import run
+        parts = run((1.0, 0.0), (0.4, 1.0), (0.6, 0.6), (0.3, 0.3), (1, 1, 1))
+        wide = [float(p["r"][0]) for p in parts]
+        self.assertEqual(wide, sorted(wide, reverse=True))
+
+
+class Coat(unittest.TestCase):
+    """The coat (owner, 31 Dec: "too haphazard and coarse"; "more fine and smooth and uniform")."""
+
+    def test_hair_is_combed_one_way_and_no_coat_has_a_hard_edge(self):
+        import cv2
+        tile = cv2.imread(os.path.join(os.path.dirname(__file__), "..", "..", "..", "art", "textures", "coat_grain.png"))
+        for channel, coat in ((2, "hair"), (1, "wool"), (0, "feathers")):
+            with self.subTest(coat=coat):
+                img = tile[:, :, channel].astype(float) / 255; img = (img - img.mean()) / img.std()
+                along, across = np.abs(np.diff(img, axis=0)), np.abs(np.diff(img, axis=1))
+                self.assertLess(np.percentile(along, 99), 1.1, "an edge cut across it")
+                if coat == "hair":
+                    self.assertLess(along.mean(), 0.35 * across.mean(), "its strands run on down the tile")
+
+    def test_a_coat_s_tufts_lie_as_their_neighbours_do(self):
+        from animal_art import locks
+        for kind, row in locks.KINDS.items():
+            with self.subTest(coat=kind):
+                self.assertLessEqual(row["stray"], 0.35); self.assertLessEqual(row["up"], 0.26)
 
 
 class Eyes(unittest.TestCase):

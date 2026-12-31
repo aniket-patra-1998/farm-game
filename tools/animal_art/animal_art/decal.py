@@ -60,14 +60,14 @@ def ell(a, b, cx=0.0, cy=0.0, n=20):
     return [(cx + a * math.cos(2 * math.pi * i / n), cy + b * math.sin(2 * math.pi * i / n)) for i in range(n)]
 
 
-def eye(m, c, u, up, out, r, lid_col, lashes=True, lid=0.4, pupil=0.8, lash=1.0, iris=(0.2, 0.12, 0.08), rim=None):
+def eye(m, c, u, up, out, r, lid_col, lashes=True, lid=0.4, pupil=0.8, lash=1.0, iris=(0.2, 0.12, 0.08), rim=None, calm=False):
     """An eye laid on the face: its outline, white, iris, pupil and two glints, the lid and its lashes. `rim`: a pale
     rim in place of the dark outline (an eye on a dark face)."""
     a, b = r, r * 1.16
     if rim is None:
         fan(m, c, u, up, out, ell(a + 0.035, b + 0.035), 0, DARK)
     else:
-        fan(m, c, u, up, out, ell(a + PALE_RIM_WIDE, b + PALE_RIM_WIDE), 0, rim)
+        fan(m, c, u, up, out, ell(a + (0.03 if calm else PALE_RIM_WIDE), b + (0.03 if calm else PALE_RIM_WIDE)), 0, rim)
     fan(m, c, u, up, out, ell(a, b), 1, (1, 1, 1))
     pc = (0.1 * r, -0.1 * r)
     fan(m, c, u, up, out, ell(a * pupil, b * pupil * 0.98, *pc), 2, iris)
@@ -76,6 +76,8 @@ def eye(m, c, u, up, out, r, lid_col, lashes=True, lid=0.4, pupil=0.8, lash=1.0,
     fan(m, c, u, up, out, ell(0.13 * r, 0.13 * r, pc[0] - 0.26 * r, pc[1] - 0.34 * r, 10), 4, (1, 1, 1))
     A, B = a + 0.04, b + 0.04
     vl = lambda x: lid * B - 0.12 * B * (x / A) ** 2 - 0.04 * B * (x / A)
+    if calm:   # (the lid arches with the eye: a straight or sloping one frowns)
+        vl = lambda x: B * math.sqrt(max(0.0, 1 - (x / A) ** 2)) * lid - 0.06 * B * (x / A) ** 2
     xs = [A * math.cos(math.pi * i / 24) for i in range(25)]
     top = [(x, max(B * math.sqrt(max(0, 1 - (x / A) ** 2)), vl(x))) for x in xs]
     edge = [(x, vl(x)) for x in xs]

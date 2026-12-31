@@ -3,7 +3,7 @@ import numpy as np
 import math
 from ..geometry import hx
 from ..paint import second
-from ..anatomy import NEW, fine, fore_leg, hind_leg, lit, muscles, stick_leg, strands
+from ..anatomy import NEW, run, fine, fore_leg, hind_leg, lit, muscles, stick_leg, strands
 from ..shapes import C, E, both
 
 
@@ -65,7 +65,10 @@ def sheep(b):
             rr = b["neck"] * (1.2 - 0.2 * f) * 0.9
             s.append(E(p + np.array([rr * math.cos(th), rr * math.sin(th), 0.0]), (cr * 0.9, cr * 0.9, cr * 0.9), wool, k=0.06))
     s += [E((0, hy, hz), (skw, skh, skl), facec, head=True, rx=0.4),
-          E((0, hy - skh * 0.6, hz + skl * 0.95), (mw, mh, ml), facec if pale is None else tuple(pale), head=True, rx=0.35, k=0.2)]
+          *run((hy + skh * 0.02, hz + skl * 0.32), (hy - skh * 0.74, hz + skl * 1.16), (skw * 0.8, skh * 0.8), (mw * 0.76, mh * 0.78), facec if pale is None else tuple(pale), rx=0.6)]
+    fa = np.array(facec)
+    s.append(E((0, hy - skh * 0.82, hz + skl * 1.24), (mw * 0.78, mh * 0.76, ml * 0.5), tuple(np.minimum(1, fa * 0.75 + 0.2)) if fa.mean() < 0.5 else tuple(fa * 0.9 + np.array([0.08, 0.0, 0.0])), head=True, k=0.08))
+    s += both(E, (skw * 0.56, hy - skh * 0.32, hz + skl * 0.12), (skw * 0.42, skh * 0.55, skl * 0.5), facec, head=True, k=0.1)   # cheeks
     for x in ((-skw * 0.5, 0.0, skw * 0.5) if w > 0 else ()):
         s.append(E((x, hy + skh * 0.72, hz - skl * 0.35), (cr * 0.85, cr * 0.8, cr * 0.85), wool, k=0.06))
     if b["woolly_head"]:

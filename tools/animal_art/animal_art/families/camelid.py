@@ -2,7 +2,7 @@
 import numpy as np
 import math
 from ..geometry import hx
-from ..anatomy import NEW, fine, fore_leg, hind_leg, lit, muscles, stick_leg, strands
+from ..anatomy import NEW, run, fine, fore_leg, hind_leg, lit, muscles, stick_leg, strands
 from ..shapes import C, E, both
 
 
@@ -40,8 +40,8 @@ def camelid(b):
          E((0, hy, hz), (skw, skh, skl), headc, head=True, rx=0.2),
          # the muzzle: short, deep and blunt, carried level with the eyes (a llama's face is a soft wedge, not a
          # long drooping tube), ending in a small rounded nose
-         E((0, hy - skh * 0.28, hz + skl * 0.74), (mw * 1.18, mh * 1.15, ml * 0.74), headc, head=True, rx=0.08, k=0.24),
-         E((0, hy - skh * 0.22, hz + skl * 0.74 + ml * 0.62), (mw * 0.62, mh * 0.5, ml * 0.26), tuple(np.array(headc if not callable(headc) else coat) * 0.8 + np.array([0.06, 0.0, 0.0])), head=True, k=0.1)]
+         *run((hy, hz + skl * 0.25), (hy - skh * 0.36, hz + skl * 0.9), (skw * 0.8, skh * 0.78), (mw * 0.98, mh * 0.98), headc, rx=0.3),
+         E((0, hy - skh * 0.4, hz + skl * 0.98 + mw * 0.24), (mw * 0.88, mh * 0.92, ml * 0.42), tuple(np.array(headc if not callable(headc) else coat) * 0.8 + np.array([0.06, 0.0, 0.0])), head=True, k=0.1)]
     lx, lz = rx * 0.58, rz * 0.68; top = yb - ry * 0.35; mid = 0.3 + (top - 0.3) * 0.46
     if NEW:
         s += fore_leg(lx, top, mid, lz, lr, legc, foot=0.26, slim=0.8) + hind_leg(lx, top, mid, lz, lr, legc, foot=0.26, back=0.2, rise=0.1, toe=0.03)
@@ -52,7 +52,8 @@ def camelid(b):
         s += both(E, (lx, 0.16, z + 0.05), (lr * 1.15, 0.17, lr * 1.4), (0.24, 0.2, 0.17), k=0.07)
     s += both(E, (lx * 1.02, yb - ry * 0.2, -lz + 0.1), (lr * 1.8, ry * 0.7, 0.5), bodyc)
     earc = tuple(np.array(headc if not callable(headc) else coat) * 0.8)
-    s += both(C, (skw * 0.5, hy + skh * 0.6, hz - skl * 0.4), (skw * 0.78, hy + skh * 0.6 + 0.72, hz - skl * 0.28), 0.18, 0.06, earc, k=0.07, part="ear")
+    s += both(C, (skw * 0.5, hy + skh * 0.6, hz - skl * 0.4), (skw * 0.8, hy + skh * 0.6 + 0.4, hz - skl * 0.36), 0.18, 0.13, earc, k=0.07, part="ear")   # (ears that curve in, as a llama's do)
+    s += both(C, (skw * 0.8, hy + skh * 0.6 + 0.4, hz - skl * 0.36), (skw * 0.66, hy + skh * 0.6 + 0.86, hz - skl * 0.24), 0.13, 0.035, earc, k=0.07, part="ear")
     s.append(E((0, yb + ry * 0.35, -rz * 1.0), (0.2, 0.34 * tl, 0.2), bodyc if not callable(bodyc) else tuple(coat), k=0.1))
     if fl > 0:
         # fleece like the sheep's: curls of one size in even rings, on the body, up the neck, down the thighs and
@@ -74,4 +75,4 @@ def camelid(b):
         for x in (-skw * 0.36, 0.0, skw * 0.36):
             s.append(E((x, hy + skh * 0.98, hz - skl * 0.5), (cr * 0.8, cr * 0.8, cr * 0.8), wc, k=0.06))
         s.append(E((0, hy + skh * 1.0, hz - skl * 0.1), (cr * 0.7, cr * 0.6, cr * 0.7), wc, k=0.06))
-    return s, [], fine(eye_k=1.4 * b.get("eye", 1.0))
+    return s, [], fine(eye_k=1.4 * b.get("eye", 1.0), cleft=True)

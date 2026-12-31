@@ -158,7 +158,9 @@ fails a change that breaks a budget.
 - **The animals' fine coats** (`art/textures/coat_grain.png`, 22 Dec): our own drawing, by
   `tools/make_coat_grain.py`: hair, wool and feathers, a coat to a channel. An animal's file says which it wears
   (`weave_of` in `tools/animal_art/animal_art/export.py`, by its material's name) and where each point lies on it;
-  `master_solid.gdshader` draws it over the painted colour.
+  `master_solid.gdshader` draws it over the painted colour. Fine, even and combed one way (owner, 31 Dec: it was
+  "too haphazard and coarse"): no strand, curl or feather has a hard edge or a dark line round it, and the tufts that
+  stand on the skin (`locks.KINDS`) lie as their neighbours do.
 - **The water's ripples** (`art/textures/water_ripples.png`, 23 Dec): our own drawing, by
   tools/make_water_ripples.py: one tile, red and green its slope, blue the light it gathers on the bed, alpha clouds.
 - **The shaders' noise** (`art/textures/value_noise.png`, 23 Dec): a table of random numbers, our own, by

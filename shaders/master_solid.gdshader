@@ -42,7 +42,7 @@ uniform sampler2D coat_grain : filter_linear_mipmap, repeat_enable, hint_default
 const vec2 WEAVE_LIES = vec2(0.8, 0.6);   // on a flank the coat lies back and down, this much of each
 const float WEAVE_SHARP = -0.7;           // the tile's smaller copies are taken this much later: crisp strands
 const float WEAVE_FUZZ = 0.22;            // how much lighter a coat's outline is
-const float WEAVE_PALE = 0.6;             // how much of the coat's shading a white one shows
+const float WEAVE_PALE = 0.85;            // how much of the coat's shading a white one shows
 varying vec4 weave_at;                 // where in the tile, from the side (xy) and from above (zw)
 varying float weave_side;
 varying float breeze;                  // how the wind leans the coat here (hair_lean)
