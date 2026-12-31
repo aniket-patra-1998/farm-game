@@ -19,6 +19,10 @@ uniform float bow_strength = 0.45;     // how much of a rainbow's colour shows o
 uniform float drift = 0.2;               // the clouds' pace, strip heights a second
 uniform vec2 notch = vec2(0.0);          // >0: down the left side to x and across the top to y, a lawn at its foot
 uniform float lawn = 0.40;               // ..this share of the side high
+uniform vec4 lawn_top = vec4(0.62, 0.80, 0.38, 1.0);   // (the theme's: SkyBand.round_corner)
+uniform vec4 lawn_foot = vec4(0.45, 0.67, 0.27, 1.0);
+uniform vec4 lawn_snow_top = vec4(0.95, 0.97, 1.0, 1.0);
+uniform vec4 lawn_snow_foot = vec4(0.80, 0.86, 0.94, 1.0);
 uniform float line = 3.0;                // the gold line under the strip
 uniform vec4 line_colour : source_color = vec4(0.95, 0.78, 0.35, 1.0);
 
@@ -145,8 +149,8 @@ void fragment() {
 	if (corner_sky && px.x < notch.x) {   // the lawn the building stands on: a low hill, white under snow, dim at night
 		float hill = size.y * (1.0 - lawn) + 10.0 * cos((px.x / notch.x - 0.45) * 2.6 + 3.14159);
 		float down = (px.y - hill) / (size.y * lawn);
-		vec3 grass = mix(vec3(0.62, 0.80, 0.38), vec3(0.45, 0.67, 0.27), clamp(down, 0.0, 1.0));
-		grass = mix(grass, mix(vec3(0.95, 0.97, 1.0), vec3(0.80, 0.86, 0.94), clamp(down, 0.0, 1.0)), snow * 0.9);
+		vec3 grass = mix(lawn_top.rgb, lawn_foot.rgb, clamp(down, 0.0, 1.0));
+		grass = mix(grass, mix(lawn_snow_top.rgb, lawn_snow_foot.rgb, clamp(down, 0.0, 1.0)), snow * 0.9);
 		grass *= mix(vec3(1.0), vec3(0.42, 0.47, 0.66), night_k) * mix(vec3(1.0), vec3(0.96, 0.78, 0.74), dusk_k)
 			* (1.0 - 0.25 * wet);
 		sky = mix(sky, grass, smoothstep(-0.8, 0.8, px.y - hill));
@@ -164,8 +168,5 @@ void fragment() {
 		inner = clamp(px, vec2(corner), size - corner);
 	}
 	float inside = 1.0 - smoothstep(corner - 1.0, corner, distance(px, inner));
-	if (corner_sky && px.x > notch.x && px.y > notch.y) {
-		inside = 0.0;
-	}
 	COLOR = vec4(sky, inside);
 }

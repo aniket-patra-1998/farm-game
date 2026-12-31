@@ -13,6 +13,7 @@ signal place_stored_requested(index: int)
 
 const SHAPE_WORDS := {Placement.LINE: "SHAPE_LINE", Placement.RING: "SHAPE_RING", Placement.ONE: "SHAPE_ONE",
 	Placement.ROW: "SHAPE_ROW"}   # how the placing bar names each way to lay a purchase
+const COME_IN := 0.7         # seconds the interface takes to come in over a farm just opened
 const REST_FADE := 1.4     # seconds the interface takes to fade away over an idle farm..
 const WAKE_FADE := 0.2     # ..and to come back at a touch
 const ROLL_TIME := 0.75    # seconds a counter (coins, gems) takes to roll up to a new amount
@@ -71,6 +72,7 @@ var camera: FarmCamera              # set by Main, for the zoom buttons
 var grid: FarmGrid                  # set by Main: what is being moved (the placing bar's Turn button)
 var travel_to: Callable             # set by Main: goes to a spot {at} (FarmGrid.spots_of)
 var go_to: Callable                 # set by Main: goes to the nearest thing of a kind ("ripe", "hungry"...)
+var make_room := Callable()         # set by Main: (uid, px): the view shows building `uid` over a panel that high
 var resting := false                # the interface has faded away over an idle farm (set_resting)
 var next_ready: Callable            # set by Main: goes to the next thing ready to take
 var fit_view: Callable              # set by Main: shows the whole farm
@@ -440,6 +442,17 @@ func set_resting(on: bool) -> void:
 		_rest_tween.kill()
 	_rest_tween = create_tween()
 	_rest_tween.tween_property(_root, "modulate:a", 0.0 if on else 1.0, REST_FADE if on else WAKE_FADE)
+
+
+## The interface comes in over a farm just opened, after `wait` seconds (FarmMain._settle_in).
+func come_in(wait: float) -> void:
+	if resting:
+		return
+	if _rest_tween != null:
+		_rest_tween.kill()
+	_root.modulate.a = 0.0
+	_rest_tween = create_tween()
+	_rest_tween.tween_property(_root, "modulate:a", 1.0, COME_IN).set_delay(wait)
 
 
 ## Whether something is up that a player may be reading (a home's sheet, the away card): the interface doesn't

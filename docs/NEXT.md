@@ -6,6 +6,16 @@ numbers, what is not done. When this file passes about 300 lines, move its oldes
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
 
+## The opening and a camera that takes part (31 Dec, the owner's yes to proposals 1 and 2)
+
+- The loading screen lifts onto a farm seen from a little further out, which settles in while the interface comes in after
+  it (`FarmMain._settle_in`, `FarmHud.come_in`; `LoadingCover.lifting`). With Reduce motion it is simply there.
+- `FarmCamera.glide` is every journey of the view (soft start and end, a slow frame never jumps it); `go_to` uses it. A
+  building tapped stands clear above its panel (`lean`, asked by the panel through `hud.make_room`), and the view goes back
+  when the panel closes (`stand_up`), unless the player moved the farm meanwhile.
+- The start's marks name each step (fNN, sNN) for the phone timing run. Tests 1034 to 1036.
+- Not done: the first start after installing is still long (docs/PERFORMANCE.md); lamb, other pages, music, building show.
+
 ## The main screen, the Market and the building panel redone (31 Dec, the owner's picks 1, 2 and 3)
 
 - Every button over the farm is one kind of tile (`UiKit.tile`, `tile_face`; sizes tile, tile_big): on the right Market, Barn,

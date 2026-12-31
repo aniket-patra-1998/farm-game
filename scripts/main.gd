@@ -26,6 +26,9 @@ const ROOSTER_HOME := "chicken"   # not-ui: a farm with one of these (a hen, a c
 const MORNING := [5.0, 11.0]      # the hours the day's first open of the farm hears the rooster (owner, 19 Nov)
 const CROWED := "rooster"         # not-ui (the player's settings section: the day it last crowed)
 const NIGHT_FROM := 0.6       # how dark it is (DayCycle's 0..1) when the animals go to sleep
+const SETTLE_FROM := 0.78     # an opening farm is seen from this much further out (of its zoom)..
+const SETTLE_SECONDS := 2.4   # ..and settled onto in this..
+const SETTLE_HUD := 0.35      # ..the interface coming in after this share of it
 const READY_ZOOM := 2.2       # going to a ready thing zooms in to at least this many times the whole-farm view
 const DAYLIGHT_EVERY := 0.1   # seconds between updates of the 3D sun, sky light and window glow
 
@@ -81,6 +84,8 @@ func _open() -> void:
 	Game.set_process(false)
 	process_mode = Node.PROCESS_MODE_DISABLED
 	var cover := LoadingCover.cover(self, _farm_name())
+	if cover != null:
+		cover.lifting.connect(_settle_in)
 	var todo := steps()
 	for n in todo.size():
 		if cover != null:
@@ -200,6 +205,7 @@ func _wire() -> void:
 	hud.login.fly = hud.moments.fly
 
 	hud.camera = camera
+	hud.make_room = _make_room
 	hud.grid = grid
 	hud.fit_view = _fit_camera
 	hud.next_ready = go_to_next_ready
@@ -255,7 +261,9 @@ func _on_farm_opened() -> void:
 	_fit_camera()
 	if not Game.in_showcase():
 		PhoneNotices.ask_permission()   # (Android 13+: asked once, with the farm already on screen behind it)
-	LoadingCover.cover(self, _farm_name(), world_3d)
+	var cover := LoadingCover.cover(self, _farm_name(), world_3d)
+	if cover != null:
+		cover.lifting.connect(_settle_in)
 	hud.intro.open_when_ready(self)   # (a new farm started in Settings gets its first screen too)
 
 
@@ -334,6 +342,36 @@ func go_to_kind(kind: String) -> Dictionary:
 		grid.point_out(spot)
 	_travel_to(spot)
 	return spot
+
+
+## The farm uncovered: the view floats down onto it from a little further out, and the interface comes in as it settles
+## (the owner, 31 Dec: a better opening). A touch takes it over at once. Not with Reduce motion.
+func _settle_in() -> void:
+	if UiFx.calm():
+		return
+	var z := camera.target_zoom
+	var at := camera.position
+	camera.snap(at, z)
+	camera.zoom = Vector2.ONE * z * SETTLE_FROM
+	camera.glide(at, z, SETTLE_SECONDS, true)
+	hud.come_in(SETTLE_SECONDS * SETTLE_HUD)
+
+
+## A building's panel is up, `below` px of the screen high: the view makes room so the building stands clear over it
+## (uid -1: the panel has gone, and it goes back).
+func _make_room(uid: int, below: float) -> void:
+	var box := world_3d.objects.box_of(uid) if world_3d != null and uid >= 0 else AABB()
+	if not box.has_volume():
+		camera.stand_up()
+		return
+	var on_farm := Rect2(IsoProjection.grid_of(box.get_endpoint(0)), Vector2.ZERO)
+	for k in range(1, 8):
+		on_farm = on_farm.expand(IsoProjection.grid_of(box.get_endpoint(k)))
+	var view := get_viewport_rect().size
+	var side := UiTheme.size("hud_margin") * 2.0 + UiTheme.size("tile")   # (the tiles down either side)
+	var top := FarmHud.top_h()
+	camera.lean(Rect2(grid.to_global(on_farm.position), on_farm.size * grid.global_scale),
+		Rect2(side, top, view.x - 2.0 * side, view.y - below - top), below)
 
 
 ## The view travels to a spot on the farm ({at}: FarmGrid.spots_of), close enough to see it, and sits it in the

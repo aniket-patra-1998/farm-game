@@ -2,7 +2,7 @@ class_name PlayerBadge
 extends Button
 ## The farmer's picture at the top left with the level round it (the owner's pick, 31 Dec): the green ring is how far
 ## to the next level, the star the level itself, VIP a small tag under it. A tap opens the farm hub; held, it says the
-## XP in numbers. It took the place of the XP bar and the player's card.
+## XP in numbers. Our own touch: it took the place of FarmVille's XP bar and the player's card.
 
 const RING := 0.085       # the ring's width, of the badge's
 const FACE := 0.80        # the picture's size, of the badge's
@@ -11,6 +11,7 @@ const STAR_AT := Vector2(0.90, 0.80)   # ..and its middle
 const STAR_LABEL := 0.62  # the widest the level's number may be, of the star
 const LEVEL_OUTLINE := 5
 const POINTS := 64
+const VIP_AT := 0.98      # the VIP tag's middle, down the badge
 
 ## How far to the next level, 0 to 1.
 var ratio := 0.0: set = _set_ratio
@@ -63,7 +64,7 @@ func show_player(vip: int) -> void:
 		_vip.visible = vip > 0
 		_vip.text = UiTheme.tidy(tr("PLAYER_VIP") % vip)
 		_vip.reset_size()
-		_vip.position = Vector2(0.0, _side * 0.98 - _vip.size.y * 0.5)
+		_vip.position = Vector2(0.0, _side * VIP_AT - _vip.size.y * 0.5)
 
 
 ## Where the star's middle is (what a reward of XP flies to).

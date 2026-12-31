@@ -12,6 +12,9 @@ extends CanvasLayer
 ## the cover: the farm appears whole, never thing by thing.
 ## Our own touch (FarmVille showed a loading bar). Off without a screen (tests, CI).
 
+## The farm is ready and the cover begins to fade.
+signal lifting
+
 ## The tips (locale/strings.csv): one is shown, by chance, each time the farm opens.
 const TIPS: Array[String] = ["LOADING_TIP_1", "LOADING_TIP_2", "LOADING_TIP_3", "LOADING_TIP_4", "LOADING_TIP_5",
 	"LOADING_TIP_6"]
@@ -20,7 +23,7 @@ const SETTLE_MS := 40.0       # ..mean the farm is ready to be seen
 const STEADY_MOST_MS := 150.0 # a slow phone's frame this long or shorter, close to the one before, is its pace..
 const STEADY_RATIO := 0.25    # ..when it is within this share of the frame before (a first draw's stall is not)
 const MOST_SECONDS := 30.0    # never cover the farm longer than this
-const FADE_SECONDS := 0.35
+const FADE_SECONDS := 0.6
 const PULSE_RATE := 3.0
 
 const MAKING := 0.5          # the share of the bar that fills while the farm's parts are made (`made`)
@@ -168,6 +171,7 @@ func _process(delta: float) -> void:
 	if _quick >= SETTLE_FRAMES or _shown >= MOST_SECONDS:
 		_fading = true
 		StartMarks.mark("lifted")   # not-ui
+		lifting.emit()
 		covering = maxi(covering - 1, 0)
 		if _world != null:
 			_world.visible = true
