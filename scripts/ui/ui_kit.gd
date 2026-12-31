@@ -6,6 +6,10 @@ extends RefCounted
 
 
 ## A wooden panel's style (the frame of the HUD's bars and of every panel).
+const TILE_ICON := 0.68       # a tile's picture, of its side..
+const TILE_ROUND := 0.30      # ..its corners..
+const TILE_LIP := 0.5         # ..how plain the lip under it..
+const TILE_WORDS_GAP := 2.0   # ..and the room over its words
 const FINGERS := {   # not-ui (a plain button's class: the script that gives it a fingertip's tap)
 	"Button": preload("res://scripts/ui/finger_button.gd"), "LinkButton": preload("res://scripts/ui/finger_link.gd"),
 	"CheckButton": preload("res://scripts/ui/finger_check.gd")}
@@ -534,9 +538,86 @@ static func plaque(text: String) -> PanelContainer:
 	return box
 
 
-## The level meter with its star.
-static func xp_bar() -> UiXpBar:
-	return UiXpBar.make()
+## A tile over the farm (the owner's pick, 31 Dec: every button there is one kind of thing): a warm rounded square with
+## a gold edge and a soft lip under it, its picture, and `words` under that ("" for none). `big` for the one used most.
+## Its button is the meta "button" and its words the meta "words"; hiding the button hides it all.
+static func tile(kind: String, name_of: String, words := "", big := false) -> VBoxContainer:
+	var side := UiTheme.size("tile_big" if big else "tile")
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", int(TILE_WORDS_GAP))
+	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var b := tool_button(kind, name_of, side, side, 0.0, UiIcon.make(kind, side * TILE_ICON), false)
+	tile_face(b, side)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	stack.add_child(b)
+	stack.set_meta("button", b)
+	b.visibility_changed.connect(func() -> void: stack.visible = b.visible)
+	if words != "":
+		var label := BookPanel.text(words, UiTheme.CAPTION, UiTheme.color("hud_hint"))
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.autowrap_mode = TextServer.AUTOWRAP_OFF
+		label.add_theme_color_override("font_shadow_color", UiTheme.color("bar_text_shadow"))
+		label.add_theme_constant_override("shadow_offset_y", 1)
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		stack.add_child(label)
+		stack.set_meta("words", label)
+	return stack
+
+
+## A tile's face on button `b`, `side` across; the one in hand has a green edge.
+static func tile_face(b: Button, side: float) -> void:
+	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		var on := state.contains("pressed")
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = UiTheme.color("card_face" if on or state == "hover" else "tile_face")
+		sb.border_color = UiTheme.color("accent" if on else "frame_line")
+		sb.set_border_width_all(int(UiTheme.size("bar_border") + (1.0 if on else 0.0)))
+		sb.set_corner_radius_all(int(side * TILE_ROUND))
+		sb.shadow_color = Color(UiTheme.color("tile_lip"), TILE_LIP)
+		sb.shadow_size = 2
+		sb.shadow_offset = Vector2(0, 3)
+		b.add_theme_stylebox_override(state, sb)
+
+
+## The edge of a rounded square as points, clockwise from the middle of its top, `most` or so of them.
+static func round_edge(box: Rect2, radius: float, most: int) -> PackedVector2Array:
+	var line := PackedVector2Array([Vector2(box.get_center().x, box.position.y)])
+	var inner := box.grow(-radius)
+	var corners := [Vector2(inner.end.x, inner.position.y), inner.end, Vector2(inner.position.x, inner.end.y),
+		inner.position]
+	for k in 4:
+		for s in 7:
+			line.append((corners[k] as Vector2) + Vector2.from_angle(-PI / 2.0 + k * PI / 2.0 + s * PI / 12.0) * radius)
+	line.append(line[0])
+	var long := 0.0
+	for k in line.size() - 1:
+		long += line[k].distance_to(line[k + 1])
+	var out := PackedVector2Array()   # (evenly apart, so a share of the points is that share of the way round)
+	var at := 0
+	var gone := 0.0
+	for n in most + 1:
+		var want := long * n / most
+		while at < line.size() - 2 and gone + line[at].distance_to(line[at + 1]) < want:
+			gone += line[at].distance_to(line[at + 1])
+			at += 1
+		var step := maxf(line[at].distance_to(line[at + 1]), 0.001)
+		out.append(line[at].lerp(line[at + 1], clampf((want - gone) / step, 0.0, 1.0)))
+	return out
+
+
+## VIP's level as a small tag (its words are put in by whoever shows it).
+static func vip_tag() -> Label:
+	var tag := BookPanel.text("", UiTheme.CAPTION, UiTheme.color("accent_text"))
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tag.autowrap_mode = TextServer.AUTOWRAP_OFF
+	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var box := StyleBoxFlat.new()
+	box.bg_color = UiTheme.color("vip")
+	box.set_corner_radius_all(int(UiTheme.size("button_radius")))
+	box.content_margin_left = UiTheme.size("hud_gap")
+	box.content_margin_right = UiTheme.size("hud_gap")
+	tag.add_theme_stylebox_override("normal", box)
+	return tag
 
 
 ## A tool or menu button: an icon over a short label, floating (no face; a green halo round the tool in hand).

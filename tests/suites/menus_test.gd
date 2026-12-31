@@ -462,6 +462,50 @@ func test_449_the_cards_over_the_farm_read_whole_on_every_screen() -> void:
 	await get_tree().process_frame
 
 
+## The owner's pick (31 Dec 2026): every button over the farm is one kind of tile, four on the right with the quieter
+## ones folded into More, the level round the farmer's picture, and the doors in one column on a phone's screen.
+func test_1031_the_main_screen_is_a_few_tiles() -> void:
+	Game.saving_enabled = false
+	Game.reset_game()
+	Game.xp = Game.xp_for_level(12)
+	Game.goals.chain_step.erase(HudGuide.CHAIN)
+	Game.goals.chains_done.append(HudGuide.CHAIN)
+	Game.player.introduced = true
+	Game.player.guide_skipped = true
+	AdOffers.ads_ready = func() -> bool: return true
+	var main := MAIN_SCENE.instantiate()
+	add_child(main)
+	for k in 3:
+		await get_tree().process_frame
+	var hud: FarmHud = main.get("hud")
+	hud.ads.refresh()
+	hud.doors.refresh()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var shown := hud.side.menu.get_children().filter(func(c: Node) -> bool: return (c as Control).visible)
+	_eq(shown.size(), 4, "four tiles on the right")
+	_eq(hud.doors.doors.size(), 4, "four doors on the left")
+	var left := hud.doors.doors.values().map(func(b: Button) -> int: return int(b.get_global_rect().get_center().x))
+	_eq(left.max() - left.min() <= 2, true, "all four in one column (%s)" % [left])
+	_eq(hud.top.xp.level, 12, "the level is on the farmer's picture")
+	var barn: Button = hud.side.buttons["BARN"]
+	barn.pressed.emit()
+	await get_tree().process_frame
+	_check(hud.sheet != null and hud.sheet.is_open(), "the Barn's tile opens the Barn")
+	hud.go_back()
+	hud.side.more.open()
+	for key: String in ["COLLECTIONS", "RIBBONS", "SETTINGS"]:
+		_check((hud.side.buttons[key] as Button).is_visible_in_tree(), "More holds %s" % key)
+	_check(hud.get_viewport().get_visible_rect().encloses(hud.side.more.card.get_global_rect()), "whole on the screen")
+	_check(hud.go_back() and not hud.side.more.is_open(), "Back folds it away")
+	hud.side.more.open()
+	(hud.side.buttons["SETTINGS"] as Button).pressed.emit()
+	_check(hud.book.is_open() and not hud.side.more.is_open(), "a tap on one opens it and folds the rest away")
+	AdOffers.ads_ready = Callable()
+	main.queue_free()
+	await get_tree().process_frame
+
+
 ## The farm's own interface on every screen shape: the top bar, the goal faces, the side buttons, the toolbar and
 ## the floating hint each stand whole on the screen and never on top of one another (owner, 19 Nov).
 func test_584_the_hud_fits_every_screen_without_overlaps() -> void:

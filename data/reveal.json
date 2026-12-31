@@ -6,6 +6,7 @@
     "tool:plant": {"verbs": ["plant"], "level": 2},
     "tool:fertilize": {"verbs": ["fertilize"], "level": 4},
     "menu:MARKET": {"verbs": ["buy", "build", "own"], "level": 3},
+    "menu:BARN": {"verbs": ["store"], "level": 3},
     "menu:COLLECTIONS": {"verbs": ["find", "trade_collection"], "level": 5},
     "menu:RIBBONS": {"verbs": [], "level": 4},
     "menu:INBOX": {"verbs": ["help", "gift", "share", "claim"], "level": 3, "inbox": true},

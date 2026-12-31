@@ -9,8 +9,10 @@ extends RefCounted
 
 ## [tool id sent to the farm, icon, label key]
 ## (Store and Sell are on the thing's own bubble now: owner's pick, 2 Dec, Hay Day's and Township's way.)
-const TOOLS := [["hand", "arrow", "TOOL_SELECT"], ["plow", "hoe", "TOOL_PLOW"], ["plant", "seeds", "TOOL_PLANT"],
-	["harvest", "basket", "TOOL_HARVEST"], ["fertilize", "fertilizer", "TOOL_FERTILISE"]]
+## (Seeds last and largest, under the thumb in the corner: the owner's pick, 31 Dec.)
+const TOOLS := [["hand", "arrow", "TOOL_SELECT"], ["plow", "hoe", "TOOL_PLOW"],
+	["fertilize", "fertilizer", "TOOL_FERTILISE"], ["harvest", "basket", "TOOL_HARVEST"], ["plant", "seeds", "TOOL_PLANT"]]
+const LARGEST := "plant"
 const FIRST := "hand"            # in hand when the game opens: Select (tap to look and collect, hold to move)
 const LEARN_USES := 5            # a tool's name shows under it until it has been picked this many times
 const DOES_BOTH_SECONDS := 5.0   # how long the tag saying a seed in hand harvests and replants stays
@@ -38,10 +40,12 @@ func build(root: Control) -> void:
 	panel.offset_bottom = -margin
 	root.add_child(panel)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", int(UiTheme.size("hud_gap") * 0.6))
+	row.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
 	panel.add_child(row)
 	for t: Array in TOOLS:
-		var b := UiKit.tool_button(str(t[1]), tr(str(t[2])), 0.0, 0.0, 0.0, null, false)
+		var tile := UiKit.tile(str(t[1]), tr(str(t[2])), "", str(t[0]) == LARGEST)
+		tile.alignment = BoxContainer.ALIGNMENT_END
+		var b: Button = tile.get_meta("button")
 		# (icons only: the name shows on hover or a long press)
 		b.toggle_mode = true
 		b.button_group = _group
@@ -53,7 +57,7 @@ func build(root: Control) -> void:
 						and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
 					_pick(id))
 		buttons[id] = b
-		row.add_child(b)
+		row.add_child(tile)
 	(buttons[FIRST] as Button).button_pressed = true
 
 

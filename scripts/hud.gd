@@ -181,8 +181,6 @@ func _ready() -> void:
 	top.sky_tapped.connect(_sky_tapped)
 	side = HudSide.new(self)
 	side.build(root)
-	ads = HudAds.new(self)
-	ads.build(root, side.menu)
 	goals = HudGoals.new(self)
 	intro = HudIntro.new(self)
 	tools = HudTools.new(self)
@@ -225,6 +223,9 @@ func _ready() -> void:
 	root.move_child(goals.column, book.get_index())   # ..but drawn under it: an open panel covers the faces (owner)
 	doors.build(root)
 	root.move_child(doors.column, book.get_index())
+	ads = HudAds.new(self)   # (the Free gift door's, and Revive over the tools)
+	ads.build(root)
+	root.move_child(ads.rescue, book.get_index())
 	# One window at a time: a panel opened from the HUD (Seeds, Market, the album...) puts a building's sheet away,
 	# as a sheet opening closes the panel (show_building); else the sheet stayed drawn over the panel.
 	book.opened.connect(func() -> void:
@@ -629,7 +630,7 @@ func _refresh() -> void:
 		var tw := top.xp.create_tween()
 		tw.tween_property(top.xp, "ratio", ratio, 0.6).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	top.xp.level = lvl
-	top.xp.text = tr("XP_2") % [UiTheme.number(Game.xp), UiTheme.number(hi)]
+	top.xp.numbers = tr("XP_2") % [UiTheme.number(Game.xp), UiTheme.number(hi)]
 
 
 
@@ -640,7 +641,6 @@ func _refresh_clock() -> void:
 	# (with "Always daytime" on, the sun icon: the icon follows the light, in this season's day)
 	var lit := DayCycle.lit_hour(DayCycle.summer_hour(hour, Game.season()))
 	var night := lit < DayCycle.SUNRISE or lit >= DayCycle.SUNSET
-	top.season_icon.kind = str(HudTop.SEASON_ICONS.get(Game.season(), "sun"))
 	top.weather_icon.kind = "moon" if state == "clear" and night else str(HudTop.WEATHER_ICONS.get(state, "sun"))
 	top.clock.text = DayCycle.clock_text(hour)
 	# One message at a time at the top (owner, 19 Nov: three lines stacked over the farm): while a step's hint
@@ -879,6 +879,9 @@ func go_back() -> bool:
 		return true
 	if _away != null and is_instance_valid(_away) and (_away as Control).visible:
 		_away.close()
+		return true
+	if side.more.is_open():
+		side.more.shut()
 		return true
 	if hub.is_open():
 		hub.close()

@@ -20,10 +20,10 @@ func _ready() -> void:
 	cash.custom_minimum_size.x = 150
 	(cash.get_meta("value_label") as Label).text = "63"
 	top.add_child(cash)
-	var xp := UiKit.xp_bar()
+	var xp := PlayerBadge.new()
 	xp.ratio = 0.62
 	xp.level = 24
-	xp.text = "18267 / 29000"
+	xp.numbers = "18267 / 29000"
 	top.add_child(xp)
 	top.add_child(UiKit.plaque("Wells's Farm"))
 	var row := HBoxContainer.new()

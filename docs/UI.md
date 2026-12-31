@@ -72,13 +72,17 @@ tiers, the Market under the sky, coin and gem 3). It grew from the paper look of
 | Panels | Wooden frame, tabs, item cards with price badges | Plain cream panels | Same kit: tabs, cards, price badges |
 | Toasts and floaters | Floating +coins and +XP from the item | Exists (Feedback colours) | Keep; align to the new bars' positions |
 
-## Heads-up display as built (phase 3)
-- Top: coin and cash bars (their "+" opens the Market), the farm's name on a plaque (set in Settings) with the season, weather and time under it, the XP bar with the level star (`HudTop`).
-- Left: nothing. Sound is in Settings; the interface rests by itself on an idle farm.
-- Right: Market, Collections, Ribbons, Neighbours (a placeholder message for now), Settings; zoom in, out and whole farm (`HudSide`).
-- Bottom right: seven tools: Select (in hand by default: tap to look, collect or open; press and hold anything to lift and move it), Plow, Plant (opens the seed list, `HudSeeds`), Harvest (gathers what is ready, opens no panels), Fertilise, Store, Sell (`HudTools`).
-- Bottom left: nothing until neighbours are real (the inbox holds their mail, behind the Neighbours button).
-- Boosts (Fertilize All, Unwither, Farmhand, Arborist, Gardener) and fuel are used from the Barn, as FarmVille's were from the gift box; a vehicle is taken in hand by tapping it. Debug buttons moved to Settings > Testing.
+## Heads-up display as built (31 Dec 2026, the owner's pick)
+- Every button over the farm is one kind of tile (`UiKit.tile`): a warm rounded square, its picture, its name under it where
+  it opens a page; a red count when something waits.
+- Top left: the farmer's picture with the XP as a green ring and the level's star (`PlayerBadge`; a tap opens the hub, held
+  it says the XP), the coin and gem pills (a tap opens where more come from). Middle: the farm's name with the sky's sign
+  (a tap says the season, the sky and the forecast) (`HudTop`).
+- Left: the doors, the daily gift, the quests, the Pass and a free gift (`HudDoors`). Right: Market, Barn, Inbox and More
+  (`HudSide`, `HudMore`: collections, ribbons, Settings).
+- Bottom left: the boosts (`HudHelpers`: a flower of tiles) and the order board once it is open. Bottom right: Select, Plow,
+  Fertilize, Harvest and, largest in the corner, Seeds (`HudTools`); above them Repair all, Next ready and the whole farm.
+- A new farm sees only what its goals need (`HudReveal`, data/reveal.json). On a short screen a column folds inward.
 
 ## Phases
 1. Spec: this document. Done.

@@ -15,7 +15,7 @@ const MOTION_EXEMPT := ["sheet_tabs.gd", "ui_fx.gd"]
 
 func test_215_the_theme_has_every_name_the_kit_asks_for() -> void:
 	var names := {"colors": [], "sizes": []}
-	for file in ["res://scripts/ui/ui_kit.gd", "res://scripts/ui/ui_icon.gd", "res://scripts/ui/ui_xp_bar.gd"]:
+	for file in ["res://scripts/ui/ui_kit.gd", "res://scripts/ui/ui_icon.gd", "res://scripts/hud/player_badge.gd"]:
 		var text := FileAccess.get_file_as_string(file)
 		var rx := RegEx.new()
 		rx.compile("UiTheme\\.(color|size)\\(\"([a-z_]+)\"\\)")
@@ -42,9 +42,9 @@ func test_216_every_icon_has_a_drawing_and_every_part_builds() -> void:
 	_check(button.custom_minimum_size.x >= 48.0, "an icon button is at least 48 px, a finger's width")
 	var plaque := UiKit.plaque("Farm")
 	_eq((plaque.get_meta("label") as Label).text, "Farm", "the plaque shows its name")
-	var xp := UiKit.xp_bar()
+	var xp := PlayerBadge.new()
 	xp.ratio = 2.0
-	_eq(xp.ratio, 1.0, "the XP bar's fill is held between empty and full")
+	_eq(xp.ratio, 1.0, "the level's ring is held between empty and full")
 	for n: Node in [coins, cash, button, plaque, xp]:
 		n.free()
 

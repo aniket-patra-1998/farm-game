@@ -92,7 +92,7 @@ func test_147_the_hud_fits_every_screen_shape_without_overlaps() -> void:
 	var ids: Array[String] = []
 	for t: Array in HudTools.TOOLS:
 		ids.append(str(t[0]))
-	_eq(ids, ["hand", "plow", "plant", "harvest", "fertilize"], "the five tools (Store and Sell on the thing; hold lifts)")
+	_eq(ids, ["hand", "plow", "fertilize", "harvest", "plant"], "the five tools, seeds in the corner")
 	var window := get_tree().root
 	var was := window.size
 	for shape: Vector2i in [Vector2i(1280, 720), Vector2i(2340, 1080), Vector2i(1024, 768), Vector2i(2560, 1600)]:

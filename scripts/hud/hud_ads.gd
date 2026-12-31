@@ -1,7 +1,7 @@
 class_name HudAds
 extends RefCounted
 ## Where the rewarded ads are offered on the farm itself (owner's picks 1 and 2, 28 Nov: the Barn's Boosts tab
-## hid them): a Free gift button at the top of the side menu, with how far up the ladder it is (3/4, or a star
+## hid them): the Free gift door on the left (HudDoors), with how far up the ladder it is (3/4, or a star
 ## when the next is rare), and a Revive button over the toolbar while crops are withered. Both show only while
 ## an ad is ready to play (AdOffers: the day's cap, a loaded ad); asked again every CHECK seconds, and SOON after the
 ## farm changes: once for a whole field harvested, not once a tile (each look walks the farm: 5 ms on a PC, 22 Dec).
@@ -11,7 +11,7 @@ const CHECK := 2.0   # seconds between looks (an ad loads in the background)
 const SOON := 0.5    # ..and after a change on the farm
 
 var hud: FarmHud
-var gift: Button     # the Free gift button (side menu)
+var gift: Button     # the Free gift door (HudDoors)
 var rescue: Button   # Revive the withered crops (over the toolbar)
 var _gift_badge: Label
 var _look: Timer
@@ -21,16 +21,9 @@ func _init(owner: FarmHud) -> void:
 	hud = owner
 
 
-func build(root: Control, menu: Container) -> void:
-	gift = UiKit.tool_button("ad", tr("AD_GIFT_BUTTON"), UiTheme.size("side_width"), UiTheme.size("side_height"),
-		0.0, null, false)
-	gift.name = "FreeGift"   # not-ui (a node's name)
-	gift.pressed.connect(func() -> void:
-		Feedback.moment("tap")
-		Game.offers.watch_gift())
-	menu.add_child(gift)
-	menu.move_child(gift, 0)   # (first: where the eye lands under the meters)
-	_gift_badge = UiKit.count_badge(gift)
+func build(root: Control) -> void:
+	gift = hud.doors.doors["free"]
+	_gift_badge = hud.doors.badge("free")
 	rescue = UiKit.ad_mark(hud.panel_button(""))
 	rescue.name = "ReviveCrops"   # not-ui (a node's name)
 	rescue.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)

@@ -15,8 +15,8 @@ const LEAST_REACH := 1.3     # the first ring's radius, in buttons (tight round 
 const RING_GAP := 1.0        # a further ring this much further out, in petals, when one ring can't hold them all
 const ARC := PI / 2.0        # the petals fan from straight up round to the right
 const SPIN := -PI / 2.0      # a petal turns in from this far as it opens
-const HAT_TURN := 0.35       # the hat tilts this much while open (rad)
-const FADED := 0.4           # a petal with none left
+const SHADE := 0.3           # how dark the farm goes behind the open flower
+const NONE_LEFT := Color(0.74, 0.72, 0.70)   # a petal with none left (whole, not see-through: tiles stand behind it)
 
 const UNWITHER_KEY := "petal:unwither"   # not-ui (GemAsk's key for the petal)
 var hud: FarmHud
@@ -36,7 +36,7 @@ func _init(owner: FarmHud) -> void:
 
 func build(root: Control) -> void:
 	var margin := UiTheme.size("hud_margin")
-	var side := UiTheme.size("side_width")
+	var side := UiTheme.size("tile")
 	set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	grow_vertical = Control.GROW_DIRECTION_BEGIN
 	offset_left = margin
@@ -44,8 +44,11 @@ func build(root: Control) -> void:
 	offset_top = -margin - side
 	offset_right = margin + side
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_catch = Control.new()
+	_catch = ColorRect.new()   # (a light shade: the flower opens over the tiles round it, 31 Dec)
+	(_catch as ColorRect).color = Color(UiTheme.color("frame"), SHADE)
 	_catch.visible = false
+	_catch.z_index = 1
+	z_index = 1
 	_catch.mouse_filter = Control.MOUSE_FILTER_STOP
 	_catch.gui_input.connect(func(e: InputEvent) -> void:
 		if (e is InputEventMouseButton or e is InputEventScreenTouch) and e.is_pressed():
@@ -69,14 +72,15 @@ func build(root: Control) -> void:
 	_add_petal("gardener", "GARDENERS", func() -> int: return Game.gardeners,
 		func() -> void: Game.use_helper("bloom"))
 	_add_petal("fuel", "SHEET_TAB_FUEL", func() -> int: return Game.vehicles.fuel_now(), _open_fuel)
-	hat = UiKit.tool_button("helpers", tr("BOOSTS"), side, side, 0.0, null, false)
+	var tile := UiKit.tile("helpers", tr("BOOSTS"))
+	hat = tile.get_meta("button")
 	hat.pivot_offset = Vector2(side, side) / 2.0
 	hat.pressed.connect(func() -> void:
 		if is_open:
 			shut()
 		else:
 			open())
-	add_child(hat)
+	add_child(tile)
 
 
 ## Opens the flower: each petal blooms out from the hat along the arc, one after another.
@@ -86,7 +90,7 @@ func open() -> void:
 	is_open = true
 	_catch.visible = true
 	var shown := _shown()
-	var side := UiTheme.size("side_width")
+	var side := UiTheme.size("tile")
 	var centre := Vector2(side, side) / 2.0
 	var spots := spots_for(shown.size(), side)
 	_restart()
@@ -105,7 +109,6 @@ func open() -> void:
 			.set_ease(Tween.EASE_OUT)
 		_tween.tween_property(b, "rotation", 0.0, OPEN_TIME).set_delay(at).set_trans(Tween.TRANS_CUBIC) \
 			.set_ease(Tween.EASE_OUT)
-	_tween.tween_property(hat, "rotation", HAT_TURN, OPEN_TIME).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	Feedback.moment("tap")
 
 
@@ -132,14 +135,13 @@ func shut() -> void:
 		return
 	is_open = false
 	_catch.visible = false
-	var centre := Vector2(UiTheme.size("side_width"), UiTheme.size("side_width")) / 2.0
+	var centre := Vector2(UiTheme.size("tile"), UiTheme.size("tile")) / 2.0
 	_restart()
 	for b in _petals:
 		if b.visible:
 			_tween.tween_property(b, "position", centre - b.size / 2.0, SHUT_TIME).set_trans(Tween.TRANS_CUBIC) \
 				.set_ease(Tween.EASE_IN)
 			_tween.tween_property(b, "scale", Vector2.ZERO, SHUT_TIME).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-	_tween.tween_property(hat, "rotation", 0.0, SHUT_TIME)
 	_tween.chain().tween_callback(func() -> void:
 		for b in _petals:
 			b.visible = is_open and b.visible)
@@ -155,8 +157,9 @@ func _shown() -> Array[int]:
 
 
 func _add_petal(kind: String, name_key: String, left: Callable, use: Callable) -> void:
-	var px := UiTheme.size("side_width") * PETAL_SHARE
+	var px := UiTheme.size("tile") * PETAL_SHARE
 	var b := UiKit.icon_button(kind, px)
+	UiKit.tile_face(b, px)
 	b.set_meta(&"kind", kind)
 	b.size = Vector2(px, px)
 	b.pivot_offset = b.size / 2.0
@@ -183,7 +186,7 @@ func _show_count(k: int) -> void:
 	var badge := _counts[k]
 	badge.get_parent().visible = n >= 0
 	badge.text = UiTheme.number(n) if n >= 0 else ""
-	_petals[k].modulate.a = FADED if n == 0 else 1.0
+	_petals[k].modulate = NONE_LEFT if n == 0 else Color.WHITE
 	_petals[k].disabled = n == 0
 
 
