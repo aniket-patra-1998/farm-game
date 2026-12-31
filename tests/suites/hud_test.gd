@@ -1442,7 +1442,7 @@ func test_583_a_young_farm_sees_its_seeds_and_short_panels() -> void:
 	_eq(locked.size(), mini(HudSeeds.NEXT_LOCKED, hud.seeds.ids().size() - (shelf.size() - locked.size())),
 		"only the next locked seeds")
 	_check(shelf.size() < hud.seeds.ids().size(), "a young farm's shelf is not a wall of locks")
-	hud.show_ribbons()   # (a young farm's few ribbons: a short sheet)
+	hud.show_inbox()   # (a young farm's few letters: a short sheet)
 	for k in 4:
 		await get_tree().process_frame
 	var view := main.get_viewport().get_visible_rect().size

@@ -698,7 +698,7 @@ func show_inbox() -> void:
 	var note := Game.social.settle()
 	if note != "":
 		show_message(note)
-	book.open_panel(tr("INBOX"), inbox.build_inbox, BookPanel.Shape.LIST)
+	book.open_panel(tr("INBOX"), inbox.build_inbox)
 
 
 func show_ribbons() -> void:

@@ -1,15 +1,17 @@
 class_name HudQuests
 extends Control
-## The quests, compact (owner's pick, round two, 2 Dec; FarmVille's Quest Manager beside its icons, and the newer
-## games' Go that takes you to the place): a small paper pop-up beside the left doors, never the whole screen.
-## Tabs Today, Week and Story as chips (the Farm Pass keeps its own page); one tight row a quest: its picture, what
-## to do with a thin bar and the count, its coins, and Go (the way there, the pop-up out of it) or Collect. A tap
-## outside closes it. The rules are GoalSystem's; the words and pictures HudGoals'.
+## The quests, one of the pages' family (owner's pick of the pages' sheet, 31 Dec; before, a small pop-up beside the
+## doors): in the header the tabs Today, Week and Story (the Farm Pass keeps its own page) and what is done and
+## when new
+## ones come; one roomy card a quest: its picture, what to do with a bar and the count, its pay, and Go (the way
+## there,
+## the page out of it) or Collect. A tap outside closes it. The rules are GoalSystem's; the words and pictures
+## HudGoals'.
 
 const TABS := [["daily", "GOALS_TODAY"], ["weekly", "GOALS_WEEK"], ["chain", "GOALS_STORY"]]
-const WIDTH_SHARE := 0.44   # of the screen's width, at most
-const MOST_WIDTH := 640.0
-const ROW_PICTURE := 0.75   # a row's picture, as a share of a goal face
+const LEAST_ROOM := 0.42    # the rows' room is at least this much of the screen's height: a page, not a strip
+const ROW_PICTURE := 1.1    # a row's picture, as a share of a goal face
+const BUTTON := 1.9         # a row's button, in panel buttons' widths
 
 var hud: FarmHud
 var kind := "daily"
@@ -19,7 +21,8 @@ var _box: PanelContainer
 var _list: VBoxContainer
 var _scroll: ScrollContainer   # the rows, scrolling when they are taller than the room below the doors
 var _tabs: HBoxContainer
-var _foot: Label
+var _foot: Label          # what is done and when new ones come, in the header..
+var _foot_pill: Control   # ..on its pill
 
 
 func _init(owner: FarmHud) -> void:
@@ -29,7 +32,8 @@ func _init(owner: FarmHud) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
 	theme = UiKit.paper_theme()
-	_catch = Control.new()   # (a tap outside the pop-up closes it)
+	_catch = ColorRect.new()   # (a tap outside the page closes it)
+	(_catch as ColorRect).color = Color(0, 0, 0, BookPanel.DIM)
 	_catch.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_catch.mouse_filter = Control.MOUSE_FILTER_STOP
 	_catch.gui_input.connect(func(e: InputEvent) -> void:
@@ -37,15 +41,16 @@ func _init(owner: FarmHud) -> void:
 			close())
 	add_child(_catch)
 	_box = PanelContainer.new()
-	UiKit.paper(_box, UiTheme.size("row_gap"), false)
+	UiKit.paper(_box, UiTheme.size("book_margin"), false)
 	add_child(_box)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
 	_box.add_child(col)
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
-	var title := BookPanel.text(tr("DOOR_QUESTS"), UiTheme.HEADING, BookPanel.HEAD)
-	title.autowrap_mode = TextServer.AUTOWRAP_OFF
+	var title := PageKit.line(tr("DOOR_QUESTS"), UiTheme.TITLE, BookPanel.HEAD)
+	title.set_meta(&"title", true)   # (a page's title: tests/suites/menus_test.gd)
+	title.add_theme_font_override("font", UiTheme.heavy())
 	var plate := UiKit.title_plate()   # (words stand on paper over the sky: docs/UI.md)
 	plate.add_child(title)
 	head.add_child(plate)
@@ -53,6 +58,9 @@ func _init(owner: FarmHud) -> void:
 	_tabs.add_theme_constant_override("separation", int(UiTheme.size("hud_gap") * 0.5))
 	_tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(_tabs)
+	_foot = PageKit.line("", UiTheme.BODY)
+	_foot_pill = PageKit.pill([UiIcon.make("clock", UiTheme.size("tab_icon")), _foot])
+	head.add_child(_foot_pill)
 	var shut := UiKit.close_button()
 	shut.pressed.connect(close)
 	head.add_child(shut)
@@ -64,11 +72,8 @@ func _init(owner: FarmHud) -> void:
 	col.add_child(_scroll)
 	_list = VBoxContainer.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.add_theme_constant_override("separation", int(UiTheme.size("hud_gap") * 0.5))
+	_list.add_theme_constant_override("separation", int(UiTheme.size("row_gap")))
 	_scroll.add_child(_list)
-	_foot = BookPanel.text("", UiTheme.CAPTION, BookPanel.SOFT)
-	_foot.autowrap_mode = TextServer.AUTOWRAP_OFF   # (one line: a wrapping line with no width yet stood a letter a line)
-	col.add_child(_foot)
 	_box.minimum_size_changed.connect(_shrink)
 	Game.goals_changed.connect(func() -> void:
 		if is_open():
@@ -118,10 +123,8 @@ static func kind_of(key: String) -> String:
 
 func _fill() -> void:
 	var view := get_viewport_rect().size
-	var wide := minf(view.x * WIDTH_SHARE, MOST_WIDTH)
+	var wide := BookPanel.width_for(view.x, view.y)
 	_box.custom_minimum_size.x = wide
-	var doors := hud.doors.column
-	_box.position = Vector2(doors.position.x + doors.size.x + UiTheme.size("row_gap"), doors.position.y)
 	for c in _tabs.get_children():
 		_tabs.remove_child(c)
 		c.queue_free()
@@ -153,21 +156,23 @@ func _fill() -> void:
 		_foot.text = UiTheme.tidy(tr("GOALS_WEEK_HEAD") % [Game.goals.weekly_claimed.count(true),
 			Game.goals.weekly_jobs.size(), FarmGrid.format_duration(HudGoals._to_midnight() + 86400 *
 			(6 - posmod(Game.day_number() + 3, 7)))])
-	_foot.visible = _foot.text != ""
+	_foot_pill.visible = _foot.text != ""
 	_shrink.call_deferred()
 
 
-## As tall as its rows (a container keeps the size it once had: set it again once laid out).
-## Fits the pop-up to its rows, no taller than the room from the doors' top to the screen's foot: past that the rows
-## scroll (and a lit quest is scrolled to).
+## As tall as its rows (a container keeps the size it once had: set it again once laid out), between LEAST_ROOM and
+## the
+## screen's height, in the middle of it: past that the rows scroll (and a lit quest is scrolled to).
 func _shrink() -> void:
 	_scroll.custom_minimum_size.y = 0.0
-	var rest := _box.get_combined_minimum_size().y   # (the pop-up without its rows: head, foot, margins)
-	var room := get_viewport_rect().size.y - _box.position.y - UiTheme.size("row_gap") - rest
-	_scroll.custom_minimum_size.y = clampf(_list.get_combined_minimum_size().y, 0.0,
+	var rest := _box.get_combined_minimum_size().y   # (the page without its rows: head, margins)
+	var view := get_viewport_rect().size
+	var room := view.y - 2.0 * UiTheme.size("row_gap") - rest
+	_scroll.custom_minimum_size.y = clampf(_list.get_combined_minimum_size().y, minf(view.y * LEAST_ROOM, room),
 		maxf(room, UiTheme.size("panel_button_height")))
 	_box.size = Vector2(_box.custom_minimum_size.x, 0)
 	_box.size = _box.get_combined_minimum_size()
+	_box.position = ((view - _box.size) / 2.0).max(Vector2.ZERO).round()
 	var shown := _list.find_child("Quest_" + lit.replace(":", "_"), false, false) as Control   # not-ui (a node's name)
 	if lit != "" and shown != null:
 		UiKit.bring_into_view(_scroll, shown)
@@ -186,20 +191,15 @@ func row(key: String, wide: float) -> Control:
 	var task: Dictionary = tasks[first] if not tasks.is_empty() else {}
 	var have := mini(int(at[first][0]), int(at[first][1])) if not at.is_empty() else 0
 	var need := int(at[first][1]) if not at.is_empty() else 1
-	var line := PanelContainer.new()
+	var line := PageKit.card()
 	line.name = "Quest_" + key.replace(":", "_")   # not-ui (a node's name)
-	var sb := UiKit.card_box("card_face")
-	sb.content_margin_left = UiTheme.size("hud_gap")
-	sb.content_margin_right = UiTheme.size("hud_gap")
-	sb.content_margin_top = UiTheme.size("hud_gap") * 0.5
-	sb.content_margin_bottom = UiTheme.size("hud_gap") * 0.5
+	var sb := line.get_theme_stylebox("panel") as StyleBoxFlat
 	if key == lit:
 		sb.border_color = UiTheme.color("glow_gold")
 		sb.set_border_width_all(3)
-	line.add_theme_stylebox_override("panel", sb)
 	Spotlight.tag(line, key)
 	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
+	h.add_theme_constant_override("separation", int(UiTheme.size("section_gap")))
 	line.add_child(h)
 	var px := UiTheme.size("goal_face") * ROW_PICTURE
 	var pic := HudGoals._task_picture(task, px) if not task.is_empty() else HudGoals.picture_of(key, px)
@@ -207,11 +207,12 @@ func row(key: String, wide: float) -> Control:
 	h.add_child(pic)
 	var words := VBoxContainer.new()
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	words.add_theme_constant_override("separation", 0)
+	words.alignment = BoxContainer.ALIGNMENT_CENTER
+	words.add_theme_constant_override("separation", int(UiTheme.size("card_pad")))
 	var what := HudGoals.task_words(task) if not task.is_empty() else HudGoals.title_of(key)
 	if tasks.size() > 1:
 		what = tr("QUEST_ROW_MORE") % [what, tasks.size() - 1]
-	var name_l := BookPanel.text(UiTheme.tidy(what), UiTheme.BODY, BookPanel.INK)
+	var name_l := BookPanel.text(UiTheme.tidy(what), UiTheme.HEADING, BookPanel.INK)
 	name_l.autowrap_mode = TextServer.AUTOWRAP_OFF
 	name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	name_l.custom_minimum_size.x = wide * 0.38
@@ -222,9 +223,7 @@ func row(key: String, wide: float) -> Control:
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	bar_row.add_child(bar)
-	var count := BookPanel.text("%s / %s" % [UiTheme.number(have), UiTheme.number(need)], UiTheme.CAPTION,
-		BookPanel.SOFT)
-	count.autowrap_mode = TextServer.AUTOWRAP_OFF
+	var count := PageKit.line(tr("PAGE_OF") % [UiTheme.number(have), UiTheme.number(need)], UiTheme.BODY, BookPanel.SOFT)
 	bar_row.add_child(count)
 	words.add_child(bar_row)
 	h.add_child(words)
@@ -237,10 +236,10 @@ func row(key: String, wide: float) -> Control:
 	bits.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(bits)
 	var done := Game.goals.is_done(key)
-	var b := UiKit.primary(hud.panel_button(tr("GOAL_COLLECT") if done else tr("GOAL_GO")))
+	var b := UiKit.primary(hud.panel_button(tr("GOAL_COLLECT") if done else tr("GOAL_GO")), done)
 	b.name = "Collect" if done else "Go"   # not-ui (a node's name)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	b.custom_minimum_size.x = UiTheme.size("panel_button_width") * 0.7
+	b.custom_minimum_size.x = UiTheme.size("panel_button_width") * BUTTON
 	if done:
 		b.pressed.connect(func() -> void: hud.goals.collect(key))
 	elif not task.is_empty() and not HudGoals.show_of(task).is_empty():

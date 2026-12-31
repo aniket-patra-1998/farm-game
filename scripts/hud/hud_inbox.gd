@@ -8,6 +8,9 @@ extends RefCounted
 ## does every free one and every help the day allows. Opening it (not each refresh: what Accept all took must not
 ## be refilled at once from mail held back while the inbox was full) catches the neighbours up (SocialSystem.settle).
 
+const ACROSS := 2          # cards side by side..
+const LEAST_WIDE := 5.4    # ..each at least this wide, in count tiles
+
 var hud: FarmHud
 
 
@@ -16,42 +19,34 @@ func _init(owner: FarmHud) -> void:
 
 
 func build_inbox(content: VBoxContainer) -> void:
-	var head := VBoxContainer.new()
-	content.add_child(head)
-	var list := CardList.rows(_ids(), func() -> Control: return MarginContainer.new(),
-		func(row: Control, id: String) -> void: CardList.refill(row, line_for(_item(int(id)))))
+	var none := BookPanel.info(tr("INBOX_EMPTY"), tr("INBOX_EMPTY_INFO"), UiTheme.HEADING, BookPanel.SOFT)
+	content.add_child(none)
+	var list := CardList.tiles(_ids(), func() -> Control: return PageKit.card(),
+		func(card: Control, id: String) -> void: CardList.refill(card, line_for(_item(int(id)))),
+		ACROSS, UiTheme.size("count_tile") * LEAST_WIDE)
 	list.search_menu = "inbox"
 	list.search_words = func(id: String) -> Dictionary: return words_of(_item(int(id)))
 	content.add_child(list)
 	var update := func() -> void:
-		CardList.refill(head, _head())
+		hud.book.set_head(_head(), BoxContainer.ALIGNMENT_END)
 		list.set_ids(_ids())
 		list.visible = not list.ids.is_empty()
+		none.visible = list.ids.is_empty()
 		list.refresh()
 	update.call()
 	BookPanel.set_live(content, update)
 
 
-## Accept all and the helps left today, or a word that there is nothing.
-func _head() -> Control:
-	var col := VBoxContainer.new()
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", int(UiTheme.size("row_gap")))
-	var all := hud.panel_button(tr("INBOX_ACCEPT_ALL"))
-	all.disabled = Game.social.inbox.is_empty()
-	all.pressed.connect(func() -> void:
-		Game.social.help_all()
-		hud.book.refresh())
-	all.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	head.add_child(all)
-	var left := BookPanel.text(tr("INBOX_HELPS_LEFT") % Game.social.helps_left(), UiTheme.HEADING, BookPanel.SOFT)
-	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL   # (a wrapping label in a row needs its width)
-	left.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	head.add_child(left)
-	col.add_child(head)
-	if Game.social.inbox.is_empty():
-		col.add_child(BookPanel.info(tr("INBOX_EMPTY"), tr("INBOX_EMPTY_INFO"), UiTheme.HEADING, BookPanel.SOFT))
-	return col
+## The helps left today, and Accept all while there is something to accept.
+func _head() -> Array:
+	var parts: Array = [PageKit.pill([PageKit.line(tr("INBOX_HELPS_LEFT") % Game.social.helps_left(), UiTheme.BODY)])]
+	if not Game.social.inbox.is_empty():
+		var all := UiKit.primary(hud.panel_button(tr("INBOX_ACCEPT_ALL")), true)
+		all.pressed.connect(func() -> void:
+			Game.social.help_all()
+			hud.book.refresh())
+		parts.append(all)
+	return parts
 
 
 ## The inbox item with `id` (a line on screen being filled).
@@ -114,7 +109,7 @@ func line_for(item: Dictionary) -> Control:
 		pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(pic)
 	var id := int(item["id"])
-	var button := hud.panel_button(tr(button_key(item)))
+	var button := UiKit.primary(hud.panel_button(tr(button_key(item))), what in [InboxItem.YOUNG])
 	button.name = "Take_" + str(give.get("id", ""))   # not-ui (a node's name: the guided start points at it)
 	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	button.disabled = InboxItem.is_help(item) and Game.social.helps_left() <= 0

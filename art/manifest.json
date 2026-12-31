@@ -20498,7 +20498,7 @@
    "tiles": 1,
    "fill": 0.5,
    "refs": [],
-   "subject": "a white prize rosette ribbon with a small emblem in the middle that shows collections traded in"
+   "subject": "a white prize rosette ribbon with a small emblem in the middle that shows sets traded in"
   },
   {
    "id": "icon_ribbon_master_farmer",
@@ -20508,7 +20508,7 @@
    "tiles": 1,
    "fill": 0.5,
    "refs": [],
-   "subject": "a white prize rosette ribbon with a small emblem in the middle that shows mastery stars earned"
+   "subject": "a white prize rosette ribbon with a small emblem in the middle that shows mastery stars"
   },
   {
    "id": "icon_ribbon_lucky_find",
@@ -20628,7 +20628,7 @@
    "tiles": 1,
    "fill": 0.5,
    "refs": [],
-   "subject": "a white prize rosette ribbon with a small emblem in the middle that shows plots worked by vehicles"
+   "subject": "a white prize rosette ribbon with a small emblem in the middle that shows plots by vehicle"
   },
   {
    "id": "icon_ribbon_pollinator",
@@ -20658,7 +20658,7 @@
    "tiles": 1,
    "fill": 0.5,
    "refs": [],
-   "subject": "a white prize rosette ribbon with a small emblem in the middle that shows daily bonuses collected"
+   "subject": "a white prize rosette ribbon with a small emblem in the middle that shows daily gifts"
   },
   {
    "id": "icon_ribbon_crafty",

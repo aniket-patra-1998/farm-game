@@ -26,7 +26,7 @@ const OPEN_GUARD_MS := 300 # a tap on the backdrop this soon after opening is th
 const OPEN_GUARD_FRAMES := 2
 ## The panel uses the screen (a phone's 20:9 especially): its scrolling area is this share of the screen's
 ## height, and it is as wide as the screen allows up to this many times the screen's height.
-const HEIGHT_SHARE := 0.66
+const HEIGHT_SHARE := 0.72
 const FIT_FRAMES := 3     # frames the height is measured over as a page is shown
 const LEAST_SHARE := 0.3   # a panel with little in it is this short at least (of the screen's height)
 const INFO_SIZE := 1.6   # an ⓘ's size against the text beside it
@@ -40,6 +40,7 @@ var shape := Shape.CARDS   # what the panel open holds (`open_panel`)
 var _least := LEAST_SHARE   # the shortest this panel is, of the screen's height
 var _tallest := 0.0         # the tallest page shown since the panel opened (its height follows it)
 var _title: Label
+var _head: HBoxContainer      # a page's own facts and buttons, in the header beside the title (set_head)
 var _dim: ColorRect
 var _frame: MarginContainer   # (what moves as it opens: the paper's holder, outside any container)
 var _panel: PanelContainer
@@ -107,10 +108,12 @@ func _ready() -> void:
 	var plate := UiKit.title_plate()
 	plate.add_child(_title)
 	header.add_child(plate)
-	var room := Control.new()
-	room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	room.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	header.add_child(room)
+	header.add_theme_constant_override("separation", int(UiTheme.size("row_gap")))
+	_head = HBoxContainer.new()
+	_head.add_theme_constant_override("separation", int(UiTheme.size("row_gap")))
+	_head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	header.add_child(_head)
 	var close := UiKit.close_button()
 	close.pressed.connect(close_panel)
 	header.add_child(close)
@@ -242,6 +245,22 @@ func is_open() -> bool:
 	return UiFx.is_open(self)
 
 
+## Puts `parts` in the header beside the title, over the sky (PageKit.pill, a main button): what the page is about at a
+## glance. They stay with the page: another page, or the same one built again, sets its own. `at`: where they gather.
+func set_head(parts: Array, at := BoxContainer.ALIGNMENT_CENTER) -> void:
+	_clear_head()
+	_head.alignment = at
+	for p: Control in parts:
+		p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_head.add_child(p)
+
+
+func _clear_head() -> void:
+	for c in _head.get_children():
+		_head.remove_child(c)
+		c.queue_free()
+
+
 func _build_tab_bar() -> void:
 	for c in _tab_bar.get_children():
 		c.queue_free()
@@ -336,6 +355,7 @@ func _show_page() -> void:
 
 
 func _clear_pages() -> void:
+	_clear_head()
 	for child in _content.get_children():
 		child.queue_free()
 	_pages.clear()

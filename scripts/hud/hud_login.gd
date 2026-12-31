@@ -1,6 +1,7 @@
 class_name HudLogin
 extends Control
-## The daily login board (owner's pick A, 2 Dec): on the first visit of a day, before anything else, a card over
+## The daily login board (owner's pick A, 2 Dec; since 31 Dec one of the pages' family: PageKit): on the first visit
+## of a day, before anything else, a card over
 ## a light dim with the week's seven days in a row (DailySystem: the calendar's gifts, day 7 the biggest), the
 ## days claimed ticked, today lit and swelling gently, the days ahead waiting; each day says its VIP points, and
 ## a VIP bar shows how far to the next level. Claim gives today's gift: its tile stamps a tick, the coins fly to
@@ -8,9 +9,13 @@ extends Control
 
 const DIM := 0.45
 const PAD := 22.0
-const TILE := 92.0          # a day's tile (px at the game's scale); the 7th is wider
-const BIG_DAY := 1.6        # day 7's width, of a tile
-const EXTRA_PX := 13        # a tile's second line (what it gives besides coins)
+const TILE := 148.0         # a day's tile, wide (px at the game's scale; less where seven don't fit)..
+const TALL := 1.28          # ..its height, of that..
+const BIG_DAY := 1.6        # ..day 7's width..
+const LIFT := Vector2(0.1, 0.2)   # ..and how much taller today's and day 7's are
+const PICTURE := 0.44       # what a day gives, of its tile's width (day 7: BIG_PICTURE)
+const BIG_PICTURE := 0.72
+const TICK := 0.2          # a claimed day's tick
 const PULSE := 1.06         # today's tile breathes to this..
 const PULSE_TIME := 0.7     # ..every this many seconds, out and back
 const STAMP_TIME := 0.35    # the tick stamping onto a claimed day
@@ -60,18 +65,14 @@ func _init(owner: FarmHud) -> void:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", int(UiTheme.size("row_gap")))
 	_card.add_child(col)
-	var title := UiKit.plaque(tr("LOGIN_TITLE"))
-	title.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var ribbon := (title.get_theme_stylebox("panel") as StyleBoxFlat).duplicate() as StyleBoxFlat
-	ribbon.bg_color = UiTheme.color("accent")
-	ribbon.border_color = UiTheme.color("accent").darkened(0.25)
-	ribbon.content_margin_left = PAD
-	ribbon.content_margin_right = PAD
-	title.add_theme_stylebox_override("panel", ribbon)
-	(title.get_meta("label") as Label).add_theme_font_size_override("font_size", UiTheme.text_px("font_moment"))
-	(title.get_meta("label") as Label).add_theme_color_override("font_color", UiTheme.color("accent_text"))
-	col.add_child(title)
-	SkyBand.under(_card, title)   # (the farm's sky behind its title, as every panel has it: docs/UI.md)
+	var title := PageKit.line(tr("LOGIN_TITLE"), UiTheme.TITLE, BookPanel.HEAD)
+	title.set_meta(&"title", true)   # (a page's title: tests/suites/menus_test.gd)
+	title.add_theme_font_override("font", UiTheme.heavy())
+	var plate := UiKit.title_plate()
+	plate.add_child(title)
+	plate.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	col.add_child(plate)
+	SkyBand.under(_card, plate)   # (the farm's sky behind its title, as every panel has it: docs/UI.md)
 	var says := BookPanel.text(tr("LOGIN_SAYS"), UiTheme.BODY, BookPanel.SOFT)
 	says.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(says)
@@ -88,7 +89,7 @@ func _init(owner: FarmHud) -> void:
 	_vip_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	vip.add_child(_vip_bar)
 	col.add_child(vip)
-	_claim = UiKit.primary(Button.new())
+	_claim = UiKit.primary(Button.new(), true)
 	_claim.custom_minimum_size = Vector2(UiTheme.size("button_size") * 4.0, UiTheme.size("button_size"))
 	_claim.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_claim.focus_mode = Control.FOCUS_NONE
@@ -198,51 +199,58 @@ static func _vip_of(n: int) -> int:
 	return Game.vip.streak_points(n) if Game.vip.is_on() else 0
 
 
+## A day's card: its name, what it gives (day 7 the biggest, with a gold edge), and its VIP points. Claimed days are
+## pale with a tick; today's stands taller, edged in green.
 func _day_tile(day: int, today: int) -> Control:
 	var reward := Game.daily.daily_reward(day)
-	var done := day < today
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 2)
-	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	var name := BookPanel.text(tr("LOGIN_DAY") % day, UiTheme.HEADING, BookPanel.INK if day == today else BookPanel.SOFT)
-	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	col.add_child(name)
-	var face := PanelContainer.new()
-	var box := UiKit.card_box("count_tile" if day <= today else "tile_locked")
-	if day == today:
-		box.border_color = UiTheme.color("accent")
-		box.set_border_width_all(3)
-	face.add_theme_stylebox_override("panel", box)
-	var wide := BIG_DAY if day == DailySystem.CALENDAR else 1.0
-	face.custom_minimum_size = Vector2(TILE * wide, TILE)
+	var last := day == DailySystem.CALENDAR
+	var face := PageKit.card(0.5)
+	var box := face.get_theme_stylebox("panel") as StyleBoxFlat
+	if last or day == today:
+		box.border_color = UiTheme.color("accent" if day == today else "glow_gold")
+		box.set_border_width_all(4)
+	var wide := _tile_wide() * (BIG_DAY if last else 1.0)
+	var lift := LIFT.y if last else (LIFT.x if day == today else 0.0)
+	face.custom_minimum_size = Vector2(wide, _tile_wide() * TALL * (1.0 + lift))
+	face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var inside := VBoxContainer.new()
 	inside.alignment = BoxContainer.ALIGNMENT_CENTER
-	inside.add_theme_constant_override("separation", 0)
+	inside.add_theme_constant_override("separation", int(UiTheme.size("card_pad") * 0.5))
 	face.add_child(inside)
-	var key := _main_of(reward)
-	var icon := UiIcon.make(str(ICONS.get(key, "coin")), TILE * (0.62 if wide > 1.0 else 0.5))
-	inside.add_child(UiKit.centered(icon))
-	var coins := BookPanel.text(UiTheme.number(int(reward.get("coins", 0))), UiTheme.HEADING)
-	coins.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	inside.add_child(coins)
-	var extra := _amount_of(reward)
-	if extra != "":
-		var more := BookPanel.text(extra, EXTRA_PX, BookPanel.SOFT)
-		more.autowrap_mode = TextServer.AUTOWRAP_OFF
-		more.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		inside.add_child(more)
-	if day == DailySystem.CALENDAR:   # (the week's prize: a gold edge)
-		box.border_color = UiTheme.color("glow_gold")
-		box.set_border_width_all(3)
-	face.modulate = Color(1, 1, 1, 1.0 if day >= today else 0.6)
-	col.add_child(face)
-	var under := BookPanel.text(tr("LOGIN_DONE") if done else tr("LOGIN_VIP") % _vip_of(
-		Game.daily.daily_streak + 1 + day - today), UiTheme.BODY, UiTheme.color("done") if done else BookPanel.SOFT)
-	under.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	col.add_child(under)
-	col.set_meta("face", face)
-	return col
+	inside.add_child(PageKit.middle(tr("LOGIN_DAY") % day, UiTheme.HEADING if day == today or last else UiTheme.BODY,
+		UiTheme.color("done") if day == today else BookPanel.INK))
+	inside.add_child(UiKit.centered(UiIcon.make(str(ICONS.get(_main_of(reward), "coin")),
+		_tile_wide() * (BIG_PICTURE if last else PICTURE))))
+	# What it gives besides coins first (its picture says what), then the coins, always with their coin.
+	var main := _main_of(reward)
+	var coins := UiTheme.number(int(reward.get("coins", 0)))
+	if main == "coins":
+		inside.add_child(PageKit.middle(coins, UiTheme.HEADING))
+	else:
+		inside.add_child(PageKit.middle(_amount_of(reward) if main == "box" else "+%d" % int(reward[main]), UiTheme.HEADING))
+		var bit := PageKit.bit(UiIcon.make("coin", UiTheme.size("goal_reward_icon")), coins)
+		bit.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		inside.add_child(bit)
+	var points := _vip_of(Game.daily.daily_streak + 1 + day - today)
+	if points > 0 and day >= today:
+		inside.add_child(PageKit.middle(tr("LOGIN_VIP") % points, UiTheme.CAPTION, UiTheme.color("vip")))
+	if day < today:
+		inside.modulate = Color(1, 1, 1, 0.55)
+		var tick := PageKit.done_tick(_tile_wide() * TICK)
+		tick.size_flags_horizontal = Control.SIZE_SHRINK_END
+		tick.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		face.add_child(tick)
+	face.set_meta("face", face)
+	return face
+
+
+## A day's width: TILE, or less where the seven would not fit the screen.
+func _tile_wide() -> float:
+	var room := get_viewport_rect().size.x - UiTheme.size("book_inset") - 2.0 * PAD
+	var gaps := UiTheme.size("hud_gap") * (DailySystem.CALENDAR - 1)
+	return minf(TILE, (room - gaps) / (DailySystem.CALENDAR - 1 + BIG_DAY))
 
 
 ## The thing a day's tile shows: its best (a box, then gems, then fertilizer or unwither, else coins).
@@ -301,7 +309,7 @@ func claim(doubled := false) -> void:
 	if _today != null:
 		var face: Control = _today.get_meta("face")
 		face.scale = Vector2.ONE
-		var tick := BookPanel.text(tr("LOGIN_TICK"), int(TILE * 0.6), UiTheme.color("done"))
+		var tick := BookPanel.text(tr("LOGIN_TICK"), int(_tile_wide() * 0.6), UiTheme.color("done"))
 		tick.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		tick.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		tick.size = face.custom_minimum_size
