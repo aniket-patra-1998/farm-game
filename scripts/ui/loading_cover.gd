@@ -163,8 +163,11 @@ func _process(delta: float) -> void:
 	var ms := delta * 1000.0
 	_quick = _quick + 1 if built >= 1.0 and settled_frame(ms, _last_ms) else 0
 	_last_ms = ms
+	if built >= 1.0:
+		StartMarks.mark("things")   # not-ui (every thing stands; what is left is their first drawing)
 	if _quick >= SETTLE_FRAMES or _shown >= MOST_SECONDS:
 		_fading = true
+		StartMarks.mark("lifted")   # not-ui
 		covering = maxi(covering - 1, 0)
 		if _world != null:
 			_world.visible = true

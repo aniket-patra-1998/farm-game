@@ -89,7 +89,9 @@ func _open() -> void:
 		if n == 0:
 			await get_tree().process_frame   # (the first time round the cover has not been drawn yet)
 			StartMarks.mark("cover")   # not-ui (the loading picture up and moving)
+		StartMarks.mark("f%02d" % n)   # not-ui (the frame before step n is drawn: what drawing it cost..)
 		todo[n].call()
+		StartMarks.mark("s%02d" % n)   # not-ui (..and what the step itself did)
 	process_mode = Node.PROCESS_MODE_INHERIT
 	Game.set_process(true)
 	_finish()

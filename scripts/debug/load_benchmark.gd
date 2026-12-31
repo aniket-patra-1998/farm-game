@@ -82,6 +82,7 @@ func _run() -> void:
 	PerfReadout.timing = true   # (a long frame says what it went to)
 	await _until_whole()
 	report["own_farm_first"] = {"ms_since_start": Time.get_ticks_msec()}
+	report["start"] = start_marks()   # (with the things built and the cover lifted, which came after the first telling)
 	report["pipelines"] = {"start": pipelines()}
 	_tell(report)
 	report["showcase_cold"] = await _phase(func() -> void: Game.open_showcase())
