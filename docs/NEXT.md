@@ -14,7 +14,7 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   building tapped stands clear above its panel (`lean`, asked by the panel through `hud.make_room`), and the view goes back
   when the panel closes (`stand_up`), unless the player moved the farm meanwhile.
 - The start's marks name each step (fNN, sNN) for the phone timing run. Tests 1034 to 1036.
-- Not done: the first start after installing is still long (docs/PERFORMANCE.md); lamb, other pages, music, building show.
+- Not done: the first start after installing is still long (the marks of 31 Dec say where); lamb, other pages, music, building show.
 
 ## The main screen, the Market and the building panel redone (31 Dec, the owner's picks 1, 2 and 3)
 
