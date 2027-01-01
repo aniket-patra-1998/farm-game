@@ -82,7 +82,7 @@ func showcase() -> void:
 		var l := line(name)
 		var father := str(l["father"])
 		for o: Dictionary in game.objects:
-			if str(o["id"]) != str(l["home"]) or game.under_construction(o):
+			if not game.merges.is_a(str(o["id"]), str(l["home"])) or game.under_construction(o):
 				continue
 			o["inside"][father] = maxi(1, int(o["inside"].get(father, 0)))
 			var mother := _first_mother(o, name)
@@ -108,7 +108,7 @@ func line(name: String) -> Dictionary:
 ## The line whose home is building `home_id` ("" for none).
 func line_of_home(home_id: String) -> String:
 	for name: String in lines():
-		if str(line(name)["home"]) == home_id:
+		if game.merges.is_a(home_id, str(line(name)["home"])):
 			return name
 	return ""
 
@@ -153,9 +153,11 @@ func look(name: String, id: String) -> Dictionary:
 ## How many stalls home `o` has: one from its first size and one more every `stall_every` sizes, at most
 ## `stalls_most`; none for a home of no line.
 func stalls(o: Dictionary) -> int:
-	if line_of_home(str(o["id"])) == "" or game.under_construction(o):
+	var name := line_of_home(str(o["id"]))
+	if name == "" or game.under_construction(o):
 		return 0
-	return mini(1 + (game.level_of(o) - 1) / maxi(int(data["stall_every"]), 1), int(data["stalls_most"]))
+	var size := game.merges.size_as(o, str(line(name)["home"]))
+	return mini(1 + (size - 1) / maxi(int(data["stall_every"]), 1), int(data["stalls_most"]))
 
 
 ## Stall `k` of home `o`: {} when it is empty, else {"mother", "father", "end", "wait", "young", "potions"}.
@@ -624,7 +626,7 @@ func buy_father(name: String, id: String) -> bool:
 			return false
 		know(id)
 		for o: Dictionary in game.objects:
-			if str(o["id"]) == str(line(name)["home"]) and not game.under_construction(o) \
+			if game.merges.is_a(str(o["id"]), str(line(name)["home"])) and not game.under_construction(o) \
 					and game.capacity(o) > game.inside_total(o):
 				o["inside"][id] = int(o["inside"].get(id, 0)) + 1
 				game.objects_updated(int(o["uid"]))

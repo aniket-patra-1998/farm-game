@@ -128,8 +128,8 @@ func upgrades_owned() -> float:
 	var n := 0.0
 	for o in game.objects:
 		var def := game.building_def(str(o["id"]))
-		if def != null:
-			n += def.grown(game.level_of(o))
+		if def != null and not game.under_construction(o):
+			n += def.counts_grown(game.level_of(o))
 	return n
 
 

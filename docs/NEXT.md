@@ -6,6 +6,16 @@ numbers, what is not done. When this file passes about 300 lines, move its oldes
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
 
+## Merged homes, step 1 of 5: the rules (1 Jan; design: the Project's poultry-farm-merge-design-2027-01-01.md)
+- A full Super Chicken Coop and a full Huge Duck Pond become the Poultry Farm. `MergeSystem` (`Game.merges`,
+  data/merges.json): `can_start`, `start` (an egg on the farm, `construction.merge`), `hatch`, `cancel`, `take_gift`.
+  The building is in the catalog with `merge_of`, `pay`, `rounds`, `animals_per_feed`, `farmhand`.
+- Whoever asks for a coop or a pond asks `merges.is_a` / `stands_for` (limits, goals, orders, breeding, boosts, strays).
+- Switched off: `merge_homes` in data/v1.json, and the farm is on no release list. It has no look yet
+  (`BuildingSpec.awaits`), so no file, no picture, and it is left out of the showcase. Saves are version 5.
+- Tests 1044 to 1053. Next: the look (trial on branch trial-poultry-farm, local) in 40 pieces or fewer, then its life,
+  then the page, placing, egg and hatching, then the play bot and the 180-day check.
+
 ## Leaf sizes (1 Jan)
 - A leaf that falls, lies or is whirled up is as big as the leaves on its own tree: `TreeLife.leaf_share(o)`, from the
   tree's `half` (its crown's reach), which `BuildingFill.crowns` and `BuildingGreens.tree_of` now give. Before, the

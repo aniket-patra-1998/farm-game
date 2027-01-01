@@ -230,7 +230,9 @@ func units_needed(obj: Dictionary) -> int:
 	var n := 0
 	for fam: String in family_counts(obj):
 		n += int(family_counts(obj)[fam])
-	return maxi(ceili(float(n) / Balance.i("feeds.animals_per_feed")), 1) if n > 0 else 0
+	var def := game.building_def(str(obj.get("id", "")))
+	var each := def.animals_per_feed() if def != null else Balance.i("feeds.animals_per_feed")
+	return maxi(ceili(float(n) / each), 1) if n > 0 else 0
 
 
 # ---------------------------------------------------------------- effects
@@ -328,6 +330,17 @@ func best_feed_for(obj: Dictionary) -> Dictionary:
 				best_grade = g
 				best = {"feed": f, "rich": rich}
 				break
+	return best
+
+
+## The feed the animals in `obj` like best, held or not.
+func liked_best(obj: Dictionary) -> String:
+	var best := ""
+	var most := -1.0
+	for f: String in feed_ids():
+		if grade(obj, f) > most:
+			most = grade(obj, f)
+			best = f
 	return best
 
 

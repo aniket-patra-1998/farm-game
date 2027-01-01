@@ -1,0 +1,265 @@
+extends TestSuite
+## Full homes merged into one new one (MergeSystem, data/merges.json): the Poultry Farm from a full Super Chicken Coop
+## and a full Huge Duck Pond (the owner, 31 Dec 2026 and 1 Jan 2027; claude/poultry-farm-merge-design-2027-01-01.md).
+
+const FARM := "poultry_farm"
+const DAY := 86400
+
+var g: GameState
+
+
+func _home(uid: int, id: String, level: int, row: int, col: int, inside: Dictionary) -> Dictionary:
+	return {"uid": uid, "id": id, "level": level, "row": row, "col": col, "t": g.now(), "inside": inside}
+
+
+## A farm with both homes full, far apart, and everything the merge costs in hand.
+func _ready_farm() -> void:
+	if is_instance_valid(g):
+		_done(g)
+	g = _farm()
+	g.farm_size = 30
+	g.plots.clear()
+	for i in g.farm_size * g.farm_size:
+		g.plots.append({"state": "grass"})
+	g.set_objects([_home(1, "chicken_coop", 5, 1, 1, {"chicken": 90, "galaxy_chicken": 10, "rooster": 1}),
+		_home(2, "duck_pond", 3, 24, 24, {"duck": 38, "goose": 2})])
+	g.next_uid = 3
+	g.rebuild_occupancy()
+	g.coins = 600000
+	for m in ["bricks", "nails", "boards"]:
+		g.parts[m] = 50
+
+
+func _egg() -> Dictionary:
+	return g.object_by_uid(3)
+
+
+## The farm with its Poultry Farm hatched.
+func _merged() -> Dictionary:
+	_ready_farm()
+	_check(g.merges.start(FARM, 10, 10), "the egg is placed")
+	_check(g.merges.hatch(3), "and hatches")
+	return _egg()
+
+
+func test_1044_two_full_homes_become_one() -> void:
+	_ready_farm()
+	BuildTimers.take_time = true
+	var coins := g.coins
+	_check(g.merges.can_start(FARM).ok(), "both full, everything in hand: it can be started")
+	_check(g.merges.start(FARM, 10, 10), "the egg is placed")
+	_eq([coins - g.coins, g.parts["bricks"], g.parts["nails"], g.parts["boards"]], [500000, 10, 10, 10],
+		"its price is paid")
+	var egg := _egg()
+	_eq(g.builds.left(egg), DAY, "it warms for a day")
+	_check(not g.builds.busy(), "and leaves the builder free")
+	_check(not g.merges.can_hatch(egg) and not g.merges.hatch(3), "it does not hatch before its time")
+	_eq([g.buildings.owned("chicken_coop"), g.buildings.owned("duck_pond")], [1, 1], "the homes still stand")
+	_check(not g.can_sell(g.object_by_uid(1)) and not g.can_sell(g.object_by_uid(2)), "and are kept")
+	g.object_by_uid(1)["t"] = g.now() - 20000
+	_check(int(g.collect(1).get("coins", 0)) > 0, "a home is collected from while the egg warms")
+	_check(not g.merges.can_start(FARM).ok(), "one a farm: no second egg")
+	egg["construction"]["until"] = g.now()
+	g.builds.finish_due()
+	_check(g.merges.is_egg(_egg()), "its time up, it waits for a tap")
+	# One home's round is ready, the other's half way.
+	g.object_by_uid(1)["t"] = g.now() - 14400
+	g.object_by_uid(2)["t"] = g.now() - 7200
+	g.object_by_uid(1)["stalls"] = [{"mother": "chicken", "father": "rooster", "end": g.now() + 60}]
+	coins = g.coins
+	_check(g.merges.hatch(3), "the tap hatches it")
+	_check(g.coins > coins, "what was ready is collected, not lost")
+	var farm := _egg()
+	_eq(farm["inside"], {"chicken": 90, "galaxy_chicken": 10, "rooster": 1, "duck": 38, "goose": 2}, "everyone moved in")
+	_eq([g.object_by_uid(1), g.object_by_uid(2)], [{}, {}], "the two homes are gone")
+	_eq(int(farm["t"]), g.now() - 7200, "the half round goes on")
+	_eq((farm["stalls"] as Array).size(), 1, "the young on its way comes along")
+	_check(not g.under_construction(farm) and g.capacity(farm) == 160, "it works, with room for 160")
+	BuildTimers.take_time = false
+	_done(g)
+
+
+func test_1045_what_a_merge_asks_for() -> void:
+	_ready_farm()
+	g.object_by_uid(1)["inside"]["chicken"] = 89
+	_eq(g.merges.home_lacks(FARM, g.object_by_uid(1)), "animals", "one hen short is not full")
+	_eq(g.merges.can_start(FARM).why, BuildingSystem.Why.REQUIRES, "and stops it")
+	g.object_by_uid(1)["inside"]["chicken"] = 90
+	g.object_by_uid(2)["level"] = 2
+	_eq(g.merges.home_lacks(FARM, g.object_by_uid(2)), "size", "nor is a smaller pond enough")
+	g.object_by_uid(2)["level"] = 3
+	g.parts["nails"] = 39
+	_eq(g.merges.can_start(FARM).why, BuildingSystem.Why.MATERIALS, "a nail short")
+	g.parts["nails"] = 40
+	g.coins = 499999
+	_eq(g.merges.can_start(FARM).why, BuildingSystem.Why.COINS, "a coin short")
+	g.coins = 500000
+	_check(not g.merges.start(FARM, 0, 0), "not on top of a home")
+	_eq([g.coins, g.parts["nails"]], [500000, 40], "and nothing is paid for that")
+	g.wear.daily_earned = 1000000.0
+	_eq(g.merges.coins_for(FARM), 1600000, "a farm that earns more pays 1.6 days of it")
+	Release.whole = false
+	_check(not g.merges.can_start(FARM).ok(), "and none of it in this release")
+	_check(not Release.has(FARM), "nor the farm itself")
+	Release.whole = true
+	_done(g)
+
+
+func test_1046_an_egg_called_off_gives_everything_back() -> void:
+	_ready_farm()
+	g.merges.start(FARM, 10, 10)
+	_check(g.merges.cancel(3), "it can be called off")
+	_eq([g.coins, g.parts["bricks"], g.parts["nails"], g.parts["boards"]], [600000, 50, 50, 50],
+		"its whole price is back")
+	_check(_egg().is_empty() and g.can_place(FARM, 10, 10), "and its ground is free")
+	_check(g.can_sell(g.object_by_uid(1)), "the homes are the player's again")
+	g.merges.start(FARM, 10, 10)
+	g.remove_object(g.object_by_uid(2))
+	_check(not g.merges.hatch(_last_uid()), "an egg with a home gone never hatches")
+	_eq(g.merges.mend(), 1, "a damaged save with one is mended")
+	_eq(g.coins, 600000, "its price given back")
+	_merged()
+	_check(not g.merges.cancel(3), "once hatched there is no going back")
+	_check(not g.can_sell(_egg()), "and it is never sold")
+	_done(g)
+
+
+func _last_uid() -> int:
+	return int((g.objects.back() as Dictionary)["uid"])
+
+
+func test_1047_a_merged_home_counts_as_both() -> void:
+	_ready_farm()
+	var climb := g.land.price_climb()
+	var feed_luck := g.boosts.total("feed_chance")
+	g.merges.start(FARM, 10, 10)
+	_eq(g.land.price_climb(), climb, "an egg makes nothing dearer")
+	g.merges.hatch(3)
+	var farm := _egg()
+	_eq(g.land.price_climb(), climb, "nor does the farm make anything cheaper")
+	_eq([g.buildings.owned("chicken_coop"), g.buildings.owned("duck_pond"), g.buildings.owned(FARM)], [1, 1, 1],
+		"it is one coop and one pond for the limits")
+	_eq(g.goals.own_count("chicken_coop"), 1, "a goal that asks for a coop sees one")
+	_eq(g.boosts.total("feed_chance"), feed_luck, "the coop's boost stays")
+	_eq(g.breeding.line_of_home(FARM), g.breeding.line_of_home("chicken_coop"), "its hens breed on")
+	_eq(g.breeding.stalls(farm), g.breeding.stalls({"id": "chicken_coop", "level": 5}), "in as many stalls")
+	_eq(g.orders._young(), "chick", "and the neighbours' orders still pay a chick")
+	for id in ["chicken", "swan", "turkey", "rooster", "turtle"]:
+		_check(g.building_accepts(farm, id), "a %s may move in" % id)
+	_check(not g.building_accepts(farm, "cow"), "a cow may not")
+	_done(g)
+
+
+func test_1048_its_ducks_lay_no_mystery_eggs() -> void:
+	var farm := _merged()
+	var laying := g.merges.of_role(farm, "mystery_eggs")
+	_eq(laying, {"chicken": 90, "galaxy_chicken": 10, "rooster": 1}, "only the coop's own count")
+	farm["inside"] = {"duck": 100}
+	g.drops_enabled = true
+	var found := ""
+	for k in 300:
+		found += g.mystery.roll_mystery_egg(farm)
+	_eq(found, "", "a hundred ducks find none")
+	var coop := _home(9, "chicken_coop", 1, 0, 0, {"chicken": 20})
+	_eq(g.merges.of_role(coop, "mystery_eggs"), {"chicken": 20}, "a plain coop is as it was")
+	_done(g)
+
+
+func test_1049_its_baskets_hold_three_rounds() -> void:
+	var farm := _merged()
+	g.drops_enabled = false
+	farm["inside"] = {"chicken": 100}
+	var hen := int(g.item_data("chicken")["payout"])
+	_eq(g.object_payout(farm).x, roundi(hen * 100 * 1.1), "its animals pay a tenth more")
+	_eq(g.object_payout(_home(9, "chicken_coop", 5, 0, 0, {"chicken": 100})).x, hen * 100, "a coop's as they did")
+	var cycle := g.cycle_of(farm)
+	var one := 0
+	for rounds: Array in [[1, 1], [2, 2], [3, 3], [9, 3]]:
+		farm["t"] = g.now() - int(rounds[0]) * cycle - 100
+		farm.erase(FeedSystem.FED)
+		var got := int(g.collect(3).get("coins", 0))
+		one = got if one == 0 else one
+		_eq(got, one * int(rounds[1]), "after %d rounds it gives %d" % rounds)
+		_eq(int(farm["t"]), g.now() - 100 if int(rounds[0]) < 3 else g.now(), "the round begun goes on")
+	var coop := _home(9, "chicken_coop", 1, 20, 1, {"chicken": 20})
+	g.add_object(coop)
+	coop["t"] = g.now() - 9 * cycle
+	_eq(g.rounds_ready(coop), 1, "a coop holds one round, as it did")
+	farm["inside"] = {"chicken": 120, "duck": 40}
+	_eq(g.feeds.units_needed(farm), 27, "its mill: one feed for six of them")
+	_done(g)
+
+
+func test_1050_a_golden_egg_a_day() -> void:
+	var farm := _merged()
+	_check(g.merges.gift_ready(farm), "the first lies there as it hatches")
+	var seen := {}
+	for k in 120:
+		farm.erase("gift_day")
+		g.feeds.stock.clear()
+		var parts := int(g.parts.values().reduce(func(a: int, b: int) -> int: return a + b, 0))
+		var eggs := int(g.mystery.mystery_eggs.values().reduce(func(a: int, b: int) -> int: return a + b, 0))
+		var got := g.merges.take_gift(3)
+		if got.has("parts"):
+			seen["parts"] = true
+			_eq(int(g.parts.values().reduce(func(a: int, b: int) -> int: return a + b, 0)) - parts, 2, "two parts")
+		elif got.has("feed"):
+			seen["feed"] = true
+			_eq(g.feeds.total(str(got["id"])), 5, "five of a feed they like")
+		else:
+			seen["eggs"] = true
+			_eq(int(g.mystery.mystery_eggs.values().reduce(func(a: int, b: int) -> int: return a + b, 0)) - eggs, 1,
+				"a Mystery Egg")
+	_eq(seen.size(), 3, "all three come")
+	_eq(g.merges.take_gift(3), {}, "one a day")
+	farm["gift_day"] = g.day_number() - 1
+	_check(g.merges.gift_ready(farm), "and another the next day")
+	farm["inside"] = {"chicken": 79}
+	_check(not g.merges.gift_ready(farm), "a farm half empty has none")
+	_done(g)
+
+
+func test_1051_a_farmhand_collects_at_the_homes() -> void:
+	_ready_farm()
+	g.farmhands = 1
+	for uid in [1, 2]:
+		g.object_by_uid(uid)["t"] = g.now() - 20000
+	var coins := g.coins
+	_check(g.use_helper("animal") >= 2, "one farmhand collects at both homes")
+	_check(g.coins > coins and g.farmhands == 0, "for their coins")
+	Release.whole = false
+	g.farmhands = 1
+	g.object_by_uid(1)["t"] = g.now() - 20000
+	g.use_helper("animal")
+	_check(g.is_ready(g.object_by_uid(1)), "not in this release: there it only feeds them, as it did")
+	Release.whole = true
+	_done(g)
+
+
+func test_1052_an_egg_and_a_farm_are_saved() -> void:
+	_ready_farm()
+	BuildTimers.take_time = true
+	g.save_path = "user://test_merges.json"
+	g.saving_enabled = true
+	g.merges.start(FARM, 10, 10)
+	g.save_game()
+	_check(g.load_game(), "a farm with an egg loads")
+	_check(g.merges.is_egg(_egg()) and g.builds.left(_egg()) > DAY - 60, "the egg warms on")
+	_eq(g.merges.homes_of_egg(_egg()).size(), 2, "and knows its homes")
+	_egg()["construction"]["until"] = g.now()
+	_check(g.merges.hatch(3), "it hatches")
+	g.save_game()
+	_check(g.load_game(), "the farm loads")
+	_eq([_egg().get("id", ""), g.inside_total(_egg())], [FARM, 140], "with everyone in it")
+	g.saving_enabled = false
+	DirAccess.remove_absolute(g.save_path)
+	BuildTimers.take_time = false
+	_done(g)
+
+
+func test_1053_a_building_with_no_look_yet_is_in_no_release() -> void:
+	Release.whole = false
+	for id: String in Game.item_order:
+		_check(not BuildingSpec.awaits(id) or not Release.has(id), "%s waits for its look" % id)
+	_check(not Release.on(MergeSystem.FEATURE) or not BuildingSpec.awaits(FARM), "so does merging")
+	Release.whole = true

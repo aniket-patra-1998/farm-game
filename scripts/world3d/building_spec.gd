@@ -123,6 +123,11 @@ static func has(id: String) -> bool:
 	return (_data["buildings"] as Dictionary).has(id)
 
 
+## Whether building `id` has its rules but no look yet: it is in no release (test 1053), and has no file or picture.
+static func awaits(id: String) -> bool:
+	return Game.is_building_item(id) and not has(id)
+
+
 static func spec(id: String, level := 1) -> Dictionary:
 	_load()
 	var out: Dictionary = (_data["default"] as Dictionary).duplicate(true)

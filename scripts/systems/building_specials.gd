@@ -135,6 +135,10 @@ func building_specials(b: Dictionary) -> Array[String]:
 			out.append_array(game.nurture.from_garden(b))
 		"zoo":
 			game.zoo.collected(b)
+	if bool(game.item_data(str(b["id"])).get("farmhand", false)) and game.drops_enabled \
+			and game.rolls.roll("merged_farmhand", Balance.f("specials.stable_helper_chance")):
+		game.farmhands += 1
+		out.append(tr("FARMHAND"))
 	# Any home with animals in it: a Mystery Baby now and then, and Animal Feed (NurtureSystem).
 	if not game.special_of(b) in ["saplings", "blooms"]:
 		out.append_array(game.nurture.from_home(b))

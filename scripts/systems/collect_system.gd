@@ -12,11 +12,37 @@ extends GameSystem
 const PLANT_HOMES := ["saplings", "blooms"]   # not-ui
 
 
-## Returns {"coins", "xp", "drop", "drop_text", "name"} or {} if nothing was ready.
+## Returns {"coins", "xp", "drop", "drop_text", "name"} or {} if nothing was ready. A home whose baskets hold more
+## than one round (a merged home) gives every round that waits, each as a collect of its own.
 func collect(uid: int) -> Dictionary:
 	var obj := game.object_by_uid(uid)
 	if obj.is_empty() or not game.is_ready(obj) or game.wear.stopped(obj):
 		return {}   # (worn out: nothing until it is repaired, docs/WEAR.md)
+	var waiting := game.rounds_ready(obj)
+	var cycle := game.cycle_of(obj)
+	var began := int(obj["t"])
+	var got := {}
+	for k in waiting:
+		obj["t"] = began + k * cycle   # (the round that began then: fed by what fed it)
+		var more := _round(uid, obj)
+		if got.is_empty():
+			got = more
+			continue
+		for key: String in ["coins", "xp", "crated"]:
+			got[key] = int(got[key]) + int(more[key])
+		(got["extras"] as Array).append_array(more["extras"])
+	var def := game.building_def(str(obj["id"]))
+	if def != null and waiting < def.rounds():
+		obj["t"] = began + waiting * cycle   # (the next round goes on)
+	else:
+		obj["t"] = game.now()   # (full baskets: nothing more came in)
+	game.feeds.after_collect(obj)   # a meal lasts FarmVille's cycle: it may still feed the cycles ahead
+	game.objects_updated(uid)
+	return got
+
+
+## One round of `obj`, the one that began at its `t`.
+func _round(uid: int, obj: Dictionary) -> Dictionary:
 	# FarmVille: collecting pays game.coins and game.mastery, never XP (an animal or tree gave its XP once, when bought);
 	# only a bonus drop adds XP.
 	# Fed or hungry, and touching its own kind.
@@ -48,7 +74,6 @@ func collect(uid: int) -> Dictionary:
 			gained += Balance.i("economy.bonus_xp")
 	if not drop.is_empty():
 		game.found_on.emit(uid, str(drop["text"]), str(drop["rarity"]))   # (said on the thing, in its rarity's colours)
-	obj["t"] = game.now()
 	var crated := game.orders.take_collect(obj, earned)   # (what started orders need goes to their crates, not sold)
 	earned -= crated
 	game.add_coins(earned)
@@ -79,7 +104,6 @@ func collect(uid: int) -> Dictionary:
 			obj["id"] = adult
 			game.message.emit(tr("YOUR_GREW_UP_INTO_A") % [name_before.to_lower(), game.item_data(adult)["name"].to_lower()])
 			extras.append(tr("GREW_UP"))
-	game.feeds.after_collect(obj)   # a meal lasts FarmVille's cycle: it may still feed the cycles ahead
 	game.feeds.rare_boost = 1.0
 	var coll_find := ""
 	game.collectibles.last_found = ""
@@ -104,7 +128,6 @@ func collect(uid: int) -> Dictionary:
 			"picture": str(obj["id"]), "merge": "golden"})
 	elif drop.get("type", "") == "bird":
 		game.message.emit(tr("A_LANDED_ON_YOUR_FARM_COLLECTION") % [drop["name"].to_lower(), drop["collection"]])
-	game.objects_updated(uid)
 	return {"coins": earned, "xp": gained, "drop": drop.get("type", ""),
 		"drop_text": drop.get("text", ""), "name": name_before, "part": part, "extras": extras, "loved": loved,
 		"loved_share": loved_share, "crated": crated}

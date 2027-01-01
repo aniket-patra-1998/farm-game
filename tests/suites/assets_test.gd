@@ -309,7 +309,7 @@ func test_389_harvesting_buildings_follow_their_rules() -> void:
 	# runs. Night hides nothing: the animals sleep where they stand in the yard.
 	var harvesting: Array[String] = []
 	for id: String in Game.item_order:
-		if Game.building_type(id) == Objects3D.HARVESTING:
+		if Game.building_type(id) == Objects3D.HARVESTING and not BuildingSpec.awaits(id):
 			harvesting.append(id)
 			var sizes := 2
 			if Game.building_def(id).one_when_full():
@@ -614,7 +614,8 @@ func test_391_a_grander_barn_keeps_more_company_in_its_yard() -> void:
 	# start, a cow and a pig from VIP 6, a tractor from VIP 11. A broken Barn has none.
 	_eq(Game.footprint("barn"), Vector2i(4, 4), "the Barn stands on a 4 by 4 plot")
 	for id: String in Game.item_order:
-		if Game.is_building_item(id) and id != "barn" and not id in Game.zoo.homes():   # (a wood, a lake)
+		if Game.is_building_item(id) and id != "barn" and not id in Game.zoo.homes() \
+				and Game.merges.merge_of(id).is_empty():   # (a wood, a lake; homes merged into one)
 			_check(Game.footprint(id).x * Game.footprint(id).y < 16, "%s is smaller than the Barn" % id)
 	Game.saving_enabled = false
 	Game.reset_game()
@@ -811,6 +812,8 @@ func test_609_a_thing_bought_waits_for_its_file_without_stopping_the_game() -> v
 func test_679_every_item_has_its_picture() -> void:
 	var missing: Array[String] = []
 	for id: String in Game.item_order:
+		if BuildingSpec.awaits(id):
+			continue
 		var needs := ItemIcons.photo_file(id) if not IconFrame.rule_of(id).is_empty() else ItemIcons.DRAWN % id
 		if not FileAccess.file_exists(needs):
 			missing.append(id)

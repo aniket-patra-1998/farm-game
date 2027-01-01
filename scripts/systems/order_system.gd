@@ -382,9 +382,10 @@ func _coins_share() -> float:
 func _young() -> String:
 	var kinds := []
 	for o: Dictionary in game.objects:
-		var y := str(data["young_of_home"].get(str(o["id"]), ""))
-		if y != "" and not kinds.has(y) and game.rewards.allowed(y, SOURCE):
-			kinds.append(y)
+		for id in game.merges.stands_for(str(o["id"])):
+			var y := str(data["young_of_home"].get(id, ""))
+			if y != "" and not kinds.has(y) and game.rewards.allowed(y, SOURCE):
+				kinds.append(y)
 	if kinds.is_empty():
 		return ""
 	return kinds[_any(kinds)]
@@ -436,7 +437,8 @@ func _breed() -> String:
 func _bred() -> String:
 	var homes := {}
 	for o: Dictionary in game.objects:
-		homes[str(o["id"])] = true
+		for id in game.merges.stands_for(str(o["id"])):
+			homes[id] = true
 	var lines := game.breeding.lines().filter(func(n: String) -> bool:
 		return homes.has(str(game.breeding.line(n)["home"])))
 	if lines.is_empty():

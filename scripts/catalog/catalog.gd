@@ -63,6 +63,7 @@ func load_dir(dir: String) -> void:
 	var files: Dictionary = schema.get("files", {})
 	for category in files:
 		_load_file(dir + "/" + category + ".json", category, str(files[category]))
+	_fill_merged()
 	for id in order:
 		for e in defs[id].validate(self):
 			errors.append(e)
@@ -247,6 +248,21 @@ func _load_file(path: String, category: String, file_cls: String) -> void:
 			order.append(id)
 
 
+
+
+
+## A merged home (data `merge_of`) takes every animal the homes it is made from take, so a new breed is added once.
+func _fill_merged() -> void:
+	for id in order:
+		var merged: Dictionary = defs[id].data.get("merge_of", {})
+		if merged.is_empty():
+			continue
+		for field: String in ["holds", "one_each"]:
+			var all: Array = []
+			for home: String in merged:
+				if defs.has(home):
+					all.append_array((defs[home].data.get(field, []) as Array))
+			defs[id].data[field] = all
 
 
 ## Stacks the defaults and sets kind from the class.

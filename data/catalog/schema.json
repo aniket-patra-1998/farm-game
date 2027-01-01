@@ -395,6 +395,26 @@
           ],
           "doc": "Any item of this kind can move in."
         },
+        "merge_of": {
+          "type": "map",
+          "doc": "A home made by merging others (data/merges.json): home id -> the size it has to be. It takes every animal they take and counts as one of each (BuildingDef.stands_for)."
+        },
+        "pay": {
+          "type": "float",
+          "doc": "What its animals' coins are multiplied by at a collect."
+        },
+        "rounds": {
+          "type": "int",
+          "doc": "How many rounds of produce wait in it until it is collected."
+        },
+        "animals_per_feed": {
+          "type": "int",
+          "doc": "How many of its animals one unit of feed feeds (0: as everywhere, balance feeds.animals_per_feed)."
+        },
+        "farmhand": {
+          "type": "bool",
+          "doc": "A collect brings a farmhand now and then (specials.stable_helper_chance)."
+        },
         "one_each": {
           "type": "list<string>",
           "ref": "Animal",

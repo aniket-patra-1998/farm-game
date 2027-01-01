@@ -11,7 +11,7 @@ Every item in the game, generated from `data/catalog/` by `tools/make_catalog.py
 | Materials | 2 | 16 | 0 |
 | Trees | 32 | 204 | 0 |
 | Animals | 18 | 333 | 0 |
-| Buildings | 6 | 24 | 6 |
+| Buildings | 6 | 25 | 6 |
 | Vehicles | 4 | 4 | 0 |
 | Decorations | 11 | 106 | 0 |
 | recipes | 4 | 55 | 37 |
@@ -19,7 +19,7 @@ Every item in the game, generated from `data/catalog/` by `tools/make_catalog.py
 | blooms | 6 | 12 | 0 |
 | Ingredients | 3 | 22 | 0 |
 | Collectibles | 22 sets | 110 | 0 |
-| **All** | **121** | **968** | **43** |
+| **All** | **121** | **969** | **43** |
 
 ## Adding an item
 
@@ -164,6 +164,11 @@ Holds animals, trees or vehicles; may be built from a frame and grown size by si
 | `group_limit` | int |  |  | How many of the group one farm may have. |
 | `holds` | list<string> → Animal|Tree |  |  | Item ids that can move in. |
 | `holds_kind` | enum of tree, vehicle, bloom |  |  | Any item of this kind can move in. |
+| `merge_of` | map |  |  | A home made by merging others (data/merges.json): home id -> the size it has to be. It takes every animal they take and counts as one of each (BuildingDef.stands_for). |
+| `pay` | float |  |  | What its animals' coins are multiplied by at a collect. |
+| `rounds` | int |  |  | How many rounds of produce wait in it until it is collected. |
+| `animals_per_feed` | int |  |  | How many of its animals one unit of feed feeds (0: as everywhere, balance feeds.animals_per_feed). |
+| `farmhand` | bool |  |  | A collect brings a farmhand now and then (specials.stable_helper_chance). |
 | `one_each` | list<string> → Animal |  |  | Specials kept one at a time, taking no space (a bull, a ram). |
 | `build_materials` | materials |  |  | If set, it arrives as a frame finished with these. |
 | `uses_materials` | list<string> → Material |  |  | Materials that start dropping once you own it. |
@@ -1388,6 +1393,7 @@ Shared: `tab` = "animal"
 |---|---|---|---|---|---|---|---|---|---|---|
 | ✅ | Chicken Coop | `chicken_coop` | 4 | 5,000 | 2x2 | 20 / 40 / 60 / 80 / 100 | animal | 2 |  | mystery_eggs |
 | ✅ | Duck Pond | `duck_pond` | 5 | 6,400 | 3x3 | 20 / 30 / 40 | animal | 2 |  |  |
+| ✅ | Poultry Farm | `poultry_farm` | never sold | 500,000 | 5x5 | 160 | animal | 1 |  | mystery_eggs |
 | ✅ | Dairy Farm | `cow_shed` | 6 | 16,000 | 3x3 | 20 / 30 / 40 | animal | 2 |  | calves |
 | ✅ | Sheep Pen | `sheep_pen` | 7 | 9,600 | 3x3 | 20 / 30 / 40 | animal | 2 |  | lambs |
 | ✅ | Goat Pen | `goat_pen` | 9 | 9,600 | 3x3 | 20 / 30 / 40 | animal | 2 |  |  |

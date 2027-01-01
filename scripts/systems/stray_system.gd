@@ -137,7 +137,7 @@ func _spawn_stray() -> bool:
 
 func _owns(item_id: String) -> bool:
 	for o in game.objects:
-		if o["id"] == item_id:
+		if game.merges.is_a(str(o["id"]), item_id):
 			return true
 	return false
 

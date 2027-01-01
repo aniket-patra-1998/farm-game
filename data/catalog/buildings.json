@@ -187,6 +187,34 @@
           "type": "harvesting"
         },
         {
+          "id": "poultry_farm",
+          "name": "Poultry Farm",
+          "unlock_level": 99,
+          "cost": 500000,
+          "merge_of": {
+            "chicken_coop": 5,
+            "duck_pond": 3
+          },
+          "color": "#e9c46a",
+          "roof": "#b5482f",
+          "special": "mystery_eggs",
+          "pay": 1.1,
+          "rounds": 3,
+          "animals_per_feed": 6,
+          "farmhand": true,
+          "limit": 1,
+          "look": "a hillside farm of its own: a tall red coop with a porch, a waterfall and a mill wheel, a lake with a lit blossom grove round a golden goose, and a duck house on the shore",
+          "sizes": [
+            {
+              "capacity": 160,
+              "name": "Poultry Farm"
+            }
+          ],
+          "w": 5,
+          "h": 5,
+          "type": "harvesting"
+        },
+        {
           "id": "cow_shed",
           "name": "Dairy Farm",
           "unlock_level": 6,

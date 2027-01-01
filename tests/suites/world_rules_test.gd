@@ -449,7 +449,7 @@ func test_107_buildings_are_compact_and_tall_like_farmville_s() -> void:
 	var long_ones := ["rabbit_hutch", "horse_stable"] + Game.zoo.homes()
 	var g := _farm()
 	for id in g.items:
-		if not ["building", "crafting", "barn"].has(str(g.items[id].get("kind", ""))):
+		if not ["building", "crafting", "barn"].has(str(g.items[id].get("kind", ""))) or BuildingSpec.awaits(id):
 			continue
 		var fp := g.footprint(id)
 		var last_h := 0.0

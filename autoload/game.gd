@@ -87,7 +87,7 @@ const BACKUP_SUFFIX := ".bak"     # the save before the last one: used if the ne
 const TEMP_SUFFIX := ".tmp"
 ## Kinds that never have anything to collect (is_ready; the 3D ready sign skips them without asking).
 const NEVER_READY: Array[String] = ["decor", "barn", "vehicle"]
-const SAVE_VERSION := 4         # 4: FarmVille's sizes for the animal homes (SaveMigrations moves saves onto them)
+const SAVE_VERSION := 5         # 5: merged homes (an older game would drop one, and everyone in it)
 const OLDEST_SAVE_VERSION := 1
 const SHOWCASE_ARG := "--showcase"  # debug builds: start on the showcase farm (godot ... -- --showcase)
 const MAX_SIZE := 30   # plots are stored for the largest farm; farm_size says how much is usable
@@ -188,6 +188,7 @@ var breeding: BreedingSystem        # breeding: one farm-wide system, a line per
 var zoo: ZooSystem                 # the Zoo's animals that are never sold (data/zoo.json)
 var starter: StarterMends       # a new farm, brought back step by step
 var landmarks: LandmarkSystem      # showpieces built in stages (data/landmarks.json): the castle first
+var merges: MergeSystem             # full homes merged into one new one (data/merges.json): the Poultry Farm first
 var orders: OrderSystem             # the neighbours' orders: goods for rewards, by rarity and rank (data/orders.json)
 var daily: DailySystem
 var storage: BarnStorage
@@ -310,13 +311,14 @@ func _init() -> void:
 	farm_pass = FarmPass.new(self)
 	breeding = BreedingSystem.new(self)
 	landmarks = LandmarkSystem.new(self)
+	merges = MergeSystem.new(self)
 	orders = OrderSystem.new(self)
 	zoo = ZooSystem.new(self)
 	starter = StarterMends.new(self)
 	persistence = Persistence.new(self)
-	systems = [rewards, breeding, landmarks, field, drops, collectibles, shed, ribbons, land, specials, mystery, daily,
-		storage, bees, links, pigpen, vehicles, strays, crafting, homes, buildings, mastery, player, nurture, raising, finds,
-		feeds, adjacency, boosts, social, collecting, shop, helpers, vip, wear, builds, rolls, goals,
+	systems = [rewards, breeding, landmarks, merges, field, drops, collectibles, shed, ribbons, land, specials, mystery,
+		daily, storage, bees, links, pigpen, vehicles, strays, crafting, homes, buildings, mastery, player, nurture, raising,
+		finds, feeds, adjacency, boosts, social, collecting, shop, helpers, vip, wear, builds, rolls, goals,
 		farm_pass, limited, offers, weather_fx, purchases, edits, orders, zoo, starter]
 	StartMarks.mark("made")   # not-ui (the systems made)
 
@@ -975,6 +977,14 @@ func bloom_withers_at(obj: Dictionary) -> int:
 	return spoil if spoil >= 0 else end
 
 
+## How many rounds wait in `obj` now: one for anything ready, up to its `rounds` for a merged home.
+func rounds_ready(obj: Dictionary) -> int:
+	if not is_ready(obj):
+		return 0
+	var def := building_def(str(obj["id"]))
+	return clampi((now() - int(obj["t"])) / cycle_of(obj), 1, def.rounds()) if def != null else 1
+
+
 func seconds_until_ready(obj: Dictionary) -> int:
 	return maxi(0, int(obj["t"]) + cycle_of(obj) - now())
 
@@ -990,6 +1000,7 @@ func object_payout(obj: Dictionary) -> Vector2i:
 		var it2 := item_data(id)
 		# Vehicles and other things parked in a building pay nothing.
 		total += Vector2i(int(it2.get("payout", 0)), int(it2.get("xp", 0))) * int(inside[id])
+	total.x = roundi(total.x * building_def(str(obj["id"])).pay())   # (a merged home pays more)
 	return total
 
 

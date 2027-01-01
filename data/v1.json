@@ -14,7 +14,8 @@
     "next_ready": false,
     "limited": true,
     "breeding": true,
-    "orders": true
+    "orders": true,
+    "merge_homes": false
   },
   "balance": {},
   "items": [

@@ -5,6 +5,7 @@ extends GameSystem
 
 
 # A prize is uncommon, rare, legendary when its share of the weights is under these.
+const EGG_HOME := "mystery_eggs"   # not-ui (the role of the home whose animals lay them)
 const RARE_SHARES: Array[float] = [0.3, 0.12, 0.04]
 
 const RARE_EGG := "rare"           # not-ui (the Rare Mystery Egg's key among data/mystery_eggs.json's colours)
@@ -59,16 +60,30 @@ func showcase() -> void:
 func roll_mystery_egg(coop: Dictionary) -> String:
 	if not game.drops_enabled or egg_data.is_empty():
 		return ""
-	var chickens := game.inside_total(coop)
+	var chickens := 0
+	var inside := game.merges.of_role(coop, EGG_HOME)
+	for id: String in inside:
+		chickens += 0 if game.is_one_each(coop, id) else int(inside[id])
 	var chance := minf(
 		float(egg_data.get("max_chance", 0.4)),
 		chickens * float(egg_data.get("chance_per_chicken", 0.005))
 	)
 	if not game.rolls.roll("mystery_egg", chance):
 		return ""
-	var inside: Dictionary = coop["inside"]
+	return colour_of(coop)
+
+
+## The colour of an egg laid in `coop`: by the breeds there, likelier the more of one.
+func colour_of(coop: Dictionary) -> String:
+	var inside := game.merges.of_role(coop, EGG_HOME)
 	var k := RollSystem.weighted_index(game.rng, inside.values())
 	return game.item_data(inside.keys()[k]).get("breed", "white") if k >= 0 else "white"
+
+
+## `n` more Mystery Eggs of `colour` to open.
+func add_eggs(colour: String, n: int) -> void:
+	mystery_eggs[colour] = int(mystery_eggs.get(colour, 0)) + n
+	game.inventory_changed.emit()
 
 
 ## A Coop gave a Mystery Egg (by `roll_mystery_egg`): now and then a rare one, and now and then with one of the
@@ -82,7 +97,7 @@ func find_egg(coop: Dictionary) -> String:
 	if rare:
 		colour = RARE_EGG
 	mystery_eggs[colour] = int(mystery_eggs.get(colour, 0)) + 1
-	var limited := game.limited.found_at(coop, rare)
+	var limited := game.limited.found_at({"id": coop["id"], "inside": game.merges.of_role(coop, EGG_HOME)}, rare)
 	if limited != "":
 		var waiting: Array = egg_fates.get(colour, [])
 		waiting.append(limited)

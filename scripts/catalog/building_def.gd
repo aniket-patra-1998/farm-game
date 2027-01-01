@@ -137,10 +137,39 @@ func one_when_full() -> bool:
 ## each size past the first is one, unless it is `one_when_full`: then 0 when new up to 1 at its biggest, so
 ## more steps to the same room cost and wear no more in all.
 func grown(level: int) -> float:
+	if not merge_of().is_empty():
+		return 1.0   # (it stands and wears as one full home)
 	var steps := maxi(0, level - 1)
 	if one_when_full() and max_level() > 1:
 		return float(steps) / float(max_level() - 1)
 	return float(steps)
+
+
+## How many grown buildings it counts as where upgrades are counted for prices (LandSystem.price_climb): a merged
+## home as every full home that went into it, so merging makes nothing cheaper.
+func counts_grown(level: int) -> float:
+	return grown(level) if merge_of().is_empty() else float(merge_of().size())
+
+
+## The homes it is made from by merging, and the size each has to be ({} for any other: MergeSystem).
+func merge_of() -> Dictionary:
+	return data.get("merge_of", {})
+
+
+## What its animals' coins are multiplied by at a collect.
+func pay() -> float:
+	return float(data.get("pay", 1.0))
+
+
+## How many rounds of produce wait in it until it is collected.
+func rounds() -> int:
+	return maxi(1, int(data.get("rounds", 1)))
+
+
+## How many of its animals one unit of feed feeds.
+func animals_per_feed() -> int:
+	var own := int(data.get("animals_per_feed", 0))
+	return own if own > 0 else Balance.i("feeds.animals_per_feed")
 
 
 ## A home that grows by itself with what has been found (the Gopher Garden), not by materials.
@@ -213,6 +242,10 @@ func validate(catalog) -> Array[String]:
 		out.append(_err("limit must be at least 1"))
 	if limit_group() != "" and group_limit() < 1:
 		out.append(_err("limit_group %s needs a group_limit of at least 1" % limit_group()))
+	for home: String in merge_of():
+		var from := catalog.get_def(home) as BuildingDef
+		if from == null or int(merge_of()[home]) != from.max_level():
+			out.append(_err("merge_of %s should name a home and its last size" % home))
 	for ref in holds() + one_each():
 		if catalog.get_def(str(ref)) == null:
 			out.append(_err("holds unknown item %s" % ref))

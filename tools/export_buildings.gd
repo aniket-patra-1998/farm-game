@@ -148,6 +148,8 @@ static func _only(arrays: Array, index: PackedInt32Array) -> Array:
 
 ## Whether building `id` is made as files.
 static func exported(id: String) -> bool:
+	if BuildingSpec.awaits(id):
+		return false
 	return str(Game.items[id].get("kind", "")) in KINDS or Game.building_type(id) in TYPES
 
 

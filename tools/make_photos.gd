@@ -14,7 +14,7 @@ const MOST_FRAMES := 20000
 static func wanted() -> Array[String]:
 	var out: Array[String] = []
 	for id: String in Game.item_order:
-		if IconFrame.rule_of(id).is_empty():
+		if IconFrame.rule_of(id).is_empty() or BuildingSpec.awaits(id):
 			continue
 		out.append(id)
 		if Game.is_building_item(id):

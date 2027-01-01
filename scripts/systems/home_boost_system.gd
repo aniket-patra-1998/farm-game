@@ -29,7 +29,11 @@ func boost_ids() -> Array:
 func share_of(o: Dictionary, boost: String) -> float:
 	if not game.is_home(o) or game.under_construction(o) or game.inside_total(o) <= 0:
 		return 0.0
-	return float(_boosts.get(boost, {}).get("homes", {}).get(str(o["id"]), 0.0))
+	var homes: Dictionary = _boosts.get(boost, {}).get("homes", {})
+	var share := 0.0
+	for id in game.merges.stands_for(str(o["id"])):
+		share += float(homes.get(id, 0.0))
+	return share
 
 
 ## The farm's total for a boost, capped; active VIP multiplies it, cap and all (docs/VIP.md).
