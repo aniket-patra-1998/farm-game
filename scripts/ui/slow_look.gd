@@ -2,7 +2,7 @@ class_name SlowLook
 extends RefCounted
 ## A small look taken every so often (a count on a button, a clock's words). Looks with the same pace, all started in
 ## the frame the interface is built, came due in the same frame ever after: five of them stalled a full farm once a
-## second. Each starts at its own part of its pace instead, so no two share a frame.
+## second. Each starts at its own part of its pace instead, so they are spread over it.
 
 const GOLDEN := 0.618034   # (each next share of the pace lands far from all before it)
 

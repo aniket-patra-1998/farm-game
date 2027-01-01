@@ -20,7 +20,6 @@ const LIGHTS := [[-46.0, 22.0, Color(1.0, 0.97, 0.91), 1.0, true],
 	[-20.0, 100.0, Color(0.92, 0.95, 1.0), 0.22, false]]
 const AMBIENT := Color(0.91, 0.88, 0.85)   # (as strong as the farm's by day, a little warmer: no lawn round it)
 const AMBIENT_FULL := 0.42
-const STRANDS := 1.7          # (_comb)
 # (the studio is lit this much of that, so nothing burns out: a white coat lost its fur and shone like plastic, owner,
 # 31 Dec; icon_photo.gdshader brings it up as the farm is shown)
 const HELD := 0.55
@@ -190,13 +189,12 @@ func _style_next() -> void:
 
 
 func _show_and_keep(job: IconDevelop) -> void:
+	if job.frame != null:   # (a thing of the farm: laid on its corner, as the photos made ahead are)
+		job.picture = IconFrame.laid(job.picture, ItemIcons.where(job.id), ItemIcons.empty_for(job.id))
 	ItemIcons._show(job.id, job.picture)
 	if job.keep and ItemIcons.shipping:
 		DirAccess.make_dir_recursive_absolute(ItemIcons.SHIPPED)
-		if job.frame != null:
-			ItemIcons.keep_photo(job.id, job.picture)
-		else:
-			ResourceSaver.save(job.picture, ItemIcons._shipped(job.id), ResourceSaver.FLAG_COMPRESS)
+		ResourceSaver.save(job.picture, ItemIcons._shipped(job.id), ResourceSaver.FLAG_COMPRESS)
 	elif job.keep:
 		# Kept on disk off the main thread (writing a PNG is a frame's worth of work).
 		var path := ItemIcons._file(job.id)
@@ -237,12 +235,10 @@ func _set_up(k: int, id: String) -> bool:
 	EasyLight.engine_lit(model)   # (the studio's own lights, whatever the farm is lit by)
 	stage.add_child(model)
 	var camera: Camera3D = _slots[k].get_meta(&"camera")
-	var rule := IconFrame.rule_of(ItemIcons.base_of(id))
-	_frames[k] = null if id.begins_with(ItemIcons.UI) or rule.is_empty() else IconFrame.of(model, rule)
+	var kind := "" if id.begins_with(ItemIcons.UI) or Game.crops.has(id) else ItemIcons.photo_kind(ItemIcons.base_of(id))
+	_frames[k] = IconFrame.of(model, kind) if kind != "" else null
 	if _frames[k] != null:
 		var frame: IconFrame = _frames[k]
-		if frame.portrait:
-			_comb(model)
 		camera.size = frame.size
 		camera.transform = Transform3D(frame.basis, frame.middle + frame.basis.z * AWAY)
 		return true
@@ -256,18 +252,6 @@ func _set_up(k: int, id: String) -> bool:
 	var back := Basis.from_euler(Vector3(ItemIcons.PITCH, ItemIcons.YAW, 0.0)) * Vector3(0, 0, 1)
 	camera.look_at_from_position(centre + back * AWAY, centre, Vector3.UP)
 	return true
-
-
-## An animal's coat with its strands a little plainer than on the farm (its picture is small, and seen close).
-static func _comb(model: Node3D) -> void:
-	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):   # not-ui
-		for s in (mi.mesh.get_surface_count() if mi.mesh != null else 0):
-			var m := mi.get_active_material(s) as ShaderMaterial
-			var deep: Variant = m.get_shader_parameter("weave_deep") if m != null else null
-			if deep is float:
-				var plainer := m.duplicate() as ShaderMaterial
-				plainer.set_shader_parameter("weave_deep", minf(float(deep) * STRANDS, 1.4))
-				mi.set_surface_override_material(s, plainer)
 
 
 ## A bred animal as the farm shows it: its kind's file, wearing its coat (as Animal3D dresses it).

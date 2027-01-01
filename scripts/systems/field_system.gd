@@ -6,9 +6,7 @@ extends GameSystem
 ## (PlayerSystem) and does it by calling in here.
 
 const CENSUS_FAR := 30 * 86400   # seconds: "nothing will ripen or wither" is this far off (ripe_census)
-
-
-const TROUBLE_FAR := 60          # seconds `trouble` is kept at most
+const TROUBLE_FAR := 60          # seconds `trouble` is kept at most (how late it can be for a change nobody tells of)
 
 var _trouble := {}   # what `trouble` found last ({}: to be looked for)
 
@@ -18,8 +16,14 @@ func _init(owner: GameState) -> void:
 	game.plot_changed.connect(func(_i: int) -> void: _trouble = {})
 
 
+## The clock was put right: every planting time moved with it.
+func shift_clock(_seconds: int) -> void:
+	_trouble = {}
+
+
 ## The crops lost and about to be lost: {"withered": how many of the player's own have, "risk": `at_risk`}. Kept until a
 ## plot changes or the next one withers, so the interface may ask it every second: a look walks the whole farm.
+## (Read it, never change it: it is what is kept.)
 func trouble() -> Dictionary:
 	var now := game.now()
 	if _trouble.is_empty() or now < int(_trouble["at"]) or now >= int(_trouble["next"]) \
@@ -108,7 +112,7 @@ func next_phase_at(i: int) -> int:
 ## The crops the weather will spoil (WeatherEffects): how many, and when the first goes ({} when none), so the
 ## forecast can say "harvest soon". A crop counts once it is planted: it spoils only if still unpicked by then.
 func at_risk() -> Dictionary:
-	return _look_for_trouble()["risk"]
+	return trouble()["risk"]
 
 
 ## When plot `i`'s crop (ripe at `ripe_at`) withers: its ripe window's end, or sooner when weather it can't take

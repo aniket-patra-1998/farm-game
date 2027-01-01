@@ -27,6 +27,8 @@ const PRICE_PX := 18
 const PRICE_HIGH := 0.85      # a card's price, of a panel button's height
 const DIM := 0.4
 const DETAIL_WORDS_HIGH := 0.5   # the detail card's words at most this share of the screen's height (title, Buy kept)
+const DETAIL_PHOTO := 0.46     # a detail's photo, of the screen's height..
+const DETAIL_PHOTO_MOST := 340.0   # ..and at most this
 const STAGE_LIGHT := Color(1.0, 0.93, 0.7)
 const LOCK_SHADE := Color(0.55, 0.55, 0.55, 0.85)
 const SEEDS := "seed"       # not-ui (the seeds' page)
@@ -566,11 +568,18 @@ func _card(id: String, at: Vector2) -> Control:
 	warm.bg_color = UiTheme.color("track" if locked else "cream")
 	warm.corner_radius_top_left = int(UiTheme.size("button_radius")) - edge
 	warm.corner_radius_top_right = warm.corner_radius_top_left
-	warm.set_content_margin_all(CARD_WORDS_PAD * 0.5)
+	var photographed := ItemIcons.photographed(id)
+	warm.set_content_margin_all(0.0 if photographed else CARD_WORDS_PAD * 0.5)
 	band.add_theme_stylebox_override("panel", warm)
 	col.add_child(band)
 	var picture := LAND_PICTURE if id == LAND else ("ui:gift" if id == BOX else id)
-	band.add_child(_fitted(_stage(picture, minf(at.x * 0.86, at.y * 0.6), locked, false)))
+	if photographed:   # (its photo is the card's whole top: the owner's pick, 1 Jan 2027)
+		var photo := PhotoView.of(id, Vector4(warm.corner_radius_top_left, warm.corner_radius_top_left, 0.0, 0.0))
+		photo.custom_minimum_size.y = PICTURE_ROOM
+		photo.modulate = PhotoView.LOCKED if locked else Color.WHITE
+		band.add_child(photo)
+	else:
+		band.add_child(_fitted(_stage(picture, minf(at.x * 0.86, at.y * 0.6), locked, false)))
 	var pad := MarginContainer.new()
 	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for side: String in ["margin_left", "margin_right", "margin_bottom"]:
@@ -768,7 +777,7 @@ func _detail_layout(card: PanelContainer, d: Dictionary) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", int(UiTheme.size("section_gap")))
 	card.add_child(row)
-	row.add_child(_stage(str(d["picture"]), minf(size.y * 0.42, 230.0), bool(d.get("locked", false))))
+	row.add_child(_detail_picture(str(d["picture"]), bool(d.get("locked", false))))
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
 	col.custom_minimum_size.x = minf(size.x * 0.36, 420.0)
@@ -806,6 +815,25 @@ func _detail_layout(card: PanelContainer, d: Dictionary) -> void:
 	for b: Control in d.get("buttons", []):
 		buttons.add_child(b)
 	col.add_child(buttons)
+
+
+## The detail's picture: the thing's photo, a building's at every size it can grow to.
+func _detail_picture(picture: String, locked: bool) -> Control:
+	var side := minf(size.y * 0.42, 230.0)
+	if not ItemIcons.photographed(picture):
+		return _stage(picture, side, locked)
+	var photo := PhotoSlider.new()
+	photo.custom_minimum_size = Vector2.ONE * minf(size.y * DETAIL_PHOTO, DETAIL_PHOTO_MOST)
+	photo.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	photo.corners = Vector4.ONE * UiTheme.size("button_radius")
+	photo.modulate = PhotoView.LOCKED if locked else Color.WHITE
+	var def := Game.building_def(picture) if Game.is_building_item(picture) else null
+	photo.show_thing(picture, 1, Game.max_level(picture) if def != null else 1)
+	if photo.sizes > 1:
+		photo.says = func(level: int) -> String:
+			var cap := def.capacity(level)
+			return tr("SIZE_HOLDS") % [level, cap] if cap > 0 else ""
+	return photo
 
 
 ## The detail card's words, in a scroll as tall as they are up to what the screen leaves (the title and the Buy

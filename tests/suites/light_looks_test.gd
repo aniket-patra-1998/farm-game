@@ -158,6 +158,7 @@ func test_1096_the_players_app_leaves_out_only_pictures_the_release_never_shows(
 	Release.whole = false
 	var cfg := ConfigFile.new()
 	cfg.load("res://export_presets.cfg")
+	var looks: Dictionary = DataFile.read("res://data/pack_looks.json")["looks"]
 	var players := 0
 	for n in 8:
 		var section := "preset.%d" % n
@@ -169,12 +170,18 @@ func test_1096_the_players_app_leaves_out_only_pictures_the_release_never_shows(
 				gone[f] = true
 				var id := f.get_file().get_slice(".", 0)
 				_check(not Game.items.has(id) or not Release.has(id), "%s: %s is not in the release" % [called, f])
+			elif f.begins_with("art/licensed/"):   # (bought models, never in git: named from data/pack_looks.json)
+				gone[f] = true
+				_check(not Release.has(f.get_file().get_basename()), "%s: the model %s is not in the release" % [called, f])
 		if called.contains("player") or called.contains("AAB"):
 			players += 1
 			for id: String in Game.items:
 				if not Release.has(id) and FileAccess.file_exists(ItemIcons.photo_file(id)):
 					_check(gone.has(ItemIcons.photo_file(id).trim_prefix("res://")), "%s leaves %s out" % [called, id])
+			for id: String in looks:
+				if Game.items.has(id) and not Release.has(id):
+					_check(gone.has("art/licensed/%s.scn" % id), "%s leaves %s's model out" % [called, id])
 		elif called != "":
-			_eq(gone.size(), 0, "%s keeps every picture" % called)
+			_eq(gone.size(), 0, "%s keeps every picture and model" % called)
 	_eq(players, 3, "the Play Store's and the two desktop ones")
 	Release.whole = was

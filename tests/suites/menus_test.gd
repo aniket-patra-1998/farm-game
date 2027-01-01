@@ -116,8 +116,8 @@ func test_369_every_building_opens_as_the_sheet() -> void:
 				_check(b.text.strip_edges() != "", "%s's sheet: a button with no words" % id)
 		for part: String in ["_tabs", "_extras", "_page_scroll"]:   # (its pages, its own extras)
 			doing += 1 if (sheet.get(part) as Control).visible else 0
-		if not Game.is_ready(o) and (sheet.get("_ring") as Control).visible:
-			doing += 1   # (a full garden still growing, at its biggest: how far it is)
+		if not Game.is_ready(o) and (sheet.get("_state") as Control).visible:
+			doing += 1   # (a full garden still growing, at its biggest: how long it takes)
 		_check(doing > 0, "%s's sheet has something to do" % id)
 		if BuildingSheet.kind_of(o) == BuildingSheet.Kind.BUILD:
 			_check((sheet.get("_collect") as Button).visible, "%s's sheet has its big button" % id)
@@ -579,6 +579,12 @@ func test_1033_a_home_s_panel_shows_its_size_a_free_place_and_upgrade() -> void:
 	var side := (sheet.get("_side") as Control).get_global_rect()
 	_check(sheet.size.x > sheet.get_parent_area_size().x * 0.75 and side.size.x < sheet.size.x * 0.35,
 		"wide, its picture's side about a quarter of it")
+	var photos: PhotoSlider = sheet.get("_photos")
+	_check(photos.level == 2 and photos.sizes == stars.size(), "its photo is of the size it is, and turns to the others")
+	_check(photos.size.x > side.size.x and photos.size.y > side.size.y, "and fills its side")
+	photos.show_thing("chicken_coop", 4, photos.sizes)
+	photos.turned.emit(4)
+	_eq(stars.filter(func(s: Control) -> bool: return s.modulate == Color.WHITE).size(), 4, "a larger one: its stars")
 	(sheet.get("_upgrade") as Button).pressed.emit()
 	_check((sheet.get("_page_scroll") as Control).visible, "Upgrade opens Grow")
 	sheet.show_page("SHEET_TAB_HOME")

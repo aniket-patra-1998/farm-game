@@ -113,6 +113,7 @@ func test_1019_a_new_farms_dead_crops_are_not_the_players_loss() -> void:
 	var i := g.index_of(int(dead[0]), int(dead[1]))
 	_eq(g.field.phase(i), GameState.Phase.WITHERED, "they stand there all the same")
 	g.plots[i] = {"state": "planted", "crop": "wheat", "planted_at": 0}
+	g.plot_changed.emit(i)
 	_eq(g.withered_count(), 1, "one of the player's own counts")
 	_eq(g.clear_withered(), 1, "and it alone is cleared by the away card's Clear")
 	for at: int in g.plots.size():

@@ -25,18 +25,26 @@ const MAKER := "res://scripts/ui/icon_maker.gd"
 const PICTURED_AS := 2        # (one more when the maker's own look changes: every kept picture is made again)
 const SIZED := "#"            # "cow_shed#3": the picture of a building at that size (see `sized`; "@" is a bred
                               # animal's: BreedId)
-## An item of the farm (an animal, a tree, a building, a decoration, a vehicle: IconFrame.rule_of) is pictured from its
-## own 3D model (the owner, 30 Dec): made ahead of time by tools/make_photos.tscn, a small WebP each, kept in the game.
+## A thing of the farm (an animal, a tree, a bloom, a building at each of its sizes, a decoration, a vehicle, and a
+## seed's ripe field) is photographed as it stands in the game, on a tidy corner of a farm in the best light (the
+## owner's idea, 1 Jan 2027: one fixed picture, no weather behind it): made ahead of time by tools/make_photos.tscn, a
+## small WebP each. A large place shows the whole of it (`photo`), a small one the thing itself, close (`of`).
 const PHOTOS := "res://art/icons/photos/%s.photo"
-const PHOTO_SIDE := 320        # each this many pixels wide
+const HOW := "res://data/photos.json"
+const PHOTO_SIDE := 400        # each this many pixels wide
 const PHOTO_QUALITY := 0.78
+const EMPTY := "empty_"       # not-ui (the corner of a farm with nothing on it, before the home named after this: a
+                              # bred animal is laid on it)
+const WHERE := "res://data/icon_photos.json"   # where in its photo each thing is
+const PHOTO := "photo:"       # "photo:cow": the whole of its photo (`photo`)
+const ROUND := 0.17           # a small picture's corners, of its side
+const MIDDLE := [0.25, 0.3, 0.5]   # where a thing is in its photo, when that is not noted (one made here)
 const PEN := "drawn:"         # "drawn:cow": its drawn picture, for what is painted by its colours (`drawn_of`)
 const STICKER := "coat:"      # (a key of `_images`: an animal's sticker in its coat, `sticker_of`)
 ## An item's drawn picture (tools/make_item_icons.py: the look the owner picked 2 Dec, "bold sticker"): a vector
 ## file, drawn here at the screen's size: a crop's, a good's, a flower's; and what a photo stands in for.
 const DRAWN := "res://art/icons/items/%s.svg"
 const DRAWN_UNIT := 128.0     # the size a drawn picture's file gives itself: drawn `side() / DRAWN_UNIT` as large
-const LOOK_EVERY := 60        # frames between looks at the farm's sky, for the portraits' own (PictureSky)
 const DRAW_MS := 4            # drawing them stops after this much of a frame (one at least)
 
 static var shipping := false   # making the pictures that go into the game (tools/bake_icons.tscn)
@@ -51,8 +59,7 @@ static var _on_disk := {}     # item id -> its files in the cache (listed once a
 static var _stickers := {}    # animal id -> its sticker in its coat (CoatSticker; `sticker_of`)
 static var _images := {}      # item id -> the picture's image as made here (kept: reading a texture back from the
                               # graphics chip stalls it, and a headless run has none to read)
-static var _look := ""         # the sky the portraits have now (PictureSky)..
-static var _to_relay: Array[String] = []   # ..and those still on the last one
+static var _where := {}        # picture id -> [left, top, side] (WHERE; read once)
 static var _sticker_wait := {}   # kind -> ids whose coat sticker waits on the kind's own picture being drawn
 
 
@@ -62,6 +69,12 @@ static func of(item_id: String) -> Texture2D:
 	if not _textures.has(item_id) and _ahead(item_id) != "":
 		_textures[item_id] = ImageTexture.create_from_image(Image.create(side(), side(), false, Image.FORMAT_RGBA8))
 		_drawing.append(item_id)
+	if not _textures.has(item_id) and item_id.begins_with(PHOTO):   # (its photo is made here, with its small picture)
+		var id := item_id.trim_prefix(PHOTO)
+		of(id)
+		_textures[item_id] = ImageTexture.create_from_image(_meanwhile(id))
+		if _images.has(PHOTO + id):
+			_put(item_id, _images[PHOTO + id])
 	if not _textures.has(item_id):
 		var kept := Image.load_from_file(_file(item_id)) if FileAccess.file_exists(_file(item_id)) else null
 		if kept == null and not shipping and ResourceLoader.exists(_shipped(item_id)):
@@ -69,15 +82,26 @@ static func of(item_id: String) -> Texture2D:
 			if kept != null and kept.get_width() != side():
 				kept = kept.duplicate() as Image
 				kept.resize(side(), side(), Image.INTERPOLATE_LANCZOS)
-		if kept != null and kept.get_width() == side():
+		if kept != null and kept.get_width() == (PHOTO_SIDE if photographed(base_of(item_id)) else side()):
 			_textures[item_id] = ImageTexture.create_from_image(kept)
 			_show(item_id, kept)
 			return _textures[item_id]
 		_textures[item_id] = ImageTexture.create_from_image(_meanwhile(item_id))
 		_waiting.append(item_id)
-	if _waiting.has(item_id):
-		_asked[item_id] = Engine.get_process_frames()
+	if _waiting.has(item_id.trim_prefix(PHOTO)):
+		_asked[item_id.trim_prefix(PHOTO)] = Engine.get_process_frames()
 	return _textures[item_id]
+
+
+## The whole photo of `id` (an item, or a building at a size: `at`), for a card's top or a page; a thing that is not
+## photographed shows its picture.
+static func photo(id: String) -> Texture2D:
+	return of(PHOTO + id) if photographed(base_of(id)) else of(id)
+
+
+## The name of building `id`'s picture at size `level`.
+static func at(id: String, level: int) -> String:
+	return id if level <= 1 else "%s%s%d" % [id, SIZED, level]
 
 
 ## What a picture shows until it is made: a bred animal its kind's sticker in its own coat (CoatSticker: its photo
@@ -117,18 +141,18 @@ static func sticker_of(id: String) -> Texture2D:
 
 ## `item_id`'s drawn picture, for what needs its few flat colours: a gate's sign, a vane, a coat's stand-in.
 static func drawn_of(item_id: String) -> Texture2D:
-	return of(PEN + item_id)
+	return of(PEN + item_id) if FileAccess.file_exists(DRAWN % base_of(item_id)) else of(item_id)
 
 
 ## The item a picture is of: `id` without its mark or its size ("drawn:cow" and "cow_shed#3" are of "cow" and
 ## "cow_shed").
 static func base_of(id: String) -> String:
-	return id.trim_prefix(PEN).split(SIZED)[0]
+	return id.trim_prefix(PEN).trim_prefix(PHOTO).split(SIZED)[0]
 
 
 ## The picture of building `id` at size `level` (made once and kept, like any item's).
 static func sized(id: String, level: int) -> Texture2D:
-	return of("%s%s%d" % [id, SIZED, level])
+	return of(at(id, level))
 
 
 ## The pictures' size in pixels on this screen: SIDE at the game's own scale, more where the screen draws the
@@ -151,19 +175,42 @@ static func image_of(item_id: String) -> Image:
 
 ## Whether `item_id`'s picture is drawn (from disk, or made this session): until then it is blank.
 static func is_made(item_id: String) -> bool:
-	return _textures.has(item_id) and not _waiting.has(item_id) and not _drawing.has(item_id) \
-		and not _shown_making(item_id)
+	var made := item_id.trim_prefix(PHOTO)
+	return _textures.has(item_id) and not _waiting.has(made) and not _drawing.has(item_id) and not _shown_making(made)
 
 
 ## The file `item_id`'s picture is read from, made ahead of time: its photo, or for a thing of no such kind (or by its
 ## mark) its drawn one; "" when its model is still to be photographed (a bred animal, in its coat).
 static func _ahead(item_id: String) -> String:
-	if BreedId.is_bred(item_id) or item_id.begins_with(UI):
+	var id := item_id.trim_prefix(PHOTO)
+	if BreedId.is_bred(id) or item_id.begins_with(UI):
 		return ""
-	if not item_id.begins_with(PEN) and not IconFrame.rule_of(base_of(item_id)).is_empty():
-		return photo_file(item_id) if FileAccess.file_exists(photo_file(item_id)) else ""
+	var of_photo := item_id.begins_with(PHOTO) or not Game.crops.has(id)   # (a crop's small picture is drawn)
+	if not item_id.begins_with(PEN) and of_photo and photographed(base_of(id)):
+		return photo_file(id) if FileAccess.file_exists(photo_file(id)) else ""
 	var drawn := DRAWN % base_of(item_id)
 	return drawn if FileAccess.file_exists(drawn) else ""
+
+
+## How `id` is photographed: one of the `kinds` of data/photos.json ("": it is not, it has a drawn picture).
+static func photo_kind(id: String) -> String:
+	if Game.crops.has(id):
+		return "crop"
+	if Game.is_building_item(id):
+		return "home"
+	if Game.links.group_of(id) != "":
+		return "run"
+	var kind := str(Game.item_data(id).get("kind", ""))
+	return kind if kind in ["animal", "tree", "bloom", "decor", "vehicle"] else ""
+
+
+static func photographed(id: String) -> bool:
+	return photo_kind(id) != ""
+
+
+## How many looks `id` has a photo of: a building's sizes, one of anything else.
+static func sizes_of(id: String) -> int:
+	return Game.building_def(id).look_levels() if Game.is_building_item(id) else 1
 
 
 static func photo_file(item_id: String) -> String:
@@ -177,18 +224,53 @@ static func keep_photo(item_id: String, picture: Image) -> void:
 	f.close()
 
 
-## The picture in `file` at the screen's size (a `portrait` at its own: it is sized with its sky), or null.
-static func _read_ahead(file: String, portrait := false) -> Image:
+## The picture in `file` (a photo whole), a drawn one at the screen's size; null when it can't be read.
+static func _read_ahead(file: String) -> Image:
 	var img := Image.new()
 	if file.ends_with(".svg"):
 		var drawn := img.load_svg_from_string(FileAccess.get_file_as_string(file), side() / DRAWN_UNIT)
 		return img if drawn == OK else null
-	if img.load_webp_from_buffer(FileAccess.get_file_as_bytes(file)) != OK:
-		return null
-	if img.get_width() != side() and not portrait:
-		var larger := img.get_width() < side()
-		img.resize(side(), side(), Image.INTERPOLATE_CUBIC if larger else Image.INTERPOLATE_TRILINEAR)
-	return img
+	return img if img.load_webp_from_buffer(FileAccess.get_file_as_bytes(file)) == OK else null
+
+
+## Where the thing is in the photo `id`: [left, top, side], shares of it (data/icon_photos.json; a bred animal where
+## its kind is).
+static func where(id: String) -> Array:
+	var noted := _noted(id)
+	return noted[1] if noted.size() > 1 else MIDDLE
+
+
+## The photo `id` is laid on when it is taken here: the empty corner before the home of its kind.
+static func empty_for(id: String) -> String:
+	var noted := _noted(id)
+	return EMPTY + (str(noted[2]) if noted.size() > 2 else "")
+
+
+static func _noted(id: String) -> Array:
+	if _where.is_empty():
+		_where = DataFile.read(WHERE)["made"] if FileAccess.file_exists(WHERE) else {"": []}
+	return _where.get(id, _where.get(BreedId.kind_of(base_of(id)), []))
+
+
+## The small picture out of `photo`: the thing itself, close, with round corners.
+static func _close(photo: Image, id: String) -> Image:
+	var part := where(id)
+	var wide := photo.get_width()
+	var px := int(float(part[2]) * wide)
+	var out := photo.get_region(Rect2i(int(float(part[0]) * wide), int(float(part[1]) * wide), px, px))
+	out.convert(Image.FORMAT_RGBA8)
+	out.resize(side(), side(), Image.INTERPOLATE_CUBIC if px < side() else Image.INTERPOLATE_TRILINEAR)
+	var r := int(side() * ROUND)
+	for y in r:
+		for x in r:
+			var far := Vector2(r - x - 0.5, r - y - 0.5).length()
+			if far > r - 0.5:
+				for corner: Vector2i in [Vector2i(x, y), Vector2i(side() - 1 - x, y), Vector2i(x, side() - 1 - y),
+						Vector2i(side() - 1 - x, side() - 1 - y)]:
+					var c := out.get_pixelv(corner)
+					c.a = clampf(r + 0.5 - far, 0.0, 1.0)
+					out.set_pixelv(corner, c)
+	return out
 
 
 ## Reads the pictures made ahead that were asked for, the latest first (the cards on screen), for `DRAW_MS` of this
@@ -198,7 +280,7 @@ static func draw_some() -> void:
 	var drawn := 0
 	while not _drawing.is_empty() and (drawn == 0 or Time.get_ticks_msec() - started < DRAW_MS):
 		var id: String = _drawing.pop_back()
-		var img := _read_ahead(_ahead(id), PictureSky.behind(id))
+		var img := _read_ahead(_ahead(id))
 		if img != null:
 			_show(id, img)
 			var coats: Array = _sticker_wait.get(id.trim_prefix(PEN), []) if id.begins_with(PEN) else []
@@ -208,31 +290,27 @@ static func draw_some() -> void:
 			if id.begins_with(PEN):
 				_sticker_wait.erase(id.trim_prefix(PEN))
 		drawn += 1
-	if drawn == 0:
-		_keep_the_sky()
 
 
-## Shows `picture` on `id`'s cards, a portrait on the farm's sky (PictureSky), and keeps it as it is.
+## Shows `picture` on `id`'s cards, and keeps it: a photo whole where it is asked for whole, close everywhere else.
 static func _show(id: String, picture: Image) -> void:
+	var plain := id.trim_prefix(PHOTO)
+	if id.begins_with(PEN) or id.begins_with(UI) or not photographed(base_of(id)) \
+			or (Game.crops.has(plain) and plain == id):
+		_put(id, picture)
+		return
+	if id.begins_with(PHOTO) or _textures.has(PHOTO + plain) or _ahead(id) == "":
+		_put(PHOTO + plain, picture)
+	if plain == id:
+		_put(id, _close(picture, id))
+
+
+static func _put(id: String, picture: Image) -> void:
 	_images[id] = picture
-	_look = PictureSky.now() if _look == "" else _look
-	var shown := PictureSky.laid(picture, _look, side()) if PictureSky.behind(id) and not shipping \
-		else picture.duplicate() as Image
-	shown.generate_mipmaps()
-	(_textures[id] as ImageTexture).set_image(shown)
-
-
-## The portraits made so far follow the farm's sky: when it has turned, one is laid on the new one each frame.
-static func _keep_the_sky() -> void:
-	if not _to_relay.is_empty():
-		var id: String = _to_relay.pop_back()
-		if _images.has(id) and _textures.has(id):
-			_show(id, _images[id])
-	elif Engine.get_process_frames() % LOOK_EVERY == 0 and PictureSky.now() != _look:
-		_look = PictureSky.now()
-		for id: String in _textures:
-			if PictureSky.behind(id):
-				_to_relay.append(id)
+	if _textures.has(id):
+		var shown := picture.duplicate() as Image
+		shown.generate_mipmaps()
+		(_textures[id] as ImageTexture).set_image(shown)
 
 
 static func _shown_making(item_id: String) -> bool:
@@ -330,5 +408,4 @@ static func release_statics() -> void:
 	_stickers.clear()
 	_sticker_wait.clear()
 	_images.clear()
-	_to_relay.clear()
-	PictureSky.release_statics()
+	_where = {}

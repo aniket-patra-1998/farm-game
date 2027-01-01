@@ -1404,7 +1404,7 @@ func weather() -> Dictionary:
 
 
 func withered_count() -> int:
-	return withered_plots().size()
+	return int(field.trouble()["withered"])
 
 
 ## The player's withered plots. (A new farm's dead crops are its scenery, StarterMends: nothing to save, by an

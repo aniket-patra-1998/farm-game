@@ -821,7 +821,7 @@ func test_679_every_item_has_its_picture() -> void:
 	for id: String in Game.item_order:
 		if BuildingSpec.awaits(id):
 			continue
-		var needs := ItemIcons.photo_file(id) if not IconFrame.rule_of(id).is_empty() else ItemIcons.DRAWN % id
+		var needs := ItemIcons.photo_file(id) if ItemIcons.photographed(id) else ItemIcons.DRAWN % id
 		if not FileAccess.file_exists(needs):
 			missing.append(id)
 	_eq(missing.size(), 0, "every item has its picture (tools/make_photos.tscn, or tools/make_item_icons.py), missing: %s"
@@ -837,19 +837,28 @@ func test_679_every_item_has_its_picture() -> void:
 	var mid := int(ItemIcons.DRAWN_UNIT * 0.5)
 	_check(img.get_pixel(mid, mid).a > 0.5, "..as the cow itself, not a blank")
 	var face := ItemIcons.image_of("cow")
-	_check(face.get_pixel(face.get_width() / 2, face.get_width() / 2).a > 0.9, "the cow's own face")
+	_check(face.get_pixel(face.get_width() / 2, face.get_width() / 2).a > 0.9 and face.get_pixel(0, 0).a < 0.1,
+		"the cow herself, close, with round corners")
 	_eq(ItemIcons._ahead("cow_shed" + ItemIcons.SIZED + "3"), ItemIcons.photo_file("cow_shed" + ItemIcons.SIZED + "3"),
 		"a building at any size shows that size")
+	# A large place has the whole photo; a seed's small picture stays its drawing, its card shows the ripe field.
+	var whole := ItemIcons.photo("cow")
+	_check(whole != tex, "a card's top has the whole photo")
+	ItemIcons.draw_some()
+	_eq(whole.get_width(), ItemIcons.PHOTO_SIDE, "..as it was taken")
+	_check(ItemIcons._ahead("wheat").ends_with(".svg") and ItemIcons._ahead(ItemIcons.PHOTO + "wheat").ends_with(".photo"),
+		"wheat is drawn small, photographed large")
+	_eq(ItemIcons.photo("brick"), ItemIcons.of("brick"), "what is never photographed shows its drawing")
 
 
 ## The owner's pick (30 Dec 2026, "can't we create 2d icons from the 3d trees, animals"): the farm's things are pictured
 ## from their own models, so a picture is out of date once its model has changed.
-func test_1028_the_photos_are_of_the_models_as_they_are() -> void:
+func test_1028_the_photos_are_of_the_things_as_they_are() -> void:
 	var maker := PHOTO_MAKER
 	var made: Dictionary = maker.call(&"made")
 	var old: Array[String] = []
 	for id: String in maker.call(&"wanted"):
-		if str(made.get(id, "")) != str(maker.call(&"made_from", id)):
+		if str((made.get(id, [""]) as Array)[0]) != str(maker.call(&"made_from", id)):
 			old.append(id)
 	_eq(old.size(), 0, "run tools/make_photos.tscn (its head says how): out of date: %s" % ", ".join(old.slice(0, 8)))
 	for id: String in made:
@@ -859,74 +868,51 @@ func test_1028_the_photos_are_of_the_models_as_they_are() -> void:
 			FileAccess.get_file_as_string("res://export_presets.cfg").count("include_filter="), "every build takes them along")
 
 
-## The owner's idea (31 Dec 2026): behind an animal's portrait is the farm's own sky, at this hour and in this weather,
-## as the panels have it; and it turns with them.
-func test_1030_a_portrait_has_the_farm_s_sky_behind_it() -> void:
-	var maker := PHOTO_MAKER
-	_eq(str((DataFile.read(maker.get(&"MADE")) as Dictionary).get("skies", "")), str(maker.call(&"skies_from")),
-		"the skies are the panels' own as it is now (tools/make_photos.tscn)")
-	for id: String in Game.item_order:
-		if PictureSky.behind(id):
-			var cut := Image.new()
-			cut.load_webp_from_buffer(FileAccess.get_file_as_bytes(ItemIcons.photo_file(id)))
-			var edge := cut.get_pixel(cut.get_width() / 2, 4)
-			_check(edge.a > 0.9 and edge.get_luminance() > 0.9 and cut.get_pixel(0, 0).a < 0.1, "%s is cut out in its ring" % id)
-	_check(PictureSky.behind("cow") and not PictureSky.behind("barn") and not PictureSky.behind("drawn:cow"),
-		"only a portrait has a sky")
-	var moods := [&"dark", &"rain"]
-	var were := moods.map(func(m: StringName) -> Variant: return ShaderGlobals.value(m))
-	var was_look := ItemIcons._look
-	var skies := {}
-	for look: String in PictureSky.LOOKS:
-		if look.begins_with("snow"):
-			continue
-		ShaderGlobals.set_value(&"dark", PictureSky.LOOKS[look][0])
-		ShaderGlobals.set_value(&"rain", PictureSky.LOOKS[look][1])
-		_eq(PictureSky.now(), look, "the farm's sky is told: %s" % look)
-	for look: String in PictureSky.LOOKS:
-		ItemIcons._textures.erase("cow")
-		ItemIcons._look = look
-		ItemIcons.of("cow")
-		ItemIcons.draw_some()
-		var shown := PictureSky.laid(ItemIcons.image_of("cow"), look, ItemIcons.side())
-		var at := shown.get_pixel(int(shown.get_width() * 0.8), int(shown.get_width() * 0.25))
-		_check(at.a > 0.95 and shown.get_width() == ItemIcons.side(), "%s fills the ring" % look)
-		skies[at.to_html()] = true
-	_eq(skies.size(), PictureSky.LOOKS.size(), "each its own colour")
-	# The sky turns while cards are up: the portraits made so far follow, one a frame.
-	ShaderGlobals.set_value(&"dark", 1.0)
-	ShaderGlobals.set_value(&"rain", 0.0)
-	ItemIcons._look = "day"
-	ItemIcons._to_relay.clear()
-	for i in ItemIcons.LOOK_EVERY + 2:
-		await get_tree().process_frame
-		ItemIcons.draw_some()
-	_eq(ItemIcons._look, PictureSky.now(), "night has come behind them")
-	for i in ItemIcons._textures.size():
-		ItemIcons.draw_some()
-	_check(ItemIcons._to_relay.is_empty(), "..behind every one")
-	for k in moods.size():
-		ShaderGlobals.set_value(moods[k], were[k])
-	ItemIcons._look = was_look
+## A thing photographed on the phone (a bred animal, in its own coat) stands on the same corner of a farm, where its
+## plain kind stands in its own photo, so their cards are alike.
+func test_1029_a_thing_photographed_here_stands_where_its_kind_does() -> void:
+	var part := ItemIcons.where("sheep@dots@mint")
+	_eq(part, ItemIcons.where("sheep"), "where its kind stands")
+	var cut := Image.create(100, 100, false, Image.FORMAT_RGBA8)
+	cut.fill_rect(Rect2i(20, 30, 60, 50), Color.MAGENTA)
+	_eq(ItemIcons.empty_for("sheep@dots@mint"), ItemIcons.EMPTY + "sheep_pen", "before the Sheep Pen, as its kind does")
+	var laid := IconFrame.laid(cut, part, ItemIcons.empty_for("sheep@dots@mint"))
+	var mid := Vector2i(((Vector2(float(part[0]), float(part[1])) + Vector2.ONE * float(part[2]) * 0.5)
+		* ItemIcons.PHOTO_SIDE).round())
+	_eq(laid.get_width(), ItemIcons.PHOTO_SIDE, "as large as the others")
+	_check(laid.get_pixelv(mid).is_equal_approx(Color.MAGENTA), "it stands there")
+	var grass := laid.get_pixel(5, ItemIcons.PHOTO_SIDE - 5)
+	_check(grass.g > grass.r, "on the grass")
+	var close := ItemIcons._close(laid, "sheep@dots@mint")
+	_check(close.get_width() == ItemIcons.side() and close.get_pixel(ItemIcons.side() / 2, ItemIcons.side() / 2).r > 0.9,
+		"and its small picture is of it")
 
 
-## An animal's portrait is of its head, whatever its shape: found by what moves when it looks round.
-func test_1029_a_portrait_is_of_the_head() -> void:
-	for id: String in ["cow", "chick", "giraffe", "turtle", "penguin", "galaxy_chicken"]:
-		var model: Node3D = ItemIcons._model(id)
-		add_child(model)
-		var rule := IconFrame.rule_of(id)
-		var frame := IconFrame.of(model, rule)
-		rule["portrait"] = false
-		var whole := IconFrame.of(model, rule)
-		_check(frame.portrait and not whole.portrait, "%s is shown by its head" % id)
-		_check(frame.size < whole.size * 0.9 and frame.size > whole.size * 0.15, "%s: closer than all of it (%.2f of %.2f)"
-			% [id, frame.size, whole.size])
-		var seen := frame.basis.inverse()
-		_check((seen * frame.middle).y > (seen * whole.middle).y, "%s: and higher up" % id)
-		model.free()
-	_check(not IconFrame.rule_of("barn").get("portrait", false), "a barn is shown whole")
-	_check(IconFrame.rule_of("rose_bloom").is_empty(), "a flower keeps its painted picture")
+## Every size of a building is a photo of its own, and the slider goes through them, no further than the ends.
+func test_1030_a_building_s_sizes_slide_by() -> void:
+	var slider := PhotoSlider.new()
+	slider.size = Vector2(300, 300)
+	add_child(slider)
+	var most := Game.max_level("chicken_coop")
+	slider.show_thing("chicken_coop", 2, most)
+	var seen: Array[int] = []
+	slider.turned.connect(func(level: int) -> void: seen.append(level))
+	for k in most + 1:
+		slider.turn(1)
+		await get_tree().create_timer(PhotoSlider.TIME + 0.1).timeout
+	_eq(slider.level, most, "it stops at the biggest")
+	_eq(seen, range(3, most + 1), "one size at a time")
+	_check((slider.find_child("After", true, false) as Button).disabled, "nothing after it")
+	slider.show_thing("cow")
+	_check(not (slider.find_child("After", true, false) as Button).visible, "a thing with one look has no arrows")
+	slider.queue_free()
+	# A card's top shows about half of a photo's height: all of a llama from its ears to its feet, or as good as.
+	var llama := PhotoView.of("llama")
+	var hen := PhotoView.of("chicken")
+	_check(llama.part_top(0.55) > hen.part_top(0.55), "the llama's card looks a little lower, or its feet are cut")
+	_check(llama.part_top(0.55) <= float(ItemIcons.where("llama")[1]) + 0.1, "..but not past its head")
+	llama.free()
+	hen.free()
 
 
 func test_684_every_collection_thing_has_its_drawn_picture() -> void:

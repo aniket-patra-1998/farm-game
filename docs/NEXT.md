@@ -6,6 +6,19 @@ numbers, what is not done. When this file passes about 300 lines, move its oldes
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
 
+## Photos of the farm on every card (1 and 2 Jan, the owner's idea: "just a screenshot of the items on a farm")
+- Every animal, tree, flower, building at each size, decoration, vehicle and seed field is photographed in the game itself:
+  tools/make_photos.tscn (docs/ARCHITECTURE.md, "Item pictures"). It takes only what has changed; in batches
+  (`--most=60`: it keeps what it builds, and runs out of memory past a few hundred). `--into=<folder>` to look first.
+- Animals stand before their own home, babies before their mother's ("can the background be their respective housing", 2 Jan).
+  The stage is not a new player's farm: its long yellow grass is off (`Overgrowth`).
+- `ItemIcons.photo` whole, `ItemIcons.of` close. `PhotoView` fills a place, `PhotoSlider` turns through a building's sizes
+  (the building page and the Market's detail). The page's ring of the time to wait is words now.
+- Gone: the weather behind portraits (`PictureSky`), the page's sky and lawn (`SkyBand.round_corner`), heads in rings.
+- Tests 679, 1028, 1029, 1030, 1033. The review of 6ec9d10b: one count of withered crops, the players' build list checks the
+  bought models too, a new 3D piece is hidden at once.
+- Not done: a phone run; look-alike drawings of crafted goods and finds; the parts swap at the Barn (version A picked).
+
 ## A light pass (1 Jan, the owner: "an optimization/lightening pass on the game first"); no look changes
 Measured on the showcase filled full, on a PC (a cheap phone is four to six times slower):
 - **The stall each second.** Five small looks of the interface (ads, repairs, doors, clock, 2D pieces) came due in one frame: 10
@@ -137,22 +150,6 @@ Measured on the showcase filled full, on a PC (a cheap phone is four to six time
   what can be bought on every page is gone with the front page. Test 1032.
 - The building panel (docs/UI.md): wide, its picture on a lawn under the sky at the left. Test 1033.
 - Not done: the panels' opening and closing, coins flying to the counter (next). None of it tried on a phone.
-
-## Cards show the farm's own things (31 Dec, the owner's pick C of the icon sheet)
-
-- Animals (their heads, in a round frame), trees, buildings at every size, decorations and vehicles are pictured from their
-  own 3D models: art/icons/photos/<id>.photo (WebP), made by tools/make_photos.tscn, framed by data/icon_frames.json
-  (`IconFrame`: a head is what moves in `look_left`), finished by shaders/icon_photo.gdshader. Test 1028 names those out of
-  date after a model changes; run the tool then (it makes only those). Crops, goods and flowers keep their drawings.
-- The studio (icon_maker.gd) is lit low and brought up by the shader's own tone curve, the farm's: lit in full, white coats
-  burned out and looked like plastic (owner, 31 Dec). A portrait shows neck and shoulders, where the coat is; `_comb` makes
-  its strands plainer. Look at fur, wool and feathers in any new framing before showing it.
-- Behind a portrait is the farm's own sky at this hour and in this weather (`PictureSky`; the owner's idea, 31 Dec, test
-  1030): the photo is a cut-out in a white ring, the skies (`sky.*.photo`) are drawn by make_photos with the panels' own
-  shader, and `ItemIcons._show` lays one on the other. When the sky turns, the portraits follow, one a frame. Still, not moving.
-- A bred animal's portrait is made on the phone, in its coat; until then its card shows the drawn sticker in that coat.
-- Gate signs and weather vanes keep the flat drawings (`ItemIcons.drawn_of`). Tests 679, 1028, 1029.
-- Not done: the drawings of trees, buildings and decorations are no longer shown and could go. Not tried on a phone.
 
 ## Leaves the colour of their own tree (30 Dec, the owner's picture)
 

@@ -1,0 +1,21 @@
+{
+ "_doc": "How each thing of the farm is photographed for its cards (tools/photo_stage.gd, run by tools/make_photos.tscn; the owner's idea and picks, 1 Jan 2027: a picture of it as it stands in the game, on a tidy corner of a farm, in the best light, one look for the whole Market). `light`: a clear early afternoon, the sun over the viewer's shoulder (`arc` in half turns, `sun` its height in degrees), low enough that white coats keep their shape and browns stay brown. `kinds` and `ids`: the camera `down` on it (degrees) and its `fov`; `room`, how much more than the thing is in the picture; `most`, the size (tiles) small things of the kind are measured against, so a hen looks smaller than a cow; `lift`, how far over its middle the camera looks (of the picture); `near`, how far behind it the garden fence runs; `scene`, what stands there. An animal stands before its own home (the owner, 2 Jan), `near` tiles in front of it, the home `aside` of its middle (shares of its width; `aside_wide`: one with its house at the back of a yard). A building is framed by its height (`by_height`) and only a share of its width (`by_width`): its yard may run out of the picture, or the house looks no taller than a cow. All sizes of one building are seen from the same spot.",
+ "light": {"arc": 1.3, "sun": 46, "energy": 0.82, "ambient": 0.27, "fills": 0.1, "sun_colour": "#fff2db", "fill_colour": "#fff2e0",
+  "air": "#edf2f2", "brightness": 1.17, "contrast": 1.2, "saturation": 1.26},
+ "sky": {"top": "#529eeb", "low": "#c2e6fa", "cloud": "#ffffff", "under": "#cce3fa"},
+ "kinds": {
+  "animal": {"down": 7, "fov": 20, "room": 1.55, "lift": 0.12, "most": 1.25, "near": 2, "aside": -0.2, "aside_wide": 0.12, "blur": 0.06, "turn": 4, "scene": ["barn", "orchard", "barn_right"]},
+  "tree": {"down": 7, "fov": 20, "room": 1.34, "lift": 0.11, "most": 2.5, "near": 3, "blur": 0.1, "scene": ["orchard"]},
+  "bloom": {"down": 9, "fov": 20, "room": 1.5, "lift": 0.1, "near": 2, "blur": 0.1, "scene": ["orchard"]},
+  "home": {"down": 6, "fov": 30, "room": 1.1, "lift": 0.06, "near": 5, "blur": 0.1, "by_height": 1.3, "by_width": 0.72, "scene": ["far"]},
+  "decor": {"down": 11, "fov": 20, "room": 1.35, "lift": 0.09, "near": 3, "blur": 0.1, "scene": ["orchard", "barn", "barn_right"]},
+  "vehicle": {"down": 9, "fov": 24, "room": 1.25, "lift": 0.07, "near": 4, "blur": 0.1, "scene": ["orchard"]},
+  "run": {"down": 13, "fov": 24, "room": 1.0, "lift": 0.1, "near": 6, "blur": 0.1, "scene": ["orchard"]},
+  "crop": {"down": 16, "fov": 24, "room": 1.0, "lift": 0.16, "near": 4, "blur": 0.1, "scene": ["orchard", "barn", "barn_right"]}
+ },
+ "ids": {
+  "duck_pond": {"down": 14, "room": 1.2}, "orchard": {"down": 14, "by_width": 1.0}, "bloom_garden": {"down": 14, "by_width": 0.85},
+  "poultry_farm": {"by_width": 0.95, "down": 10}, "zoo": {"by_width": 0.82}, "savanna_habitat": {"by_width": 0.95}, "polar_lodge": {"by_width": 0.9}, "gopher_garden": {"down": 14, "by_width": 0.85},
+  "beehive": {"down": 11}, "stone_castle": {"down": 9, "fov": 26, "room": 1.2, "scene": ["far"]}
+ }
+}

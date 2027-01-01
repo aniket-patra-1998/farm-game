@@ -45,6 +45,9 @@ const TALL_SHARE := 0.78               # the tall sheet's height, of the screen'
 const SNAP := 48.0                     # px a drag must go to change height (or close)
 const FLICK := 900.0                   # px a second: a quicker drag counts whatever its length
 const SETTLE := 0.2                    # seconds to settle at a height
+const VIEW := 1.4                      # the least of the photo left free, of a panel's picture
+const NEXT_PHOTO := Vector2(1.7, 1.15)   # the next size's photo, of a panel's picture..
+const NEXT_CORNER := 12.0              # ..and its corners
 const SIDE_SHARE := 0.27               # its left part, of its width..
 const HALVES_GAP := MARGIN * 1.6          # between its two parts (the sky's edge runs down the middle of it)
 const UNDER_HEAD := 0.6                 # the sky reaches this share of a gap under the top row
@@ -72,7 +75,10 @@ const ADDS := [["gold_vane", "ADDS_VANE"], ["crown_tower", "ADDS_VANE"], ["third
 var hud: FarmHud
 var tall := false           # dragged up to its tall height
 var _uid := -1
-var _pic: TextureRect
+var _photos: PhotoSlider    # its photo, all down the left part, at each of its sizes..
+var _photo_at: Node2D       # ..(stands outside the paper's own layout)
+var _photo_of := ""         # what it shows: the building and the size it is
+var _view_room: Control     # the left part's free middle, where the photo is seen
 var _side: VBoxContainer    # the left part: name, stars, picture, big button
 var _head: Control          # the right part's top row: tabs, Move, Turn, Sell, close
 var _stars: HBoxContainer
@@ -82,7 +88,6 @@ var _upgrade: Button
 var _merge: Button            # (at its last size: the home it can become part of, MergePage)
 var _name: Label
 var _state: Label
-var _ring: ProgressRing
 var _bar: ProgressBar
 var _inside: HFlowContainer
 var _inside_scroll: ScrollContainer   # (a full orchard's every kind would push the sheet off the top)
@@ -101,7 +106,7 @@ var _sell: Button
 var _turn: Button
 var _fill_block: Control
 var _next_card: PanelContainer
-var _next_pic: TextureRect
+var _next_pic: PhotoView
 var _pay: Control
 var _detail: Label    # a site's materials: a line each
 var _tabs: SheetTabs    # a building's tabs (none with one page)
@@ -135,6 +140,12 @@ func _init(owner: FarmHud) -> void:
 	var gap := int(UiTheme.size("hud_gap"))
 	var halves := HBoxContainer.new()
 	halves.add_theme_constant_override("separation", int(HALVES_GAP))
+	halves.mouse_filter = Control.MOUSE_FILTER_IGNORE   # (a swipe on its left part is the photo's)
+	_photo_at = Node2D.new()
+	add_child(_photo_at, false, Node.INTERNAL_MODE_FRONT)
+	_photos = PhotoSlider.new()
+	_photos.turned.connect(func(_level: int) -> void: _name_size())
+	_photo_at.add_child(_photos)
 	add_child(halves)
 	halves.add_child(_build_side(gap))
 	var column := VBoxContainer.new()
@@ -149,9 +160,9 @@ func _init(owner: FarmHud) -> void:
 	air.custom_minimum_size.y = gap * 0.5
 	air.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(air)
-	SkyBand.round_corner(self, _sky_reach)
-	_head.resized.connect((get_meta(SkyBand.META) as SkyBand).fit)
-	_side.resized.connect((get_meta(SkyBand.META) as SkyBand).fit)
+	for c: Control in [self, _head, _side, _view_room]:
+		c.resized.connect(_fit_photo)
+	draw.connect(_fit_photo)   # (sized before it stood in the tree: it is drawn, though)
 	_tabs.picked.connect(func(i: int) -> void:
 		if i < _specs.size() and str(_specs[i][0]) == BREED_TAB:   # (breeding has its own page: the tab is its door)
 			var home := _uid
@@ -557,12 +568,63 @@ func _on_changed() -> void:
 	_dirty = visible
 
 
-## Where its sky ends (SkyBand.round_corner): the left part's edge, and under the right part's top row.
-func _sky_reach() -> Vector2:
-	if _side == null or _head == null or not _side.is_inside_tree():
-		return Vector2.ONE
-	return Vector2(MARGIN + _side.size.x + HALVES_GAP / 2.0,
-		_head.position.y + MARGIN + _head.size.y + UiTheme.size("hud_gap") * UNDER_HEAD)
+## The photo fills the left part to the paper's edge, its dots over what stands at its foot.
+func _fit_photo() -> void:
+	if _side == null or not _side.is_inside_tree():
+		return
+	var b := UiTheme.size("frame_border") + UiTheme.size("frame_line")
+	_photo_at.position = Vector2(b, b)
+	var box := Vector2(MARGIN + _side.size.x + HALVES_GAP / 2.0 - b, size.y - 2.0 * b).max(Vector2.ONE)
+	if _photos.size != box:
+		_photos.size = box
+	var r := UiKit.PAPER_RADIUS - b
+	_photos.corners = Vector4(r, 0.0, 0.0, r)
+	_photos.foot = maxf(size.y - MARGIN - _view_room.position.y - _view_room.size.y - b, 0.0)
+
+
+## The photo of `o` as it is now; one being looked at (another size, turned to) stays until it changes.
+func _show_photo(o: Dictionary) -> void:
+	var id := str(o["id"])
+	var home := Game.is_building_item(id)
+	var now := maxi(Game.building_def(id).look_level(o, Game), 1) if home else 1
+	var key := "%s %d %d" % [id, now, int(o["uid"])]
+	if key == _photo_of:
+		return
+	_photo_of = key
+	# (the Barn's looks come with the VIP level, not by upgrading: it is shown as it is)
+	var sizes := Game.max_level(id) if home and not Game.building_def(id).shows_vip() else 1
+	if sizes > 1:
+		_photos.show_thing(id, now, sizes)
+	else:
+		_photos.show_thing(ItemIcons.at(id, now))
+	_photos.says = func(level: int) -> String:
+		var cap := Game.building_def(id).capacity(level) if sizes > 1 else 0
+		return tr("SIZE_HOLDS") % [level, cap] if level != now and cap > 0 else ""
+
+
+## The name and the stars of the size the photo shows.
+func _name_size() -> void:
+	var o := Game.object_by_uid(_uid)
+	if o.is_empty():
+		return
+	var id := str(o["id"])
+	var most := Game.max_level(id) if Game.is_building_item(id) else 0
+	var shown := o.duplicate()
+	if _photos.sizes > 1:
+		shown["level"] = _photos.level
+	_name.text = Game.size_name(shown) if Game.is_building_item(id) else Game.name_of(id)
+	_fit_name()
+	_show_stars(Game.level_of(shown), most)
+
+
+## Its state on a plate as wide as its words; words too long for one line wrap on the whole width.
+func _say_state(words: String) -> void:
+	_state.text = UiTheme.tidy(words)
+	var wide := _state.get_theme_font("font").get_string_size(_state.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+		_state.get_theme_font_size("font_size")).x
+	var fits := wide < _side.custom_minimum_size.x - 2.0 * UiTheme.size("section_gap")
+	_state.autowrap_mode = TextServer.AUTOWRAP_OFF if fits else TextServer.AUTOWRAP_WORD_SMART
+	(_state.get_parent() as Control).size_flags_horizontal = Control.SIZE_SHRINK_CENTER if fits else Control.SIZE_FILL
 
 
 ## The left part: the name on its plate, the size in stars, the picture, its state, and the big button.
@@ -575,6 +637,7 @@ func _build_side(gap: int) -> Control:
 	_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var title := HBoxContainer.new()   # (the name, and an ⓘ for its details: BookPanel.more_button)
+	title.custom_minimum_size.y = UiTheme.size("panel_button_height") * 0.8   # (as tall with no ⓘ beside it)
 	title.add_child(_name)
 	_more = BookPanel.more_button()
 	title.add_child(_more)
@@ -585,19 +648,10 @@ func _build_side(gap: int) -> Control:
 	_stars.alignment = BoxContainer.ALIGNMENT_CENTER
 	_stars.add_theme_constant_override("separation", gap / 2)
 	_side.add_child(_stars)
-	_pic = TextureRect.new()
-	_pic.custom_minimum_size = Vector2.ONE * UiTheme.size("panel_icon")
-	_pic.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_side.add_child(_pic)
-	_ring = ProgressRing.new()
-	_ring.custom_minimum_size = Vector2.ONE * UiTheme.size("panel_icon") * 0.8
-	_ring.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_ring.draw.connect(func() -> void:   # (on paper: its words read the same by night)
-		_ring.draw_circle(_ring.size / 2.0, minf(_ring.size.x, _ring.size.y) * 0.5, UiTheme.color("paper"), true, -1.0, true))
-	_side.add_child(_ring)
+	_view_room = Control.new()
+	_view_room.custom_minimum_size = Vector2.ONE * UiTheme.size("panel_icon") * VIEW
+	_view_room.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_side.add_child(_view_room)
 	_state = BookPanel.text("", UiTheme.BODY, UiTheme.color("ink"))
 	_state.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var said := UiKit.title_plate()
@@ -605,6 +659,8 @@ func _build_side(gap: int) -> Control:
 	_state.visibility_changed.connect(func() -> void: said.visible = _state.visible)
 	_side.add_child(said)
 	_side.add_child(_build_actions(gap))
+	for c: Control in [_side, _stars, title, _view_room]:
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE   # (a swipe over them is the photo's)
 	return _side
 
 
@@ -643,11 +699,10 @@ func _build_next(gap: int) -> Control:
 	sb.set_content_margin_all(10)
 	_next_card.add_theme_stylebox_override("panel", sb)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", gap)
-	_next_pic = TextureRect.new()
-	_next_pic.custom_minimum_size = Vector2.ONE * UiTheme.size("panel_icon") * 1.2
-	_next_pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_next_pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	row.add_theme_constant_override("separation", gap * 2)
+	_next_pic = PhotoView.new()
+	_next_pic.custom_minimum_size = NEXT_PHOTO * UiTheme.size("panel_icon")
+	_next_pic.corners = Vector4.ONE * NEXT_CORNER
 	row.add_child(_next_pic)
 	var words := VBoxContainer.new()
 	words.add_theme_constant_override("separation", 0)
@@ -737,9 +792,8 @@ func _refill() -> void:
 	var total := Game.inside_total(o) if home else 0
 	var cap := Game.capacity(o) if home else 0
 	var ready := Game.is_ready(o)
-	_pic.texture = ItemIcons.of(id)
-	_name.text = Game.size_name(o) if Game.is_building_item(id) else Game.name_of(id)
-	_fit_name()
+	_show_photo(o)
+	_name_size()
 	_clock(o, ready)
 	_numbers(o, total, cap)
 	if not _counting:
@@ -758,7 +812,6 @@ func _refill() -> void:
 		if sells != "":
 			_inside.add_child(_add_tile(sells))
 	_inside_scroll.visible = home and _inside.get_child_count() > 0
-	_show_stars(Game.level_of(o), Game.max_level(id) if Game.is_building_item(id) else 0)
 	_specs = _specs_for(o)
 	_tabs.set_tabs(_specs.map(func(spec: Array) -> String: return str(spec[0])))
 	_fill_extras(o)
@@ -789,12 +842,12 @@ func _refill() -> void:
 	_next_card.visible = _next.text != ""
 	_upgrade.visible = _specs.any(func(spec: Array) -> bool: return str(spec[0]) == "SHEET_TAB_GROW")
 	if _next_card.visible:
-		_next_pic.texture = ItemIcons.sized(id, Game.level_of(o) + 1)
+		_next_pic.show_photo(ItemIcons.at(id, Game.level_of(o) + 1))
 	var into := _merges_into(o) if home else ""
 	_merge.visible = into != ""
 	if into != "":   # (no larger size: what it can become, in the same place)
 		_next_card.visible = true
-		_next_pic.texture = ItemIcons.of(into)
+		_next_pic.show_photo(into)
 		_next_name.text = UiTheme.tidy(tr("SHEET_NEXT") % Game.name_of(into))
 		_next.text = _merge_words(o, into)
 
@@ -891,24 +944,17 @@ func _clock(o: Dictionary, ready: bool) -> void:
 	if _kind != Kind.HOME:
 		_clock_other(o)
 		return
-	_state.text = hud.buildings.state_line(o)
-	_state.visible = true
+	_say_state(hud.buildings.state_line(o))
 	_detail.visible = false
-	var cycle := maxf(float(Game.cycle_of(o)), 1.0)
-	var along := clampf(1.0 - Game.seconds_until_ready(o) / cycle, 0.0, 1.0) if Game.inside_total(o) > 0 else 0.0
-	_ring.share = 1.0 if ready else along
 	var pays := Game.object_payout(o) != Vector2i.ZERO or ready
 	_pay.visible = false   # (what it pays is behind the i: owner, 4 Dec)
-	# The ring is the time to wait, with it written inside; nothing inside to wait for: no ring at all.
-	_ring.visible = pays and not ready and Game.inside_total(o) > 0   # (ready: Collect says it, no full empty ring)
-	_ring.words = "" if ready else FarmGrid.format_duration(Game.seconds_until_ready(o))
-	# One fact once: while waiting, the ring says how long (no line, no greyed button saying it again); ready,
-	# the big button says Collect.
+	# One fact once: while waiting, the line says how long (no greyed button saying it again); ready, the big button
+	# says Collect.
 	_collect.visible = pays and ready
 	_collect.disabled = false
 	_collect.text = tr("COLLECT")
 	_collect.modulate.a = 1.0
-	_state.visible = not _ring.visible and not _collect.visible
+	_state.visible = not _collect.visible
 
 
 ## What the next size of home `o` adds, in a line ("" at its biggest size): more spaces, and the one new thing
@@ -1078,7 +1124,6 @@ func _numbers(o: Dictionary, total: int, cap: int) -> void:
 ## a site's materials), and what its big button says.
 func _clock_other(o: Dictionary) -> void:
 	_pay.visible = false
-	_ring.visible = false
 	_collect.visible = true
 	_collect.disabled = false
 	_collect.modulate.a = 1.0
@@ -1088,28 +1133,21 @@ func _clock_other(o: Dictionary) -> void:
 		Kind.CRAFT:
 			var done := Game.crafting.crafts_done(o)
 			var soonest := -1
-			var took := 1   # (how long the soonest craft takes in all: the ring shows its share done)
 			for slot: Dictionary in o.get("slots", []):
 				var left := int(slot["done"]) - Game.now()
 				if left > 0 and (soonest < 0 or left < soonest):
 					soonest = left
-					took = int(slot.get("took", left))
 			if done > 0:
 				state = tr("READY_TO_COLLECT")
 			elif soonest > 0:
 				state = tr("STATE_READY_IN") % FarmGrid.format_duration(soonest)
-				_ring.visible = true
-				_ring.share = clampf(1.0 - float(soonest) / maxf(float(took), 1.0), 0.0, 1.0)
-				_ring.words = FarmGrid.format_duration(soonest)
-				state = ""   # (the ring says it)
 			else:
 				state = ""   # (its empty slots say it)
 			_collect.text = tr("CRAFT_COLLECT_N") % done
 			_collect.visible = done > 0   # (making is a tap on a recipe: the big button only collects)
-		Kind.BUILD when Game.builds.timing(o):   # (its materials in: the ring is its build time)
-			_ring.visible = not Game.builds.waiting(o)
-			_ring.share = Game.builds.share(o)
-			_ring.words = FarmGrid.format_duration(Game.builds.left(o))
+		Kind.BUILD when Game.builds.timing(o):   # (its materials in: what is left is its build time)
+			state = tr("BUILD_WAITING") if Game.builds.waiting(o) \
+				else tr("BUILD_LEFT") % FarmGrid.format_duration(Game.builds.left(o))
 			_collect.visible = false
 		Kind.BUILD:
 			var need: Dictionary = Game.item_data(o["id"]).get("build_materials", {})
@@ -1120,7 +1158,7 @@ func _clock_other(o: Dictionary) -> void:
 			_collect.text = tr("ADD_MY_MATERIALS")
 		_:
 			_collect.visible = false   # (the Barn, a store: what it does is on its pages, no big button)
-	_state.text = state
+	_say_state(state)
 	_state.visible = state != ""
 	_detail.text = "\n".join(PackedStringArray(lines))
 	_detail.visible = not lines.is_empty()

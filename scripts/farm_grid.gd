@@ -1388,8 +1388,8 @@ func _show_collect(uid: int, result: Dictionary) -> Vector2:
 	collected.emit(uid)
 	Feedback.moment("collect", _run_at("collect", at))   # a round of collecting climbs like a harvest sweep
 	world_fx.burst("sparkle", at + Vector2(0, -40))
-	if fx != null and ItemIcons.is_made(str(obj["id"])):   # the animal's, tree's or building's picture flies to the coins
-		fx.produce(to_screen(at + Vector2(0, -40)), ItemIcons.of(str(obj["id"])))
+	if fx != null:   # the animal's, tree's or building's drawing flies to the coins (a photo is not cut out)
+		fx.produce(to_screen(at + Vector2(0, -40)), ItemIcons.drawn_of(str(obj["id"])))
 	_reward(at + Vector2(0, -30), int(result["coins"]), int(result["xp"]))
 	float_words(at + Vector2(0, -20), "+%d" % result["coins"], "coins")
 	if int(result.get("crated", 0)) > 0:   # (some of it went to started orders' crates: OrderSystem)
