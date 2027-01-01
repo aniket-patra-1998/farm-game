@@ -312,13 +312,15 @@ static func _arbour(ctx: Dictionary, kit: Dictionary) -> void:
 		bunch.position = at
 
 
-## The small tree that record `s` on a plot of `fp` has, as it stands there: {"at" (its foot), "top", "it" (what kind,
-## for its leaves: Autumn, TreeLife)}; {} for none. (It is always the first of its spots: test 1017.)
+## The small tree that record `s` on a plot of `fp` has, as it stands there: {"at" (its foot), "top", "half" (its
+## crown's reach), "it" (what kind, for its leaves: Autumn, TreeLife)}; {} for none. (It is always the first of its
+## spots: test 1017.)
 static func tree_of(s: Dictionary, fp: Vector2i) -> Dictionary:
 	for f: Dictionary in s.get("features", []):
 		if f.get("type") == "greens" and "tree" in f.get("with", []):
 			var round := str(f.get("tree", "round")) == "round"   # not-ui
 			return {"at": Vector3(TREE_SPOTS[0].x * fp.x, 0.0, TREE_SPOTS[0].y * fp.y), "top": TREE.y + TREE.z * 2.0,
+				"half": TREE.z,
 				"it": {"id": "apple_tree", "kind": "tree", "autumn": TREE_TURNS if round else "",
 					"leaf_tone": str(f.get("leaf", LEAF.to_html(false)))}}
 	return {}

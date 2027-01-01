@@ -32,7 +32,8 @@ const FRONT_WIDE := 1.2
 const BEFORE := 0.1           # ..and at least this far before it
 const HIDES := 0.4            # a tree this little to one side of another's front stands before it (tiles)
 const CROWN_R := 0.5          # ..and how far out its leaves reach (tiles)
-const LEAF_SIZE := Vector2(0.045, 0.07)   # a falling leaf's radius (tiles)
+const LEAF_SIZE := Vector2(0.045, 0.07)   # a falling leaf's radius (tiles), off a full grown tree
+const LEAF_OVER := 1.25       # ..and off a smaller one it is as its crown's own leaves are, this much over
 const LEAF_VARY := 0.12       # how much lighter or darker one fallen leaf is than the next
 const FRUIT_SIZE := 0.085     # ..and a dropped fruit's
 const SHAKE_LEAVES := 12      # leaves that fall when a tree is harvested..
@@ -285,9 +286,17 @@ func whirl(o: Dictionary) -> bool:
 	var it := item_of(o)
 	for k in WHIRL_LEAVES:
 		leaves.whirl(Vector3(from.x, _rng.randf_range(WHIRL_HIGH.x, WHIRL_HIGH.y), from.y),
-			Autumn.fallen(Autumn.hue_of(it), _rng), _rng.randf_range(LEAF_SIZE.x, LEAF_SIZE.y), _rng.randf(),
-			Autumn.shape_of(it))
+			Autumn.fallen(Autumn.hue_of(it), _rng), _rng.randf_range(LEAF_SIZE.x, LEAF_SIZE.y) * leaf_share(o),
+			_rng.randf(), Autumn.shape_of(it))
 	return true
+
+
+## How big a leaf off tree `o` is, of one off a full grown tree: a small tree at a home has small leaves on its crown,
+## and what falls from it, and lies under it or on the water by it, is the same leaf.
+static func leaf_share(o: Dictionary) -> float:
+	if not o.has("half"):
+		return 1.0
+	return minf(float(o["half"]) * TreeModel.SPRAY_LEAF / 2.0 * LEAF_OVER / ((LEAF_SIZE.x + LEAF_SIZE.y) / 2.0), 1.0)
 
 
 ## A leaf leaves tree `o`'s crown: let go (`push`), or carried off by the wind (`blown`).
@@ -307,7 +316,8 @@ func shed(o: Dictionary, push := 0.0, blown := 0.0) -> void:
 		over = over.normalized() * _rng.randf_range(TO_WATER_PUSH.x, TO_WATER_PUSH.y)
 	var lands := leaves.drop(at, out * push * _rng.randf_range(0.4, 1.0) + Vector3(0, push * 0.5, 0) + BLOWS * blown
 		+ over,
-		leaf_shown(o, at), _rng.randf_range(LEAF_SIZE.x, LEAF_SIZE.y), _rng.randf(), Autumn.shape_of(it), true)
+		leaf_shown(o, at), _rng.randf_range(LEAF_SIZE.x, LEAF_SIZE.y) * leaf_share(o), _rng.randf(),
+		Autumn.shape_of(it), true)
 	if objects != null and _rings.size() < RINGS_MOST:
 		var on := objects.water_at(lands[0])
 		if on != Vector3.INF:

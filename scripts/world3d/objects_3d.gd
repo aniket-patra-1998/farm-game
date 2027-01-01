@@ -2007,7 +2007,7 @@ func yard_at(uid: int, at: Vector2) -> float:
 
 ## Every tree that stands at a building, of its own or kept in it (BuildingFill.crowns, BuildingGreens.tree_of), as
 ## TreeLife takes a tree: {"uid" (the building's), "id", "it" (its kind), "row", "col", "crown" (its middle, in the
-## farm's space), "top", "to" (the middle of the home's water, if it has any)}.
+## farm's space), "top", "half" (its crown's reach), "to" (the middle of the home's water, if it has any)}.
 func stands() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for uid: int in _views:
@@ -2042,7 +2042,8 @@ func stands_of(uid: int) -> Array[Dictionary]:
 	for row: Dictionary in rows:
 		var foot := home * (row["at"] as Vector3)
 		var stand := {"uid": uid, "id": str(row["it"]["id"]), "it": row["it"], "row": floori(foot.z), "col": floori(foot.x),
-			"crown": foot + Vector3(0, float(row["top"]) * TreeLife.CROWN_AT, 0), "top": row["top"]}
+			"crown": foot + Vector3(0, float(row["top"]) * TreeLife.CROWN_AT, 0), "top": row["top"],
+			"half": row["half"]}
 		if not water.is_empty():
 			stand["to"] = _node(uid).transform * (water["at"] as Vector3)
 		out.append(stand)

@@ -243,7 +243,7 @@ func _batch(cards: PackedFloat32Array, does: int) -> MultiMeshInstance3D:
 func _lay(at: Vector3, o: Dictionary, size: Array, tilt: float, luck: RandomNumberGenerator) -> void:
 	var it := TreeLife.item_of(o)
 	var hue := Autumn.hue_of(it)
-	var across := luck.randf_range(float(size[0]), float(size[1]))
+	var across := luck.randf_range(float(size[0]), float(size[1])) * TreeLife.leaf_share(o)
 	var col := Autumn.fallen(hue, luck) if hue > 0 else life.leaf_colour(o, luck) * FallingLeaves.painted()
 	var own := luck.randf()
 	var from := lerpf(Autumn.lies_from(hue, life.crown_of(o)), LAST_COMES, own) if hue > 0 else 0.0
