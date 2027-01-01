@@ -321,23 +321,28 @@ func _start_chicks() -> bool:
 		return false
 	_left = _rng.randf_range(float(_row["length"][0]), float(_row["length"][1]))
 	_ending = false
-	var spot: Vector2 = _mother.get_meta(BuildingFill.SPOT)
-	var count := _rng.randi_range(int(_row["count"][0]), int(_row["count"][1]))
-	var gap := IsoProjection.grid_of(Vector3(float(_row.get("gap", 0.2)), 0, 0)).length()
+	_line_up(_row)
+	_mother.behaviour.tour = round_of
+	_mother.behaviour.go_on()   # (up at once, if she was lying down or drinking)
+	return true
+
+
+## The young of `row` (who they are, how many, how close) come out behind the mother, each after the one before.
+func _line_up(row: Dictionary) -> void:
+	var count := _rng.randi_range(int(row["count"][0]), int(row["count"][1]))
+	var gap := IsoProjection.grid_of(Vector3(float(row.get("gap", 0.2)), 0, 0)).length()
 	var ahead := _mother.behaviour
 	for k in count:
-		var chick := _chick(spot, k)
+		var chick := _chick(row, k)
 		if chick == null:
 			break
 		chick.behaviour.leader = ahead
-		chick.behaviour.pace = maxf(_mother.behaviour.walk_speed() / maxf(chick.behaviour.walk_speed(), 0.001), 1.0)
+		chick.behaviour.pace = maxf(_mother.behaviour.walk_speed() / maxf(chick.behaviour.walk_speed(), 0.001), 1.0) \
+			* float(row.get("brisk", 1.0))
 		var step := _spot_of(ahead) - (chick.get_meta(BuildingFill.SPOT) as Vector2)
 		chick.behaviour.leader_from = IsoProjection.grid_of(Vector3(step.x, 0.0, step.y))
 		chick.behaviour.gap = gap * (1.4 if k == 0 else 1.0)
 		ahead = chick.behaviour
-	_mother.behaviour.tour = round_of
-	_mother.behaviour.go_on()   # (up at once, if she was lying down or drinking)
-	return true
 
 
 ## Each frame of the chicks' walk: it runs its time, then the hen goes back to her spot, her line behind her, and
@@ -354,12 +359,12 @@ func _run_own(delta: float) -> void:
 		finish()
 
 
-## One of the chicks, standing just behind the hen, in the line's place `k`.
-func _chick(spot: Vector2, k: int) -> Animal3D:
-	var id := str(_row["young"])
+## One of `row`'s young, standing just behind the mother, in the line's place `k`.
+func _chick(row: Dictionary, k: int) -> Animal3D:
+	var id := str(row["young"])
 	var it := Game.item_data(id)
 	if it.is_empty():
-		it = {"id": id, "family": str(_row["family"]), "young": true, "kind": "animal"}
+		it = {"id": id, "family": str(row["family"]), "young": true, "kind": "animal"}
 	var mind := AnimalBehaviour.new(AnimalRig.of(it), _yard.uid * 31 + k * 7, Vector2.ONE)
 	# (as big beside its mother as a young one of its family is: ScaleGuide's `young` share of hers)
 	var size := ScaleGuide.animal_scale(_mother.item_id()) * float(ScaleGuide._animal_sizes().get("young", 0.72)) \
@@ -373,6 +378,7 @@ func _chick(spot: Vector2, k: int) -> Animal3D:
 	c.set_meta(&"staged", true)
 	mind.set_meta(&"line_spot", Vector2(start.x, start.z))
 	_yard.add_child(c)
+	c.perch = _mother.perch   # (on a terrace or a deck, as she is)
 	c.update(0.0)
 	c.housed = true
 	_yard.residents.append(c)

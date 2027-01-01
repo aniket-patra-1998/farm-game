@@ -1014,8 +1014,7 @@ static func _porch(root: Node3D, at: Vector3, over: float, high: float, deep: fl
 
 
 ## The coop's own porch, a golden egg in its gable, and the baskets its eggs are gathered in: one fills for every
-## round that
-## waits to be collected.
+## round that waits to be collected (the building's look when it holds that many: BuildingDress.when).
 static func _coop_front(ctx: Dictionary) -> void:
 	var root: Node3D = ctx["root"]
 	var lo: Vector3 = ctx["lo"]
@@ -1038,13 +1037,9 @@ static func _coop_front(ctx: Dictionary) -> void:
 		for i in 9:
 			var a := TAU * i / 6.0 + k
 			var far := 0.052 if i < 6 else 0.02
-			_bead(
-				root,
-				at + Vector3(cos(a) * far, 0.105 if i < 6 else 0.142, sin(a) * far),
-				0.029,
-				shells[(i + k) % 4],
-				Vector3(1.0, 1.25, 1.0)
-			)
+			var egg := at + Vector3(cos(a) * far, 0.105 if i < 6 else 0.142, sin(a) * far)
+			for waiting in range(k + 1, BuildingDress.FILLS):
+				_bead(BuildingDress.when(ctx, "fill", waiting), egg, 0.029, shells[(i + k) % 4], Vector3(1.0, 1.25, 1.0))
 
 
 ## The heart of the island (owner, 1 Jan: "the middle of the island will have a circular hole and the goose statue
@@ -1394,8 +1389,8 @@ static func _grove(ctx: Dictionary) -> void:
 		)
 		flag.rotation.y = rng.randf() * TAU
 		flag.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# what the grove lets fall: petals on its grass, and in autumn its leaves in their place (PoultryLife shows the
-	# one or the other)
+	# what the grove lets fall: petals on its grass, and in autumn its leaves in their place (BuildingFill
+	# shows the one or the other)
 	for litter: Array in [
 		["grove_petals", ["#ffb3cb", "#ffd9e4"], 26, 0.012, 0.02],
 		["grove_leaves", ["#d6383d", "#ed8024", "#f7c23d", "#e65742"], 26, 0.018, 0.027]

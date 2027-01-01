@@ -33,7 +33,7 @@ const LOD_MID_SHOWN := 0.6    # (the share of them drawn in between)
 const LOD_FAR_SHOWN := 3
 const PETALS := "grove_petals"   # not-ui: the parts of a model that lie under its trees..
 const FALLEN := "grove_leaves"   # not-ui
-const LITTER_TURNS := 0.4     # ..the second from this much of autumn on
+const LITTER_DEEP := 0.018    # ..and sink this far to be wholly under the grass (tiles)
 const LOD_MARGIN := 1.12      # hysteresis: zooming back in must pass the line by this much
 const SHOWN_FIRST := 5        # the most animals out in the yard of a building's first size...
 const SHOWN_BIGGEST := 10     # ...and of its biggest, in between by size (fewer if they do not fit the yard)
@@ -131,7 +131,8 @@ var _feed_msec := 0            # when that was last asked
 var _empty_dress: Node3D       # what an empty yard holds instead of animals (a trough, hay, a feed pan, tufts)
 var _windows: Array = []
 var _flag: Node3D             # flown while the building is full
-var _litter: Array = []       # the blossom and the leaves under its own trees (_turn_litter)
+var _litter: Array = []       # the blossom and the leaves under its own trees (_turn_litter)..
+var _littered := -1.0         # ..and the autumn they show
 var _lod := -1                # 0 all, 1 half, 2 a few: how much of the yard is drawn at this zoom (-1: not set yet)
 var _idle := 0.0               # time not yet given to the residents' minds
 var _stock: Node3D               # a Garage's parked vehicles, a shed's pots, a barn's goods
@@ -154,6 +155,7 @@ var _company_look := -1        # the look the yard's company was last shown for 
 var _props: Node3D             # ..and what of it stands still: its trees, its vehicle
 var _water := {}               # the pond its animals swim on, here: {"at": its middle, "reach": its half sizes}
 var _paths: PondPaths          # that pond's places: its open water, its bridge (null without a pond)
+var _manor: PoultryLife        # a Poultry Farm's birds (null anywhere else)
 var _lodgers: DuckLodge       # ..and the ducks in its rooms (null without one)
 var _lodge := {}               # its duck lodge (BuildingSpec.lodge_of), {} for a home without one
 var _rings: WaterRings         # where its swimmers' rings go (Objects3D's)
@@ -181,6 +183,7 @@ static func create(o: Dictionary, model: Node3D) -> BuildingFill:
 	f._zoo = ZooLife.of(f, model)
 	f._litter = [model.find_child(PETALS, true, false), model.find_child(FALLEN, true, false)]
 	f._lodgers = DuckLodge.in_yard(f)
+	f._manor = PoultryLife.in_yard(f)
 	f._calls = HomeCalls.of(f.uid)
 	f.refresh(o)
 	f._plant_wood()
@@ -396,6 +399,10 @@ static func grouped(ids: Array[String], sorted := false) -> Array[String]:
 
 
 func _show_residents(o: Dictionary, inside: Dictionary = o.get("inside", {})) -> void:
+	if _manor != null:   # (a Poultry Farm's birds have places and rounds of their own)
+		_manor.stand(inside)
+		events()
+		return
 	var cap := mini(shown_cap(Game.level_of(o), Game.max_level(_id)), int(Quality.value("yard_most")))
 	var picks := rarest(inside, cap)
 	picks.sort_custom(func(a: String, b: String) -> bool:   # (grown ones first: the door and the best places)
@@ -405,8 +412,6 @@ func _show_residents(o: Dictionary, inside: Dictionary = o.get("inside", {})) ->
 		var tall := picks.filter(func(id: String) -> bool: return height_of(id) >= _leaf() + YardLife.LOOKS_OVER)
 		over = tall.size()
 		picks = tall + picks.filter(func(id: String) -> bool: return not tall.has(id))
-	if not feature("poultry_manor").is_empty():   # (its birds have rounds of their own all over it, still to come: step 3
-		return                                      # of claude/poultry-farm-merge-design; till then none is switched on)
 	if not BuildingSpec.pond_of(_spec).is_empty():   # (a pond's birds: spread over its water and bank, their own ways)
 		var radii: Array[float] = []
 		for id in picks:
@@ -614,19 +619,24 @@ static func _keep_look(model: Node) -> void:
 			c.free()
 
 
+## Sends its animals away, for the new ones to come.
+func clear_residents() -> void:
+	if _events != null:
+		_events.finish(false)   # (a moment's young go with the animals they followed)
+	for a in residents:
+		a.queue_free()
+	residents.clear()
+	_lod = -1  # (the new animals are shown or hidden for the zoom next frame)
+
+
 ## Stands `picks` (animal ids) in the yard, the first of them at each of `spots`, drawn at `size`.
 func _stand_residents(picks: Array, spots: Array, size: float) -> void:
 	# (Grown ones take the yard's spots first: a young one is never out without its mother, owner 5 Dec, however
 	# few spots a yard has.)
 	var grown := picks.filter(func(id: String) -> bool: return not AnimalRig.of(item_of(id)).young)
 	picks = grown + picks.filter(func(id: String) -> bool: return AnimalRig.of(item_of(id)).young)
-	if _events != null:
-		_events.finish(false)   # (a moment's young go with the animals they followed)
+	clear_residents()
 	_spots = spots.duplicate()
-	for a in residents:
-		a.queue_free()
-	residents.clear()
-	_lod = -1  # (the new animals are shown or hidden for the zoom next frame)
 	for k in spots.size():
 		var it := item_of(picks[k])
 		if it.is_empty():
@@ -1093,6 +1103,8 @@ func _plant_wood() -> void:
 				return
 			if float(tree.get("half", 0.0)) > 0.0:   # (built into its model: only who sheds is told)
 				_note_crowns("wood", tree["at"], tree["top"], tree["half"], tree["it"])
+				for row in crowns["wood"]:   # (they stand close on a hill and an island: every one is seen to shed)
+					row["ground"] = PoultryLife.leaf_lands
 				return
 			var stood := Instancer.place(_wood, Instancer.parts_of(str(tree["key"]), tree["build"]), tree["at"])
 			_note_crowns("wood", tree["at"], _tall(stood), _half(stood), tree["it"])
@@ -1298,7 +1310,12 @@ func _process(delta: float) -> void:
 		return
 	# (one "z z z" a home, at its door, whoever sleeps in or by it: owner, 16 Dec)
 	if keep:
-		SleepMarks.at_door(self, _door_front() if _shut() and (AnimalBehaviour.night or _indoors > 0) else Vector3.INF)
+		if _manor != null:   # (two houses: one each)
+			var beds := _manor.beds()
+			SleepMarks.at_door(self, beds[0])
+			SleepMarks.at_door(_manor, beds[1])
+		else:
+			SleepMarks.at_door(self, _door_front() if _shut() and (AnimalBehaviour.night or _indoors > 0) else Vector3.INF)
 	var cam := get_viewport().get_camera_3d()
 	# Out of sight, the yard's minds think a few times a second, not every frame (nobody sees it).
 	var seen := _look(cam)
@@ -1306,6 +1323,8 @@ func _process(delta: float) -> void:
 		_events.step(delta, seen and _lod < 2)
 	if _lodgers != null:
 		_lodgers.step(delta, seen and _lod < 2, cam)
+	if _manor != null:
+		_manor.step()
 	_calls.step(delta, seen and _lod < 2)
 	if seen and _life != null and _lod < 2:
 		_life.step(delta)
@@ -1342,12 +1361,19 @@ func _process(delta: float) -> void:
 		_swim(delta)
 
 
-## What lies under the trees built into its model: blossom, and in autumn leaves.
+## What lies under the trees built into its model: blossom, and as autumn comes leaves in its place. They lie at all
+## heights of the grass, so as the one sinks and the other rises they change a few at a time (owner, 30 Dec: "the
+## effects on the farm seem instantaneous, not gradual").
 func _turn_litter() -> void:
-	var autumn := Autumn.shown() > LITTER_TURNS
+	var autumn := Autumn.shown()
+	if is_equal_approx(autumn, _littered):
+		return
+	_littered = autumn
 	for k in _litter.size():
 		if _litter[k] != null:
-			(_litter[k] as Node3D).visible = autumn == (k == 1)
+			var share := autumn if k == 1 else 1.0 - autumn
+			(_litter[k] as Node3D).visible = share > 0.0
+			(_litter[k] as Node3D).position.y = -LITTER_DEEP * (1.0 - share)
 
 
 ## A Zoo's frame: its animals, and at night the "z z z" before its door.
@@ -1392,8 +1418,13 @@ func pond() -> Dictionary:
 ## Its rare moments (HomeEvents), made for its building once it has animals (null for a home without any).
 func events() -> HomeEvents:
 	if _events == null and not _id.is_empty():
-		_events = HomeEvents.of(self, _id)
+		_events = PoultryMoments.of(self, _id) if _manor != null else HomeEvents.of(self, _id)
 	return _events
+
+
+## A Poultry Farm's birds (null anywhere else).
+func birds() -> PoultryLife:
+	return _manor
 
 
 ## The pond in this yard (Objects3D found it in the model): the middle of its surface and its half sizes, in the
@@ -1449,7 +1480,7 @@ func paths() -> PondPaths:
 ## The ways its animals may wander (AnimalBehaviour.walk_ok): never over or through its pond's bridge (owner,
 ## 17 Dec: "ducks are overlapping with the bridge").
 func _keep_ways() -> void:
-	if _paths == null or not _paths.bridge:
+	if _paths == null or not _paths.bridge or _manor != null:
 		return
 	for a in residents:
 		keep_way(a)
@@ -1470,7 +1501,7 @@ func keep_way(a: Animal3D) -> void:
 ## A pond's animals that are seen on it sleep on its bank at night (owner, 3 Dec: not asleep on the water; pick B):
 ## each climbs out on the bank nearest where it swims, just past the shore. Nothing for a yard without a pond.
 func _place_roosts() -> void:
-	if _water.is_empty() or residents.is_empty():
+	if _water.is_empty() or residents.is_empty() or _manor != null:
 		return
 	var at: Vector3 = _water["at"]
 	var reach: Vector2 = _water["reach"]
@@ -1547,8 +1578,11 @@ func _swim(delta: float) -> void:
 		var p := Vector2(a.position.x, a.position.z)
 		var was := a.afloat
 		var deck := _paths != null and _paths.on_bridge(p)
-		a.afloat = open and out.length() <= SWIM_WITHIN and not deck
-		if deck:
+		a.afloat = open and (out.length() <= SWIM_WITHIN and not deck if _manor == null
+			else not a.behaviour.posted and PoultryLife.swims(p))
+		if _manor != null:
+			a.perch = 0.0 if a.behaviour.posted else PoultryLife.ground(p)
+		elif deck:
 			a.perch = _paths.deck_height(p)   # (up and over its bridge's arch: HomeEvents)
 		elif not _lodge.is_empty():
 			a.perch = perch_at(_lodge, p)
@@ -1683,6 +1717,8 @@ func _enter_tree() -> void:
 func _exit_tree() -> void:
 	YardTurns.leave(self)
 	SleepMarks.at_door(self, Vector3.INF)
+	if _manor != null:
+		SleepMarks.at_door(_manor, Vector3.INF)
 
 
 ## Its building has just grown: everyone out in the yard does what it does best (a goat's leap, a horse's rear).

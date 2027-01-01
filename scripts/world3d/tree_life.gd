@@ -29,6 +29,7 @@ const CROWN_WIDE := 0.4       # ..how far out it reaches, of the tree's height..
 const RIM := Vector2(0.12, 0.24)   # its lower rim is this far under its middle, of the tree's height
 const FRONT := PI / 4.0       # the way to the eye over the ground, and how far to each side of it still shows
 const FRONT_WIDE := 1.2
+const LANDS_OFF := 0.2        # a leaf let go comes down about this far out from where it left
 const BEFORE := 0.1           # ..and at least this far before it
 const HIDES := 0.4            # a tree this little to one side of another's front stands before it (tiles)
 const CROWN_R := 0.5          # ..and how far out its leaves reach (tiles)
@@ -221,6 +222,8 @@ func _look_at_home(uid: int) -> void:
 ## Whether another of the same home's trees (`theirs`) stands before tree `o`, toward the eye: one deep in an orchard,
 ## whose leaves fall where nobody sees them.
 func _hidden(o: Dictionary, theirs: Array) -> bool:
+	if o.has("ground"):   # (a hill's and an island's: each higher than the one before it, or beside open water)
+		return false
 	var at := Vector2(o["crown"].x, o["crown"].z)
 	var way := Vector2.from_angle(FRONT)
 	return theirs.any(func(by: Dictionary) -> bool:
@@ -305,7 +308,7 @@ func shed(o: Dictionary, push := 0.0, blown := 0.0) -> void:
 	var a := _rng.randf() * TAU if push > 0.0 or blown > 0.0 else FRONT + _rng.randf_range(-FRONT_WIDE, FRONT_WIDE)
 	var out := Vector3(cos(a), 0, sin(a))
 	var crown := crown_of(o)
-	var reach := maxf(CROWN_R, top_of(o) * CROWN_WIDE)
+	var reach := float(o["half"]) if o.has("half") else maxf(CROWN_R, top_of(o) * CROWN_WIDE)
 	var at := crown + out * reach * _rng.randf_range(0.85, 1.05) + Vector3(0, _rng.randf_range(-0.12, 0.15), 0)
 	if push <= 0.0 and blown <= 0.0:   # (off its lower rim: against its own crown a leaf cannot be told)
 		at.y = crown.y - top_of(o) * _rng.randf_range(RIM.x, RIM.y)
@@ -317,7 +320,7 @@ func shed(o: Dictionary, push := 0.0, blown := 0.0) -> void:
 	var lands := leaves.drop(at, out * push * _rng.randf_range(0.4, 1.0) + Vector3(0, push * 0.5, 0) + BLOWS * blown
 		+ over,
 		leaf_shown(o, at), _rng.randf_range(LEAF_SIZE.x, LEAF_SIZE.y) * leaf_share(o), _rng.randf(),
-		Autumn.shape_of(it), true)
+		Autumn.shape_of(it), true, float(o["ground"].call(at + out * LANDS_OFF)) if o.has("ground") else -1.0)
 	if objects != null and _rings.size() < RINGS_MOST:
 		var on := objects.water_at(lands[0])
 		if on != Vector3.INF:

@@ -1019,6 +1019,8 @@ func _at_work(o: Dictionary) -> bool:
 ## show: 0 empty, 1 from a quarter of its slots, 2 from half, 3 (BuildingDress.FULL) when every slot holds one.
 static func store_fill(o: Dictionary) -> int:
 	if Game.building_type(str(o["id"])) == HARVESTING:
+		if (Game.catalog.get_def(str(o["id"])) as BuildingDef).rounds() > 1:   # (one that holds several: a basket for each)
+			return mini(Game.rounds_ready(o), BuildingDress.FULL) if Game.is_ready(o) else 0
 		# A harvesting building's ready part fills as its collect timer runs: full when it is ready to collect.
 		return FILL_FROM.size() if Game.is_ready(o) else fill_for_share(BuildingFill.ready_share(o))
 	if not Game.crafting.is_crafting(o):
@@ -2044,6 +2046,12 @@ func stands_of(uid: int) -> Array[Dictionary]:
 		var stand := {"uid": uid, "id": str(row["it"]["id"]), "it": row["it"], "row": floori(foot.z), "col": floori(foot.x),
 			"crown": foot + Vector3(0, float(row["top"]) * TreeLife.CROWN_AT, 0), "top": row["top"],
 			"half": row["half"]}
+		if row.has("ground"):   # (not on the open grass: on a hill, an island)
+			var back := home.affine_inverse()
+			var ground: Callable = row["ground"]
+			stand["ground"] = func(at: Vector3) -> float:
+				var here := back * at
+				return home.origin.y + float(ground.call(Vector2(here.x, here.z)))
 		if not water.is_empty():
 			stand["to"] = _node(uid).transform * (water["at"] as Vector3)
 		out.append(stand)

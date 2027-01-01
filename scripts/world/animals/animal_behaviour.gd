@@ -160,6 +160,9 @@ var posted := false               ## it keeps to a doorway or a stall: it looks 
 var walk_ok: Callable            ## (from, to) in px -> whether a walk of its own may go there (PondPaths)
 var mother_from := Vector2.ZERO  ## her home spot from this one's, in px
 
+var planned := false             ## another plans where it goes, stop by stop (PoultryLife): it never turns back alone
+var between := false             ## ..and it is between two places it may stay: it walks on before it sleeps or goes in
+
 var _rng := RandomNumberGenerator.new()
 var _via_passed := false          # it has come by roost_via on its way in
 var _roosted := false             # it has been at a roost it leaves by roost_via
@@ -309,7 +312,7 @@ func _choose_next() -> void:
 	_to_roost = false
 	# Rain hard enough to go in from, and a home with a door: it walks to the door and goes in, and waits the rain
 	# out indoors (BuildingFill does not draw it); the rain over, it is at the door again and carries on.
-	if _wants_in():
+	if _wants_in() and not between:
 		if not indoors:
 			_target = shelter_at
 			if absf(_target.x - offset.x) > 1.0:
@@ -321,7 +324,8 @@ func _choose_next() -> void:
 		return
 	if indoors:   # (out again: from the door to its place)
 		indoors = false
-		tour = [Vector2.ZERO] as Array[Vector2]
+		if not planned:
+			tour = [Vector2.ZERO] as Array[Vector2]
 	# At night one with a roost goes there first, and sleeps the night through there (it does not wander back
 	# onto the water to stir). One whose roost is under a roof (a duck lodge) goes there out of the rain too, and
 	# in and out by its way in (the lodge's ramp: owner, 16 Dec).
@@ -361,13 +365,18 @@ func _choose_next() -> void:
 		return
 	# At night most of what an animal does is sleep where it stands: head low, eyes shut, breathing slow. Now and
 	# then one stirs (the rest of the time's choices), so a sleeping farm is still alive.
-	if night and _rng.randf() < SLEEP_SHARE:
+	if night and not between and _rng.randf() < SLEEP_SHARE:
 		_enter(State.SLEEP)
 		return
 	# Leading a line of young (HomeEvents): to the next spot of its round, with a pause at each to peck or look.
 	if _touring and state == State.WALK and (_target - offset).length() > ARRIVED:
 		_left = TOUR_WALK_ON   # (still on its way to a spot of its tour, the last too: it walks on, not cut short)
 		return
+	if _touring and state == State.WALK and not tour_rests.is_empty():   # (its time ran out just as it came there)
+		_rest_on_round()
+		if _left > 0.0:
+			_touring = false
+			return
 	_touring = false
 	if not tour.is_empty():
 		_touring = true
@@ -581,6 +590,13 @@ func _rest_on_round() -> void:
 			_enter(State.LOOK, rest)
 		_:
 			_enter(State.GRAZE if is_bird() and _rng.randf() < TOUR_PECK else State.LOOK, rest)
+
+
+## It is at a stop of its round already, and does `act` there for `seconds` (PoultryLife).
+func rest_here(act: String, seconds: float) -> void:
+	tour_rests = [seconds] as Array[float]
+	tour_acts = [act] as Array[String]
+	_rest_on_round()
 
 
 ## Off to the next spot of its tour at once.

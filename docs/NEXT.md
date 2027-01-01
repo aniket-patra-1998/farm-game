@@ -6,6 +6,16 @@ numbers, what is not done. When this file passes about 300 lines, move its oldes
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
 
+## Merged homes, step 3 of 5: the Poultry Farm's life (1 Jan)
+- `PoultryLife` (BuildingFill `_manor`): the player's own birds, one of each kind first, the rarest first, on rounds of stops
+  (`PLACES`) that go by the steps and the bridges; one land bird there at a time. Rain: land birds in by the coop's door,
+  ducks out. Night: each sleeps at its next stop, lake ducks on a bank. An animal led this way has `planned` and `between`.
+- `PoultryMoments`: a hen with chicks or a duck with ducklings over a bridge (data/home_events.json, `lines`).
+- A basket of eggs for each round that waits (`Objects3D.store_fill`). Petals sink as autumn's leaves rise (`_turn_litter`).
+  Trees on a hill or an island all shed, and the leaves lie at that ground's height (`TreeLife`, a stand's `ground`).
+- Winter needed nothing new: by the owner's rules (15 and 17 Dec) no snow lies on the ground and water never freezes.
+- Tests 1060 to 1067. Still switched off. Next, step 4: the page, placing, the egg and hatching, sounds (he hears them first).
+
 ## Merged homes, step 2 of 5: the Poultry Farm's look (1 Jan)
 - The picked look, as a file (`PoultryKit`, record `poultry_farm` in data/building_models.json, budget `merged`): 27 pieces,
   28,300 faces with its lanterns (the trial: 233 and 75,000). Still switched off, and nobody lives in it yet.
