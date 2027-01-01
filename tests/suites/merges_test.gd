@@ -326,7 +326,7 @@ func test_1056_only_its_own_blossom_has_the_pink_light() -> void:
 
 func test_1057_blossom_lies_under_its_grove_and_leaves_in_autumn() -> void:
 	var node := AssetRegistry.instance(FARM, {"level": 1})
-	var fill := BuildingFill.create({"uid": 9, "id": FARM, "level": 1, "inside": {"chicken": 4}}, node)
+	var fill := BuildingFill.create({"uid": 9, "id": FARM, "level": 1, "t": 0, "inside": {"chicken": 4}}, node)
 	var was: Variant = ShaderGlobals.value(&"autumn", 0.0)
 	for row: Array in [[0.0, true], [1.0, false], [0.0, true]]:
 		ShaderGlobals.set_value(&"autumn", row[0])
@@ -347,3 +347,20 @@ func test_1058_its_lamps_stand_where_its_builder_puts_them() -> void:
 			Vector3.ONE * 0.001)])
 	_eq(said.call(PoultryKit.yard(fp)), said.call(built["yard"]), "each in its place")
 	(built["root"] as Node3D).free()
+
+
+## Trees built into a model only say who sheds; every other habitat still plants its own (1 Jan: a size only the built
+## ones carry was asked of all).
+func test_1059_every_habitat_still_plants_what_grows_round_it() -> void:
+	for id: String in Game.zoo.homes():
+		var level := Game.max_level(id)
+		var node := AssetRegistry.instance(id, {"level": level})
+		var fill := BuildingFill.create({"uid": 9, "id": id, "level": level, "t": 0, "inside": {}}, node)
+		var asked := Habitat.growing(BuildingModel.spec(id, level), Game.footprint(id)).size()
+		for k in 500:
+			fill._plant_some()
+		var whole := fill.get_children().filter(func(c: Node) -> bool: return c != fill._wood).size()
+		_check(asked > 0 and fill._wood.get_child_count() + whole >= asked, "%s: %d kinds grow (%d and %d stand)"
+			% [id, asked, fill._wood.get_child_count(), whole])
+		fill.free()
+		node.free()

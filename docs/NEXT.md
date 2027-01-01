@@ -15,7 +15,7 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   (`SHADE_ALL`), their leaves never take a far shape (`LEAVES_KEPT`: on a low phone they all fell off).
 - Its statue: tools/parts/goose_statue.glb (made by goose_statue.py in Blender), needed only to export. Export with
   art/licensed moved away, or its yard holds bought lamps.
-- Tests 1054 to 1058. Next, step 3: its birds on their rounds (trial: claude/poultry-life-trial.md in the Project), rain,
+- Tests 1054 to 1059. Next, step 3: its birds on their rounds (trial: claude/poultry-life-trial.md in the Project), rain,
   winter (shown first), petals turning to leaves bit by bit, ready signs. Not tried on a phone.
 
 ## Merged homes, step 1 of 5: the rules (1 Jan; design: the Project's poultry-farm-merge-design-2027-01-01.md)

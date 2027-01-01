@@ -1091,7 +1091,7 @@ func _plant_wood() -> void:
 			if tree.has("whole"):
 				add_child(Instancer.copy_of(str(tree["key"]), tree["build"]))
 				return
-			if float(tree["half"]) > 0.0:   # (built into its model: only who sheds is told)
+			if float(tree.get("half", 0.0)) > 0.0:   # (built into its model: only who sheds is told)
 				_note_crowns("wood", tree["at"], tree["top"], tree["half"], tree["it"])
 				return
 			var stood := Instancer.place(_wood, Instancer.parts_of(str(tree["key"]), tree["build"]), tree["at"])
