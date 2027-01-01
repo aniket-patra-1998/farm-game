@@ -17,6 +17,7 @@ const OWN := ["uid", "id", "row", "col", "t", "level", "inside", "turn", "flip",
 const NONE: Array[String] = []
 
 var data := {}
+var stays: Array = []    # buildings that are never moved out of one's way (by their `special`)
 var site: SiteClearing   # room made for one on a full farm
 var _stand_in := {}   # a home's id -> the merged homes that count as it
 
@@ -27,7 +28,9 @@ func _init(owner: GameState) -> void:
 
 
 func load_data() -> void:
-	data = DataFile.read(DATA).get("merges", {})
+	var file := DataFile.read(DATA)
+	data = file.get("merges", {})
+	stays = file.get("stays", [])
 	_stand_in = {}
 	for id: String in data:
 		for home: String in merge_of(id):
@@ -388,8 +391,8 @@ func gift_ready(o: Dictionary) -> bool:
 		and game.day_turned(int(o.get("gift_day", 0)))
 
 
-## Takes merged home `uid`'s gift of the day. Returns what was in it ({"parts", "feed" or "eggs": how many, "id":
-## which}), {} when there is none to take.
+## Takes merged home `uid`'s gift of the day. Returns what was in it ({"kind": "parts", "feed" or "eggs", "id", "n",
+## "name"}), {} when there is none to take.
 func take_gift(uid: int) -> Dictionary:
 	var o := game.object_by_uid(uid)
 	if o.is_empty() or not gift_ready(o):
@@ -400,15 +403,18 @@ func take_gift(uid: int) -> Dictionary:
 		return int(p["w"])))]
 	var got := {}
 	if prize.has("parts"):
-		got = {"parts": int(prize["parts"]), "id": game.daily.pick_part()}
-		game.daily.add_part(str(got["id"]), int(got["parts"]))
+		got = {"kind": "parts", "id": game.daily.pick_part(), "n": int(prize["parts"])}
+		game.daily.add_part(str(got["id"]), int(got["n"]))
+		got["name"] = str(GameState.part_names[got["id"]])
 	elif prize.has("feed"):
-		got = {"feed": int(prize["feed"]), "id": game.feeds.liked_best(o)}
-		for k in int(got["feed"]):
+		got = {"kind": "feed", "id": game.feeds.liked_best(o), "n": int(prize["feed"])}
+		for k in int(got["n"]):
 			game.feeds.add(str(got["id"]))
+		got["name"] = game.feeds.feed_name(str(got["id"]))
 	else:
-		got = {"eggs": int(prize["eggs"]), "id": game.mystery.colour_of(o)}
-		game.mystery.add_eggs(str(got["id"]), int(got["eggs"]))
+		got = {"kind": "eggs", "id": game.mystery.colour_of(o), "n": int(prize["eggs"])}
+		game.mystery.add_eggs(str(got["id"]), int(got["n"]))
+		got["name"] = str(game.mystery.egg_data["colours"][got["id"]]["name"])
 	game.record("merge_gift", str(o["id"]))
 	game.objects_updated(uid)
 	game.save_game(true)

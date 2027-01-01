@@ -177,17 +177,21 @@ func welcome_words(key: String, item_id: String, went: String) -> String:
 
 ## How many things lie in the Barn's own space: all but those put by whole.
 func held() -> int:
-	return stored.reduce(func(n: int, o: Dictionary) -> int: return n + int(not o.has(WHOLE)), 0)
+	var n := stored.size()
+	for o: Dictionary in stored:
+		if o.has(WHOLE):
+			n -= 1
+	return n
 
 
 ## Puts thing `uid` away as it is, a building with everyone in it (SiteClearing): what waits in it is collected first,
 ## then its time stands still until it comes out again. It takes none of the Barn's space, so there is always room.
-func put_by(uid: int) -> void:
+## Returns the coins that collecting gave.
+func put_by(uid: int) -> int:
 	var o := game.object_by_uid(uid)
 	if o.is_empty():
-		return
-	if game.is_ready(o):
-		game.collect(uid)
+		return 0
+	var coins := int(game.collect(uid).get("coins", 0)) if game.is_ready(o) else 0
 	var worn := game.wear.lift(uid)
 	if not worn.is_empty():
 		o["worn"] = worn
@@ -199,16 +203,20 @@ func put_by(uid: int) -> void:
 	stored.append(o)
 	game.inventory_changed.emit()
 	game.objects_updated(uid)
+	return coins
 
 
-## Takes the thing put by whole as `uid` out of the Barn, its time running again ({} when it is not there).
+## Takes the thing put by whole as `uid` out of the Barn for good, its time running again ({} when it is not there): it
+## goes into another (MergeSystem.hatch), so its own wear is over.
 func take_whole(uid: int) -> Dictionary:
 	var at := index_of_uid(uid)
 	if at < 0 or not stored[at].has(WHOLE):
 		return {}
 	var o: Dictionary = stored[at]
 	stored.remove_at(at)
+	o.erase("worn")
 	_wake(o)
+	game.inventory_changed.emit()
 	return o
 
 

@@ -38,5 +38,7 @@ for s in 1 2; do
 	for style in plain goals casual builder crafter; do
 		run "${style}_seed$s" --days="$DAYS" --visits=3 --minutes=5 --seed=$s --style=$style
 	done
+	# (the player with animal homes, far enough on to merge two of them: both are full on about day 80)
+	run "keeper_seed$s" --days=130 --visits=3 --minutes=5 --seed=$s --style=keeper --with=merge_homes
 done
 exit $fail

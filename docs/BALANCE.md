@@ -11,6 +11,20 @@ plays the real game with a tidy bot (visits a few times a day, harvests everythi
 ripe and not yet withered at the next visit, plows as coins allow) and prints per-day level, coins and drops, the
 drop rates the real rolls give over 100,000 harvests, and the weather's shares and spells per season.
 
+## Merging two homes, and the player who fills homes (1 Jan 2027)
+The bots kept their animals loose, so the audit never saw an animal home work. The `keeper` is a builder who fills,
+feeds, collects and grows homes, and merges (`--with=merge_homes` turns the switched-off feature on). 180 days:
+- Filled homes double the income: about 290,000 a day from level 25 on, against 150,000 to 170,000 for the builder. Level 20
+  comes on day 9 or 10. Prices that follow income (wear, upgrades) keep up; idle coins stay under target.
+- Both homes are ready on day 76 and 83 (two seeds, three visits a day), and on day 150 with one visit a day.
+- At 40 of each material the egg came 23 to 88 days later, and never with one visit a day: only about 20 of each are
+  found in a month then, repairs take some, and the finds are shared with the special parts of every building
+  owned (40 to 70 of each of those lay unused). At 15 of each it takes 5, 10 and 15 days.
+- The two homes bring in about 16,000 a day after repairs, the Poultry Farm about 44,000 (three baskets keep the
+  night's rounds). It also finds a farmhand about every third day.
+- Its price is 750,000 (the owner, 1 Jan; was 500,000, earned back in 14 to 20 days): earned back in 22 and 32 days
+  (two seeds), 53 with one visit a day.
+
 ## The audit of 27 Nov (owner: "not too easy"; helpers scarce, ads a capped second route)
 Applied: levels 6 to 20 take 25% more XP; a new player keeps economy.keep_coins for fields until level 5 (a buy an
 open goal asks for is never held back); today's deal (market.deal_off on one item a day); decorations give no XP

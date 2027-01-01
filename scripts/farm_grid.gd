@@ -447,8 +447,7 @@ func _draw_placing(ci: CanvasItem) -> void:
 		var holder := Game.buildings.holder_in(placing["item"], row, col, int(placing["uid"]))
 		owners = [holder] if holder != -1 else []
 		if int(placing["uid"]) == -1 and not Game.merges.merge_of(str(placing["item"])).is_empty():
-			owners = Game.merges.site.in_the_way(placing["item"], row, col).map(   # (all that would go to the Barn)
-				func(o: Dictionary) -> int: return int(o["uid"]))
+			owners = Game.merges.site.glance(placing["item"], row, col)["uids"]   # (all that would go to the Barn)
 	for uid: int in owners:
 		var o := Game.object_by_uid(uid)
 		if not o.is_empty():
@@ -462,8 +461,8 @@ func _draw_placing(ci: CanvasItem) -> void:
 			OverlayArt.draw_footprint(ci, corners_of(at.x, at.y, fp.x, fp.y), i < oks.size() and bool(oks[i]))
 		return
 	if hovered == -1 and int(placing.get("refused", -1)) == -1:
-		var ok := int(placing.get("swap", -1)) != -1 or Game.buildings.can_drop(placing["item"], row,
-			col, int(placing["uid"])).ok()
+		var ok := int(placing.get("swap", -1)) != -1 or Game.buildings.would_drop(placing["item"], row,
+			col, int(placing["uid"]))
 		OverlayArt.draw_footprint(ci, corners, ok)
 		if ok:
 			_draw_layout_bonus(ci, corners, row, col, t)
@@ -1005,10 +1004,8 @@ func _show_gift(o: Dictionary, got: Dictionary) -> void:
 	var fp := Game.footprint(str(o["id"]))
 	var g := corners_of(int(o["row"]), int(o["col"]), fp.x, fp.y)
 	var at := (g[0] + g[2]) / 2.0
-	var id := str(got["id"])
-	var what := Game.feeds.feed_name(id) if got.has("feed") else (str(Game.mystery.egg_data["colours"][id]["name"])
-		if got.has("eggs") else str(GameState.part_names[id]))
-	float_words(at + Vector2(0, -60), tr("MERGE_GIFT_PARTS") % [int(got.values()[0]), what], "golden", WORDS_STAY)
+	float_words(at + Vector2(0, -60), UiTheme.tidy(tr("MERGE_GIFT_PARTS") % [int(got["n"]), str(got["name"])]), "golden",
+		WORDS_STAY)
 	_sparkle(at, "golden")
 	Feedback.moment("find_uncommon")
 
@@ -1696,12 +1693,13 @@ func _try_sell(obj: Dictionary) -> void:
 	)
 
 
-## Sells thing `uid` now (asked already): the coins float up from where it stood. Whether it sold.
+## The coins `id` cost, floating up from where it was put at (row, col).
 func say_cost(id: String, row: int, col: int, coins: int) -> void:
 	var fp := Game.footprint(id)
-	float_words(corners_of(row, col, fp.x, fp.y)[2], "-%d" % coins, "cost")
+	float_words(corners_of(row, col, fp.x, fp.y)[2], "-" + UiTheme.number(coins), "cost")
 
 
+## Sells thing `uid` now (asked already): the coins float up from where it stood. Whether it sold.
 func sell_now(uid: int) -> bool:
 	var obj := Game.object_by_uid(uid)
 	if obj.is_empty():

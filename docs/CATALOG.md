@@ -1393,7 +1393,7 @@ Shared: `tab` = "animal"
 |---|---|---|---|---|---|---|---|---|---|---|
 | ✅ | Chicken Coop | `chicken_coop` | 4 | 5,000 | 2x2 | 20 / 40 / 60 / 80 / 100 | animal | 2 |  | mystery_eggs |
 | ✅ | Duck Pond | `duck_pond` | 5 | 6,400 | 3x3 | 20 / 30 / 40 | animal | 2 |  |  |
-| ✅ | Poultry Farm | `poultry_farm` | never sold | 500,000 | 5x5 | 160 | animal | 1 |  | mystery_eggs |
+| ✅ | Poultry Farm | `poultry_farm` | never sold | 750,000 | 5x5 | 160 | animal | 1 |  | mystery_eggs |
 | ✅ | Dairy Farm | `cow_shed` | 6 | 16,000 | 3x3 | 20 / 30 / 40 | animal | 2 |  | calves |
 | ✅ | Sheep Pen | `sheep_pen` | 7 | 9,600 | 3x3 | 20 / 30 / 40 | animal | 2 |  | lambs |
 | ✅ | Goat Pen | `goat_pen` | 9 | 9,600 | 3x3 | 20 / 30 / 40 | animal | 2 |  |  |
