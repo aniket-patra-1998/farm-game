@@ -224,6 +224,11 @@ func test_353_an_items_picture_follows_its_art() -> void:
 	_check(ArtVersion.of("wheat") != ArtVersion.of("cow"), "a crop's picture follows its own form's file")
 
 
+## A painted flower in a pot: the kit's own card for its picture (PaintedBloom).
+func _flower(mat: Material) -> bool:
+	return mat.resource_name.begins_with(ModelKit.LIVE_BLOOM) and mat == PaintedBloom.material_named(mat.resource_name)
+
+
 func test_388_crafting_buildings_are_gltf_files_that_follow_the_art_rules() -> void:
 	# The four crafting buildings are made as glTF files, one for each level (only the level that stands is
 	# loaded), brought in by Godot's importer (shadow meshes). They draw with the master shader and the kit's own
@@ -250,7 +255,7 @@ func test_388_crafting_buildings_are_gltf_files_that_follow_the_art_rules() -> v
 				for k in mi.mesh.get_surface_count():
 					var mat := mi.get_active_material(k)
 					var master := mat is ShaderMaterial and (mat as ShaderMaterial).shader == AssetRegistry.MASTER
-					wrong += 0 if master or mat in shared else 1
+					wrong += 0 if master or mat in shared or _flower(mat) else 1
 			_eq(wrong, 0, "%s level %d draws with the master shader and the kit's shared materials only" % [id, level])
 			_check(shadowed > 0, "%s level %d went through the importer (shadow meshes)" % [id, level])
 			at_level.free()
@@ -309,7 +314,9 @@ func test_389_harvesting_buildings_follow_their_rules() -> void:
 	# runs. Night hides nothing: the animals sleep where they stand in the yard.
 	var harvesting: Array[String] = []
 	for id: String in Game.item_order:
-		if Game.building_type(id) == Objects3D.HARVESTING and not BuildingSpec.awaits(id):
+		if Game.items[id].has("merge_of"):   # (a home two others become has one look of its own: merges_test, 1054)
+			continue
+		if Game.building_type(id) == Objects3D.HARVESTING:
 			harvesting.append(id)
 			var sizes := 2
 			if Game.building_def(id).one_when_full():
@@ -534,7 +541,7 @@ func test_390_storing_buildings_are_gltf_files_too() -> void:
 				for k in mi.mesh.get_surface_count():
 					var mat := mi.get_active_material(k)
 					var master := mat is ShaderMaterial and (mat as ShaderMaterial).shader == AssetRegistry.MASTER
-					wrong += 0 if master or mat in shared else 1
+					wrong += 0 if master or mat in shared or _flower(mat) else 1
 			_eq(wrong, 0, "%s look %d draws with the master shader and the kit's shared materials only" % [id, level])
 			_check(AssetRegistry.draws(node) <= AssetRegistry.budget_of(id, "draws"), "%s look %d: %d draws within %d"
 				% [id, level, AssetRegistry.draws(node), AssetRegistry.budget_of(id, "draws")])

@@ -31,6 +31,9 @@ const LOD_MID_PPU := 64.0     # screen pixels per world unit below which only ha
 const LOD_FAR_PPU := 40.0     # ...and below which only a few are (a cow is then a speck)
 const LOD_MID_SHOWN := 0.6    # (the share of them drawn in between)
 const LOD_FAR_SHOWN := 3
+const PETALS := "grove_petals"   # not-ui: the parts of a model that lie under its trees..
+const FALLEN := "grove_leaves"   # not-ui
+const LITTER_TURNS := 0.4     # ..the second from this much of autumn on
 const LOD_MARGIN := 1.12      # hysteresis: zooming back in must pass the line by this much
 const SHOWN_FIRST := 5        # the most animals out in the yard of a building's first size...
 const SHOWN_BIGGEST := 10     # ...and of its biggest, in between by size (fewer if they do not fit the yard)
@@ -128,6 +131,7 @@ var _feed_msec := 0            # when that was last asked
 var _empty_dress: Node3D       # what an empty yard holds instead of animals (a trough, hay, a feed pan, tufts)
 var _windows: Array = []
 var _flag: Node3D             # flown while the building is full
+var _litter: Array = []       # the blossom and the leaves under its own trees (_turn_litter)
 var _lod := -1                # 0 all, 1 half, 2 a few: how much of the yard is drawn at this zoom (-1: not set yet)
 var _idle := 0.0               # time not yet given to the residents' minds
 var _stock: Node3D               # a Garage's parked vehicles, a shed's pots, a barn's goods
@@ -175,6 +179,7 @@ static func create(o: Dictionary, model: Node3D) -> BuildingFill:
 			c.set_meta("rest_y", (c as Node3D).position.y)
 	f._roof = RoofPerch.of(f, f._id, Game.look_level(o))
 	f._zoo = ZooLife.of(f, model)
+	f._litter = [model.find_child(PETALS, true, false), model.find_child(FALLEN, true, false)]
 	f._lodgers = DuckLodge.in_yard(f)
 	f._calls = HomeCalls.of(f.uid)
 	f.refresh(o)
@@ -400,6 +405,8 @@ func _show_residents(o: Dictionary, inside: Dictionary = o.get("inside", {})) ->
 		var tall := picks.filter(func(id: String) -> bool: return height_of(id) >= _leaf() + YardLife.LOOKS_OVER)
 		over = tall.size()
 		picks = tall + picks.filter(func(id: String) -> bool: return not tall.has(id))
+	if not feature("poultry_manor").is_empty():   # (its birds have rounds of their own all over it, still to come: step 3
+		return                                      # of claude/poultry-farm-merge-design; till then none is switched on)
 	if not BuildingSpec.pond_of(_spec).is_empty():   # (a pond's birds: spread over its water and bank, their own ways)
 		var radii: Array[float] = []
 		for id in picks:
@@ -1084,6 +1091,9 @@ func _plant_wood() -> void:
 			if tree.has("whole"):
 				add_child(Instancer.copy_of(str(tree["key"]), tree["build"]))
 				return
+			if float(tree["half"]) > 0.0:   # (built into its model: only who sheds is told)
+				_note_crowns("wood", tree["at"], tree["top"], tree["half"], tree["it"])
+				return
 			var stood := Instancer.place(_wood, Instancer.parts_of(str(tree["key"]), tree["build"]), tree["at"])
 			_note_crowns("wood", tree["at"], _tall(stood), _half(stood), tree["it"])
 			planted.emit(_wood, uid))
@@ -1281,6 +1291,7 @@ func _process(delta: float) -> void:
 		if int(_shut()) != _night_doors:
 			_night_doors = int(_shut())
 			_rest_doors()
+		_turn_litter()
 	if _zoo != null:
 		_run_zoo(delta, keep)
 	if residents.is_empty():
@@ -1329,6 +1340,14 @@ func _process(delta: float) -> void:
 			_lod = -1
 	if not _water.is_empty():
 		_swim(delta)
+
+
+## What lies under the trees built into its model: blossom, and in autumn leaves.
+func _turn_litter() -> void:
+	var autumn := Autumn.shown() > LITTER_TURNS
+	for k in _litter.size():
+		if _litter[k] != null:
+			(_litter[k] as Node3D).visible = autumn == (k == 1)
 
 
 ## A Zoo's frame: its animals, and at night the "z z z" before its door.

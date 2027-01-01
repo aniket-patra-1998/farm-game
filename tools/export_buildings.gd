@@ -20,10 +20,12 @@ const KINDS: Array[String] = ["crafting"]   # the kinds of building made as file
 const TYPES: Array[String] = ["harvesting", "storing"]   # ..and the types (Game.building_type)
 
 const SOLID: Array[String] = [ModelKit.FILE_PAINT, ModelKit.FILE_WALL, ModelKit.LIVE_GLASS]   # not-ui
+const CROWN_REACH := 0.45   # how far past the plain shape under a crown its shade reaches, of its leaf cards' width
 const SHADE_LEAST := 0.0025   # a face smaller than this (square tiles) is left out of the shape the shadow is cast from
 const GROUNDS := "grounds"   # not-ui (a budget of data/assets.json)
+const MERGED := "merged"     # not-ui (another)
 const BACK := -0.02          # a face turned this far from every eye that looks at it is left out
-const APART: Array[String] = [ModelKit.LIVE_LEAVES, ModelKit.LIVE_POWDER, ModelKit.LIVE_ICE_FOOT]
+const APART: Array[String] = [ModelKit.LIVE_LEAVES, ModelKit.LIVE_CROWN, ModelKit.LIVE_POWDER, ModelKit.LIVE_ICE_FOOT]
 const WINDOW := "window"   # not-ui (a part's name)
 const MOVED_WHOLE := [DecorMotion.SPIN, DecorMotion.ORBIT]   # named parts that keep what is under them
 
@@ -41,6 +43,8 @@ func _ready() -> void:
 		for level in range(1, Game.look_levels(id) + 1):
 			_write(building(id, level), "%s%s_%d.glb" % [BUILDINGS, id, level])
 			n += 1
+		if BuildingSpec.spec(id).get("thinned", false):
+			_thin(range(1, Game.look_levels(id) + 1).map(func(l: int) -> String: return "%s%s_%d.glb" % [BUILDINGS, id, l]))
 		for stage in Objects3D.BUILD_STAGES:
 			_write(site(id, stage), "%s%s_site_%d.glb" % [BUILDINGS, id, stage])
 			n += 1
@@ -58,8 +62,21 @@ func _ready() -> void:
 	get_tree().quit()
 
 
+## The files at `paths` without what nobody can ever see of them (tools/cull_hidden.py: needs python's numpy and
+## meshoptimizer), for a building with `thinned` in its record.
+static func _thin(paths: Array) -> void:
+	var eye := PaintedCrops.facing().z
+	var said := []
+	var args := [ProjectSettings.globalize_path("res://tools/cull_hidden.py"), "%f,%f,%f" % [eye.x, eye.y, eye.z]]
+	args.append_array(paths.map(func(path: String) -> String: return ProjectSettings.globalize_path(path)))
+	if OS.execute("python3", args, said, true) != 0:
+		push_error("not thinned: " + str(said))
+
+
 ## The budget its files keep to (data/assets.json): one on more land than the Barn's has grounds of its own to draw.
 static func budget_of(id: String) -> String:
+	if Game.item_data(id).has("merge_of"):   # (two homes in one, with their trees and waters)
+		return MERGED
 	var fp := Game.footprint(id)
 	var barn := Game.footprint("barn")
 	return GROUNDS if fp.x * fp.y > barn.x * barn.y else "building"
@@ -76,6 +93,7 @@ static func _seen_only(built: Node3D) -> Node3D:
 	var shade := SurfaceTool.new()
 	shade.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var any := false
+	var crowns := false
 	var parts := built.get_children()
 	for c in built.get_children():   # (what shows in one state only: small things, whose shadows are left out)
 		if String(c.name).begins_with(AssetRegistry.STATE):
@@ -88,6 +106,10 @@ static func _seen_only(built: Node3D) -> Node3D:
 		for k in mi.mesh.get_surface_count():
 			var arrays := mi.mesh.surface_get_arrays(k)
 			var mat := mi.mesh.surface_get_material(k)
+			if mat.resource_name == ModelKit.LIVE_CROWN:
+				_crown_shade(shade, mi.transform, arrays)
+				crowns = true
+				any = true
 			if not str(mat.resource_name) in SOLID or arrays[Mesh.ARRAY_INDEX] == null:
 				out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 				out.surface_set_material(out.get_surface_count() - 1, mat)
@@ -113,12 +135,34 @@ static func _seen_only(built: Node3D) -> Node3D:
 	if any:
 		shade.index()
 		var part := MeshInstance3D.new()
-		part.name = ModelKit.SHADE
+		part.name = ModelKit.SHADE + (ModelKit.SHADE_ALL if crowns else "")
 		part.mesh = shade.commit()
 		part.mesh.surface_set_material(0, _plain_for(ModelKit.FILE_PAINT))
 		built.add_child(part)
 		part.owner = built
 	return built
+
+
+## The shade a model's own trees cast, into `shade`: from the plain shape under each crown's leaves (TreeModel), out to
+## where the leaf cards near it end. The cards themselves then cast none: thousands of them, for the same soft shade.
+static func _crown_shade(shade: SurfaceTool, at: Transform3D, arrays: Array) -> void:
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var wide: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]   # (.x: minus a card's width, 0 on the plain shape)
+	var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var cards := range(0, points.size()).filter(func(k: int) -> bool: return wide[k].x < 0.0)
+	var out := {}   # a plain point's number -> where its shade reaches
+	for k in index:
+		if wide[k].x < 0.0 or out.has(k):
+			continue
+		var near: int = cards[0]
+		for c: int in cards:
+			if points[c].distance_squared_to(points[k]) < points[near].distance_squared_to(points[k]):
+				near = c
+		out[k] = points[k] - (arrays[Mesh.ARRAY_NORMAL][k] as Vector3) * wide[near].x * CROWN_REACH
+	for t in range(0, index.size(), 3):
+		if out.has(index[t]):
+			for n in 3:
+				shade.add_vertex(at * (out[index[t + n]] as Vector3))
 
 
 ## A surface's `arrays` with only the triangles of `index`, and only the points those use.
@@ -275,7 +319,7 @@ static func _leaves_apart(n: Node, mi: MeshInstance3D) -> void:
 		return
 	mi.mesh = rest
 	var plants := MeshInstance3D.new()
-	plants.name = "leaves"
+	plants.name = ModelKit.LEAVES
 	plants.mesh = leaves
 	plants.transform = mi.transform
 	n.add_child(plants)

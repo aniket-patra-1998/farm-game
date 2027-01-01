@@ -12,6 +12,8 @@ extends RefCounted
 ##
 ## Sizes are in tiles. Callers give each thing's radius on the ground (what it needs clear around it) at full size.
 
+# on a tree built into a building: its crown hangs over the plot's edge, as a tree's does
+const OVERHANGS := &"overhangs"
 const TILE_MARGIN := 0.1      # clear space inside each side of a footprint; neighbours are twice this apart
 const EDGE_CLEAR := 0.05      # the share of a room kept clear all round inside its edge (a yard inside its fence)
 const MIN_SIZE := 0.4         # the smallest things are drawn in a crowded room, against full size
@@ -159,7 +161,7 @@ static func reach(node: Node3D, xf := Transform3D.IDENTITY) -> Rect2:
 	var box := Rect2()
 	var first := true
 	for child in node.get_children():
-		if not child is Node3D:
+		if not child is Node3D or child.has_meta(OVERHANGS):
 			continue
 		var here := xf * (child as Node3D).transform
 		if child is MeshInstance3D and (child as MeshInstance3D).mesh != null:

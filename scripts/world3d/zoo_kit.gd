@@ -109,6 +109,8 @@ static func _measures(s: Dictionary, fp: Vector2i, f: Dictionary) -> Dictionary:
 ## (its cards have their material over them).
 static func growing(s: Dictionary, fp: Vector2i) -> Array[Dictionary]:
 	var out := trees_of(s)
+	if of(s, "zoo_wood").get("built", false):   # (its trees are in its model: PoultryKit._woods)
+		return out
 	out.append({"key": Instancer.key_of(["zoo_flowers", s["features"]]), "build": _flowers.bind(s, fp), "whole": true})
 	return out
 
@@ -120,11 +122,13 @@ static func trees_of(s: Dictionary) -> Array[Dictionary]:
 	for row: Array in of(s, "zoo_wood")["trees"]:
 		if not places.has(row[2]):
 			places[row[2]] = [] as Array[Transform3D]
-		(places[row[2]] as Array[Transform3D]).append(Transform3D(Basis.IDENTITY, Vector3(float(row[0]), 0.0, float(row[1]))))
+		var k := float(s.get("stands_at", 5)) / float(s["drawn_at"]) if s.has("drawn_at") else 1.0
+		(places[row[2]] as Array[Transform3D]).append(Transform3D(Basis.from_scale(Vector3.ONE * k),
+			Vector3(float(row[0]), float(row[3]) if row.size() > 3 else 0.0, float(row[1])) * k))
 	for look: String in places:
 		var how: Dictionary = s["wood"][look]
 		out.append({"at": places[look], "key": Instancer.key_of(["zoo_tree", how]), "build": _tree.bind(how),
-			"it": _kind_of(how)})
+			"it": _kind_of(how), "top": float(how.get("top", 0.0)), "half": float(how.get("half", 0.0))})
 	return out
 
 
@@ -142,6 +146,8 @@ static func _kind_of(how: Dictionary) -> Dictionary:
 	var it := Game.item_data(str(how["kind"])).duplicate()
 	it["autumn"] = str(how.get("autumn", ""))   # (a savanna's stay green)
 	it["leaf_tone"] = str(how["leaf"])
+	if how.has("pale"):
+		it["pale"] = float(how["pale"])
 	return it
 
 
@@ -417,7 +423,7 @@ static func _plants(root: Node3D, f: Dictionary, flowers: bool) -> void:
 	var blooms := PaintedBloom.begin()
 	var leaf := Color.html(str(f["leaf"])) if f.has("leaf") else LinkModels.HEDGE_LEAF
 	for row: Array in f.get("bushes", []):
-		var at := Vector3(float(row[0]), 0.0, float(row[1]))
+		var at := Vector3(float(row[0]), float(row[4]) if row.size() > 4 else 0.0, float(row[1]))
 		var r := float(row[2])
 		for k in BUSH_CLUMPS:   # (the hedge's own leaves over a ball)
 			var y := 1.0 - 1.15 * (k + 0.5) / BUSH_CLUMPS
@@ -429,7 +435,8 @@ static func _plants(root: Node3D, f: Dictionary, flowers: bool) -> void:
 				PaintedBloom.add_head(blooms, at + Vector3(0, r * 0.8, 0) + n * r * 1.05, Color.html(str(row[3])), 0.16)
 	for row: Array in f.get("drifts", []):
 		for k in int(row[3]):
-			PaintedBloom.add(blooms, Vector3(float(row[0]) + rng.randf_range(-0.15, 0.15), 0.0,
+			PaintedBloom.add(blooms, Vector3(float(row[0]) + rng.randf_range(-0.15, 0.15),
+				float(row[4]) if row.size() > 4 else 0.0,
 				float(row[1]) + rng.randf_range(-0.08, 0.08)), Color.html(str(row[2])), rng.randf_range(0.26, 0.34))
 	if flowers:
 		PaintedBloom.end(root, blooms)

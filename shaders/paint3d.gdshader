@@ -58,9 +58,11 @@ void fragment() {
 	ROUGHNESS = mix(ROUGHNESS * (1.0 - 0.45 * wetness), 0.9, snow_amt);
 	float shine = shine_in_alpha ? shine_v : (1.0 - roughness) / 0.6;
 	if (shine >= GOLD_FROM) {   // (gold: metal, not paint)
-		ROUGHNESS = mix(0.22, 0.9, snow_amt);
-		SPECULAR = 0.9;
-		EMISSION = finish_gold(albedo * tint, shine, facing, world_pos, its_own, dark) * (1.0 - snow_amt);
+		float calm = gold_calm(shine);
+		ROUGHNESS = mix(mix(0.22, 0.74, calm), 0.9, snow_amt);
+		SPECULAR = mix(0.9, 0.3, calm);
+		EMISSION = finish_gold(albedo * tint, shine, facing, world_pos, its_own, dark, calm) * (1.0 - snow_amt);
+		EMISSION *= gold_carved(INV_VIEW_MATRIX, NORMAL, calm * dark);
 	}
 	AO = FINISH_AMBIENT;
 	EMISSION += ALBEDO * finish_night(INV_VIEW_MATRIX, VERTEX, NORMAL);   // (the night's lights near it)

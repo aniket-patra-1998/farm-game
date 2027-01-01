@@ -359,6 +359,10 @@ static func _shape_key(shape: Array) -> String:
 static func _assemble(it: Dictionary, fp: Vector2i, level: int, active: bool, broken: bool, fill: int) -> Dictionary:
 	var root := Node3D.new()
 	var s := spec(str(it.get("id", "")), level)
+	var drawn := float(s.get("drawn_at", 0))   # (drawn on a plot this many tiles across, stood on its own smaller one)
+	var real := float(fp.x)
+	if drawn > 0.0:
+		fp = Vector2i.ONE * int(drawn)
 	var fw := float(fp.x)
 	var fd := float(fp.y)
 	var body: Dictionary = s["body"]
@@ -389,6 +393,7 @@ static func _assemble(it: Dictionary, fp: Vector2i, level: int, active: bool, br
 	for f: Dictionary in s.get("features", []):
 		if f.get("type") == "yard":
 			_yard(ctx, f)
+			ctx["yard_nodes"] = root.get_child_count()
 	if (s["roof"] as Dictionary).has("edges"):   # (a thatched roof has no white boards)
 		ModelKit.roof_trim = Color.html(str(s["roof"]["edges"]))
 	# A maxed building (it wears a crown) has its roofs edged in gold.
@@ -410,7 +415,17 @@ static func _assemble(it: Dictionary, fp: Vector2i, level: int, active: bool, br
 		IceKit.settle(root)
 		for part: Dictionary in ctx["yard"]:
 			part["snowy"] = true
+	if not ZooKit.of(s, "poultry_manor").is_empty():
+		PoultryKit.gather(root)
 	FarmParts.stand(root, ctx["yard"])
+	if drawn > 0.0:
+		var to := Transform3D(Basis.from_scale(Vector3.ONE * real / drawn), Vector3.ZERO)
+		for n: Node3D in root.get_children():
+			n.transform = to * n.transform
+		for part: Dictionary in ctx["yard"]:
+			part["xf"] = to * (part["xf"] as Transform3D)
+		for spot: Dictionary in ctx.get("window_at", []):
+			spot["at"] = (spot["at"] as Vector3) * real / drawn
 	if str(it.get("kind", "")) == "crafting" or str(it.get("type", "")) == STORING:
 		# Nobody goes in and out of a crafting building or a store: its door is part of the walls, not a thing
 		# on hinges (a Garage's shutter does roll up: it stays a part).
@@ -426,6 +441,8 @@ static func _assemble(it: Dictionary, fp: Vector2i, level: int, active: bool, br
 ## model's own node of them (FarmParts.YARD). Worked out once for each building and size.
 static func yard_parts(it: Dictionary, fp: Vector2i, level: int) -> Array:
 	var key := "%s|%d|%d|%d" % [it.get("id", ""), fp.x, fp.y, level]
+	if not _yards.has(key) and PoultryKit.is_one(str(it.get("id", ""))):   # (known without building it all again)
+		_yards[key] = PoultryKit.yard(fp)
 	if not _yards.has(key):
 		var ctx := _assemble(it, fp, level, false, false, 0)
 		_yards[key] = ctx["yard"]
@@ -1296,6 +1313,8 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 			_stilts(ctx, Vector2(lo.x, lo.z), Vector2(hi.x, hi.z), float(ctx["lift"]))
 		"deck":
 			_deck(ctx, f)
+		"poultry_manor":
+			PoultryKit.build(ctx)
 		"ramp":
 			# The farm's one plank ramp with its cleats (owner, 16 Dec: a slab read as Lego), from the deck's
 			# front down to the ground.
@@ -1631,7 +1650,8 @@ static func _feature(ctx: Dictionary, f: Dictionary) -> void:
 				gaps = [a, a + PI]
 			PondModel.build(root, centre, rx, rz, 7, int(f.get("lilies", 5)), true, bool(f.get("blooms", false)),
 				bool(f.get("wall", false)), gaps, POND_BRIDGE, Color.html(str(f.get("wall_color", "#aaa598"))),
-				PondPaths.gate_angles(f, Vector2i(roundi(fw), roundi(fd))), PondPaths.GATE_WIDE)
+				PondPaths.gate_angles(f, Vector2i(roundi(fw), roundi(fd))), PondPaths.GATE_WIDE, PondModel.GRASS,
+				PoultryKit.shape() if f.has("shape") else PackedFloat32Array())
 			if f.has("bridge"):
 				_pond_bridge(ctx, centre, rx, rz, gaps)
 		"duck_house":
@@ -2160,6 +2180,8 @@ static func _yard(ctx: Dictionary, f: Dictionary) -> void:
 			wisp.position = p
 			wisp.rotation.y = rng.randf() * PI
 	var fence := str(f.get("fence", "rail"))
+	if fence == "none":
+		return
 	var col := FENCE if fence == "picket" else RAIL
 	var mat := ModelKit.paint(FarmParts.paint_of(col))   # (the gate as its fence: FarmParts paints both)
 	var corners := [Vector3(inset, 0, inset), Vector3(fw - inset, 0, inset), Vector3(fw - inset, 0, fd - inset),
@@ -2305,8 +2327,10 @@ static func _duck_lodge(ctx: Dictionary, f: Dictionary) -> void:
 	var storeys := int(f.get("storeys", 1))
 	var wood := ModelKit.paint(BRIDGE_WOOD)
 	var deck := ModelKit.paint(BRIDGE_DECK)
-	var walls := ModelKit.paint(DUCK_TIMBER)
-	var batten := ModelKit.paint(DUCK_TIMBER.darkened(0.18))
+	var wall_col: Color = ctx.get("lodge_walls", DUCK_TIMBER)   # (joined to another home it wears that one's colours)
+	var walls := ModelKit.paint(wall_col)
+	var batten := ModelKit.paint(wall_col.darkened(0.18 if not ctx.has("lodge_walls") else 0.1))
+	var trim := ModelKit.paint(ctx["lodge_trim"]) if ctx.has("lodge_trim") else wood
 	var roof_mat := ModelKit.paint(DUCK_ROOF)   # (under its planks: a plain paint, no draw of its own)
 	var half := Vector3(LODGE.x, 0, LODGE.z)
 	var lodge := BuildingSpec.lodge_from(f, ctx["fw"], ctx["fd"])   # (its way in and ramp, as BuildingFill knows them)
@@ -2314,7 +2338,8 @@ static func _duck_lodge(ctx: Dictionary, f: Dictionary) -> void:
 	var lo := p - half
 	var hi := p + half
 	# The platform: a plank floor on posts, braced crosswise on the sides the camera sees.
-	ModelKit.box(root, Vector3(lo.x, floor_y - LODGE_FLOOR, lo.z), Vector3(hi.x, floor_y, hi.z), deck)
+	ModelKit.box(root, Vector3(lo.x, floor_y - LODGE_FLOOR, lo.z),
+		Vector3(hi.x - (0.012 if ctx.has("onto_bridge") else 0.0), floor_y, hi.z), deck)
 	var stilts: Array[Vector2] = [Vector2(lo.x, lo.z), Vector2(hi.x, lo.z), Vector2(hi.x, hi.z), Vector2(lo.x, hi.z),
 		Vector2(p.x, hi.z), Vector2(hi.x, p.z)]
 	for c: Vector2 in stilts:
@@ -2324,7 +2349,8 @@ static func _duck_lodge(ctx: Dictionary, f: Dictionary) -> void:
 			[Vector3(p.x, 0, hi.z), Vector3(hi.x, floor_y - LODGE_FLOOR, hi.z)],
 			[Vector3(hi.x, 0, lo.z), Vector3(hi.x, floor_y - LODGE_FLOOR, p.z)],
 			[Vector3(hi.x, 0, p.z), Vector3(hi.x, floor_y - LODGE_FLOOR, hi.z)]]:
-		TimberKit.beam(root, pair[0], pair[1], HOUSE_BRACE, wood)
+		if not ctx.has("onto_bridge"):   # (over the water a brace is a stick lying in it)
+			TimberKit.beam(root, pair[0], pair[1], HOUSE_BRACE, wood)
 	# The house at the back: boarded walls (battens over plain paint: a board look without another surface),
 	# posts at its corners, a doorway onto the porch, a window on the side the camera sees.
 	var floors := DuckLodge.storeys(f, ctx["fw"], ctx["fd"])
@@ -2334,14 +2360,14 @@ static func _duck_lodge(ctx: Dictionary, f: Dictionary) -> void:
 		var a: Vector3 = floors[k][0]
 		var b: Vector3 = floors[k][1]
 		var room: Array = fronts[k]
-		ZooKit.room(root, room[0], room[1], DuckLodge.LEAF, wood, walls, DUCK_TIMBER.darkened(LINING_DARK), ROOM_POST)
+		ZooKit.room(root, room[0], room[1], DuckLodge.LEAF, trim, walls, DUCK_TIMBER.darkened(LINING_DARK), ROOM_POST)
 		var open_lo := Vector3(room[0].x + ROOM_POST, room[0].y + DuckLodge.LEAF, room[1].z + DuckLodge.NET_AT)
 		FarmParts.net(root, open_lo, Vector3(room[1].x - ROOM_POST, room[1].y, open_lo.z))
-		_house_box(root, Vector3(a.x, room[1].y, a.z), b - Vector3(0, HOUSE_POST, 0), walls, batten, wood)
+		_house_box(root, Vector3(a.x, room[1].y, a.z), b - Vector3(0, HOUSE_POST, 0), walls, batten, trim)
 		if k > 0:   # (down through the roof below it)
 			ModelKit.plain_box(root, Vector3(a.x, house_hi.y - 0.02, a.z), Vector3(b.x, a.y, b.z), walls)
 		if room[0].x > a.x:
-			_house_box(root, a, Vector3(room[0].x, room[1].y, b.z), walls, batten, wood)
+			_house_box(root, a, Vector3(room[0].x, room[1].y, b.z), walls, batten, trim)
 		ModelKit.plain_box(root, a - Vector3(0, 0, 0.003), Vector3(b.x + 0.003, room[1].y, a.z + 0.026), walls)
 		# (its side: boarded as the rest, with the farm's own window, lit at night)
 		var boards := maxi(2, roundi((b.z - a.z) / HOUSE_BOARD))
@@ -2353,13 +2379,14 @@ static func _duck_lodge(ctx: Dictionary, f: Dictionary) -> void:
 				ModelKit.box(root, Vector3(b.x, a.y, z - HOUSE_BATTEN), Vector3(b.x + 0.006, room[1].y, z + HOUSE_BATTEN),
 					batten, false)
 		var side := {"root": root, "lo": a, "hi": b, "spec": {"dress": "none"}, "it": ctx["it"]}
-		_window_row(side, 1, BRIDGE_DECK, head, LODGE_WINDOW, free)
+		_window_row(side, 1, ctx.get("lodge_trim", BRIDGE_DECK), head, LODGE_WINDOW, free)
 		var spots: Array = ctx.get("window_at", [])
 		spots.append_array(side["window_at"])
 		ctx["window_at"] = spots
 	var door_x := (lo.x + (fronts[0][0] as Vector3).x) / 2.0
-	ModelKit.box(root, Vector3(door_x - HOUSE_DOOR.x, floor_y, house_hi.z), Vector3(door_x + HOUSE_DOOR.x,
-		floor_y + HOUSE_DOOR.y, house_hi.z + 0.006), ModelKit.paint(DARK), false)
+	if not ctx.has("onto_bridge"):   # (it has an entrance of its own there)
+		ModelKit.box(root, Vector3(door_x - HOUSE_DOOR.x, floor_y, house_hi.z), Vector3(door_x + HOUSE_DOOR.x,
+			floor_y + HOUSE_DOOR.y, house_hi.z + 0.006), ModelKit.paint(DARK), false)
 	var top_lo := Vector3(lo.x, floor_y, lo.z)
 	var top_hi := house_hi
 	if storeys > 1:   # (a thin pent roof round the house, a narrower floor rising from it)
@@ -2377,6 +2404,8 @@ static func _duck_lodge(ctx: Dictionary, f: Dictionary) -> void:
 	# The porch in front: an open deck (its roof hid the ducks in the room behind it), a spindle railing round it but where
 	# the ramp comes up.
 	var door: Vector2 = lodge["door"]
+	if ctx.has("onto_bridge"):   # (straight before its doorway)
+		door.x = lo.x + DuckLodge.DOOR_BAY / 2.0
 	var gap := Vector2(door.x - LODGE_RAMP / 2.0 - 0.02, door.x + LODGE_RAMP / 2.0 + 0.02)
 	TimberKit.balustrade(root, Vector3(lo.x, floor_y, hi.z), Vector3(gap.x, floor_y, hi.z), RAIL_HIGH, wood)
 	TimberKit.balustrade(root, Vector3(gap.y, floor_y, hi.z), Vector3(hi.x, floor_y, hi.z), RAIL_HIGH, wood)
@@ -2384,7 +2413,8 @@ static func _duck_lodge(ctx: Dictionary, f: Dictionary) -> void:
 	TimberKit.balustrade(root, Vector3(lo.x, floor_y, house_hi.z), Vector3(lo.x, floor_y, hi.z), RAIL_HIGH, wood)
 	# The way in: the ramp from the porch's gap down toward the pond.
 	var foot := Vector3((lodge["foot"] as Vector2).x, RAMP_FOOT, (lodge["foot"] as Vector2).y)
-	FarmParts.ramp(root, Vector3(door.x, floor_y, door.y), foot, deck, wood)
+	if not ctx.has("onto_bridge"):
+		FarmParts.ramp(root, Vector3(door.x, floor_y, door.y), foot, deck, wood)
 	# Stepping stones from the bridge's step to the ramp's foot.
 	var landing: Variant = ctx.get("bridge_end")
 	if landing is Vector3:
@@ -2509,7 +2539,7 @@ static func _deck(ctx: Dictionary, f: Dictionary) -> void:
 	var mid := (lo.x + hi.x) / 2.0
 	for run: Array in [[Vector3(lo.x, y, z1), Vector3(mid - gap, y, z1)],
 			[Vector3(mid + gap, y, z1), Vector3(hi.x, y, z1)],
-			[Vector3(lo.x, y, hi.z), Vector3(lo.x, y, z1)], [Vector3(hi.x, y, hi.z), Vector3(hi.x, y, z1)]]:
+			[Vector3(hi.x, y, hi.z), Vector3(hi.x, y, z1)], [Vector3(hi.x, y, hi.z), Vector3(hi.x, y, z1)]]:
 		TimberKit.balustrade(root, run[0], run[1], DECK_RAIL, rail)   # (spindles, the pack's way: owner 16 Dec)
 	if not bool(f.get("roof", true)):
 		return

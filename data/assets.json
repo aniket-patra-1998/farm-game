@@ -21,6 +21,10 @@
       "triangles": 21500.0,
       "draws": 12.0
     },
+    "merged": {
+      "triangles": 29000.0,
+      "draws": 28.0
+    },
     "farmer": {
       "triangles": 21000.0,
       "draws": 2.0
@@ -1091,6 +1095,11 @@
       "model": "res://art/models/animals/fawn.glb",
       "budget": "animal",
       "in_app": true
+    },
+    "poultry_farm": {
+      "model": "res://art/models/buildings/poultry_farm_{level}.glb",
+      "site": "res://art/models/buildings/poultry_farm_site_{stage}.glb",
+      "budget": "merged"
     },
     "zoo": {
       "model": "res://art/models/buildings/zoo_{level}.glb",
