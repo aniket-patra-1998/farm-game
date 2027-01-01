@@ -48,6 +48,7 @@ jobs:
           - "casual --style=casual"
           - "builder --style=builder"
           - "crafter --style=crafter"
+          - "keeper --style=keeper --with=merge_homes --days=130"
           - "ui --days=5"
     env:
       GODOT_VERSION: 4.7.2

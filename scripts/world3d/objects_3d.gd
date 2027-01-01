@@ -1651,7 +1651,7 @@ func _update_placing() -> void:
 	var row := int(placing["row"])
 	var col := int(placing["col"])
 	var home := int(placing.get("home", -1)) != -1
-	var ok := home or swapped != -1 or Game.buildings.can_drop(item, row, col, lifted).ok()
+	var ok := home or swapped != -1 or Game.buildings.would_drop(item, row, col, lifted)
 	var turn := int(placing.get("swap_turn", 0)) if swapped != -1 else int(placing.get("turn", 0))
 	# The model is built once per thing being carried; whether it fits changes only its tint (rebuilding a
 	# building's model every time the finger crosses an edge made carrying it stutter).

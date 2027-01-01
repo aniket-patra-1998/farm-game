@@ -44,7 +44,7 @@ static func clean(data: Dictionary, known_items: Dictionary, max_size: int, empt
 			fixed += 1
 			continue
 		o["uid"] = int(uid)
-		_counts_inside(o)
+		_numbers(o)
 		seen[o["uid"]] = true
 		top = maxi(top, int(uid))
 		stored.append(o)
@@ -94,6 +94,12 @@ static func _object(o: Variant, known_items: Dictionary, max_size: int) -> Dicti
 	if int(obj["uid"]) <= 0 or int(obj["row"]) < 0 or int(obj["col"]) < 0 \
 			or int(obj["row"]) >= max_size or int(obj["col"]) >= max_size:
 		return {}
+	_numbers(obj)
+	return obj
+
+
+## The whole numbers a thing may have, on the farm or in the Barn: its size, its foraging, who lives in it.
+static func _numbers(obj: Dictionary) -> void:
 	for field: String in ["level", "forage_until"]:
 		if obj.has(field):
 			var v: Variant = whole(obj[field])
@@ -102,7 +108,6 @@ static func _object(o: Variant, known_items: Dictionary, max_size: int) -> Dicti
 			else:
 				obj[field] = int(v)
 	_counts_inside(obj)
-	return obj
 
 
 ## Who lives inside a home, Garage or hive, as counts by item id: a damaged entry (or the whole map of the wrong

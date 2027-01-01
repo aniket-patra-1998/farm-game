@@ -8,6 +8,7 @@ extends RefCounted
 const DATA := "res://data/v1.json"
 
 static var whole := false    # everything on (tests, tools)
+static var trying: Array[String] = []   # features a tool turns on beside the release's own (balance_sim --with=)
 static var _data := {}
 static var _items := {}
 static var _read := false
@@ -30,7 +31,7 @@ static func has(id: String) -> bool:
 ## Whether `feature` is on in this release (a feature not named in the data is on).
 static func on(feature: String) -> bool:
 	_load()
-	return whole or bool((_data.get("features", {}) as Dictionary).get(feature, true))
+	return whole or trying.has(feature) or bool((_data.get("features", {}) as Dictionary).get(feature, true))
 
 
 ## The release's own value for balance number `key`, if it sets one (Balance asks first).

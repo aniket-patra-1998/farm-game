@@ -117,7 +117,7 @@ static func _farm(id: String) -> Control:
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_theme_constant_override("separation", 0)
 	for fact: Array in [["", words_of("MERGE_HOLDS") % def.capacity(1)],
-			["coin", words_of("MERGE_PAYS") % roundi((float(def.data.get("pay", 1.0)) - 1.0) * 100.0)],
+			["coin", words_of("MERGE_PAYS") % roundi((def.pay() - 1.0) * 100.0)],
 			["basket", words_of("MERGE_KEEPS") % def.rounds()],
 			["golden_egg", words_of("MERGE_GIFT")]]:
 		col.add_child(PageKit.row([_fact_picture(id, str(fact[0])),

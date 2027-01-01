@@ -132,13 +132,18 @@ static func _one_of_each(inside: Dictionary, water: bool) -> Array[String]:
 
 ## Whether `id` lives on the water: what the farm's pond held, not its coop.
 static func is_water_bird(id: String) -> bool:
-	return (Game.catalog.get_def(str(HomeEvents.rows()["poultry_farm"]["water_from"])) as BuildingDef).holds().has(id)
+	return (Game.catalog.get_def(str(_who()["water_from"])) as BuildingDef).holds().has(id)
 
 
 ## Whether `id` crows (in any coat): its place is the one a crow carries from.
 static func _crows(id: String) -> bool:
-	return (HomeEvents.rows()["poultry_farm"]["crows"] as Array).has(str(Game.item_data(id).get("family", ""))) \
-		or (HomeEvents.rows()["poultry_farm"]["crows"] as Array).has(id)
+	var crows: Array = _who()["crows"]
+	return crows.has(str(Game.item_data(id).get("family", ""))) or crows.has(id)
+
+
+## The farm's row of data/home_events.json: which birds are its water's, and which crow.
+static func _who() -> Dictionary:
+	return HomeEvents.rows()["poultry_farm"]
 
 
 ## The golden egg of the day at the statue's foot, while it is there to take.

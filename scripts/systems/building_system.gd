@@ -289,11 +289,18 @@ func can_place(item_id: String, row: int, col: int, ignore_uid := -1, strict := 
 
 
 ## Whether carried thing `item_id` may be let go at (row, col): as `can_place`, but what is in a merged home's way is
-## put away for it (SiteClearing). The ghost, the ground under it and the drop all ask this.
+## put away for it (SiteClearing). The drop asks this; the ghost and the ground under it, `would_drop`.
 func can_drop(item_id: String, row: int, col: int, ignore_uid := -1) -> Verdict:
 	if ignore_uid == -1 and not game.merges.merge_of(item_id).is_empty():
 		return game.merges.site.verdict(item_id, row, col)
 	return can_place(item_id, row, col, ignore_uid)
+
+
+## ..and only whether: what is drawn on every frame asks (no words made; a merged home's answer may be a moment old).
+func would_drop(item_id: String, row: int, col: int, ignore_uid := -1) -> bool:
+	if ignore_uid == -1 and not game.merges.merge_of(item_id).is_empty():
+		return game.merges.site.glance(item_id, row, col)["ok"]
+	return game.can_place(item_id, row, col, ignore_uid)
 
 
 ## The reason alone (no message): what whole-farm scans and per-frame checks ask (Game.can_place), so they

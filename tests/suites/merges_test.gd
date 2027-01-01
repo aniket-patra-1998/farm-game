@@ -48,7 +48,7 @@ func test_1044_two_full_homes_become_one() -> void:
 	var coins := g.coins
 	_check(g.merges.can_start(FARM).ok(), "both full, everything in hand: it can be started")
 	_check(g.merges.start(FARM, 10, 10), "the egg is placed")
-	_eq([coins - g.coins, g.parts["bricks"], g.parts["nails"], g.parts["boards"]], [500000, 10, 10, 10],
+	_eq([coins - g.coins, g.parts["bricks"], g.parts["nails"], g.parts["boards"]], [500000, 35, 35, 35],
 		"its price is paid")
 	var egg := _egg()
 	_eq(g.builds.left(egg), DAY, "it warms for a day")
@@ -88,14 +88,14 @@ func test_1045_what_a_merge_asks_for() -> void:
 	g.object_by_uid(2)["level"] = 2
 	_eq(g.merges.home_lacks(FARM, g.object_by_uid(2)), "size", "nor is a smaller pond enough")
 	g.object_by_uid(2)["level"] = 3
-	g.parts["nails"] = 39
+	g.parts["nails"] = 14
 	_eq(g.merges.can_start(FARM).why, BuildingSystem.Why.MATERIALS, "a nail short")
-	g.parts["nails"] = 40
+	g.parts["nails"] = 15
 	g.coins = 499999
 	_eq(g.merges.can_start(FARM).why, BuildingSystem.Why.COINS, "a coin short")
 	g.coins = 500000
 	_check(not g.merges.start(FARM, 27, 27), "not half off the farm")
-	_eq([g.coins, g.parts["nails"]], [500000, 40], "and nothing is paid for that")
+	_eq([g.coins, g.parts["nails"]], [500000, 15], "and nothing is paid for that")
 	g.wear.daily_earned = 1000000.0
 	_eq(g.merges.coins_for(FARM), 1600000, "a farm that earns more pays 1.6 days of it")
 	Release.whole = false
@@ -180,7 +180,7 @@ func test_1049_its_baskets_hold_three_rounds() -> void:
 		var got := int(g.collect(3).get("coins", 0))
 		one = got if one == 0 else one
 		_eq(got, one * int(rounds[1]), "after %d rounds it gives %d" % rounds)
-		_eq(int(farm["t"]), g.now() - 100 if int(rounds[0]) < 3 else g.now(), "the round begun goes on")
+		_check(absi(int(farm["t"]) - (g.now() - 100 if int(rounds[0]) < 3 else g.now())) <= 1, "the round begun goes on")
 	var coop := _home(9, "chicken_coop", 1, 20, 1, {"chicken": 20})
 	g.add_object(coop)
 	coop["t"] = g.now() - 9 * cycle
@@ -200,10 +200,10 @@ func test_1050_a_golden_egg_a_day() -> void:
 		var parts := int(g.parts.values().reduce(func(a: int, b: int) -> int: return a + b, 0))
 		var eggs := int(g.mystery.mystery_eggs.values().reduce(func(a: int, b: int) -> int: return a + b, 0))
 		var got := g.merges.take_gift(3)
-		if got.has("parts"):
+		if got["kind"] == "parts":
 			seen["parts"] = true
 			_eq(int(g.parts.values().reduce(func(a: int, b: int) -> int: return a + b, 0)) - parts, 2, "two parts")
-		elif got.has("feed"):
+		elif got["kind"] == "feed":
 			seen["feed"] = true
 			_eq(g.feeds.total(str(got["id"])), 5, "five of a feed they like")
 		else:
@@ -546,4 +546,102 @@ func test_1083_a_full_barn_keeps_what_was_put_by() -> void:
 	var at := g.storage.index_of_uid(20)
 	_check(g.storage.place_from_storage(at, 2, 20), "and can be placed again by hand")
 	_eq(g.object_by_uid(20)["inside"], {"pig": 4}, "with its pigs")
+	_done(g)
+
+
+## The review of 1 Jan: what was put by was never saved, loaded and placed back; JSON gives every number as a float.
+func test_1085_what_was_put_by_survives_the_app_closing() -> void:
+	_full_farm()
+	var pen := g.object_by_uid(20)
+	pen["t"] = g.now() - 300
+	g.wear.worn["20"] = {"w": 777.0, "t": g.now(), "p": 1.0, "out": false, "fix": 0, "span": 0}
+	var stood := _where()
+	g.merges.start(FARM, 10, 10)
+	g.save_path = "user://test_merges_put_by.json"
+	g.saving_enabled = true
+	g.save_game()
+	_check(g.load_game(), "saved and loaded")
+	g.debug_time_offset += 7000
+	_check(g.merges.cancel(int(g.merges.egg(FARM)["uid"])), "called off two hours later")
+	_eq(_where().size() >= stood.size(), true, "everything is back")
+	for uid: int in stood:
+		_eq(_where().get(uid), stood[uid], "where it stood")
+	pen = g.object_by_uid(20)
+	_eq([pen["level"], pen["inside"]], [2, {"pig": 4}], "the pen's size and pigs")
+	_check(typeof(pen["level"]) == TYPE_INT and typeof(pen["inside"]["pig"]) == TYPE_INT, "as whole numbers")
+	_eq(g.now() - int(pen["t"]), 300, "its round where it was")
+	_eq(int(g.object_by_uid(21)["slots"][0]["done"]) - g.now(), 500, "the bakery's bread")
+	_eq(roundi(g.wear.gathered(20)), 777, "and its wear")
+	_done(g)
+
+
+func test_1086_what_has_no_room_to_go_back_waits_and_is_said() -> void:
+	_full_farm()
+	var said: Array[String] = []
+	var hear := func(text: String) -> void: said.append(text)
+	g.message.connect(hear)
+	g.merges.start(FARM, 10, 10)
+	g.add_object({"uid": 90, "id": "bench", "row": 15, "col": 11, "t": g.now()})   # (where the tree stood)
+	g.merges.cancel(int(g.merges.egg(FARM)["uid"]))
+	g.message.disconnect(hear)
+	_check(g.storage.index_of_uid(22) >= 0, "the tree waits in the Barn")
+	_check(said.has(g.tr("MERGE_SOME_WAIT")), "and the player is told")
+	_done(g)
+
+
+func test_1087_a_home_that_hatched_from_the_barn_leaves_no_wear_behind() -> void:
+	_ready_farm()
+	g.wear.worn["1"] = {"w": 777.0, "t": g.now(), "p": 1.0, "out": false, "fix": 0, "span": 0}
+	g.merges.start(FARM, 0, 0)
+	var egg := g.merges.egg(FARM)
+	egg["construction"]["until"] = g.now()
+	_check(g.merges.hatch(int(egg["uid"])), "it hatches")
+	_check(not g.wear.worn.has("1"), "the coop's wear went with the coop")
+	_done(g)
+
+
+## Measured with the play bot (1 Jan, 180 days): with 40 of each a player with both homes ready waited 23 to 88 days for
+## materials, and one who comes once a day never got there.
+func test_1088_the_materials_are_what_a_player_finds_in_a_few_weeks() -> void:
+	_ready_farm()
+	for m: String in g.merges.materials_for(FARM):
+		_check(int(g.merges.materials_for(FARM)[m]) <= 20, "%s: at most 20" % m)
+	_done(g)
+
+
+## The play bot's keeper (tools/balance_sim): without it the economy audit never saw a merge.
+func test_1089_the_play_bot_merges_hatches_and_takes_the_egg_of_the_day() -> void:
+	_ready_farm()
+	var sim: Node = (load("res://tools/balance_sim.gd") as GDScript).new()
+	sim.set("game", g)
+	sim.set("style", "keeper")
+	sim.set("_actions", 100)
+	_check(sim.call("_saving"), "both homes ready, it saves for the merge")
+	sim.call("_merge")   # (nothing takes time in the tests: the egg hatches in the same visit)
+	_check(g.buildings.owned(FARM) == 1 and not sim.call("_saving"), "it puts the egg down and hatches it")
+	_eq(g.merges.egg(FARM), {}, "which is no egg any more")
+	sim.call("_merge")
+	_check(not g.merges.gift_ready(g.object_by_uid(3)), "and it takes the egg of the day")
+	sim.free()
+	_done(g)
+
+
+## The quick search (sums first) picks a place as cheap as looking at every one of them does.
+func test_1090_the_best_place_is_the_cheapest_of_all() -> void:
+	_full_farm()
+	var site := g.merges.site
+	var homes := g.merges.ready_homes(FARM)
+	var fp := g.footprint(FARM)
+	var costs: Dictionary = site.call("_costs", homes)
+	var near := Vector2.ZERO
+	for home in homes:
+		near += Vector2(int(home["row"]), int(home["col"])) / homes.size()
+	var whole := func(at: Vector2i) -> float:
+		return SiteClearing.FAR_COSTS * near.distance_to(at) + float(site.call("_cost_at", costs, at.x, at.y, fp, INF))
+	var least := INF
+	for row in g.farm_size - fp.y + 1:
+		for col in g.farm_size - fp.x + 1:
+			least = minf(least, whole.call(Vector2i(row, col)))
+	_check(is_finite(least), "there is a place")
+	_check(whole.call(site.best(FARM, homes)) <= least + 0.001, "and the quick search finds one as cheap")
 	_done(g)

@@ -5,7 +5,8 @@ extends Node
 ## weeks take seconds. Change a number in data/balance.json (or pass `--set=section.name=value`) and run it again
 ## to see the effect before shipping it. Headless:
 ##   godot --headless --path . res://tools/balance_sim.tscn -- --days=14 --visits=3 --minutes=5 --seed=1 \
-##     [--style=plain|goals|casual|builder|crafter] [--away=3,7] [--no-feed] [--first-hour [--trace]] \
+##     [--style=plain|goals|casual|builder|crafter|keeper] [--with=merge_homes] \
+##     [--merge-materials=20] [--merge-coins=1000000] [--away=3,7] [--no-feed] [--first-hour [--trace]] \
 ##     [--set=harvest.golden_chance=0.01]
 ## Styles (docs/PLAYER_EXPERIENCE.md Part 4): `plain` the field loop only; `goals` also does what the goal faces
 ## say (prefers the crops and things the open goals name, swaps a job it cannot do, collects every finished goal);
@@ -17,6 +18,10 @@ extends Node
 ## at every visit: finishes what is done, sells the goods, starts the best-paying recipe it has the bushels for
 ## (buying the few missing ones at the Farmers Market stall); its `crafting:` line says what the building cost and
 ## how many days of crafting paid it back (Part 4: about CRAFT_PAYBACK_DAYS).
+## `keeper` is a builder whose animals live in homes: it moves loose ones in, buys into every home with room what pays
+## back soonest, feeds and collects the homes (the other styles keep their animals loose), and once both homes of a
+## merged home are ready saves for it, merges, hatches and takes its egg of the day (its `merge:` lines). `--with=`
+## turns on features this release has off, so the same keeper can be run with and without them.
 ## `--no-feed`: the bot never feeds (Part 4: a never-feeder loses at most FEED_LOSS_MAX of animal income and nothing
 ## else; compare its `animals:` line with a feeding run's). Every run reports what a stretch of away days lost
 ## (animals, trees and buildings gone; Part 4: a week away loses nothing).
@@ -46,10 +51,11 @@ const MOVE_COST := 3.0   # what moving a small thing off a landmark's ground cou
 const CRAFTER_BUILDING := "bakery"   # Part 4: "the crafter builds the Bakery early and crafts"
 const CRAFT_PAYBACK_DAYS := 7.0   # Part 4: a crafting building pays back in about a week of normal crafting
 const STALL_BUY_MOST := 4         # bushels a crafter buys at the stall to finish one recipe (more: wait for harvests)
+const BEFORE_DAYS := 30   # how far back the two homes of a merged home are looked at (merge_payback_days)
 const WANT_SKIP_KINDS := ["decor", "crop", "material", "ingredient", "recipe", "young"]   # not progress buys
 
 var game: GameState       # the farm it plays (the real one when run as a tool)
-var style := "plain"      # plain, goals, casual, builder or crafter
+var style := "plain"      # plain, goals, casual, builder, crafter or keeper
 var away: Array = []      # days (1 = the first) the bot does not come
 var goals_claimed := 0    # goals collected (chains, jobs, projects)
 var chain_steps := 0      # story chain steps collected
@@ -69,8 +75,17 @@ var craft_stall_spent := 0  # coins spent on bushels at the stall
 var landmark_day := -1      # the day the bot placed its landmark (the castle); -1: not yet
 var landmark_stages := {}   # stage -> the day it was seen standing
 var landmark_materials := {}   # source -> materials it gave (the goal chain's own come on top)
+var merge_days := {}        # merged home id -> {"ready", "start", "hatch": the day (1 = the first), "paid": coins}
+var merge_gifts := {}       # what its eggs of the day held: "parts bricks" -> how many
+var merge_coins := 0        # coins collected from merged homes, and how often
+var merge_collects := 0
+var merging_days := {}      # day -> [coins collected, coins for repairs] of the merging homes, then of what they became
+var home_coins := 0         # ..and from every other home
 var _landmark_ground := {}  # tile -> true: a field left unsown for the landmark an open project asks for
 var _orders_sent := 0       # orders sent while it is built
+var _merge_materials := -1  # --merge-materials=: this many of each instead of the data's (-1: the data's)..
+var _merge_coins := -1      # ..and --merge-coins= its price
+var _helpers_at := 0        # farmhands held when a merged home was hatched
 var _day := 0               # the day being played (0 = the first)
 var _days := 14
 var _visits := 3
@@ -136,6 +151,13 @@ func _ready() -> void:
 			away_given = true
 			for d in arg.get_slice("=", 1).split(",", false):
 				away.append(int(d))
+		elif arg.begins_with("--with="):
+			for feature in arg.get_slice("=", 1).split(",", false):
+				Release.trying.append(feature)
+		elif arg.begins_with("--merge-coins="):
+			_merge_coins = int(arg.get_slice("=", 1))
+		elif arg.begins_with("--merge-materials="):
+			_merge_materials = int(arg.get_slice("=", 1))
 		elif arg == "--no-feed":
 			no_feed = true
 		elif arg == "--trace":
@@ -156,6 +178,12 @@ func _ready() -> void:
 	game.saving_enabled = false
 	new_farm()
 	game.rng.seed = _seed
+	for id: String in game.merges.data if _merge_coins >= 0 else {}:
+		game.item_data(id)["cost"] = _merge_coins
+	if _merge_materials >= 0:
+		for id: String in game.merges.data:
+			for m: String in game.merges.data[id]["materials"]:
+				game.merges.data[id]["materials"][m] = _merge_materials
 	if first_hour:
 		print("FIRST HOUR  seed=%d" % _seed)
 		var r := play_first_hour()
@@ -210,7 +238,12 @@ func _late() -> bool:
 
 
 func follows_goals() -> bool:
-	return style in ["goals", "casual", "builder", "crafter"] and game.goals.active()
+	return style in ["goals", "casual", "builder", "crafter", "keeper"] and game.goals.active()
+
+
+## Whether its animals live in homes (and it merges them).
+func keeps_homes() -> bool:
+	return style == "keeper"
 
 
 func _watch_coins() -> void:
@@ -318,6 +351,9 @@ func _play() -> void:
 	print(market_line())
 	print(targets_line(_days, metrics()))
 	print(feed_line())
+	if keeps_homes():
+		for line in merge_lines():
+			print(line)
 	if style == "crafter":
 		print(craft_line())
 	print("gems earned %d (%.1f a week), held %d" % [_gems_earned, _gems_earned * 7.0 / maxf(_days, 1), game.gems])
@@ -367,6 +403,11 @@ func metrics() -> Dictionary:
 		m["level%d_day" % lvl] = int(_level_day.get(lvl, NEVER))
 	if follows_goals():
 		m["projects_open"] = game.goals.project_stage.size()
+	for id: String in merge_days:
+		var d: Dictionary = merge_days[id]
+		m["merge_wait_days"] = int(d.get("start", _day + 1)) - int(d["ready"])
+		if d.has("hatch"):
+			m["merge_payback_days"] = merge_payback_days(d)
 	if style == "crafter" and not _crafting_home().is_empty():
 		m["craft_payback_days"] = craft_payback_days()
 	return m
@@ -640,9 +681,14 @@ func _visit(next_visits: Array) -> void:
 		_swap_undoable()
 	_place_gifts()
 	_place_named()
+	if keeps_homes():
+		_mail()
+		_merge()
 	_collect_ready()
 	if style == "crafter":
 		_craft()   # (a few taps a player makes early in a visit: done goods out, new ones in, before the fields eat the time)
+	if keeps_homes():
+		_fill_homes()   # (before the fields eat the time: a tap a visit brings in a whole home)
 	_feed_hungry()
 	_claim_goals()
 	_want_crops()
@@ -698,7 +744,7 @@ func _visit(next_visits: Array) -> void:
 						_want_plant.erase(crop)
 	_claim_goals()
 	_spend()
-	if style == "builder":
+	if style in ["builder", "keeper"] and not _saving():
 		_buy_wants()
 	_claim_goals()
 
@@ -1312,8 +1358,11 @@ func _act() -> bool:
 
 
 func _collect_ready() -> void:
-	for o in game.objects.duplicate():
-		if game.kind_of(o) in ["tree", "animal", "bloom"] and game.is_ready(o):
+	var things := game.objects.duplicate()
+	if keeps_homes():   # (one tap for a hundred animals: the homes before the trees)
+		things = things.filter(game.is_home) + things.filter(func(o: Dictionary) -> bool: return not game.is_home(o))
+	for o: Dictionary in things:
+		if (game.kind_of(o) in ["tree", "animal", "bloom"] or (keeps_homes() and game.is_home(o))) and game.is_ready(o):
 			if not _act():
 				return
 			var before := game.coins
@@ -1321,10 +1370,186 @@ func _collect_ready() -> void:
 			var got := game.collect(int(o["uid"]))
 			if not got.is_empty():
 				_collected += 1
+				if _merging_home(o):
+					_note_merging(game.coins - before, 0)
+				if not game.merges.merge_of(str(o["id"])).is_empty():
+					merge_coins += game.coins - before
+					merge_collects += 1
+				elif game.is_home(o):
+					home_coins += game.coins - before
 				if game.feeds.is_feedable(o):
 					animal_coins += game.coins - before
 					animal_base += (game.coins - before) / maxf(mult, 0.01)
 					animal_collects += 1
+
+
+# ---------------------------------------------------------------- homes, and merging them (the keeper)
+
+
+## The merged home whose two homes are both ready and that is not made yet ("" for none): the keeper saves for it.
+func _saving() -> bool:
+	return keeps_homes() and _next_merge() != ""
+
+
+func _next_merge() -> String:
+	if not game.merges.on():
+		return ""
+	for id: String in game.merges.data:
+		if game.buildings.owned(id) == 0 and game.merges.ready_homes(id).size() == game.merges.merge_of(id).size():
+			return id
+	return ""
+
+
+## Whether `o` is a merged home, or the largest of a kind that one is made from.
+func _merging_home(o: Dictionary) -> bool:
+	if not keeps_homes():
+		return false
+	if not game.merges.merge_of(str(o["id"])).is_empty():
+		return true
+	for id: String in game.merges.data:
+		if game.merges.merge_of(id).has(str(o["id"])) and game.level_of(o) == int(game.merges.merge_of(id)[str(o["id"])]):
+			return true
+	return false
+
+
+func _note_merging(coins: int, repairs: int) -> void:
+	var d: Array = merging_days.get_or_add(_day + 1, [0, 0])
+	d[0] += coins
+	d[1] += repairs
+
+
+## What the merging homes brought in a day from day `from` up to `to` (not with it), and what their repairs took.
+func _merging_mean(from: int, to: int) -> Vector2i:
+	var sum := [0, 0]
+	for day in range(from, to):
+		for k in 2:
+			sum[k] += int((merging_days.get(day, [0, 0]) as Array)[k])
+	var n := maxi(to - from, 1)
+	return Vector2i(sum[0] / n, sum[1] / n)
+
+
+func _merging_words(from: int, to: int) -> String:
+	var mean := _merging_mean(from, to)
+	return "%d a day, %d of it for repairs (days %d to %d)" % [mean.x, mean.y, from, to - 1]
+
+
+## Days a merged home takes to earn its price back: what it brings in a day after repairs, over what the two homes did
+## in their BEFORE_DAYS days before it hatched (repairs come every week or two, so a shorter look misleads).
+func merge_payback_days(d: Dictionary) -> float:
+	var was := _merging_mean(maxi(int(d["ready"]), int(d["hatch"]) - BEFORE_DAYS), int(d["hatch"]))
+	var now := _merging_mean(int(d["hatch"]), _days + 1)
+	return float(d["paid"]) / maxf(float((now.x - now.y) - (was.x - was.y)), 1.0)
+
+
+## The homes a keeper puts its materials into before any other building: one of each home a merged home is made from,
+## until both are at their last size ([] for every other style, and from then on). The same with merging off, so two
+## runs differ by the merging alone.
+func _grown_first() -> Array:
+	var out := []
+	if not keeps_homes():
+		return out
+	for id: String in game.merges.data:
+		if game.buildings.owned(id) > 0:
+			continue
+		for home: String in game.merges.merge_of(id):
+			var o := game.merges.best_home(id, home)
+			if not o.is_empty() and game.level_of(o) < game.max_level(home):
+				out.append(o)
+	return out
+
+
+## The day's gift, the mailbox and the orders, as a player who wants building materials sees to them.
+func _mail() -> void:
+	game.daily.check_daily_gift()
+	game.social.settle()
+	if not game.social.inbox.is_empty() and _act():
+		game.social.help_all()
+	_fill_orders()
+
+
+## Merges what can be merged, hatches the egg that is ready (its homes repaired first) and takes the egg of the day.
+func _merge() -> void:
+	var next := _next_merge()
+	if next != "":
+		var days: Dictionary = merge_days.get_or_add(next, {"ready": _day + 1})
+		if game.merges.can_start(next).ok() and _act():
+			var at := game.merges.best_place(next)
+			var paid := game.merges.coins_for(next)
+			if at != SiteClearing.NOWHERE:
+				days["away"] = game.merges.site.in_the_way(next, at.x, at.y).size()
+				if game.merges.start(next, at.x, at.y):
+					days["start"] = _day + 1
+					days["paid"] = paid
+	for o in game.objects.duplicate():
+		if game.merges.can_hatch(o):
+			var worn := game.merges.worn_home(o)
+			if not worn.is_empty():
+				game.wear.repair(int(worn["uid"]))
+			elif _act() and game.merges.hatch(int(o["uid"])):
+				merge_days[str(o["id"])]["hatch"] = _day + 1
+				_helpers_at = game.farmhands
+		elif game.merges.gift_ready(o) and _act():
+			var got := game.merges.take_gift(int(o["uid"]))
+			var what := "%s %s" % [got["kind"], got["id"]]
+			merge_gifts[what] = int(merge_gifts.get(what, 0)) + int(got["n"])
+
+
+## Loose animals move into homes with room, then each home is filled with what pays back soonest, above a reserve.
+func _fill_homes() -> void:
+	for b: Dictionary in game.objects.duplicate():
+		if not game.is_home(b) or game.under_construction(b) or not game.homes.fills_by_hand(b):
+			continue
+		var uid := int(b["uid"])
+		if game.homes.room_for_loose(b) > 0 and _act():
+			game.homes.fill_building(uid)
+		var id := _best_for_home(b)
+		while id != "" and game.inside_total(b) < game.capacity(b) \
+				and game.coins >= int(game.item_data(id)["cost"]) + _seed_money() and _act():
+			if not game.homes.put_in_home(uid, id, {"buy": true}):
+				break
+			_bought[id] = int(_bought.get(id, 0)) + 1
+
+
+## The animal home `b` holds that pays back soonest ("" for none on sale).
+func _best_for_home(b: Dictionary) -> String:
+	var best := ""
+	var least := INF
+	for id: String in game.items:
+		var it: Dictionary = game.items[id]
+		if str(it.get("kind", "")) != "animal" or int(it.get("cost", 0)) <= 0 or it.get("stray_only", false) \
+				or not Release.has(id) or game.level() < int(it.get("unlock_level", 1)) or game.is_one_each(b, id) \
+				or game.buildings.price_of(id).has("gems") or not game.building_accepts(b, id) \
+				or not game.buildings.can_buy(id).ok():
+			continue
+		var back := float(it["cost"]) / maxf(float(it.get("payout", 0)), 0.01)   # (a home's round is the same for all)
+		if back < least:
+			least = back
+			best = id
+	return best
+
+
+## How merging went: each merged home's days and price, what it brought in, and what the two homes' place earned.
+func merge_lines() -> Array[String]:
+	var out: Array[String] = ["homes: %d coins collected from homes, %d from merged homes in %d collects" % [
+		home_coins, merge_coins, merge_collects]]
+	for home: String in ["chicken_coop", "duck_pond"]:   # (how near the two are, when it never got there)
+		for o in game.objects:
+			if str(o["id"]) == home:
+				out.append("  %s size %d, %d of %d animals" % [home, game.level_of(o), game.inside_total(o), game.capacity(o)])
+	for id: String in merge_days:
+		var d: Dictionary = merge_days[id]
+		if not d.has("start"):
+			var at := game.merges.best_place(id)
+			out.append("merge: %s still waits: %s place %s" % [id, game.merges.can_start(id).text, at])
+		out.append("merge: %s ready on day %s, egg on day %s (%s coins, %s things to the Barn), hatched on day %s" % [id,
+			d.get("ready", "-"), d.get("start", "-"), d.get("paid", "-"), d.get("away", "-"), d.get("hatch", "-")])
+		if d.has("ready"):
+			out.append("  the two homes: " + _merging_words(int(d["ready"]), int(d.get("hatch", _days + 1))))
+		if d.has("hatch"):
+			out.append("  what they became: " + _merging_words(int(d["hatch"]), _days + 1))
+			out.append("  its price is earned back in %.0f days" % merge_payback_days(d))
+			out.append("  its eggs of the day: %s; farmhands then %d, now %d" % [merge_gifts, _helpers_at, game.farmhands])
+	return out
 
 
 ## Feeds what is hungry with the best feed in stock (an action each, like a player's tap): without it every animal
@@ -1345,6 +1570,8 @@ func _feed_hungry() -> void:
 ## One building per visit at most: the dearest the farm can buy now (homes, cottages, the barn's neighbours), so
 ## the coin sinks of the real game show in the curve instead of coins piling up.
 func _buy_building(reserve: int) -> void:
+	if _saving():
+		return
 	var best := ""
 	var best_cost := 0
 	for id: String in game.items:
@@ -1423,10 +1650,15 @@ func _upkeep(reserve: int) -> void:
 			var cost := game.wear.repair_cost(uid)
 			if game.coins >= int(cost["coins"]) + reserve and game.wear.repair(uid):
 				_repairs += 1
+				if _merging_home(o):
+					_note_merging(0, int(cost["coins"]))
 				_repair_coins += int(cost["coins"])
 				if _late():
 					_late_repairs += int(cost["coins"])
-	for o in game.objects:
+	if _saving():
+		return
+	var first := _grown_first()
+	for o in game.objects if first.is_empty() else first:
 		if game.is_building_item(str(o["id"])) and game.buildings.can_expand(o).ok():
 			var coins := game.land.expansion_coins(o)
 			if game.coins >= UPGRADE_SPARE * coins + reserve and game.land.upgrade_building(int(o["uid"])):
@@ -1601,7 +1833,7 @@ func _note_progress(day: int, earned: int) -> void:
 		if _sizes_seen.has(uid) and size > int(_sizes_seen[uid]):
 			_prog.append("d%d L%d %s size %d" % [day + 1, game.level(), str(o["id"]), size])
 		_sizes_seen[uid] = size
-	if day + 1 in [7, 14, 21, 30, 45, 60, 90]:
+	if day + 1 in [7, 14, 21, 30, 45, 60, 90, 120, 150, 180]:
 		var by := []
 		for g: String in ["crops", "flowers", "trees", "animals"]:
 			by.append("%s %d" % [g, game.mastery.stars_in(g)])
