@@ -29,15 +29,26 @@ vec3 leaf_tone_in(vec3 paint, float lit, vec2 shade_edge, vec2 sun_edge, vec3 sh
 	return mix(tone, mix(own, vec3(1.0), sun_mix) * sun, smoothstep(sun_edge.x, sun_edge.y, lit)) * depth * fresh;
 }
 
+uniform float rosy_leaves = 0.0;   // 1: a pink leaf keeps its pink (ModelKit.built_crown); 0: lit as a green one is
+
+// How pink `paint` is: blossom keeps its own hue in the sun and the shade (a green leaf's would turn it orange and violet).
+const vec3 ROSY_SUN = vec3(1.08, 1.02, 1.0);
+const vec3 ROSY_SHADE = vec3(0.80, 0.52, 0.62);
+float leaf_rosy(vec3 paint) {
+	return rosy_leaves * smoothstep(0.004, 0.03, paint.b - paint.g) * smoothstep(0.0, 0.05, paint.r - paint.b);
+}
+
 // Leaf colour `paint` as lit as `lit` (0..1), its tones meeting at `shade_edge` and `sun_edge`.
 vec3 leaf_tone(vec3 paint, float lit, vec2 shade_edge, vec2 sun_edge) {
-	return leaf_tone_in(paint, lit, shade_edge, sun_edge, shade_tint, sun_tint);
+	float rosy = leaf_rosy(paint);
+	return leaf_tone_in(paint, lit, shade_edge, sun_edge, mix(shade_tint, ROSY_SHADE, rosy), mix(sun_tint, ROSY_SUN, rosy));
 }
 
 // ..as turned as `turned` (autumn.gdshaderinc): a red or gold leaf has a sun and a shade of its own.
 vec3 leaf_tone_turned(vec3 paint, float lit, float turned) {
 	vec3 sun = mix(AUTUMN_SUN_ROSY, AUTUMN_SUN_WARM, step(paint.b * 1.08, paint.g));
-	return leaf_tone_in(paint, lit, CROWN_SHADE, CROWN_SUN, mix(shade_tint, AUTUMN_SHADE, turned), mix(sun_tint, sun, turned));
+	float rosy = leaf_rosy(paint);
+	return leaf_tone_in(paint, lit, CROWN_SHADE, CROWN_SUN, mix(mix(shade_tint, ROSY_SHADE, rosy), AUTUMN_SHADE, turned), mix(mix(sun_tint, ROSY_SUN, rosy), sun, turned));
 }
 
 // `col`, richer by `by` (1: as it is).

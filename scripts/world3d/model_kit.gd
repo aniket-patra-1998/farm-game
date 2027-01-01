@@ -38,12 +38,21 @@ const LEAF_REACH := 0.2             # how far such a leaf may reach past its mes
 const LIVE_ICE := "kit_ice"         # (IceKit: ice, its foot in the water, and snow that lies whatever the weather)
 const LIVE_ICE_FOOT := "kit_ice_foot"
 const LIVE_POWDER := "kit_powder"
+const LIVE_CROWN := "kit_crown"     # (trees built into a building: their leaves rustle, as every tree's)
+const LIVE_FALLS := "kit_falls"     # (falling water: its sheets, its rings and its white water in one mesh)
 const LIVE_TUFTS := "kit_tufts"     # (Tufts: a thing's grass)
 const LIVE_BLOOM := "kit_bloom:"    # ..and a painted flower's card, by its picture (PaintedBloom.card_material)
+const FILED_BLOOM := "kit_bloom_"   # (..as a glTF file can spell it)
 const LIVE_LAMP := "kit_lamp_"      # ..and a lamp's glass, by its colour (DecorModel.lamp_glass)
 const SHADE_STRENGTH := 0.5   # how dark the soft shade round a building's foot is at its middle
 const SHADE := "shade_only"     # not-ui: the part of a file that casts the shadow and is not seen (is_shade)..
 const BODY := "body"            # not-ui: the parts it casts it for..
+const SHADE_ALL := "_leaves"     # not-ui: ..its leaves' too (from the plain shapes under them)..
+const SHADE_KEPT := 8.0         # a shape this light already keeps its faces this many times further out (lod_bias)
+# ..and a file's leaves all stay, however far: a card's corners are one point until it is drawn (crown3d), so a far
+# shape of them has none left (on a low phone the Poultry Farm's trees stood bare).
+const LEAVES_KEPT := 1000.0
+const LEAVES := "leaves"         # not-ui: (the name of a file's leaves)
 const SHADED := &"shaded"      # not-ui: ..and on the parts it casts it for
 const SKYWARD := 100.0        # a point this far under a roof is under every slope of it
 const RAKE_COLOUR := Color("#f3eee2")   # barge boards up a roof's sloped ends
@@ -84,6 +93,7 @@ const SPILL_GAIN := 0.6                       # ..and of the wide light a home o
 const SPILL_FALLOFF := 1.7                    # which fades this fast
 const HALO_SHADER := "res://shaders/halo3d.gdshader"
 const GLASS_GLOW := 1.7      # how bright lit windows are at night (emission energy at full dark)
+const GOLD_CALM := 0.98    # ..and a hair under it calm gold: no gleam sweeps over it (a carved or turning thing)
 const GOLD_SHINE := 1.0   # paint's shine at its very top is gold (no other paint shines past 0.9: finish_gold)
 const GLOW_SHADER := "res://shaders/glow3d.gdshader"   # the pools of light on the ground (windows, lamps, fire)
 const GOLD := Color("#e2b23a")        # gold, when a part names no shade of its own
@@ -443,6 +453,22 @@ static func sprays(shine := 0.0, sway := 0.0) -> ShaderMaterial:
 	return _materials[key]
 
 
+## The leaves of trees built into a building: as `sprays`, rustling as every tree's do, and its blossom keeps its pink
+## in the sun and the shade.
+static func built_crown() -> ShaderMaterial:
+	if not _materials.has(LIVE_CROWN):
+		var m := sprays(0.0, TreeSpec.SWAY).duplicate() as ShaderMaterial
+		m.set_shader_parameter("rosy_leaves", 1.0)
+		m.resource_name = LIVE_CROWN
+		_materials[LIVE_CROWN] = m
+	return _materials[LIVE_CROWN]
+
+
+## Whether `mat` is a crown's or a bush's leaves, of any plant (or their white twin, which a merged part wears).
+static func is_leaves(mat: Material) -> bool:
+	return mat != null and (mat == sprays(0.0, TreeSpec.SWAY) or mat.resource_name in [LIVE_LEAVES, LIVE_CROWN])
+
+
 ## Makes every painted part under `root` bend in the wind by `amount` (paint3d's sway, by height above
 ## the model's foot), keeping each part's colour and shine. Applied before baking, the parts still merge
 ## into one draw (they share the swaying white twin).
@@ -561,6 +587,8 @@ static func file_name_of(mat: Material) -> String:
 		return mat.resource_name
 	if mat != null and mat.resource_name == LIVE_LEAVES:   # (or its white twin, which a merged part wears)
 		return LIVE_LEAVES
+	if mat != null and mat.resource_name in [LIVE_CROWN, LIVE_FALLS]:
+		return mat.resource_name
 	if mat in paint_like:
 		return FILE_PAINT
 	return ""
@@ -572,8 +600,12 @@ static func file_name_of(mat: Material) -> String:
 static func adopt(node: Node) -> void:
 	if is_shade(node):
 		(node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		if String(node.name).contains(SHADE_ALL):
+			(node as GeometryInstance3D).lod_bias = SHADE_KEPT
+			node.set_meta(SpaceFit.OVERHANGS, true)
 		for c in node.get_parent().get_children():
-			if c is MeshInstance3D and String(c.name).begins_with(BODY):   # (its leaves cast their own)
+			if c is MeshInstance3D and (String(c.name).begins_with(BODY)   # (its leaves mostly cast their own)
+					or (c.name == LEAVES and String(node.name).contains(SHADE_ALL))):
 				c.set_meta(SHADED, true)
 				(c as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	elif node is MeshInstance3D:
@@ -587,11 +619,15 @@ static func adopt(node: Node) -> void:
 			if over != mi.get_surface_override_material(k):
 				mi.set_surface_override_material(k, over)
 			live = live or mi.get_active_material(k) in [glow_material(), shade_material(), water(), pond_water(),
-				frame_material(), DecorMotion.ice_foot(), SnowDrifts.lasting()]
+				frame_material(), DecorMotion.ice_foot(), SnowDrifts.lasting(), DecorMotion.falling()] \
+				or (mi.get_active_material(k) != null and mi.get_active_material(k).resource_name.begins_with(LIVE_BLOOM))
 		if live:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if mi.mesh != null and mi.mesh.get_surface_count() > 0 and mi.get_active_material(0) == sprays():
+		if mi.mesh != null and mi.mesh.get_surface_count() > 0 and is_leaves(mi.get_active_material(0)):
 			mi.extra_cull_margin = LEAF_REACH
+			mi.lod_bias = LEAVES_KEPT
+			if mi.get_active_material(0) == built_crown():
+				mi.set_meta(SpaceFit.OVERHANGS, true)
 		if mi.mesh != null and mi.mesh.get_surface_count() > 0 and mi.get_active_material(0) in [glow_material(),
 				fire_glow_material()]:
 			mi.layers = NIGHT_LAYER
@@ -700,8 +736,8 @@ static func fire_glow_material() -> ShaderMaterial:
 ## the top of the shine scale (GOLD_SHINE), which the painted shaders draw as metal: a bright edge where it turns
 ## from the eye, a sweeping gleam, and a warm lustre of its own at night that reads from across the farm
 ## (finish.gdshaderinc `finish_gold`). As paint, it merges with the rest of a model: no draw of its own.
-static func gold(col := GOLD) -> ShaderMaterial:
-	return paint(col, GOLD_SHINE)
+static func gold(col := GOLD, calm := false) -> ShaderMaterial:
+	return paint(col, GOLD_CALM if calm else GOLD_SHINE)
 
 
 ## Pools of warm light on the ground, each [where its middle is (x, z), how big across], as one mesh. Left out
@@ -1482,6 +1518,10 @@ static func _live(m: Material) -> Material:
 			return yard_material()
 		LIVE_LEAVES:
 			return sprays()
+		LIVE_CROWN:
+			return built_crown()
+		LIVE_FALLS:
+			return DecorMotion.falling()
 		LIVE_TUFTS:
 			return Tufts.grass_material()
 		LIVE_ICE:
@@ -1490,8 +1530,8 @@ static func _live(m: Material) -> Material:
 			return DecorMotion.ice_foot()
 		LIVE_POWDER:
 			return SnowDrifts.lasting()
-	if m.resource_name.begins_with(LIVE_BLOOM):
-		return PaintedBloom.material_named(m.resource_name)
+	if m.resource_name.begins_with(LIVE_BLOOM) or m.resource_name.begins_with(FILED_BLOOM):
+		return PaintedBloom.material_named(m.resource_name.replace(FILED_BLOOM, LIVE_BLOOM))
 	if m.resource_name.begins_with(LIVE_LAMP):
 		return DecorModel.glow_named(m.resource_name)
 	return m

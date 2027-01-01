@@ -61,7 +61,7 @@ static var _pad := {}   # the pads' one material, once made
 static func build(root: Node3D, c: Vector3, rx: float, rz: float, seed_value: int, lilies := 4,
 		still := false, blooms := false, wall := false, gaps: Array[float] = [], gap_wide := 0.0,
 		wall_col := LinkModels.WALL_STONE, gates: Array[float] = [], gate_wide := 0.0,
-		lip := GRASS) -> void:
+		lip := GRASS, shape := PackedFloat32Array()) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value * 7919 + 13
 	var phase := rng.randf() * TAU
@@ -72,7 +72,7 @@ static func build(root: Node3D, c: Vector3, rx: float, rz: float, seed_value: in
 		if not wall:
 			for w: Array in WOBBLE:
 				r += float(w[1]) * sin(float(w[0]) * a + phase * float(w[0]))
-		shore.append(r)
+		shore.append(r * (shape[k] if not shape.is_empty() else 1.0))
 	if wall:
 		var ways: Array[float] = gaps.duplicate()
 		var wides: Array[float] = []
@@ -82,7 +82,7 @@ static func build(root: Node3D, c: Vector3, rx: float, rz: float, seed_value: in
 			ways.append(g)
 			wides.append(gate_wide)
 		_wall(root, c, rx, rz, rng, ways, wides, wall_col)
-	root.add_child(_ground(c, rx, rz, shore, wall, lip))
+	root.add_child(_ground(c, rx, rz, shore, wall or not shape.is_empty(), lip))
 	var water := MeshInstance3D.new()
 	water.mesh = _surface(c, rx, rz, shore)
 	water.material_override = ModelKit.pond_water()
@@ -92,7 +92,8 @@ static func build(root: Node3D, c: Vector3, rx: float, rz: float, seed_value: in
 	if not wall:   # (a walled pond's shore is its wall, no loose stones under it)
 		_stones(root, c, rx, rz, shore, rng)
 	_cattails(root, c, rx, rz, shore, rng, still, gates)
-	_lilies(root, c, rx, rz, rng, lilies, blooms)
+	_lilies(root, c, rx * (1.75 if not shape.is_empty() else 1.0), rz * (1.75 if not shape.is_empty() else 1.0),
+		rng, lilies, blooms)
 
 
 ## The thin stone kerb round a built pond (owner, 16 Dec: walls "very thin"): the stone wall's cap stone

@@ -228,6 +228,17 @@ static func landing(parent: Node3D, c: Vector3, rings: Array) -> MeshInstance3D:
 	return _water_part(parent, c, st.commit(), _material(FALLS_SHADER, {"rings": true}))
 
 
+## The falling water of a model that has several falls: its sheets, rings and white water in one mesh (falls3d:
+## what each is, in its second UV), so one draw.
+static func falling() -> ShaderMaterial:
+	if not _materials.has("falling"):
+		var m := ShaderMaterial.new()
+		m.shader = load(FALLS_SHADER)
+		m.resource_name = ModelKit.LIVE_FALLS
+		_materials["falling"] = m
+	return _materials["falling"]
+
+
 static func _water_part(parent: Node3D, c: Vector3, mesh: ArrayMesh, mat: Material) -> MeshInstance3D:
 	mesh.surface_set_material(0, mat)   # (on the mesh: compiled when it is made, ModelKit.bake)
 	var mi := MeshInstance3D.new()

@@ -263,3 +263,104 @@ func test_1053_a_building_with_no_look_yet_is_in_no_release() -> void:
 		_check(not BuildingSpec.awaits(id) or not Release.has(id), "%s waits for its look" % id)
 	_check(not Release.on(MergeSystem.FEATURE) or not BuildingSpec.awaits(FARM), "so does merging")
 	Release.whole = true
+
+
+## The look (1 Jan 2027: the owner's "it's a big part of the farm, we should make it optimized and light to the max").
+func test_1054_its_file_is_the_farms_own_art_and_about_as_light_as_the_two_it_replaces() -> void:
+	var node := AssetRegistry.instance(FARM, {"level": 1})
+	_check(node != null, "it has a file")
+	var own: Array = [ModelKit.glass(), ModelKit.glow_material(), ModelKit.shade_material(), ModelKit.pond_water(),
+		ModelKit.yard_material(), ModelKit.built_crown(), DecorMotion.falling(), DecorModel.lamp_glass(Color("#ffe066"))]
+	var odd: Array[String] = []
+	for mi: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+		for k in mi.mesh.get_surface_count():
+			var mat := mi.get_active_material(k)
+			var master := mat is ShaderMaterial and (mat as ShaderMaterial).shader == AssetRegistry.MASTER
+			if not master and not mat in own and not mat.resource_name.begins_with(ModelKit.LIVE_BLOOM):
+				odd.append("%s %s" % [mi.name, mat.resource_name])
+	_eq(odd, [] as Array[String], "drawn with the kit's own materials")
+	var apart := 0
+	var pieces := 0
+	var into: Dictionary = Game.items[FARM]["merge_of"]
+	for id: String in into:
+		var one := AssetRegistry.instance(id, {"level": int(into[id])})
+		apart += AssetRegistry.triangles(one)
+		pieces += AssetRegistry.draws(one)
+		one.free()
+	# (its sixteen trees, its falls and its lanterns are in the count: theirs are drawn apart from their files)
+	_check(AssetRegistry.triangles(node) < apart * 1.5, "half as many faces again at most (%d for %d)"
+		% [AssetRegistry.triangles(node), apart])
+	_check(AssetRegistry.draws(node) <= pieces + 8, "and half as many pieces (%d for %d)"
+		% [AssetRegistry.draws(node), pieces])
+	for part: Dictionary in PoultryKit.yard(Vector2i(5, 5)):
+		_check(not Game.item_data(str(part["id"])).has("pack"), "%s is the farm's own, in no bought pack" % part["id"])
+	node.free()
+
+
+## A crown's leaves are cards whose corners are one point until they are drawn: a far shape of them has none left.
+func test_1055_its_trees_keep_their_leaves_and_their_shade_at_every_distance() -> void:
+	var node := AssetRegistry.instance(FARM, {"level": 1})
+	var leaves := node.get_node(ModelKit.LEAVES) as MeshInstance3D
+	_eq(leaves.get_active_material(0), ModelKit.built_crown(), "its leaves rustle and keep their pink")
+	_check(leaves.lod_bias >= ModelKit.LEAVES_KEPT, "they stay whole from far away")
+	_eq(leaves.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "and cast nothing leaf by leaf")
+	var shade: MeshInstance3D = null
+	for c in node.get_children():
+		if ModelKit.is_shade(c):
+			shade = c
+	_check(shade != null and String(shade.name).contains(ModelKit.SHADE_ALL), "one plain shape casts their shade")
+	_check(shade.lod_bias >= ModelKit.SHADE_KEPT, "..and keeps its faces")
+	var isle := PoultryKit.ISLE_AT * PoultryKit.SHARE
+	var over := 0
+	for p: Vector3 in shade.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		over += 1 if Vector2(p.x - isle.x, p.z - isle.z).length() < 1.0 and p.y > 0.35 else 0
+	_check(over > 50, "the island's grove is in it (%d points)" % over)
+	node.free()
+
+
+func test_1056_only_its_own_blossom_has_the_pink_light() -> void:
+	_eq(ModelKit.built_crown().get_shader_parameter("rosy_leaves"), 1.0, "its blossom keeps its pink")
+	for m: ShaderMaterial in [ModelKit.sprays(), ModelKit.sprays(0.0, TreeSpec.SWAY)]:
+		_check(m.get_shader_parameter("rosy_leaves") in [null, 0.0], "the farm's other trees are lit as they were")
+
+
+func test_1057_blossom_lies_under_its_grove_and_leaves_in_autumn() -> void:
+	var node := AssetRegistry.instance(FARM, {"level": 1})
+	var fill := BuildingFill.create({"uid": 9, "id": FARM, "level": 1, "t": 0, "inside": {"chicken": 4}}, node)
+	var was: Variant = ShaderGlobals.value(&"autumn", 0.0)
+	for row: Array in [[0.0, true], [1.0, false], [0.0, true]]:
+		ShaderGlobals.set_value(&"autumn", row[0])
+		fill._turn_litter()
+		_eq([(node.get_node(BuildingFill.PETALS) as Node3D).visible, (node.get_node(BuildingFill.FALLEN) as Node3D).visible],
+			[row[1], not row[1]], "with autumn at %.0f" % row[0])
+	ShaderGlobals.set_value(&"autumn", was)
+	fill.free()
+	node.free()
+
+
+## Its lamps are known without building it all in code (most of a second on a phone), so the two must agree.
+func test_1058_its_lamps_stand_where_its_builder_puts_them() -> void:
+	var fp := Game.footprint(FARM)
+	var built := BuildingModel._assemble(Game.item_data(FARM), fp, 1, false, false, 0)
+	var said := func(parts: Array) -> Array:
+		return parts.map(func(p: Dictionary) -> String: return "%s %s" % [p["id"], (p["xf"] as Transform3D).origin.snapped(
+			Vector3.ONE * 0.001)])
+	_eq(said.call(PoultryKit.yard(fp)), said.call(built["yard"]), "each in its place")
+	(built["root"] as Node3D).free()
+
+
+## Trees built into a model only say who sheds; every other habitat still plants its own (1 Jan: a size only the built
+## ones carry was asked of all).
+func test_1059_every_habitat_still_plants_what_grows_round_it() -> void:
+	for id: String in Game.zoo.homes():
+		var level := Game.max_level(id)
+		var node := AssetRegistry.instance(id, {"level": level})
+		var fill := BuildingFill.create({"uid": 9, "id": id, "level": level, "t": 0, "inside": {}}, node)
+		var asked := Habitat.growing(BuildingModel.spec(id, level), Game.footprint(id)).size()
+		for k in 500:
+			fill._plant_some()
+		var whole := fill.get_children().filter(func(c: Node) -> bool: return c != fill._wood).size()
+		_check(asked > 0 and fill._wood.get_child_count() + whole >= asked, "%s: %d kinds grow (%d and %d stand)"
+			% [id, asked, fill._wood.get_child_count(), whole])
+		fill.free()
+		node.free()

@@ -123,9 +123,11 @@ void fragment() {
 		SPECULAR = alpha_holds == 1 ? 0.1 + COLOR.a * 0.4 : specular * bare;
 		float shine = alpha_holds == 1 ? COLOR.a : (1.0 - roughness) / 0.6;
 		if (shine >= GOLD_FROM) {   // (gold: metal, not paint: finish_gold)
-			ROUGHNESS = mix(0.22, 0.9, snow_amt);
-			SPECULAR = 0.9;
-			EMISSION = finish_gold(albedo * COLOR.rgb, shine, facing, world_pos, its_own, dark) * (1.0 - snow_amt);
+			float calm = gold_calm(shine);
+			ROUGHNESS = mix(mix(0.22, 0.74, calm), 0.9, snow_amt);
+			SPECULAR = mix(0.9, 0.3, calm);
+			EMISSION = finish_gold(albedo * COLOR.rgb, shine, facing, world_pos, its_own, dark, calm) * (1.0 - snow_amt);
+			EMISSION *= gold_carved(INV_VIEW_MATRIX, NORMAL, calm * dark);
 		}
 	}
 	AO = FINISH_AMBIENT;

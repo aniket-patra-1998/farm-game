@@ -244,7 +244,7 @@ static func build_at(parent: Node3D, base: Vector3, it: Dictionary, size := 1.0,
 	var t := {"root": root, "rng": rng, "k": k, "sh": sh, "crowd": crowd, "mask": mask, "leaf": leaf_col, "tall": tall,
 		"under": ORCHARD_UNDER if stand_tall else 0.0,
 		"hues": hues, "hue": 0, "turns": Autumn.hue_of(it), "deep": float(variety.get("darken", 0.0)),
-		"pale": float(variety.get("pale", MIN_LEAF_SATURATION)),
+		"pale": float(it.get("pale", variety.get("pale", MIN_LEAF_SATURATION))),
 		"shine": float(sh.get("shine", 0.0)),
 		"lean": Vector3(rng.randf_range(-TRUNK_LEAN, TRUNK_LEAN), 0, rng.randf_range(-TRUNK_LEAN, TRUNK_LEAN)),
 		"blobs": [], "low": INF, "high": -INF, "reach": 0.0,
@@ -369,7 +369,8 @@ static func tones(leaf: Color, deep := 0.0, pale := MIN_LEAF_SATURATION) -> Arra
 	var v := clampf(leaf.v * LEAF_SEEN, LEAF_VALUE.x, LEAF_VALUE.y)
 	var out: Array[Color] = []
 	for i in TONE_VALUE.size():
-		out.append(Color.from_hsv(fposmod(leaf.h + TONE_HUE[i], 1.0), minf(s * TONE_SATURATION[i], 1.0),
+		out.append(Color.from_hsv(fposmod(leaf.h + TONE_HUE[i] * (0.2 if pale < MIN_LEAF_SATURATION else 1.0), 1.0),
+			minf(s * TONE_SATURATION[i], 1.0),
 			minf(v * TONE_VALUE[i], 1.0)).darkened(deep * DEEP_SHARE))
 	return out
 

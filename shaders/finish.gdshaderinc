@@ -88,7 +88,20 @@ const float GOLD_FROM = 0.97;         // a shine at least this is gold (8-bit ve
 const float GOLD_RIM = 0.55;          // how bright its rim is
 const float GOLD_LUSTRE = 0.45;       // the share of its colour it glows with at full night
 const float GOLD_GLEAM_EVERY = 5.0;   // seconds between gleams
-vec3 finish_gold(vec3 col, float shine, float facing, vec3 at, float number, float night) {
+const float GOLD_CALM = 0.99;         // ..and under this it is calm gold (ModelKit.GOLD_CALM): carved finely, or turning
+
+// 1 for calm gold: no gleam sweeping over it, a softer edge and shine.
+float gold_calm(float shine) {
+	return shine < GOLD_CALM ? 1.0 : 0.0;
+}
+
+// Carved gold at night is lit from one side, or its glow would fill in every feather. `share`: how much.
+float gold_carved(mat4 from_view, vec3 normal, float share) {
+	float lamp = 0.5 + 0.5 * dot((from_view * vec4(normal, 0.0)).xyz, vec3(0.37, -0.28, 0.886));
+	return mix(1.0, 0.12 + 1.5 * lamp * lamp * lamp, share);
+}
+
+vec3 finish_gold(vec3 col, float shine, float facing, vec3 at, float number, float night, float calm) {
 	if (shine < GOLD_FROM) {
 		return vec3(0.0);
 	}
@@ -96,7 +109,7 @@ vec3 finish_gold(vec3 col, float shine, float facing, vec3 at, float number, flo
 	float sweep = fract(dot(at, vec3(0.5, 0.65, 0.5)) - TIME / GOLD_GLEAM_EVERY - number * 7.0);
 	float gleam = smoothstep(0.0, 0.03, sweep) * (1.0 - smoothstep(0.03, 0.07, sweep));
 	vec3 warm = mix(col, vec3(1.0, 0.93, 0.7), 0.35);
-	return warm * (rim * GOLD_RIM + gleam * 0.5) * mix(0.55, 1.0, night) + col * GOLD_LUSTRE * night * (0.75 + 0.25 * rim);
+	return warm * (rim * GOLD_RIM * (1.0 - 0.7 * calm) + gleam * 0.5 * (1.0 - calm)) * mix(0.55, 1.0, night) + col * GOLD_LUSTRE * night * (0.75 + 0.25 * rim);
 }
 
 // The night's lights on this surface (owner, 3 Dec: a lit building's windows, a lamp, a fire light what stands

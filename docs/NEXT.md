@@ -6,6 +6,18 @@ numbers, what is not done. When this file passes about 300 lines, move its oldes
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
 
+## Merged homes, step 2 of 5: the Poultry Farm's look (1 Jan)
+- The picked look, as a file (`PoultryKit`, record `poultry_farm` in data/building_models.json, budget `merged`): 27 pieces,
+  28,300 faces with its lanterns (the trial: 233 and 75,000). Still switched off, and nobody lives in it yet.
+- `thinned` in a building's record: `tools/cull_hidden.py` (python's numpy and meshoptimizer) makes rounded shapes simpler
+  and drops what the farm's eye never sees. Only this farm has it; others could.
+- Trees are built into the model: `ModelKit.built_crown` (their blossom keeps its pink), one plain shape casts their shade
+  (`SHADE_ALL`), their leaves never take a far shape (`LEAVES_KEPT`: on a low phone they all fell off).
+- Its statue: tools/parts/goose_statue.glb (made by goose_statue.py in Blender), needed only to export. Export with
+  art/licensed moved away, or its yard holds bought lamps.
+- Tests 1054 to 1059. Next, step 3: its birds on their rounds (trial: claude/poultry-life-trial.md in the Project), rain,
+  winter (shown first), petals turning to leaves bit by bit, ready signs. Not tried on a phone.
+
 ## Merged homes, step 1 of 5: the rules (1 Jan; design: the Project's poultry-farm-merge-design-2027-01-01.md)
 - A full Super Chicken Coop and a full Huge Duck Pond become the Poultry Farm. `MergeSystem` (`Game.merges`,
   data/merges.json): `can_start`, `start` (an egg on the farm, `construction.merge`), `hatch`, `cancel`, `take_gift`.
