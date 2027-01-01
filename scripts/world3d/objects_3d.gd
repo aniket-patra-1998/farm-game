@@ -1020,7 +1020,7 @@ func _at_work(o: Dictionary) -> bool:
 static func store_fill(o: Dictionary) -> int:
 	if Game.building_type(str(o["id"])) == HARVESTING:
 		if (Game.catalog.get_def(str(o["id"])) as BuildingDef).rounds() > 1:   # (one that holds several: a basket for each)
-			return mini(Game.rounds_ready(o), BuildingDress.FULL) if Game.is_ready(o) else 0
+			return mini(Game.rounds_ready(o), FILL_FROM.size()) if Game.is_ready(o) else 0
 		# A harvesting building's ready part fills as its collect timer runs: full when it is ready to collect.
 		return FILL_FROM.size() if Game.is_ready(o) else fill_for_share(BuildingFill.ready_share(o))
 	if not Game.crafting.is_crafting(o):

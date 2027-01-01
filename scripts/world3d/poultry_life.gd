@@ -9,11 +9,11 @@ extends RefCounted
 ##   only one land bird at a time is on the steps or the bridge, so none meets another there;
 ##   in hard rain the land birds go home by the steps and in at the coop's door, and the ducks stay out (owner, 1 Jan);
 ##   the lake's ducks sleep on its bank, and sit there while it is frozen.
-## Every place here is on the six tiles the farm is drawn on (PoultryKit); K brings it to the five it stands on.
+## Every place here is on the six tiles the farm is drawn on (PoultryPlan); K brings it to the five it stands on.
 
 enum Who { LAND, WATER }
 
-const K := PoultryKit.SHARE
+const K := PoultryPlan.SHARE
 const LIGHTER := 0.5        # a bird is small on the screen: it takes its lighter shapes this much nearer (lod_bias)
 const PER_YARD := 1.5       # birds here for each one a yard may show (Quality `yard_most`): it is two homes in one
 const ROOSTER := "rooster"   # not-ui
@@ -33,7 +33,8 @@ const COOP_Z := Vector3(1.28, 0.95, 3.0)    # where the coop's "z z z" floats at
 const LODGE_Z := Vector3(4.55, 0.85, 2.6)   # ..and the duck house's
 
 ## Each bird's place, the first to be filled (and the last to go from view) first:
-##   `round`: its stops, [x, z, the seconds it rests there (0: it walks on), what it does], or a place walked through by
+## `round`: its stops, [x, z, the seconds it rests there (0: it walks on), what it does], or a place walked through
+## by
 ##     its name (`_named`);
 ##   `swims`: to and fro along the lake between two angles round it, so far out of its reach, coming ashore at `bank`;
 ##   `net`: it stands behind a net of the duck house: [where, the way it faces].
@@ -173,7 +174,7 @@ func _plan(id: String, place: Dictionary) -> void:
 	var a := _bird(id, Vector3(from.x, 0.0, from.y) * K)
 	var way: Vector2 = (ring[1]["at"] as Vector2) - from
 	a.heading = atan2(-way.y, way.x)
-	a.perch = PoultryKit.stands(from) * K
+	a.perch = PoultryPlan.stands(from) * K
 	a.afloat = place.has("swims") and not PondLife.frozen()
 	if place.has("swims"):
 		a.behaviour.roost_at = _px(place["bank"], from)
@@ -191,7 +192,7 @@ static func _ring_of(place: Dictionary) -> Array[Dictionary]:
 		var row: Array = place["swims"]
 		for i in LAPS:
 			var t := 2.0 * i / LAPS
-			var p := PoultryKit.on_shore(lerpf(row[0], row[1], t if t <= 1.0 else 2.0 - t), float(row[2])
+			var p := PoultryPlan.on_shore(lerpf(row[0], row[1], t if t <= 1.0 else 2.0 - t), float(row[2])
 				+ SWAY * sin(i * 1.7))
 			out.append({"at": Vector2(p.x, p.z), "rest": 1.6 if i % 4 == 2 else 0.0, "does": "graze" if i % 8 == 2 else ""})
 		return out
@@ -205,12 +206,12 @@ static func _ring_of(place: Dictionary) -> Array[Dictionary]:
 static func _named(what: String) -> Dictionary:
 	var at := Vector3.ZERO
 	match what:
-		"top": at = Vector3(PoultryKit.STAIR.x, 0, PoultryKit.YARD.end.y - 0.05)
-		"foot": at = Vector3(PoultryKit.STAIR.x, 0, PoultryKit.YARD.end.y + PoultryKit.STAIR_OUT + 0.1)
-		"in": at = PoultryKit.ways()[0][0]
-		"in_isle": at = PoultryKit.ways()[0][1]
-		"back": at = PoultryKit.ways()[1][0]
-		"back_isle": at = PoultryKit.ways()[1][1]
+		"top": at = Vector3(PoultryPlan.STAIR.x, 0, PoultryPlan.YARD.end.y - 0.05)
+		"foot": at = Vector3(PoultryPlan.STAIR.x, 0, PoultryPlan.YARD.end.y + PoultryPlan.STAIR_OUT + 0.1)
+		"in": at = PoultryPlan.ways()[0][0]
+		"in_isle": at = PoultryPlan.ways()[0][1]
+		"back": at = PoultryPlan.ways()[1][0]
+		"back_isle": at = PoultryPlan.ways()[1][1]
 	return {"at": Vector2(at.x, at.z), "rest": 0.0, "does": ""}
 
 
@@ -221,9 +222,9 @@ static func _stop(at: Vector2, rest := 0.0, does := "") -> Dictionary:
 ## The way from `p` in to before the coop's door: over the bridge from the island, up the steps from the yard.
 static func way_home(p: Vector2) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	if PoultryKit.YARD.has_point(p):
+	if PoultryPlan.YARD.has_point(p):
 		return out
-	if p.distance_to(Vector2(PoultryKit.ISLE_AT.x, PoultryKit.ISLE_AT.z)) < PoultryKit.ISLE:
+	if p.distance_to(Vector2(PoultryPlan.ISLE_AT.x, PoultryPlan.ISLE_AT.z)) < PoultryPlan.ISLE:
 		out.append_array([_stop(ON_ISLE), _named("in_isle"), _named("in"), _stop(HUB)])
 	out.append_array([_named("foot"), _named("top"), _stop(BY_DOOR, 0.2, "look")])
 	return out
@@ -259,7 +260,7 @@ func _lead(one: Dictionary, wet: bool) -> void:
 	var here: Dictionary = plan[one["at"]]
 	var there := mind.tour.is_empty() and mind.state != AnimalBehaviour.State.WALK and mind.tour_rests.is_empty()
 	var rests := there and float(here["rest"]) > 0.0
-	var on_water := PoultryKit.swims(here["at"])
+	var on_water := PoultryPlan.swims(here["at"])
 	mind.between = not one["lake"] and (not rests or on_water)
 	if not rests:
 		if mind.tour.is_empty() and float(here["rest"]) <= 0.0:   # (walked through: what comes next is known already)
@@ -344,11 +345,11 @@ static func _px(p: Vector2, from: Vector2) -> Vector2:
 
 ## Whether the yard's place `p` is open water to a bird, and how high the ground is there.
 static func swims(p: Vector2) -> bool:
-	return PoultryKit.swims(p / K)
+	return PoultryPlan.swims(p / K)
 
 
 static func ground(p: Vector2) -> float:
-	return PoultryKit.stands(p / K) * K
+	return PoultryPlan.stands(p / K) * K
 
 
 ## How high a leaf comes to lie at `p` of the yard: on the grass, the terrace or the lake.

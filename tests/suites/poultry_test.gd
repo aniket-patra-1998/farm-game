@@ -76,12 +76,12 @@ func test_1061_they_go_by_the_steps_and_the_bridges_and_never_meet_there() -> vo
 	var over := {}
 	_live(420.0, func(one: Dictionary, p: Vector2) -> void:
 		var a: Animal3D = one["a"]
-		if one["land"] and PoultryKit.swims(p):
+		if one["land"] and PoultryPlan.swims(p):
 			wet[a.item_id()] = p
-		if one["lake"] and not PoultryKit.swims(p):
+		if one["lake"] and not PoultryPlan.swims(p):
 			wet[a.item_id() + " ashore"] = p
 		went[a] = maxf(went.get(a, 0.0), p.distance_to(one["from"]))
-		if one["land"] and p.distance_to(Vector2(PoultryKit.ISLE_AT.x, PoultryKit.ISLE_AT.z)) < PoultryKit.ISLE:
+		if one["land"] and p.distance_to(Vector2(PoultryPlan.ISLE_AT.x, PoultryPlan.ISLE_AT.z)) < PoultryPlan.ISLE:
 			over[a.item_id()] = true
 		for other in _fill.birds()._walks:
 			if other["a"] != a and a.position.distance_to((other["a"] as Animal3D).position) < 0.1:
@@ -130,7 +130,7 @@ func test_1063_at_night_they_sleep_on_dry_ground_off_the_steps() -> void:
 			var p := Vector2(a.position.x, a.position.z) / PoultryLife.K
 			if a.behaviour.state != AnimalBehaviour.State.SLEEP:
 				continue
-			if PoultryKit.swims(p) or _on_a_way(p):
+			if PoultryPlan.swims(p) or _on_a_way(p):
 				wrong["%s, night %d" % [a.item_id(), night]] = p
 	_eq(wrong, {}, "nobody sleeps on the water, the steps or a bridge")
 	_eq(_fill.birds().beds().filter(func(at: Vector3) -> bool: return at.is_finite()).size(), 2, "a \"z z z\" a house")
@@ -139,10 +139,10 @@ func test_1063_at_night_they_sleep_on_dry_ground_off_the_steps() -> void:
 
 ## Whether `p` is on the coop's steps or one of the bridges.
 func _on_a_way(p: Vector2) -> bool:
-	if absf(p.x - PoultryKit.STAIR.x) < PoultryKit.STAIR.y and p.y > PoultryKit.YARD.end.y + 0.05 \
-			and p.y < PoultryKit.YARD.end.y + PoultryKit.STAIR_OUT:
+	if absf(p.x - PoultryPlan.STAIR.x) < PoultryPlan.STAIR.y and p.y > PoultryPlan.YARD.end.y + 0.05 \
+			and p.y < PoultryPlan.YARD.end.y + PoultryPlan.STAIR_OUT:
 		return true
-	return PoultryKit.ways().any(func(way: Array) -> bool:
+	return PoultryPlan.ways().any(func(way: Array) -> bool:
 		var a := Vector2(way[0].x, way[0].z)
 		var b := Vector2(way[1].x, way[1].z)
 		var near := Geometry2D.get_closest_point_to_segment(p, a, b)
@@ -213,7 +213,7 @@ func test_1066_its_trees_all_shed_and_the_leaves_lie_on_its_island() -> void:
 		_check(not life._hidden({"crown": row["at"], "ground": row["ground"]}, [{"crown": row["at"]
 			+ Vector3(0.1, 0, 0.1)}]), "one close behind another sheds too")
 	life.free()
-	var isle := Vector2(PoultryKit.ISLE_AT.x, PoultryKit.ISLE_AT.z) * PoultryLife.K
+	var isle := Vector2(PoultryPlan.ISLE_AT.x, PoultryPlan.ISLE_AT.z) * PoultryLife.K
 	_check(PoultryLife.leaf_lands(isle + Vector2(0.5, 0.0)) > PoultryLife.LAKE_TOP + 0.03,
 		"a leaf lies on the island's grass")
 	_eq(PoultryLife.leaf_lands(isle + Vector2(1.0, 0.0)), PoultryLife.LAKE_TOP, "and floats on the lake")

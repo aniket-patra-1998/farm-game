@@ -2279,9 +2279,11 @@ func test_577_the_building_builders_compile_when_a_look_is_built() -> void:
 	# does not compile them (docs/PERF_RUN.md, the start).
 	for path: String in ["res://scripts/world3d/objects_3d.gd", "res://scripts/world3d/building_fill.gd",
 			"res://scripts/world3d/decor_model.gd", "res://scripts/world3d/building_stock.gd",
-			"res://scripts/ui/item_icons.gd", "res://scripts/world3d/building_spec.gd"]:
+			"res://scripts/ui/item_icons.gd", "res://scripts/world3d/building_spec.gd",
+			"res://scripts/world3d/poultry_life.gd", "res://scripts/world3d/poultry_plan.gd",
+			"res://scripts/world3d/poultry_moments.gd"]:
 		var code := RegEx.create_from_string("#.*").sub(FileAccess.get_file_as_string(path), "", true)
-		_check(not RegEx.create_from_string("\\bBuilding(Model|Dress)\\b").search(code),
+		_check(not RegEx.create_from_string("\\b(Building(Model|Dress)|PoultryKit)\\b").search(code),
 			"%s does not name the builders" % path)
 	_eq(BuildingSpec.model().resource_path, BuildingSpec.MODEL, "the builders come from their own file")
 	for id: String in ["chicken_coop", "cow_shed"]:

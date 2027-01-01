@@ -10,6 +10,7 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - `PoultryLife` (BuildingFill `_manor`): the player's own birds, one of each kind first, the rarest first, on rounds of stops
   (`PLACES`) that go by the steps and the bridges; one land bird there at a time. Rain: land birds in by the coop's door,
   ducks out. Night: each sleeps at its next stop, lake ducks on a bank. An animal led this way has `planned` and `between`.
+- `PoultryPlan`: the ground plan both the builder and the birds go by (no builder is named at the start, test 577).
 - `PoultryMoments`: a hen with chicks or a duck with ducklings over a bridge (data/home_events.json, `lines`).
 - A basket of eggs for each round that waits (`Objects3D.store_fill`). Petals sink as autumn's leaves rise (`_turn_litter`).
   Trees on a hill or an island all shed, and the leaves lie at that ground's height (`TreeLife`, a stand's `ground`).
