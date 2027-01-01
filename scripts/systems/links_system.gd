@@ -14,6 +14,12 @@ func group_of(item_id: String) -> String:
 	return Linking.group_of_shape(str(game.item_data(item_id).get("shape", "")))
 
 
+## Whether a change to `o` may join or part fences: it is a piece of one, what one reaches up to (an arch), or gone.
+func concerns(o: Dictionary) -> bool:
+	var id := str(o.get("id", ""))
+	return o.is_empty() or group_of(id) != "" or Linking.is_met(str(game.item_data(id).get("shape", "")))
+
+
 ## Which sides of tile (row, col) hold a piece that a piece of `group` joins. `ignore_uid` is a piece in
 ## hand: it's not standing there. `planned` is tiles (index -> group) that pieces are about to stand on, as a
 ## line being laid shows them: they count as neighbours.

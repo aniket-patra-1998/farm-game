@@ -34,14 +34,8 @@ func build(root: Control) -> void:
 		Feedback.moment("tap")
 		Game.offers.watch_rescue())
 	root.add_child(rescue)
-	_look = Timer.new()
+	_look = SlowLook.every(gift, CHECK, refresh)
 	_look.name = "Look"   # not-ui (a node's name)
-	_look.wait_time = CHECK
-	_look.autostart = true
-	_look.timeout.connect(func() -> void:
-		_look.start(CHECK)
-		refresh())
-	gift.add_child(_look)
 	Game.plot_changed.connect(_on_plot)   # (methods, not lambdas: gone with the HUD, never called on a freed one)
 	Game.inventory_changed.connect(_look_soon)
 	refresh.call_deferred()

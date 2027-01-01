@@ -132,12 +132,8 @@ func build(root: Control) -> void:
 		show_ready_count())
 	zoom.add_child(_ready)
 	_ready_badge = UiKit.count_badge(_ready)
-	var count := Timer.new()
-	count.wait_time = Balance.f("feel.ready_check_seconds")
-	count.autostart = true
-	count.timeout.connect(show_ready_count)
-	count.timeout.connect(show_repair_count)
-	_ready.add_child(count)
+	SlowLook.every(_ready, Balance.f("feel.ready_check_seconds"), show_ready_count)
+	SlowLook.every(_ready, Balance.f("feel.ready_check_seconds"), show_repair_count)
 	show_ready_count.call_deferred()
 	show_repair_count.call_deferred()
 	# The whole farm in one press (pinching zooms in and out; on a computer, the wheel).
@@ -209,7 +205,7 @@ func show_ready_count() -> void:
 func show_repair_count() -> void:
 	if not is_instance_valid(repair) or not zoom.is_visible_in_tree():
 		return
-	var n := Game.wear.to_repair().size()
+	var n := Game.wear.repair_count()
 	repair.visible = n > 0
 	_repair_badge.text = str(n)
 

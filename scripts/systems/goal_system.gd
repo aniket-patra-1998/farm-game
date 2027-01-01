@@ -44,6 +44,8 @@ var recent_day := 0             # the day `recent` is for
 var jobs: GoalJobs             # how jobs are picked (goal_jobs.gd)
 
 var _chain_by_id := {}
+var _owned := {}                # what -> how many stand on the farm (own_count)..
+var _owned_at := Vector2i(-1, -1)   # ..and the farm they were counted on
 var _ready_next := ""           # a thing just bought that a `ready` task counted (take_ready)
 var _project_by_id := {}
 
@@ -375,6 +377,16 @@ func is_done(key: String) -> bool:
 
 ## How many things standing on the farm `what` names (an id or a kind).
 func own_count(what: String) -> int:
+	var at := Vector2i(game.objects_revision, game.storage.stored.size())
+	if at != _owned_at:   # (counted once for each change to the farm: the doors ask for every open goal each second)
+		_owned_at = at
+		_owned.clear()
+	if not _owned.has(what):
+		_owned[what] = _count_own(what)
+	return _owned[what]
+
+
+func _count_own(what: String) -> int:
 	var n := 0
 	for o: Dictionary in game.objects + game.storage.stored.filter(func(s: Dictionary) -> bool:
 			return s.has(BarnStorage.WHOLE)):   # (put by for a while, a building is still the player's)

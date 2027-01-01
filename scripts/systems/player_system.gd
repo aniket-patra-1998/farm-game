@@ -523,10 +523,11 @@ func _walkable() -> AStarGrid2D:
 	_grid.region = Rect2i(0, 0, GameState.MAX_SIZE, GameState.MAX_SIZE)
 	_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	_grid.update()
-	for r in GameState.MAX_SIZE:
-		for c in GameState.MAX_SIZE:
-			if not game.in_farm(r, c) or _stands_in_the_way(game.index_of(r, c)):
-				_grid.set_point_solid(Vector2i(c, r), true)
+	_grid.fill_solid_region(_grid.region, true)
+	_grid.fill_solid_region(Rect2i(0, 0, game.farm_size, game.farm_size), false)
+	for i: int in game.occupied_tiles():
+		if _stands_in_the_way(i):
+			_grid.set_point_solid(Vector2i(GameState.col_of(i), GameState.row_of(i)), true)
 	_grid_stale = false
 	_grid_layout = game.layout_revision
 	_grid_size = game.farm_size
@@ -554,10 +555,10 @@ func _tile() -> Vector2i:
 ## Something was put down where the farmer stands (or the farm began with something there): they step
 ## out to the nearest free tile.
 func _stand_clear() -> void:
-	var grid := _walkable()
 	var here := _tile()
-	if not grid.is_point_solid(here):
-		return
+	if game.in_farm(here.y, here.x) and not _stands_in_the_way(game.index_of(here.y, here.x)):
+		return   # (the walking map itself waits for the next path: made for every change, it cost 4 ms a placing)
+	var grid := _walkable()
 	var best := Vector2i(-1, -1)
 	var best_d := INF
 	for r in game.farm_size:

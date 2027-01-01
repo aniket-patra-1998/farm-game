@@ -8,8 +8,50 @@ extends GameSystem
 const CENSUS_FAR := 30 * 86400   # seconds: "nothing will ripen or wither" is this far off (ripe_census)
 
 
+const TROUBLE_FAR := 60          # seconds `trouble` is kept at most
+
+var _trouble := {}   # what `trouble` found last ({}: to be looked for)
+
+
 func _init(owner: GameState) -> void:
 	super(owner)
+	game.plot_changed.connect(func(_i: int) -> void: _trouble = {})
+
+
+## The crops lost and about to be lost: {"withered": how many of the player's own have, "risk": `at_risk`}. Kept until a
+## plot changes or the next one withers, so the interface may ask it every second: a look walks the whole farm.
+func trouble() -> Dictionary:
+	var now := game.now()
+	if _trouble.is_empty() or now < int(_trouble["at"]) or now >= int(_trouble["next"]) \
+			or int(_trouble["size"]) != game.farm_size:
+		_trouble = _look_for_trouble()
+	return _trouble
+
+
+func _look_for_trouble() -> Dictionary:
+	var now := game.now()
+	var withered := 0
+	var risked := 0
+	var first := -1
+	var next := now + TROUBLE_FAR
+	for i in game.plots.size():
+		var p: Dictionary = game.plots[i]
+		if p.get("state") != "planted" or not game.on_farm(i) or not game.crops.has(p.get("crop", "")):
+			continue
+		var crop: Dictionary = game.crops[p["crop"]]
+		var ripe_at := int(p["planted_at"]) + int(crop["grow_seconds"])
+		var end := ripe_at + window_of(p, crop)
+		var spoil := game.weather_fx.spoils_at(i, ripe_at, end)
+		if spoil > now:
+			risked += 1
+			first = spoil if first < 0 else mini(first, spoil)
+		var withers := spoil if spoil >= 0 else end
+		if withers > now:
+			next = mini(next, withers)
+		elif not bool(p.get(StarterFarm.MARK, false)):   # (a new farm's dead crops are its scenery)
+			withered += 1
+	return {"at": now, "next": next, "size": game.farm_size, "withered": withered,
+		"risk": {} if risked == 0 else {"count": risked, "at": first}}
 
 
 ## How many open plots are ripe now ("count"), and when that number next changes by itself ("next", unix seconds:
@@ -66,23 +108,7 @@ func next_phase_at(i: int) -> int:
 ## The crops the weather will spoil (WeatherEffects): how many, and when the first goes ({} when none), so the
 ## forecast can say "harvest soon". A crop counts once it is planted: it spoils only if still unpicked by then.
 func at_risk() -> Dictionary:
-	if not game.weather_fx.on():
-		return {}
-	var n := 0
-	var first := -1
-	var now := game.now()
-	for i in game.plots.size():
-		var p: Dictionary = game.plots[i]
-		if p.get("state") != "planted" or not game.on_farm(i) or not game.crops.has(p.get("crop", "")):
-			continue
-		var crop: Dictionary = game.crops[p["crop"]]
-		var ripe_at := int(p["planted_at"]) + int(crop["grow_seconds"])
-		var end := ripe_at + window_of(p, crop)
-		var spoil := game.weather_fx.spoils_at(i, ripe_at, end)
-		if spoil > now:
-			n += 1
-			first = spoil if first < 0 else mini(first, spoil)
-	return {} if n == 0 else {"count": n, "at": first}
+	return _look_for_trouble()["risk"]
 
 
 ## When plot `i`'s crop (ripe at `ripe_at`) withers: its ripe window's end, or sooner when weather it can't take

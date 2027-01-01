@@ -22,6 +22,8 @@ var wind := 0.6           # from the weather: how hard plants and trees sway
 var three_d := false      # the farm is drawn in 3D: pieces with a 3D model are hidden (Objects3D draws them)
 
 var _sync_queued := false
+var _due := {}          # the things a change named since the last sync (in 3D only they are looked at)..
+var _all_due := true    # ..or everything is
 var _settled := false   # after the first sync, new pieces arrive with an animation (not on loading)
 
 var _ready_list: Array = []  # pieces showing something ready, kept fresh by refresh_all and sync
@@ -32,11 +34,7 @@ var _frame := 0
 
 
 func _ready() -> void:
-	var timer := Timer.new()
-	timer.wait_time = 1.0  # crops change stage and things become ready over time
-	timer.autostart = true
-	timer.timeout.connect(refresh_all)
-	add_child(timer)
+	SlowLook.every(self, 1.0, refresh_all)   # crops change stage and things become ready over time
 
 
 static func plot_z(row: int, col: int) -> int:
@@ -47,11 +45,28 @@ static func object_z(row: int, col: int, fp: Vector2i) -> int:
 	return Z_BASE + 2 * (row + col + mini(fp.x, fp.y) - 1) + 1
 
 
-## Coalesces many change signals in one frame into a single sync.
+## Coalesces many change signals in one frame into a single sync, of what the changes name when they name it.
 func queue_sync() -> void:
+	_all_due = _all_due or Game.changed_uids.is_empty()
+	for uid: int in Game.changed_uids:
+		_due[uid] = true
 	if not _sync_queued:
 		_sync_queued = true
-		call_deferred("sync")
+		_sync_told.call_deferred()
+
+
+func _sync_told() -> void:
+	if _all_due or not three_d or not _settled:
+		sync()
+		return
+	_sync_queued = false
+	for uid: int in _due:
+		var key := "o%d" % uid
+		if Game.object_by_uid(uid).is_empty() or uid == int(grid.placing.get("uid", -1)):
+			_drop(key)
+		else:
+			_show(key)
+	_due.clear()
 
 
 ## A single plot changed: add, drop or redraw just its piece.
@@ -64,6 +79,8 @@ func on_plot(i: int) -> void:
 
 func sync() -> void:
 	_sync_queued = false
+	_all_due = false
+	_due.clear()
 	var want := {}
 	var n := Game.farm_size
 	if not three_d:   # (in 3D a plot has no piece here: Plots3D and Crops3D are the whole of it)
@@ -76,40 +93,50 @@ func sync() -> void:
 	for o in Game.objects:
 		if int(o["uid"]) != lifted:
 			want["o%d" % int(o["uid"])] = true
-	for key in pieces.keys():
+	for key: String in pieces.keys():
 		if not want.has(key):
-			(pieces[key] as FarmPiece).queue_free()
-			pieces.erase(key)
-	for key in want:
-		var p: FarmPiece = pieces.get(key)
-		if p == null:
-			p = FarmPiece.new()
-			p.grid = grid
-			if str(key).begins_with("p"):
-				p.plot = int(str(key).substr(1))
-			else:
-				p.uid = int(str(key).substr(1))
-			p.phase = randf() * TAU
-			pieces[key] = p
-			add_child(p)
-			_place(p)
-			p.refresh()
-			if _settled:
-				if p.plot >= 0:
-					p.rise()
-				else:
-					p.drop_in()
-			continue
-		if three_d and Objects3D.handles(Game.object_by_uid(p.uid)):
-			p.visible = false   # its 3D twin is the whole of it: nothing here to place, redraw or land
-			continue
-		var moved_from := p.base
-		_place(p)
-		p.refresh()
-		if _settled and p.plot < 0 and moved_from != p.base:
-			p.drop_in()  # moved: it lands in its new spot
+			_drop(key)
+	for key: String in want:
+		_show(key)
 	_note_ready()
 	_settled = true
+
+
+func _drop(key: String) -> void:
+	if pieces.has(key):
+		(pieces[key] as FarmPiece).queue_free()
+		pieces.erase(key)
+
+
+## Piece `key` as what it stands for is now, made if it is new.
+func _show(key: String) -> void:
+	var p: FarmPiece = pieces.get(key)
+	if p == null:
+		p = FarmPiece.new()
+		p.grid = grid
+		if key.begins_with("p"):
+			p.plot = int(key.substr(1))
+		else:
+			p.uid = int(key.substr(1))
+		p.phase = randf() * TAU
+		pieces[key] = p
+		add_child(p)
+		_place(p)
+		p.refresh()
+		if _settled:
+			if p.plot >= 0:
+				p.rise()
+			else:
+				p.drop_in()
+		return
+	if three_d and Objects3D.handles(Game.object_by_uid(p.uid)):
+		p.visible = false   # its 3D twin is the whole of it: nothing here to place, redraw or land
+		return
+	var moved_from := p.base
+	_place(p)
+	p.refresh()
+	if _settled and p.plot < 0 and moved_from != p.base:
+		p.drop_in()  # moved: it lands in its new spot
 
 
 ## Thing `uid` changed where it stands (Game.object_changed): its piece is drawn again, nothing else looked at.
