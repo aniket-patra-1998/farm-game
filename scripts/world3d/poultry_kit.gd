@@ -2,8 +2,7 @@ class_name PoultryKit
 extends PoultryPlan
 ## The Poultry Farm, what a full Chicken Coop and a full Duck Pond become together (the owner's layout, 31 Dec):
 ## the coop and the netted duck lodge at their grandest, a water wheel between them, a lake with an island and two
-## bridges.
-## Everything follows the water, which only ever runs down:
+## bridges. Everything follows the water, which only ever runs down:
 ##   spring in the rocks -> flume -> over the wheel (its axle turns the feed mill on the coop's side) -> the stone race
 ##   under it -> the lake -> a brook out of the lake's front -> away under a stone arch at the fence.
 
@@ -199,8 +198,7 @@ static func _hill(root: Node3D) -> void:
 
 
 ## A rock face round the outline `pts` (from its back left corner round the front to its back right one), of
-## chiselled blocks
-## standing in and out of each other, darker toward the foot.
+## chiselled blocks standing in and out of each other, darker toward the foot.
 static func _cliff(st: SurfaceTool, pts: Array, y0: float, y1: float, sd: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = sd
@@ -551,8 +549,7 @@ static func gather(root: Node3D) -> void:
 
 
 ## Its wood: every tree stands built into it, so all their leaves are one mesh, and their trunks part of its walls.
-## (What
-## falls from them, TreeLife asks the record: ZooKit.trees_of.)
+## (What falls from them, TreeLife asks the record: ZooKit.trees_of.)
 static func _woods(ctx: Dictionary) -> void:
 	var s: Dictionary = ctx["spec"]
 	var was := ModelKit.detail
@@ -733,8 +730,7 @@ static func _wheel(root: Node3D) -> void:
 
 
 ## `made` as one mesh that turns (DecorMotion.SPIN: its name carries how fast), standing at `xf`. What never comes
-## round to
-## the farm's eye (the wheel's far side) is left out.
+## round to the farm's eye (the wheel's far side) is left out.
 static func _turning(root: Node3D, made: Node3D, named: String, xf: Transform3D) -> void:
 	for n: MeshInstance3D in made.find_children("*", "MeshInstance3D", true, false):  # not-ui
 		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
@@ -875,8 +871,7 @@ static func _island(root: Node3D) -> void:
 
 
 ## A porch before a door at `at`: two posts, a steep little gable between them edged in gold, a lamp under it.
-## `over` half its
-## width, its eaves `high`, `deep` out from the wall, its peak `rise` over them.
+## `over` half its width, its eaves `high`, `deep` out from the wall, its peak `rise` over them.
 static func _porch(root: Node3D, at: Vector3, over: float, high: float, deep: float, rise: float) -> void:
 	var x := at.x
 	var z := at.z
@@ -968,10 +963,9 @@ static func _coop_front(ctx: Dictionary) -> void:
 
 
 ## The heart of the island (owner, 1 Jan: "the middle of the island will have a circular hole and the goose statue
-## will be in it
-## and it will rotate"): a round well lined with dressed stone, the lake standing in it, and out of it a round stone
-## table with
-## a golden rim and a golden star let into its top, turning slowly with the goose upon it.
+## will be in it and it will rotate"): a round well lined with dressed stone, the lake standing in it, and out of
+## it a round stone table with a golden rim and a golden star let into its top, turning slowly with the goose upon
+## it.
 static func _nest(root: Node3D) -> void:
 	var calm := ModelKit.gold(Color("#ffa51a"), true)  # (it turns and is finely carved: no gleam sweeping over it)
 	var wall := _paint(STONE.darkened(0.12))
@@ -1022,9 +1016,8 @@ static func _nest(root: Node3D) -> void:
 	_turning(root, table, "spin_40_statue", Transform3D(Basis.from_euler(Vector3(0, -1.95, 0)), c))
 
 
-## The way into the duck house, at the end of the bridge: a tall framed doorway, both its doors standing open, under
-## a little
-## gabled porch with the duck's golden sign.
+## The way into the duck house, at the end of the bridge: a tall framed doorway, both its doors standing open,
+## under a little gabled porch with the duck's golden sign.
 static func _entrance(ctx: Dictionary) -> void:
 	var root: Node3D = ctx["root"]
 	var at := entrance()
@@ -1107,8 +1100,7 @@ static func _bridges(root: Node3D) -> void:
 
 
 ## The brook the lake runs out by: it winds round the corner of the yard between its own kerbs and leaves through a
-## stone arch
-## in the fence.
+## stone arch in the fence.
 static func _brook(root: Node3D, fw: float) -> void:
 	var stone := ModelKit.surface(STONE, "stone", 0.2)
 	var cap := _paint(STONE.lightened(0.22))
@@ -1551,8 +1543,7 @@ static func _lanterns(ctx: Dictionary) -> void:
 
 
 ## Its lamp posts, the farm's own (drawn in one batch with every other on the farm), on a plot `fd` deep: little
-## ones on the
-## pillars of the steps and the gate, taller ones on the bank, the island and the duck house's deck.
+## ones on the pillars of the steps and the gate, taller ones on the bank, the island and the duck house's deck.
 static func lamps(fd: float) -> Array:
 	var both := ways()
 	var bank: Vector3 = both[0][0]
@@ -1594,8 +1585,7 @@ static func yard(fp: Vector2i) -> Array:
 
 
 ## The leaf cards under `node` at the size they are drawn on the farm's plot (SHARE): a card's size is a number of
-## its own
-## (crown3d: UV2.x), which no scaling of the model it is built into reaches.
+## its own (crown3d: UV2.x), which no scaling of the model it is built into reaches.
 static func _shrink_cards(node: Node3D) -> void:
 	for n: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):  # not-ui
 		var out := ArrayMesh.new()

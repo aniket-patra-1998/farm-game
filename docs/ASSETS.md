@@ -66,6 +66,9 @@ Godot's importer turns each `.glb` into a game resource. Per asset type, an impo
 - **Collision/picking** shape from the footprint, not the mesh.
 - **Validation**: triangles, bones, textures and size against the type's budget; a failing asset fails the build.
 
+A building with `thinned` in its record (data/building_models.json) is made lighter once more as it is exported
+(`tools/cull_hidden.py`: needs python's numpy and meshoptimizer; without them the export fails and is not stamped).
+
 ## 3. Materials: a few master shaders, many instances
 
 All assets draw with a handful of **master shaders** (`shaders/master_*.gdshader`): `solid` (painted, baked

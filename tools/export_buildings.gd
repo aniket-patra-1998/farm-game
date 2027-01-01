@@ -29,6 +29,7 @@ const APART: Array[String] = [ModelKit.LIVE_LEAVES, ModelKit.LIVE_CROWN, ModelKi
 const WINDOW := "window"   # not-ui (a part's name)
 const MOVED_WHOLE := [DecorMotion.SPIN, DecorMotion.ORBIT]   # named parts that keep what is under them
 
+static var _failed := false   # a file is not as it should be: the export is not to be stamped
 static var _plain: Dictionary = {}   # the plain material written for each name
 
 
@@ -56,6 +57,9 @@ func _ready() -> void:
 			n += 1
 	FileAccess.open(AssetRegistry.DATA, FileAccess.WRITE).store_string(JSON.stringify(listed, "  ", false) + "\n")
 	print("exported %d building files" % n)   # not-ui (a tool's log)
+	if _failed:
+		get_tree().quit(1)
+		return
 	# The files are now what the builders make: record it (tools/make_art_versions.py).
 	OS.execute("python3", [ProjectSettings.globalize_path("res://tools/make_art_versions.py"), "--exported",
 		"buildings"])
@@ -71,6 +75,7 @@ static func _thin(paths: Array) -> void:
 	args.append_array(paths.map(func(path: String) -> String: return ProjectSettings.globalize_path(path)))
 	if OS.execute("python3", args, said, true) != 0:
 		push_error("not thinned: " + str(said))
+		_failed = true
 
 
 ## The budget its files keep to (data/assets.json): one on more land than the Barn's has grounds of its own to draw.
@@ -150,6 +155,8 @@ static func _crown_shade(shade: SurfaceTool, at: Transform3D, arrays: Array) -> 
 	var wide: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]   # (.x: minus a card's width, 0 on the plain shape)
 	var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 	var cards := range(0, points.size()).filter(func(k: int) -> bool: return wide[k].x < 0.0)
+	if cards.is_empty():
+		return
 	var out := {}   # a plain point's number -> where its shade reaches
 	for k in index:
 		if wide[k].x < 0.0 or out.has(k):

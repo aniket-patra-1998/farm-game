@@ -146,8 +146,9 @@ static func _kind_of(how: Dictionary) -> Dictionary:
 	var it := Game.item_data(str(how["kind"])).duplicate()
 	it["autumn"] = str(how.get("autumn", ""))   # (a savanna's stay green)
 	it["leaf_tone"] = str(how["leaf"])
-	if how.has("pale"):
-		it["pale"] = float(how["pale"])
+	for own: String in ["pale", "hue_drift"]:
+		if how.has(own):
+			it[own] = float(how[own])
 	return it
 
 

@@ -2539,7 +2539,7 @@ static func _deck(ctx: Dictionary, f: Dictionary) -> void:
 	var mid := (lo.x + hi.x) / 2.0
 	for run: Array in [[Vector3(lo.x, y, z1), Vector3(mid - gap, y, z1)],
 			[Vector3(mid + gap, y, z1), Vector3(hi.x, y, z1)],
-			[Vector3(hi.x, y, hi.z), Vector3(hi.x, y, z1)], [Vector3(hi.x, y, hi.z), Vector3(hi.x, y, z1)]]:
+			[Vector3(lo.x, y, hi.z), Vector3(lo.x, y, z1)], [Vector3(hi.x, y, hi.z), Vector3(hi.x, y, z1)]]:
 		TimberKit.balustrade(root, run[0], run[1], DECK_RAIL, rail)   # (spindles, the pack's way: owner 16 Dec)
 	if not bool(f.get("roof", true)):
 		return
