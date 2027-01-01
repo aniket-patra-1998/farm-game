@@ -10,6 +10,7 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - The play bot's `keeper` style fills homes and merges; `--with=`, `--merge-materials=`, `--merge-coins=`. In the nightly
   audit for 130 days, with two targets (`merge_wait_days`, `merge_payback_days`). Figures: docs/BALANCE.md.
 - Materials 40 -> 15 of each (data/merges.json): at 40 a once-a-day player never got the egg.
+- The price 500,000 -> 750,000 (the owner): earned back in about a month, 53 days with one visit a day.
 - From the review of step 4: a put-by thing saved, loaded and put back is tested (1085), what has no room to go back is said
   (1086), no wear left behind (1087), the search for the best place is 2.7 times faster, the ghost's question is kept 250 ms.
 - Left: phones, the lake's sound, and the owner's yes to switch it on in an update (`merge_homes`, `farmhand_homes`, and

@@ -25,7 +25,7 @@ func _ready_farm() -> void:
 		_home(2, "duck_pond", 3, 24, 24, {"duck": 38, "goose": 2})])
 	g.next_uid = 3
 	g.rebuild_occupancy()
-	g.coins = 600000
+	g.coins = 900000
 	for m in ["bricks", "nails", "boards"]:
 		g.parts[m] = 50
 
@@ -48,7 +48,7 @@ func test_1044_two_full_homes_become_one() -> void:
 	var coins := g.coins
 	_check(g.merges.can_start(FARM).ok(), "both full, everything in hand: it can be started")
 	_check(g.merges.start(FARM, 10, 10), "the egg is placed")
-	_eq([coins - g.coins, g.parts["bricks"], g.parts["nails"], g.parts["boards"]], [500000, 35, 35, 35],
+	_eq([coins - g.coins, g.parts["bricks"], g.parts["nails"], g.parts["boards"]], [750000, 35, 35, 35],
 		"its price is paid")
 	var egg := _egg()
 	_eq(g.builds.left(egg), DAY, "it warms for a day")
@@ -91,11 +91,11 @@ func test_1045_what_a_merge_asks_for() -> void:
 	g.parts["nails"] = 14
 	_eq(g.merges.can_start(FARM).why, BuildingSystem.Why.MATERIALS, "a nail short")
 	g.parts["nails"] = 15
-	g.coins = 499999
+	g.coins = 749999
 	_eq(g.merges.can_start(FARM).why, BuildingSystem.Why.COINS, "a coin short")
-	g.coins = 500000
+	g.coins = 750000
 	_check(not g.merges.start(FARM, 27, 27), "not half off the farm")
-	_eq([g.coins, g.parts["nails"]], [500000, 15], "and nothing is paid for that")
+	_eq([g.coins, g.parts["nails"]], [750000, 15], "and nothing is paid for that")
 	g.wear.daily_earned = 1000000.0
 	_eq(g.merges.coins_for(FARM), 1600000, "a farm that earns more pays 1.6 days of it")
 	Release.whole = false
@@ -109,7 +109,7 @@ func test_1046_an_egg_called_off_gives_everything_back() -> void:
 	_ready_farm()
 	g.merges.start(FARM, 10, 10)
 	_check(g.merges.cancel(3), "it can be called off")
-	_eq([g.coins, g.parts["bricks"], g.parts["nails"], g.parts["boards"]], [600000, 50, 50, 50],
+	_eq([g.coins, g.parts["bricks"], g.parts["nails"], g.parts["boards"]], [900000, 50, 50, 50],
 		"its whole price is back")
 	_check(_egg().is_empty() and g.can_place(FARM, 10, 10), "and its ground is free")
 	_check(g.can_sell(g.object_by_uid(1)), "the homes are the player's again")
@@ -117,7 +117,7 @@ func test_1046_an_egg_called_off_gives_everything_back() -> void:
 	g.remove_object(g.object_by_uid(2))
 	_check(not g.merges.hatch(_last_uid()), "an egg with a home gone never hatches")
 	_eq(g.merges.mend(), 1, "a damaged save with one is mended")
-	_eq(g.coins, 600000, "its price given back")
+	_eq(g.coins, 900000, "its price given back")
 	_merged()
 	_check(not g.merges.cancel(3), "once hatched there is no going back")
 	_check(not g.can_sell(_egg()), "and it is never sold")
@@ -509,7 +509,7 @@ func test_1081_what_has_to_stay_and_crops_are_never_put_away() -> void:
 	BuildTimers.take_time = true
 	g.builds.start_upgrade(pen, 2)
 	_check(not g.merges.site.verdict(FARM, 10, 10).ok(), "so does a building being upgraded")
-	_check(not g.merges.start(FARM, 10, 10) and g.coins == 600000, "and nothing is paid")
+	_check(not g.merges.start(FARM, 10, 10) and g.coins == 900000, "and nothing is paid")
 	BuildTimers.take_time = false
 	_done(g)
 

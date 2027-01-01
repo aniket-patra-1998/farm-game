@@ -23,7 +23,7 @@ func _open(ducks := 40) -> Node:
 		{"duck": ducks})])
 	Game.next_uid = EGG
 	Game.rebuild_occupancy()
-	Game.coins = 600000
+	Game.coins = 900000
 	for m in ["bricks", "nails", "boards"]:
 		Game.parts[m] = 50
 	var main := MAIN_SCENE.instantiate()
@@ -103,7 +103,7 @@ func test_1074_it_is_placed_as_anything_is_and_its_egg_warms_there() -> void:
 	await _settle(30)
 	_eq(str(grid.placing.get("item", "")), FARM, "it is in hand")
 	grid.cancel_placing()
-	_eq([Game.coins, Game.objects.size()], [600000, 2], "put away again it has cost nothing")
+	_eq([Game.coins, Game.objects.size()], [900000, 2], "put away again it has cost nothing")
 	grid.start_placing(FARM)
 	await _settle(30)
 	_check(int(grid.placing["row"]) >= 0, "it starts out where it fits")
@@ -119,7 +119,7 @@ func test_1074_it_is_placed_as_anything_is_and_its_egg_warms_there() -> void:
 	await _settle()
 	(hud.merge_check.find_child("Build", true, false) as Button).pressed.emit()
 	await _settle()
-	_check(grid.placing.is_empty() and Game.coins == 100000, "Build here: paid for and put down")
+	_check(grid.placing.is_empty() and Game.coins == 150000, "Build here: paid for and put down")
 	var egg := Game.merges.egg(FARM)
 	_check(not world.objects._node(EGG).find_children("*", "MergeEgg", true, false).is_empty(), "its egg lies there")
 	hud.show_building(EGG)
@@ -130,7 +130,7 @@ func test_1074_it_is_placed_as_anything_is_and_its_egg_warms_there() -> void:
 	_check(not Game.merges.egg(FARM).is_empty(), "calling it off asks once more")
 	off.pressed.emit()
 	await _settle()
-	_check(Game.merges.egg(FARM).is_empty() and Game.coins == 600000, "then it is gone and everything is back")
+	_check(Game.merges.egg(FARM).is_empty() and Game.coins == 900000, "then it is gone and everything is back")
 	await _shut(main)
 
 

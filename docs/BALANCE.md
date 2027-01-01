@@ -20,9 +20,10 @@ feeds, collects and grows homes, and merges (`--with=merge_homes` turns the swit
 - At 40 of each material the egg came 23 to 88 days later, and never with one visit a day: only about 20 of each are
   found in a month then, repairs take some, and the finds are shared with the special parts of every building
   owned (40 to 70 of each of those lay unused). At 15 of each it takes 5, 10 and 15 days.
-- The two homes bring in about 16,000 a day after repairs, the Poultry Farm 42,000 to 46,000 (three baskets keep the
-  night's rounds). 500,000 coins are earned back in 14 to 20 days, 31 with one visit a day; 1,000,000 in 37 to 42
-  and 74. It also finds a farmhand about every third day.
+- The two homes bring in about 16,000 a day after repairs, the Poultry Farm about 44,000 (three baskets keep the
+  night's rounds). It also finds a farmhand about every third day.
+- Its price is 750,000 (the owner, 1 Jan; was 500,000, earned back in 14 to 20 days): earned back in 22 and 32 days
+  (two seeds), 53 with one visit a day.
 
 ## The audit of 27 Nov (owner: "not too easy"; helpers scarce, ads a capped second route)
 Applied: levels 6 to 20 take 25% more XP; a new player keeps economy.keep_coins for fields until level 5 (a buy an

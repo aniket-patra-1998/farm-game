@@ -190,7 +190,7 @@
           "id": "poultry_farm",
           "name": "Poultry Farm",
           "unlock_level": 99,
-          "cost": 500000,
+          "cost": 750000,
           "merge_of": {
             "chicken_coop": 5,
             "duck_pond": 3
