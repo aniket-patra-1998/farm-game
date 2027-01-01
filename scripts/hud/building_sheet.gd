@@ -79,6 +79,7 @@ var _stars: HBoxContainer
 var _bar_words: Label
 var _next_name: Label
 var _upgrade: Button
+var _merge: Button            # (at its last size: the home it can become part of, MergePage)
 var _name: Label
 var _state: Label
 var _ring: ProgressRing
@@ -660,7 +661,11 @@ func _build_next(gap: int) -> Control:
 	_upgrade = UiKit.primary(hud.panel_button(tr("UPGRADE")))
 	_upgrade.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_upgrade.pressed.connect(func() -> void: show_page("SHEET_TAB_GROW"))
+	_merge = hud.panel_button(tr("MERGE_LOOK"))
+	_merge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_merge.pressed.connect(func() -> void: MergePage.open(hud, _merges_into(Game.object_by_uid(_uid))))
 	row.add_child(_upgrade)
+	row.add_child(_merge)
 	_next_card.add_child(row)
 	return _next_card
 
@@ -785,6 +790,13 @@ func _refill() -> void:
 	_upgrade.visible = _specs.any(func(spec: Array) -> bool: return str(spec[0]) == "SHEET_TAB_GROW")
 	if _next_card.visible:
 		_next_pic.texture = ItemIcons.sized(id, Game.level_of(o) + 1)
+	var into := _merges_into(o) if home else ""
+	_merge.visible = into != ""
+	if into != "":   # (no larger size: what it can become, in the same place)
+		_next_card.visible = true
+		_next_pic.texture = ItemIcons.of(into)
+		_next_name.text = UiTheme.tidy(tr("SHEET_NEXT") % Game.name_of(into))
+		_next.text = _merge_words(o, into)
 
 
 ## An animal living in it: its picture on a card, and how many when more than one.
@@ -917,6 +929,28 @@ func _next_size(o: Dictionary, cap: int) -> String:
 		if _count(then, str(add[0])) > _count(now, str(add[0])):
 			return line + tr("SHEET_AND") + tr(str(add[1]))
 	return line
+
+
+## The merged home that `o` at its last size can become part of ("" for none, or there is one on the farm already).
+func _merges_into(o: Dictionary) -> String:
+	var into := Game.merges.into(str(o.get("id", "")))
+	if into == "" or Game.level_of(o) < Game.max_level(str(o["id"])) or not Game.merges.egg_of(int(o["uid"])).is_empty():
+		return ""
+	return into if Game.buildings.owned(into) < Game.buildings.limit_of(into) else ""
+
+
+## What it takes, in a line: both homes ready, what this one lacks, or the other home it joins.
+func _merge_words(o: Dictionary, into: String) -> String:
+	if Game.merges.merge_of(into).keys().all(func(home: String) -> bool:
+			return not Game.merges.ready_home(into, home).is_empty()):
+		return tr("MERGE_BOTH_READY")
+	var lacks := Game.merges.home_lacks(into, o)
+	if lacks != "":
+		return MergePage.lack_words(into, o, str(o["id"]), lacks)
+	for home: String in Game.merges.merge_of(into):
+		if home != str(o["id"]):
+			return tr("MERGE_JOIN") % Game.building_def(home).size_name(int(Game.merges.merge_of(into)[home]))
+	return ""
 
 
 ## How many of `what` a building's numbers hold: a second floor, a third, or a feature (its `count`, else one each).

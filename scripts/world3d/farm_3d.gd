@@ -27,6 +27,11 @@ const SUN_MAX_ELEVATION := deg_to_rad(58.0)
 const SUN_MIN_ELEVATION := deg_to_rad(9.0)
 const MOON_ELEVATION := deg_to_rad(40.0)
 const FILL_ELEVATION := deg_to_rad(35.0)
+const SHOW_LAYER := 20           # the catcher of taps while two homes merge, over the interface (_merging)
+const ALL_FILLS := 0.85         # all of them fill this much of the screen, as they go..
+const NEW_FILLS := 0.72         # ..and the new home this much, as it comes
+const ALL_HEADROOM := 3.0       # tiles of room over them..
+const NEW_HEADROOM := 1.6       # ..and over the new home
 const LIFT_STEP := 0.003         # ..or the shadows' lift this much (Leaf Fall's gold and rain's blue breathe)
 const GRADE_STEP := 0.04         # the colour grade is rebuilt only when its warmth moves this much
 const SUN_CAST_MOST := 2.0      # an animal's sun shade is at most this many times its height long (a low sun)
@@ -259,6 +264,7 @@ func _wire() -> void:
 		objects.transformed.connect(_transformed)
 		objects.knocked.connect(_knocked)
 		objects.unveiled.connect(_unveiled)
+		Game.merging.connect(_merging)
 
 
 ## Something dropped onto the farm: a puff of dust where it touched down, a thud, a jolt in the hand.
@@ -289,6 +295,53 @@ func _knocked(at: Vector3) -> void:
 func _unveiled(at: Vector3) -> void:
 	grid.world_fx.burst("cloud", IsoProjection.grid_of(at))
 	Feedback.moment("building_grew")
+
+
+## Two full homes become one (HatchShow): the view takes them all in, then goes to the egg with their lights. Nothing
+## else on the farm takes a tap while it plays; a tap ends it.
+func _merging(into: int, from: Array[int]) -> void:
+	var show := objects.merge_show(into, from)
+	if show == null:
+		return
+	var over := CanvasLayer.new()
+	over.layer = SHOW_LAYER
+	var catcher := Control.new()
+	catcher.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	over.add_child(catcher)
+	add_child(over)
+	Game.cover(catcher, true)
+	catcher.gui_input.connect(func(e: InputEvent) -> void:
+		if (e is InputEventScreenTouch or e is InputEventMouseButton) and e.is_pressed() and is_instance_valid(show):
+			show.skip())
+	show.ended.connect(func() -> void:
+		Game.cover(catcher, false)
+		over.queue_free())
+	var view := camera_2d as FarmCamera
+	if view == null:
+		return
+	var near := _box_of(into, NEW_HEADROOM)
+	var all := near
+	for uid in from:
+		all = all.merge(_box_of(uid, ALL_HEADROOM))
+	_show_box(view, all, ALL_FILLS, HatchShow.SHRINK.x)
+	show.comes_in.connect(func(seconds: float) -> void: _show_box(view, near, NEW_FILLS, seconds))
+
+
+## The ground of thing `uid` in the 2D farm, with `over` tiles of room over it for what stands there.
+func _box_of(uid: int, over: float) -> Rect2:
+	var o := Game.object_by_uid(uid)
+	var fp := Game.footprint(str(o["id"]))
+	var at := grid.corners_of(int(o["row"]), int(o["col"]), fp.x, fp.y)
+	var box := Rect2(at[0] - Vector2(0, FarmGrid.TILE_H * over), Vector2.ZERO)
+	for corner in at:
+		box = box.expand(corner)
+	return Rect2(grid.to_global(box.position), box.size * grid.global_scale)
+
+
+## Brings the view to `box` (the 2D farm's) in `seconds`, so that it fills this share of the screen.
+func _show_box(view: FarmCamera, box: Rect2, fills: float, seconds: float) -> void:
+	var room := view.get_viewport_rect().size * fills
+	view.glide(box.get_center(), minf(room.x / maxf(box.size.x, 1.0), room.y / maxf(box.size.y, 1.0)), seconds)
 
 
 ## A part of a run-down new farm is back (StarterMends): what came drops in by itself; sparkles over each, one chime.

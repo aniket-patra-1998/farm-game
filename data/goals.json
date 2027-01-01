@@ -3,7 +3,7 @@
   "show": {"plow": "tool:plow", "plant": "seeds", "harvest": "farm:ripe", "repair": "farm:item", "claim": "farm:item:mailbox", "take_out": "farm:item:barn", "move": "farm:item", "find": "farm:ripe", "earn": "farm:ripe", "fertilize": "tool:fertilize",
     "collect": "farm:item", "feed": "farm:item", "upgrade": "farm:item", "start_craft": "craft", "craft": "craft",
     "sell_good": "craft", "pollinate": "farm:item:beehive", "open_egg": "farm:item:chicken_coop", "vehicle_work": "farm:item:garage",
-    "buy": "market", "build": "market", "expand": "market", "own": "market", "landmark_stage": "farm:item:stone_castle", "landmark_harvest": "farm:item:stone_castle"},
+    "buy": "market", "build": "market", "expand": "market", "own": "market", "landmark_stage": "farm:item:stone_castle", "landmark_harvest": "farm:item:stone_castle", "merge": "farm:item:chicken_coop"},
   "chains": [
     {"id": "welcome", "giver": "Maple", "new_farm": true, "guided": true, "steps": [
       {"say": "GOAL_SAY_WELCOME_1", "learn": "GUIDE_LEARN_1", "spot": true, "swipe": true, "tasks": [{"do": "harvest", "what": "strawberries", "n": 6}],
@@ -146,6 +146,7 @@
       {"tasks": [{"do": "collect", "what": "chicken", "n": 20}], "reward": {"coins": 300, "xp": 50, "eggs": {"white": 2}}},
       {"tasks": [{"do": "open_egg", "what": "", "n": 2}]}],
      "reward": {"coins": 500, "xp": 200, "item": "brown_chicken"}},
-    {"id": "castle", "say": "GOAL_PROJECT_CASTLE_SAY", "name": "GOAL_PROJECT_CASTLE", "level": 30, "stages": [{"tasks": [{"do": "own", "what": "stone_castle", "n": 1}], "reward": {"xp": 50, "parts": {"cut_stone": 1, "oak_beams": 1, "royal_banners": 4}}}, {"tasks": [{"do": "landmark_stage", "what": "stone_castle", "n": 1}], "reward": {"xp": 80, "parts": {"cut_stone": 1, "oak_beams": 1, "royal_banners": 4}}}, {"tasks": [{"do": "landmark_harvest", "what": "stone_castle", "n": 5}], "reward": {"xp": 80, "parts": {"cut_stone": 1, "oak_beams": 1, "royal_banners": 4}}}, {"tasks": [{"do": "landmark_stage", "what": "stone_castle", "n": 1}], "reward": {"xp": 120, "parts": {"cut_stone": 1, "oak_beams": 1, "royal_banners": 4}}}, {"tasks": [{"do": "landmark_stage", "what": "stone_castle", "n": 1}]}], "reward": {"xp": 300, "parts": {"cut_stone": 1, "oak_beams": 1, "royal_banners": 4}}}
+    {"id": "castle", "say": "GOAL_PROJECT_CASTLE_SAY", "name": "GOAL_PROJECT_CASTLE", "level": 30, "stages": [{"tasks": [{"do": "own", "what": "stone_castle", "n": 1}], "reward": {"xp": 50, "parts": {"cut_stone": 1, "oak_beams": 1, "royal_banners": 4}}}, {"tasks": [{"do": "landmark_stage", "what": "stone_castle", "n": 1}], "reward": {"xp": 80, "parts": {"cut_stone": 1, "oak_beams": 1, "royal_banners": 4}}}, {"tasks": [{"do": "landmark_harvest", "what": "stone_castle", "n": 5}], "reward": {"xp": 80, "parts": {"cut_stone": 1, "oak_beams": 1, "royal_banners": 4}}}, {"tasks": [{"do": "landmark_stage", "what": "stone_castle", "n": 1}], "reward": {"xp": 120, "parts": {"cut_stone": 1, "oak_beams": 1, "royal_banners": 4}}}, {"tasks": [{"do": "landmark_stage", "what": "stone_castle", "n": 1}]}], "reward": {"xp": 300, "parts": {"cut_stone": 1, "oak_beams": 1, "royal_banners": 4}}},
+    {"id": "poultry_farm", "say": "GOAL_PROJECT_POULTRY_SAY", "name": "GOAL_PROJECT_POULTRY", "level": 10, "merge": "poultry_farm", "stages": [{"tasks": [{"do": "merge", "what": "poultry_farm", "n": 1}]}], "reward": {"xp": 300, "eggs": {"golden": 1}}}
   ]
 }

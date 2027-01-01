@@ -245,7 +245,8 @@ func refresh() -> void:
 			changed = true
 	for p: Dictionary in projects:
 		var id := str(p["id"])
-		if not project_stage.has(id) and not projects_done.has(id) and game.level() >= int(p.get("level", 1)):
+		if not project_stage.has(id) and not projects_done.has(id) and game.level() >= int(p.get("level", 1)) \
+				and (not p.has("merge") or game.merges.in_sight(str(p["merge"]))):
 			project_stage[id] = 0
 			_take("project:" + id)
 			changed = true

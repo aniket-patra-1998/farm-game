@@ -3,7 +3,7 @@
   "events": {
     "duck_pond": {"moments": {"parade": 1, "lesson": 1}, "every": [30, 60], "chance": 0.5, "family": "duck", "young": "duckling", "count": [3, 5], "gap": 0.2, "pace": 4.0, "pause": 1.0, "swim_stops": [1, 2]},
     "chicken_coop": {"moments": {"chicks": 1}, "every": [30, 60], "chance": 0.5, "family": "chicken", "young": "chick", "count": [3, 4], "length": [25, 40], "gap": 0.17, "roam": 1.4, "stops": 5},
-    "poultry_farm": {"moments": {"chicks": 1, "parade": 1}, "every": [30, 60], "chance": 0.5, "lines": {
+    "poultry_farm": {"water_from": "duck_pond", "crows": ["rooster"], "moments": {"chicks": 1, "parade": 1}, "every": [30, 60], "chance": 0.5, "lines": {
       "chicks": {"family": "chicken", "young": "chick", "count": [3, 4], "gap": 0.14, "brisk": 1.5},
       "parade": {"family": "duck", "young": "duckling", "count": [3, 5], "gap": 0.16, "brisk": 1.5}}}
   },

@@ -99,6 +99,7 @@ static func _more(g: GameState) -> Array:
 	var built_at := -1
 	var built := ""
 	var grows := false
+	var egg_at := -1
 	var goods_at := -1
 	var trees_at := -1
 	var mended_at := -1
@@ -106,7 +107,9 @@ static func _more(g: GameState) -> Array:
 	for o: Dictionary in g.objects:
 		var uid := int(o["uid"])
 		var left := g.builds.left(o) if g.builds.building(o) or g.builds.upgrading(o) else 0
-		if left > 0 and (built_at < 0 or left < built_at):
+		if left > 0 and g.merges.is_egg(o):
+			egg_at = left if egg_at < 0 else mini(egg_at, left)   # (a merged home's egg: it waits for its tap)
+		elif left > 0 and (built_at < 0 or left < built_at):
 			built_at = left
 			built = g.name_of(str(o["id"]))
 			grows = g.builds.upgrading(o)
@@ -129,6 +132,7 @@ static func _more(g: GameState) -> Array:
 			var words := TranslationServer.translate(key)
 			out.append({"at": g.now() + after, "text": words % what if what != "" else words})
 	say.call(built_at, "NOTIFY_GROWN" if grows else "NOTIFY_BUILT", built)
+	say.call(egg_at, "NOTIFY_EGG")
 	say.call(goods_at, "NOTIFY_GOODS")
 	say.call(trees_at, "NOTIFY_TREES")
 	say.call(mended_at, "NOTIFY_MENDED", mended)

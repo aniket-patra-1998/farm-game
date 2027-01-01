@@ -507,12 +507,14 @@ func input(event: InputEvent) -> void:
 		_refuse(spot.text + ("" if not _has_origin() else " " + tr("SO_IT_WENT_BACK")))
 		return
 	var ok: bool
+	var merges := uid == -1 and from_storage < 0 and not Game.merges.merge_of(str(state["item"])).is_empty()
+	var cost := Game.merges.coins_for(str(state["item"])) if merges else int(Game.item_data(state["item"])["cost"])
 	if from_storage >= 0:
 		ok = Game.edits.take_out(from_storage, row, col, turn)
 	elif uid != -1:
 		ok = Game.edits.move(uid, row, col, turn)
 	else:
-		ok = Game.buy_and_place(state["item"], row, col, turn)
+		ok = Game.merges.start(str(state["item"]), row, col) if merges else Game.buy_and_place(state["item"], row, col, turn)
 		if ok:
 			_kept_item = str(state["item"])
 			_kept_turn = turn
@@ -523,7 +525,7 @@ func input(event: InputEvent) -> void:
 		if uid == -1 and from_storage < 0:
 			grid.float_words(
 				grid.corners_of(row, col, fp.x, fp.y)[2],
-				"-%d" % int(Game.item_data(state["item"])["cost"]),
+				"-%d" % cost,
 				"cost"
 			)
 		if uid == -1 and from_storage < 0 and keeps_placing(str(state["item"])):

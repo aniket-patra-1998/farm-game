@@ -32,6 +32,7 @@ signal plan_shown(uid: int, was: int)
 signal found(index: int, text: String, rarity: String)
 signal found_on(uid: int, text: String, rarity: String)
 signal building_upgraded(uid: int, level: int)
+signal merging(into: int, homes: Array[int])   ## full homes become `into` (MergeSystem.hatch): all still stand
 signal vip_level_reached(level: int)   # a new VIP level (VipSystem): the Barn has a new look
 signal farm_expanded(size: int)
 signal inventory_changed
@@ -477,6 +478,7 @@ func _exit_tree() -> void:
 	CardFace.release_statics()
 	BuildingFill.release_statics()
 	LinkModels.release_statics()
+	MergeEgg.release_statics()
 	# (the art builders' own caches, cleared from here so their files, fingerprinted for the exported art, stay as
 	# they are: a change to them means re-exporting every plant and building)
 	for cache: Variant in [ModelKit._materials, ModelKit._meshes, ModelKit._white, ModelKit.paint_like,

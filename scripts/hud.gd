@@ -834,6 +834,10 @@ func show_building_timed(uid: int) -> void:
 		else:
 			show_message(tr("WRECK_LATER"))
 		return
+	if Game.merges.is_egg(o):   # (a merged home's egg: ready, it hatches; else its page says how long)
+		if not Game.merges.can_hatch(o) or not Game.merges.hatch(uid):
+			MergePage.open(self, str(o["id"]))
+		return
 	if Game.landmarks.is_landmark(o):   # (a landmark has its own page: LandmarkPage)
 		LandmarkPage.open(self, uid)
 		return

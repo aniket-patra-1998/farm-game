@@ -104,8 +104,10 @@ static func bit(what: Control, words: String) -> HBoxContainer:
 	return row([what, line(words, UiTheme.BODY)], "card_pad")
 
 
-## A good asked for: its picture in a ring that fills as it comes, a tick when it is all there, its name and count.
-static func good(id: String, have: int, need: int) -> Control:
+## A good asked for: its picture in a ring that fills as it comes, a tick when it is all there, its name (`called`
+## for what is no item: coins) and count.
+static func good(id: String, have: int, need: int, called := "") -> Control:
+	called = Game.name_of(id) if called == "" else called
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 0)
 	var side := UiTheme.size("count_tile") * RING
@@ -134,16 +136,17 @@ static func good(id: String, have: int, need: int) -> Control:
 	col.add_child(ring)
 	var room := side * UiKit.NAME_SPILL
 	var font := UiKit.theme_font()
-	var px := CardFace.fitted_px(font, Game.name_of(id), room, UiTheme.font(UiTheme.BODY))
-	var name := BookPanel.text(CardFace.fitted_name(font, Game.name_of(id), room, px))
+	var px := CardFace.fitted_px(font, called, room, UiTheme.font(UiTheme.BODY))
+	var name := BookPanel.text(CardFace.fitted_name(font, called, room, px))
 	name.add_theme_font_size_override("font_size", px)
 	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name.autowrap_mode = TextServer.AUTOWRAP_OFF   # (fitted to its room already: never a second line)
 	name.custom_minimum_size.x = clampf(font.get_string_size(name.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + 2.0,
 		side * 1.1, room)
 	col.add_child(name)
 	col.add_child(middle(tr_of("PAGE_OF") % [UiTheme.number(mini(have, need)), UiTheme.number(need)], UiTheme.CAPTION,
 		BookPanel.SOFT))
-	col.tooltip_text = Game.name_of(id)
+	col.tooltip_text = called
 	return col
 
 

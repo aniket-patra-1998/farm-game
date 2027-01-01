@@ -89,6 +89,57 @@ func ready_home(id: String, home: String) -> Dictionary:
 	return {}
 
 
+## The home on the farm that is nearest to going into merged home `id` as its `home`: a ready one, else the largest and
+## fullest. {} when there is none.
+func best_home(id: String, home: String) -> Dictionary:
+	var best := ready_home(id, home)
+	if not best.is_empty():
+		return best
+	for o: Dictionary in game.objects:
+		if str(o["id"]) == home and (best.is_empty() or _along(o) > _along(best)):
+			best = o
+	return best
+
+
+func _along(o: Dictionary) -> float:
+	return game.level_of(o) + float(game.inside_total(o)) / (game.inside_total(o) + game.capacity(o) + 1.0)
+
+
+## The merged home that a home of `home` goes into at its last size ("" for none, or not in this release).
+func into(home: String) -> String:
+	var ids: Array[String] = _stand_in.get(home, NONE)
+	return ids[0] if on() and not ids.is_empty() else ""
+
+
+## Whether merged home `id` is something to go for now: one of its homes stands at its last size (its goal opens).
+func in_sight(id: String) -> bool:
+	return on() and merge_of(id).keys().any(func(home: String) -> bool:
+		var o := best_home(id, home)
+		return not o.is_empty() and game.level_of(o) >= int(merge_of(id)[home]))
+
+
+## The egg of merged home `id` that stands on the farm ({} for none).
+func egg(id: String) -> Dictionary:
+	for o: Dictionary in game.objects:
+		if str(o["id"]) == id and is_egg(o):
+			return o
+	return {}
+
+
+## Whether its egg has somewhere on the farm to stand.
+func has_room(id: String) -> bool:
+	for row in game.farm_size:
+		for col in game.farm_size:
+			if game.can_place(id, row, col):
+				return true
+	return false
+
+
+## How long its egg warms.
+func seconds_for(id: String) -> int:
+	return int((data.get(id, {}) as Dictionary).get("seconds", 0))
+
+
 ## What home `o` still lacks to go into merged home `id`: "size", "animals", "busy" (being built, or warming
 ## another), "repair", or "" when it is ready.
 func home_lacks(id: String, o: Dictionary) -> String:
@@ -155,7 +206,7 @@ func start(id: String, row: int, col: int) -> bool:
 	var homes: Array[int] = []
 	for home: String in merge_of(id):
 		homes.append(int(ready_home(id, home)["uid"]))
-	var seconds := int(data[id].get("seconds", 0)) if BuildTimers.take_time else 0
+	var seconds := seconds_for(id) if BuildTimers.take_time else 0
 	var egg := {"uid": game.next_uid, "id": id, "row": row, "col": col, "t": game.now(), "level": 1, "inside": {},
 		"construction": {"merge": true, "homes": homes, "paid": {"coins": coins, "materials": materials},
 			"until": game.now() + seconds, "total": seconds, "ads": 0}}
@@ -244,6 +295,10 @@ func hatch(uid: int) -> bool:
 	if not worn.is_empty():
 		game.message.emit(tr("MERGE_REPAIR_FIRST") % game.building_def(str(worn["id"])).size_name(game.level_of(worn)))
 		return false
+	var from: Array[int] = []
+	for home: Dictionary in homes:
+		from.append(int(home["uid"]))
+	game.merging.emit(uid, from)
 	o.erase("construction")
 	o["t"] = game.now()
 	var coins := 0   # (from what waited in the two homes)

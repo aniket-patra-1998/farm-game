@@ -417,6 +417,9 @@ func _rebuild(o: Dictionary) -> void:
 		grow_in(uid, int(v.get("step", step)) == 0)  # upgraded or finished: it swells in with a flourish
 	if fresh and _synced_once and not _unopened.has(uid):
 		drop_in(uid)  # newly bought or placed: it drops onto the farm
+	if _unopened.has(uid):
+		_show(uid, false)   # (with its yard's parts and the grass round it; its birds wait too: their lake rings showed)
+		node.process_mode = Node.PROCESS_MODE_DISABLED
 
 
 func sync() -> void:
@@ -1050,6 +1053,8 @@ func uses_file(o: Dictionary) -> bool:
 		return false
 	if Game.links.group_of(str(o["id"])) != "":
 		return false
+	if Game.merges.is_egg(o):
+		return false   # (a merged home's egg: MergeEgg)
 	if Game.under_construction(o):
 		return AssetRegistry.has_site(str(o["id"]))   # (going up: its site's files, a stage each)
 	return AssetRegistry.has_model(str(o["id"]))
@@ -1378,7 +1383,9 @@ func _build(o: Dictionary) -> Node3D:
 				# (one look whether in bud, in bloom or withered: its shader shows its life by the clock, `ripen`)
 				node = PaintedBloom.create(str(o["id"]), fp)   # (flowers are painted pictures, as crops are)
 			_:
-				if Game.under_construction(o):
+				if Game.merges.is_egg(o):
+					node = MergeEgg.create(o)   # (a merged home warms in its golden egg, not on a building site)
+				elif Game.under_construction(o):
 					node = ModelKit.bake(BuildingSpec.model().build_site(it, fp, Game.land.construction_progress(o)))
 				else:
 					node = building_look(str(o["id"]), Game.look_level(o), bool(o.get("broken", false)))
@@ -1793,12 +1800,17 @@ static func _ghost_material(tint: String) -> Material:
 func _show(uid: int, on: bool) -> void:
 	_links.set_hidden(uid, not on)
 	decor.set_hidden(uid, not on)
-	decor.set_hidden(dressing_id(uid), not on)
-	for one: Array in _yards.get(uid, []):
-		decor.set_hidden(one[0], not on)
+	_show_round(uid, on)
 	var v: Dictionary = _views.get(uid, {})
 	if v.has("node"):
 		(v["node"] as Node3D).visible = on
+
+
+## What stands in thing `uid`'s yard, and the grass round it.
+func _show_round(uid: int, on: bool) -> void:
+	decor.set_hidden(dressing_id(uid), not on)
+	for one: Array in _yards.get(uid, []):
+		decor.set_hidden(one[0], not on)
 
 
 static func _tint(node: Node, col: Color) -> void:
@@ -2283,8 +2295,11 @@ func _unveils(o: Dictionary) -> bool:
 	return BuildingSpec.has(str(o["id"])) and not Game.landmarks.is_landmark(o) and not UiFx.calm()
 
 
-## Seconds until building `uid`, finished or grown just now, is seen (its words and its card wait as long).
+## Seconds until building `uid`, finished or grown just now, is seen (its words and its card wait as long); under 0
+## when it has a show of its own (`merge_show`), with no words nor fireworks over it.
 func unveils_in(uid: int) -> float:
+	if _unopened.has(uid):
+		return -1.0
 	var o := Game.object_by_uid(uid)
 	return BuildingWorks.lead() if not o.is_empty() and _views.has(uid) and _unveils(o) else 0.0
 
@@ -2325,6 +2340,39 @@ func hatch(young_uid: int, grown_uid: int, then: Callable) -> void:
 		_unopened[grown_uid] = true
 
 
+## Homes `from` are about to become `into`, whose egg stands on the farm (Game.merging): the show of it, holding their
+## models and the egg's, with the new home built out of sight until it says so. Null with Reduce motion, or when one of
+## them is not drawn: then the new home simply stands there.
+func merge_show(into: int, from: Array[int]) -> HatchShow:
+	var homes: Array[Node3D] = []
+	for uid in from:
+		if _views.has(uid):
+			homes.append(_views[uid]["node"])
+	if UiFx.calm() or homes.size() < from.size() or not _views.has(into) or not is_inside_tree():
+		return null
+	var show := HatchShow.new()
+	add_child(show)
+	show.hand(homes, _views[into]["node"])
+	for uid: int in from + [into]:
+		_views.erase(uid)   # (the show's now: the next look builds the new home, and finds the old ones gone)
+		_rust_watch.erase(uid)
+	_unopened[into] = true
+	show.sets_off.connect(func() -> void:
+		for uid in from:
+			_show_round(uid, false))
+	show.revealed.connect(func() -> void:
+		_open_up(into))
+	return show
+
+
+## What was built out of sight is there from now on (`_unopened`).
+func _open_up(uid: int) -> void:
+	_unopened.erase(uid)
+	_show(uid, true)
+	if _node(uid) != null:
+		_node(uid).process_mode = Node.PROCESS_MODE_INHERIT
+
+
 func _shake_open(young_uid: int) -> void:
 	var h: Dictionary = _hatching[young_uid]
 	_hatching.erase(young_uid)
@@ -2344,10 +2392,8 @@ func _shake_open(young_uid: int) -> void:
 	tw.tween_callback(func() -> void:
 		node.queue_free()
 		var into := int(h["into"])
-		_unopened.erase(into)
-		var grown := _node(into)
-		if grown != null:
-			grown.visible = true
+		_open_up(into)
+		if _node(into) != null:
 			grow_in(into, true)
 		(h["then"] as Callable).call())
 

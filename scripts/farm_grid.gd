@@ -993,6 +993,21 @@ func _poke(uid: int, gathered := false) -> void:
 
 
 
+## What lay in the golden egg of merged home `o`, over it.
+func _show_gift(o: Dictionary, got: Dictionary) -> void:
+	if got.is_empty():
+		return
+	var fp := Game.footprint(str(o["id"]))
+	var g := corners_of(int(o["row"]), int(o["col"]), fp.x, fp.y)
+	var at := (g[0] + g[2]) / 2.0
+	var id := str(got["id"])
+	var what := Game.feeds.feed_name(id) if got.has("feed") else (str(Game.mystery.egg_data["colours"][id]["name"])
+		if got.has("eggs") else str(GameState.part_names[id]))
+	float_words(at + Vector2(0, -60), tr("MERGE_GIFT_PARTS") % [int(got.values()[0]), what], "golden", WORDS_STAY)
+	_sparkle(at, "golden")
+	Feedback.moment("find_uncommon")
+
+
 ## Sends the chosen vehicle over the area around the tapped plot.
 func _drive(i: int) -> void:
 	var id := selected_crop
@@ -1562,6 +1577,11 @@ func _act_on_object(obj: Dictionary, loud: bool) -> void:
 			_poke(uid)
 			object_tapped.emit(uid)
 		return
+	if tool != "move" and Game.merges.gift_ready(obj):   # (a merged home's golden egg of the day: the tap takes it first)
+		if loud:
+			_poke(uid)
+			_show_gift(obj, Game.merges.take_gift(uid))
+		return
 	if obj.get(Game.WRECK, false) and tool != "move":   # (the old Tractor: its rebuild's card)
 		if loud:
 			_poke(uid)
@@ -1776,6 +1796,8 @@ static func format_duration(seconds: int) -> String:
 ## sparkles without it) and a level popup.
 func _on_building_upgraded(uid: int, level: int) -> void:
 	var wait: float = unveils_in.call(uid) if unveils_in.is_valid() else 0.0
+	if wait < 0.0:
+		return   # (it has a show of its own: two homes becoming one)
 	if wait > 0.0:   # (the builders are still in front of it: said once it is seen)
 		await get_tree().create_timer(wait).timeout
 	var o := Game.object_by_uid(uid)
