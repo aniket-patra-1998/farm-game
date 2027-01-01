@@ -55,7 +55,8 @@ func test_95_every_thing_on_the_farm_has_a_3d_model() -> void:
 		"water_trough", "food_trough", "hay_bales", "beehives", "trees", "pond", "sign", "flowers", "barrels",
 		"duck_house", "wing", "lean_to", "weathervane", "arch", "balcony", "hoist", "dormers", "awning", "flag",
 		"hive_bench", "straw_hive", "painted_hive", "hut", "climb", "vip_badge", "gate_sign", "whirligig", "birds",
-		"crown_tower", "lanterns", "court", "feathers", "deck", "gold_vane", "bell", "duck_lodge", "bowls", "lookout"]
+		"crown_tower", "lanterns", "court", "feathers", "deck", "gold_vane", "bell", "duck_lodge", "bowls", "lookout",
+		"poultry_manor"]
 	known.append_array(BuildingModel.SIGNATURES + ShopKit.FEATURES + HomesteadKit.FEATURES + BuildingDress.FEATURES
 		+ Habitat.features())   # (the dressings')
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(BuildingModel.PATH))
@@ -477,6 +478,8 @@ func _bounds(node: Node3D) -> AABB:
 	var out := AABB()
 	var first := true
 	for mi: MeshInstance3D in _meshes_in(node):
+		if mi.get_active_material(0) == ModelKit.built_crown():   # (a tree's crown hangs over its plot, as any tree's)
+			continue
 		var box := _local_xf(mi, node) * mi.get_aabb()
 		out = box if first else out.merge(box)
 		first = false

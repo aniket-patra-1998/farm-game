@@ -64,5 +64,6 @@ void fragment() {
 		col = mix(col, pale, smoothstep(FOAM, 1.0, UV.y));   // white where it lands
 	}
 	ALBEDO = col;
-	EMISSION = col * lit * (1.0 - dark) + col * sky * soft_light(VIEW_MATRIX, NORMAL, VIEW, METALLIC, CAMERA_VISIBLE_LAYERS);
+	EMISSION += ALBEDO * soft_light(VIEW_MATRIX, NORMAL, VIEW, METALLIC, CAMERA_VISIBLE_LAYERS);
+	EMISSION = EMISSION * sky + col * lit * (1.0 - dark);
 }
