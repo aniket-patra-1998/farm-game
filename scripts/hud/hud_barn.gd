@@ -95,12 +95,12 @@ func build_vip(content: VBoxContainer) -> void:
 
 func build_barn_storage(content: VBoxContainer) -> void:
 	var cap := Game.storage.barn_capacity()
-	var held := Game.storage.stored.size()
+	var held := Game.storage.held()
 	content.add_child(BookPanel.info(tr("HOLDS_OF_USE_THE_STORE_TOOL") % [held, cap],
 		tr("HOLDS_OF_USE_THE_STORE_TOOL_INFO") % [held, cap], UiTheme.HEADING, BookPanel.SOFT))
 	# What is stored first (it is what the Barn is opened for), then its parts, its next size and the feed.
 	if not Game.storage.stored.is_empty():   # (nothing stored: no empty box saying so)
-		add_grouped(content, 0, held)
+		add_grouped(content, 0, Game.storage.stored.size())
 	var parts: Array = []
 	for p: String in GameState.part_ids:
 		parts.append([p, "×%d" % int(Game.parts.get(p, 0))])

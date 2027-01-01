@@ -22,6 +22,8 @@ signal object_poked(uid: int, gathered: bool)
 signal object_fed(uid: int)           # an animal or home was fed: its animals eat (AnimalBehaviour.eat)
 signal plants_popped(index: int, crop_id: String)  # a plot was harvested: its plants pop off
 signal collected(uid: int)                         # a building or animal was collected from
+signal merge_asked(id: String, row: int, col: int)   # a merged home let go over its place: the HUD's MergeCheck asks
+signal seen_wanted(at: Vector2)   # a place on the farm the view should go to (where a merged home fits best)
 signal sell_asked(uid: int)   # a thing worth keeping was to be sold: the HUD's SellCheck asks in a box first
 
 
@@ -350,7 +352,7 @@ func draw_overlay_on(ci: CanvasItem) -> void:
 			continue
 		var counts := Vector2i(-1, -1)
 		if Game.storage.is_barn(o) and not o.get("broken", false):
-			counts = Vector2i(mini(Game.storage.stored.size(), Game.storage.barn_capacity()), Game.storage.barn_capacity())
+			counts = Vector2i(mini(Game.storage.held(), Game.storage.barn_capacity()), Game.storage.barn_capacity())
 		elif Game.is_home(o):
 			counts = Vector2i(Game.inside_total(o), Game.capacity(o))
 		if counts.x >= 0 and counts_shown:
@@ -444,6 +446,9 @@ func _draw_placing(ci: CanvasItem) -> void:
 	if not placing.has("line") and hovered == -1 and int(placing.get("refused", -1)) == -1:
 		var holder := Game.buildings.holder_in(placing["item"], row, col, int(placing["uid"]))
 		owners = [holder] if holder != -1 else []
+		if int(placing["uid"]) == -1 and not Game.merges.merge_of(str(placing["item"])).is_empty():
+			owners = Game.merges.site.in_the_way(placing["item"], row, col).map(   # (all that would go to the Barn)
+				func(o: Dictionary) -> int: return int(o["uid"]))
 	for uid: int in owners:
 		var o := Game.object_by_uid(uid)
 		if not o.is_empty():
@@ -457,8 +462,8 @@ func _draw_placing(ci: CanvasItem) -> void:
 			OverlayArt.draw_footprint(ci, corners_of(at.x, at.y, fp.x, fp.y), i < oks.size() and bool(oks[i]))
 		return
 	if hovered == -1 and int(placing.get("refused", -1)) == -1:
-		var ok := int(placing.get("swap", -1)) != -1 or Game.can_place(placing["item"], row, col,
-			int(placing["uid"]))
+		var ok := int(placing.get("swap", -1)) != -1 or Game.buildings.can_drop(placing["item"], row,
+			col, int(placing["uid"])).ok()
 		OverlayArt.draw_footprint(ci, corners, ok)
 		if ok:
 			_draw_layout_bonus(ci, corners, row, col, t)
@@ -1692,6 +1697,11 @@ func _try_sell(obj: Dictionary) -> void:
 
 
 ## Sells thing `uid` now (asked already): the coins float up from where it stood. Whether it sold.
+func say_cost(id: String, row: int, col: int, coins: int) -> void:
+	var fp := Game.footprint(id)
+	float_words(corners_of(row, col, fp.x, fp.y)[2], "-%d" % coins, "cost")
+
+
 func sell_now(uid: int) -> bool:
 	var obj := Game.object_by_uid(uid)
 	if obj.is_empty():

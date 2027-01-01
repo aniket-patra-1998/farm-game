@@ -6,7 +6,8 @@ extends GameSystem
 ## uids it is made from), paid, until, total, ads}. It warms on a timer of its own (the builder is free), while the
 ## homes work on as they were: fed, collected, repaired, moved, but not sold. When its time is up it waits for a tap;
 ## hatching takes in everyone who lives in the homes, and the homes are gone. Until then it can be called off for its
-## whole price. It counts as one of each home it is made from (`is_a`), so every rule that asks for a coop finds one.
+## whole price. On a farm with no room what is in its way goes to the Barn whole (SiteClearing), its own homes
+## too: they come out of there at the hatching. It counts as one of each home it is made from (`is_a`), so every rule that asks for a coop finds one.
 ## Our own touch: FarmVille had no merging. Behind the release switch `merge_homes`.
 
 const DATA := "res://data/merges.json"
@@ -16,7 +17,13 @@ const OWN := ["uid", "id", "row", "col", "t", "level", "inside", "turn", "flip",
 const NONE: Array[String] = []
 
 var data := {}
+var site: SiteClearing   # room made for one on a full farm
 var _stand_in := {}   # a home's id -> the merged homes that count as it
+
+
+func _init(owner: GameState) -> void:
+	super(owner)
+	site = SiteClearing.new(owner)
 
 
 func load_data() -> void:
@@ -126,13 +133,25 @@ func egg(id: String) -> Dictionary:
 	return {}
 
 
-## Whether its egg has somewhere on the farm to stand.
-func has_room(id: String) -> bool:
-	for row in game.farm_size:
-		for col in game.farm_size:
-			if game.can_place(id, row, col):
-				return true
-	return false
+## The homes that would go into merged home `id` now (those that are ready).
+func ready_homes(id: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for home: String in merge_of(id):
+		if not ready_home(id, home).is_empty():
+			out.append(ready_home(id, home))
+	return out
+
+
+## Where its egg stands best, what is in the way put away (SiteClearing.NOWHERE: nowhere on this farm).
+func best_place(id: String) -> Vector2i:
+	return site.best(id, ready_homes(id))
+
+
+## Home `uid`, on the farm or put by in the Barn ({} for none).
+func _home(uid: int) -> Dictionary:
+	var o := game.object_by_uid(uid)
+	var at := game.storage.index_of_uid(uid) if o.is_empty() else -1
+	return game.storage.stored[at] if at >= 0 else o
 
 
 ## How long its egg warms.
@@ -188,11 +207,12 @@ func can_start(id: String) -> BuildingSystem.Verdict:
 # ---------------------------------------------------------------- its egg
 
 
-## Pays for merged home `id` and puts its egg at (row, col). Returns whether it did.
+## Pays for merged home `id` and puts its egg at (row, col); what is in the way there goes to the Barn. Returns whether
+## it did.
 func start(id: String, row: int, col: int) -> bool:
 	var verdict := can_start(id)
 	if verdict.ok():
-		verdict = game.buildings.can_place(id, row, col)
+		verdict = game.buildings.can_drop(id, row, col)
 	if not verdict.ok():
 		if verdict.text != "":
 			game.message.emit(verdict.text)
@@ -206,13 +226,15 @@ func start(id: String, row: int, col: int) -> bool:
 	var homes: Array[int] = []
 	for home: String in merge_of(id):
 		homes.append(int(ready_home(id, home)["uid"]))
+	var stood := site.clear(id, row, col)
 	var seconds := seconds_for(id) if BuildTimers.take_time else 0
 	var egg := {"uid": game.next_uid, "id": id, "row": row, "col": col, "t": game.now(), "level": 1, "inside": {},
-		"construction": {"merge": true, "homes": homes, "paid": {"coins": coins, "materials": materials},
+		"construction": {"merge": true, "homes": homes, "stood": stood, "paid": {"coins": coins, "materials": materials},
 			"until": game.now() + seconds, "total": seconds, "ads": 0}}
 	game.next_uid += 1
 	game.grass_over(id, row, col)
 	game.add_object(egg)
+	game.edits.wall()   # (Undo does not step past it)
 	game.record("merge_start", id)
 	game.inventory_changed.emit()
 	game.objects_updated(int(egg["uid"]))
@@ -230,11 +252,12 @@ func can_hatch(o: Dictionary) -> bool:
 	return is_egg(o) and game.builds.left(o) == 0
 
 
-## The homes egg `o` is made from that still stand: one short, and it can never hatch (`mend`).
+## The homes egg `o` is made from that are still there, on the farm or in the Barn: one short, and it can
+## never hatch (`mend`).
 func homes_of_egg(o: Dictionary) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for uid: Variant in (o.get("construction", {}) as Dictionary).get("homes", []):
-		var home := game.object_by_uid(int(uid))
+		var home := _home(int(uid))
 		if not home.is_empty():
 			out.append(home)
 	return out
@@ -262,7 +285,7 @@ func cancel(uid: int) -> bool:
 	return true
 
 
-## What egg `o` cost back to the player, and the egg off the farm.
+## What egg `o` cost back to the player, the egg off the farm, and what was put away for it back where it stood.
 func _give_back(o: Dictionary) -> void:
 	var paid: Dictionary = o["construction"].get("paid", {})
 	game.coins += int(paid.get("coins", 0))   # (its own coins back: not earned, so nothing that counts earnings)
@@ -270,6 +293,7 @@ func _give_back(o: Dictionary) -> void:
 	for m: String in materials:
 		game.parts[m] = int(game.parts.get(m, 0)) + int(materials[m])
 	game.remove_object(o)
+	site.put_back(o["construction"].get("stood", []))
 	game.coins_changed.emit(game.coins)
 	game.inventory_changed.emit()
 
@@ -278,7 +302,7 @@ func _give_back(o: Dictionary) -> void:
 ## gives nothing and would bring its old, full round along.
 func worn_home(o: Dictionary) -> Dictionary:
 	for home in homes_of_egg(o):
-		if game.wear.stopped(home) or game.wear.repairing(int(home["uid"])):
+		if home.has("row") and (game.wear.stopped(home) or game.wear.repairing(int(home["uid"]))):
 			return home
 	return {}
 
@@ -303,9 +327,12 @@ func hatch(uid: int) -> bool:
 	o["t"] = game.now()
 	var coins := 0   # (from what waited in the two homes)
 	for home: Dictionary in homes:
-		coins += int(game.collect(int(home["uid"])).get("coins", 0))
-		_move_in(o, home)
-		game.remove_object(home)
+		if home.has("row"):
+			coins += int(game.collect(int(home["uid"])).get("coins", 0))
+			_move_in(o, home)
+			game.remove_object(home)
+		else:   # (put by in the Barn, and collected from then)
+			_move_in(o, game.storage.take_whole(int(home["uid"])))
 	var id := str(o["id"])
 	var xp := int(data[id].get("xp", 0))
 	game.add_xp(xp)

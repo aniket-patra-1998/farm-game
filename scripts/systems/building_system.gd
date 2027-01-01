@@ -66,6 +66,7 @@ func owned(id: String) -> int:
 	for o in game.storage.stored:
 		if o["id"] == id:
 			n += 1
+		n += int((o.get("inside", {}) as Dictionary).get(id, 0))   # (a home put by whole, with who lives in it)
 	return n
 
 
@@ -285,6 +286,14 @@ func can_place(item_id: String, row: int, col: int, ignore_uid := -1, strict := 
 			return Verdict.new(why, tr("PLACE_CROWDED"))
 	assert(false, "can_place: no message for reason %d" % why)   # not-ui
 	return Verdict.new(why)
+
+
+## Whether carried thing `item_id` may be let go at (row, col): as `can_place`, but what is in a merged home's way is
+## put away for it (SiteClearing). The ghost, the ground under it and the drop all ask this.
+func can_drop(item_id: String, row: int, col: int, ignore_uid := -1) -> Verdict:
+	if ignore_uid == -1 and not game.merges.merge_of(item_id).is_empty():
+		return game.merges.site.verdict(item_id, row, col)
+	return can_place(item_id, row, col, ignore_uid)
 
 
 ## The reason alone (no message): what whole-farm scans and per-frame checks ask (Game.can_place), so they

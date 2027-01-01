@@ -330,6 +330,8 @@ func _merging(into: int, from: Array[int]) -> void:
 ## The ground of thing `uid` in the 2D farm, with `over` tiles of room over it for what stands there.
 func _box_of(uid: int, over: float) -> Rect2:
 	var o := Game.object_by_uid(uid)
+	if o.is_empty():   # (a home put by in the Barn: its light comes from there)
+		o = Game.storage.barn()
 	var fp := Game.footprint(str(o["id"]))
 	var at := grid.corners_of(int(o["row"]), int(o["col"]), fp.x, fp.y)
 	var box := Rect2(at[0] - Vector2(0, FarmGrid.TILE_H * over), Vector2.ZERO)

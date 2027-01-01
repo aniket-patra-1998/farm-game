@@ -64,12 +64,16 @@ func load_from(d: Dictionary) -> void:
 ## The device clock went back `seconds`: every stall's end and every rest move back with it.
 func shift_clock(seconds: int) -> void:
 	for o: Dictionary in game.objects:
-		for s: Dictionary in o.get("stalls", []):
-			if s.has("end"):
-				s["end"] = int(s["end"]) - seconds
-		var resting: Dictionary = o.get("resting", {})
-		for id in resting:
-			resting[id] = (resting[id] as Array).map(func(t: Variant) -> int: return int(t) - seconds)
+		shift_thing(o, seconds)
+
+
+func shift_thing(o: Dictionary, seconds: int) -> void:
+	for s: Dictionary in o.get("stalls", []):
+		if s.has("end"):
+			s["end"] = int(s["end"]) - seconds
+	var resting: Dictionary = o.get("resting", {})
+	for id in resting:
+		resting[id] = (resting[id] as Array).map(func(t: Variant) -> int: return int(t) - seconds)
 
 
 ## The showcase farm: in each line's first home (full, as the showcase's homes are), its plain father, who lives

@@ -1064,7 +1064,7 @@ func _numbers(o: Dictionary, total: int, cap: int) -> void:
 			UiKit.set_bar(_bar, roundi(Game.land.construction_progress(o) * 100.0), 100, tr("SHEET_MATERIALS"))
 			shown = not Game.builds.timing(o)   # (its materials all in: the ring is its build time)
 		Kind.BARN:
-			var held := Game.storage.stored.size()
+			var held := Game.storage.held()
 			UiKit.set_bar(_bar, held, Game.storage.barn_capacity(),
 				tr("OF_SPACES_USED") % [held, Game.storage.barn_capacity()])
 		_:

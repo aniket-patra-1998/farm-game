@@ -376,7 +376,8 @@ func is_done(key: String) -> bool:
 ## How many things standing on the farm `what` names (an id or a kind).
 func own_count(what: String) -> int:
 	var n := 0
-	for o: Dictionary in game.objects:
+	for o: Dictionary in game.objects + game.storage.stored.filter(func(s: Dictionary) -> bool:
+			return s.has(BarnStorage.WHOLE)):   # (put by for a while, a building is still the player's)
 		# (Not the scenery a new farm starts with, StarterFarm: "have 12 decorations" asks for the player's own.)
 		if (matches(what, str(o["id"])) or game.merges.is_a(str(o["id"]), what)) \
 				and not bool(o.get(StarterFarm.MARK, false)) \

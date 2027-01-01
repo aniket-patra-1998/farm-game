@@ -47,6 +47,12 @@ func shift_clock(_seconds: int) -> void:
 	pass
 
 
+## The moments this system keeps on thing `o` move back by `seconds` (BarnStorage: a thing put by, its time standing
+## still). What every thing has is Persistence.shift_thing's.
+func shift_thing(_o: Dictionary, _seconds: int) -> void:
+	pass
+
+
 ## Home `home` goes into merged home `into` (MergeSystem.hatch): a system that keeps something on homes puts the two
 ## together and takes its fields off `home`. What nobody takes goes over as it is, from the first home that has it.
 func join_homes(_into: Dictionary, _home: Dictionary) -> void:

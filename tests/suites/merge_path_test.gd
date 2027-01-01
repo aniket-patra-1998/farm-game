@@ -45,6 +45,18 @@ func _shut(main: Node) -> void:
 	await get_tree().process_frame
 
 
+func _tile(world: Farm3D, row: int, col: int) -> Vector2:
+	return world.camera.unproject_position(Vector3(col + 0.5, 0, row + 0.5))
+
+
+func _touch(pos: Vector2, released: bool) -> InputEventScreenTouch:
+	var e := InputEventScreenTouch.new()
+	e.index = 0
+	e.pressed = not released
+	e.position = pos
+	return e
+
+
 func _named(hud: FarmHud, called: String) -> Button:
 	return hud.book.page().find_child(called, true, false) as Button
 
@@ -92,13 +104,22 @@ func test_1074_it_is_placed_as_anything_is_and_its_egg_warms_there() -> void:
 	_eq(str(grid.placing.get("item", "")), FARM, "it is in hand")
 	grid.cancel_placing()
 	_eq([Game.coins, Game.objects.size()], [600000, 2], "put away again it has cost nothing")
-	grid.placement.start(FARM)
-	grid.placement.state["down"] = true
-	grid.placement.state["row"] = 10
-	grid.placement.state["col"] = 10
-	_check(Game.merges.start(FARM, 10, 10), "let go where it fits")
-	grid.cancel_placing()
+	grid.start_placing(FARM)
+	await _settle(30)
+	_check(int(grid.placing["row"]) >= 0, "it starts out where it fits")
+	grid.placement.input(_touch(_tile(world, 10, 10), false))
+	grid.placement.input(_touch(_tile(world, 10, 10), true))
 	await _settle()
+	_check(hud.merge_check.is_open() and Game.objects.size() == 2, "let go, it is asked about before anything is paid")
+	(hud.merge_check.find_child("Keep", true, false) as Button).pressed.emit()
+	await _settle()
+	_check(not hud.merge_check.is_open() and not grid.placing.is_empty(), "Not here: still in hand")
+	grid.placement.input(_touch(_tile(world, 10, 10), false))
+	grid.placement.input(_touch(_tile(world, 10, 10), true))
+	await _settle()
+	(hud.merge_check.find_child("Build", true, false) as Button).pressed.emit()
+	await _settle()
+	_check(grid.placing.is_empty() and Game.coins == 100000, "Build here: paid for and put down")
 	var egg := Game.merges.egg(FARM)
 	_check(not world.objects._node(EGG).find_children("*", "MergeEgg", true, false).is_empty(), "its egg lies there")
 	hud.show_building(EGG)
@@ -186,4 +207,39 @@ func test_1077_a_tap_takes_the_golden_egg_of_the_day_first() -> void:
 	_check(not Game.merges.gift_ready(Game.object_by_uid(74)), "a tap takes it")
 	await _settle()
 	_check(not birds._gift.visible, "and it is gone until tomorrow")
+	await _shut(main)
+
+
+## On a full farm the box says what goes to the Barn, and a home that went there sends its light from the Barn.
+func test_1084_the_box_shows_what_goes_to_the_barn() -> void:
+	var main: Node = await _open()
+	var hud: FarmHud = main.get("hud")
+	var world: Farm3D = main.get("world_3d")
+	Game.add_object(_home(90, "barn", 1, 1, 18, {}))
+	Game.add_object({"uid": 91, "id": "hay_bale", "row": 12, "col": 12, "t": Game.now()})
+	Game.add_object({"uid": 92, "id": "hay_bale", "row": 13, "col": 12, "t": Game.now()})
+	Game.objects_changed.emit()
+	await _settle(20)
+	_eq(MergeCheck.counted(Game.merges.site.in_the_way(FARM, 10, 10)), [["hay_bale", "×2"]], "two bales in the way")
+	hud.merge_check.open(FARM, 1, 1)
+	await _settle()
+	var said := ""
+	for l: Label in hud.merge_check.find_children("*", "Label", true, false):
+		said += l.text + "|"
+	_check(said.contains(tr("MERGE_ASK_AWAY")) and said.contains(tr("MERGE_ASK_HOME")
+		% Game.building_def("chicken_coop").size_name(5)), "it says what goes, and its own home")
+	hud.merge_check.back()
+	_check(Game.merges.start(FARM, 1, 1), "placed over the coop")
+	await _settle(20)
+	Game.merges.egg(FARM)["construction"]["until"] = Game.now() - 1
+	Game.merges.hatch(int(Game.merges.egg(FARM)["uid"]))
+	await _settle()
+	var shows := world.objects.find_children("*", "HatchShow", true, false)
+	_eq(shows.size(), 1, "it hatches with its show")
+	if not shows.is_empty():
+		var show := shows[0] as HatchShow
+		_check(show._homes[0].position.distance_to(world.objects._node(90).position) < 0.01, "a light from the Barn")
+		show.skip()
+	await _settle(3)
+	_check(world.objects._node(int(Game.objects.back()["uid"])) != null, "and the farm stands")
 	await _shut(main)

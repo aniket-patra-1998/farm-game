@@ -37,7 +37,7 @@ static func signature(kind: String, o: Dictionary) -> String:
 		"bunches":
 			return str(Game.shed.bunches.size())
 		"goods":
-			return "%d|%d" % [Game.storage.stored.size(), Game.storage.barn_capacity()]
+			return "%d|%d" % [Game.storage.held(), Game.storage.barn_capacity()]
 		"gophers", "dogs":
 			return JSON.stringify(Game.finds.owned)
 	return ""
@@ -113,7 +113,7 @@ static func _pots(root: Node3D, p: Vector3) -> void:
 
 ## Crates and sacks stacked by the wall: more the fuller the storage.
 static func _goods(root: Node3D, p: Vector3) -> void:
-	var share := float(Game.storage.stored.size()) / maxf(Game.storage.barn_capacity(), 1.0)
+	var share := float(Game.storage.held()) / maxf(Game.storage.barn_capacity(), 1.0)
 	var n := mini(MAX_GOODS, int(ceil(share * MAX_GOODS)))
 	for k in n:
 		var c := p + Vector3((k % 3) * 0.17, int(k / 6.0) * 0.1, (int(k / 3.0) % 2) * 0.14)

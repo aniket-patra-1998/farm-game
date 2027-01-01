@@ -169,7 +169,7 @@ static func _price(hud: FarmHud, id: String) -> Control:
 	var go := UiKit.primary(hud.panel_button(words_of("MERGE_PLACE")), true)
 	go.name = "Place"   # not-ui (a node's name)
 	go.disabled = not verdict.ok()
-	if verdict.ok() and not Game.merges.has_room(id):   # (nothing is paid: room is made first)
+	if verdict.ok() and Game.merges.best_place(id) == SiteClearing.NOWHERE:   # (nothing is paid)
 		var fp := Game.footprint(id)
 		says.add_child(PageKit.line(words_of("MERGE_NO_ROOM") % [fp.x, fp.y], UiTheme.BODY,
 			UiTheme.color("price_short"), true))

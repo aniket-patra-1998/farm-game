@@ -277,15 +277,24 @@ func shift_all(skew: int) -> void:
 	game.born_day = game.day_moved_back(game.born_day, skew)   # (a farm's age, for its first-week help and wear)
 	game.helped_day = game.day_moved_back(game.helped_day, skew)
 	for o: Dictionary in game.objects:
-		for key: String in ["t"] + OBJECT_MOMENTS:
-			if o.has(key):
-				o[key] = int(o[key]) - skew
-		for slot: Variant in o.get("slots", []):
-			if typeof(slot) == TYPE_DICTIONARY and (slot as Dictionary).has("done"):
-				slot["done"] = int(slot["done"]) - skew
+		shift_thing(o, skew)
 	for plot: Dictionary in game.plots:
 		if plot.get("state") == "planted":
 			plot["planted_at"] = int(plot.get("planted_at", 0)) - skew
+
+
+## Thing `o`'s own moments, `seconds` earlier: its round, its meal, its crafts.
+func shift_thing(o: Dictionary, seconds: int) -> void:
+	for key: String in ["t"] + OBJECT_MOMENTS:
+		if o.has(key):
+			o[key] = int(o[key]) - seconds
+	if o.get(FeedSystem.FED) is Dictionary:   # (its meal is told by the round it began in)
+		for key: String in ["t", "until"]:
+			if o[FeedSystem.FED].has(key):
+				o[FeedSystem.FED][key] = int(o[FeedSystem.FED][key]) - seconds
+	for slot: Variant in o.get("slots", []):
+		if typeof(slot) == TYPE_DICTIONARY and (slot as Dictionary).has("done"):
+			slot["done"] = int(slot["done"]) - seconds
 
 
 ## Called every frame: a phone's clock set back while the game runs or waits in the background (it resumes

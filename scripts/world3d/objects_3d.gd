@@ -1651,7 +1651,7 @@ func _update_placing() -> void:
 	var row := int(placing["row"])
 	var col := int(placing["col"])
 	var home := int(placing.get("home", -1)) != -1
-	var ok := home or swapped != -1 or Game.can_place(item, row, col, lifted)
+	var ok := home or swapped != -1 or Game.buildings.can_drop(item, row, col, lifted).ok()
 	var turn := int(placing.get("swap_turn", 0)) if swapped != -1 else int(placing.get("turn", 0))
 	# The model is built once per thing being carried; whether it fits changes only its tint (rebuilding a
 	# building's model every time the finger crosses an edge made carrying it stutter).
@@ -2348,7 +2348,15 @@ func merge_show(into: int, from: Array[int]) -> HatchShow:
 	for uid in from:
 		if _views.has(uid):
 			homes.append(_views[uid]["node"])
+		elif Game.storage.index_of_uid(uid) >= 0 and _node(int(Game.storage.barn().get("uid", -1))) != null:
+			var from_barn := Node3D.new()   # (put by in the Barn: its light comes from there)
+			from_barn.position = _node(int(Game.storage.barn()["uid"])).position
+			add_child(from_barn)
+			homes.append(from_barn)
 	if UiFx.calm() or homes.size() < from.size() or not _views.has(into) or not is_inside_tree():
+		for home in homes:
+			if home.get_child_count() == 0:   # (a stand-in for one in the Barn)
+				home.free()
 		return null
 	var show := HatchShow.new()
 	add_child(show)

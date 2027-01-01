@@ -50,6 +50,8 @@ Licence for every row: [CC0 1.0](https://creativecommons.org/publicdomain/zero/1
 | `ambience/farm_day_*` | three farmyards by day | made here: wind and birdsong made in code, with the CC0 calls above heard now and then from across the farm |
 | `music/sunny_fields*` | "Sunny Fields": fingerpicked guitar and flute, 100 bpm, G major | made here: written note by note, played by small instrument models (plucked string, flute, reed, shaker) |
 | `music/evening_porch*` | "Evening Porch": a waltz, guitar lead, 76 bpm, D major | made here: the same |
+| `moments/merge_*` | two homes becoming one: bells and moving air, and the new home (flute and guitar) | made here: `tools/sound_cuts/make_hatching.py`, small instrument models and filtered noise |
+| `moments/egg_*` | its golden egg: three knocks from inside, and the crack | made here: the same |
 
 A real recording can replace any of these later, with its own row above: put it in `data/sounds.json` (or
 `data/soundscape.json`) in its place.
