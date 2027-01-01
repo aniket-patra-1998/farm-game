@@ -17,12 +17,14 @@ func _farm_with(inside: Dictionary) -> void:
 	_weather(0.0, false)
 	_node = AssetRegistry.instance(FARM, {"level": 1})
 	_fill = BuildingFill.create({"uid": 9, "id": FARM, "level": 1, "t": 0, "inside": inside}, _node)
+	_fill.set_process(false)   # (its time is the test's: _live)
+	_node.add_child(_fill)
+	add_child(_node)
 
 
 func _done_with() -> void:
 	_fill.events().finish(false)
 	_weather(0.0, false)
-	_fill.free()
 	_node.free()
 
 
@@ -209,6 +211,7 @@ func test_1066_its_trees_all_shed_and_the_leaves_lie_on_its_island() -> void:
 	var rows: Array = _fill.crowns["wood"]
 	_check(rows.size() >= 16, "its trees are known (%d)" % rows.size())
 	var life := TreeLife.new()
+	add_child(life)
 	for row: Dictionary in rows:
 		_check(not life._hidden({"crown": row["at"], "ground": row["ground"]}, [{"crown": row["at"]
 			+ Vector3(0.1, 0, 0.1)}]), "one close behind another sheds too")
