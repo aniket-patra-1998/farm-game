@@ -1,9 +1,8 @@
 class_name PoultryKit
-extends RefCounted
+extends PoultryPlan
 ## The Poultry Farm, what a full Chicken Coop and a full Duck Pond become together (the owner's layout, 31 Dec):
 ## the coop and the netted duck lodge at their grandest, a water wheel between them, a lake with an island and two
-## bridges.
-## Everything follows the water, which only ever runs down:
+## bridges. Everything follows the water, which only ever runs down:
 ##   spring in the rocks -> flume -> over the wheel (its axle turns the feed mill on the coop's side) -> the stone race
 ##   under it -> the lake -> a brook out of the lake's front -> away under a stone arch at the fence.
 
@@ -19,48 +18,14 @@ const WORN := 0.55  # ..and how round the light falls on it: 0 as cut, 1 as a ba
 const STATUE := "res://tools/parts/goose_statue.glb"
 const TIMBER := Color("#9a6a3e")
 const PLANK := Color("#c99a66")
-const TERRACE := 0.46  # the coop's stone terrace stands this high..
 const SHOULDER := 0.8  # ..the hill's shoulders..
 const HILL := 1.34  # ..and its top, where the water rises
-const YARD := Rect2(0.16, 0.6, 2.28, 2.96)  # the terrace (x and z)
-const STAIR := Vector2(1.35, 0.27)  # its steps: their middle (x) and half width..
-const STAIR_OUT := 0.62  # ..and how far they come out
-const LAKE := Vector3(4.15, 0, 3.95)
-const LAKE_AT := [
-	[0, 1.5],
-	[22, 1.62],
-	[45, 1.74],
-	[70, 1.62],
-	[90, 1.52],
-	[112, 1.6],
-	[135, 1.7],
-	[158, 1.66],
-	[180, 1.62],
-	[200, 1.5],
-	[216, 1.74],
-	[230, 1.62],
-	[239, 2.1],
-	[250, 2.62],
-	[268, 2.6],
-	[280, 2.2],
-	[300, 1.86],
-	[320, 1.78],
-	[340, 1.58],
-	[360, 1.5]
-]  # its shore: [degrees round, tiles out]
-const ISLE := 0.95
-const WELL := 0.4  # the round hole dug out of its middle, to the outside of its kerb
-const ISLE_AT := Vector3(4.2, 0, 3.98)
-const SHARE := 5.0 / 6.0  # drawn on six tiles, stood on five
 const RACE := 2.85  # the race and the wheel over it run along here (x)
 const HUB := Vector3(RACE, 0.76, 2.34)
 const WHEEL := 0.62
 const FLUME := 1.46  # the water's height in the flume, a little over the wheel's top
 const FALL_AT := 3.52  # the waterfall's middle (x), and its width
 const FALL_WIDE := 0.86
-const LODGE_AT := Vector3(5.12, 0, 1.76)
-const LODGE_BIG := 1.5  # the lodge against the Duck Pond's own
-const DECK := BuildingSpec.LODGE_STILTS * LODGE_BIG  # the duck house's floor
 const ARCH := 5.3  # the arch the brook leaves by (z, in the right-hand fence)
 
 static var _foam_mat: StandardMaterial3D = null
@@ -112,30 +77,12 @@ static func _lift(ctx: Dictionary) -> void:
 			at[k][0] += up
 
 
-## How far the lake's shore is out, `deg` round it, in tiles.
-static func reach(deg: float) -> float:
-	deg = fposmod(deg, 360.0)
-	for k in LAKE_AT.size() - 1:
-		if deg <= float(LAKE_AT[k + 1][0]):
-			return lerpf(
-				float(LAKE_AT[k][1]),
-				float(LAKE_AT[k + 1][1]),
-				smoothstep(0.0, 1.0, inverse_lerp(float(LAKE_AT[k][0]), float(LAKE_AT[k + 1][0]), deg))
-			)
-	return float(LAKE_AT[0][1])
-
-
 ## The same all round it, for the pond's own model.
 static func shape() -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	for k in PondModel.SHORE_POINTS:
 		out.append(reach(360.0 * k / PondModel.SHORE_POINTS))
 	return out
-
-
-## A place `share` of the way out to the shore, `deg` round the lake.
-static func on_shore(deg: float, share := 1.0) -> Vector3:
-	return LAKE + Vector3(cos(deg_to_rad(deg)), 0, sin(deg_to_rad(deg))) * reach(deg) * share
 
 
 ## The wooded hill at the back, in two steps: rock faces to the front and the sides, the farm's own grass over them.
@@ -251,8 +198,7 @@ static func _hill(root: Node3D) -> void:
 
 
 ## A rock face round the outline `pts` (from its back left corner round the front to its back right one), of
-## chiselled blocks
-## standing in and out of each other, darker toward the foot.
+## chiselled blocks standing in and out of each other, darker toward the foot.
 static func _cliff(st: SurfaceTool, pts: Array, y0: float, y1: float, sd: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = sd
@@ -603,8 +549,7 @@ static func gather(root: Node3D) -> void:
 
 
 ## Its wood: every tree stands built into it, so all their leaves are one mesh, and their trunks part of its walls.
-## (What
-## falls from them, TreeLife asks the record: ZooKit.trees_of.)
+## (What falls from them, TreeLife asks the record: ZooKit.trees_of.)
 static func _woods(ctx: Dictionary) -> void:
 	var s: Dictionary = ctx["spec"]
 	var was := ModelKit.detail
@@ -785,8 +730,7 @@ static func _wheel(root: Node3D) -> void:
 
 
 ## `made` as one mesh that turns (DecorMotion.SPIN: its name carries how fast), standing at `xf`. What never comes
-## round to
-## the farm's eye (the wheel's far side) is left out.
+## round to the farm's eye (the wheel's far side) is left out.
 static func _turning(root: Node3D, made: Node3D, named: String, xf: Transform3D) -> void:
 	for n: MeshInstance3D in made.find_children("*", "MeshInstance3D", true, false):  # not-ui
 		n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
@@ -926,32 +870,8 @@ static func _island(root: Node3D) -> void:
 	_turf(root, ring, 0.09, 6, true)
 
 
-## The two bridges, one walk from the coop's yard over the island into the duck house: each [its bank end, its
-## island end, its rise].
-static func ways() -> Array:
-	var bank := on_shore(180.0, 1.1) + Vector3(0, BuildingModel.LANDING_HIGH, 0)
-	var door := deck()
-	var out: Array = []
-	for from: Vector3 in [bank, Vector3(entrance().x, DECK, door.end.y)]:
-		var d := Vector3(from.x - ISLE_AT.x, 0, from.z - ISLE_AT.z).normalized()
-		var to := ISLE_AT + d * (ISLE - 0.04) + Vector3(0, 0.085, 0)
-		out.append([from, to, (0.14 if from == bank else 0.1) * from.distance_to(to)])
-	return out
-
-
-## The middle of the duck house's doorway, on its deck.
-static func entrance() -> Vector3:
-	var half := BuildingSpec.LODGE
-	return Vector3(
-		LODGE_AT.x + (DuckLodge.DOOR_BAY / 2.0 - half.x) * LODGE_BIG,
-		DECK,
-		LODGE_AT.z + (DuckLodge.DEPTH * 2.0 - 1.0) * half.z * LODGE_BIG
-	)
-
-
 ## A porch before a door at `at`: two posts, a steep little gable between them edged in gold, a lamp under it.
-## `over` half its
-## width, its eaves `high`, `deep` out from the wall, its peak `rise` over them.
+## `over` half its width, its eaves `high`, `deep` out from the wall, its peak `rise` over them.
 static func _porch(root: Node3D, at: Vector3, over: float, high: float, deep: float, rise: float) -> void:
 	var x := at.x
 	var z := at.z
@@ -1014,8 +934,7 @@ static func _porch(root: Node3D, at: Vector3, over: float, high: float, deep: fl
 
 
 ## The coop's own porch, a golden egg in its gable, and the baskets its eggs are gathered in: one fills for every
-## round that
-## waits to be collected.
+## round that waits to be collected (the building's look when it holds that many: BuildingDress.when).
 static func _coop_front(ctx: Dictionary) -> void:
 	var root: Node3D = ctx["root"]
 	var lo: Vector3 = ctx["lo"]
@@ -1038,20 +957,15 @@ static func _coop_front(ctx: Dictionary) -> void:
 		for i in 9:
 			var a := TAU * i / 6.0 + k
 			var far := 0.052 if i < 6 else 0.02
-			_bead(
-				root,
-				at + Vector3(cos(a) * far, 0.105 if i < 6 else 0.142, sin(a) * far),
-				0.029,
-				shells[(i + k) % 4],
-				Vector3(1.0, 1.25, 1.0)
-			)
+			var egg := at + Vector3(cos(a) * far, 0.105 if i < 6 else 0.142, sin(a) * far)
+			for waiting in range(k + 1, BuildingDress.FILLS):
+				_bead(BuildingDress.when(ctx, "fill", waiting), egg, 0.029, shells[(i + k) % 4], Vector3(1.0, 1.25, 1.0))
 
 
 ## The heart of the island (owner, 1 Jan: "the middle of the island will have a circular hole and the goose statue
-## will be in it
-## and it will rotate"): a round well lined with dressed stone, the lake standing in it, and out of it a round stone
-## table with
-## a golden rim and a golden star let into its top, turning slowly with the goose upon it.
+## will be in it and it will rotate"): a round well lined with dressed stone, the lake standing in it, and out of
+## it a round stone table with a golden rim and a golden star let into its top, turning slowly with the goose upon
+## it.
 static func _nest(root: Node3D) -> void:
 	var calm := ModelKit.gold(Color("#ffa51a"), true)  # (it turns and is finely carved: no gleam sweeping over it)
 	var wall := _paint(STONE.darkened(0.12))
@@ -1102,9 +1016,8 @@ static func _nest(root: Node3D) -> void:
 	_turning(root, table, "spin_40_statue", Transform3D(Basis.from_euler(Vector3(0, -1.95, 0)), c))
 
 
-## The way into the duck house, at the end of the bridge: a tall framed doorway, both its doors standing open, under
-## a little
-## gabled porch with the duck's golden sign.
+## The way into the duck house, at the end of the bridge: a tall framed doorway, both its doors standing open,
+## under a little gabled porch with the duck's golden sign.
 static func _entrance(ctx: Dictionary) -> void:
 	var root: Node3D = ctx["root"]
 	var at := entrance()
@@ -1173,12 +1086,6 @@ static func _entrance(ctx: Dictionary) -> void:
 	BuildingModel._vane_mark(root, "duck", Vector3(ridge.x, high + 0.14, ridge.z), 0.3)
 
 
-## The duck house's deck (x and z), its planks at DECK.
-static func deck() -> Rect2:
-	var half := Vector2(BuildingSpec.LODGE.x, BuildingSpec.LODGE.z) * LODGE_BIG
-	return Rect2(Vector2(LODGE_AT.x, LODGE_AT.z) - half, half * 2.0)
-
-
 static func _bridges(root: Node3D) -> void:
 	var both := ways()
 	for k in 2:
@@ -1193,8 +1100,7 @@ static func _bridges(root: Node3D) -> void:
 
 
 ## The brook the lake runs out by: it winds round the corner of the yard between its own kerbs and leaves through a
-## stone arch
-## in the fence.
+## stone arch in the fence.
 static func _brook(root: Node3D, fw: float) -> void:
 	var stone := ModelKit.surface(STONE, "stone", 0.2)
 	var cap := _paint(STONE.lightened(0.22))
@@ -1394,8 +1300,8 @@ static func _grove(ctx: Dictionary) -> void:
 		)
 		flag.rotation.y = rng.randf() * TAU
 		flag.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# what the grove lets fall: petals on its grass, and in autumn its leaves in their place (PoultryLife shows the
-	# one or the other)
+	# what the grove lets fall: petals on its grass, and in autumn its leaves in their place (BuildingFill
+	# shows the one or the other)
 	for litter: Array in [
 		["grove_petals", ["#ffb3cb", "#ffd9e4"], 26, 0.012, 0.02],
 		["grove_leaves", ["#d6383d", "#ed8024", "#f7c23d", "#e65742"], 26, 0.018, 0.027]
@@ -1637,8 +1543,7 @@ static func _lanterns(ctx: Dictionary) -> void:
 
 
 ## Its lamp posts, the farm's own (drawn in one batch with every other on the farm), on a plot `fd` deep: little
-## ones on the
-## pillars of the steps and the gate, taller ones on the bank, the island and the duck house's deck.
+## ones on the pillars of the steps and the gate, taller ones on the bank, the island and the duck house's deck.
 static func lamps(fd: float) -> Array:
 	var both := ways()
 	var bank: Vector3 = both[0][0]
@@ -1680,8 +1585,7 @@ static func yard(fp: Vector2i) -> Array:
 
 
 ## The leaf cards under `node` at the size they are drawn on the farm's plot (SHARE): a card's size is a number of
-## its own
-## (crown3d: UV2.x), which no scaling of the model it is built into reaches.
+## its own (crown3d: UV2.x), which no scaling of the model it is built into reaches.
 static func _shrink_cards(node: Node3D) -> void:
 	for n: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):  # not-ui
 		var out := ArrayMesh.new()
@@ -1716,33 +1620,6 @@ static func _stand(root: Node3D, part: Dictionary) -> void:
 				ModelKit.paint_like.append(mat)  # (its vines' swaying paint: still, in a wall)
 	_shrink_cards(model)
 	root.add_child(model)
-
-
-## How high a bird stands at `p` (x and z): on the terrace, its steps, a bridge's arch, the island, the duck house's
-## deck, else the ground.
-static func stands(p: Vector2) -> float:
-	if YARD.has_point(p):
-		return TERRACE
-	if absf(p.x - STAIR.x) < STAIR.y and p.y < YARD.end.y + STAIR_OUT + 0.02 and p.y >= YARD.end.y:
-		return TERRACE * (1.0 - (p.y - YARD.end.y) / STAIR_OUT)
-	if deck().grow(0.01).has_point(p):
-		return DECK
-	for row: Array in ways():
-		var a: Vector3 = row[0]
-		var b: Vector3 = row[1]
-		var way := Vector2(b.x - a.x, b.z - a.z)
-		var t := (p - Vector2(a.x, a.z)).dot(way) / way.length_squared()
-		var off := absf((p - Vector2(a.x, a.z)).cross(way.normalized()))
-		if t > -0.08 and t < 1.0 and off < 0.14:
-			t = clampf(t, 0.0, 1.0)
-			return lerpf(a.y, b.y, t) + float(row[2]) * 4.0 * t * (1.0 - t)
-	var off := p.distance_to(Vector2(ISLE_AT.x, ISLE_AT.z))
-	return 0.1 if off < ISLE and off > WELL else 0.0
-
-
-static func swims(p: Vector2) -> bool:
-	var out := p - Vector2(LAKE.x, LAKE.z)
-	return out.length() < reach(rad_to_deg(out.angle())) * 0.93 and stands(p) == 0.0
 
 
 static func _paint(c: Color, shine := 0.0) -> Material:

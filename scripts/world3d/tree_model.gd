@@ -245,6 +245,7 @@ static func build_at(parent: Node3D, base: Vector3, it: Dictionary, size := 1.0,
 		"under": ORCHARD_UNDER if stand_tall else 0.0,
 		"hues": hues, "hue": 0, "turns": Autumn.hue_of(it), "deep": float(variety.get("darken", 0.0)),
 		"pale": float(it.get("pale", variety.get("pale", MIN_LEAF_SATURATION))),
+		"drift": float(it.get("hue_drift", 1.0)),
 		"shine": float(sh.get("shine", 0.0)),
 		"lean": Vector3(rng.randf_range(-TRUNK_LEAN, TRUNK_LEAN), 0, rng.randf_range(-TRUNK_LEAN, TRUNK_LEAN)),
 		"blobs": [], "low": INF, "high": -INF, "reach": 0.0,
@@ -363,14 +364,14 @@ static func _swell(d: Vector3, sh: Dictionary) -> float:
 
 
 ## The flat tones a crown of leaf colour `leaf` is painted in, deepest shade first (TONE_VALUE). `deep` darkens
-## them all (a variety's `darken`); `pale`: the least saturation it is painted with (a pastel variety asks for less).
-static func tones(leaf: Color, deep := 0.0, pale := MIN_LEAF_SATURATION) -> Array[Color]:
+## them all (a variety's `darken`); `pale`: the least saturation it is painted with (a pastel variety asks for less);
+## `drift`: how much of the tones' drift of hue it takes (TONE_HUE; a wood's `hue_drift`: blossom stays one pink).
+static func tones(leaf: Color, deep := 0.0, pale := MIN_LEAF_SATURATION, drift := 1.0) -> Array[Color]:
 	var s := minf(maxf(leaf.s, pale), LEAF_SATURATION_MAX)
 	var v := clampf(leaf.v * LEAF_SEEN, LEAF_VALUE.x, LEAF_VALUE.y)
 	var out: Array[Color] = []
 	for i in TONE_VALUE.size():
-		out.append(Color.from_hsv(fposmod(leaf.h + TONE_HUE[i] * (0.2 if pale < MIN_LEAF_SATURATION else 1.0), 1.0),
-			minf(s * TONE_SATURATION[i], 1.0),
+		out.append(Color.from_hsv(fposmod(leaf.h + TONE_HUE[i] * drift, 1.0), minf(s * TONE_SATURATION[i], 1.0),
 			minf(v * TONE_VALUE[i], 1.0)).darkened(deep * DEEP_SHARE))
 	return out
 
@@ -439,9 +440,9 @@ static func _sprayed(t: Dictionary, at: Vector3, radii: Vector3, count: int, lea
 	var ph := Vector3(rng.randf(), rng.randf(), rng.randf()) * TAU
 	var paints: Array = []
 	for hue: Color in t["hues"]:
-		paints.append(tones(hue, float(t["deep"]), float(t["pale"])))
+		paints.append(tones(hue, float(t["deep"]), float(t["pale"]), float(t["drift"])))
 	if paints.is_empty():
-		paints.append(tones(t["leaf"], float(t["deep"]), float(t["pale"])))
+		paints.append(tones(t["leaf"], float(t["deep"]), float(t["pale"]), float(t["drift"])))
 	var b := LeafClumps.begin()   # (the plain shape under the clumps first, in the same mesh)
 	b.turns = int(t["turns"])
 	var seg := ModelKit.scaled(INSIDE_SEGMENTS, 8)
@@ -617,7 +618,7 @@ static func _fronds(t: Dictionary, top: Vector3, kind: Dictionary) -> void:
 			continue
 		var lit := LeafClumps.light(Vector3(out.x, rise, out.z).normalized().dot(FROND_SUN.rotated(Vector3.UP, -turn)),
 			rise * FROND_HIGH) + FROND_LIFT + rng.randf_range(-FROND_SHADE, FROND_SHADE)
-		var paint: Color = tones(_leaf_of(t), float(t["deep"]), float(t["pale"]))[CLUMP_TONE]
+		var paint: Color = tones(_leaf_of(t), float(t["deep"]), float(t["pale"]), float(t["drift"]))[CLUMP_TONE]
 		FrondMesh.leaf(st, at, length, rise, float(tiers[tier][1]), float(sh["leaflet"]) * length, kind, paint, lit,
 			rng.randf())
 	_leaves_of(t["root"], st)

@@ -6,6 +6,22 @@ numbers, what is not done. When this file passes about 300 lines, move its oldes
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
 
+## Merged homes, step 3 of 5: the Poultry Farm's life (1 Jan)
+- `PoultryLife` (BuildingFill `_manor`): the player's own birds, one of each kind first, the rarest first, on rounds of stops
+  (`PLACES`) that go by the steps and the bridges; one land bird there at a time. Rain: land birds in by the coop's door,
+  ducks out. Night: each sleeps at its next stop, lake ducks on a bank. An animal led this way has `planned` and `between`.
+- `PoultryPlan`: the ground plan both the builder and the birds go by (no builder is named at the start, test 577).
+- `PoultryMoments`: a hen with chicks or a duck with ducklings over a bridge (data/home_events.json, `lines`).
+- A basket of eggs for each round that waits (`Objects3D.store_fill`). Petals sink as autumn's leaves rise (`_turn_litter`).
+  Trees on a hill or an island all shed, and the leaves lie at that ground's height (`TreeLife`, a stand's `ground`).
+- Winter needed nothing new: by the owner's rules (15 and 17 Dec) no snow lies on the ground and water never freezes.
+- From the review of step 2: the Rabbit Hutch's left railing is back in its builder (its file never lost it), the two Cotton
+  Candy trees have their colours back (`hue_drift` in a wood's look), an export that cannot thin is not stamped. Exported
+  files that differ only in the last digit (zoo_2, zoo_3, every tree .scn) are put back; compare before doing so (test 1068).
+- Open from the reviews of 29 to 31 Dec and of step 1 (rules): `_move_in` for two homes with the same field, farmhands at
+  homes behind a switch of their own, a home worn out while its egg warms, every round's finds on the card. Do them in step 4.
+- Tests 1060 to 1069. Still switched off. Next, step 4: the page, placing, the egg and hatching, sounds (he hears them first).
+
 ## Merged homes, step 2 of 5: the Poultry Farm's look (1 Jan)
 - The picked look, as a file (`PoultryKit`, record `poultry_farm` in data/building_models.json, budget `merged`): 27 pieces,
   28,300 faces with its lanterns (the trial: 233 and 75,000). Still switched off, and nobody lives in it yet.

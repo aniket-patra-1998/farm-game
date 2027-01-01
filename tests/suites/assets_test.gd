@@ -1096,3 +1096,58 @@ static func _shown_in(part: Node, root: Node) -> bool:
 		if DecorMotion.is_part(up):
 			return false   # (counted with the one it is under)
 	return true
+
+
+## A builder changed and its files not made again passed unseen: the Rabbit Hutch lost a railing in its builder, and
+## only the next export would have shown it (the review of 1 Jan).
+func test_1068_every_buildings_file_is_what_its_builder_makes() -> void:
+	for id: String in Game.item_order:
+		if not ExportBuildings.exported(id) or BuildingSpec.spec(id).get("thinned", false):
+			continue
+		var level := Game.look_levels(id)
+		var made := ExportBuildings.building(id, level)
+		var file := (load("%s%s_%d.glb" % [ExportBuildings.BUILDINGS, id, level]) as PackedScene).instantiate() as Node3D
+		var a := _weight_of(made)
+		var b := _weight_of(file)
+		_check(absf(a.w - b.w) < 0.001 * maxf(a.w, 1.0)
+			and Vector3(a.x, a.y, a.z).distance_to(Vector3(b.x, b.y, b.z)) < 0.0003,
+			"%s size %d: run tools/export_buildings.tscn (%s, the file %s)" % [id, level, a, b])
+		made.free()
+		file.free()
+
+
+## The middle of a model's faces by their size, and their size in all (w): a part lost, moved or doubled changes it.
+## What stands in its yard is left out (bought lamps stand there only where the packs are).
+func _weight_of(model: Node3D) -> Vector4:
+	var mid := Vector3.ZERO
+	var all := 0.0
+	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		if ModelKit.is_shade(mi) or String(model.get_path_to(mi)).begins_with(FarmParts.YARD):
+			continue
+		var at := Objects3D._local_to(model, mi)
+		for k in mi.mesh.get_surface_count():
+			var arrays := mi.mesh.surface_get_arrays(k)
+			var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null \
+				else range(points.size())
+			for t in range(0, index.size(), 3):
+				var p := at * points[index[t]]
+				var q := at * points[index[t + 1]]
+				var r := at * points[index[t + 2]]
+				var big := (q - p).cross(r - p).length() / 2.0
+				mid += (p + q + r) / 3.0 * big
+				all += big
+	return Vector4(mid.x / maxf(all, 0.001), mid.y / maxf(all, 0.001), mid.z / maxf(all, 0.001), all)
+
+
+func test_1069_only_the_farms_blossom_keeps_to_one_pink() -> void:
+	var pink := Color("#ff94b6")
+	var usual := TreeModel.tones(pink, 0.0, 0.34)
+	var close := TreeModel.tones(pink, 0.0, 0.34, 0.2)
+	for k in usual.size():
+		_check(absf(angle_difference(usual[k].h * TAU, (pink.h + TreeModel.TONE_HUE[k]) * TAU)) < 0.02,
+			"a pastel tree's tones drift as every tree's do")
+		_check(absf(angle_difference(close[k].h * TAU, pink.h * TAU)) <= absf(TreeModel.TONE_HUE[k]) * TAU * 0.2 + 0.02,
+			"the blossom's hardly")
+	for id: String in Game.items:
+		_check(not Game.items[id].has("hue_drift"), "%s is no wood's" % id)

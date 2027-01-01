@@ -328,11 +328,13 @@ func test_1057_blossom_lies_under_its_grove_and_leaves_in_autumn() -> void:
 	var node := AssetRegistry.instance(FARM, {"level": 1})
 	var fill := BuildingFill.create({"uid": 9, "id": FARM, "level": 1, "t": 0, "inside": {"chicken": 4}}, node)
 	var was: Variant = ShaderGlobals.value(&"autumn", 0.0)
-	for row: Array in [[0.0, true], [1.0, false], [0.0, true]]:
+	var petals := node.get_node(BuildingFill.PETALS) as Node3D
+	var fallen := node.get_node(BuildingFill.FALLEN) as Node3D
+	for row: Array in [[0.0, true, false], [0.5, true, true], [1.0, false, true], [0.0, true, false]]:
 		ShaderGlobals.set_value(&"autumn", row[0])
 		fill._turn_litter()
-		_eq([(node.get_node(BuildingFill.PETALS) as Node3D).visible, (node.get_node(BuildingFill.FALLEN) as Node3D).visible],
-			[row[1], not row[1]], "with autumn at %.0f" % row[0])
+		_eq([petals.visible, fallen.visible], [row[1], row[2]], "with autumn at %.1f" % row[0])
+		_check(is_equal_approx(petals.position.y, -BuildingFill.LITTER_DEEP * float(row[0])), "blossom sinks as leaves rise")
 	ShaderGlobals.set_value(&"autumn", was)
 	fill.free()
 	node.free()
