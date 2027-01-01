@@ -42,7 +42,7 @@ func seconds_for(id: String, step := 0) -> int:
 ## Whether the builder is at work: a building being built or a size or star on its way.
 func busy() -> bool:
 	for o in game.objects:
-		if building(o) or upgrading(o):
+		if at_work(o):
 			return true
 	return false
 
@@ -50,9 +50,14 @@ func busy() -> bool:
 ## Why nothing else can be built now, in words: what the builder is on, and how long it still takes.
 func busy_words() -> String:
 	for o in game.objects:
-		if building(o) or upgrading(o):
+		if at_work(o):
 			return tr("BUILDER_BUSY") % [game.name_of(str(o["id"])), FarmGrid.format_duration(left(o))]
 	return ""
+
+
+## Whether the farm's one builder is on `o` (not an egg warming: it needs nobody, MergeSystem).
+func at_work(o: Dictionary) -> bool:
+	return (building(o) or upgrading(o)) and not game.merges.is_egg(o)
 
 
 ## Whether `o` is being built now (its time running; not one waiting for the builder).
@@ -130,7 +135,7 @@ func start_upgrade(o: Dictionary, to: int) -> void:
 func finish_due() -> Array[int]:
 	var done: Array[int] = []
 	for o in game.objects.duplicate():
-		if (building(o) or upgrading(o)) and left(o) <= 0:
+		if at_work(o) and left(o) <= 0:   # (an egg waits for its tap)
 			_finish(o)
 			done.append(int(o["uid"]))
 	if not busy():

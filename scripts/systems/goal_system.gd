@@ -377,7 +377,8 @@ func own_count(what: String) -> int:
 	var n := 0
 	for o: Dictionary in game.objects:
 		# (Not the scenery a new farm starts with, StarterFarm: "have 12 decorations" asks for the player's own.)
-		if matches(what, str(o["id"])) and not bool(o.get(StarterFarm.MARK, false)) \
+		if (matches(what, str(o["id"])) or game.merges.is_a(str(o["id"]), what)) \
+				and not bool(o.get(StarterFarm.MARK, false)) \
 				and not bool(o.get(game.WRECK, false)):   # (nor the old Tractor before it is rebuilt)
 			n += 1
 	return n

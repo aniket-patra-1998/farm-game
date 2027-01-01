@@ -146,7 +146,7 @@ static func homes(g: GameState, copies := 2) -> int:
 	var put := 0
 	for c in copies:
 		for id: String in g.item_order:
-			if not g.is_building_item(id) or not g.is_home({"id": id}):
+			if not g.is_building_item(id) or not g.is_home({"id": id}) or BuildingSpec.awaits(id):
 				continue
 			for at in places:
 				if g.can_place(id, at.x, at.y):
@@ -236,6 +236,8 @@ static func _zone_items(g: GameState, zone: String) -> Array[String]:
 			if kind != "tree" or varieties.has(variety):
 				continue
 			varieties[variety] = true
+		if BuildingSpec.awaits(id):   # (a building whose look is not made yet)
+			continue
 		# A colour of a decoration (`like`) is the same model in another paint: the one it is like stands here.
 		if g.items[id].has("like"):
 			continue

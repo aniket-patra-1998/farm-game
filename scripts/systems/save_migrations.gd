@@ -13,6 +13,7 @@ const STEPS := {
 					#     tables so no level or star is lost and the way to the next keeps its share (rescaled).
 	3: "v3_to_v4",   # 4: FarmVille's sizes for the animal homes. A home's size is moved to the new size that
 					#     holds what it held, so nobody loses room or animals and nobody pays twice.
+	4: "v4_to_v5",   # 5: merged homes (MergeSystem). Nothing to move: an older game must not open a farm with one.
 }
 
 ## Where each of an animal home's two old sizes went when the homes got FarmVille's sizes (the v3 -> v4 step): the
@@ -59,6 +60,8 @@ static func _step(from: int, data: Dictionary) -> void:
 			_v2_to_v3(data)
 		3:
 			_v3_to_v4(data)
+		4:
+			pass   # v4 -> v5: only new things since
 		_:
 			push_warning("Save: no step recorded for version %d (%s)" % [from, data.get("version")])
 

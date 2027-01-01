@@ -60,6 +60,8 @@ func owned(id: String) -> int:
 	for o in game.objects:
 		if o["id"] == id and not o.get(game.WRECK, false):   # (the old Tractor is the farm's, not bought)
 			n += 1
+		elif o["id"] != id and game.merges.is_a(str(o["id"]), id) and not game.under_construction(o):
+			n += 1   # (a merged home is still one of each home it is made from; while its egg warms, they stand)
 		n += int((o.get("inside", {}) as Dictionary).get(id, 0))
 	for o in game.storage.stored:
 		if o["id"] == id:
@@ -240,8 +242,11 @@ func next_size_needs(b: Dictionary) -> Dictionary:
 func can_sell(o: Dictionary) -> Verdict:
 	if o.is_empty() or o.get("stray", false):
 		return Verdict.new(Why.UNKNOWN, tr("THAT_CAN_T_BE_SOLD"))
-	if KEPT.has(str(o["id"])) or o.get(game.WRECK, false) or game.landmarks.is_landmark(o):   # (a landmark: never sold)
+	if KEPT.has(str(o["id"])) or o.get(game.WRECK, false) or game.landmarks.is_landmark(o) \
+			or not game.merges.merge_of(str(o["id"])).is_empty():   # (a landmark, a merged home: never sold)
 		return Verdict.new(Why.KEPT, tr("THAT_CAN_T_BE_SOLD"))
+	if not game.merges.egg_of(int(o.get("uid", -1))).is_empty():
+		return Verdict.new(Why.AT_WORK, tr("MERGE_HOME_KEPT"))
 	return yes()
 
 

@@ -169,6 +169,14 @@
         "most": 1
       }
     },
+    "merged_farmhand": {
+      "vip": true,
+      "what": "a farmhand from a merged home (the Poultry Farm), on collect",
+      "cap": {
+        "per": "week",
+        "most": 1
+      }
+    },
     "stable_arborist": {
       "vip": true,
       "what": "an arborist from the Horse Stable, on collect",

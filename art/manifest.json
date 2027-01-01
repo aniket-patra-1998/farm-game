@@ -15317,6 +15317,18 @@
    "subject": "a round farm pond with a little wooden duck house on stilts at its edge, reeds and lily pads, a few white ducks swimming. Size 3 of 3: the biggest, grandest version, with extra decoration and flourishes"
   },
   {
+   "id": "poultry_farm_size1",
+   "item": "poultry_farm",
+   "class": "Building",
+   "stage": "1",
+   "tiles": 5,
+   "fill": 0.96,
+   "refs": [
+    "refs/poultry_farm_size1.png"
+   ],
+   "subject": "a hillside farm of its own: a tall red coop with a porch, a waterfall and a mill wheel, a lake with a lit blossom grove round a golden goose, and a duck house on the shore"
+  },
+  {
    "id": "cow_shed_size1",
    "item": "cow_shed",
    "class": "Building",
