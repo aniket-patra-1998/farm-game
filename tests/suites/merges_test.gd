@@ -290,7 +290,8 @@ func test_1054_its_file_is_the_farms_own_art_and_about_as_light_as_the_two_it_re
 	# (its sixteen trees, its falls and its lanterns are in the count: theirs are drawn apart from their files)
 	_check(AssetRegistry.triangles(node) < apart * 1.5, "half as many faces again at most (%d for %d)"
 		% [AssetRegistry.triangles(node), apart])
-	_check(AssetRegistry.draws(node) <= pieces + 4, "in about their pieces (%d for %d)" % [AssetRegistry.draws(node), pieces])
+	_check(AssetRegistry.draws(node) <= pieces + 4, "in about their pieces (%d for %d)"
+		% [AssetRegistry.draws(node), pieces])
 	for part: Dictionary in PoultryKit.yard(Vector2i(5, 5)):
 		_check(not Game.item_data(str(part["id"])).has("pack"), "%s is the farm's own, in no bought pack" % part["id"])
 	node.free()
