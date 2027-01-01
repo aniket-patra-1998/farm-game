@@ -22,15 +22,26 @@ func test_1020_the_farm_opens_a_step_a_frame_behind_the_cover() -> void:
 	_check(main.can_process() and Game.is_processing(), "then it runs")
 	_check(main.world_3d.visible and main.world_3d.objects.is_inside_tree(), "and the farm is seen")
 	await Objects3D.until_settled(get_tree())
-	var stood := main.world_3d.objects.find_children("*", "MeshInstance3D", true, false).size()
+	var stood := _standing(main)
 	main.free()
 	var at_once := MAIN_SCENE.instantiate() as FarmMain
 	add_child(at_once)
 	_check(at_once.built and at_once.hud != null, "inside another scene it is made at once")
 	await Objects3D.until_settled(get_tree())
-	_eq(at_once.world_3d.objects.find_children("*", "MeshInstance3D", true, false).size(), stood, "the same farm")
+	_check(not stood.is_empty(), "things stand on it")
+	_eq(_standing(at_once), stood, "the same farm")
 	at_once.free()
 	Game.reset_game()
+
+
+## What stands on the farm: uid -> which model (not every mesh there: a passing butterfly is one too).
+func _standing(main: FarmMain) -> Dictionary:
+	var views: Dictionary = main.world_3d.objects._views
+	var out := {}
+	for uid: Variant in views:
+		if is_instance_valid(views[uid]["node"]):
+			out[uid] = views[uid]["key"]
+	return out
 
 
 ## Left while it was opening, the game's own clock goes on.

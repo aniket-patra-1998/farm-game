@@ -326,3 +326,27 @@ func test_951_no_two_visits_share_an_hour() -> void:
 		for quarter in 96:
 			var on := timed.filter(func(show: String) -> bool: return HourPosts.on(shows[show], quarter / 4.0))
 			_check(on.size() <= 1, "%s: %s at %.2f" % [home, on, quarter / 4.0])
+
+
+## The family bathes side by side, each in the water with room round it (owner, 2 Jan: "side by side to utilise the
+## space"), and no wild animal of a home's own size is larger in there than on the farm.
+func test_1097_the_bathing_family_stands_side_by_side() -> void:
+	var hole := ZooKit.of(BuildingSpec.spec(HOME, 3), "watering_hole")
+	var wide := ZooLife._size_of("elephant").y
+	var stood: Array[Vector3] = []   # (where, and half its width there)
+	for part: Dictionary in Game.zoo.of(HOME)["life"]["shows"]["bath"]["cast"]:
+		var walk: Array = (part["plan"] as Array).filter(func(one: Array) -> bool: return one[0] == "walk")[0]
+		var at: Array = walk[1][-1]
+		_check(SavannaKit.off_middle(hole, at[0], at[1]) < 0.9, "%s is in the water" % [at])
+		stood.append(Vector3(at[0], wide * float(part.get("size", 1.0)) / 2.0, at[1]))
+	_eq(stood.size(), 3, "three bathe")
+	for k in range(1, stood.size()):
+		var apart := Vector2(stood[k].x - stood[k - 1].x, stood[k].z - stood[k - 1].z)
+		var beside := absf(apart.dot(Vector2.ONE.normalized()))   # (they face the left: along (-1, 1))
+		_check(beside > stood[k].y + stood[k - 1].y, "%d stands beside the one before it, clear of it (%.2f of %.2f)"
+			% [k, beside, stood[k].y + stood[k - 1].y])
+	var sizes: Dictionary = DataFile.read(ScaleGuide.DATA)["animals"]
+	for id: String in sizes["home_ids"]:
+		_check(ScaleGuide.has_own_size(id) and ScaleGuide.home_scale(id) <= 1.0, "%s: smaller in its home" % id)
+		_eq(ScaleGuide.home_scale("golden_" + id), ScaleGuide.home_scale(id) if Game.item_data("golden_" + id) else 1.0,
+			"and its golden one as it")

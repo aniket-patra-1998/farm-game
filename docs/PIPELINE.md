@@ -63,7 +63,7 @@ were refused for that. Put an animal the owner knows in every picture, for size.
 1. Its row in data/catalog/animals.json, in the family of its home; its name in the home's `holds`.
 2. `tools/dev.sh animals "<name>"`: its file, then the lists made from it, each after what it reads.
 3. Its five gem types: a row in tools/make_limited.py. Its picture: tools/make_photos.tscn (it makes what is missing).
-4. Its size (data/scale_guide.json) beside a cow. Its voice (data/sounds.json): a real recording, or `quiet` until there is one.
+4. Its size (data/scale_guide.json) beside a cow. A large one that lives in a wild home: also `home_ids`, to fit its rooms. Its voice (data/sounds.json): a real recording, or `quiet` until there is one.
 5. `tools/dev.sh ready <id>`.
 
 **A home**: its row in data/catalog/buildings.json, its life in data/zoo.json, its name in

@@ -16,8 +16,8 @@ SIDES = 16
 # the lids cover its top and foot); pupil: of the iris; lid: how much of the opening the upper lid hides; inward: how far the
 # iris sits towards the nose, of `wide`
 KINDS = {
-    "cat": dict(wide=0.168, high=0.146, tilt=0.09, iris=0.98, pupil=0.62, lid=0.13, inward=0.06),
-    "lion": dict(wide=0.138, high=0.112, tilt=0.1, iris=1.06, pupil=0.5, lid=0.12, inward=0.1),   # small, deep under the brow
+    "cat": dict(wide=0.17, high=0.158, tilt=0.07, iris=1.0, pupil=0.62, lid=0.08, inward=0.08),
+    "lion": dict(wide=0.145, high=0.126, tilt=0.07, iris=1.04, pupil=0.56, lid=0.09, inward=0.1),   # small, deep under the brow
     "fox": dict(wide=0.15, high=0.132, tilt=0.12, iris=0.98, pupil=0.64, lid=0.13, inward=0.08),
     "wolf": dict(wide=0.145, high=0.122, tilt=0.14, iris=1.0, pupil=0.58, lid=0.18, inward=0.08),
     "bear": dict(wide=0.115, high=0.108, tilt=0.06, iris=0.98, pupil=0.7, lid=0.14, inward=0.06),
@@ -25,6 +25,7 @@ KINDS = {
     "polar": dict(wide=0.112, high=0.118, tilt=0.0, iris=1.0, pupil=0.72, lid=0.08, inward=0.02),
     "seal": dict(wide=0.15, high=0.155, tilt=0.0, iris=1.02, pupil=0.8, lid=0.07, inward=0.0),
     "penguin": dict(wide=0.115, high=0.135, tilt=0.0, iris=1.0, pupil=0.74, lid=0.03, inward=0.02),
+    "elephant": dict(wide=0.128, high=0.132, tilt=0.0, iris=1.0, pupil=0.7, lid=0.07, inward=0.02),
     "deer": dict(wide=0.17, high=0.15, tilt=0.05, iris=1.04, pupil=0.74, lid=0.16, inward=0.0),
     "owl": dict(wide=0.115, high=0.13, tilt=0.1, iris=1.04, pupil=0.84, lid=0.03, inward=0.02),
     "snowy": dict(wide=0.125, high=0.12, tilt=0.04, iris=1.0, pupil=0.55, lid=0.12, inward=0.02),

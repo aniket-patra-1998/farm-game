@@ -408,7 +408,21 @@ def _about(pivot, axis, ang, grow=1.0):
 
 
 TRUNK_UP = (0.15, 0.7, 1.2, 1.6, 2.1, 2.7)   # radians each length of a lifted trunk points up from straight ahead: over its head, its end back
+DRAWN_MOST = 0.25        # a piece of skin may be drawn out by this share of its height, no more
 TRUNK_BANDS = 14         # it bends in this many bands, each a bone of its own
+
+
+def _holds_together(a, moves):
+    """Nothing stays behind when `moves` are made: a piece of its skin drawn out to many times its length hangs from
+    the animal like a slab (the new elephant's trunk did, 2 Jan: the shapes at its end were not counted to it)."""
+    V = np.array(a["V"], float); to = V.copy()
+    for _, mine, M in moves:
+        to[mine] = V[mine] @ M[:3, :3].T + M[:3, 3]
+    F = np.array(a["T"]); edge = np.r_[F[:, :2], F[:, 1:3], F[:, [2, 0]]]
+    long = lambda P: np.linalg.norm(P[edge[:, 0]] - P[edge[:, 1]], axis=1)
+    drawn = long(to) - long(V)
+    if drawn.max() > DRAWN_MOST * np.ptp(V[:, 1]):
+        raise ValueError("a part of its trunk stays behind when it is lifted (drawn out by %.2f)" % drawn.max())
 
 
 def _trunk_up(a, parts):
@@ -417,15 +431,15 @@ def _trunk_up(a, parts):
     run = [s for s in a["shapes"] if s.get("part") == "trunk"]
     if not run:
         return []
-    P = np.array([run[0]["a"]] + [s["b"] for s in run]); R = np.array([run[0]["ra"]] + [s["rb"] for s in run])
+    P = np.array([run[0]["a"]] + [s["b"] for s in run])
     long = np.linalg.norm(np.diff(P, axis=0), axis=1); ends = np.r_[0, np.cumsum(long)]
-    V = a["V"]; best = np.full(len(V), np.inf); along = np.zeros(len(V)); thick = np.zeros(len(V)); mid = np.zeros(len(V))
+    V = a["V"]; best = np.full(len(V), np.inf); along = np.zeros(len(V))
     for i in range(len(long)):
         d = P[i + 1] - P[i]; u = np.clip((V - P[i]) @ d / (d @ d), 0, 1); far = np.linalg.norm(V - P[i] - u[:, None] * d, axis=1)
-        near = far < best; best[near] = far[near]; along[near] = (ends[i] + u * long[i])[near]; thick[near] = (R[i] + u * (R[i + 1] - R[i]))[near]; mid[near] = (P[i][2] + u * d[2])[near]
-    mine = np.zeros(len(V), bool); mine[:len(parts)] = parts == "trunk"
-    drawn = (best < thick * 1.5) & (np.abs(V[:, 0]) < thick * 0.8) & (V[:, 2] > mid)   # (the creases on its front, not the tusks or mouth)
-    mine[len(parts):] = drawn[len(parts):]
+        near = far < best; best[near] = far[near]; along[near] = (ends[i] + u * long[i])[near]
+    mine = np.zeros(len(V), bool); mine[:len(parts)] = np.isin(parts, ("trunk", "trunk_end"))
+    from scipy.spatial import cKDTree
+    mine[a["nvb"]:] = mine[cKDTree(V[:len(parts)]).query(V[a["nvb"]:])[1]]      # (a crease goes with the skin it is drawn on)
     mine &= along > ends[1] * 0.35                                         # (its root stays in the face)
     cuts = np.linspace(ends[1] * 0.35, ends[-1], TRUNK_BANDS + 1); mids = (cuts[1:] + cuts[:-1]) / 2; seg = (ends[1:] + ends[:-1]) / 2
     was = np.unwrap([math.atan2(d[1], d[2]) for d in np.diff(P, axis=0)]); at = lambda s: np.array([np.interp(s, ends, P[:, k]) for k in range(3)])
@@ -438,6 +452,7 @@ def _trunk_up(a, parts):
             p = at(s); new = new + rot((1, 0, 0), -turn(s)) @ (p - old); old = p
         s0 = mids[k]; M = T4(new) @ R4(rot((1, 0, 0), -turn(s0))) @ T4(-old)
         out.append(("display", np.where(mine & (along >= cuts[k] - (k == 0)) & (along < cuts[k + 1] + (k == TRUNK_BANDS - 1)))[0], M))
+    _holds_together(a, out)
     return out
 
 

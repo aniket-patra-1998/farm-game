@@ -201,7 +201,7 @@ func test_914_two_or_three_of_a_kind_look_out_of_a_window_together() -> void:
 			for group in life._groups:
 				var kin: Array = group["kin"]
 				_check(kin.size() in [2, 3], "%d of %s together" % [kin.size(), group["id"]])
-				var least := BuildingFill.size_of(group["id"]).y * float(ZooLife.SLIM.get(group["id"], 1.0)) * 0.99
+				var least := ZooLife._size_of(group["id"]).y * float(ZooLife.SLIM.get(group["id"], 1.0)) * 0.99
 				for k in kin.size() - 1:
 					var apart := absf((kin[k]["a"] as Animal3D).position.x - (kin[k + 1]["a"] as Animal3D).position.x)
 					_check(apart >= least, "%s: side by side, not in each other (%.2f)" % [group["id"], apart])
