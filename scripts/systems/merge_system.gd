@@ -1,14 +1,14 @@
 class_name MergeSystem
 extends GameSystem
 ## Two (or more) full homes merged into one new one: a full Super Chicken Coop and a full Huge Duck Pond become the
-## Poultry Farm (data/merges.json; the owner, 31 Dec 2026 and 1 Jan 2027). Reached as `Game.merges`.
-## The new home is placed first, as an egg: it stands on the farm unfinished, with `construction` {merge, homes (the
-## uids it is made from), paid, until, total, ads}. It warms on a timer of its own (the builder is free), while the
-## homes work on as they were: fed, collected, repaired, moved, but not sold. When its time is up it waits for a tap;
-## hatching takes in everyone who lives in the homes, and the homes are gone. Until then it can be called off for its
-## whole price. On a farm with no room what is in its way goes to the Barn whole (SiteClearing), its own homes
-## too: they come out of there at the hatching. It counts as one of each home it is made from (`is_a`), so every rule that asks for a coop finds one.
-## Our own touch: FarmVille had no merging. Behind the release switch `merge_homes`.
+## Poultry Farm (data/merges.json; the owner, 31 Dec 2026 and 1 Jan 2027). Reached as `Game.merges`. The new home is
+## placed first, as an egg: it stands on the farm unfinished, with `construction` {merge, homes (the uids it is made
+## from), paid, until, total, ads}. It warms on a timer of its own (the builder is free), while the homes work on as
+## they were: fed, collected, repaired, moved, but not sold. When its time is up it waits for a tap; hatching takes in
+## everyone who lives in the homes, and the homes are gone. Until then it can be called off for its whole price. On a
+## farm with no room what is in its way goes to the Barn whole (SiteClearing), its own homes too: they come out of
+## there at the hatching. It counts as one of each home it is made from (`is_a`), so every rule that asks for a coop
+## finds one. Our own touch: FarmVille had no merging. Behind the release switch `merge_homes`.
 
 const DATA := "res://data/merges.json"
 const FEATURE := "merge_homes"   # not-ui
