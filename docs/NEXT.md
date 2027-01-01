@@ -6,6 +6,12 @@ numbers, what is not done. When this file passes about 300 lines, move its oldes
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
 
+## Leaf sizes (1 Jan)
+- A leaf that falls, lies or is whirled up is as big as the leaves on its own tree: `TreeLife.leaf_share(o)`, from the
+  tree's `half` (its crown's reach), which `BuildingFill.crowns` and `BuildingGreens.tree_of` now give. Before, the
+  small trees at the Bakery and the Zoo shed a full grown tree's leaves. Farm trees are as they were. Test 1043.
+- The Poultry Farm (a full coop and a full pond merged) is designed and its look picked; its build starts next.
+
 ## 31 Dec: the animals' faces and coats (branch animal-faces-2)
 - Owner: the faces were "very bad" zoomed in; his rooster, duck, pegasus and dog models were the guide. All farm animals: the
   face runs in one mass from brow to nose (`anatomy.run`), calmer eyes (`face.face`). Fowl, turkey, duck and goose heads are

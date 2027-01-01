@@ -722,3 +722,31 @@ func test_1026_every_tree_in_view_lets_leaves_go() -> void:
 	var each := fell / 24.0
 	_check(each > 6.0 and each < 14.0, "about one every three seconds a tree (%.1f in thirty)" % each)
 	_put_back(life)
+
+
+## A leaf is as big as the leaves on the tree it fell from (owner, 1 Jan: "why are the leaves so big?"): a small tree at
+## a building had a full grown tree's leaves falling from it, and lying under it.
+func test_1043_a_leaf_is_as_big_as_its_trees_leaves() -> void:
+	var life := _farm_of([["bakery", 2, 2], ["cherry_tree", 10, 10]])
+	Game.objects[0]["level"] = 3
+	var farm := Objects3D.new()
+	add_child(farm)
+	life.objects = farm
+	_check(await _until(func() -> bool: return farm._views.size() == 2 and BuildingFill.planting == 0), "both stand")
+	var small: Dictionary = farm.stands()[0]
+	var alone: Dictionary = life.trees()[0]
+	_eq(TreeLife.leaf_share(alone), 1.0, "a full grown tree's leaves are as they were")
+	var crown_leaf := float(small["half"]) * TreeModel.SPRAY_LEAF / 2.0
+	var middle := (TreeLife.LEAF_SIZE.x + TreeLife.LEAF_SIZE.y) / 2.0
+	_check(is_equal_approx(TreeLife.leaf_share(small) * middle, crown_leaf * TreeLife.LEAF_OVER),
+		"the Bakery's small tree sheds its own crown's leaf")
+	var fallen := FallenLeaves.new()
+	fallen.life = life
+	add_child(fallen)
+	var luck := RandomNumberGenerator.new()
+	var size: Array = Autumn.rule("carpet", "size")
+	fallen._lay(Vector3.ZERO, small, size, 0.0, luck)
+	_check(fallen._cards[0] < float(size[0]), "and what lies under it is no bigger")
+	fallen.free()
+	farm.free()
+	_put_back(life)

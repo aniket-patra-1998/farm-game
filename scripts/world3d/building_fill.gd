@@ -551,8 +551,9 @@ func _show_company(company: Array, o: Dictionary) -> void:
 				_keep_look(tree)
 				tree.position = Vector3(spot.x - 0.5, 0, spot.y - 0.5)   # (a tree's look stands in its own tile)
 				_props.add_child(tree)
-				_note_crowns("company", [Transform3D(Basis.IDENTITY, Vector3(spot.x, 0, spot.y))],
-					ScaleGuide.height_of(str(one["id"])), it)
+				var tall := ScaleGuide.height_of(str(one["id"]))
+				_note_crowns("company", [Transform3D(Basis.IDENTITY, Vector3(spot.x, 0, spot.y))], tall,
+					tall * TreeLife.CROWN_WIDE, it)
 			"vehicle":
 				var pivot := Node3D.new()
 				pivot.position = Vector3(spot.x, 0, spot.y)
@@ -1066,7 +1067,7 @@ func _plant_kind(id: String) -> void:
 		for tree in stood:
 			Objects3D.ripen(tree, _plants_cycle[0], _plants_cycle[1])   # (their fruit grows by the orchard's cycle)
 		_trees.append_array(stood)
-		_note_crowns("orchard", here, _tall(stood), it)
+		_note_crowns("orchard", here, _tall(stood), _half(stood), it)
 	planted.emit(holder, uid)
 
 
@@ -1084,18 +1085,28 @@ func _plant_wood() -> void:
 				add_child(Instancer.copy_of(str(tree["key"]), tree["build"]))
 				return
 			var stood := Instancer.place(_wood, Instancer.parts_of(str(tree["key"]), tree["build"]), tree["at"])
-			_note_crowns("wood", tree["at"], _tall(stood), tree["it"])
+			_note_crowns("wood", tree["at"], _tall(stood), _half(stood), tree["it"])
 			planted.emit(_wood, uid))
 	_set_planting(true)
 	_plant_some()
 
 
-## The trees `it` standing at `here`, each `top` tall at its own size, kept with the rest of `by`'s (`crowns`).
-func _note_crowns(by: String, here: Array, top: float, it: Dictionary) -> void:
+## The trees `it` standing at `here`, each `top` tall and reaching `half` to a side at its own size, kept with the
+## rest of `by`'s (`crowns`).
+func _note_crowns(by: String, here: Array, top: float, half: float, it: Dictionary) -> void:
 	if not crowns.has(by):
 		crowns[by] = []
 	for at: Transform3D in here:
-		(crowns[by] as Array).append({"at": at.origin, "top": top * at.basis.get_scale().y, "it": it})
+		var big := at.basis.get_scale()
+		(crowns[by] as Array).append({"at": at.origin, "top": top * big.y, "half": half * big.x, "it": it})
+
+
+## How far out the widest of these batches' models reaches.
+static func _half(stood: Array[MultiMeshInstance3D]) -> float:
+	var out := 0.0
+	for part in stood:
+		out = maxf(out, part.multimesh.mesh.get_aabb().size.x / 2.0)
+	return out
 
 
 ## How tall the tallest of these batches' models is.
