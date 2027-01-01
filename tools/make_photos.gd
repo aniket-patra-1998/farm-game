@@ -1,34 +1,44 @@
 extends Node
-## Pictures the farm's items from their own 3D models for the cards (ItemIcons.PHOTOS; data/icon_frames.json says
-## how) and notes what each was made from (data/icon_photos.json), so only what has changed is made again. Needs a
-## renderer, the phone's own (gl_compatibility draws the trees' leaves otherwise):
-##   xvfb-run godot --rendering-method mobile --rendering-driver vulkan --path . res://tools/make_photos.tscn
-##     -- [--only=cow,barn] [--all] [--most=100]
-## Test 1028 says which are missing or out of date.
+## Photographs the farm's things for the cards (ItemIcons.PHOTOS): each as it stands in the game, on a corner of a farm
+## (tools/photo_stage.gd; data/photos.json says how), and notes what each was made from and where in it the thing is
+## (data/icon_photos.json), so only what has changed is made again. Needs a renderer, the phone's own:
+##   xvfb-run godot --rendering-method mobile --rendering-driver vulkan --path . --resolution 64x64
+##     res://tools/make_photos.tscn -- [--only=cow,barn#3] [--all] [--most=100] [--into=/tmp/look]
+## (`--into`: kept there as PNGs to look at, nothing in the game changed.) Test 1028 says which are missing or old.
 
 const MADE := "res://data/icon_photos.json"
-const MOST_FRAMES := 20000
+const STAGE := "res://tools/photo_stage.gd"
+const SAVE_EVERY := 25
 
 
-## Every picture there is to make: each photographed item, and a building at each of its sizes.
+## Every photo there is to take: each thing of the farm, a building at each of its sizes, a seed's ripe field, and the
+## empty corner, before each animals' home too (ItemIcons.EMPTY).
 static func wanted() -> Array[String]:
-	var out: Array[String] = []
+	var out: Array[String] = [ItemIcons.EMPTY]
 	for id: String in Game.item_order:
-		if IconFrame.rule_of(id).is_empty() or BuildingSpec.awaits(id):
+		var home := str((load(STAGE) as GDScript).call(&"home_of", id)) if ItemIcons.photo_kind(id) == "animal" else ""
+		if home != "" and not out.has(ItemIcons.EMPTY + home):
+			out.append(ItemIcons.EMPTY + home)
+	for id: String in Game.item_order + Game.crops.keys():
+		if not ItemIcons.photographed(id) or BuildingSpec.awaits(id):
 			continue
 		out.append(id)
-		if Game.is_building_item(id):
-			for level in range(2, Game.max_level(id) + 1):
-				out.append("%s%s%d" % [id, ItemIcons.SIZED, level])
+		for level in range(2, ItemIcons.sizes_of(id) + 1):
+			out.append("%s%s%d" % [id, ItemIcons.SIZED, level])
 	return out
 
 
-## What picture `id` is made from, as one word: its file (or its record), and how it is framed.
+## What picture `id` is made from, as one word: its file (or its record), its size and how it is photographed.
 static func made_from(id: String) -> String:
+	var how: Dictionary = DataFile.read(ItemIcons.HOW)
 	var base := ItemIcons.base_of(id)
+	if id.begins_with(ItemIcons.EMPTY):
+		var corner := [id, how["light"], how["sky"], how["kinds"]["animal"], ItemIcons.PHOTO_SIDE]
+		return JSON.stringify(corner).md5_text().left(10)
 	var level := int(id.get_slice(ItemIcons.SIZED, 1)) if id.contains(ItemIcons.SIZED) else 1
 	var file := ArtVersion.file_of(base)
-	var of: Array = [file if file != "" else JSON.stringify(Game.item_data(base)), IconFrame.rule_of(base), level]
+	var of: Array = [file if file != "" else JSON.stringify(Game.item_data(base)), level, how["light"], how["sky"],
+		how["kinds"].get(ItemIcons.photo_kind(base), {}), how["ids"].get(base, {}), ItemIcons.PHOTO_SIDE]
 	return JSON.stringify(of).md5_text().left(10)
 
 
@@ -36,85 +46,62 @@ static func made() -> Dictionary:
 	return DataFile.read(MADE)["made"] if FileAccess.file_exists(MADE) else {}
 
 
-## What the skies behind the portraits are made from, as one word (PictureSky).
-static func skies_from() -> String:
-	return (FileAccess.get_file_as_string("res://shaders/sky_band.gdshader") + JSON.stringify([PictureSky.LOOKS,
-		PictureSky.UNITS, PictureSky.SUN, PictureSky.SCALE, PictureSky.ROUND])).md5_text().left(10)
-
-
-## Draws each look of the farm's sky (PictureSky) with the panels' own shader, as a round picture.
-func _make_skies() -> void:
-	var side := ItemIcons.PHOTO_SIDE
-	var vp := SubViewport.new()
-	vp.size = Vector2i(side, side)
-	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	add_child(vp)
-	var sky := ColorRect.new()
-	sky.size = Vector2(side, side)
-	var m := ShaderMaterial.new()
-	m.shader = SkyBand.SHADER
-	var given := {"line": 0.0, "size": Vector2.ONE * PictureSky.UNITS, "corner": 1.0, "sun": PictureSky.SUN,
-		"base_px": PictureSky.SCALE, "drift": 0.0}
-	for key: String in given:
-		m.set_shader_parameter(key, given[key])
-	sky.material = m
-	vp.add_child(sky)
-	for look: String in PictureSky.LOOKS:
-		var l: Array = PictureSky.LOOKS[look]
-		ShaderGlobals.set_value(&"dark", l[0])
-		ShaderGlobals.set_value(&"rain", l[1])
-		m.set_shader_parameter("snowing", l[2])
-		for i in 3:
-			await get_tree().process_frame
-		await RenderingServer.frame_post_draw
-		var img := vp.get_texture().get_image()
-		img.convert(Image.FORMAT_RGBA8)
-		for y in side:
-			for x in side:
-				var far := Vector2(x + 0.5, y + 0.5).distance_to(Vector2.ONE * side * 0.5)
-				var c := img.get_pixel(x, y)
-				c.a = clampf(side * PictureSky.ROUND - far + 0.5, 0.0, 1.0)
-				img.set_pixel(x, y, c)
-		ItemIcons.keep_photo(PictureSky.NAMED % look, img)
-
-
 func _ready() -> void:
 	var only := PackedStringArray()
 	var most := 1 << 20
 	var again := false
+	var into := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--only="):
 			only = a.trim_prefix("--only=").split(",")
 		elif a.begins_with("--most="):
 			most = int(a.trim_prefix("--most="))
+		elif a.begins_with("--into="):
+			into = a.trim_prefix("--into=")
 		again = again or a == "--all"
-	Quality.use("high")
-	ItemIcons._side = ItemIcons.PHOTO_SIDE
-	ItemIcons.shipping = true
-	ItemIcons.start(self)
+	var stage: Node = (load(STAGE) as GDScript).new()
+	add_child(stage)
+	await stage.call(&"open")
 	var notes := made()
 	var all := wanted()
 	var ids := all.filter(func(id: String) -> bool:
 		if not only.is_empty():
 			return only.has(id)
-		return again or str(notes.get(id, "")) != made_from(id) or not FileAccess.file_exists(ItemIcons.photo_file(id)))
+		return again or str((notes.get(id, [""]) as Array)[0]) != made_from(id) \
+			or not FileAccess.file_exists(ItemIcons.photo_file(id)))
 	ids = ids.slice(0, most)
+	var started := Time.get_ticks_msec()
+	var n := 0
 	for id: String in ids:
-		if FileAccess.file_exists(ItemIcons.photo_file(id)):
-			DirAccess.remove_absolute(ItemIcons.photo_file(id))
-		ItemIcons.of(id)
-	var frames := 0
-	while frames < MOST_FRAMES and not ids.all(func(id: String) -> bool: return ItemIcons.is_made(id)):
-		frames += 1
-		await get_tree().process_frame
+		var got: Dictionary = await stage.call(&"take", id)
+		n += 1
+		if into != "":
+			DirAccess.make_dir_recursive_absolute(into)
+			(got["image"] as Image).save_png("%s/%s.png" % [into, id.replace(ItemIcons.SIZED, ".")])
+			continue
+		ItemIcons.keep_photo(id, got["image"])
+		notes[id] = [made_from(id), got["crop"]] + ([got["home"]] if got["home"] != "" else [])
+		if n % SAVE_EVERY == 0:
+			_keep(notes, all)
+			print("PHOTOS %d of %d, %.1f s each" % [n, ids.size(), (Time.get_ticks_msec() - started) / 1000.0 / n])
+	if into == "":
+		_keep(notes, all)
+	print("PHOTOS made=%d of=%d in %d s" % [ids.size(), all.size(), (Time.get_ticks_msec() - started) / 1000])
+	get_tree().quit()
+
+
+func _keep(notes: Dictionary, all: Array[String]) -> void:
 	var out := {}
 	for id in all:
-		if FileAccess.file_exists(ItemIcons.photo_file(id)):
-			out[id] = made_from(id) if ids.has(id) else str(notes.get(id, ""))
-	await _make_skies()
+		if notes.has(id) and FileAccess.file_exists(ItemIcons.photo_file(id)):
+			out[id] = notes[id]
 	var f := FileAccess.open(MADE, FileAccess.WRITE)
-	var doc := "Written by tools/make_photos (do not edit): what each picture in art/icons/photos was made from."
-	f.store_string(JSON.stringify({"_doc": doc, "made": out, "skies": skies_from()}, " ", true) + "\n")
+	var doc := ("Written by tools/make_photos (do not edit). Each photo in art/icons/photos: what it was made from, the "
+		+ "square round the thing in it ([left, top, side], shares of the photo's side), and the home an animal stands "
+		+ "before.")
+	var lines: Array[String] = []
+	for id: String in out:
+		lines.append("  %s: %s" % [JSON.stringify(id), JSON.stringify(out[id])])
+	lines.sort()
+	f.store_string("{\n \"_doc\": %s,\n \"made\": {\n%s\n }\n}\n" % [JSON.stringify(doc), ",\n".join(lines)])
 	f.close()
-	print("PHOTOS made=%d of=%d frames=%d" % [ids.size(), all.size(), frames])
-	get_tree().quit()

@@ -6,7 +6,7 @@ extends SubViewport
 ## anything while playing. One picture a turn: `take` gives it, two frames later `finished` hands it back.
 
 const FLAT := preload("res://shaders/icon_flat.gdshader")     # the interface's own icons, and what drifts down
-const PHOTO := preload("res://shaders/icon_photo.gdshader")   # an item of the farm (IconFrame.rule_of)
+const PHOTO := preload("res://shaders/icon_photo.gdshader")   # an item of the farm (ItemIcons.photographed)
 const WAIT_FRAMES := 2   # frames from asking for a draw to its image being ready to read
 
 var _rect: TextureRect
@@ -45,11 +45,6 @@ func take(job: IconDevelop) -> void:
 	_rect.texture = ImageTexture.create_from_image(job.picture)
 	var mat := _rect.material as ShaderMaterial
 	mat.shader = FLAT if job.frame == null else PHOTO
-	if job.frame != null:
-		var used := Rect2(job.picture.get_used_rect())
-		var side := float(job.picture.get_width())
-		mat.set_shader_parameter("portrait", job.frame.portrait)
-		mat.set_shader_parameter("used", Vector4(used.position.x, used.position.y, used.size.x, used.size.y) / side)
 	render_target_update_mode = SubViewport.UPDATE_ONCE
 	_wait = WAIT_FRAMES
 

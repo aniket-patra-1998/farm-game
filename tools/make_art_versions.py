@@ -35,11 +35,12 @@ LOOK_CODE = ["scripts/world3d/*.gd", "scripts/world/animals/*.gd", "scripts/ui/u
 # (the fingerprints themselves, the files are fingerprinted; animal strides are measured from those files, each
 # kept with its file's fingerprint, and move nothing in a picture; nor does where a sleeper's nose is: its z z z
 # is drawn on the farm at night, never in a picture; nor does the farm's small life: its butterflies, birds and rare
-# sights are on the farm only)
+# sights are on the farm only; how the photos are taken, and what is in them, has its own check, test 1028)
 NOT_LOOKS = {"data/taps.json", "data/art_versions.json", "data/assets.json", "data/animal_strides.json", "data/animal_sleep.json",
-             "data/farm_life.json", "data/home_events.json"}
+             "data/farm_life.json", "data/home_events.json", "data/photos.json", "data/icon_photos.json"}
 STUDIO = ["scripts/ui/item_icons.gd", "scripts/ui/icon_maker.gd", "scripts/ui/icon_develop.gd", "scripts/ui/ui_models.gd",
-          "scripts/ui/icon_style.gd", "shaders/icon_flat.gdshader"]
+          "scripts/ui/icon_style.gd", "scripts/ui/icon_frame.gd", "shaders/icon_flat.gdshader",
+          "shaders/icon_photo.gdshader", "data/photos.json"]
 SOURCES_OUT = "data/art_sources.json"
 # What each kind of exported art file is made from, and the exporter to run when any of it changes.
 SOURCES = {

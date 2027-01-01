@@ -123,7 +123,9 @@ func _show(key: String) -> void:
 		add_child(p)
 		_place(p)
 		p.refresh()
-		if _settled:
+		if p.plot < 0 and three_d and Objects3D.handles(Game.object_by_uid(p.uid)):
+			p.visible = false   # (its 3D twin is the whole of it)
+		elif _settled:
 			if p.plot >= 0:
 				p.rise()
 			else:

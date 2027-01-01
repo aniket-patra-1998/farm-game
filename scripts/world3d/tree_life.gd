@@ -53,9 +53,9 @@ const TO_WATER := 0.5         # how often a leaf of a tree at a home with water 
 const TO_WATER_PUSH := Vector2(0.4, 0.9)   # ..and how fast (tiles a second)
 const RINGS_MOST := 6         # leaves about to land on water that are watched at once
 const RING_WIDE := 0.55       # how wide a ring a leaf landing on water makes (tiles, of a pond's splash)
-const TREELESS: Array[String] = ["animal", "vehicle"]   # kinds no tree stands at
 const SHIVER_PUSH := 0.5      # ..and how fast they leave the crown (tiles a second)
 const SHAKES := "shake"       # the touch of a variety that shivers (data/varieties.json)   # not-ui
+const TREELESS: Array[String] = ["animal", "vehicle"]   # kinds no tree stands at
 
 var objects: Objects3D        # the farm's things (a harvested tree shakes there)
 var winds: Array = []         # what takes the wind (the ground, the crops: anything with `wind`)
