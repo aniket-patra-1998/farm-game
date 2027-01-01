@@ -45,11 +45,7 @@ func build(root: Control) -> void:
 	_door("pass", "ticket", "DOOR_PASS", func() -> void: PassPage.open(hud))
 	_pass_ring()
 	_door("free", "ad", "DOOR_FREE", func() -> void: Game.offers.watch_gift())
-	var tick := Timer.new()
-	tick.wait_time = REFRESH
-	tick.autostart = true
-	tick.timeout.connect(refresh)
-	column.add_child(tick)
+	SlowLook.every(column, REFRESH, refresh)
 	refresh()
 
 

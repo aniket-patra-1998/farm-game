@@ -5,6 +5,9 @@ Play Store build (export_presets.cfg, the AAB preset's exclude_filter). Items of
 (data/packs.json `starter_level`), crops, blooms and the farmer stay in the app; an item never in the Market
 (a stray, a lost animal, a plain baby: unlock level 99) goes in the pack "extras", fetched at the start. An entry
 marked `in_app` (the wild birds) is never packed.
+The players' builds (the AAB and the desktop ones) also leave out the pictures and the licensed models of every item
+the release does not have (data/v1.json; `released` is Release.has, and packs_test holds the two to each other): 11 MB
+of pictures nobody could see (1 Jan 2027). Asked for all the same, a picture is made from the item's model (ItemIcons).
 The debug and benchmark APKs keep every file, so the phone bench draws the same farm. --check: fail when
 either file is not what this would write."""
 import glob, json, os, re, sys
@@ -13,6 +16,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "data", "level_packs.json")
 PRESETS = os.path.join(ROOT, "export_presets.cfg")
 AAB = "Android (Play Store AAB)"
+PLAYERS = (AAB, "Windows (player)", "macOS (player)")
+MADE = ("art/models/", "art/icons/photos/", "art/icons/items/", "art/licensed/")   # entries this tool writes are in..
+BY_HAND = "art/models/limited/*"                                                   # ..these folders, but this one
 NEVER = 99
 SPLIT = 12 * 1048576   # most source bytes in one extras pack (the made files are bigger; Pages takes 25 MiB)
 KEEP_PREFIX = ("crop:",)
@@ -90,16 +96,63 @@ def build():
     return {"_doc": doc, "starter_level": starter, "packs": packs}
 
 
+def catalog():
+    """item id -> its data, with what its family and its file give every one of them."""
+    schema = json.load(open(os.path.join(ROOT, "data", "catalog", "schema.json")))
+    out = {}
+    for cat in schema["files"]:
+        d = json.load(open(os.path.join(ROOT, "data", "catalog", cat + ".json")))
+        for fam in d["families"]:
+            for v in fam["variants"]:
+                e = {"family": fam["id"]}
+                e.update(d.get("defaults", {})); e.update(fam.get("defaults", {})); e.update(v)
+                e["file"] = cat
+                out[v["id"]] = e
+    return out
+
+
+def released(items):
+    """The items this release has (Release.has): those it lists, and the limited looks of the plain ones it lists."""
+    listed = set(json.load(open(os.path.join(ROOT, "data", "v1.json")))["items"])
+    families = {(items[i]["family"], items[i].get("kind", "")) for i in listed if i in items}
+    def has(i, e):
+        if i in listed or e["file"] in ("materials", "ingredients", "recipes"):
+            return True
+        if not e.get("limited"):
+            return False
+        return e["limited_of"] in listed if e.get("limited_of") else (e["family"], e.get("kind", "")) in families
+    return {i for i, e in items.items() if has(i, e)}
+
+
+def unseen():
+    """The pictures and licensed models of items this release does not have. (A picture is its item's id, a building's
+    size after a point, an extension.) A crop's stays: the collections show some the release does not sell."""
+    items = catalog()
+    here = released(items)
+    found = []
+    for pattern in ("art/icons/photos/*.photo", "art/icons/items/*.svg"):
+        for f in sorted(glob.glob(os.path.join(ROOT, pattern))):
+            iid = os.path.basename(f).split(".")[0]
+            if iid in items and iid not in here and items[iid]["file"] != "crops":
+                found.append(os.path.relpath(f, ROOT))
+    # (never in git, so named from the catalog: every machine writes the same list)
+    looks = json.load(open(os.path.join(ROOT, "data", "pack_looks.json")))["looks"]
+    return found + ["art/licensed/%s.scn" % i for i in sorted(looks) if i in items and i not in here]
+
+
 def presets_with(data):
     text = open(PRESETS).read()
     files = [f.replace("res://", "") for p in data["packs"].values() for f in p["files"]]
+    pictures = unseen()
     parts = re.split(r"(?m)^(?=\[preset\.\d+\]$)", text)
     out = []
     for part in parts:
-        if 'name="%s"' % AAB in part:
+        name = next((n for n in PLAYERS if 'name="%s"' % n in part), "")
+        if name:
             def repl(m):
-                kept = [x.strip() for x in m.group(1).split(",") if x.strip() and not x.strip().startswith("art/models/") or x.strip() == "art/models/limited/*"]
-                return 'exclude_filter="%s"' % ", ".join(kept + files)
+                kept = [x.strip() for x in m.group(1).split(",") if x.strip()]
+                kept = [x for x in kept if x == BY_HAND or not x.startswith(MADE)]
+                return 'exclude_filter="%s"' % ", ".join(kept + (files if name == AAB else []) + pictures)
             part = re.sub(r'(?m)^exclude_filter="([^"]*)"', repl, part, count=1)
         out.append(part)
     return "".join(out)

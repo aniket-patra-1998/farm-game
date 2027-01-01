@@ -403,8 +403,11 @@ func metrics() -> Dictionary:
 		m["level%d_day" % lvl] = int(_level_day.get(lvl, NEVER))
 	if follows_goals():
 		m["projects_open"] = game.goals.project_stage.size()
+	if keeps_homes() and game.merges.on():   # (said even when it never came to it: a target left out is a target met)
+		m["merge_hatch_day"] = NEVER
 	for id: String in merge_days:
 		var d: Dictionary = merge_days[id]
+		m["merge_hatch_day"] = mini(int(m.get("merge_hatch_day", NEVER)), int(d.get("hatch", NEVER)))
 		m["merge_wait_days"] = int(d.get("start", _day + 1)) - int(d["ready"])
 		if d.has("hatch"):
 			m["merge_payback_days"] = merge_payback_days(d)
@@ -421,6 +424,8 @@ func targets_line(days: int, measured: Dictionary, first_hour := false) -> Strin
 	for rule: Dictionary in (game.read_json("res://data/sim_targets.json").get("targets", []) as Array):
 		var key := str(rule["metric"])
 		if bool(rule.get("first_hour", false)) != first_hour or not measured.has(key):
+			continue
+		if int(rule.get("visits", _visits)) != _visits:
 			continue
 		if days < int(rule.get("min_days", 0)) or (rule.has("styles") and not (rule["styles"] as Array).has(style)):
 			continue
@@ -1486,7 +1491,7 @@ func _merge() -> void:
 			if not worn.is_empty():
 				game.wear.repair(int(worn["uid"]))
 			elif _act() and game.merges.hatch(int(o["uid"])):
-				merge_days[str(o["id"])]["hatch"] = _day + 1
+				(merge_days.get_or_add(str(o["id"]), {"ready": _day + 1}) as Dictionary)["hatch"] = _day + 1
 				_helpers_at = game.farmhands
 		elif game.merges.gift_ready(o) and _act():
 			var got := game.merges.take_gift(int(o["uid"]))
@@ -1532,10 +1537,10 @@ func _best_for_home(b: Dictionary) -> String:
 func merge_lines() -> Array[String]:
 	var out: Array[String] = ["homes: %d coins collected from homes, %d from merged homes in %d collects" % [
 		home_coins, merge_coins, merge_collects]]
-	for home: String in ["chicken_coop", "duck_pond"]:   # (how near the two are, when it never got there)
-		for o in game.objects:
-			if str(o["id"]) == home:
-				out.append("  %s size %d, %d of %d animals" % [home, game.level_of(o), game.inside_total(o), game.capacity(o)])
+	for o in game.objects:   # (how near the homes that merge are, when it never got there)
+		var id := str(o["id"])
+		if game.merges.data.keys().any(func(into: String) -> bool: return game.merges.merge_of(into).has(id)):
+			out.append("  %s size %d, %d of %d animals" % [id, game.level_of(o), game.inside_total(o), game.capacity(o)])
 	for id: String in merge_days:
 		var d: Dictionary = merge_days[id]
 		if not d.has("start"):

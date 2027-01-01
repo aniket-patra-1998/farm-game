@@ -159,6 +159,8 @@ func _breakdown() -> void:
 		if "_views" in part:
 			var kinds := {}
 			for uid in part._views:
+				if not uid is int:
+					continue   # (not a thing of the farm: the kinds count those)
 				var o := Game.object_by_uid(int(uid))
 				var k := Game.kind_of(o)
 				var cc := _count(part._views[uid]["node"])

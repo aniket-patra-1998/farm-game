@@ -129,7 +129,7 @@ func gift_shown() -> bool:
 
 ## Whether a rescue is offered now: crops withered, and a rare left today.
 func rescue_shown() -> bool:
-	return _can_watch() and game.withered_count() > 0 and rares < Balance.i("ads.rares_per_day")
+	return _can_watch() and rares < Balance.i("ads.rares_per_day") and int(game.field.trouble()["withered"]) > 0
 
 
 ## The gift button's words: how far up the ladder, or that this one is rare.
@@ -140,7 +140,7 @@ func gift_words() -> String:
 
 
 func rescue_words() -> String:
-	return tr("AD_RESCUE") % game.withered_count()
+	return tr("AD_RESCUE") % int(game.field.trouble()["withered"])
 
 
 ## The coins an ad gives a player `short` of coins for a buy: what is missing, rounded up to ads.coins_round;

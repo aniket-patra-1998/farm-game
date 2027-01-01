@@ -40,5 +40,6 @@ for s in 1 2; do
 	done
 	# (the player with animal homes, far enough on to merge two of them: both are full on about day 80)
 	run "keeper_seed$s" --days=130 --visits=3 --minutes=5 --seed=$s --style=keeper --with=merge_homes
+	run "keeper_once_seed$s" --days=185 --visits=1 --minutes=5 --seed=$s --style=keeper --with=merge_homes
 done
 exit $fail

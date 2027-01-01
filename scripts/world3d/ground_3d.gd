@@ -96,6 +96,10 @@ var _farm_flowers := {}            # farm tile index -> its flowers ([transform,
 var _meadow_flowers: Array = []    # the meadow's flowers, the same way (only the farm's size moves them)
 var _farm_tufts := {}              # farm tile index -> its tufts (MultiMesh buffer data), kept per tile
 var _kinds_painted: Array[String] = []   # what stood on each tile when the shade was last painted (_kinds)
+var _standing: Array[String] = []   # what stands on each tile, as `_kinds` says it, kept between changes..
+var _moved := {}                 # ..the things a change named since..
+var _moved_all := true           # ..or everything
+var _rects := {}                 # uid -> the tiles it holds in `_standing`
 var _shade_task := -1              # the worker painting the shade of a change (_paint_shade_later), -1: none
 var _shade_job := {}               # its farm size, kinds and, once painted, its image
 var _shade_started := 0           # the frame the painting under way began
@@ -367,6 +371,9 @@ func rebuild_timed() -> void:
 ## (A method, not a lambda, is deferred: a deferred lambda whose node is freed first runs on whatever object takes
 ## its place in the engine's table; a method's call is dropped with its object.)
 func queue_rebuild() -> void:
+	_moved_all = _moved_all or Game.changed_uids.is_empty()
+	for uid: int in Game.changed_uids:
+		_moved[uid] = true
 	if not has_meta("queued"):
 		set_meta("queued", true)
 		_rebuild_if_moved.call_deferred()
@@ -382,7 +389,7 @@ func _rebuild_if_moved() -> void:
 	if not is_inside_tree():
 		return
 	var n := Game.farm_size
-	var kinds := _kinds(n)
+	var kinds := _kinds_moved(n)
 	var signature := hash([n, kinds])
 	if signature == _shade_signature:
 		return
@@ -542,20 +549,58 @@ func _apply_shade(n: int, kinds: Array[String], image: Image) -> void:
 
 ## What stands on every tile of the farm, row by row ("" for nothing).
 static func _kinds(n: int) -> Array[String]:
-	var by_uid := {}
-	for o in Game.objects:
-		var kind := "animal" if o.get("stray", false) else Game.kind_of(o)
-		var foot := Feet.under(o)
-		if foot.has_area():   # (where its foot is, for `shade_image`: a worker cannot ask the game)
-			kind += "@%.2f,%.2f,%.2f,%.2f" % [foot.position.x, foot.position.y, foot.end.x, foot.end.y]
-		by_uid[int(o["uid"])] = kind
 	var out: Array[String] = []
 	out.resize(n * n)
-	for r in n:
-		for c in n:
-			var o := Game.object_at(Game.index_of(r, c))
-			out[r * n + c] = "" if o.is_empty() else str(by_uid.get(int(o["uid"]), ""))
+	out.fill("")
+	for o in Game.objects:
+		_stand(out, n, o)
 	return out
+
+
+## `_kinds` after a change: only the things it named are looked at (all of a full farm took 5 ms a placing).
+func _kinds_moved(n: int) -> Array[String]:
+	if _moved_all or _standing.size() != n * n:
+		_standing = _kinds(n)
+		_rects.clear()
+		for o in Game.objects:
+			_rects[int(o["uid"])] = _tiles_of(o)
+	else:
+		_standing = _standing.duplicate()   # (a worker may still be painting the last one)
+		for uid: int in _moved:
+			var was: Rect2i = _rects.get(uid, Rect2i())
+			for r in range(was.position.y, mini(was.end.y, n)):
+				for c in range(was.position.x, mini(was.end.x, n)):
+					_standing[r * n + c] = ""
+			_rects.erase(uid)
+		for uid: int in _moved:
+			var o := Game.object_by_uid(uid)
+			if not o.is_empty():
+				_stand(_standing, n, o)
+				_rects[uid] = _tiles_of(o)
+	_moved.clear()
+	_moved_all = false
+	return _standing
+
+
+static func _tiles_of(o: Dictionary) -> Rect2i:
+	if not o.has("row"):
+		return Rect2i()
+	return Rect2i(Vector2i(int(o["col"]), int(o["row"])), Game.footprint(str(o["id"])))
+
+
+## Writes what `o` is on the tiles it holds.
+static func _stand(out: Array[String], n: int, o: Dictionary) -> void:
+	var tiles := _tiles_of(o)
+	if not tiles.has_area():
+		return
+	var kind := "animal" if o.get("stray", false) else Game.kind_of(o)
+	var foot := Feet.under(o)
+	if foot.has_area():   # (where its foot is, for `shade_image`: a worker cannot ask the game)
+		kind += "@%.2f,%.2f,%.2f,%.2f" % [foot.position.x, foot.position.y, foot.end.x, foot.end.y]
+	for r in range(tiles.position.y, mini(tiles.end.y, n)):
+		for c in range(tiles.position.x, mini(tiles.end.x, n)):
+			if Game.holder_at(Game.index_of(r, c)) == int(o["uid"]):
+				out[r * n + c] = kind
 
 
 ## Raises a block of the image to at least `v` (where things overlap, the stronger wins).

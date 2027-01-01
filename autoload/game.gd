@@ -733,6 +733,11 @@ func is_occupied(i: int) -> bool:
 	return _occupied.has(i)
 
 
+## Every tile something stands on.
+func occupied_tiles() -> Array:
+	return _occupied.keys()
+
+
 func rebuild_occupancy() -> void:
 	var before := _occupied
 	_occupied = {}

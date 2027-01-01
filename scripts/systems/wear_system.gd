@@ -165,8 +165,12 @@ func settle() -> void:
 	if not is_on():
 		return
 	if not game.changed_uids.is_empty():   # (the change says what came or went: only those)
+		var parked := false
 		for uid: int in game.changed_uids:
 			_track(uid)
+			parked = parked or _parks(game.object_by_uid(uid))
+		if not parked:
+			return
 	else:
 		var here := {}
 		for o in game.objects:
@@ -200,9 +204,13 @@ func _on_object_changed(uid: int) -> void:
 	if not is_on():
 		return
 	_track(uid)
-	var o := game.object_by_uid(uid)
-	if not o.is_empty() and (game.special_of(o) == "garage" or game.kind_of(o) == "vehicle"):
+	if _parks(game.object_by_uid(uid)):
 		_settle_vehicles()
+
+
+## Whether a change to `o` may move a vehicle out or under a roof: a vehicle, a Garage, or something gone (unknown).
+func _parks(o: Dictionary) -> bool:
+	return o.is_empty() or game.special_of(o) == "garage" or game.kind_of(o) == "vehicle"
 
 
 ## The one rule for a thing that came, went or changed (both `settle` and a change in place use it): one that
@@ -320,11 +328,7 @@ func to_repair() -> Array[String]:
 		return out
 	var coins := {}
 	for key: String in worn:
-		if key.begins_with(VEHICLE):
-			var id := key.trim_prefix(VEHICLE)
-			if not vehicle_needs_repair(id) or game.vehicles.is_running(id):
-				continue
-		elif not needs_repair(game.object_by_uid(int(key))):
+		if not _wants_repair(key):
 			continue
 		out.append(key)
 		coins[key] = int(_cost_of(key).get("coins", 0))
@@ -333,6 +337,18 @@ func to_repair() -> Array[String]:
 		var lb := _level(b)
 		return la > lb or (la == lb and (coins[a] < coins[b] or (coins[a] == coins[b] and a < b))))
 	return out
+
+
+## How many `to_repair` has (a count on a button: nothing priced, nothing sorted).
+func repair_count() -> int:
+	return worn.keys().filter(_wants_repair).size() if is_on() else 0
+
+
+func _wants_repair(key: String) -> bool:
+	if not key.begins_with(VEHICLE):
+		return needs_repair(game.object_by_uid(int(key)))
+	var id := key.trim_prefix(VEHICLE)
+	return vehicle_needs_repair(id) and not game.vehicles.is_running(id)
 
 
 func _cost_of(key: String) -> Dictionary:

@@ -439,7 +439,9 @@ func sync_timed() -> void:
 			# (fences join by where things stand: a change that moved nothing changes none of it)
 			_links_at = Game.tiles_revision
 			_links_count = Game.objects.size()
-			_links.sync(Game.objects)   # first: what's new there is already known when its stand-in drops in
+			if _changed.is_empty() or _changed.keys().any(func(uid: int) -> bool:
+					return Game.links.concerns(Game.object_by_uid(uid))):
+				_links.sync(Game.objects)   # first: what's new there is already known when its stand-in drops in
 	if not light and not _changed.is_empty():
 		_sync_changed()
 		return
@@ -509,11 +511,12 @@ func _sync_changed() -> void:
 			_add_neighbours(look, Rect2i(int(o["col"]), int(o["row"]), fp.x, fp.y))
 		if _views.has(uid) and _views[uid].has("rect"):
 			_add_neighbours(look, _views[uid]["rect"])   # (where it stood: those beside it lost a neighbour)
+	var told := _changed.duplicate()
 	_changed.clear()
 	var built := false
 	var signs := false
 	for uid: int in look:
-		signs = signs or _wears_signs(uid)
+		signs = signs or (told.has(uid) and _wears_signs(uid))   # (one beside it only if it is made again, below)
 		_ready_of.erase(uid)
 		var o := Game.object_by_uid(uid)
 		if o.is_empty() or not handles(o):

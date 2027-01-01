@@ -6,6 +6,19 @@ numbers, what is not done. When this file passes about 300 lines, move its oldes
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
 
+## A light pass (1 Jan, the owner: "an optimization/lightening pass on the game first"); no look changes
+Measured on the showcase filled full, on a PC (a cheap phone is four to six times slower):
+- **The stall each second.** Five small looks of the interface (ads, repairs, doors, clock, 2D pieces) came due in one frame: 10
+  to 25 ms. Each is light now (`FieldSystem.trouble`, `GoalSystem.own_count`, `WearSystem.repair_count`) and has its own
+  moment (`SlowLook.every`: use it for any new one). Frames over 6 ms while nothing happens: 43 of 3,000 -> 13.
+- **Placing, moving, selling.** Everything that answers a change looks only at what it names: the ground, the 2D pieces, fences,
+  trees, vehicles' wear, signs; the farmer's map is made when he needs a path. About 35 ms a placing -> 16.
+- **The players' app.** The pictures and licensed models of what the release does not have are left out
+  (tools/make_level_packs.py, `unseen`): 772 files, 12.5 MB, and about 1.5 MB of unused files. A new release list: `dev.sh regen`.
+- Tests 1091 to 1096 (tests/suites/light_looks_test.gd): each short look says what the long one says.
+- The review of 619e213c: the audit says so when no egg hatches, and has a once-a-day keeper.
+- Not done: a phone run; opening a panel (30 ms on a PC); a whole field harvested at once (50 ms).
+
 ## Merged homes, step 5 of 5: the money (1 Jan)
 - The play bot's `keeper` style fills homes and merges; `--with=`, `--merge-materials=`, `--merge-coins=`. In the nightly
   audit for 130 days, with two targets (`merge_wait_days`, `merge_payback_days`). Figures: docs/BALANCE.md.

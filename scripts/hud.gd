@@ -258,11 +258,7 @@ func _ready() -> void:
 	Game.tutorial_changed.connect(func(_s: int) -> void: _refresh_tutorial())
 	Game.goals_changed.connect(_refresh_tutorial)   # (a new farm's floating words are the Welcome chain's)
 	Game.away_recap.connect(_show_away)
-	var tick := Timer.new()
-	tick.wait_time = 1.0
-	tick.autostart = true
-	tick.timeout.connect(_refresh_clock)
-	add_child(tick)
+	SlowLook.every(self, 1.0, _refresh_clock)
 	_refresh()
 	_refresh_clock()
 	_refresh_tutorial()

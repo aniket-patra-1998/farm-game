@@ -125,7 +125,7 @@ static func below() -> float:
 ## a dot on the farm's name; a tap on it reads it (FarmHud._sky_tapped).
 func show_forecast(next: Dictionary) -> void:
 	# Ripe crops the weather will spoil come first: when, and how many (WeatherEffects; owner, 27 Nov).
-	var risk := Game.field.at_risk()
+	var risk: Dictionary = (Game.field.trouble()["risk"] as Dictionary)
 	var key := "%d:%d:%d" % [int(next.get("at", -1)), int(risk.get("count", 0)), int(risk.get("at", 0))]
 	if key == _forecast_key:
 		return   # (asked every second; it changes every few hours, or when a crop at risk is picked)

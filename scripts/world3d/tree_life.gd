@@ -53,6 +53,7 @@ const TO_WATER := 0.5         # how often a leaf of a tree at a home with water 
 const TO_WATER_PUSH := Vector2(0.4, 0.9)   # ..and how fast (tiles a second)
 const RINGS_MOST := 6         # leaves about to land on water that are watched at once
 const RING_WIDE := 0.55       # how wide a ring a leaf landing on water makes (tiles, of a pond's splash)
+const TREELESS: Array[String] = ["animal", "vehicle"]   # kinds no tree stands at
 const SHIVER_PUSH := 0.5      # ..and how fast they leave the crown (tiles a second)
 const SHAKES := "shake"       # the touch of a variety that shivers (data/varieties.json)   # not-ui
 
@@ -112,11 +113,23 @@ func _ready() -> void:
 
 ## The farm has changed: what the change says it touched is looked at again, or everything.
 func _look_again() -> void:
-	_stale = true
-	_homes_stale = true
 	_all_due = _all_due or Game.changed_uids.is_empty()
+	var any := Game.changed_uids.is_empty() or Game.changed_uids.any(_has_trees)
+	_stale = _stale or any
+	_homes_stale = _homes_stale or any
 	for uid: int in Game.changed_uids:
 		_due[uid] = true
+
+
+## Whether thing `uid` is a tree, sheds like one, or may have trees at it (one gone: it may have been any).
+func _has_trees(uid: int) -> bool:
+	var o := Game.object_by_uid(uid)
+	if o.is_empty():
+		return true
+	if Game.kind_of(o) == "decor":
+		var it := Game.item_data(str(o["id"]))
+		return Autumn.hue_of(it) > 0 or Autumn.sheds(it)
+	return not TREELESS.has(Game.kind_of(o))
 
 
 ## The trees of building `uid` have come up.
