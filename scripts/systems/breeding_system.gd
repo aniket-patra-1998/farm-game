@@ -321,6 +321,22 @@ func collect(uid: int, k: int) -> String:
 	return young
 
 
+## The stalls in use and the resting parents of `home` go on in `into` (GameSystem.join_homes): a young on its way is
+## never lost, even where the new home has fewer stalls than the two had (it comes, and then the stall is gone).
+func join_homes(into: Dictionary, home: Dictionary) -> void:
+	var busy: Array = (into.get("stalls", []) as Array).filter(func(s: Dictionary) -> bool: return not s.is_empty())
+	busy.append_array((home.get("stalls", []) as Array).filter(func(s: Dictionary) -> bool: return not s.is_empty()))
+	if not busy.is_empty():
+		into["stalls"] = busy
+	var resting: Dictionary = into.get("resting", {})
+	for id: String in home.get("resting", {}):
+		resting[id] = (resting.get(id, []) as Array) + (home["resting"][id] as Array)
+	if not resting.is_empty():
+		into["resting"] = resting
+	home.erase("stalls")
+	home.erase("resting")
+
+
 func _tidy_resting(o: Dictionary) -> void:
 	var resting: Dictionary = o.get("resting", {})
 	for id in resting.keys():

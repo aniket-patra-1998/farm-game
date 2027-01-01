@@ -1,8 +1,7 @@
 {
-  "_doc": "Homes made by merging others (MergeSystem, `Game.merges`; the owner, 31 Dec 2026: \"once two buildings animal housing are maxed they can be merged together to make a new building\"). Each row is the new home's catalog id; which homes it is made from, and the size each has to be, is its catalog entry's `merge_of`. `coins`: its price, or wear.income_days days of what the farm earns when that is more; `materials`: flat, no climb; `seconds`: how long its egg warms (its own timer: the builder is free); `xp`: for hatching it; `gift`: what lies in it once a day, when at least `needs` animals live there: a prize drawn by `w`: `parts` building parts, `feed` units of the feed its animals like best, `eggs` Mystery Eggs.",
+  "_doc": "Homes made by merging others (MergeSystem, `Game.merges`; the owner, 31 Dec 2026: \"once two buildings animal housing are maxed they can be merged together to make a new building\"). Each row is the new home's catalog id; which homes it is made from, and the size each has to be, is its catalog entry's `merge_of`. Its price is its catalog `cost`, or wear.income_days days of what the farm earns when that is more. `materials`: flat, no climb; `seconds`: how long its egg warms (its own timer: the builder is free); `xp`: for hatching it; `gift`: what lies in it once a day, when at least `needs` animals live there: a prize drawn by `w`: `parts` building parts, `feed` units of the feed its animals like best, `eggs` Mystery Eggs.",
   "merges": {
     "poultry_farm": {
-      "coins": 500000,
       "materials": {"bricks": 40, "nails": 40, "boards": 40},
       "seconds": 86400,
       "xp": 500,

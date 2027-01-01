@@ -12,8 +12,10 @@ extends GameSystem
 const PLANT_HOMES := ["saplings", "blooms"]   # not-ui
 
 
-## Returns {"coins", "xp", "drop", "drop_text", "name"} or {} if nothing was ready. A home whose baskets hold more
-## than one round (a merged home) gives every round that waits, each as a collect of its own.
+## Returns {"coins", "xp", "drop", "drop_text", "name", "part"} or {} if nothing was ready. A home whose baskets hold
+## more than one round (a merged home) gives every round that waits, each as a collect of its own for goals, mastery and
+## luck alike: three visits saved up are worth three visits. The building parts the later rounds found are said with the
+## `extras` (a drop says itself as it is found: Game.found_on).
 func collect(uid: int) -> Dictionary:
 	var obj := game.object_by_uid(uid)
 	if obj.is_empty() or not game.is_ready(obj) or game.wear.stopped(obj):
@@ -30,7 +32,10 @@ func collect(uid: int) -> Dictionary:
 			continue
 		for key: String in ["coins", "xp", "crated"]:
 			got[key] = int(got[key]) + int(more[key])
-		(got["extras"] as Array).append_array(more["extras"])
+		var extras: Array = got["extras"]
+		extras.append_array(more["extras"])
+		if str(more["part"]) != "":
+			extras.append("+1 " + GameState.part_names[more["part"]])
 	var def := game.building_def(str(obj["id"]))
 	if def != null and waiting < def.rounds():
 		obj["t"] = began + waiting * cycle   # (the next round goes on)

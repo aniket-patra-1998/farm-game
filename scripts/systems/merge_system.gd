@@ -7,7 +7,7 @@ extends GameSystem
 ## homes work on as they were: fed, collected, repaired, moved, but not sold. When its time is up it waits for a tap;
 ## hatching takes in everyone who lives in the homes, and the homes are gone. Until then it can be called off for its
 ## whole price. It counts as one of each home it is made from (`is_a`), so every rule that asks for a coop finds one.
-## Behind the release switch `merge_homes`.
+## Our own touch: FarmVille had no merging. Behind the release switch `merge_homes`.
 
 const DATA := "res://data/merges.json"
 const FEATURE := "merge_homes"   # not-ui
@@ -103,11 +103,12 @@ func home_lacks(id: String, o: Dictionary) -> String:
 	return ""
 
 
-## What merging into `id` costs now.
+## What merging into `id` costs now: its catalog price, or more on a farm that earns more (wear.income_days of it).
 func coins_for(id: String) -> int:
-	return game.wear.farm_price(int((data.get(id, {}) as Dictionary).get("coins", 0)))
+	return game.wear.farm_price(int(game.item_data(id).get("cost", 0)))
 
 
+## The building parts it takes: flat, as the two homes have taken their climbing share already.
 func materials_for(id: String) -> Dictionary:
 	return (data.get(id, {}) as Dictionary).get("materials", {})
 
@@ -178,6 +179,7 @@ func can_hatch(o: Dictionary) -> bool:
 	return is_egg(o) and game.builds.left(o) == 0
 
 
+## The homes egg `o` is made from that still stand: one short, and it can never hatch (`mend`).
 func homes_of_egg(o: Dictionary) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for uid: Variant in (o.get("construction", {}) as Dictionary).get("homes", []):
@@ -209,6 +211,7 @@ func cancel(uid: int) -> bool:
 	return true
 
 
+## What egg `o` cost back to the player, and the egg off the farm.
 func _give_back(o: Dictionary) -> void:
 	var paid: Dictionary = o["construction"].get("paid", {})
 	game.coins += int(paid.get("coins", 0))   # (its own coins back: not earned, so nothing that counts earnings)
@@ -220,6 +223,15 @@ func _give_back(o: Dictionary) -> void:
 	game.inventory_changed.emit()
 
 
+## The home of egg `o` that has to be repaired before it can hatch ({} for none): one worn out while the egg warmed
+## gives nothing and would bring its old, full round along.
+func worn_home(o: Dictionary) -> Dictionary:
+	for home in homes_of_egg(o):
+		if game.wear.stopped(home) or game.wear.repairing(int(home["uid"])):
+			return home
+	return {}
+
+
 ## Hatches egg `uid`: what waits in its homes is collected, everyone in them moves in, and the homes are gone.
 func hatch(uid: int) -> bool:
 	var o := game.object_by_uid(uid)
@@ -228,10 +240,15 @@ func hatch(uid: int) -> bool:
 	var homes := homes_of_egg(o)
 	if homes.size() < merge_of(str(o["id"])).size():
 		return false   # (never with a home short: `mend` gives its price back)
+	var worn := worn_home(o)
+	if not worn.is_empty():
+		game.message.emit(tr("MERGE_REPAIR_FIRST") % game.building_def(str(worn["id"])).size_name(game.level_of(worn)))
+		return false
 	o.erase("construction")
 	o["t"] = game.now()
+	var coins := 0   # (from what waited in the two homes)
 	for home: Dictionary in homes:
-		game.collect(int(home["uid"]))
+		coins += int(game.collect(int(home["uid"])).get("coins", 0))
 		_move_in(o, home)
 		game.remove_object(home)
 	var id := str(o["id"])
@@ -240,20 +257,25 @@ func hatch(uid: int) -> bool:
 	game.record("merge", id)
 	game.objects_updated(uid)
 	game.save_game(true)
+	var gains := {"xp": xp}
+	if coins > 0:
+		gains["coins"] = coins
 	game.tell({"big": true, "grew": true, "picture": id, "title": tr("MERGE_HATCHED") % game.name_of(id),
-		"words": tr("NOW_HOLDS") % [game.name_of(id), game.capacity(o)], "gains": {"xp": xp}})
+		"words": tr("NOW_HOLDS") % [game.name_of(id), game.capacity(o)], "gains": gains})
 	game.building_upgraded.emit(uid, 1)
 	return true
 
 
 ## Everyone and everything of `home` into `o`: its animals, its round so far (the one furthest on counts for all), the
-## longer meal, and whatever else it keeps (its breeding stalls and who rests there).
+## longer meal, and whatever else it keeps (GameSystem.join_homes).
 func _move_in(o: Dictionary, home: Dictionary) -> void:
 	var inside: Dictionary = o["inside"]
 	var lives: Dictionary = home.get("inside", {})
 	for id: String in lives:
 		inside[id] = 1 if game.is_one_each(o, id) else int(inside.get(id, 0)) + int(lives[id])
 	o["t"] = mini(int(o["t"]), int(home["t"]))
+	for system in game.systems:
+		system.join_homes(o, home)
 	for key: String in home:
 		if key in OWN:
 			continue

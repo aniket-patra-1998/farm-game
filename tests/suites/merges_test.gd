@@ -227,6 +227,7 @@ func test_1051_a_farmhand_collects_at_the_homes() -> void:
 	var coins := g.coins
 	_check(g.use_helper("animal") >= 2, "one farmhand collects at both homes")
 	_check(g.coins > coins and g.farmhands == 0, "for their coins")
+	_eq(Actions.at_homes("collect"), ["animal"], "only a farmhand: an arborist's orchards are as they were")
 	Release.whole = false
 	g.farmhands = 1
 	g.object_by_uid(1)["t"] = g.now() - 20000
@@ -366,3 +367,55 @@ func test_1059_every_habitat_still_plants_what_grows_round_it() -> void:
 			% [id, asked, fill._wood.get_child_count(), whole])
 		fill.free()
 		node.free()
+
+
+## The review of 1 Jan: the second home's stalls were dropped, with the young on its way in them.
+func test_1070_the_young_on_their_way_in_either_home_still_come() -> void:
+	_ready_farm()
+	var end := g.now() + 500
+	var young := {"mother": "chicken", "father": "rooster", "end": end, "wait": 900, "young": "chicken", "potions": 0}
+	var into := {"stalls": [{}, young.duplicate()], "resting": {"chicken": [end]}}
+	var home := {"stalls": [young.duplicate(), {}], "resting": {"chicken": [end + 5], "rooster": [end]}}
+	g.breeding.join_homes(into, home)
+	_eq(into["stalls"], [young, young], "both are kept, the empty stalls are not")
+	_eq(into["resting"], {"chicken": [end, end + 5], "rooster": [end]}, "and who rests, from either home")
+	_eq(home, {}, "nothing is left for the other home's to overwrite")
+	g.object_by_uid(1)["stalls"] = [{}, young.duplicate()]
+	g.merges.start(FARM, 10, 10)
+	_check(g.merges.hatch(3), "it hatches")
+	_eq(g.breeding.stall(_egg(), 0), young, "the coop's young comes in the farm")
+	_done(g)
+
+
+## The review of 1 Jan: a home worn out while the egg warmed gave nothing, and its old round came along whole.
+func test_1071_a_worn_out_home_is_repaired_before_it_hatches() -> void:
+	_ready_farm()
+	g.merges.start(FARM, 10, 10)
+	var coop := g.object_by_uid(1)
+	coop["t"] = g.now() - 90000
+	g.object_by_uid(2)["t"] = g.now() - 90000
+	g.wear.worn["1"] = {"w": 1000.0 * DAY, "t": g.now(), "p": 1.0, "out": false, "fix": 0, "span": 0}
+	_eq(g.merges.worn_home(_egg()), coop, "the coop is worn out")
+	_check(not g.merges.hatch(3), "the egg waits for its repair")
+	_check(g.merges.is_egg(_egg()) and g.objects.size() == 3, "and nothing has changed")
+	_done(g)
+
+
+func test_1072_what_waited_in_the_homes_is_on_the_card() -> void:
+	_ready_farm()
+	g.drops_enabled = false
+	g.object_by_uid(1)["t"] = g.now() - 90000
+	g.merges.start(FARM, 10, 10)
+	var cards: Array = []
+	var keep := func(card: Dictionary) -> void: cards.append(card)
+	g.moment.connect(keep)
+	var waiting := roundi(g.object_payout(g.object_by_uid(1)).x * g.feeds.coin_multiplier(g.object_by_uid(1)))
+	g.merges.hatch(3)
+	g.moment.disconnect(keep)
+	var gains: Dictionary = {}
+	for card: Dictionary in cards:
+		if card.get("picture", "") == FARM:
+			gains = card["gains"]
+	_eq(int(gains.get("coins", 0)), waiting, "the coins of the coop's round")
+	_check(waiting > 0, "which were some")
+	_done(g)

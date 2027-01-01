@@ -47,6 +47,12 @@ func shift_clock(_seconds: int) -> void:
 	pass
 
 
+## Home `home` goes into merged home `into` (MergeSystem.hatch): a system that keeps something on homes puts the two
+## together and takes its fields off `home`. What nobody takes goes over as it is, from the first home that has it.
+func join_homes(_into: Dictionary, _home: Dictionary) -> void:
+	pass
+
+
 ## A saved map of counts with its values read back as ints (JSON numbers load as floats). A negative or
 ## unreadable entry (a damaged or hand-edited save) is dropped: no count in the game goes below zero.
 static func int_map(d: Variant) -> Dictionary:

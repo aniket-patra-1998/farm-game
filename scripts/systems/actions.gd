@@ -32,6 +32,11 @@ static func for_helper(helper_kind: String) -> Array[String]:
 	return out
 
 
+## The helper kinds that do this action at the homes of their kind too, not only at what stands loose.
+static func at_homes(action: String) -> Array:
+	return (all().get(action, {}) as Dictionary).get("at_homes", [])
+
+
 ## The vehicle jobs that do this action.
 static func vehicle_jobs(action: String) -> Array:
 	return all().get(action, {}).get("vehicles", [])
