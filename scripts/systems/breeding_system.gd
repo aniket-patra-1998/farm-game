@@ -64,12 +64,16 @@ func load_from(d: Dictionary) -> void:
 ## The device clock went back `seconds`: every stall's end and every rest move back with it.
 func shift_clock(seconds: int) -> void:
 	for o: Dictionary in game.objects:
-		for s: Dictionary in o.get("stalls", []):
-			if s.has("end"):
-				s["end"] = int(s["end"]) - seconds
-		var resting: Dictionary = o.get("resting", {})
-		for id in resting:
-			resting[id] = (resting[id] as Array).map(func(t: Variant) -> int: return int(t) - seconds)
+		shift_thing(o, seconds)
+
+
+func shift_thing(o: Dictionary, seconds: int) -> void:
+	for s: Dictionary in o.get("stalls", []):
+		if s.has("end"):
+			s["end"] = int(s["end"]) - seconds
+	var resting: Dictionary = o.get("resting", {})
+	for id in resting:
+		resting[id] = (resting[id] as Array).map(func(t: Variant) -> int: return int(t) - seconds)
 
 
 ## The showcase farm: in each line's first home (full, as the showcase's homes are), its plain father, who lives
@@ -319,6 +323,22 @@ func collect(uid: int, k: int) -> String:
 	if fresh:
 		game.message.emit(tr("BREED_NEW_IN_BOOK") % name_of(young))
 	return young
+
+
+## The stalls in use and the resting parents of `home` go on in `into` (GameSystem.join_homes): a young on its way is
+## never lost, even where the new home has fewer stalls than the two had (it comes, and then the stall is gone).
+func join_homes(into: Dictionary, home: Dictionary) -> void:
+	var busy: Array = (into.get("stalls", []) as Array).filter(func(s: Dictionary) -> bool: return not s.is_empty())
+	busy.append_array((home.get("stalls", []) as Array).filter(func(s: Dictionary) -> bool: return not s.is_empty()))
+	if not busy.is_empty():
+		into["stalls"] = busy
+	var resting: Dictionary = into.get("resting", {})
+	for id: String in home.get("resting", {}):
+		resting[id] = (resting.get(id, []) as Array) + (home["resting"][id] as Array)
+	if not resting.is_empty():
+		into["resting"] = resting
+	home.erase("stalls")
+	home.erase("resting")
 
 
 func _tidy_resting(o: Dictionary) -> void:

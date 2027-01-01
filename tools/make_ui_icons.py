@@ -273,6 +273,11 @@ ICONS = {
                F("path", "#b8771a", 0.7, ring=2.5, d="M84 44 L84 84", transform="rotate(-14 64 64)"),
                P("path", "#e5483b", d=star(52, 64, 16, 7), transform="rotate(-14 64 64)"),
                HI("path", 0.35, d="M20 45 L108 45 L108 50 L20 50 Z", transform="rotate(-14 64 64)")],
+    "golden_egg": [P("path", GOLD, d="M64 14 C88 14 104 50 104 76 C104 101 86 116 64 116 C42 116 24 101 24 76 C24 50 40 14 64 14 Z"),
+                   F("path", GOLD_DEEP, 0.5, d="M82 23 C96 37 104 58 104 76 C104 101 86 116 64 116 C56 116 48 114 42 110 "
+                     "C72 112 96 84 82 23 Z"),
+                   F("path", GOLD_LIT, 0.9, d="M40 72 C39 54 46 36 57 28 C52 42 48 56 48 72 C48 80 41 80 40 72 Z"),
+                   F("circle", "#ffffff", 0.85, cx=62, cy=26, r=4)],
     "coin": coin_parts(),
     "gem": gem_parts(),
 }

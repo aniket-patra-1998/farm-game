@@ -166,8 +166,8 @@ func test_149_the_market_stall_sells_every_item_on_its_page() -> void:
 	var want := {}
 	for id in Game.item_order:
 		var it := Game.item_data(id)
-		if int(it["unlock_level"]) >= 99 or not Release.has(id):
-			continue
+		if (int(it["unlock_level"]) >= 99 and Game.merges.merge_of(id).is_empty()) or not Release.has(id):
+			continue   # (a merged home has its card too: it opens its page)
 		var page := st.page_of(id)
 		want[page] = int(want.get(page, 0)) + 1
 		if Game.catalog.get_def(id) is BuildingDef and not hud.market.on_limited_shelf(id):
@@ -2176,7 +2176,8 @@ func _sweep(hud: FarmHud, mm_per_unit: float) -> Array[String]:
 	hud.close_panels()
 	for opener: Callable in [hud.show_orders, hud.show_inbox, hud.show_quests,
 			hud.show_hub.bind("me"), hud.show_hub.bind("rewards"), hud.show_hub.bind("trophies"),
-			hud.show_hub.bind("account"), hud.show_gems, PassPage.open.bind(hud), hud.login.view]:
+			hud.show_hub.bind("account"), hud.show_gems, PassPage.open.bind(hud),
+			MergePage.open.bind(hud, "poultry_farm"), hud.login.view]:
 		opener.call()
 		await _settled(hud)
 		_off_screen(hud, screen, opener.get_method() + str(opener.get_bound_arguments().filter(

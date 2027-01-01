@@ -6,6 +6,18 @@ numbers, what is not done. When this file passes about 300 lines, move its oldes
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
 
+## Merged homes, step 4 of 5: the player's path (1 Jan)
+- The page (`MergePage`): from a full home's sheet, the egg, the Market's card. A goal (`merge` gate in data/goals.json), a
+  phone notice, events. It starts in hand where the least is in the way (`SiteClearing.best`); `MergeCheck` asks first.
+- No room on the farm (the owner's rule, 1 Jan): what is in the way goes to the Barn whole and its ground is empty
+  (`SiteClearing`, `BarnStorage.put_by`): buildings with who lives in them, time standing still, none of the Barn's space.
+  Called off, all goes back where it stood. The two homes may be among it: the egg takes them from the Barn. Crops are never
+  lost, and the Barn, Garage, Garden Shed, hives, vehicles, landmarks, strays and what is being built stay where they are.
+- `MergeEgg` (on its nest, rocks when ready; also the small egg of the day), `HatchShow` (Farm3D moves the view, a tap ends
+  it, none with Reduce motion). Sounds of its own: tools/sound_cuts/make_hatching.py (the owner's pick B).
+- Farmhands at homes have a switch of their own (`farmhand_homes`). Tests 1070 to 1084. Still switched off (`merge_homes`).
+- Next, step 5: the play bot merging, the 180-day check, phones, the lake's sound. Smaller notes of the reviews are open.
+
 ## Merged homes, step 3 of 5: the Poultry Farm's life (1 Jan)
 - `PoultryLife` (BuildingFill `_manor`): the player's own birds, one of each kind first, the rarest first, on rounds of stops
   (`PLACES`) that go by the steps and the bridges; one land bird there at a time. Rain: land birds in by the coop's door,

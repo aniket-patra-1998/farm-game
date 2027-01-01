@@ -15,6 +15,7 @@
     "build": [{"stat": "buildings_built"}],
     "upgrade": [{"kind": "vehicle", "stat": "vehicle_upgrades"}, {"stat": "upgrades"}],
     "repair": [{"stat": "buildings_repaired"}],
+    "merge_page": [],
     "merge_start": [],
     "merge_cancel": [],
     "merge": [],

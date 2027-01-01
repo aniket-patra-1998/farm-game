@@ -49,11 +49,25 @@ func start(item_id: String, uid := -1, held := false) -> void:
 	else:
 		if item_id == _kept_item and Game.can_rotate({"id": item_id}):
 			state["turn"] = _kept_turn
+		if not Game.merges.merge_of(item_id).is_empty():
+			_stand_at_best(item_id)
 		state["shape"] = _first_shape(item_id)
 		state["gap"] = _kept_gap
 	refresh_homes()
 	grid.placing_changed.emit(hint())
 	grid.queue_redraw()
+
+
+## A merged home starts out where the least is in its way, and the view goes there (SiteClearing).
+func _stand_at_best(id: String) -> void:
+	var best := Game.merges.best_place(id)
+	if best == SiteClearing.NOWHERE:
+		return
+	state["row"] = best.x
+	state["col"] = best.y
+	var fp := Game.footprint(id)
+	var g := grid.corners_of(best.x, best.y, fp.x, fp.y)
+	grid.seen_wanted.emit((g[0] + g[2]) / 2.0)
 
 
 ## The next purchase of `o`'s kind starts out facing as `o` does (the bubble's Another).
@@ -67,6 +81,8 @@ func hint() -> String:
 	if state.is_empty():
 		return ""
 	var thing := str(Game.item_data(str(state["item"])).get("name", ""))
+	if int(state.get("uid", -1)) == -1 and not Game.merges.merge_of(str(state["item"])).is_empty():
+		return tr("MERGE_PLACE_HINT")
 	match str(state.get("shape", "")):
 		LINE:
 			return tr("DRAG_ALONG_THE_GROUND_TO_LAY")
@@ -501,10 +517,14 @@ func input(event: InputEvent) -> void:
 	if int(state.get("swap", -1)) != -1:
 		_drop_swapping(row, col)
 		return
-	var spot := Game.buildings.can_place(state["item"], row, col, uid)
+	var merges := uid == -1 and from_storage < 0 and not Game.merges.merge_of(str(state["item"])).is_empty()
+	var spot := Game.buildings.can_drop(state["item"], row, col, uid if from_storage < 0 else -1)
 	if not spot.ok():
 		# Why it doesn't fit, and (for something lifted or stored) that it went back.
 		_refuse(spot.text + ("" if not _has_origin() else " " + tr("SO_IT_WENT_BACK")))
+		return
+	if merges:   # (asked first, in a box: it stays in hand till then)
+		grid.merge_asked.emit(str(state["item"]), row, col)
 		return
 	var ok: bool
 	if from_storage >= 0:

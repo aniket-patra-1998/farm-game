@@ -59,6 +59,7 @@ var tray: HudTray       # the tools a tapped plot wants, beside it (and its vehi
 var expand_tag: HudExpandTag   # the next land's tag on the farm's edge (its size and price; opens the land card)
 var drift: SnowDrift      # snowflakes that drift down while it snows, to catch
 var moments: HudMoments   # the game's moments told as cards (a find, a star, the farm grown)
+var merge_check: MergeCheck   # the box before two homes merge: what goes to the Barn for it
 var sell_check: SellCheck   # the sale's box before something worth keeping is sold (docs/QOL.md)
 var undo: HudUndo         # Undo for rearranging (DecorEdits)
 var login: HudLogin       # the daily login board (the week's gifts, VIP points)
@@ -209,6 +210,8 @@ func _ready() -> void:
 	Game.building_upgraded.connect(_make_way)
 	sell_check = SellCheck.new(self)
 	root.add_child(sell_check)
+	merge_check = MergeCheck.new(self)
+	root.add_child(merge_check)
 	login = HudLogin.new(self)
 	root.add_child(login)
 	undo = HudUndo.new(self)   # (over the tools, for a few seconds after a free edit: DecorEdits)
@@ -834,6 +837,10 @@ func show_building_timed(uid: int) -> void:
 		else:
 			show_message(tr("WRECK_LATER"))
 		return
+	if Game.merges.is_egg(o):   # (a merged home's egg: ready, it hatches; else its page says how long)
+		if not Game.merges.can_hatch(o) or not Game.merges.hatch(uid):
+			MergePage.open(self, str(o["id"]))
+		return
 	if Game.landmarks.is_landmark(o):   # (a landmark has its own page: LandmarkPage)
 		LandmarkPage.open(self, uid)
 		return
@@ -888,7 +895,7 @@ func go_back() -> bool:
 	for card: Variant in [_reveal, _level_popup]:   # (made when first needed)
 		if card != null and card.back():
 			return true
-	if sell_check.back() or moments.back() or login.back() or (guide != null and guide.back()):
+	if sell_check.back() or merge_check.back() or moments.back() or login.back() or (guide != null and guide.back()):
 		return true
 	if _away != null and is_instance_valid(_away) and (_away as Control).visible:
 		_away.close()

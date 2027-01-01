@@ -64,6 +64,78 @@
    "peak_db": -9.36,
    "centroid_hz": 5563
   },
+  "moments/egg_cracks.ogg": {
+   "sha256": "ac9b060b5edf4010d93f682f9243622566bf822757053ca901b934d1e7f90c36",
+   "seconds": 0.5,
+   "phone_db": -24.32,
+   "full_db": -22.97,
+   "lost_db": 1.35,
+   "peak_db": -2.71,
+   "centroid_hz": 4613
+  },
+  "moments/egg_rocks_1.ogg": {
+   "sha256": "ca83ef49e00b307bdb2b97db1ca16d711076d6ca4af4fbbeeaac7b84bbf602c0",
+   "seconds": 0.45,
+   "phone_db": -20.97,
+   "full_db": -18.48,
+   "lost_db": 2.49,
+   "peak_db": -0.96,
+   "centroid_hz": 529
+  },
+  "moments/egg_rocks_2.ogg": {
+   "sha256": "38212232a22afb194396e6c59969a719c9d6f13ba405da50dc1f091bfde52622",
+   "seconds": 0.45,
+   "phone_db": -20.95,
+   "full_db": -18.15,
+   "lost_db": 2.8,
+   "peak_db": -0.85,
+   "centroid_hz": 463
+  },
+  "moments/egg_rocks_3.ogg": {
+   "sha256": "99cdbb997eba697036e28a61790053fc1e6700ee1a22aaa47d28436880130b01",
+   "seconds": 0.45,
+   "phone_db": -20.99,
+   "full_db": -20.13,
+   "lost_db": 0.86,
+   "peak_db": -3.76,
+   "centroid_hz": 564
+  },
+  "moments/merge_fly.ogg": {
+   "sha256": "999e97032889c076295c5a3453ca945833d84736dc1880d7a65558c304fbac96",
+   "seconds": 1.5,
+   "phone_db": -25.3,
+   "full_db": -25.04,
+   "lost_db": 0.26,
+   "peak_db": -10.08,
+   "centroid_hz": 2854
+  },
+  "moments/merge_gather.ogg": {
+   "sha256": "a7375c7eb8e69ccd0d5f68e6d1606a6b132a2d8b3b18e07c0a49efbbe6a9a190",
+   "seconds": 1.2,
+   "phone_db": -23.98,
+   "full_db": -23.91,
+   "lost_db": 0.07,
+   "peak_db": -10.8,
+   "centroid_hz": 1034
+  },
+  "moments/merge_in.ogg": {
+   "sha256": "20b5f71bd9571ebe425e522083b6c74d1a4831614d169b78ae26a454948e5026",
+   "seconds": 1.1,
+   "phone_db": -19.96,
+   "full_db": -17.51,
+   "lost_db": 2.45,
+   "peak_db": -4.17,
+   "centroid_hz": 810
+  },
+  "moments/merge_reveal.ogg": {
+   "sha256": "66ba7ce30fd6403a2ac03a2568e6b3f146d842e1872017c263eb75907e8d76d0",
+   "seconds": 3.2,
+   "phone_db": -16.99,
+   "full_db": -16.86,
+   "lost_db": 0.13,
+   "peak_db": -4.52,
+   "centroid_hz": 1218
+  },
   "music/evening_porch.ogg": {
    "sha256": "bb75784e3e41f49ca0146ae33830bf13cbe7f7a3209d4c28a293d8cc9ae9b123",
    "seconds": 97.74,

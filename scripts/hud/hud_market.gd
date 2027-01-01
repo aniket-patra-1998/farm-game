@@ -38,7 +38,8 @@ func _init(owner: FarmHud) -> void:
 		if not _for_sale(id):
 			continue
 		if Game.is_building_item(id):
-			var tab := Game.building_def(id).tab()
+			var merged := Game.merges.merge_of(id).keys()   # (a merged home: on the shelf of the first home it is made from)
+			var tab := Game.building_def(str(merged[0]) if not merged.is_empty() else id).tab()
 			if not _sections.has(tab):
 				_sections[tab] = [] as Array[String]
 			(_sections[tab] as Array[String]).append(id)
@@ -260,6 +261,8 @@ func building_section(tab: String) -> Array[String]:
 
 
 static func _for_sale(id: String) -> bool:
+	if Game.merges.on() and not Game.merges.merge_of(id).is_empty():
+		return Release.has(id)   # (not bought: its card opens its own page, MergePage)
 	return int(Game.item_data(id)["unlock_level"]) < 99 and Release.has(id)
 
 
@@ -267,6 +270,9 @@ static func _for_sale(id: String) -> bool:
 ## not why (`why`, shown in the shelf's strip when tapped).
 func card_face(id: String) -> Dictionary:
 	var it := Game.item_data(id)
+	if not Game.merges.merge_of(id).is_empty():
+		return {"name": str(it["name"]), "line": "", "badge": ["", tr("MERGE_MADE")], "locked": false, "stars": [],
+			"long": "", "buyable": true, "why": ""}
 	var locked := Game.level() < int(it["unlock_level"])
 	var verdict := Game.buildings.can_buy(id)
 	var blocked := locked or verdict.why in [BuildingSystem.Why.LIMIT, BuildingSystem.Why.GROUP_LIMIT,
@@ -319,6 +325,9 @@ func grows_in(it: Dictionary) -> String:
 ## Tapping a card buys it (and puts it in hand to place), or, when it can't be bought now, shows all about it in
 ## the shelf's strip (`tell`, given why).
 func tap(id: String, tell: Callable) -> void:
+	if not Game.merges.merge_of(id).is_empty():
+		MergePage.open(hud, id)
+		return
 	var face := card_face(id)
 	if face["buyable"]:
 		hud.book.close_panel()

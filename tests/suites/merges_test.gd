@@ -94,7 +94,7 @@ func test_1045_what_a_merge_asks_for() -> void:
 	g.coins = 499999
 	_eq(g.merges.can_start(FARM).why, BuildingSystem.Why.COINS, "a coin short")
 	g.coins = 500000
-	_check(not g.merges.start(FARM, 0, 0), "not on top of a home")
+	_check(not g.merges.start(FARM, 27, 27), "not half off the farm")
 	_eq([g.coins, g.parts["nails"]], [500000, 40], "and nothing is paid for that")
 	g.wear.daily_earned = 1000000.0
 	_eq(g.merges.coins_for(FARM), 1600000, "a farm that earns more pays 1.6 days of it")
@@ -227,6 +227,7 @@ func test_1051_a_farmhand_collects_at_the_homes() -> void:
 	var coins := g.coins
 	_check(g.use_helper("animal") >= 2, "one farmhand collects at both homes")
 	_check(g.coins > coins and g.farmhands == 0, "for their coins")
+	_eq(Actions.at_homes("collect"), ["animal"], "only a farmhand: an arborist's orchards are as they were")
 	Release.whole = false
 	g.farmhands = 1
 	g.object_by_uid(1)["t"] = g.now() - 20000
@@ -366,3 +367,183 @@ func test_1059_every_habitat_still_plants_what_grows_round_it() -> void:
 			% [id, asked, fill._wood.get_child_count(), whole])
 		fill.free()
 		node.free()
+
+
+## The review of 1 Jan: the second home's stalls were dropped, with the young on its way in them.
+func test_1070_the_young_on_their_way_in_either_home_still_come() -> void:
+	_ready_farm()
+	var end := g.now() + 500
+	var young := {"mother": "chicken", "father": "rooster", "end": end, "wait": 900, "young": "chicken", "potions": 0}
+	var into := {"stalls": [{}, young.duplicate()], "resting": {"chicken": [end]}}
+	var home := {"stalls": [young.duplicate(), {}], "resting": {"chicken": [end + 5], "rooster": [end]}}
+	g.breeding.join_homes(into, home)
+	_eq(into["stalls"], [young, young], "both are kept, the empty stalls are not")
+	_eq(into["resting"], {"chicken": [end, end + 5], "rooster": [end]}, "and who rests, from either home")
+	_eq(home, {}, "nothing is left for the other home's to overwrite")
+	g.object_by_uid(1)["stalls"] = [{}, young.duplicate()]
+	g.merges.start(FARM, 10, 10)
+	_check(g.merges.hatch(3), "it hatches")
+	_eq(g.breeding.stall(_egg(), 0), young, "the coop's young comes in the farm")
+	_done(g)
+
+
+## The review of 1 Jan: a home worn out while the egg warmed gave nothing, and its old round came along whole.
+func test_1071_a_worn_out_home_is_repaired_before_it_hatches() -> void:
+	_ready_farm()
+	g.merges.start(FARM, 10, 10)
+	var coop := g.object_by_uid(1)
+	coop["t"] = g.now() - 90000
+	g.object_by_uid(2)["t"] = g.now() - 90000
+	g.wear.worn["1"] = {"w": 1000.0 * DAY, "t": g.now(), "p": 1.0, "out": false, "fix": 0, "span": 0}
+	_eq(g.merges.worn_home(_egg()), coop, "the coop is worn out")
+	_check(not g.merges.hatch(3), "the egg waits for its repair")
+	_check(g.merges.is_egg(_egg()) and g.objects.size() == 3, "and nothing has changed")
+	_done(g)
+
+
+func test_1072_what_waited_in_the_homes_is_on_the_card() -> void:
+	_ready_farm()
+	g.drops_enabled = false
+	g.object_by_uid(1)["t"] = g.now() - 90000
+	g.merges.start(FARM, 10, 10)
+	var cards: Array = []
+	var keep := func(card: Dictionary) -> void: cards.append(card)
+	g.moment.connect(keep)
+	var waiting := roundi(g.object_payout(g.object_by_uid(1)).x * g.feeds.coin_multiplier(g.object_by_uid(1)))
+	g.merges.hatch(3)
+	g.moment.disconnect(keep)
+	var gains: Dictionary = {}
+	for card: Dictionary in cards:
+		if card.get("picture", "") == FARM:
+			gains = card["gains"]
+	_eq(int(gains.get("coins", 0)), waiting, "the coins of the coop's round")
+	_check(waiting > 0, "which were some")
+	_done(g)
+
+
+# ---------------------------------------------------------------- a farm with no room (owner, 1 Jan 2027)
+
+
+## The ready farm with every tile of the egg's ground at 10, 10 taken: a bakery with a craft on, a pen with animals, a
+## tree beside it, and decorations on the rest.
+func _full_farm() -> void:
+	_ready_farm()
+	g.add_object(_home(20, "pig_pen", 2, 10, 10, {"pig": 4}))
+	g.add_object({"uid": 21, "id": "bakery", "row": 10, "col": 13, "t": g.now(), "level": 1,
+		"slots": [{"recipe": "bread", "done": g.now() + 500, "took": 900}]})
+	g.add_object({"uid": 22, "id": "apple_tree", "row": 15, "col": 11, "t": g.now() - 100})
+	g.next_uid = 30
+	for row in range(10, 15):
+		for col in range(10, 15):
+			if g.holder_at(g.index_of(row, col)) == -1:
+				g.add_object({"uid": g.next_uid, "id": "hay_bale", "row": row, "col": col, "t": g.now()})
+				g.next_uid += 1
+
+
+func _where() -> Dictionary:
+	var out := {}
+	for o: Dictionary in g.objects:
+		out[int(o["uid"])] = [o["id"], int(o["row"]), int(o["col"])]
+	return out
+
+
+func test_1079_what_is_in_the_way_goes_to_the_barn_whole_and_its_ground_is_empty() -> void:
+	_full_farm()
+	var pen := g.object_by_uid(20)
+	pen["t"] = g.now() - 300
+	g.wear.worn["20"] = {"w": 777.0, "t": g.now(), "p": 1.0, "out": false, "fix": 0, "span": 0}
+	var stood := _where()
+	var pigs := g.buildings.owned("pig")
+	_check(not g.can_place(FARM, 10, 10), "no room there for anything else")
+	_check(g.merges.site.verdict(FARM, 10, 10).ok(), "but for a merged home")
+	_check(g.merges.start(FARM, 10, 10), "and it is placed")
+	_eq(g.storage.held(), 0, "none of it takes the Barn's space")
+	_eq([g.buildings.owned("pig_pen"), g.buildings.owned("pig"), g.goals.own_count("pig_pen")], [1, pigs, 1],
+		"the pen and its pigs are still the player's")
+	_check(g.object_by_uid(22).is_empty(), "a tree standing too close went too")
+	g.debug_time_offset += 5000
+	_check(g.merges.cancel(int(g.merges.egg(FARM)["uid"])), "called off")
+	_eq(_where(), stood, "everything stands where it stood")
+	pen = g.object_by_uid(20)
+	_eq(g.now() - int(pen["t"]), 300, "the pen's round goes on from where it was")
+	_eq(int(g.object_by_uid(21)["slots"][0]["done"]) - g.now(), 500, "and the bakery's bread")
+	_eq(roundi(g.wear.gathered(20)), 777, "a building does not come back repaired")
+	_done(g)
+
+
+func test_1080_a_home_put_away_for_the_egg_still_goes_into_it() -> void:
+	_ready_farm()
+	var coop := g.object_by_uid(1)
+	coop["t"] = g.now() - 90000
+	var coins := g.coins
+	g.merges.start(FARM, 0, 0)   # (over the coop)
+	_check(g.object_by_uid(1).is_empty() and g.coins > coins - g.merges.coins_for(FARM), "collected from, then put away")
+	var egg := g.merges.egg(FARM)
+	_eq(g.merges.homes_of_egg(egg).size(), 2, "the egg knows both homes")
+	_eq(g.merges.mend(), 0, "and is a sound one")
+	g.save_path = "user://test_merges.json"
+	g.saving_enabled = true
+	g.save_game()
+	_check(g.load_game(), "saved and loaded")
+	egg = g.merges.egg(FARM)
+	egg["construction"]["until"] = g.now()
+	_check(g.merges.hatch(int(egg["uid"])), "it hatches")
+	_eq(g.inside_total(g.object_by_uid(int(egg["uid"]))), 140, "with everyone in it")
+	_check(g.object_by_uid(1).is_empty() and g.object_by_uid(2).is_empty() and g.storage.stored.is_empty(),
+		"and nothing is left behind")
+	_done(g)
+
+
+func test_1081_what_has_to_stay_and_crops_are_never_put_away() -> void:
+	_ready_farm()
+	g.plots[g.index_of(12, 12)] = {"state": "planted", "crop": "wheat", "planted_at": g.now()}
+	_eq(g.merges.site.verdict(FARM, 10, 10).why, BuildingSystem.Why.PLANTED, "crops growing there are harvested first")
+	g.plots[g.index_of(12, 12)] = {"state": "grass"}
+	for id: String in ["barn", "garage", "beehive", "mailbox"]:
+		var o := _home(40, id, 1, 11, 11, {})
+		g.add_object(o)
+		_eq(g.merges.site.verdict(FARM, 10, 10).why, BuildingSystem.Why.TAKEN, "the %s stays" % id)
+		g.remove_object(o)
+	var pen := _home(40, "pig_pen", 1, 11, 11, {})
+	g.add_object(pen)
+	BuildTimers.take_time = true
+	g.builds.start_upgrade(pen, 2)
+	_check(not g.merges.site.verdict(FARM, 10, 10).ok(), "so does a building being upgraded")
+	_check(not g.merges.start(FARM, 10, 10) and g.coins == 600000, "and nothing is paid")
+	BuildTimers.take_time = false
+	_done(g)
+
+
+func test_1082_it_starts_out_where_the_least_is_in_its_way() -> void:
+	_full_farm()
+	var best := g.merges.best_place(FARM)
+	_eq(g.merges.site.in_the_way(FARM, best.x, best.y).size(), 0, "on free ground while there is some")
+	for row in g.farm_size:
+		for col in g.farm_size:
+			if g.holder_at(g.index_of(row, col)) == -1:
+				g.plots[g.index_of(row, col)] = {"state": "planted", "crop": "wheat", "planted_at": g.now()}
+	best = g.merges.best_place(FARM)
+	_eq(best, Vector2i(10, 10), "crops everywhere else: where things can be put away")
+	g.plots[g.index_of(10, 10)] = {"state": "grass"}
+	g.remove_object(g.object_by_uid(20))
+	g.plots[g.index_of(10, 10)] = {"state": "planted", "crop": "wheat", "planted_at": g.now()}
+	_eq(g.merges.best_place(FARM), SiteClearing.NOWHERE, "and nowhere when crops grow on all of it")
+	_done(g)
+
+
+## A Barn that is full still takes a building put by, and a later tidy-up sends only its own things on to the inbox.
+func test_1083_a_full_barn_keeps_what_was_put_by() -> void:
+	_full_farm()
+	var barn := _home(50, "barn", 1, 24, 2, {})
+	g.add_object(barn)
+	while g.storage.has_room():
+		g.storage.stored.append({"uid": g.next_uid, "id": "bench", "t": g.now()})
+		g.next_uid += 1
+	var full := g.storage.held()
+	_check(g.merges.start(FARM, 10, 10), "a full Barn is no reason against it")
+	_eq([g.storage.held(), g.storage.spill_over()], [full, 0], "its own space is as it was, and nothing is sent on")
+	_check(g.storage.index_of_uid(20) >= 0, "the pen is there")
+	var at := g.storage.index_of_uid(20)
+	_check(g.storage.place_from_storage(at, 2, 20), "and can be placed again by hand")
+	_eq(g.object_by_uid(20)["inside"], {"pig": 4}, "with its pigs")
+	_done(g)

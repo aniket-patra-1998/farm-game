@@ -222,6 +222,8 @@ static func shows(o: Dictionary) -> bool:
 ## Brings what's shown up to date: who's in, how near ready. Rebuilds only what changed.
 func refresh(o: Dictionary) -> void:
 	var inside: Dictionary = o.get("inside", {})
+	if _manor != null:
+		_manor.lay_gift(Game.merges.gift_ready(o))
 	var share := ready_share(o)
 	var step := int(floor(share * PRODUCE_STEPS))
 	var who := "%d|%d" % [inside.hash(), Game.capacity(o)]   # (who's in, as a number: asked every second)
@@ -1323,7 +1325,8 @@ func _process(delta: float) -> void:
 		_events.step(delta, seen and _lod < 2)
 	if _lodgers != null:
 		_lodgers.step(delta, seen and _lod < 2, cam)
-	if _manor != null:
+	var thinks := (Engine.get_process_frames() + get_instance_id()) % (OFFSCREEN_STRIDE * Animal3D.pace) == 0
+	if _manor != null and (seen or thinks):
 		_manor.step()
 	_calls.step(delta, seen and _lod < 2)
 	if seen and _life != null and _lod < 2:
@@ -1332,7 +1335,7 @@ func _process(delta: float) -> void:
 			_roof.step(delta, get_parent() as Node3D)
 	_idle += delta
 	if not seen:
-		if (Engine.get_process_frames() + get_instance_id()) % (OFFSCREEN_STRIDE * Animal3D.pace) != 0:
+		if not thinks:
 			return
 		for a in residents:
 			a.behaviour.update(_idle)
@@ -1340,13 +1343,12 @@ func _process(delta: float) -> void:
 		return
 	# One hidden by the zoom (see _set_lod) thinks a few times a second, like a yard out of sight: nobody sees it.
 	_idle_hidden += delta
-	var think_hidden := (Engine.get_process_frames() + get_instance_id()) % (OFFSCREEN_STRIDE * Animal3D.pace) == 0
 	for a in residents:
 		if a.visible:
 			a.animate(_idle, cam, true)
-		elif think_hidden:
+		elif thinks:
 			a.behaviour.update(_idle_hidden)
-	if think_hidden:
+	if thinks:
 		_idle_hidden = 0.0
 	_idle = 0.0
 	# One that went in from the rain, or came out, is hidden or shown with the next look at the zoom.

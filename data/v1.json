@@ -15,7 +15,8 @@
     "limited": true,
     "breeding": true,
     "orders": true,
-    "merge_homes": false
+    "merge_homes": false,
+    "farmhand_homes": false
   },
   "balance": {},
   "items": [

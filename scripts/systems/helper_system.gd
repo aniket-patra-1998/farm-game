@@ -5,10 +5,11 @@ extends GameSystem
 ## the game, saved with it. Reached as `Game.helpers`; `Game.use_helper` asks it.
 
 
-## Whether `o` is a home this kind of helper works too: a farmhand collects from the animal homes (it feeds them as it
-## is). Comes with merged homes (owner, 1 Jan 2027).
+## Whether `o` is a home this kind of helper collects at too (data/actions.json `at_homes`): a farmhand at the animal
+## homes, which it feeds as it is. Our own touch (owner, 1 Jan 2027: FarmVille's collected loose animals only), behind
+## a release switch of its own, `farmhand_homes`.
 func _at_home(o: Dictionary, kind: String) -> bool:
-	return kind == "animal" and game.merges.on() and game.is_home(o) \
+	return Release.on("farmhand_homes") and kind in Actions.at_homes("collect") and game.is_home(o) \
 		and not game.feeds.family_counts(o).is_empty()
 
 

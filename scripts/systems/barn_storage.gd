@@ -6,6 +6,8 @@ extends GameSystem
 const BARN := "barn"     # not-ui (welcome: where a new thing went)
 const INBOX := "inbox"   # not-ui
 
+## On a stored thing: it was put by whole (`put_by`), with its time standing still, and takes none of the Barn's space.
+const WHOLE := "whole"   # not-ui
 ## How many of each kind the showcase farm's Barn holds.
 const SHOWCASE_PER_KIND := 3
 var stored: Array = []             # objects put away in the barn (no row or col)
@@ -103,7 +105,7 @@ func storable_kind(obj: Dictionary) -> bool:
 func showcase() -> void:
 	var per_kind := {}
 	for id: String in game.item_order:
-		if stored.size() >= barn_capacity() / 2:
+		if held() >= barn_capacity() / 2:
 			return
 		var kind := game.kind_of({"id": id})
 		if Release.has(id) and storable_kind({"id": id}) and int(per_kind.get(kind, 0)) < SHOWCASE_PER_KIND:
@@ -157,9 +159,12 @@ func _send_on(o: Dictionary) -> void:
 ## inbox, the one Gift Box, newest first out. Returns how many moved.
 func spill_over() -> int:
 	var moved := 0
-	while stored.size() > barn_capacity():
-		_send_on(stored.pop_back())
-		moved += 1
+	for k in range(stored.size() - 1, -1, -1):
+		if held() <= barn_capacity():
+			break
+		if not stored[k].has(WHOLE):
+			_send_on(stored.pop_at(k))
+			moved += 1
 	return moved
 
 
@@ -170,9 +175,60 @@ func welcome_words(key: String, item_id: String, went: String) -> String:
 		else "ARRIVED_IN_INBOX")
 
 
+## How many things lie in the Barn's own space: all but those put by whole.
+func held() -> int:
+	return stored.reduce(func(n: int, o: Dictionary) -> int: return n + int(not o.has(WHOLE)), 0)
+
+
+## Puts thing `uid` away as it is, a building with everyone in it (SiteClearing): what waits in it is collected first,
+## then its time stands still until it comes out again. It takes none of the Barn's space, so there is always room.
+func put_by(uid: int) -> void:
+	var o := game.object_by_uid(uid)
+	if o.is_empty():
+		return
+	if game.is_ready(o):
+		game.collect(uid)
+	var worn := game.wear.lift(uid)
+	if not worn.is_empty():
+		o["worn"] = worn
+	game.remove_object(o)
+	o.erase("row")
+	o.erase("col")
+	o[WHOLE] = true
+	_shift(o, game.now())   # (its moments, counted from now while it lies there)
+	stored.append(o)
+	game.inventory_changed.emit()
+	game.objects_updated(uid)
+
+
+## Takes the thing put by whole as `uid` out of the Barn, its time running again ({} when it is not there).
+func take_whole(uid: int) -> Dictionary:
+	var at := index_of_uid(uid)
+	if at < 0 or not stored[at].has(WHOLE):
+		return {}
+	var o: Dictionary = stored[at]
+	stored.remove_at(at)
+	_wake(o)
+	return o
+
+
+func _wake(o: Dictionary) -> void:
+	o.erase(WHOLE)
+	_shift(o, -game.now())
+	if o.has("worn"):
+		game.wear.lay(int(o["uid"]), o["worn"])
+		o.erase("worn")
+
+
+func _shift(o: Dictionary, seconds: int) -> void:
+	game.persistence.shift_thing(o, seconds)
+	for system in game.systems:
+		system.shift_thing(o, seconds)
+
+
 ## Whether `n` more things fit in the Barn's own space (past it, things wait in the inbox).
 func has_room(n := 1) -> bool:
-	return stored.size() + n <= barn_capacity()
+	return held() + n <= barn_capacity()
 
 
 ## Takes in a new `item_id` straight to the Barn (a grown baby, a gift), with its own fields `keep`. Returns false
@@ -229,7 +285,9 @@ func place_from_storage(index: int, row: int, col: int, turn := -1, putting_back
 	o["row"] = row
 	o["col"] = col
 	game.set_turn(o, turn)
-	if not putting_back:
+	if o.has(WHOLE):
+		_wake(o)
+	elif not putting_back:
 		o["t"] = game.now() # production restarts when it comes back out
 	if o.get("ready", false):   # (a goal's gift that comes ready: its first harvest at once)
 		o.erase("ready")

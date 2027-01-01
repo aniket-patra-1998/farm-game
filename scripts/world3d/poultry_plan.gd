@@ -40,6 +40,9 @@ const LODGE_BIG := 1.5  # the lodge against the Duck Pond's own
 const DECK := BuildingSpec.LODGE_STILTS * LODGE_BIG  # the duck house's floor
 
 
+static var _ways: Array = []   # `ways`, kept: it never changes
+
+
 ## How far the lake's shore is out, `deg` round it, in tiles.
 static func reach(deg: float) -> float:
 	deg = fposmod(deg, 360.0)
@@ -77,6 +80,12 @@ static func entrance() -> Vector3:
 ## The two bridges, one walk from the coop's yard over the island into the duck house: each [its bank end, its
 ## island end, its rise].
 static func ways() -> Array:
+	if _ways.is_empty():   # (asked for every bird on every frame: worked out once)
+		_ways = _spans()
+	return _ways
+
+
+static func _spans() -> Array:
 	var bank := on_shore(180.0, 1.1) + Vector3(0, BuildingSpec.LANDING_HIGH, 0)
 	var door := deck()
 	var out: Array = []

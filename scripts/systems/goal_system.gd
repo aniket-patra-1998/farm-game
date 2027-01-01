@@ -245,7 +245,8 @@ func refresh() -> void:
 			changed = true
 	for p: Dictionary in projects:
 		var id := str(p["id"])
-		if not project_stage.has(id) and not projects_done.has(id) and game.level() >= int(p.get("level", 1)):
+		if not project_stage.has(id) and not projects_done.has(id) and game.level() >= int(p.get("level", 1)) \
+				and (not p.has("merge") or game.merges.in_sight(str(p["merge"]))):
 			project_stage[id] = 0
 			_take("project:" + id)
 			changed = true
@@ -375,7 +376,8 @@ func is_done(key: String) -> bool:
 ## How many things standing on the farm `what` names (an id or a kind).
 func own_count(what: String) -> int:
 	var n := 0
-	for o: Dictionary in game.objects:
+	for o: Dictionary in game.objects + game.storage.stored.filter(func(s: Dictionary) -> bool:
+			return s.has(BarnStorage.WHOLE)):   # (put by for a while, a building is still the player's)
 		# (Not the scenery a new farm starts with, StarterFarm: "have 12 decorations" asks for the player's own.)
 		if (matches(what, str(o["id"])) or game.merges.is_a(str(o["id"]), what)) \
 				and not bool(o.get(StarterFarm.MARK, false)) \

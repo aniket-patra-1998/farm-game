@@ -223,6 +223,21 @@ func _new(key: String) -> Dictionary:
 	return {"w": 0.0, "t": game.now(), "p": _pace(o) if not o.is_empty() else 1.0, "out": out, "fix": 0, "span": 0}
 
 
+## Building `uid` is put by whole (BarnStorage.put_by): its record, its wear so far banked ({} when it has none).
+func lift(uid: int) -> Dictionary:
+	var key := str(uid)
+	if not worn.has(key):
+		return {}
+	_bank(key)
+	return (worn[key] as Dictionary).duplicate()
+
+
+## ..and comes out again: it wears on from there.
+func lay(uid: int, record: Dictionary) -> void:
+	record["t"] = game.now()
+	worn[str(uid)] = record
+
+
 ## A building grew a size: its wear so far is kept, and it wears faster from here.
 func _grew(uid: int) -> void:
 	var key := str(uid)

@@ -237,3 +237,11 @@ func test_1067_one_that_arrives_as_its_time_runs_out_still_stops_there() -> void
 	mind.state = AnimalBehaviour.State.WALK
 	mind._choose_next()
 	_eq([mind.state, mind.tour_rests.size()], [AnimalBehaviour.State.LOOK, 0], "it rests where it came to")
+
+
+## The review of 1 Jan: the bridges were worked out again for every bird on every frame, and the birds' places hung on
+## two names in the code.
+func test_1078_its_bridges_are_worked_out_once_and_its_birds_come_from_data() -> void:
+	_check(is_same(PoultryPlan.ways(), PoultryPlan.ways()), "the two bridges, kept")
+	_check(PoultryLife._crows("rooster") and not PoultryLife._crows("chicken"), "who crows (data/home_events.json)")
+	_check(PoultryLife.is_water_bird("swan") and not PoultryLife.is_water_bird("turkey"), "who lives on the water")

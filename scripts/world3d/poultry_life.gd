@@ -16,7 +16,6 @@ enum Who { LAND, WATER }
 const K := PoultryPlan.SHARE
 const LIGHTER := 0.5        # a bird is small on the screen: it takes its lighter shapes this much nearer (lod_bias)
 const PER_YARD := 1.5       # birds here for each one a yard may show (Quality `yard_most`): it is two homes in one
-const ROOSTER := "rooster"   # not-ui
 const LEAF_OVER := 0.0125   # a fallen leaf lies this far over the ground..
 const LAKE_TOP := 0.0375     # ..and the lake's water stands this high (tiles)
 const AT_START := 0.12       # a bird this near the first stop of its round is there (tiles)
@@ -29,6 +28,8 @@ const HUB := Vector2(1.75, 4.35)         # the yard's crossing: from the steps t
 const BY_DOOR := Vector2(1.28, 3.02)     # before the coop's door, on the terrace..
 const IN_DOOR := Vector2(1.28, 2.72)     # ..and in it
 const ON_ISLE := Vector2(3.7, 4.36)      # where the yard's bridge comes onto the island
+const GIFT_AT := Vector3(4.72, 0.1, 4.5)     # where the golden egg of the day lies, at the statue's foot..
+const GIFT_TALL := 0.3       # ..and how big it is
 const COOP_Z := Vector3(1.28, 0.95, 3.0)    # where the coop's "z z z" floats at night..
 const LODGE_Z := Vector3(4.55, 0.85, 2.6)   # ..and the duck house's
 
@@ -61,6 +62,7 @@ const PLACES: Array[Dictionary] = [
 ]
 
 var _yard: BuildingFill
+var _gift: Node3D                    # the golden egg of the day (lay_gift)
 var _walks: Array[Dictionary] = []   # one for each bird on a round (_plan)
 var _crossing: Animal3D              # the land bird on the steps or the bridge now
 
@@ -87,9 +89,9 @@ static func who_shows(inside: Dictionary, most: int) -> Array:
 		for id in left:
 			if place.has("net") and BuildingFill.height_of(id) > NET_TALL:
 				continue
-			if id == ROOSTER and not place.has("crows") and left.size() > 1:
+			if _crows(id) and not place.has("crows") and left.size() > 1:
 				continue   # (he has a place of his own)
-			if who == "" or (id == ROOSTER and place.has("crows")):
+			if who == "" or (_crows(id) and place.has("crows")):
 				who = id
 			elif place.has("leads") and not _kin(who, place["leads"]) and _kin(id, place["leads"]):
 				who = id   # (young ones come out behind it: their own kind's mother)
@@ -130,7 +132,23 @@ static func _one_of_each(inside: Dictionary, water: bool) -> Array[String]:
 
 ## Whether `id` lives on the water: what the farm's pond held, not its coop.
 static func is_water_bird(id: String) -> bool:
-	return (Game.catalog.get_def("duck_pond") as BuildingDef).holds().has(id)
+	return (Game.catalog.get_def(str(HomeEvents.rows()["poultry_farm"]["water_from"])) as BuildingDef).holds().has(id)
+
+
+## Whether `id` crows (in any coat): its place is the one a crow carries from.
+static func _crows(id: String) -> bool:
+	return (HomeEvents.rows()["poultry_farm"]["crows"] as Array).has(str(Game.item_data(id).get("family", ""))) \
+		or (HomeEvents.rows()["poultry_farm"]["crows"] as Array).has(id)
+
+
+## The golden egg of the day at the statue's foot, while it is there to take.
+func lay_gift(there: bool) -> void:
+	if there and _gift == null:
+		_gift = MergeEgg.laid(GIFT_TALL)
+		_gift.position = GIFT_AT * K
+		_yard.add_child(_gift)
+	elif _gift != null:
+		_gift.visible = there
 
 
 ## Stands the birds living `inside` in their places.
@@ -260,8 +278,7 @@ func _lead(one: Dictionary, wet: bool) -> void:
 	var here: Dictionary = plan[one["at"]]
 	var there := mind.tour.is_empty() and mind.state != AnimalBehaviour.State.WALK and mind.tour_rests.is_empty()
 	var rests := there and float(here["rest"]) > 0.0
-	var on_water := PoultryPlan.swims(here["at"])
-	mind.between = not one["lake"] and (not rests or on_water)
+	mind.between = not one["lake"] and (not rests or PoultryPlan.swims(here["at"]))
 	if not rests:
 		if mind.tour.is_empty() and float(here["rest"]) <= 0.0:   # (walked through: what comes next is known already)
 			_next(one)
@@ -285,7 +302,7 @@ func _next(one: Dictionary) -> void:
 	var plan: Array[Dictionary] = one["plan"]
 	var k: int = one["at"] + 1
 	if k >= plan.size():
-		if one["plan"] != one["ring"]:   # (back at its own round)
+		if not is_same(one["plan"], one["ring"]):   # (back at its own round)
 			one["plan"] = one["ring"]
 			plan = one["ring"]
 		else:
@@ -361,7 +378,7 @@ static func leaf_lands(p: Vector2) -> float:
 ## duck over the other. {} when none does, or it is not at the start of its round.
 func leader(family: String) -> Dictionary:
 	for one in _walks:
-		if one["leads"] == family and one["plan"] == one["ring"] and one["at"] <= 1 and is_at_start(one):
+		if one["leads"] == family and is_same(one["plan"], one["ring"]) and one["at"] <= 1 and is_at_start(one):
 			return one
 	return {}
 
