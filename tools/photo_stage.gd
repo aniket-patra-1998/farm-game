@@ -369,9 +369,8 @@ func _look_at(box: AABB, rule: Dictionary, kind: String, tallest: float) -> Arra
 	var needs := maxf(r.size.x, r.size.y)
 	if kind == "home":
 		needs = maxf(r.size.y * float(rule["by_height"]), r.size.x * float(rule["by_width"]))
-	var most := float(rule.get("most", needs))
-	if kind != "animal":   # (an animal larger than that fills more of its picture: a lion, an elephant)
-		most = maxf(maxf(float(rule.get("most", 0.0)), tallest), needs)
+	# (an animal larger than its kind's most fills more of its picture: a lion, an elephant)
+	var most := float(rule["most"]) if kind == "animal" else maxf(maxf(float(rule.get("most", 0.0)), tallest), needs)
 	var tall := sqrt(needs * most) * float(rule["room"])
 	var dist := tall * 0.5 / half
 	var middle := box.get_center() + facing.y * tall * float(rule["lift"])

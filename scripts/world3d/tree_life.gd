@@ -22,6 +22,13 @@ const BRUSH_AGAIN := 3.0      # ..not again for this many seconds..
 const BRUSH_LEAVES := 2       # ..and shakes down up to this many leaves
 const GUST_LEAF_EVERY := 0.12  # seconds between leaves blown off one tree at a gust's height..
 const GUST_TREES := 8         # ..from this many of the trees it is passing at most
+const BREATH_EVERY := Vector2(8.0, 13.0)   # seconds of Leaf Fall from one soft breath of air to the next..
+const BREATH_WIND := 0.75     # ..how hard it blows (a gust: GUST_WIND)..
+const BREATH_PACE := 3.4      # ..and how fast it crosses the farm
+const BREATH_BEFORE := 2.5     # ..from this far outside the view (tiles)
+const BREATH_VIEW := 0.8      # ..whose edge is this much of its height from its middle, the way it blows
+const BREATH_LEAF_EVERY := 0.1   # seconds between the leaves it lifts off the trees it is passing
+const GLIDES := 0.5           # at its height, how many of the leaves let go between breaths glide too
 const GUST_PUSH := 1.9        # how fast a gust carries a leaf (tiles a second)
 const BLOWS := Vector3(0.7071, 0, -0.7071)   # the way the wind blows: across the screen
 const CROWN_AT := 0.68        # where a tree's crown is, of its height..
@@ -70,6 +77,10 @@ var looked := 0               # how many buildings' trees have been looked at (t
 var stood := 0                # how often the trees at buildings have been looked at again (FallenLeaves)
 var bird := Hummingbird.new()
 
+var _breath := false           # whether that is a soft breath (`breathe`), not a gust
+var _breath_in := 2.0          # seconds to the next
+var _breath_to := 0.0          # where its front is when it has passed
+var _breath_trees: Array = []  # [how far along its way, the tree] of those it passes
 var _rng := RandomNumberGenerator.new()
 var _trees: Array = []        # the farm's lone trees, kept until the farm changes
 var _shade: Array = []        # ..and its shade trees that turn in autumn
@@ -167,6 +178,10 @@ func tick(delta: float) -> void:
 	_gust_in -= delta * (1.0 + leaf_fall)   # (Leaf Fall is gusty)
 	if _gust_in <= 0.0 and gust <= 0.0:
 		blow()
+	_breath_in -= delta * minf(leaf_fall * 2.0, 1.0)
+	if _breath_in <= 0.0 and gust <= 0.0:
+		_breath_in = _rng.randf_range(BREATH_EVERY.x, BREATH_EVERY.y)
+		breathe()
 	_brush(delta, trees)
 	_limited(delta, trees)
 
@@ -284,7 +299,11 @@ func _autumn(delta: float) -> void:
 		lerpf(float(Autumn.rule("falling", "longest")), float(Autumn.rule("falling", "longest_leaf_fall")), leaf_fall)) \
 		* _rng.randf_range(0.75, 1.25)
 	if not seen.is_empty():
-		shed(seen[_rng.randi() % seen.size()])
+		var o: Dictionary = seen[_rng.randi() % seen.size()]
+		if _rng.randf() < GLIDES * leaf_fall:
+			glide(o)
+		else:
+			shed(o)
 
 
 ## Leaves lying by turned tree `o` go up in a small whirl that crosses the open grass, and come down again (Leaf Fall).
@@ -386,6 +405,42 @@ func blow() -> void:
 	_gust_in = _rng.randf_range(GUST_EVERY.x, GUST_EVERY.y)
 
 
+## A soft breath of air crosses the farm (Leaf Fall): the trees lean a little as it comes by, and each lets a few leaves
+## go from its top, that glide off on it (owner, 31 Dec: the fall "still looks off and feels like it lacks something":
+## leaves only dropped from under a crown, and the air between the trees was empty).
+func breathe() -> void:
+	gust = BREATH_WIND
+	# (from just outside what is looked at till it has died away past it: a breath nobody sees is none)
+	var camera := get_viewport().get_camera_3d()
+	front = -_reach() - GUST_BEFORE
+	_breath_to = _reach() + GUST_AFTER
+	if camera != null:
+		var mid := to_local(camera.global_position - camera.global_basis.z * IsoProjection.CAMERA_DISTANCE)
+		front = maxf(front, along(mid) - camera.size * BREATH_VIEW - BREATH_BEFORE)
+		_breath_to = minf(_breath_to, along(mid) + camera.size * BREATH_VIEW + GUST_AFTER)   # (died away, not cut off)
+	# (the trees it will pass, looked up once: whose tops are seen, and how far along its way each stands)
+	_breath_trees = []
+	shedding()
+	for o: Dictionary in _open:
+		if camera == null or camera.is_position_in_frustum(global_transform * crown_of(o)):
+			_breath_trees.append([along(crown_of(o)), o])
+	_blown = 0.0
+	_breath = true
+
+
+## A leaf lifts off the top of tree `o` and glides away on the breath.
+func glide(o: Dictionary) -> void:
+	var crown := crown_of(o)
+	var reach := float(o["half"]) if o.has("half") else maxf(CROWN_R, top_of(o) * CROWN_WIDE)
+	var a := _rng.randf() * TAU
+	var at := crown + Vector3(cos(a), 0, sin(a)) * reach * _rng.randf_range(0.3, 0.8)
+	at.y = crown.y + top_of(o) * _rng.randf_range(0.1, 0.24)
+	var it := item_of(o)
+	leaves.drop(at, Vector3(0, _rng.randf_range(0.2, 0.5), 0), leaf_shown(o, at),
+		_rng.randf_range(LEAF_SIZE.x, LEAF_SIZE.y) * leaf_share(o), _rng.randf(), Autumn.shape_of(it), true, -1.0,
+		FallingLeaves.Motion.GLIDE)
+
+
 ## Where tree `o`'s crown is, in the farm's space.
 func crown_of(o: Dictionary) -> Vector3:
 	if o.has("crown"):
@@ -475,18 +530,25 @@ static func along(at: Vector3) -> float:
 ## as long as it is, so they place it themselves).
 func cross(share: float) -> void:
 	gust = GUST_WIND.y
+	_breath = false
 	front = lerpf(-_reach(), _reach() + GUST_BLOWS, share)
 
 
 func _blow_on(delta: float, trees: Array) -> void:
-	front += GUST_PACE * delta
-	if front > _reach() + GUST_AFTER:
+	front += (BREATH_PACE if _breath else GUST_PACE) * delta
+	if front > (_breath_to if _breath else _reach() + GUST_AFTER):
 		gust = 0.0
+		_breath = false
 	ShaderGlobals.set_value(&"gust_front", Vector2(front, gust))
 	_blown += delta
-	if gust <= 0.0 or _blown < GUST_LEAF_EVERY:
+	if gust <= 0.0 or _blown < (BREATH_LEAF_EVERY if _breath else GUST_LEAF_EVERY):
 		return
 	_blown = 0.0
+	if _breath:
+		var near := _breath_trees.filter(func(o: Array) -> bool: return front > o[0] and front < o[0] + GUST_BLOWS)
+		if not near.is_empty():
+			glide(near[_rng.randi() % near.size()][1])
+		return
 	var passing := (shedding() if Autumn.turned(Game.now()) > 0.0 else trees).filter(func(o: Dictionary) -> bool:
 		var behind := front - along(Vector3(float(o["col"]) + 0.5, 0, float(o["row"]) + 0.5))
 		return behind > 0.0 and behind < GUST_BLOWS)

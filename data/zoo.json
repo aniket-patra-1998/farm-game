@@ -54,6 +54,7 @@
     }
   },
   "savanna_habitat": {
+    "outdoors": ["giraffe"],
     "roll": "savanna", "saved": "savanna_grown",
     "words": {"came": "CAME_TO_SAVANNA", "odds": "SAVANNA_COMES_ODDS", "more": "SAVANNA_MORE_COME", "all": "SAVANNA_ALL_CAME"},
     "comes": {"hippo": 2, "elephant": 1},
