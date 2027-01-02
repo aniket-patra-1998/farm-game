@@ -2398,8 +2398,8 @@
           "unlock_level": 99,
           "cost": 0,
           "payout": 800,
-          "color": "#c6853a",
-          "accent": "#452a19",
+          "color": "#c9863a",
+          "accent": "#24130a",
           "note": "our own touch: never sold; the Zoo brings it (data/zoo.json)"
         },
         {
@@ -2408,7 +2408,7 @@
           "unlock_level": 99,
           "cost": 0,
           "payout": 850,
-          "color": "#2b2728",
+          "color": "#151318",
           "accent": "#c98a1e",
           "note": "our own touch: never sold; the Zoo brings it (data/zoo.json)"
         },
@@ -2418,8 +2418,8 @@
           "unlock_level": 99,
           "cost": 0,
           "payout": 950,
-          "color": "#bb7d3a",
-          "accent": "#80451d",
+          "color": "#a8682c",
+          "accent": "#8c4212",
           "note": "our own touch: never sold; the Zoo brings it (data/zoo.json)"
         },
         {
@@ -2428,8 +2428,8 @@
           "unlock_level": 99,
           "cost": 0,
           "payout": 900,
-          "color": "#c8621f",
-          "accent": "#33190f",
+          "color": "#c45a18",
+          "accent": "#140a06",
           "note": "our own touch: never sold; the Zoo brings it (data/zoo.json)"
         },
         {
@@ -4207,9 +4207,9 @@
           "unlock_level": 99,
           "cost": 0,
           "payout": 1050,
-          "color": "#beb7be",
-          "accent": "#f0b4a8",
-          "look": "a round grey elephant with wide pink-lined ears and short white tusks",
+          "color": "#b9b8c4",
+          "accent": "#cf9fa4",
+          "look": "a great grey elephant with a high domed brow, wide pink-lined ears, long curved tusks and a trunk that curls up at its end",
           "note": "our own touch: never sold; the Savanna Habitat brings it (data/zoo.json)"
         },
         {

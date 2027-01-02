@@ -201,7 +201,7 @@ func test_914_two_or_three_of_a_kind_look_out_of_a_window_together() -> void:
 			for group in life._groups:
 				var kin: Array = group["kin"]
 				_check(kin.size() in [2, 3], "%d of %s together" % [kin.size(), group["id"]])
-				var least := ZooLife._size_of(group["id"]).y * float(ZooLife.SLIM.get(group["id"], 1.0)) * 0.99
+				var least := ZooLife.size_in_home(group["id"]).y * float(ZooLife.SLIM.get(group["id"], 1.0)) * 0.99
 				for k in kin.size() - 1:
 					var apart := absf((kin[k]["a"] as Animal3D).position.x - (kin[k + 1]["a"] as Animal3D).position.x)
 					_check(apart >= least, "%s: side by side, not in each other (%.2f)" % [group["id"], apart])
@@ -277,3 +277,22 @@ func test_955_every_home_of_wild_animals_is_whole() -> void:
 		_check(Habitat.life_of({"habitat": kind}) != null, "%s: its animals have a life" % kind)
 	_check(Habitat.doorstep({}, Vector2i.ONE) == Vector3.INF, "another building has no doorstep for a z z z")
 	_done(g)
+
+
+## Every kind that lives in a wild home fits in one of its rooms, at every size of it: one too wide or too tall was
+## never seen at a window, without a word (the bigger animals of 2 Jan; the review of 4054a5b4). Only a giraffe is too
+## tall for every room: it comes out to the lake.
+func test_1098_every_kind_fits_in_a_room_of_its_home() -> void:
+	for home: String in Game.zoo.homes():
+		for level in [1, 2, 3]:
+			var o := {"uid": 778, "id": home, "level": level, "t": Game.now(), "inside": {}}
+			var fill := BuildingFill.create(o, Node3D.new())
+			add_child(fill)
+			var life := fill.zoo()
+			var places := Habitat.rooms(life._yard.spec(), life._yard.footprint())
+			for id: String in Game.item_data(home)["holds"]:
+				var fits := places.map(func(place: Dictionary) -> int: return life._slots(place, id))
+				if ZooLife._kind(id) == "giraffe":
+					continue
+				_check(fits.max() >= 1, "%s, size %d: %s fits in a room (%s)" % [home, level, id, fits])
+			fill.queue_free()

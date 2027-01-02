@@ -39,7 +39,7 @@ static func made_from(id: String) -> String:
 	var file := ArtVersion.file_of(base)
 	var of: Array = [file if file != "" else JSON.stringify(Game.item_data(base)), level, how["light"], how["sky"],
 		how["kinds"].get(ItemIcons.photo_kind(base), {}), how["ids"].get(base, {}), ItemIcons.PHOTO_SIDE]
-	if ScaleGuide.has_own_size(base):   # (one made larger is photographed again)
+	if ScaleGuide.has_own_size(base):   # (one whose own size changes is photographed again)
 		of.append(ScaleGuide.animal_scale(base))
 	return JSON.stringify(of).md5_text().left(10)
 

@@ -11,11 +11,12 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
   limited coats (tools/animal_art `families/savanna.py`, `families/wild.py`; each at most 5,600 triangles). A spotted
   coat may ask for rounder spots (`spot_sides`).
 - Sizes are per animal (data/scale_guide.json `animals.ids`), a little smaller in their own home (`home_ids`,
-  `ScaleGuide.home_scale`): a home measures with `ZooLife._size_of` and `_height_of`, never the farm's size.
+  `ScaleGuide.home_scale`): a home measures with `ZooLife.size_in_home` and `height_in_home`, never the farm's size.
 - The elephants bathe side by side (the owner's words; data/zoo.json `bath`). The exporter refuses a lifted trunk that
   leaves a piece behind (`_holds_together`). An animal made larger is photographed again by itself (`has_own_size`).
 - Tests 854, 914, 944, 1097; 1020 no longer counts passing small life. The CI review may take 80 turns (40 ran out).
-- Not done: a phone run. Next: the parts swap at the Barn (version A, tuned with the play bot).
+- Every kind fits a room of its home at every size (test 1098; a giraffe in none, by design: it visits the lake).
+- Not done: a phone run.
 
 ## Photos of the farm on every card (1 and 2 Jan, the owner's idea: "just a screenshot of the items on a farm")
 - Every animal, tree, flower, building at each size, decoration, vehicle and seed field is photographed in the game itself:
@@ -28,7 +29,7 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - Gone: the weather behind portraits (`PictureSky`), the page's sky and lawn (`SkyBand.round_corner`), heads in rings.
 - Tests 679, 1028, 1029, 1030, 1033. The review of 6ec9d10b: one count of withered crops, the players' build list checks the
   bought models too, a new 3D piece is hidden at once.
-- Not done: a phone run; look-alike drawings of crafted goods and finds; the parts swap at the Barn (version A picked).
+- Not done: a phone run; look-alike drawings of crafted goods and finds.
 
 ## A light pass (1 Jan, the owner: "an optimization/lightening pass on the game first"); no look changes
 Measured on the showcase filled full, on a PC (a cheap phone is four to six times slower):

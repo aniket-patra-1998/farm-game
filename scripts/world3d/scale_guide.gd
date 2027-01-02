@@ -96,21 +96,22 @@ static func animal_scale(id: String) -> float:
 	return float(sizes.get("default", 1.0)) * float((sizes.get("families", {}) as Dictionary).get(family, 1.0)) * young
 
 
-## Whether animal `id` has a size of its own, not its family's share.
-static func has_own_size(id: String) -> bool:
-	return (_animal_sizes().get("ids", {}) as Dictionary).has(Game.limited.kind_of(id))
-
-
 ## ..and in a building's yard, against that (`yard_ids`, else `yard`).
 static func yard_scale(id: String) -> float:
 	var sizes := _animal_sizes()
 	return float((sizes.get("yard_ids", {}) as Dictionary).get(id, sizes.get("yard", 1.0)))
 
 
-## ..and a wild animal in its own home (the Zoo, the Winter and the Savanna Habitat), against that (`home_ids`, else its
-## whole size): the biggest are a little smaller there, to walk under its porch and round its lake.
+## ..and a wild animal in its own home (the Zoo, the Winter and the Savanna Habitat), against its size on the open farm
+## (`home_ids`, of `animal_scale`; else its whole size): the biggest are a little smaller there, to walk under
+## its porch and round its lake.
 static func home_scale(id: String) -> float:
 	return float((_animal_sizes().get("home_ids", {}) as Dictionary).get(Game.limited.kind_of(id), 1.0))
+
+
+## Whether animal `id` has a size of its own, not its family's share.
+static func has_own_size(id: String) -> bool:
+	return (_animal_sizes().get("ids", {}) as Dictionary).has(Game.limited.kind_of(id))
 
 
 static func _animal_sizes() -> Dictionary:

@@ -242,8 +242,8 @@ func test_948_who_stands_in_a_room_fits_under_its_roof() -> void:
 				if life._slots(place, id) == 0:
 					continue
 				var bed: Vector2 = ZooLife.BED["loft" if place["loft"]
-					else ("big" if BuildingFill.height_of(id) >= ZooLife.BIG else "small")]
-				var top := BuildingFill.height_of(id) + ZooLife._straw_high(1, 2, bed)
+					else ("big" if ZooLife.height_in_home(id) >= ZooLife.BIG else "small")]
+				var top := ZooLife.height_in_home(id) + ZooLife._straw_high(1, 2, bed)
 				_check(top <= float(place["tall"]), "size %d: %s stands %.2f high in a room of %.2f" % [level, id, top,
 					place["tall"]])
 		_check(life._slots(Habitat.rooms(BuildingSpec.spec(HOME, level), FP)[0], "zebra") > 0, "a zebra has room")
@@ -332,7 +332,7 @@ func test_951_no_two_visits_share_an_hour() -> void:
 ## space"), and no wild animal of a home's own size is larger in there than on the farm.
 func test_1097_the_bathing_family_stands_side_by_side() -> void:
 	var hole := ZooKit.of(BuildingSpec.spec(HOME, 3), "watering_hole")
-	var wide := ZooLife._size_of("elephant").y
+	var wide := ZooLife.size_in_home("elephant").y
 	var stood: Array[Vector3] = []   # (where, and half its width there)
 	for part: Dictionary in Game.zoo.of(HOME)["life"]["shows"]["bath"]["cast"]:
 		var walk: Array = (part["plan"] as Array).filter(func(one: Array) -> bool: return one[0] == "walk")[0]
