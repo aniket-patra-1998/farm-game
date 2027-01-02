@@ -232,7 +232,8 @@ func _stand_out(id: String, at: Vector3, face: float, high: float, size := 1.0) 
 	if it.is_empty():   # (the young, for show: not in the catalog)
 		it = {"id": id, "family": _family(), "young": true, "kind": "animal"}
 	at.y = high
-	var a := Animal3D.create(it, AnimalBehaviour.new(AnimalRig.of(it), _rng.randi(), Vector2.ZERO), at, size)
+	var a := Animal3D.create(it, AnimalBehaviour.new(AnimalRig.of(it), _rng.randi(), Vector2.ZERO), at,
+		size * ScaleGuide.home_scale(str(it.get("id", ""))))
 	a.behaviour.offset = Vector2.ZERO
 	a.behaviour.face = face
 	a.heading = face

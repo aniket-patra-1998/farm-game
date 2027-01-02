@@ -47,7 +47,8 @@ func _man_posts(inside: Dictionary) -> void:
 			left[id] -= 1
 			var made := row.duplicate()
 			made["id"] = str(row.get("model", id)) if id == str(row["kind"]) else id
-			made["size"] = float(row["size"]) * ScaleGuide.animal_scale(str(row["kind"]))
+			made["size"] = float(row["size"]) * ScaleGuide.animal_scale(str(row["kind"])) \
+				* ScaleGuide.home_scale(str(row["kind"]))
 			if row.has("stone"):   # (its feet on the stone's own top)
 				var at: Array = row["at"]
 				made["at"] = [at[0], SavannaKit.top_of(ZooKit.of(_yard.spec(), "savanna_rocks"), at[0], at[1]) - 0.006, at[1]]

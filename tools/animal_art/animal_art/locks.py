@@ -54,7 +54,7 @@ MANE_NEAR = 0.3        # skin this near one of the mane's shapes is the mane's..
 MANE_SHADE = 0.05      # ..when its colour is this near one of these mixes of the mane's own colour with its dark
 MANE_MIXES = (0.35, 0.7, 1.0)
 MANED_COAT = 0.45      # a maned animal's coat has this share of its kind's short locks: the mane hides the rest
-TRESS = dict(n=345, crown=105, ring=0.23, fall=0.18, wide=0.028, up=(0.42, 0.2), curl=0.16, droop=0.16, tones=(0.55, 0.85, 1.05, 1.25))
+TRESS = dict(n=430, crown=120, ring=0.225, fall=0.19, wide=0.034, up=(0.5, 0.26), curl=0.1, droop=0.12, stray=0.08, tones=(0.62, 0.9, 1.06, 1.22))
 
 
 def tresses(a, W, on, cols, tile):
@@ -73,7 +73,7 @@ def tresses(a, W, on, cols, tile):
     behind = np.clip((face[2] - P[:, 2]) / (0.42 * tall), 0, 1); low = np.clip((face[1] - P[:, 1]) / (0.34 * tall), 0, 1)
     ring = (1 - low) * (1 - 0.75 * behind); ring = ring[:, None]           # 1 round the face .. 0 on the neck and the breast
     out = rel * [1.0, 1.0, 0.0]; out /= np.maximum(np.linalg.norm(out, axis=1, keepdims=True), 1e-9)
-    lies = ring * (out * 0.9 + [0.0, -0.25, -0.6]) + (1 - ring) * np.array([0.0, -1.0, -0.28]) + rng.normal(0, 0.16, P.shape)
+    lies = ring * (out * 0.9 + [0.0, -0.25, -0.6]) + (1 - ring) * np.array([0.0, -1.0, -0.28]) + rng.normal(0, k["stray"], P.shape)
     lies -= (lies * nrm).sum(1, keepdims=True) * nrm; lies /= np.maximum(np.linalg.norm(lies, axis=1, keepdims=True), 1e-9)
     across = np.cross(nrm, lies); n = len(P)
     long = (ring * k["ring"] + (1 - ring) * k["fall"]) * tall * rng.uniform(0.75, 1.2, (n, 1)) * np.where(crown, 0.72, 1.0); wide = k["wide"] * tall * rng.uniform(0.8, 1.25, (n, 1)) * (1 - 0.35 * ring)

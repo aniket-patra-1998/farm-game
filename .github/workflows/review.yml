@@ -100,7 +100,7 @@ jobs:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           claude_args: |
             --model ${{ steps.range.outputs.model }}
-            --max-turns 40
+            --max-turns 80
             --allowedTools "Read,Grep,Glob,Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(gh api:*)"
           prompt: |
             You are an independent senior game developer reviewing ${{ github.repository }} at commit ${{ env.SHA }}

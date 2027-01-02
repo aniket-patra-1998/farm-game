@@ -6,6 +6,17 @@ numbers, what is not done. When this file passes about 300 lines, move its oldes
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
 
+## The big wild animals redrawn (2 Jan, the owner: "they are the premium animals and they should look the part right")
+- New bodies for the elephant, giraffe, zebra, hippo, lion, lioness, tiger, leopard and black panther, with their five
+  limited coats (tools/animal_art `families/savanna.py`, `families/wild.py`; each at most 5,600 triangles). A spotted
+  coat may ask for rounder spots (`spot_sides`).
+- Sizes are per animal (data/scale_guide.json `animals.ids`), a little smaller in their own home (`home_ids`,
+  `ScaleGuide.home_scale`): a home measures with `ZooLife._size_of` and `_height_of`, never the farm's size.
+- The elephants bathe side by side (the owner's words; data/zoo.json `bath`). The exporter refuses a lifted trunk that
+  leaves a piece behind (`_holds_together`). An animal made larger is photographed again by itself (`has_own_size`).
+- Tests 854, 914, 944, 1097; 1020 no longer counts passing small life. The CI review may take 80 turns (40 ran out).
+- Not done: a phone run. Next: the parts swap at the Barn (version A, tuned with the play bot).
+
 ## Photos of the farm on every card (1 and 2 Jan, the owner's idea: "just a screenshot of the items on a farm")
 - Every animal, tree, flower, building at each size, decoration, vehicle and seed field is photographed in the game itself:
   tools/make_photos.tscn (docs/ARCHITECTURE.md, "Item pictures"). It takes only what has changed; in batches

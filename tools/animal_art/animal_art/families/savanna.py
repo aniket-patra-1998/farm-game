@@ -8,7 +8,7 @@ from ..geometry import cone, sphere, tube
 from ..geometry import hx as _raw
 from ..shapes import C, E, both
 from .polar import INK, _feet, _soft
-from .wild import LINE, _by, _fore, _hind, _run
+from .wild import LINE, _by, _fore, _hind, _ringed, _run
 
 
 
@@ -26,20 +26,6 @@ def lit(row):
     return out
 
 
-def _ringed(pts, a, b, n, tip=None):
-    """A tail's colours: `n` rings of `a` and `b` along the line `pts`, its end `tip`."""
-    P0 = np.array(pts, float); seg = P0[1:] - P0[:-1]; long = np.linalg.norm(seg, axis=1); run = np.concatenate([[0], np.cumsum(long)]); a, b = np.array(a), np.array(b)
-
-    def col(P):
-        best, at = np.full(len(P), 1e9), np.zeros(len(P))
-        for i in range(len(seg)):
-            t = np.clip((P - P0[i]) @ seg[i] / (long[i] ** 2), 0, 1); d = np.linalg.norm(P - (P0[i] + t[:, None] * seg[i]), axis=1); near = d < best
-            best = np.where(near, d, best); at = np.where(near, run[i] + t * long[i], at)
-        u = at / run[-1]; out = np.where((np.floor(u * n) % 2 == 0)[:, None], a, b)
-        return out if tip is None else np.where((u > 1 - 1.0 / n)[:, None], np.array(tip), out)
-    return col
-
-
 def _eye(kind, at, look, size, iris, lid, ring=None):
     out = dict(kind=kind, at=at, dir=look, size=size, lift=0.45, iris=_raw(iris), lid=tuple(lid))
     return dict(out, ring=tuple(ring)) if ring is not None else out
@@ -54,23 +40,59 @@ def _around(n0, n1, r0, r1, t, half, w, ink, n=9, back=1.0):
     return out
 
 
+def _folds(n0, n1, r0, r1, ts, half, w, ink):
+    """Folds of thick skin over the front of a round limb from n0 to n1, one at each of `ts` along it."""
+    return [st for t in ts for st in _around(np.array(n0, float), np.array(n1, float), r0, r1, t, half, w, ink, n=7)]
+
+
+def _nails(x, z, rx, rz, y, col, n=4, big=0.072):
+    """Broad toenails round the front of a round foot standing at (x, z)."""
+    out = []
+    for a in np.linspace(-0.95, 0.95, n):
+        out.append((sphere((x + math.sin(a) * rx, y, z + math.cos(a) * rz), (big, big * 0.86, big * 0.74), None, 5), col))
+    return out
+
+
 def elephant(b):
-    """The elephant in a few round shapes: a pear of a body, a big domed head, one clean trunk, two wide ears."""
-    coat, pale, dark = (np.array(_raw(b[k])) for k in ("coat", "pale", "dark")); rx, ry, rz, ll, lr, h = 0.86, 0.84, 1.02, 0.66, 0.3, 1.34
-    yb = ll + ry * 0.86; hy, hz = yb + ry * 0.56, rz + 0.26; at = lambda x, y, z: (x * h, hy + y * h, hz + z * h); body = _soft(coat, dark, -0.1, yb * 0.8)
-    s = [E((0, yb, -0.06), (rx, ry, rz), body), E((0, yb + 0.06, rz * 0.6), (rx * 0.84, ry * 0.86, rz * 0.5), body, k=0.3)]
-    s += [E(at(0, 0.04, 0), (0.52 * h, 0.54 * h, 0.48 * h), tuple(coat), head=True, k=0.2), E(at(0, -0.24, 0.16), (0.38 * h, 0.28 * h, 0.34 * h), tuple(coat), head=True, k=0.2)]
-    tr = [np.array(at(*p)) for p in ((0, -0.12, 0.32), (0, -0.42, 0.56), (0, -0.74, 0.66), (0, -0.98, 0.8), (0, -1.0, 1.02), (0, -0.84, 1.14))]
-    s += [dict(q, head=True) for q in _run(tr, [0.25 * h, 0.2 * h, 0.165 * h, 0.14 * h, 0.125 * h, 0.115 * h], tuple(coat), k=0.12, part="trunk")]
-    s += both(E, at(0.72, 0.08, -0.1), (0.5 * h, 0.56 * h, 0.1 * h), tuple(coat), ry=0.5, rz=-0.1, k=0.08, part="ear") + both(E, at(0.73, 0.06, -0.02), (0.36 * h, 0.41 * h, 0.065 * h), tuple(pale), ry=0.5, rz=-0.1, k=0.03, part="ear")
-    for z in (rz * 0.56, -rz * 0.62):
-        s += both(C, (rx * 0.54, yb - ry * 0.3, z), (rx * 0.56, lr * 0.8, z), lr * 1.2, lr * 1.08, body, k=0.16)
-    t0 = np.array([0.0, yb + ry * 0.3, -rz * 1.02]); s += _run([t0, t0 + [0, -0.4, -0.14], t0 + [0, -0.62, -0.12]], [0.07, 0.05, 0.085], tuple(dark), k=0.05)
-    hard = []; ivory = hx("fbf0d8")
+    """The biggest of them all (owner, 2 Jan: "they are the premium animals and they should look the part"): a high domed
+    brow, wide fan ears, a trunk in rings of skin that curls up at its end, long curved tusks, a back that falls to the rump,
+    and legs like pillars on round feet with their toenails."""
+    coat, pale, dark = (np.array(_raw(b[k])) for k in ("coat", "pale", "dark")); rx, ry, rz, ll, lr, h = 0.84, 0.86, 1.06, 0.8, 0.27, 1.38
+    yb = ll + ry * 0.84; hy, hz = yb + ry * 0.62, rz + 0.3; at = lambda x, y, z: (x * h, hy + y * h, hz + z * h); deep = np.minimum(1, dark * 0.86); skin = _soft(coat, deep, 0.1, yb + 0.1); own = tuple(coat); fold = tuple(dark * 0.7)
+    s = [E((0, yb, -0.04), (rx, ry, rz), skin), E((0, yb + 0.16, rz * 0.5), (rx * 0.9, ry * 0.9, rz * 0.52), skin, k=0.25), E((0, yb - 0.02, -rz * 0.56), (rx * 0.98, ry * 0.94, rz * 0.48), skin, k=0.25)]
+    s.append(C((0, yb + ry * 0.66, rz * 0.5), (0, yb + ry * 0.5, -rz * 0.7), 0.34, 0.3, own, k=0.24))                                    # the spine, falling to the rump
+    s.append(C((0, yb + ry * 0.3, rz * 0.7), at(0, 0.0, -0.1), 0.66, 0.5 * h, own, k=0.24))                                               # a short thick neck
+    s += [E(at(0, 0.04, 0), (0.5 * h, 0.5 * h, 0.48 * h), own, head=True, k=0.2), E(at(0, -0.22, 0.2), (0.38 * h, 0.3 * h, 0.34 * h), own, head=True, k=0.18)]
+    s += both(E, at(0.17, 0.35, 0.0), (0.27 * h, 0.25 * h, 0.33 * h), own, head=True, k=0.14) + both(E, at(0.3, 0.27, 0.27), (0.15 * h, 0.06 * h, 0.12 * h), own, head=True, rz=-0.3, k=0.12)
+    s += both(E, at(0.24, -0.27, 0.3), (0.17 * h, 0.17 * h, 0.2 * h), own, head=True, k=0.1)                                              # where the tusks grow
+    tr = [np.array(at(*p)) for p in ((0, -0.04, 0.34), (0, -0.28, 0.6), (0, -0.56, 0.74), (0, -0.84, 0.8), (0, -1.08, 0.88), (0, -1.2, 1.06), (0, -1.1, 1.25), (0, -0.9, 1.31))]
+    tw = [q * h for q in (0.27, 0.225, 0.19, 0.165, 0.146, 0.132, 0.12, 0.112)]
+    s += [dict(q, head=True) for q in _run(tr, tw, own, k=0.1, part="trunk")] + [dict(E(tr[-1] + [0, 0.03, 0.0], (0.125 * h, 0.06 * h, 0.13 * h), own, k=0.05, part="trunk_end"), head=True), dict(E(tr[-1] + [0, 0.085, 0.0], (0.072 * h, 0.03 * h, 0.075 * h), tuple(pale * 0.86), k=0.01, part="trunk_end"), head=True)]
+    ear = lambda f, z, thick, col, k: (both(E, at(0.76, 0.16, -0.16 + z), (0.5 * h * f, 0.48 * h * f, thick * h), col, ry=0.55, rz=-0.12, k=k, part="ear")
+                                       + both(E, at(0.94, 0.08, -0.27 + z), (0.3 * h * f, 0.42 * h * f, thick * h), col, ry=0.55, rz=-0.2, k=k, part="ear")
+                                       + both(E, at(0.7, -0.26, -0.13 + z), (0.3 * h * f, 0.36 * h * f, thick * h), col, ry=0.55, rz=0.18, k=k, part="ear"))
+    s += ear(1.0, 0.0, 0.07, own, 0.1) + ear(0.68, 0.07, 0.045, tuple(pale), 0.06)
+    lx = rx * 0.6; zf, zh = rz * 0.6, -rz * 0.66; knee = 0.5
+    for z in (zf, zh):
+        s += both(C, (lx * 0.94, yb - ry * 0.16, z), (lx, knee, z), 0.43, lr * 1.08, skin, k=0.2) + both(C, (lx, knee, z), (lx, 0.16, z), lr * 1.04, lr * 1.02, skin, k=0.1) + both(E, (lx, 0.115, z + 0.03), (lr * 1.2, 0.13, lr * 1.25), skin, k=0.08)
+    t0 = np.array([0.0, yb + ry * 0.42, -rz * 1.0]); s += _run([t0, t0 + [0, -0.34, -0.16], t0 + [0, -0.78, -0.16]], [0.085, 0.052, 0.045], own, k=0.05) + [E(t0 + [0, -0.95, -0.15], (0.085, 0.2, 0.085), tuple(dark * 0.5), k=0.03)]
+    hard = []; ivory = hx("fbf0d8"); nail = hx("f1e2cb")
     for sx in (-1, 1):
-        way = [np.array(at(sx * x, y, z)) for x, y, z in ((0.24, -0.34, 0.38), (0.29, -0.46, 0.56), (0.29, -0.44, 0.72))]; thick = [0.07, 0.06, 0.03]
-        hard += [(tube(way[i], way[i + 1], thick[i] * h, thick[i + 1] * h, 8), ivory) for i in (0, 1)] + [(sphere(way[i], (thick[i] * h,) * 3, None, 6), ivory) for i in (1, 2)]
-    return s, hard, fine(res=52, light=42, most=1000, gaze=_eye("penguin", at(0.33, 0.05, 0.31), (0.85, 0.1, 1.0), h * 1.0, "3a2620", coat * 0.92))
+        way = [np.array(at(sx * x, y, z)) for x, y, z in ((0.25, -0.32, 0.4), (0.3, -0.46, 0.55), (0.335, -0.56, 0.73), (0.34, -0.585, 0.93), (0.32, -0.53, 1.11), (0.28, -0.42, 1.24))]; thick = [q * h for q in (0.08, 0.076, 0.068, 0.056, 0.04, 0.016)]
+        hard += [(tube(way[i], way[i + 1], thick[i], thick[i + 1], 9), ivory, "whole") for i in range(5)] + [(sphere(way[i], (thick[i] * 1.0,) * 3, None, 5), ivory) for i in range(1, 6)]
+        for z in (zf, zh):
+            hard += _nails(sx * lx, z + 0.03, lr * 1.13, lr * 1.19, 0.085, nail)
+    lines = []
+    for i, ts in ((1, (0.1, 0.55)), (2, (0.05, 0.5)), (3, (0.0, 0.5)), (4, (0.1, 0.7))):       # rings down the trunk
+        lines += _folds(tr[i], tr[i + 1], tw[i], tw[i + 1], ts, 1.15, 0.017, fold)
+    for z in (zf, zh):                                                                          # folds at the knees
+        for sx in (-1, 1):
+            for y, r in ((knee + 0.1, 0.3), (knee, 0.285), (knee - 0.1, 0.28)):
+                g = np.linspace(-0.85, 0.85, 7); lines.append(([(sx * lx + r * math.sin(q), y - 0.035 * math.cos(q * 1.6), z + r * math.cos(q)) for q in g], [(math.sin(q), 0.0, math.cos(q)) for q in g], 0.015, fold, True, 0.3))
+    for sx in (-1, 1):
+        lines += [([at(sx * x, y, z) for x, y, z in way], (sx * 0.8, 0.0, 0.8), 0.011 * h, fold, True) for way in (((0.2, -0.1, 0.44), (0.3, -0.15, 0.4), (0.4, -0.13, 0.3)), ((0.24, -0.16, 0.44), (0.33, -0.2, 0.38), (0.41, -0.19, 0.28)))]     # under its eye
+        lines += [([at(sx * x, y, z) for x, y, z in way], (sx * 0.35, 0.0, 1.0), 0.014 * h, tuple(pale * 0.84), True) for way in (((0.56, 0.2, 0.0), (0.78, 0.32, -0.1), (0.98, 0.36, -0.2)), ((0.56, 0.06, 0.0), (0.8, 0.08, -0.1), (1.02, 0.06, -0.22)), ((0.56, -0.08, 0.0), (0.7, -0.24, -0.05), (0.78, -0.42, -0.1)))]     # the veins of its ears
+    return s, hard, fine(res=92, light=74, most=2500, strokes=lines, gaze=_eye("elephant", at(0.335, 0.06, 0.31), (0.85, 0.1, 1.0), h * 1.16, "5a3520", coat * 0.9))
 
 
 def giraffe(b):
@@ -101,7 +123,7 @@ def giraffe(b):
             for sx in (-1, 1):
                 d = sx * math.sin(a) * side + math.cos(a) * fore; k = 0.125 - 0.04 * t; marks.append((n0 + (n1 - n0) * t + d * (0.31 - 0.14 * t), tuple(d), (k, k * 1.25, 0.26), patch, 0))
     marks += [(at(sx * 0.21, -0.08, 0.24), (sx, -0.1, 0.5), (0.07 * h, 0.055 * h, 0.2), hx("f2a98c"), 0) for sx in (-1, 1)]
-    return s, hard, fine(res=70, light=58, most=1350, spots=marks, gaze=_eye("penguin", at(0.215, 0.05, 0.17), (1.0, 0.12, 0.8), h * 0.8, "3a2620", coat * 0.92))
+    return s, hard, fine(res=92, light=76, most=2300, spots=marks, spot_sides=9, gaze=_eye("penguin", at(0.215, 0.05, 0.17), (1.0, 0.12, 0.8), h * 0.8, "3a2620", coat * 0.92))
 
 
 def zebra(b):
@@ -140,7 +162,7 @@ def zebra(b):
     for sx in (-1, 1):       # its face: lines down the nose, bars over the cheek
         lines += [([at(sx * x, y, z) for x, y, z in ((x0 * 1.1, 0.26, 0.12), (x0, 0.13, 0.28), (x0 * 0.6, -0.04, 0.46))], (sx * 0.25, 0.8, 0.7), 0.019 * h, ink, True) for x0 in (0.0, 0.075, 0.15) if x0 or sx > 0]
         lines.append(([at(sx * 0.085, y, z) for y, z in ((-0.38, 0.6), (-0.37, 0.48), (-0.31, 0.36))], (sx, -0.2, 0.2), 0.011 * h, LINE))
-    return s, [], fine(res=66, light=56, most=1000, strokes=lines, gaze=_eye("penguin", at(0.2, 0.06, 0.12), (1.0, 0.18, 0.6), h * 0.66, "4a2a16", pale * 0.8))
+    return s, [], fine(res=88, light=74, most=1900, strokes=lines, gaze=_eye("penguin", at(0.2, 0.06, 0.12), (1.0, 0.18, 0.6), h * 0.66, "4a2a16", pale * 0.8))
 
 
 def hippo(b):
@@ -156,8 +178,16 @@ def hippo(b):
         s += both(C, (lx * 0.96, yb - ry * 0.2, z), (lx, ll * 0.5, z), lr * 1.6, lr * 1.1, leg, k=0.16) + both(C, (lx, ll * 0.5, z), (lx, lr * 0.8, z + 0.02), lr * 1.06, lr * 1.1, leg, k=0.1)
     t0 = np.array([0.0, yb + ry * 0.3, -rz * 1.02]); s.append(C(t0, t0 + [0, -0.3, -0.12], 0.09, 0.05, tuple(coat * 0.85), k=0.05))
     hard = [(sphere(at(sx * 0.17, 0.09, 0.765), (0.036 * h, 0.03 * h, 0.022 * h), None, 5), tuple(dark * 0.35)) for sx in (-1, 1)]
-    mouth = [([at(sx * x, y, z) for x, y, z in ((0.0, -0.27, 0.86), (0.2, -0.28, 0.8), (0.36, -0.24, 0.62), (0.41, -0.15, 0.44))], [(0.1 * sx, -0.1, 1), (0.4 * sx, -0.1, 0.9), (0.9 * sx, -0.1, 0.4), (sx, 0, 0)], 0.013 * h, tuple(dark * 0.5)) for sx in (-1, 1)]
-    return s, hard, fine(res=58, light=48, most=900, strokes=mouth, gaze=_eye("penguin", at(0.27, 0.29, 0.2), (0.8, 0.14, 1.0), h * 0.72, "5a3a24", coat * 0.84))
+    fold = tuple(dark * 0.72); folds = []
+    for sx in (-1, 1):
+        for z in (zf, zh):
+            hard += _nails(sx * lx, z + 0.02, lr * 1.06, lr * 1.1, 0.07, hx("f1e2cb"), n=3, big=0.066)
+            folds += [([(sx * lx + 0.3 * math.sin(q), y - 0.03 * math.cos(q * 1.6), z + 0.3 * math.cos(q)) for q in np.linspace(-0.85, 0.85, 7)], [(math.sin(q), 0.0, math.cos(q)) for q in np.linspace(-0.85, 0.85, 7)], 0.014, fold, True, 0.3) for y in (0.36, 0.27)]
+        for z, y1 in ((rz * 0.86, 0.5), (rz * 0.98, 0.42)):                                                # where its thick neck folds
+            g = np.linspace(0.5, 1.7, 8); folds.append(([(sx * math.sin(q) * rx * 0.8, yb + ry * 0.12 + math.cos(q) * ry * 0.8, z + 0.05 * math.sin(q * 2)) for q in g], [(sx * math.sin(q), math.cos(q), 0.1) for q in g], 0.017, fold, True))
+        folds.append(([at(sx * x, y, z) for x, y, z in ((0.19, 0.17, 0.34), (0.28, 0.16, 0.34), (0.36, 0.19, 0.26))], (sx * 0.7, 0.2, 1.0), 0.011 * h, fold, True))      # under its eye
+    mouth = folds + [([at(sx * x, y, z) for x, y, z in ((0.0, -0.27, 0.86), (0.2, -0.28, 0.8), (0.36, -0.24, 0.62), (0.41, -0.15, 0.44))], [(0.1 * sx, -0.1, 1), (0.4 * sx, -0.1, 0.9), (0.9 * sx, -0.1, 0.4), (sx, 0, 0)], 0.013 * h, tuple(dark * 0.5)) for sx in (-1, 1)]
+    return s, hard, fine(res=90, light=74, most=2200, strokes=mouth, gaze=_eye("penguin", at(0.27, 0.29, 0.2), (0.8, 0.14, 1.0), h * 0.72, "5a3a24", coat * 0.84))
 
 
 def lemur(b):
@@ -218,7 +248,7 @@ def flamingo(b):
 
 
 SAVANNA = {
-    "elephant": (elephant, dict(coat="beb7be", pale="f0b4a8", dark="aaa2ae", rel=2.0)),
+    "elephant": (elephant, dict(coat="b9b8c4", pale="cf9fa4", dark="9c98a8", rel=2.0)),
     "giraffe": (giraffe, dict(coat="f2c777", pale="f7dca0", dark="7a4a2a", patch="c4793c", rel=1.6)),
     "zebra": (zebra, dict(coat="fdf4e4", dark="3a302c", low="f0ddba", rel=0.9)),
     "hippo": (hippo, dict(coat="a897a4", pale="e8b8b0", dark="7d6a78", rel=1.7)),

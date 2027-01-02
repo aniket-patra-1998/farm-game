@@ -162,7 +162,7 @@ func _room_open(_k: int) -> bool:
 
 ## The straw of room `place` for one of `id`: how high, and how much higher the middle one's.
 static func _bed(place: Dictionary, id: String) -> Vector2:
-	return place.get("bed", BED["loft" if place["loft"] else ("big" if BuildingFill.height_of(id) >= BIG else "small")])
+	return place.get("bed", BED["loft" if place["loft"] else ("big" if _height_of(id) >= BIG else "small")])
 
 
 ## How many of `living` are left for outside: one alone looks out of a Zoo's window.
@@ -176,26 +176,35 @@ func _fits_well(places: Array[Dictionary], k: int, id: String, n: int) -> float:
 	var out := 1.0 if n > 1 else 0.01
 	if _groups.any(func(group: Dictionary) -> bool: return _kind(group["id"]) == _kind(id)):
 		out *= 0.05
-	if not places[k]["loft"] and places[-1]["loft"] and (_lies(id) or BuildingFill.height_of(id) < BIG):
+	if not places[k]["loft"] and places[-1]["loft"] and (_lies(id) or _height_of(id) < BIG):
 		out *= 0.2
 	return out
+
+
+## How long and wide `id` is in its home, and how tall: every room and place here is measured with these.
+static func _size_of(id: String) -> Vector2:
+	return BuildingFill.size_of(id) * ScaleGuide.home_scale(id)
+
+
+static func _height_of(id: String) -> float:
+	return BuildingFill.height_of(id) * ScaleGuide.home_scale(id)
 
 
 ## How many of `id` stand side by side in `place` (0: too big for it, or too tall: a giraffe's head went through the
 ## Savanna's roof; `tall` is a room's height, where its kit says it).
 func _slots(place: Dictionary, id: String) -> int:
-	var high := BuildingFill.height_of(id)
+	var high := _height_of(id)
 	var bed := _bed(place, id)
 	if not (place["loft"] and _lies(id)) and high + bed.x + bed.y > float(place.get("tall", INF)):
 		return 0
-	if place["loft"] and not _lies(id) and BuildingFill.height_of(id) >= BIG:
+	if place["loft"] and not _lies(id) and high >= BIG:
 		return 0
 	var most := mini(int(place.get("most", GROUP)), GROUP if int(Quality.value("yard_most")) > KEPT_OUT else GROUP_WEAK)
-	return mini(most, int((float(place["wide"]) - OFF_WALL * 2.0) / BuildingFill.size_of(id).y))
+	return mini(most, int((float(place["wide"]) - OFF_WALL * 2.0) / _size_of(id).y))
 
 
 func _group(k: int, place: Dictionary, id: String, n: int) -> Dictionary:
-	var wide := BuildingFill.size_of(id).y * float(SLIM.get(_kind(id), 1.0))
+	var wide := _size_of(id).y * float(SLIM.get(_kind(id), 1.0))
 	var back := SET_BACK if SLIM.has(_kind(id)) else 0.0
 	var each := minf((float(place["wide"]) - OFF_WALL * 2.0) / n, wide + APART)
 	var left := OFF_WALL + each / 2.0 - float(place["wide"]) / 2.0
@@ -213,7 +222,7 @@ func _group(k: int, place: Dictionary, id: String, n: int) -> Dictionary:
 	var kin: Array[Dictionary] = []
 	for i in n:
 		var mind := AnimalBehaviour.new(AnimalRig.of(Game.item_data(id)), _rng.randi(), Vector2.ZERO)
-		var a := Animal3D.create(Game.item_data(id), mind, at, 1.0)
+		var a := Animal3D.create(Game.item_data(id), mind, at, ScaleGuide.home_scale(id))
 		mind.face = YardLife.TOWARD
 		mind.keep_facing = true
 		mind.posted = true
@@ -400,7 +409,7 @@ func _appear(one: Dictionary) -> void:
 	var s: Vector2 = way[0][0]
 	var mind := AnimalBehaviour.new(AnimalRig.of(it), _rng.randi(), Vector2.ONE)
 	mind.pace = one["pace"]
-	var a := Animal3D.create(it, mind, Vector3(s.x, 0.0, s.y), 1.0)
+	var a := Animal3D.create(it, mind, Vector3(s.x, 0.0, s.y), ScaleGuide.home_scale(str(it.get("id", ""))))
 	var tour: Array[Vector2] = []
 	var rests: Array[float] = []
 	var acts: Array[String] = []

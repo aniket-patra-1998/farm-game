@@ -105,7 +105,7 @@ def build(template, res=None, splits=None, **more):
     opt.pop("res", None)
     opt.pop("light", None)
     tris = opt.pop("tris", 0)
-    spots, limit, wild, strokes = opt.pop("spots", ()), opt.pop("most", SKIN_MOST), opt.pop("gaze", None), opt.pop("strokes", ())
+    spots, sides, limit, wild, strokes = opt.pop("spots", ()), opt.pop("spot_sides", SPOT_SIDES), opt.pop("most", SKIN_MOST), opt.pop("gaze", None), opt.pop("strokes", ())
     V, T, cols, wh = skin(shapes, res=res, splits=EDGE_SPLITS if splits is None else splits, fine=opt.pop("fine", False),
                           tris=tris)
     if tris:   # (the phone's: thinned)
@@ -142,17 +142,17 @@ def build(template, res=None, splits=None, **more):
         m.C[-1] = list(face_of["C"][face_of["nbody"]:])
         eyes = [(e0 + shift, e1 + shift, p, up) for e0, e1, p, up in face_of["eyes"]]
     if tris or splits is None:   # (not on the grid skin the phone's face is drawn on: they lie on the finished one)
-        _lay_spots(m, V, T, spots)
+        _lay_spots(m, V, T, spots, sides)
     Vf, Tf, C2 = m.done()
     return dict(V=Vf, T=Tf, C=C2, vn=np.vstack([vn, np.zeros((len(Vf) - len(vn), 3))]), shapes=shapes, wh=wh, eyes=eyes,
                 nsoft=len(V), nvb=len(VB), nbody=len(TB), tris=len(TB), res=res, mesh_n=mesh_n)
 
 
-SPOT_SIDES = 6
+SPOT_SIDES = 6      # (a builder whose marks are large asks for more: fine(spot_sides=9))
 SPOT_LIFT = 0.014
 
 
-def _lay_spots(m, V, T, spots):
+def _lay_spots(m, V, T, spots, sides=SPOT_SIDES):
     """Small round marks laid on the skin as drawings, as the eyes are: (a point near the skin, the way it faces, its two
     half sizes, colour, layer) each. Painted into the skin they came out in shards: a phone's triangles are bigger."""
     for at, out, size, col, layer in spots:
@@ -161,14 +161,14 @@ def _lay_spots(m, V, T, spots):
             continue
         along = np.array([0.0, 0.0, 1.0]) - n * n[2]; along /= np.linalg.norm(along); up = np.cross(n, along); rim = []
         uneven = np.random.RandomState(int(abs(p[1] * 971 + p[2] * 613) * 10) % 9973) if len(size) > 2 else None   # (a third size: how uneven, as a giraffe's)
-        for i in range(SPOT_SIDES):
-            a = 2 * np.pi * (i + 0.5 * (layer % 2)) / SPOT_SIDES; far = 1.0 if uneven is None else uneven.uniform(1 - size[2], 1 + size[2])
+        for i in range(sides):
+            a = 2 * np.pi * (i + 0.5 * (layer % 2)) / sides; far = 1.0 if uneven is None else uneven.uniform(1 - size[2], 1 + size[2])
             q, qn, _k = cast(V, T, p + along * np.cos(a) * size[0] * far + up * np.sin(a) * size[1] * far + n * 0.4, -n)
             if q is None or np.linalg.norm(q - p) > 1.6 * max(size):
                 rim = []; break
             rim.append(q + qn * SPOT_LIFT * (1 + layer * 0.7))
         if rim:
-            m.add([p + n * SPOT_LIFT * (1 + layer * 0.7)] + rim, [[0, 1 + i, 1 + (i + 1) % SPOT_SIDES] for i in range(SPOT_SIDES)], col)
+            m.add([p + n * SPOT_LIFT * (1 + layer * 0.7)] + rim, [[0, 1 + i, 1 + (i + 1) % sides] for i in range(sides)], col)
 
 
 def pieces(model):

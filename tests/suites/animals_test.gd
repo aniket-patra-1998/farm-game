@@ -1141,6 +1141,7 @@ func test_862_a_horse_in_its_stall_shows_only_its_head_and_neck() -> void:
 
 func test_854_no_animal_is_heavier_than_it_needs_to_be() -> void:
 	# (owner, 22 Dec: lighter, the looks kept: a striped hen had 9456 triangles)
+	var wild := int(DataFile.read("res://tools/content_rules.json")["animal"]["triangles"])
 	for id: String in Game.item_order:
 		if str(Game.items[id].get("kind", "")) != "animal" or not AssetRegistry.has_model(id):
 			continue
@@ -1151,7 +1152,7 @@ func test_854_no_animal_is_heavier_than_it_needs_to_be() -> void:
 			n += mesh.surface_get_arrays(k)[Mesh.ARRAY_INDEX].size() / 3
 		var most := 5800 if id.begins_with("royal_") else 3300
 		if str(Game.items[id].get("family", "")) in Game.zoo.families():   # (stripes, a mane; few show at once)
-			most = 5200
+			most = wild
 		_check(n <= most, "%s has %d triangles" % [id, n])
 		model.free()
 
