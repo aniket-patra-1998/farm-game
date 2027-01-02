@@ -41,6 +41,10 @@ Everything runs through `tools/dev.sh` (run it bare for the list). Check the sma
 - New logic gets a test in the same change; a bug fix gets the test that would have caught it.
 
 ## Reading a failure
+- After failing tests, `tools/dev.sh test` and `status` name the functions those tests share and the passing ones do
+  not, a function this branch changed first (`tools/dev.sh why 1049 1101` asks it of any tests). Start there.
+- docs/TEST_MAP.md: what every test uses, and the blind spots (broken on purpose, no test noticed). Touching a blind
+  spot, write its test. tests/suites/whole_test.gd holds what every system must do (save, start over, the clock).
 - `tools/dev.sh status` prints the failing lines; the whole log is `.git/precheck.log`.
 - "PERF TARGETS MISSED" on a change that touches no per-frame code: `tools/dev.sh probe`. Met twice running, it
   was the machine: the tree is stamped, and the pull request says which target was missed and that it did not

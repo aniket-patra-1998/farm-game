@@ -14,6 +14,7 @@
 #   tools/dev.sh animals "<a>,<b>"   those animals made again from the art tool, and every list that follows
 #   tools/dev.sh show <what> [..]    a home or animals side by side as the phone draws them (tools/show.gd)
 #   tools/dev.sh regen               every generated list made again (after a catalog or art change)
+#   tools/dev.sh why [tests]         from failing tests to the part that broke (bare: the last full run's failures)
 #   tools/dev.sh next-test           the next free test number
 #   tools/dev.sh godot               the engine these use: $GODOT, else `godot` on the PATH, else ~/godot
 set -uo pipefail
@@ -68,6 +69,10 @@ run_tests() {   # godot, parts
 		</dev/null || echo "TESTS STOPPED (exit $?: 124 is the ${TEST_TIMEOUT:-900} s limit)"
 }
 
+why() {   # the part of the game that failing tests point at (docs/TEST_MAP.md)
+	python3 tools/test_proof/why.py "$@" || true
+}
+
 cmd="${1:-help}"
 shift || true
 case "$cmd" in
@@ -98,7 +103,7 @@ test)
 	fi
 	grep -E "^FAIL|^  - |checks,|SCRIPT ERROR|Parse Error|Compile Error|Failed to load|TESTS STOPPED" <<<"$out" \
 		| head -40
-	grep -qE "checks, 0 failed" <<<"$out" ;;
+	grep -qE "checks, 0 failed" <<<"$out" || { why --log=<(echo "$out") --suites="$1"; false; } ;;
 slow)
 	G="$(find_godot)" || exit 1
 	fresh_import "$G"
@@ -128,6 +133,7 @@ status)
 	fi
 	grep -E "^FAIL|^  - |characters$|out of order|loaded twice|ends with an underscore|not up to date|problems" \
 		"$LOG" | head -30
+	why --log="$LOG"
 	tail -3 "$LOG" | cut -c1-300
 	exit 1 ;;
 probe)
@@ -198,8 +204,10 @@ show)
 		2>&1 </dev/null | grep -E "SCRIPT ERROR|Parse Error|SHADER ERROR|^SHOW" | head -30
 	find ci_shots/show -newer "$mark" -type f 2>/dev/null | sort | head -5
 	rm -f "$mark" ;;
+why)
+	why "${@:---log=$LOG}" ;;
 next-test)
 	echo $(($(grep -rhoE "func test_[0-9]+" tests | grep -oE "[0-9]+" | sort -n | tail -1) + 1)) ;;
 *)
-	sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//' ;;
+	sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//' ;;
 esac

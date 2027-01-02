@@ -124,7 +124,10 @@ func test_1074_it_is_placed_as_anything_is_and_its_egg_warms_there() -> void:
 	_check(not world.objects._node(EGG).find_children("*", "MergeEgg", true, false).is_empty(), "its egg lies there")
 	hud.show_building(EGG)
 	await _settle()
-	_check(_words(hud).contains(MergePage._left_words(egg)), "a tap on it says how long it takes")
+	var said := _words(hud)
+	_check(range(4).any(func(ago: int) -> bool: return said.contains(UiTheme.tidy(MergePage.words_of("MERGE_WARMING")
+		% FarmGrid.format_duration(Game.builds.left(egg) + ago)))),
+		"a tap on it says how long it takes (a few seconds may have gone by since)")
 	var off := _named(hud, "CallOff")
 	off.pressed.emit()
 	_check(not Game.merges.egg(FARM).is_empty(), "calling it off asks once more")

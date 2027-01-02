@@ -21,6 +21,8 @@ the hard rules and a short map; open the part of this file for the area you chan
 - Shipping: PACKS.md (files fetched when first needed), ADS.md (rewarded ads), PURCHASES.md (gem packs),
   DEVICES.md, PERF_RUN.md (loading and performance), POLISH.md (the polish loop: vision and guardrails),
   WOW_RUN.md.
+- TEST_MAP.md (written by tools/test_proof/run.sh report): every part of the game, whether a test uses it and whether
+  one notices when it is broken on purpose; `tools/dev.sh why` goes back from failing tests to the function at fault.
 - Generated, never read whole: CATALOG.md (every item; grep it).
 
 ## Layout

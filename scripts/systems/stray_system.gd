@@ -16,6 +16,7 @@ func _init(owner: GameState) -> void:
 
 func reset() -> void:
 	next_stray_at = game.now() + Balance.i("strays.stray_min_gap")
+	arrived = []
 
 
 func save_to(data: Dictionary) -> void:
