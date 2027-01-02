@@ -883,9 +883,35 @@ func test_1029_a_thing_photographed_here_stands_where_its_kind_does() -> void:
 	_check(laid.get_pixelv(mid).is_equal_approx(Color.MAGENTA), "it stands there")
 	var grass := laid.get_pixel(5, ItemIcons.PHOTO_SIDE - 5)
 	_check(grass.g > grass.r, "on the grass")
-	var close := ItemIcons._close(laid, "sheep@dots@mint")
+	var close := ItemIcons._close(laid, ItemIcons.where("sheep@dots@mint"))
 	_check(close.get_width() == ItemIcons.side() and close.get_pixel(ItemIcons.side() / 2, ItemIcons.side() / 2).r > 0.9,
 		"and its small picture is of it")
+
+
+## A crafted good has two pictures (owner, 2 Jan 2027, pick A and B): on its farm table for a large card, and the same
+## good with nothing behind it for the small places; each as large as the others of its card, none the whole photo.
+func test_1100_a_good_stands_on_its_table_on_a_card_and_alone_in_small_places() -> void:
+	var goods := 0
+	for home: String in ["bakery", "spa", "winery"]:
+		for r: RecipeDef in Game.catalog.recipes_of(home):
+			goods += 1
+			_check(FileAccess.file_exists(ItemIcons.photo_file(r.id)), "%s on its table" % r.id)
+			_check(FileAccess.file_exists(ItemIcons.ALONE % r.id), "%s alone" % r.id)
+	_check(goods > 30, "the goods of the crafting buildings")
+	var table := ItemIcons.card("rose_water")
+	var alone := ItemIcons.of("rose_water")
+	_check(ItemIcons.card("cow") == ItemIcons.of("cow"), "anything else: its one small picture")
+	for k in 200:
+		if ItemIcons.is_made("rose_water") and ItemIcons.is_made(ItemIcons.CARD + "rose_water"):
+			break
+		ItemIcons.draw_some()
+	_eq(table.get_size(), alone.get_size(), "a card's is no larger than any small picture")
+	var mid := ItemIcons.side() / 2
+	var laid := ItemIcons.image_of(ItemIcons.CARD + "rose_water")
+	var bare := ItemIcons.image_of("rose_water")
+	_check(laid.get_pixel(mid, 6).a == 1.0 and laid.get_pixel(0, 0).a == 0.0, "the garden behind it, corners round")
+	_eq(bare.get_pixel(mid, 2).a, 0.0, "nothing behind it in a small place")
+	_check(bare.get_used_rect().get_area() > 0.25 * mid * mid, "and it is there")
 
 
 ## Every size of a building is a photo of its own, and the slider goes through them, no further than the ends.
