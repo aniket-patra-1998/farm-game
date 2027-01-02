@@ -1,29 +1,33 @@
 class_name FallingLeaves
 extends MultiMeshInstance3D
-## Leaves let go by the farm's trees (the owner approved the motion from a film, 27 Dec 2026): a broad one rocks from
-## side to side, a slim one spins, one the wind tears off rolls over first; each flattens out as it lands, one edge
-## first, lies a moment and is gone. One MultiMesh holds them as a ring (the oldest gives way to the newest): one
-## draw, and the whole fall is worked out by the shader from when a leaf let go (shaders/leaf3d.gdshader), so none is
-## moved from here. Nothing runs while none is falling. For show only (TreeLife decides what falls and when).
+## Leaves let go by the farm's trees (the owner approved the motion from a film, 27 Dec 2026): a broad one rocks
+## from side to side, a slim one spins, one the wind tears off rolls over first; each flattens out as it lands, one
+## edge first, lies a moment and is gone. In the air it is a little larger and catches the light, and its shadow
+## goes over the ground under it, so it is told from those that lie (owner, 2 Jan, from a film). One MultiMesh holds
+## them as a ring (the oldest gives way to the newest): one draw, and the whole fall is worked out by the shader
+## from when a leaf let go (shaders/leaf_fall3d.gdshader), so none is moved from here. Nothing runs while none is
+## falling. For show only (TreeLife decides what falls and when).
 
-enum Motion { ROCK, SPIN, ROLL, WHIRL }
+enum Motion { ROCK, SPIN, ROLL, WHIRL, GLIDE }
 
 const CAPACITY := 192
-const SHADER := "res://shaders/leaf3d.gdshader"
+const SHADER := "res://shaders/leaf_fall3d.gdshader"
+const LYING := "res://shaders/leaf3d.gdshader"
 const SHAPES := "res://art/textures/fallen_leaves.png"
-const MOTIONS := 4.0            # a leaf's motion rides over its shape in steps of this (leaf3d.gdshader)
-const WHIRLS := 4.0             # seconds a whirl carries its leaves before they fall (leaf3d.gdshader)
-const PACE := [0.27, 0.31, 0.40, 0.40]        # how fast each motion falls (tiles a second)..
+const MOTIONS := 4.0            # a leaf's motion rides over its shape in steps of this (leaf_fall3d.gdshader)
+const WHIRLS := 4.0             # seconds a whirl carries its leaves before they fall (leaf_fall3d.gdshader)
+const PACE := [0.27, 0.31, 0.40, 0.40, 0.23]        # how fast each motion falls (tiles a second)..
 const PACE_VARY := Vector2(0.88, 1.14)  # ..this leaf's own, of that..
 const RAIN_PACE := 0.6                  # ..and this much faster in full rain
 const SLIM := 2                 # the shape that spins (Autumn.SHAPES)
 const ROLLS_FROM := 0.75        # pushed harder than this (tiles a second), a leaf rolls
 const CARD := 2.9               # a leaf's card, of its radius
-const DRAG := 1.05              # (leaf3d.gdshader: its push dies away, and the air carries it)
+const DRAG := 1.05              # (leaf_fall3d.gdshader: its push dies away, and the air carries it)
 const DRIFT := 0.17
 const RISE_DRAG := 3.0
+const GLIDES := 0.62            # how fast a breath carries a gliding leaf (tiles a second; leaf_fall3d.gdshader)
 const LAND := Vector2(0.018, 0.03)      # how high over the ground a fallen leaf lies
-const STAYS := 3.3              # seconds a leaf is still seen after it lands (leaf3d LIES and GOES)
+const STAYS := 3.3              # seconds a leaf is still seen after it lands (leaf_fall3d LIES and GOES)
 
 var clock := 0.0
 
@@ -39,7 +43,7 @@ var _mat: ShaderMaterial
 func _init() -> void:
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	custom_aabb = AABB(Vector3(-4.0, -1.0, -4.0), Vector3(80.0, 9.0, 80.0))
-	multimesh = cards(CAPACITY)
+	multimesh = cards(CAPACITY, true)
 	multimesh.visible_instance_count = 0
 	_mat = material(0)
 	material_override = _mat
@@ -50,10 +54,12 @@ func _init() -> void:
 	set_process(false)
 
 
-## `n` leaf cards, for this shader.
-static func cards(n: int) -> MultiMesh:
-	var card := PlaneMesh.new()
-	card.size = Vector2.ONE
+## `n` leaf cards, for this shader; `shaded`: each with another under it, its shadow (one draw for both).
+static func cards(n: int, shaded := false) -> MultiMesh:
+	var card: Mesh = PlaneMesh.new()
+	(card as PlaneMesh).size = Vector2.ONE
+	if shaded:
+		card = _with_shadow(card as PlaneMesh)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
@@ -63,11 +69,35 @@ static func cards(n: int) -> MultiMesh:
 	return mm
 
 
+## `card` twice over, the first marked (UV2.x) as the shadow of the second, which is drawn over it.
+static func _with_shadow(card: PlaneMesh) -> ArrayMesh:
+	var one := card.get_mesh_arrays()
+	var n := (one[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	var both := []
+	both.resize(Mesh.ARRAY_MAX)
+	for part: int in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TEX_UV]:
+		both[part] = one[part] + one[part]
+	var marks := PackedVector2Array()
+	marks.resize(n * 2)
+	for k in n:
+		marks[k] = Vector2.ONE
+	both[Mesh.ARRAY_TEX_UV2] = marks
+	var index: PackedInt32Array = one[Mesh.ARRAY_INDEX]
+	var under := index.duplicate()
+	for k in under.size():
+		under[k] += n
+	both[Mesh.ARRAY_INDEX] = index + under
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, both)
+	return out
+
+
 ## The leaves' material: `does` 0 falls, 1 lies, 2 floats.
 static func material(does: int) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = load(SHADER)
-	m.set_shader_parameter("does", does)
+	m.shader = load(SHADER if does == 0 else LYING)
+	if does > 0:
+		m.set_shader_parameter("does", does)
 	m.set_shader_parameter("shapes", load(SHAPES))
 	return m
 
@@ -125,8 +155,9 @@ func drop(at: Vector3, push: Vector3, col: Color, size: float, own := 0.0, shape
 		_mat.set_shader_parameter("clock", clock)
 		set_process(true)
 	var blown := (1.0 - exp(-DRAG * falls)) / DRAG
-	return [Vector3(at.x + push.x * blown + TreeLife.BLOWS.x * DRIFT * falls, land,
-		at.z + push.z * blown + TreeLife.BLOWS.z * DRIFT * falls), falls]
+	var drift := DRIFT + (GLIDES if motion == Motion.GLIDE else 0.0)
+	return [Vector3(at.x + push.x * blown + TreeLife.BLOWS.x * drift * falls, land,
+		at.z + push.z * blown + TreeLife.BLOWS.z * drift * falls), falls]
 
 
 func _process(delta: float) -> void:

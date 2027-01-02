@@ -15,6 +15,19 @@ the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26
 - The rules went from 74% noticed to 91%. Not done: the 3D farm is a sample (about 2,000 functions left, hours to run); the
   screens are the weakest (69%); what is only drawn is the look test's to hold, not this map's.
 
+## Real pictures of the crafted goods (2 Jan, the owner picked A for big cards and B for small places)
+- The 55 goods of the Bakery, Spa, Winery and Feed Mill are modelled for their pictures only (tools/goods/: kit, produce,
+  a file a building) and taken by tools/make_photos.tscn with the rest: on a farm table (`ItemIcons.card`, the page about
+  a recipe) and with nothing behind (`ItemIcons.of`). A new recipe: a function of its id in its building's file.
+- Rounding a small picture's corners is worked out once: every card's picture is made in about half the time.
+- Test 1100. Not done: the finds (about 110 drawings), the ingredients and the building parts, in the same way.
+
+## Leaf Fall breathes (2 Jan, the owner: "still looks off and feels like it lacks something")
+- What was wrong: a leaf in the air looked like one that lies, and only dropped from under the crown. Now soft breaths lift
+  leaves off the treetops and they glide, larger, brighter, with a shadow (docs/WEATHER.md, "It breathes"; test 1099).
+- One draw as before; script time in autumn on the filled farm the same as before (1.9 to 2.5 ms, before 2.3 to 2.6).
+- Not done: a phone run.
+
 ## The big wild animals redrawn (2 Jan, the owner: "they are the premium animals and they should look the part right")
 - New bodies for the elephant, giraffe, zebra, hippo, lion, lioness, tiger, leopard and black panther, with their five
   limited coats (tools/animal_art `families/savanna.py`, `families/wild.py`; each at most 5,600 triangles). A spotted

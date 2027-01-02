@@ -30,13 +30,17 @@ const SIZED := "#"            # "cow_shed#3": the picture of a building at that 
 ## owner's idea, 1 Jan 2027: one fixed picture, no weather behind it): made ahead of time by tools/make_photos.tscn, a
 ## small WebP each. A large place shows the whole of it (`photo`), a small one the thing itself, close (`of`).
 const PHOTOS := "res://art/icons/photos/%s.photo"
+const ALONE := "res://art/icons/photos/%s.alone.photo"   # a good with nothing behind it: its small picture
 const HOW := "res://data/photos.json"
 const PHOTO_SIDE := 400        # each this many pixels wide
 const PHOTO_QUALITY := 0.78
 const EMPTY := "empty_"       # not-ui (the corner of a farm with nothing on it, before the home named after this: a
                               # bred animal is laid on it)
 const WHERE := "res://data/icon_photos.json"   # where in its photo each thing is
+const GOOD := "good"          # (the kind of photo a crafted good has: data/photos.json)
 const PHOTO := "photo:"       # "photo:cow": the whole of its photo (`photo`)
+const CARD := "card:"         # "card:bread": a good's photo small, for a card that shows it at work (`card`)
+const WHOLE := [0.0, 0.0, 1.0]   # (all of a photo, as `where` tells a part)
 const ROUND := 0.17           # a small picture's corners, of its side
 const MIDDLE := [0.25, 0.3, 0.5]   # where a thing is in its photo, when that is not noted (one made here)
 const PEN := "drawn:"         # "drawn:cow": its drawn picture, for what is painted by its colours (`drawn_of`)
@@ -59,6 +63,7 @@ static var _on_disk := {}     # item id -> its files in the cache (listed once a
 static var _stickers := {}    # animal id -> its sticker in its coat (CoatSticker; `sticker_of`)
 static var _images := {}      # item id -> the picture's image as made here (kept: reading a texture back from the
                               # graphics chip stalls it, and a headless run has none to read)
+static var _corners: Dictionary[int, int] = {}   # (_corners_of)
 static var _where := {}        # picture id -> [left, top, side] (WHERE; read once)
 static var _sticker_wait := {}   # kind -> ids whose coat sticker waits on the kind's own picture being drawn
 
@@ -97,6 +102,12 @@ static func of(item_id: String) -> Texture2D:
 ## photographed shows its picture.
 static func photo(id: String) -> Texture2D:
 	return of(PHOTO + id) if photographed(base_of(id)) else of(id)
+
+
+## The picture of `id` for a large card: a good on its farm table (its other small pictures have nothing behind it),
+## anything else as everywhere.
+static func card(id: String) -> Texture2D:
+	return of(CARD + id) if photo_kind(id) == GOOD else of(id)
 
 
 ## The name of building `id`'s picture at size `level`.
@@ -182,10 +193,14 @@ static func is_made(item_id: String) -> bool:
 ## The file `item_id`'s picture is read from, made ahead of time: its photo, or for a thing of no such kind (or by its
 ## mark) its drawn one; "" when its model is still to be photographed (a bred animal, in its coat).
 static func _ahead(item_id: String) -> String:
+	if item_id.begins_with(CARD):
+		return photo_file(item_id.trim_prefix(CARD))
 	var id := item_id.trim_prefix(PHOTO)
 	if BreedId.is_bred(id) or item_id.begins_with(UI):
 		return ""
 	var of_photo := item_id.begins_with(PHOTO) or not Game.crops.has(id)   # (a crop's small picture is drawn)
+	if item_id == id and photo_kind(id) == GOOD:
+		return ALONE % id
 	if not item_id.begins_with(PEN) and of_photo and photographed(base_of(id)):
 		return photo_file(id) if FileAccess.file_exists(photo_file(id)) else ""
 	var drawn := DRAWN % base_of(item_id)
@@ -200,6 +215,8 @@ static func photo_kind(id: String) -> String:
 		return "home"
 	if Game.links.group_of(id) != "":
 		return "run"
+	if Game.catalog.get_def(id) is RecipeDef:
+		return GOOD
 	var kind := str(Game.item_data(id).get("kind", ""))
 	return kind if kind in ["animal", "tree", "bloom", "decor", "vehicle"] else ""
 
@@ -217,9 +234,9 @@ static func photo_file(item_id: String) -> String:
 	return PHOTOS % item_id.replace(SIZED, ".")
 
 
-static func keep_photo(item_id: String, picture: Image) -> void:
+static func keep_photo(item_id: String, picture: Image, file := photo_file(item_id)) -> void:
 	DirAccess.make_dir_recursive_absolute(PHOTOS.get_base_dir())
-	var f := FileAccess.open(photo_file(item_id), FileAccess.WRITE)
+	var f := FileAccess.open(file, FileAccess.WRITE)
 	f.store_buffer(picture.save_webp_to_buffer(true, PHOTO_QUALITY))
 	f.close()
 
@@ -252,25 +269,35 @@ static func _noted(id: String) -> Array:
 	return _where.get(id, _where.get(BreedId.kind_of(base_of(id)), []))
 
 
-## The small picture out of `photo`: the thing itself, close, with round corners.
-static func _close(photo: Image, id: String) -> Image:
-	var part := where(id)
+## The small picture out of `photo`: its `part` (`where`: the thing itself, close), with round corners.
+static func _close(photo: Image, part: Array) -> Image:
 	var wide := photo.get_width()
 	var px := int(float(part[2]) * wide)
 	var out := photo.get_region(Rect2i(int(float(part[0]) * wide), int(float(part[1]) * wide), px, px))
-	out.convert(Image.FORMAT_RGBA8)
 	out.resize(side(), side(), Image.INTERPOLATE_CUBIC if px < side() else Image.INTERPOLATE_TRILINEAR)
-	var r := int(side() * ROUND)
+	out.convert(Image.FORMAT_RGBA8)   # (after: a photo has no alpha, and three colours shrink faster than four)
+	var bytes := out.get_data()
+	if _corners.is_empty():
+		_corners = _corners_of(side())
+	for at: int in _corners:
+		bytes[at] = _corners[at]
+	out.set_data(side(), side(), false, Image.FORMAT_RGBA8, bytes)
+	return out
+
+
+## The alphas that round a picture's corners: its byte in a picture `wide` across -> how much of it shows. The same
+## for every picture, so they are worked out once.
+static func _corners_of(wide: int) -> Dictionary[int, int]:
+	var found: Dictionary[int, int] = {}
+	var r := int(wide * ROUND)
 	for y in r:
 		for x in r:
 			var far := Vector2(r - x - 0.5, r - y - 0.5).length()
 			if far > r - 0.5:
-				for corner: Vector2i in [Vector2i(x, y), Vector2i(side() - 1 - x, y), Vector2i(x, side() - 1 - y),
-						Vector2i(side() - 1 - x, side() - 1 - y)]:
-					var c := out.get_pixelv(corner)
-					c.a = clampf(r + 0.5 - far, 0.0, 1.0)
-					out.set_pixelv(corner, c)
-	return out
+				for corner: Vector2i in [Vector2i(x, y), Vector2i(wide - 1 - x, y), Vector2i(x, wide - 1 - y),
+						Vector2i(wide - 1 - x, wide - 1 - y)]:
+					found[(corner.y * wide + corner.x) * 4 + 3] = roundi(clampf(r + 0.5 - far, 0.0, 1.0) * 255.0)
+	return found
 
 
 ## Reads the pictures made ahead that were asked for, the latest first (the cards on screen), for `DRAW_MS` of this
@@ -294,15 +321,20 @@ static func draw_some() -> void:
 
 ## Shows `picture` on `id`'s cards, and keeps it: a photo whole where it is asked for whole, close everywhere else.
 static func _show(id: String, picture: Image) -> void:
+	if id.begins_with(CARD):
+		_put(id, _close(picture, WHOLE))
+		return
 	var plain := id.trim_prefix(PHOTO)
 	if id.begins_with(PEN) or id.begins_with(UI) or not photographed(base_of(id)) \
-			or (Game.crops.has(plain) and plain == id):
+			or (plain == id and (Game.crops.has(plain) or photo_kind(plain) == GOOD)):
+		if picture.get_width() != side():
+			picture.resize(side(), side(), Image.INTERPOLATE_TRILINEAR)
 		_put(id, picture)
 		return
 	if id.begins_with(PHOTO) or _textures.has(PHOTO + plain) or _ahead(id) == "":
 		_put(PHOTO + plain, picture)
 	if plain == id:
-		_put(id, _close(picture, id))
+		_put(id, _close(picture, where(id)))
 
 
 static func _put(id: String, picture: Image) -> void:

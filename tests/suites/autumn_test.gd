@@ -258,7 +258,8 @@ func test_981_a_turned_tree_lets_its_own_leaves_go() -> void:
 	_put_back(life)
 	var code := FileAccess.get_file_as_string(FallingLeaves.SHADER)
 	for said: String in ["MOTIONS = %.1f" % FallingLeaves.MOTIONS, "DRAG = %.2f" % FallingLeaves.DRAG,
-			"RISE_DRAG = %.1f" % FallingLeaves.RISE_DRAG, "DRIFT = %.2f" % FallingLeaves.DRIFT]:
+			"RISE_DRAG = %.1f" % FallingLeaves.RISE_DRAG, "DRIFT = %.2f" % FallingLeaves.DRIFT,
+			"GLIDES = %.2f" % FallingLeaves.GLIDES]:
 		_check(code.contains(said), "the shader and the script agree: %s" % said)
 
 
@@ -749,4 +750,44 @@ func test_1043_a_leaf_is_as_big_as_its_trees_leaves() -> void:
 	_check(fallen._cards[0] < float(size[0]), "and what lies under it is no bigger")
 	fallen.free()
 	farm.free()
+	_put_back(life)
+
+
+## Leaf Fall breathes: a soft front crosses the farm, each tree it passes lets leaves go from its top, and they glide on
+## far past its crown, each with its shadow, in the one draw there always was (owner, 2 Jan, from a film).
+func test_1099_a_breath_of_leaf_fall_lifts_leaves_off_the_treetops() -> void:
+	var life := _farm_of([["cherry_tree", 5, 5], ["maple_tree", 9, 9]])
+	life.leaf_fall = 1.0
+	life._gust_in = 1000.0
+	life._autumn_in = 1000.0
+	life._leaf_in = 1000.0
+	life._whirl_in = 1000.0
+	life._breath_in = 0.0
+	var most := 0.0
+	var took := 0
+	for step in 400:
+		var had := life.leaves._next
+		life.tick(0.05)
+		life._breath_in = maxf(life._breath_in, 1000.0) if took > 0 else life._breath_in
+		took += 1
+		most = maxf(most, life.gust)
+		if life.leaves._next != had:
+			_eq(life.leaves._motion[had], FallingLeaves.Motion.GLIDE, "what a breath lifts glides")
+			var at := life.leaves._pos[had]
+			var off: Dictionary = life.shedding()[0]
+			for o: Dictionary in life.shedding():
+				if life.crown_of(o).distance_to(at) < life.crown_of(off).distance_to(at):
+					off = o
+			_check(at.y > life.crown_of(off).y, "and lets go over the middle of its crown")
+	_check(life.leaves._next >= 12 and life.leaves._next <= 60, "%d leaves, not a storm of them" % life.leaves._next)
+	_check(most > 0.0 and most < TreeLife.GUST_WIND.x, "softer than any gust")
+	_check(life.gust == 0.0 and not life._breath, "and it dies away")
+	var glides := life.leaves.drop(Vector3(5, 2, 5), Vector3.ZERO, Color.RED, 0.05, 0.5, 1, true, -1.0,
+		FallingLeaves.Motion.GLIDE)
+	var drops := life.leaves.drop(Vector3(5, 2, 5), Vector3.ZERO, Color.RED, 0.05, 0.5)
+	var start := Vector3(5, 0, 5)
+	_check((glides[0] as Vector3).distance_to(start) > (drops[0] as Vector3).distance_to(start) * 2.0, "it goes far")
+	_eq(life.leaves.multimesh.mesh.get_surface_count(), 1, "leaf and shadow are one draw")
+	life.cross(0.5)
+	_check(not life._breath and life.gust == TreeLife.GUST_WIND.y, "a gust put in its way is a gust")
 	_put_back(life)

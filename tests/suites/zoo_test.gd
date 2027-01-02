@@ -280,19 +280,22 @@ func test_955_every_home_of_wild_animals_is_whole() -> void:
 
 
 ## Every kind that lives in a wild home fits in one of its rooms, at every size of it: one too wide or too tall was
-## never seen at a window, without a word (the bigger animals of 2 Jan; the review of 4054a5b4). Only a giraffe is too
-## tall for every room: it comes out to the lake.
+## never seen at a window, without a word (the bigger animals of 2 Jan; the review of 4054a5b4). The few too tall
+## for every room are named in the home's `outdoors`: they come out instead.
 func test_1098_every_kind_fits_in_a_room_of_its_home() -> void:
 	for home: String in Game.zoo.homes():
 		for level in [1, 2, 3]:
 			var o := {"uid": 778, "id": home, "level": level, "t": Game.now(), "inside": {}}
-			var fill := BuildingFill.create(o, Node3D.new())
+			var stands := Node3D.new()
+			var fill := BuildingFill.create(o, stands)
 			add_child(fill)
 			var life := fill.zoo()
 			var places := Habitat.rooms(life._yard.spec(), life._yard.footprint())
 			for id: String in Game.item_data(home)["holds"]:
 				var fits := places.map(func(place: Dictionary) -> int: return life._slots(place, id))
-				if ZooLife._kind(id) == "giraffe":
+				if ZooLife._kind(id) in Game.zoo.of(home).get("outdoors", []):
 					continue
 				_check(fits.max() >= 1, "%s, size %d: %s fits in a room (%s)" % [home, level, id, fits])
 			fill.queue_free()
+			if stands.get_parent() == null:
+				stands.free()

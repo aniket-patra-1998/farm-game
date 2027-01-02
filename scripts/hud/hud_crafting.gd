@@ -16,6 +16,7 @@ const TICK := 1.0        # the slots' bars and times are brought up to date this
 const SLOT := "slot:"    # not-ui (a slot's card id: "slot:<index>" a craft under way, FREE, NEXT)
 const FREE := "free:"    # not-ui
 const NEXT := "next"     # not-ui (the slot the next star adds)
+const ABOUT_PHOTO := 1.5       # the photo of the good a strip tells about, of a card's picture
 
 var hud: FarmHud
 var _recipe := ""        # the recipe picked on Make..
@@ -71,11 +72,9 @@ static func _about(about: VBoxContainer, id: String, lines: Array) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", int(UiTheme.size("hud_gap")))
 	about.add_child(row)
-	var pic := TextureRect.new()
-	pic.texture = ItemIcons.of(id)
-	pic.custom_minimum_size = Vector2.ONE * UiTheme.size("card_icon")
-	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var side := UiTheme.size("card_icon") * ABOUT_PHOTO
+	var pic := PhotoView.of(id, Vector4.ONE * side * ItemIcons.ROUND)
+	pic.custom_minimum_size = Vector2.ONE * side
 	row.add_child(pic)
 	var words := VBoxContainer.new()
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -112,7 +111,7 @@ func build_make(content: VBoxContainer) -> void:
 				hud.refresh_panels()
 				return
 			show_recipe(about, uid, o)   # (one that can't: what it needs, with Get for each thing short)
-			hud.scroll_panels_to_top(), _view_width())
+			hud.scroll_panels_to_top(), _view_width(), Callable(ItemIcons, "card"))
 	recipes.search_menu = "recipes"
 	content.add_child(recipes)
 	var cost := Game.crafting.star_cost(o)

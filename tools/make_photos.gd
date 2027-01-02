@@ -8,6 +8,7 @@ extends Node
 
 const MADE := "res://data/icon_photos.json"
 const STAGE := "res://tools/photo_stage.gd"
+const STUDIO := "res://tools/goods/studio.gd"   # where the crafted goods are made and taken
 const SAVE_EVERY := 25
 
 
@@ -25,6 +26,9 @@ static func wanted() -> Array[String]:
 		out.append(id)
 		for level in range(2, ItemIcons.sizes_of(id) + 1):
 			out.append("%s%s%d" % [id, ItemIcons.SIZED, level])
+	for building: String in ["bakery", "spa", "winery", "feed_mill"]:
+		for r in Game.catalog.recipes_of(building):
+			out.append(r.id)
 	return out
 
 
@@ -35,6 +39,9 @@ static func made_from(id: String) -> String:
 	if id.begins_with(ItemIcons.EMPTY):
 		var corner := [id, how["light"], how["sky"], how["kinds"]["animal"], ItemIcons.PHOTO_SIDE]
 		return JSON.stringify(corner).md5_text().left(10)
+	if ItemIcons.photo_kind(base) == ItemIcons.GOOD:
+		return JSON.stringify([(load(STUDIO) as GDScript).call(&"made_from", id), how["light"], how["sky"],
+			how["kinds"][ItemIcons.GOOD], ItemIcons.PHOTO_SIDE]).md5_text().left(10)
 	var level := int(id.get_slice(ItemIcons.SIZED, 1)) if id.contains(ItemIcons.SIZED) else 1
 	var file := ArtVersion.file_of(base)
 	var of: Array = [file if file != "" else JSON.stringify(Game.item_data(base)), level, how["light"], how["sky"],
@@ -64,6 +71,8 @@ func _ready() -> void:
 	var stage: Node = (load(STAGE) as GDScript).new()
 	add_child(stage)
 	await stage.call(&"open")
+	var studio: Node = (load(STUDIO) as GDScript).new()
+	add_child(studio)
 	var notes := made()
 	var all := wanted()
 	var ids := all.filter(func(id: String) -> bool:
@@ -75,13 +84,18 @@ func _ready() -> void:
 	var started := Time.get_ticks_msec()
 	var n := 0
 	for id: String in ids:
-		var got: Dictionary = await stage.call(&"take", id)
+		var good := ItemIcons.photo_kind(id) == ItemIcons.GOOD
+		var got: Dictionary = await (studio.call(&"take", id, stage) if good else stage.call(&"take", id))
 		n += 1
 		if into != "":
 			DirAccess.make_dir_recursive_absolute(into)
 			(got["image"] as Image).save_png("%s/%s.png" % [into, id.replace(ItemIcons.SIZED, ".")])
+			if good:
+				(got["alone"] as Image).save_png("%s/%s.alone.png" % [into, id])
 			continue
 		ItemIcons.keep_photo(id, got["image"])
+		if good:
+			ItemIcons.keep_photo(id, got["alone"], ItemIcons.ALONE % id)
 		notes[id] = [made_from(id), got["crop"]] + ([got["home"]] if got["home"] != "" else [])
 		if n % SAVE_EVERY == 0:
 			_keep(notes, all)
