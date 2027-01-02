@@ -6,6 +6,13 @@ numbers, what is not done. When this file passes about 300 lines, move its oldes
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
 
+## Real pictures of the crafted goods (2 Jan, the owner picked A for big cards and B for small places)
+- The 55 goods of the Bakery, Spa, Winery and Feed Mill are modelled for their pictures only (tools/goods/: kit, produce,
+  a file a building) and taken by tools/make_photos.tscn with the rest: on a farm table (`ItemIcons.card`, the page about
+  a recipe) and with nothing behind (`ItemIcons.of`). A new recipe: a function of its id in its building's file.
+- Rounding a small picture's corners is worked out once: every card's picture is made in about half the time.
+- Test 1100. Not done: the finds (about 110 drawings), the ingredients and the building parts, in the same way.
+
 ## Leaf Fall breathes (2 Jan, the owner: "still looks off and feels like it lacks something")
 - What was wrong: a leaf in the air looked like one that lies, and only dropped from under the crown. Now soft breaths lift
   leaves off the treetops and they glide, larger, brighter, with a shadow (docs/WEATHER.md, "It breathes"; test 1099).
