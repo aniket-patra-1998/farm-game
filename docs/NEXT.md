@@ -6,6 +6,15 @@ numbers, what is not done. When this file passes about 300 lines, move its oldes
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
 
+## The test map, and tests broken on purpose (2 Jan, the owner: "each fault ... is caught and also pinpointed")
+- tools/test_proof (`run.sh`: map, break, again, report, point; its head says how) works on a copy of the game: which
+  functions each test uses, then each broken in turn to see whether a test notices. docs/TEST_MAP.md is what it found.
+- `tools/dev.sh why [tests]` goes from failing tests back to the function at fault; `test` and `status` say it by themselves.
+- tests/suites/whole_test.gd (1101 to 1104): every field of every system saved, forgotten by a new farm and moved with the
+  clock; every fault in an item's data named; every ad's reward. It found one fault: a new farm counted the old one's strays.
+- The rules went from 74% noticed to 91%. Not done: the 3D farm is a sample (about 2,000 functions left, hours to run); the
+  screens are the weakest (69%); what is only drawn is the look test's to hold, not this map's.
+
 ## The big wild animals redrawn (2 Jan, the owner: "they are the premium animals and they should look the part right")
 - New bodies for the elephant, giraffe, zebra, hippo, lion, lioness, tiger, leopard and black panther, with their five
   limited coats (tools/animal_art `families/savanna.py`, `families/wild.py`; each at most 5,600 triangles). A spotted
