@@ -8,7 +8,7 @@ Kept in the order we agreed: stress round done first, then visual detail, then t
 - A player who fills animal homes earns about 290,000 a day, twice the older bots, and is level 20 on day 9 (docs/BALANCE.md).
 - From day 60, with three visits a day, one day in four has something to buy at 1 to 3 visits' income; the farm holds 4 to 5
   million. Its upgrades wait for bricks, nails and boards while about 340 special parts lie unused. Picked: a parts swap at
-  the Barn (next; its panel shown first). After it: the Clock Tower in stages; a golden finish for full buildings (later).
+  the Barn (version A; put off by the owner, 2 Jan: "let's not do part swap now"). After it: the Clock Tower in stages; a golden finish for full buildings (later).
 
 ## Before launch: the must-do list (owner, 3 Dec)
 
