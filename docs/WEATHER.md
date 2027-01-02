@@ -91,7 +91,7 @@ full rain, then it eases off, and the farm is wet and alive for a while after.
   `autumn` and `autumn_hues` (shaders/autumn.gdshaderinc). No new meshes or draws. Change a hue's order or a kind's
   hue: export the plants and buildings again.
 - Leaves fall (`FallingLeaves`: broad ones rock, slim ones spin, those a gust tears off roll), lie under turned trees
-  and float on waters near them (`FallenLeaves`), all moved by one shader (shaders/leaf3d.gdshader; the owner approved
+  and float on waters near them (`FallenLeaves`), moved by their shaders (leaf3d, falling: leaf_fall3d; the owner approved
   the motion from a film). A gust makes the lying ones hop, someone walking through stirs them up, wet ones stick. The
   carpet builds over 25 days, thins at the season's end and is gone 3 days into winter (`Autumn.carpet`). Never on
   plots, on water's banks or under other things. How many: Quality `fallen_leaves`. Three draws on the whole farm.
@@ -101,6 +101,10 @@ full rain, then it eases off, and the farm is wet and alive for a while after.
   icon and name, and no sound of its own (the owner didn't want one, 27 Dec). It spoils nothing; the nut trees,
   persimmon and Asian pear love it (+20%), and it counts as sun for what loves sun. Autumn Leaves drift down the
   screen to be caught, as snowflakes do.
+- It **breathes** (owner, 2 Jan, from a film): every 8 to 13 seconds a soft front crosses what is looked at
+  (`TreeLife.breathe`), each tree leans a little as it passes and lets leaves go from its top, and they glide off on it
+  (`FallingLeaves` GLIDE). A falling leaf is larger and brighter than a lying one and has its shadow under it, both in one
+  draw (shaders/leaf_fall3d.gdshader; those that lie: leaf3d). Test 1099.
 - To look at it: the showcase farm's Settings, "Season" (`Season.held`), or `tools/look_shot.tscn -- --season=Autumn`.
 - The full design: the owner's project, autumn-design.
 

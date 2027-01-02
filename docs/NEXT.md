@@ -6,6 +6,12 @@ numbers, what is not done. When this file passes about 300 lines, move its oldes
 the top of docs/NEXT_ARCHIVE.md (the hourly loops' logs and everything before 26 Nov are already there).
 
 
+## Leaf Fall breathes (2 Jan, the owner: "still looks off and feels like it lacks something")
+- What was wrong: a leaf in the air looked like one that lies, and only dropped from under the crown. Now soft breaths lift
+  leaves off the treetops and they glide, larger, brighter, with a shadow (docs/WEATHER.md, "It breathes"; test 1099).
+- One draw as before; script time in autumn on the filled farm the same as before (1.9 to 2.5 ms, before 2.3 to 2.6).
+- Not done: a phone run.
+
 ## The big wild animals redrawn (2 Jan, the owner: "they are the premium animals and they should look the part right")
 - New bodies for the elephant, giraffe, zebra, hippo, lion, lioness, tiger, leopard and black panther, with their five
   limited coats (tools/animal_art `families/savanna.py`, `families/wild.py`; each at most 5,600 triangles). A spotted
